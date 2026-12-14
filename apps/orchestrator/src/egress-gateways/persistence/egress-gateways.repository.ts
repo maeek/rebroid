@@ -24,6 +24,7 @@ type EgressGatewayChanges = Partial<
     | 'lastExitIp'
     | 'lastExitCountry'
     | 'lastTestedAt'
+    | 'keepAttached'
   >
 >;
 

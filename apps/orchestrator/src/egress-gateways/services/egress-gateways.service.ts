@@ -18,10 +18,13 @@ import {
 } from '../../docker/contracts/docker-egress-adapter.port';
 import {
   DOCKER_EGRESS_NETWORKS,
+  EgressRouteConflictError,
   type DockerEgressNetworksPort,
 } from '../../docker/contracts/docker-egress-networks.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type {
+  EgressGatewayAttachPlan,
+  EgressGatewayAttachResult,
   EgressGatewayCandidate,
   EgressGatewayDevice,
   EgressGatewayExitIpTest,
@@ -45,9 +48,20 @@ import {
   containerNamePattern,
   EGRESS_GATEWAY_NAME_MAX_LENGTH,
 } from '../utils/egress-gateway-names';
+import { dockerErrorDetail } from '../utils/egress-error-detail';
+import { EgressRestartAttachError } from '../utils/egress-restart-attach';
+import {
+  EgressRouteRestoreError,
+  EgressRouteSplitError,
+} from '../utils/egress-split-attach';
 import { EgressGatewayAvailabilityService } from './egress-gateway-availability.service';
 import { EgressGatewayDevicesService } from './egress-gateway-devices.service';
-import { EgressGatewaySupervisorService } from './egress-gateway-supervisor.service';
+import {
+  EgressGatewayContainerMissingError,
+  EgressGatewayNotSupervisedError,
+  EgressGatewaySupervisorService,
+  type EgressAttachOutcome,
+} from './egress-gateway-supervisor.service';
 
 /** Route table slots `0..999` map to tables `52000..52999`. */
 const ROUTE_TABLE_SLOTS = 1000;
@@ -58,6 +72,29 @@ const SLOT_ATTEMPTS = 3;
 const BRING_UP_WAIT_MS = 15_000;
 /** How long a delete waits for Docker to remove the network and adapter before it answers. */
 const CLEANUP_WAIT_MS = 10_000;
+/**
+ * How long an attach or rebuild may take before it answers; it keeps going
+ * after, and still starts the VPN container again if it stopped it.
+ */
+const EGRESS_ATTACH_WAIT_MS = 90_000;
+
+class AttachStillRunning extends Error {}
+
+/** Settles with the promise, or throws `AttachStillRunning` after `ms`; the promise keeps running. */
+const within = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new AttachStillRunning()), ms);
+        timer.unref?.();
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 /** Waits for the promise, but no longer than `ms`; it keeps running after. */
 const settleWithin = async (promise: Promise<unknown>, ms: number) => {
@@ -246,6 +283,26 @@ export class EgressGatewaysService implements EgressGatewaysPort {
   }) {
     const id = randomUUID();
     const networkName = this.networks.egressNetworkName(id);
+    // The stale sweep must not take the network before the record exists.
+    const release = this.supervisor.holdResources(id);
+    try {
+      return await this.insertGatewayWithNetwork(id, networkName, input);
+    } finally {
+      release();
+    }
+  }
+
+  private async insertGatewayWithNetwork(
+    id: string,
+    networkName: string,
+    input: {
+      name: string;
+      containerName: string;
+      containerId: string;
+      routeTableSlot: number;
+      retrySlot: boolean;
+    },
+  ) {
     const network = await this.networks.createEgressNetwork({
       gatewayId: id,
       networkName,
@@ -278,7 +335,10 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     }
   }
 
-  async update(id: string, input: { name?: string; containerName?: string }) {
+  async update(
+    id: string,
+    input: { name?: string; containerName?: string; keepAttached?: boolean },
+  ) {
     const name =
       input.name === undefined ? undefined : this.validName(input.name);
     const containerName = input.containerName?.trim();
@@ -299,7 +359,200 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     }
     if (containerName !== undefined && containerName !== gateway.containerName)
       await this.changeContainer(id, containerName);
+    if (
+      input.keepAttached !== undefined &&
+      input.keepAttached !== gateway.keepAttached
+    ) {
+      await this.gateways.update(id, { keepAttached: input.keepAttached });
+      this.logger.log(
+        `Egress gateway ${gateway.name} ${input.keepAttached ? 'now keeps' : 'no longer keeps'} its VPN container attached.`,
+      );
+      // A gateway waiting for setup is attached now, as the edit form says.
+      if (
+        input.keepAttached &&
+        this.supervisor.describe(id).problem === 'route-conflict'
+      )
+        await settleWithin(this.supervisor.reconcileNow(id), BRING_UP_WAIT_MS);
+    }
     return this.viewWithCount(await this.requireGateway(id));
+  }
+
+  async getAttachPlan(id: string): Promise<EgressGatewayAttachPlan> {
+    this.features.assertEnabled('feature.egress-gateways');
+    const gateway = await this.requireGateway(id);
+    const container = await this.networks.findContainerByName(
+      gateway.containerName,
+    );
+    const [dependents, networkProblem] = await Promise.all([
+      container
+        ? this.networks.listNamespaceDependents(
+            container.id,
+            gateway.containerName,
+          )
+        : Promise.resolve([]),
+      this.networks
+        .egressNetworkProblem({
+          gatewayId: gateway.id,
+          networkName: gateway.egressNetworkName,
+          bridgeName: this.networks.egressBridgeName(gateway.routeTableSlot),
+        })
+        .catch((error: unknown) => dockerErrorDetail(error)),
+    ]);
+    const attached =
+      container?.networkNames.includes(gateway.egressNetworkName) ?? false;
+    const routeConflict = Boolean(
+      container?.running &&
+      (!attached || networkProblem !== null) &&
+      this.supervisor.hadRouteConflict(id, container.id),
+    );
+    return {
+      containerName: gateway.containerName,
+      containerFound: Boolean(container),
+      containerRunning: container?.running ?? false,
+      attached,
+      routeConflict,
+      dependents: dependents.map(({ id: dependentId, name, running }) => ({
+        id: dependentId,
+        name,
+        running,
+      })),
+      egressNetworkName: gateway.egressNetworkName,
+      networkProblem,
+    };
+  }
+
+  async attach(
+    id: string,
+    input: { keepAttached?: boolean; restart?: boolean },
+  ): Promise<EgressGatewayAttachResult> {
+    this.features.assertEnabled('feature.egress-gateways');
+    const gateway = await this.requireGateway(id);
+    if (input.keepAttached !== undefined)
+      await this.gateways.update(id, { keepAttached: input.keepAttached });
+    const result = await this.runAttach(
+      gateway,
+      'attach',
+      this.supervisor.attach(id, { restart: input.restart === true }),
+    );
+    return this.attachResult(id, result);
+  }
+
+  async rebuild(
+    id: string,
+    input: { allowRestart?: boolean },
+  ): Promise<EgressGatewayAttachResult> {
+    this.features.assertEnabled('feature.egress-gateways');
+    const gateway = await this.requireGateway(id);
+    const result = await this.runAttach(
+      gateway,
+      'rebuild',
+      this.supervisor.rebuild(id, input.allowRestart === true),
+    );
+    void this.sweepStale();
+    return this.attachResult(id, result);
+  }
+
+  private async attachResult(
+    id: string,
+    result: EgressAttachOutcome,
+  ): Promise<EgressGatewayAttachResult> {
+    return {
+      gateway: await this.viewWithCount(await this.requireGateway(id)),
+      method: result.method,
+      restarted: result.restarted,
+      notRestarted: result.notRestarted,
+    };
+  }
+
+  /** Waits a bounded time for an attach or rebuild and words its failures for the admin. */
+  private async runAttach(
+    gateway: EgressGateway,
+    action: 'attach' | 'rebuild',
+    operation: Promise<EgressAttachOutcome>,
+  ) {
+    const what =
+      action === 'attach'
+        ? `attach ${gateway.containerName} to network ${gateway.egressNetworkName}`
+        : `rebuild ${gateway.name}`;
+    try {
+      return await within(operation, EGRESS_ATTACH_WAIT_MS);
+    } catch (error) {
+      if (error instanceof AttachStillRunning) {
+        // It keeps going; log how it ends.
+        operation.catch((late: unknown) =>
+          this.logger.warn(`Could not ${what}: ${getErrorMessage(late)}`),
+        );
+        throw new ServiceUnavailableException(
+          errorBody(
+            'unavailable',
+            `Docker has not finished after ${Math.round(EGRESS_ATTACH_WAIT_MS / 1000)} s. Rebroid keeps going and starts ${gateway.containerName} again if it stopped it; watch this gateway's state.`,
+            { statusCode: 503, retryable: false },
+          ),
+        );
+      }
+      this.logger.warn(`Could not ${what}: ${getErrorMessage(error)}`);
+      if (error instanceof EgressRouteConflictError)
+        throw new ConflictException(
+          errorBody(
+            'conflict',
+            `Docker refuses network ${error.networkName} while ${gateway.containerName}'s VPN tunnel is up. Rebuild again and let Rebroid restart ${gateway.containerName}.`,
+            { statusCode: 409, restartRequired: true },
+          ),
+        );
+      if (error instanceof EgressRouteSplitError)
+        throw new ConflictException(
+          errorBody(
+            'conflict',
+            action === 'attach'
+              ? `Rebroid could not attach ${gateway.containerName} without a restart: ${error.message} Its tunnel routes are as they were. Attach with a restart instead.`
+              : `Rebroid could not attach ${gateway.containerName} without a restart: ${error.message} Its tunnel routes are as they were. Rebuild again and let Rebroid restart ${gateway.containerName}.`,
+            action === 'attach'
+              ? { statusCode: 409, restartAvailable: true }
+              : { statusCode: 409, restartRequired: true },
+          ),
+        );
+      if (error instanceof EgressRouteRestoreError)
+        throw new ServiceUnavailableException(
+          errorBody('unavailable', error.message, {
+            statusCode: 503,
+            retryable: false,
+          }),
+        );
+      if (error instanceof EgressGatewayContainerMissingError)
+        throw new ConflictException(
+          errorBody('conflict', error.message, { statusCode: 409 }),
+        );
+      if (error instanceof EgressGatewayNotSupervisedError)
+        throw new ServiceUnavailableException(
+          errorBody(
+            'unavailable',
+            'Rebroid is not supervising this gateway right now. Check that egress gateways are on, then try again.',
+            { statusCode: 503, retryable: true },
+          ),
+        );
+      if (error instanceof EgressRestartAttachError)
+        throw new ServiceUnavailableException(
+          errorBody('unavailable', error.message, {
+            statusCode: 503,
+            retryable: !error.containerStopped,
+          }),
+        );
+      throw new ServiceUnavailableException(
+        errorBody(
+          'unavailable',
+          `Could not ${what}: ${dockerErrorDetail(error)}`,
+          {
+            statusCode: 503,
+            retryable: true,
+          },
+        ),
+      );
+    }
+  }
+
+  /** Removes egress networks and adapters no gateway uses, after the record changes are in. */
+  private sweepStale() {
+    return this.supervisor.sweepStale();
   }
 
   /**
@@ -340,6 +593,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
       this.supervisor.supervise({ ...gateway, containerName });
     });
     await settleWithin(this.supervisor.reconcileNow(id), BRING_UP_WAIT_MS);
+    void this.sweepStale();
   }
 
   private async releaseContainer(gateway: EgressGateway) {
@@ -377,6 +631,8 @@ export class EgressGatewaysService implements EgressGatewaysPort {
         void Promise.all([idle, cleanup]).then(() =>
           this.removeResources(gateway),
         );
+      // Leftovers of earlier gateways, such as one deleted while Docker was down.
+      void cleanup.then(() => this.supervisor.sweepStale());
     });
   }
 
@@ -485,9 +741,8 @@ export class EgressGatewaysService implements EgressGatewaysPort {
   }
 
   private view(gateway: EgressGateway, deviceCount: number): EgressGatewayView {
-    const { state, reason, problem, composeService } = this.supervisor.describe(
-      gateway.id,
-    );
+    const { state, reason, problem, composeService, composeNetworks } =
+      this.supervisor.describe(gateway.id);
     return {
       id: gateway.id,
       name: gateway.name,
@@ -495,6 +750,8 @@ export class EgressGatewaysService implements EgressGatewaysPort {
       containerName: gateway.containerName,
       containerId: gateway.lastContainerId,
       composeService,
+      composeNetworks,
+      keepAttached: gateway.keepAttached,
       state,
       stateReason: reason,
       problem,

@@ -23,7 +23,8 @@ export type EgressGatewayObservation =
   /** Work in progress; shown only while the gateway is reconnecting. */
   | { kind: 'progress'; reason: string }
   | { kind: 'adapter-started' }
-  | { kind: 'failed'; reason: string }
+  /** `problem` keeps a setup problem the failure is about, such as a failed automatic attach. */
+  | { kind: 'failed'; reason: string; problem?: EgressGatewayProblemCode }
   | {
       kind: 'setup-required';
       problem: EgressGatewayProblemCode;
@@ -74,7 +75,7 @@ export const observeEgressGateway = (
         state: 'failed',
         unhealthySince: current.unhealthySince ?? now,
         reason: observation.reason,
-        problem: null,
+        problem: observation.problem ?? null,
       };
     case 'setup-required':
       return {

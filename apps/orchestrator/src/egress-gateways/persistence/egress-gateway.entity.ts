@@ -52,6 +52,13 @@ export class EgressGateway {
   @Column({ type: 'datetime', nullable: true })
   lastTestedAt!: Date | null;
 
+  /**
+   * Re-attach the VPN container when it is recreated without the egress
+   * network, restarting it and the containers that share its network.
+   */
+  @Column({ type: 'boolean', default: false })
+  keepAttached!: boolean;
+
   @CreateDateColumn({ type: 'datetime' })
   createdAt!: Date;
 

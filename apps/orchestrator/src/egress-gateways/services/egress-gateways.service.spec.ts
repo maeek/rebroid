@@ -26,6 +26,7 @@ import {
   EgressGatewaySupervisorService,
 } from './egress-gateway-supervisor.service';
 import { EgressGatewaysService } from './egress-gateways.service';
+import { cidrContains } from '../utils/egress-route-split';
 
 const start = Date.parse('2026-12-13T10:00:00Z');
 
@@ -36,12 +37,51 @@ interface FakeContainer {
   /** OpenVPN's def1 routes: Docker refuses a new interface while it runs. */
   tunnelRoutes?: boolean;
   composeService?: string;
+  /** `container:<id or name>` for a container that shares another's network. */
+  networkMode?: string;
+  /** Main-table route specs; the tunnel's def1 routes when `tunnelRoutes` is set. */
+  routes?: string[];
 }
+
+const def1Routes = () => [
+  '0.0.0.0/1 via 10.7.7.1 dev tun0',
+  '128.0.0.0/1 via 10.7.7.1 dev tun0',
+];
 
 /** An engine with named containers, egress networks and one adapter per gateway. */
 class FakeEngine {
   containers = new Map<string, FakeContainer>();
-  networks = new Map<string, DockerEgressNetwork & { gatewayId: string }>();
+  networks = new Map<
+    string,
+    DockerEgressNetwork & { gatewayId: string; broken?: boolean }
+  >();
+  /** Stops, attaches, starts and restarts, in order. */
+  lifecycle: string[] = [];
+  /** Removals that fail, by network name. */
+  failingNetworkRemovals = new Set<string>();
+  /** Route helper runs, as `<command> <ROUTE_ADD count>/<ROUTE_DELETE count>`. */
+  helperRuns: string[] = [];
+  /** route-apply runs that fail, counted from 1. */
+  failingRouteApplies = new Set<number>();
+  /** Every split (a route-apply that deletes routes) fails. */
+  failSplits = false;
+  private routeApplies = 0;
+
+  routesOf(container: FakeContainer) {
+    container.routes ??= container.tunnelRoutes ? def1Routes() : [];
+    return container.routes;
+  }
+
+  /** Docker refuses while a route other than the default covers the subnet. */
+  refuses(container: FakeContainer, networkName: string) {
+    const network = this.networks.get(networkName);
+    if (!container.running || !container.tunnelRoutes || !network) return false;
+    return this.routesOf(container).some(
+      (spec) =>
+        !spec.includes('proto 211') &&
+        cidrContains(spec.split(' ')[0], network.subnet),
+    );
+  }
   adapters = new Map<string, DockerEgressAdapterRequest>();
   /** Adapters that exited, with their exit code and output. */
   exitedAdapters = new Map<string, { code: number; output: string }>();
@@ -74,6 +114,12 @@ class FakeEngine {
     });
   }
 
+  nameOf(containerId: string) {
+    return [...this.containers.entries()].find(
+      ([, container]) => container.id === containerId,
+    )?.[0];
+  }
+
   emit(name: string, event: DockerContainerWatchEvent) {
     for (const listener of this.watchers.get(name) ?? []) listener(event);
   }
@@ -99,6 +145,8 @@ class FakeEngine {
     },
     inspectEgressNetwork: async (name) => this.networks.get(name) ?? null,
     removeEgressNetwork: async (name) => {
+      if (this.failingNetworkRemovals.has(name))
+        throw new Error('network has active endpoints');
       for (const container of this.containers.values())
         container.interfaces = container.interfaces.filter(
           (item) => item.networkName !== name,
@@ -107,6 +155,7 @@ class FakeEngine {
     },
     attachContainer: async (containerId, networkName, ip) => {
       this.attachAttempts += 1;
+      this.lifecycle.push(`attach ${containerId}`);
       const container = [...this.containers.values()].find(
         (item) => item.id === containerId,
       );
@@ -114,7 +163,7 @@ class FakeEngine {
         throw new Error('no such container or network');
       if (container.interfaces.some((item) => item.networkName === networkName))
         return container.interfaces;
-      if (container.running && container.tunnelRoutes)
+      if (this.refuses(container, networkName))
         throw new EgressRouteConflictError(
           networkName,
           ip,
@@ -135,8 +184,54 @@ class FakeEngine {
             (item) => item.networkName !== networkName,
           );
     },
-    listEgressNetworkGatewayIds: async () =>
-      [...this.networks.values()].map(({ gatewayId }) => gatewayId),
+    listEgressNetworks: async () =>
+      [...this.networks.values()].map(({ name, gatewayId }) => ({
+        name,
+        gatewayId,
+      })),
+    egressNetworkProblem: async ({ networkName }) =>
+      this.networks.get(networkName)?.broken
+        ? `Network ${networkName} has no pinned IPv4 subnet.`
+        : null,
+    listNamespaceDependents: async (containerId, containerName) =>
+      [...this.containers.entries()]
+        .filter(
+          ([, container]) =>
+            container.networkMode === `container:${containerId}` ||
+            container.networkMode === `container:${containerName}`,
+        )
+        .map(([name, container]) => ({
+          id: container.id,
+          name,
+          running: container.running,
+        })),
+    stopContainer: async (containerId) => {
+      this.lifecycle.push(`stop ${containerId}`);
+      const name = this.nameOf(containerId);
+      if (!name) return;
+      this.containers.get(name)!.running = false;
+      this.emit(name, {
+        type: 'container',
+        action: 'die',
+        containerId,
+        at: new Date().toISOString(),
+      });
+    },
+    startContainer: async (containerId) => {
+      this.lifecycle.push(`start ${containerId}`);
+      const name = this.nameOf(containerId);
+      if (!name) return;
+      this.containers.get(name)!.running = true;
+      this.emit(name, {
+        type: 'container',
+        action: 'start',
+        containerId,
+        at: new Date().toISOString(),
+      });
+    },
+    restartContainer: async (containerId) => {
+      this.lifecycle.push(`restart ${containerId}`);
+    },
     getBridgeInterface: async () => null,
     findContainerByName: async (name) => {
       const container = this.containers.get(name);
@@ -148,6 +243,10 @@ class FakeEngine {
             state: container.running ? 'running' : 'exited',
             running: container.running,
             composeService: container.composeService ?? null,
+            composeNetworks: [{ name: 'default', external: false }],
+            networkNames: container.interfaces.map(
+              ({ networkName }) => networkName,
+            ),
           }
         : null;
     },
@@ -169,6 +268,55 @@ class FakeEngine {
   };
 
   readonly adapterPort: DockerEgressAdapterPort = {
+    runRouteHelper: async ({ vpnContainerId, command, env = {} }) => {
+      const container = [...this.containers.values()].find(
+        (item) => item.id === vpnContainerId,
+      );
+      if (!container?.running) throw new Error('container is not running');
+      const lines = (value = '') => value.split('\n').filter(Boolean);
+      this.helperRuns.push(
+        `${command} ${lines(env.ROUTE_ADD).length}/${lines(env.ROUTE_DELETE).length}`,
+      );
+      let routes = this.routesOf(container);
+      if (command === 'route-apply') {
+        this.routeApplies += 1;
+        if (
+          this.failingRouteApplies.has(this.routeApplies) ||
+          (this.failSplits && lines(env.ROUTE_DELETE).length > 0)
+        )
+          throw new Error('The route helper failed: could not add route.');
+        for (const spec of lines(env.ROUTE_ADD))
+          routes = [
+            ...routes.filter(
+              (item) => item.split(' ')[0] !== spec.split(' ')[0],
+            ),
+            spec,
+          ];
+        const removed = new Set(lines(env.ROUTE_DELETE));
+        routes = routes.filter((item) => !removed.has(item));
+        if (env.ROUTE_FLUSH_PROTO)
+          routes = routes.filter(
+            (item) => !item.includes(`proto ${env.ROUTE_FLUSH_PROTO}`),
+          );
+        container.routes = routes;
+      }
+      return JSON.stringify(
+        routes.map((spec) => {
+          const [dst, ...rest] = spec.split(' ');
+          const route: Record<string, string> = { dst };
+          for (let index = 0; index + 1 < rest.length; index += 2) {
+            const key =
+              rest[index] === 'via'
+                ? 'gateway'
+                : rest[index] === 'proto'
+                  ? 'protocol'
+                  : rest[index];
+            route[key] = rest[index + 1];
+          }
+          return route;
+        }),
+      );
+    },
     adapterContainerName: (gatewayId) => `rebroid-egress-adapter-${gatewayId}`,
     ensureImage: async () => undefined,
     runAdapter: async (request) => {
@@ -1087,5 +1235,420 @@ describe('EgressGatewaysService', () => {
         state: 'running',
       },
     ]);
+  });
+
+  describe('attaching a VPN container whose tunnel refuses the network', () => {
+    const addDependent = (name: string, id: string, running = true) => {
+      engine.addContainer(name, id);
+      const dependent = engine.containers.get(name)!;
+      dependent.networkMode =
+        id === 'eee555' ? 'container:gluetun' : 'container:aaa111';
+      dependent.running = running;
+      dependent.interfaces = [];
+    };
+    const stops = () =>
+      engine.lifecycle.filter((call) => call.startsWith('stop'));
+
+    beforeEach(() => {
+      engine.containers.get('gluetun')!.tunnelRoutes = true;
+      addDependent('transmission', 'ttt111');
+      addDependent('sonarr', 'sss222');
+      addDependent('radarr', 'eee555');
+      addDependent('stopped-helper', 'hhh333', false);
+    });
+
+    it('lists every container sharing the network and attaches without restarting anything', async () => {
+      const gateway = await createGateway();
+      expect(gateway.state).toBe('setup-required');
+
+      await expect(service.getAttachPlan(gateway.id)).resolves.toEqual({
+        containerName: 'gluetun',
+        containerFound: true,
+        containerRunning: true,
+        attached: false,
+        routeConflict: true,
+        dependents: expect.arrayContaining([
+          { id: 'ttt111', name: 'transmission', running: true },
+          { id: 'sss222', name: 'sonarr', running: true },
+          { id: 'eee555', name: 'radarr', running: true },
+          { id: 'hhh333', name: 'stopped-helper', running: false },
+        ]),
+        egressNetworkName: gateway.egressNetworkName,
+        networkProblem: null,
+      });
+      engine.lifecycle = [];
+
+      const result = await service.attach(gateway.id, { keepAttached: true });
+
+      expect(result).toMatchObject({
+        method: 'route-split',
+        restarted: [],
+        gateway: { keepAttached: true },
+      });
+      expect(stops()).toEqual([]);
+      expect(
+        engine.lifecycle.filter((call) => call.startsWith('restart')),
+      ).toEqual([]);
+      // Read, split the /1 around the /24 (23 in, 1 out), restore (1 in, flush).
+      expect(engine.helperRuns).toEqual([
+        'routes 0/0',
+        'route-apply 23/1',
+        'route-apply 1/0',
+      ]);
+      expect(engine.containers.get('gluetun')!.routes).toEqual([
+        '0.0.0.0/1 via 10.7.7.1 dev tun0',
+        '128.0.0.0/1 via 10.7.7.1 dev tun0',
+      ]);
+      expect(engine.adapterRuns.at(-1)).toMatchObject({
+        vpnContainerId: 'aaa111',
+      });
+      await advance(EGRESS_HEALTH_POLL_MS);
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        state: 'connected',
+        problem: null,
+      });
+      // Attached: a second attach changes nothing.
+      engine.helperRuns = [];
+      await expect(service.attach(gateway.id, {})).resolves.toMatchObject({
+        method: 'none',
+      });
+      expect(engine.helperRuns).toEqual([]);
+    });
+
+    it('offers a restart when the attach without one does not work, and restarts every dependent', async () => {
+      const gateway = await createGateway();
+      engine.failingRouteApplies.add(1);
+
+      await expect(service.attach(gateway.id, {})).rejects.toMatchObject({
+        response: {
+          code: 'conflict',
+          restartAvailable: true,
+          message: expect.stringMatching(
+            /^Rebroid could not attach gluetun without a restart: .*Its tunnel routes are as they were\./,
+          ),
+        },
+      });
+      expect(engine.containers.get('gluetun')!.routes).toEqual(def1Routes());
+      expect(stops()).toEqual([]);
+      engine.lifecycle = [];
+
+      const result = await service.attach(gateway.id, { restart: true });
+
+      expect(engine.lifecycle).toEqual([
+        'stop aaa111',
+        'attach aaa111',
+        'start aaa111',
+        'restart ttt111',
+        'restart sss222',
+        'restart eee555',
+        // The bring-up after finds it attached.
+        'attach aaa111',
+      ]);
+      expect(result).toMatchObject({
+        method: 'restart',
+        restarted: ['transmission', 'sonarr', 'radarr'],
+        notRestarted: [],
+      });
+    });
+
+    it('reports the dependents it could not restart and still restarts the others', async () => {
+      const restart = engine.networksPort.restartContainer;
+      engine.networksPort.restartContainer = async (id, timeout) => {
+        if (id === 'sss222') throw new Error('container is paused');
+        await restart(id, timeout);
+      };
+      const gateway = await createGateway();
+
+      const result = await service.attach(gateway.id, { restart: true });
+
+      expect(result.restarted).toEqual(['transmission', 'radarr']);
+      expect(result.notRestarted).toEqual([
+        { name: 'sonarr', reason: 'container is paused.' },
+      ]);
+    });
+
+    it('starts the VPN container again after a restart attach and says so when it cannot', async () => {
+      const gateway = await createGateway();
+      const start = engine.networksPort.startContainer;
+      let starts = 0;
+      engine.networksPort.startContainer = async (id) => {
+        starts += 1;
+        if (starts === 1)
+          throw new Error('(HTTP code 500) server error - device busy');
+        await start(id);
+      };
+
+      const attaching = service.attach(gateway.id, { restart: true });
+      await advance(2_000);
+      await attaching;
+
+      expect(starts).toBe(2);
+      expect(engine.containers.get('gluetun')!.running).toBe(true);
+
+      engine.networksPort.startContainer = async () => {
+        throw new Error('(HTTP code 500) server error - /dev/net/tun missing');
+      };
+      engine.containers.get('gluetun')!.interfaces.pop();
+      engine.containers.get('gluetun')!.running = true;
+      const failing = service
+        .attach(gateway.id, { restart: true })
+        .catch((error: { getResponse(): unknown }) => error.getResponse());
+      await advance(2_000);
+      await expect(failing).resolves.toMatchObject({
+        code: 'unavailable',
+        message: expect.stringMatching(
+          /could not start gluetun again: \/dev\/net\/tun missing\. gluetun is stopped: start it yourself\.$/,
+        ),
+      });
+    });
+
+    it('keeps the gateway failed when the tunnel routes cannot be put back, until the container restarts', async () => {
+      const gateway = await createGateway();
+      // The split works; both tries to put the routes back fail.
+      engine.failingRouteApplies.add(2);
+      engine.failingRouteApplies.add(3);
+
+      await expect(service.attach(gateway.id, {})).rejects.toMatchObject({
+        response: {
+          code: 'unavailable',
+          message: expect.stringMatching(
+            /^Rebroid could not put back the tunnel's route 128\.0\.0\.0\/1 in gluetun.*Restart gluetun/,
+          ),
+        },
+      });
+      await advance(EGRESS_HEALTH_POLL_MS);
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        state: 'failed',
+        problem: 'routes-not-restored',
+      });
+      expect(stops()).toEqual([]);
+
+      // The admin restarts it: the VPN puts its own routes back.
+      const container = engine.containers.get('gluetun')!;
+      container.routes = def1Routes();
+      container.running = false;
+      emit('die', 'aaa111');
+      container.running = true;
+      emit('start', 'aaa111');
+      await advance(1_000);
+      // The network was attached before the restore failed, so it comes up.
+      await advance(EGRESS_HEALTH_POLL_MS);
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        state: 'connected',
+        problem: null,
+      });
+    });
+
+    it('re-attaches a recreated container itself, without a restart, when the gateway keeps it attached', async () => {
+      const gateway = await createGateway();
+      await service.attach(gateway.id, { keepAttached: true });
+      engine.lifecycle = [];
+
+      engine.containers.delete('gluetun');
+      emit('destroy', 'aaa111');
+      engine.addContainer('gluetun', 'ddd444');
+      engine.containers.get('gluetun')!.tunnelRoutes = true;
+      emit('create', 'ddd444');
+      emit('start', 'ddd444');
+      await advance(1_000);
+
+      expect(stops()).toEqual([]);
+      expect(engine.containers.get('gluetun')!.interfaces).toContainEqual(
+        expect.objectContaining({ networkName: gateway.egressNetworkName }),
+      );
+      expect(engine.adapterRuns.at(-1)).toMatchObject({
+        vpnContainerId: 'ddd444',
+      });
+    });
+
+    it('falls back to a restart for a recreated container when the route split does not work', async () => {
+      const gateway = await createGateway();
+      await service.update(gateway.id, { keepAttached: true });
+      // Turning it on while setup is required attaches now, without a restart.
+      expect(stops()).toEqual([]);
+      await advance(EGRESS_HEALTH_POLL_MS);
+
+      engine.containers.delete('gluetun');
+      emit('destroy', 'aaa111');
+      engine.addContainer('gluetun', 'ddd444');
+      engine.containers.get('gluetun')!.tunnelRoutes = true;
+      for (const name of ['transmission', 'sonarr'])
+        engine.containers.get(name)!.networkMode = 'container:ddd444';
+      engine.failSplits = true;
+      engine.lifecycle = [];
+      emit('create', 'ddd444');
+      emit('start', 'ddd444');
+      await advance(1_000);
+
+      expect(engine.lifecycle.slice(0, 7)).toEqual([
+        'attach ddd444',
+        'stop ddd444',
+        'attach ddd444',
+        'start ddd444',
+        'restart ttt111',
+        'restart sss222',
+        'restart eee555',
+      ]);
+      expect(engine.adapterRuns.at(-1)).toMatchObject({
+        vpnContainerId: 'ddd444',
+      });
+    });
+
+    it('stops re-attaching automatically after repeated failures and says what to do', async () => {
+      const gateway = await createGateway();
+      await service.update(gateway.id, { keepAttached: true });
+      await advance(EGRESS_HEALTH_POLL_MS);
+
+      engine.containers.delete('gluetun');
+      emit('destroy', 'aaa111');
+      engine.addContainer('gluetun', 'ddd444');
+      engine.containers.get('gluetun')!.tunnelRoutes = true;
+      const attach = engine.networksPort.attachContainer;
+      // Refused while running, and a stopped attach fails too.
+      engine.networksPort.attachContainer = async (id, network, ip) => {
+        if (engine.containers.get('gluetun')!.running)
+          throw new EgressRouteConflictError(network, ip, null);
+        await attach(id, network, ip).catch(() => undefined);
+        throw new Error(
+          '(HTTP code 500) server error - address already in use',
+        );
+      };
+      emit('create', 'ddd444');
+      emit('start', 'ddd444');
+      engine.lifecycle = [];
+      await advance(10 * 60_000);
+
+      expect(stops()).toHaveLength(3);
+      expect(engine.containers.get('gluetun')!.running).toBe(true);
+      expect(engine.containers.get('gluetun')!.routes).toEqual(def1Routes());
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        state: 'failed',
+        problem: 'route-conflict',
+        stateReason: expect.stringMatching(
+          /^Rebroid stopped re-attaching gluetun automatically after 3 failed attempts: .*Use Attach for me/,
+        ),
+      });
+    });
+
+    it('never touches the container on its own while Keep attached is off', async () => {
+      await createGateway();
+      engine.containers.delete('gluetun');
+      emit('destroy', 'aaa111');
+      engine.addContainer('gluetun', 'ddd444');
+      engine.containers.get('gluetun')!.tunnelRoutes = true;
+      emit('create', 'ddd444');
+      emit('start', 'ddd444');
+      await advance(10 * 60_000);
+
+      expect(stops()).toEqual([]);
+      expect(engine.helperRuns).toEqual([]);
+    });
+
+    it('rebuilds: recreates a broken network and re-attaches without a restart', async () => {
+      const gateway = await createGateway();
+      await service.attach(gateway.id, {});
+      engine.networks.get(gateway.egressNetworkName)!.broken = true;
+      const runs = engine.adapterRuns.length;
+      engine.lifecycle = [];
+
+      const result = await service.rebuild(gateway.id, {});
+
+      expect(result.method).toBe('route-split');
+      expect(
+        engine.networks.get(gateway.egressNetworkName)!.broken,
+      ).toBeFalsy();
+      expect(stops()).toEqual([]);
+      expect(engine.adapterRuns.length).toBeGreaterThan(runs);
+      expect(reapply).toHaveBeenCalledWith(gateway.id);
+    });
+
+    it('rebuilds with a restart only when allowed', async () => {
+      const gateway = await createGateway();
+      engine.failSplits = true;
+
+      await expect(service.rebuild(gateway.id, {})).rejects.toMatchObject({
+        response: { code: 'conflict', restartRequired: true },
+      });
+      expect(stops()).toEqual([]);
+
+      const result = await service.rebuild(gateway.id, { allowRestart: true });
+      expect(result).toMatchObject({
+        method: 'restart',
+        restarted: ['transmission', 'sonarr', 'radarr'],
+      });
+    });
+  });
+
+  it('rebuilds a healthy gateway without restarting its container', async () => {
+    const gateway = await createGateway();
+    engine.lifecycle = [];
+    const runs = engine.adapterRuns.length;
+
+    await service.rebuild(gateway.id, {});
+
+    expect(engine.lifecycle).toEqual(['attach aaa111']);
+    expect(engine.adapterRuns.length).toBe(runs + 1);
+  });
+
+  describe('stale egress networks', () => {
+    it("removes networks of deleted gateways and a gateway's old network, isolating failures", async () => {
+      const gateway = await createGateway();
+      const ownNetwork = gateway.egressNetworkName;
+      for (const [name, gatewayId] of [
+        ['rebroid-egress-gone1', 'gone-1'],
+        ['rebroid-egress-gone2', 'gone-2'],
+        ['rebroid-egress-old', gateway.id],
+      ])
+        engine.networks.set(name, {
+          ...engine.networks.get(ownNetwork)!,
+          name,
+          gatewayId,
+        });
+      engine.failingNetworkRemovals.add('rebroid-egress-gone1');
+
+      await supervisor.sweepStale();
+
+      expect([...engine.networks.keys()].sort()).toEqual(
+        [ownNetwork, 'rebroid-egress-gone1'].sort(),
+      );
+    });
+
+    it('removes leftovers after a delete', async () => {
+      const gateway = await createGateway();
+      engine.networks.set('rebroid-egress-gone', {
+        ...engine.networks.get(gateway.egressNetworkName)!,
+        name: 'rebroid-egress-gone',
+        gatewayId: 'gone',
+      });
+      const other = await service
+        .create({ name: 'Office', containerName: 'gluetun-2' })
+        .catch(() => null);
+      void other;
+
+      await service.delete(gateway.id);
+      await advance(0);
+
+      expect(engine.networks.size).toBe(0);
+    });
+
+    it('keeps the network of a gateway that is being created', async () => {
+      const release = supervisor.holdResources('creating');
+      engine.networks.set('rebroid-egress-creating', {
+        id: 'net-x',
+        name: 'rebroid-egress-creating',
+        subnet: '172.30.9.0/24',
+        hostIp: '172.30.9.1',
+        vpnContainerIp: '172.30.9.2',
+        bridgeInterface: 'rbeg9',
+        gatewayId: 'creating',
+      });
+
+      await supervisor.sweepStale();
+      expect(engine.networks.has('rebroid-egress-creating')).toBe(true);
+
+      release();
+      await supervisor.sweepStale();
+      expect(engine.networks.has('rebroid-egress-creating')).toBe(false);
+    });
   });
 });

@@ -25,11 +25,15 @@ import {
   type EgressGatewaysPort,
 } from '../contracts/egress-gateways.port';
 import {
+  AttachEgressGatewayDto,
   CreateEgressGatewayDto,
+  EgressGatewayAttachPlanDto,
+  EgressGatewayAttachResultDto,
   EgressGatewayCandidatesDto,
   EgressGatewayDto,
   EgressGatewayExitIpTestDto,
   EgressGatewayListDto,
+  RebuildEgressGatewayDto,
   UpdateEgressGatewayDto,
 } from '../dto/egress-gateway.dto';
 
@@ -95,7 +99,70 @@ export class EgressGatewaysController {
     return this.gateways.update(id, {
       name: dto.name,
       containerName: dto.containerName,
+      keepAttached: dto.keepAttached,
     });
+  }
+
+  @Get(':id/attach-plan')
+  @RequiresFeature('feature.egress-gateways')
+  @ApiOperation({
+    summary:
+      'What attaching or rebuilding does to the VPN container: whether it restarts, and the containers that share its network.',
+  })
+  @ApiOkResponse({ type: EgressGatewayAttachPlanDto })
+  @ApiNotFoundResponse({ description: 'No such egress gateway.' })
+  attachPlan(@Param('id') id: string): Promise<EgressGatewayAttachPlanDto> {
+    return this.gateways.getAttachPlan(id);
+  }
+
+  @Post(':id/attach')
+  @HttpCode(200)
+  @RequiresFeature('feature.egress-gateways')
+  @ApiOperation({
+    summary:
+      "Attach the egress network to the VPN container, then start the adapter. By default Rebroid moves the tunnel's covering routes aside for a moment and restarts nothing; with `restart` it stops the container, attaches the network, starts it and restarts the containers that share its network.",
+  })
+  @ApiOkResponse({ type: EgressGatewayAttachResultDto })
+  @ApiNotFoundResponse({ description: 'No such egress gateway.' })
+  @ApiConflictResponse({
+    description:
+      'The VPN container is missing, or `restartAvailable` when the attach without a restart did not work.',
+  })
+  @ApiServiceUnavailableResponse({
+    description:
+      'Docker failed or did not finish in time; the message says whether the VPN container runs.',
+  })
+  attach(
+    @Param('id') id: string,
+    @Body() dto: AttachEgressGatewayDto,
+  ): Promise<EgressGatewayAttachResultDto> {
+    return this.gateways.attach(id, {
+      keepAttached: dto.keepAttached,
+      restart: dto.restart,
+    });
+  }
+
+  @Post(':id/rebuild')
+  @HttpCode(200)
+  @RequiresFeature('feature.egress-gateways')
+  @ApiOperation({
+    summary:
+      'Rebuild an egress gateway: remove its adapter, recreate a misconfigured egress network, attach the VPN container again and start the adapter.',
+  })
+  @ApiOkResponse({ type: EgressGatewayAttachResultDto })
+  @ApiNotFoundResponse({ description: 'No such egress gateway.' })
+  @ApiConflictResponse({
+    description:
+      '`conflict` with `restartRequired` when the VPN tunnel refuses the network and `allowRestart` is not set.',
+  })
+  @ApiServiceUnavailableResponse({
+    description: 'Docker failed or did not finish in time.',
+  })
+  rebuild(
+    @Param('id') id: string,
+    @Body() dto: RebuildEgressGatewayDto,
+  ): Promise<EgressGatewayAttachResultDto> {
+    return this.gateways.rebuild(id, { allowRestart: dto.allowRestart });
   }
 
   @Delete(':id')

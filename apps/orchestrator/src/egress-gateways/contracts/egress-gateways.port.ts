@@ -34,6 +34,8 @@ export const egressGatewayStateLabels: Record<EgressGatewayState, string> = {
 export const egressGatewayProblemCodes = [
   /** The VPN's routes cover every subnet: Docker refuses any new interface while the tunnel is up. */
   'route-conflict',
+  /** Rebroid could not put back the tunnel routes it moved aside to attach the network; restart the container. */
+  'routes-not-restored',
 ] as const;
 
 export type EgressGatewayProblemCode =
@@ -48,6 +50,13 @@ export interface EgressGatewayView {
   containerId: string | null;
   /** The VPN container's Compose service, when Compose created it. */
   composeService: string | null;
+  /**
+   * The VPN container's other networks as its compose file names them, for
+   * the compose snippet; empty until the container is found.
+   */
+  composeNetworks: EgressGatewayComposeNetwork[];
+  /** Re-attach the VPN container when it is recreated without the egress network. */
+  keepAttached: boolean;
   state: EgressGatewayState;
   /** What is happening and what to do next; null while connected. */
   stateReason: string | null;
@@ -64,6 +73,50 @@ export interface EgressGatewayView {
   deviceCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface EgressGatewayComposeNetwork {
+  name: string;
+  /** Not part of the container's Compose project: the file declares it as external. */
+  external: boolean;
+}
+
+/** A container that shares the VPN container's network namespace. */
+export interface EgressGatewayDependentContainer {
+  id: string;
+  name: string;
+  running: boolean;
+}
+
+/** What attaching or rebuilding does to the VPN container, for the confirmation. */
+export interface EgressGatewayAttachPlan {
+  containerName: string;
+  /** False when no container has the name. */
+  containerFound: boolean;
+  containerRunning: boolean;
+  /** Whether the VPN container is attached to the egress network now. */
+  attached: boolean;
+  /**
+   * Whether the VPN container runs, is not attached, and its tunnel routes
+   * made Docker refuse the network: attaching adjusts those routes for a
+   * moment, or restarts the container when that does not work.
+   */
+  routeConflict: boolean;
+  /** Containers that share its network namespace; a restart restarts the running ones after it. */
+  dependents: EgressGatewayDependentContainer[];
+  egressNetworkName: string;
+  /** Why a rebuild recreates the egress network; null when it is fine or missing. */
+  networkProblem: string | null;
+}
+
+export interface EgressGatewayAttachResult {
+  gateway: EgressGatewayView;
+  /** `none`: attached already; `route-split`: attached without a restart; `restart`: the container was restarted. */
+  method: 'none' | 'route-split' | 'restart';
+  /** Containers sharing the VPN container's network that Rebroid restarted. */
+  restarted: string[];
+  /** Containers sharing its network that could not be restarted, with why. */
+  notRestarted: Array<{ name: string; reason: string }>;
 }
 
 export interface EgressGatewaysAvailability {
@@ -173,8 +226,32 @@ export interface EgressGatewaysPort {
    */
   update(
     id: string,
-    input: { name?: string; containerName?: string },
+    input: { name?: string; containerName?: string; keepAttached?: boolean },
   ): Promise<EgressGatewayView>;
+  /** What `attach` and `rebuild` would do to the VPN container and its neighbours. */
+  getAttachPlan(id: string): Promise<EgressGatewayAttachPlan>;
+  /**
+   * Attaches the egress network to a running VPN container whose tunnel routes
+   * make Docker refuse it, then starts the adapter. By default it adjusts the
+   * tunnel's routes for a moment and restarts nothing; refused with
+   * `conflict` and `restartAvailable` when that does not work. With `restart`
+   * it stops the container, attaches the network, starts it and restarts the
+   * containers that share its network. Optionally sets `keepAttached`.
+   */
+  attach(
+    id: string,
+    input: { keepAttached?: boolean; restart?: boolean },
+  ): Promise<EgressGatewayAttachResult>;
+  /**
+   * Removes the adapter, recreates a misconfigured egress network, attaches the
+   * VPN container again (adjusting its tunnel routes for a moment when needed)
+   * and starts the adapter. Refused with `conflict` and `restartRequired` when
+   * attaching needs a restart that `allowRestart` does not allow.
+   */
+  rebuild(
+    id: string,
+    input: { allowRestart?: boolean },
+  ): Promise<EgressGatewayAttachResult>;
   /**
    * Refused with `egress_gateway_in_use` while devices use the gateway or a
    * pending run restore would route a device back through it.

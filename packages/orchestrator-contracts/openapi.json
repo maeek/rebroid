@@ -1140,6 +1140,140 @@
         ]
       }
     },
+    "/api/v1/egress-gateways/{id}/attach-plan": {
+      "get": {
+        "operationId": "EgressGatewaysController_attachPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EgressGatewayAttachPlanDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such egress gateway."
+          }
+        },
+        "summary": "What attaching or rebuilding does to the VPN container: whether it restarts, and the containers that share its network.",
+        "tags": [
+          "egress-gateways"
+        ]
+      }
+    },
+    "/api/v1/egress-gateways/{id}/attach": {
+      "post": {
+        "operationId": "EgressGatewaysController_attach",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachEgressGatewayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EgressGatewayAttachResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such egress gateway."
+          },
+          "409": {
+            "description": "The VPN container is missing, or `restartAvailable` when the attach without a restart did not work."
+          },
+          "503": {
+            "description": "Docker failed or did not finish in time; the message says whether the VPN container runs."
+          }
+        },
+        "summary": "Attach the egress network to the VPN container, then start the adapter. By default Rebroid moves the tunnel's covering routes aside for a moment and restarts nothing; with `restart` it stops the container, attaches the network, starts it and restarts the containers that share its network.",
+        "tags": [
+          "egress-gateways"
+        ]
+      }
+    },
+    "/api/v1/egress-gateways/{id}/rebuild": {
+      "post": {
+        "operationId": "EgressGatewaysController_rebuild",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RebuildEgressGatewayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EgressGatewayAttachResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such egress gateway."
+          },
+          "409": {
+            "description": "`conflict` with `restartRequired` when the VPN tunnel refuses the network and `allowRestart` is not set."
+          },
+          "503": {
+            "description": "Docker failed or did not finish in time."
+          }
+        },
+        "summary": "Rebuild an egress gateway: remove its adapter, recreate a misconfigured egress network, attach the VPN container again and start the adapter.",
+        "tags": [
+          "egress-gateways"
+        ]
+      }
+    },
     "/api/v1/egress-gateways/{id}/test": {
       "post": {
         "operationId": "EgressGatewaysController_test",
@@ -13429,6 +13563,23 @@
           "reason"
         ]
       },
+      "EgressGatewayComposeNetworkDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "network0"
+          },
+          "external": {
+            "type": "boolean",
+            "description": "Not part of the container's Compose project, so the compose file declares it as external."
+          }
+        },
+        "required": [
+          "name",
+          "external"
+        ]
+      },
       "EgressGatewayDto": {
         "type": "object",
         "properties": {
@@ -13457,6 +13608,17 @@
             "nullable": true,
             "description": "The VPN container's Compose service, when Compose created it."
           },
+          "composeNetworks": {
+            "description": "The VPN container's other networks as its compose file names them; empty until the container is found.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EgressGatewayComposeNetworkDto"
+            }
+          },
+          "keepAttached": {
+            "type": "boolean",
+            "description": "Rebroid re-attaches the VPN container when it is recreated without the egress network."
+          },
           "state": {
             "type": "string",
             "enum": [
@@ -13476,10 +13638,11 @@
           "problem": {
             "type": "string",
             "enum": [
-              "route-conflict"
+              "route-conflict",
+              "routes-not-restored"
             ],
             "nullable": true,
-            "description": "`route-conflict`: Docker cannot attach the egress network to the running VPN container; declare it in the container's compose file."
+            "description": "`route-conflict`: Docker cannot attach the egress network to the running VPN container while its tunnel is up; use attach. `routes-not-restored`: Rebroid could not put back the tunnel routes it moved aside; restart the container."
           },
           "egressNetworkName": {
             "type": "string",
@@ -13523,6 +13686,8 @@
           "containerName",
           "containerId",
           "composeService",
+          "composeNetworks",
+          "keepAttached",
           "state",
           "stateReason",
           "problem",
@@ -13627,6 +13792,151 @@
             "description": "Move the gateway to another running container that is not managed by Rebroid.",
             "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$",
             "example": "wireguard"
+          },
+          "keepAttached": {
+            "type": "boolean",
+            "description": "Re-attach the VPN container when it is recreated without the egress network, restarting it and the containers that share its network. Turning it on while the gateway waits for setup attaches it now."
+          }
+        }
+      },
+      "EgressGatewayDependentContainerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "example": "transmission"
+          },
+          "running": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "running"
+        ]
+      },
+      "EgressGatewayAttachPlanDto": {
+        "type": "object",
+        "properties": {
+          "containerName": {
+            "type": "string"
+          },
+          "containerFound": {
+            "type": "boolean",
+            "description": "False when no container has the name."
+          },
+          "containerRunning": {
+            "type": "boolean"
+          },
+          "attached": {
+            "type": "boolean",
+            "description": "Whether the VPN container is on the egress network now."
+          },
+          "routeConflict": {
+            "type": "boolean",
+            "description": "Whether the running VPN container is not attached because its tunnel routes made Docker refuse the network."
+          },
+          "dependents": {
+            "description": "Containers that share the VPN container's network namespace; running ones are restarted after it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EgressGatewayDependentContainerDto"
+            }
+          },
+          "egressNetworkName": {
+            "type": "string"
+          },
+          "networkProblem": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why a rebuild recreates the egress network; null when it is fine or missing."
+          }
+        },
+        "required": [
+          "containerName",
+          "containerFound",
+          "containerRunning",
+          "attached",
+          "routeConflict",
+          "dependents",
+          "egressNetworkName",
+          "networkProblem"
+        ]
+      },
+      "AttachEgressGatewayDto": {
+        "type": "object",
+        "properties": {
+          "restart": {
+            "type": "boolean",
+            "description": "Stop and start the VPN container to attach the network, and restart the containers that share its network, instead of adjusting its tunnel routes for a moment."
+          },
+          "keepAttached": {
+            "type": "boolean",
+            "description": "Also set whether Rebroid re-attaches the VPN container when it is recreated without the egress network."
+          }
+        }
+      },
+      "EgressGatewayNotRestartedDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ]
+      },
+      "EgressGatewayAttachResultDto": {
+        "type": "object",
+        "properties": {
+          "gateway": {
+            "$ref": "#/components/schemas/EgressGatewayDto"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "none",
+              "route-split",
+              "restart"
+            ],
+            "description": "`none`: attached already; `route-split`: attached without a restart; `restart`: the container was restarted."
+          },
+          "restarted": {
+            "description": "Containers sharing the VPN container's network that Rebroid restarted.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notRestarted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EgressGatewayNotRestartedDto"
+            }
+          }
+        },
+        "required": [
+          "gateway",
+          "method",
+          "restarted",
+          "notRestarted"
+        ]
+      },
+      "RebuildEgressGatewayDto": {
+        "type": "object",
+        "properties": {
+          "allowRestart": {
+            "type": "boolean",
+            "description": "Let Rebroid stop and start the VPN container, and restart the containers that share its network, when its tunnel refuses the egress network."
           }
         }
       },

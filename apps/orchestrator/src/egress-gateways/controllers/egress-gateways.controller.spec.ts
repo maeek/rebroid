@@ -25,6 +25,8 @@ const gateway: EgressGatewayView = {
   containerName: 'gluetun',
   containerId: 'abc',
   composeService: null,
+  composeNetworks: [],
+  keepAttached: false,
   state: 'connected',
   stateReason: null,
   problem: null,
@@ -48,6 +50,9 @@ describe('EgressGatewaysController', () => {
     update: jest.fn(),
     delete: jest.fn(),
     testConnection: jest.fn(),
+    getAttachPlan: jest.fn(),
+    attach: jest.fn(),
+    rebuild: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -245,5 +250,79 @@ describe('EgressGatewaysController', () => {
       country: 'SE',
       testedAt: '2026-12-13T10:00:00.000Z',
     });
+  });
+
+  it('plans, attaches and rebuilds a gateway, and refuses them while the feature is off', async () => {
+    const plan = {
+      containerName: 'surfshark',
+      containerFound: true,
+      containerRunning: true,
+      attached: false,
+      restartNeeded: true,
+      dependents: [
+        { id: 'tx', name: 'transmission', running: true },
+        { id: 'so', name: 'sonarr', running: true },
+      ],
+      egressNetworkName: 'rebroid-egress-abc',
+      networkProblem: null,
+    };
+    const result = {
+      gateway: { ...gateway, keepAttached: true },
+      restarted: ['transmission', 'sonarr'],
+      notRestarted: [],
+    };
+    gateways.getAttachPlan.mockResolvedValue(plan);
+    gateways.attach.mockResolvedValue(result);
+    gateways.rebuild.mockResolvedValue(result);
+
+    const planned = await server.inject({
+      method: 'GET',
+      url: '/egress-gateways/gateway-1/attach-plan',
+    });
+    expect(planned.statusCode).toBe(200);
+    expect(planned.json()).toEqual(plan);
+
+    const attached = await server.inject({
+      method: 'POST',
+      url: '/egress-gateways/gateway-1/attach',
+      payload: { keepAttached: true },
+    });
+    expect(attached.statusCode).toBe(200);
+    expect(attached.json()).toEqual(result);
+    expect(gateways.attach).toHaveBeenCalledWith('gateway-1', {
+      keepAttached: true,
+    });
+
+    const rebuilt = await server.inject({
+      method: 'POST',
+      url: '/egress-gateways/gateway-1/rebuild',
+      payload: { allowRestart: true },
+    });
+    expect(rebuilt.statusCode).toBe(200);
+    expect(gateways.rebuild).toHaveBeenCalledWith('gateway-1', {
+      allowRestart: true,
+    });
+
+    const invalid = await server.inject({
+      method: 'POST',
+      url: '/egress-gateways/gateway-1/attach',
+      payload: { keepAttached: 'yes' },
+    });
+    expect(invalid.statusCode).toBe(400);
+
+    featureEnabled = false;
+    for (const [method, url] of [
+      ['GET', '/egress-gateways/gateway-1/attach-plan'],
+      ['POST', '/egress-gateways/gateway-1/attach'],
+      ['POST', '/egress-gateways/gateway-1/rebuild'],
+    ] as const) {
+      const response = await server.inject({
+        method,
+        url,
+        payload: method === 'POST' ? {} : undefined,
+      });
+      expect(response.statusCode).toBe(409);
+    }
+    expect(gateways.attach).toHaveBeenCalledTimes(1);
   });
 });

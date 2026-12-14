@@ -22,6 +22,7 @@ import {
 } from '../../docker/contracts/docker-egress-networks.port';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type {
+  EgressGatewayComposeNetwork,
   EgressGatewayProblemCode,
   EgressGatewayState,
   EgressRouteReapplier,
@@ -36,6 +37,21 @@ import {
   type EgressGatewayHealth,
   type EgressGatewayObservation,
 } from '../utils/egress-gateway-health';
+import { dockerErrorDetail } from '../utils/egress-error-detail';
+import {
+  restartAttach,
+  type RestartAttachResult,
+} from '../utils/egress-restart-attach';
+import {
+  EGRESS_SPLIT_ROUTE_PROTO,
+  parseMainRoutes,
+  routeSpec,
+} from '../utils/egress-route-split';
+import {
+  EgressRouteRestoreError,
+  EgressRouteSplitError,
+  splitAttach,
+} from '../utils/egress-split-attach';
 import { EgressGatewayEventsService } from './egress-gateway-events.service';
 
 /** How often each gateway's adapter health is read. */
@@ -54,7 +70,41 @@ export const EGRESS_STOP_WAIT_MS = 3_000;
 const SLOW_RECONCILE_MS = 30_000;
 /** Network events this soon after Rebroid's own attach are its own. */
 const OWN_ATTACH_QUIET_MS = 3_000;
-const MAX_REASON_DETAIL = 300;
+/** Automatic re-attaches in a row that may fail before Rebroid stops restarting the VPN container. */
+const EGRESS_AUTO_ATTACH_ATTEMPTS = 3;
+
+/** Rebroid does not supervise the gateway, for example while egress gateways are off. */
+export class EgressGatewayNotSupervisedError extends Error {
+  constructor(id: string) {
+    super(`Rebroid does not supervise egress gateway ${id} now.`);
+    this.name = 'EgressGatewayNotSupervisedError';
+  }
+}
+
+/** The VPN container is missing, so there is nothing to attach. */
+export class EgressGatewayContainerMissingError extends Error {
+  constructor(readonly containerName: string) {
+    super(
+      `No container named ${containerName} exists. Start it, or edit this gateway to choose another container.`,
+    );
+    this.name = 'EgressGatewayContainerMissingError';
+  }
+}
+
+/** How an attach reached the network: not needed, by splitting the tunnel's routes, or by a restart. */
+type EgressAttachMethod = 'none' | 'route-split' | 'restart';
+
+export interface EgressAttachOutcome extends RestartAttachResult {
+  method: EgressAttachMethod;
+}
+
+const noRestarts = (
+  method: EgressAttachMethod = 'none',
+): EgressAttachOutcome => ({
+  method,
+  restarted: [],
+  notRestarted: [],
+});
 
 interface GatewayRuntime {
   readonly id: string;
@@ -69,6 +119,17 @@ interface GatewayRuntime {
   containerRunning: boolean | null;
   containerId: string | null;
   composeService: string | null;
+  composeNetworks: EgressGatewayComposeNetwork[];
+  /** The container whose tunnel routes last made Docker refuse the egress network. */
+  conflictContainerId: string | null;
+  /** Automatic re-attaches since the gateway last connected or its container was recreated. */
+  autoAttachAttempts: number;
+  /** Rebroid itself is stopping and starting the VPN container: its events are no news. */
+  exclusive: boolean;
+  /** The egress network was recreated: device routes must be installed again. */
+  reapplyRoutes: boolean;
+  /** Why the tunnel's routes may be missing after a route split; null when they are in place. */
+  routeRestoreFailure: string | null;
   /** The adapter's settings when this process last started it. */
   adapterSignature: string | null;
   adapterStartedAt: number | null;
@@ -101,17 +162,6 @@ const retryIn = (ms: number) =>
     ? `${Math.round(ms / 60_000)} min`
     : `${Math.round(ms / 1000)} seconds`;
 
-const errorDetail = (error: unknown) => {
-  const message = getErrorMessage(error)
-    .replace(/^\(HTTP code \d+\)\s*(server error|unexpected)?\s*-?\s*/i, '')
-    .trim();
-  const detail =
-    message.length > MAX_REASON_DETAIL
-      ? `${message.slice(0, MAX_REASON_DETAIL)}…`
-      : message;
-  return /[.!?…]$/.test(detail) ? detail : `${detail}.`;
-};
-
 const routeConflictReason = (
   containerName: string,
   error: EgressRouteConflictError,
@@ -121,8 +171,8 @@ const routeConflictReason = (
     : "the tunnel's routes cover";
   return (
     `Docker cannot attach network ${error.networkName} to ${containerName} while its VPN tunnel is up: ${routes} every address. ` +
-    `Declare ${error.networkName} as an external network in ${containerName}'s compose file and recreate the container, ` +
-    `or stop ${containerName}, wait until this gateway shows Container stopped, and start it again: Rebroid attaches the network while the container is stopped.`
+    `Use Attach for me: Rebroid adjusts the tunnel's routes for a moment to attach the network, without restarting anything. ` +
+    `Docker keeps the network attached across restarts; recreating the container drops it unless Keep attached is on.`
   );
 };
 
@@ -156,6 +206,8 @@ export class EgressGatewaySupervisorService
   private destroyed = false;
   private following = false;
   private swept = false;
+  private readonly held = new Set<string>();
+  private sweeping: Promise<void> | null = null;
   private readonly featureChanges = new SerialQueue();
   private unsubscribeFeatures?: () => void;
 
@@ -208,6 +260,12 @@ export class EgressGatewaySupervisorService
       containerRunning: null,
       containerId: null,
       composeService: null,
+      composeNetworks: [],
+      conflictContainerId: null,
+      autoAttachAttempts: 0,
+      exclusive: false,
+      reapplyRoutes: false,
+      routeRestoreFailure: null,
       adapterSignature: null,
       adapterStartedAt: null,
       restartAdapter: false,
@@ -280,6 +338,7 @@ export class EgressGatewaySupervisorService
     reason: string | null;
     problem: EgressGatewayProblemCode | null;
     composeService: string | null;
+    composeNetworks: EgressGatewayComposeNetwork[];
   } {
     const runtime = this.runtimes.get(id);
     if (!runtime) {
@@ -290,6 +349,7 @@ export class EgressGatewaySupervisorService
           : 'Egress gateways are off, so Rebroid does not supervise this gateway.',
         problem: null,
         composeService: null,
+        composeNetworks: [],
       };
     }
     return {
@@ -297,7 +357,162 @@ export class EgressGatewaySupervisorService
       reason: runtime.health.reason,
       problem: runtime.health.problem,
       composeService: runtime.composeService,
+      composeNetworks: runtime.composeNetworks,
     };
+  }
+
+  /** Whether the container's tunnel routes made Docker refuse the egress network. */
+  hadRouteConflict(id: string, containerId: string) {
+    return this.runtimes.get(id)?.conflictContainerId === containerId;
+  }
+
+  /**
+   * Attaches the egress network to the VPN container and brings the gateway
+   * up. A running container is attached without a restart by splitting its
+   * tunnel's routes for a moment; with `restart` it is stopped, attached and
+   * started instead, and the containers that share its network are restarted.
+   * A container already attached is left alone. Throws
+   * `EgressRouteSplitError` when the attach without a restart did not work.
+   */
+  attach(id: string, options: { restart: boolean }) {
+    return this.runExclusive(id, async (runtime) => {
+      const { gateway, container } = await this.requireContainer(runtime);
+      const { network, created } = await this.ensureNetwork(runtime, gateway);
+      runtime.reapplyRoutes ||= created;
+      runtime.autoAttachAttempts = 0;
+      if (!created && container.networkNames.includes(network.name))
+        return noRestarts();
+      if (!container.running) {
+        await this.networks.attachContainer(
+          container.id,
+          network.name,
+          network.vpnContainerIp,
+        );
+        return noRestarts();
+      }
+      if (!options.restart) {
+        await this.splitAttach(runtime, gateway, container.id, network);
+        this.logger.log(
+          `Attached ${gateway.containerName} to network ${network.name} on request, without a restart.`,
+        );
+        return noRestarts('route-split');
+      }
+      const result = await this.restartAttach(runtime, gateway, container, {
+        networkName: network.name,
+        ipv4: network.vpnContainerIp,
+      });
+      this.logger.log(
+        `Attached ${gateway.containerName} to network ${network.name} on request, restarting it${this.restartSummary(result)}`,
+      );
+      return { method: 'restart' as const, ...result };
+    });
+  }
+
+  /**
+   * Removes the adapter, recreates a misconfigured egress network, attaches the
+   * VPN container again and brings the gateway up. A running container whose
+   * tunnel refuses the network is restarted only when `allowRestart` is set;
+   * otherwise the route conflict is thrown.
+   */
+  rebuild(id: string, allowRestart: boolean) {
+    return this.runExclusive(id, async (runtime) => {
+      const gateway = await this.requireGateway(runtime);
+      this.step(
+        runtime,
+        'remove the egress adapter',
+        'Rebuilding: removing the egress adapter.',
+      );
+      await this.adapter.removeAdapter(gateway.id);
+      runtime.adapterSignature = null;
+      runtime.restartAdapter = true;
+      const problem = await this.networks.egressNetworkProblem({
+        gatewayId: gateway.id,
+        networkName: gateway.egressNetworkName,
+        bridgeName: this.networks.egressBridgeName(gateway.routeTableSlot),
+      });
+      if (problem) {
+        this.logger.log(
+          `Rebuilding egress gateway ${gateway.name} recreates its network: ${problem}`,
+        );
+        this.step(
+          runtime,
+          `remove network ${gateway.egressNetworkName}`,
+          `Rebuilding: removing network ${gateway.egressNetworkName}.`,
+        );
+        await this.networks.removeEgressNetwork(
+          gateway.egressNetworkName,
+          gateway.id,
+        );
+      }
+      const { network, created } = await this.ensureNetwork(runtime, gateway);
+      runtime.reapplyRoutes ||= created;
+      const container = await this.networks.findContainerByName(
+        gateway.containerName,
+      );
+      if (!container) return noRestarts();
+      if (!created && container.networkNames.includes(network.name))
+        return noRestarts();
+      if (!container.running) {
+        await this.networks.attachContainer(
+          container.id,
+          network.name,
+          network.vpnContainerIp,
+        );
+        return noRestarts();
+      }
+      try {
+        runtime.lastAttachAt = Date.now();
+        await this.networks.attachContainer(
+          container.id,
+          network.name,
+          network.vpnContainerIp,
+        );
+        runtime.lastAttachAt = Date.now();
+        return noRestarts();
+      } catch (error) {
+        if (!(error instanceof EgressRouteConflictError)) throw error;
+        runtime.conflictContainerId = container.id;
+      }
+      try {
+        await this.splitAttach(runtime, gateway, container.id, network);
+        return noRestarts('route-split');
+      } catch (error) {
+        if (!(error instanceof EgressRouteSplitError) || !allowRestart)
+          throw error;
+      }
+      const result = await this.restartAttach(runtime, gateway, container, {
+        networkName: network.name,
+        ipv4: network.vpnContainerIp,
+      });
+      this.logger.log(
+        `Rebuilt egress gateway ${gateway.name}, restarting ${gateway.containerName}${this.restartSummary(result)}`,
+      );
+      return { method: 'restart' as const, ...result };
+    });
+  }
+
+  /**
+   * Keeps gateways' Docker resources from the stale sweep while a create has
+   * made the network but not yet stored the gateway. Returns a release.
+   */
+  holdResources(id: string) {
+    this.held.add(id);
+    return () => {
+      this.held.delete(id);
+    };
+  }
+
+  /**
+   * Removes this stack's egress networks and adapters that no gateway owns or
+   * uses any more, such as those a delete left when Docker did not answer, or
+   * an old network of a gateway that was added again. One failure does not
+   * stop the rest.
+   */
+  sweepStale() {
+    this.sweeping ??= this.removeStale().finally(() => {
+      this.sweeping = null;
+    });
+    return this.sweeping;
   }
 
   /** The egress network's host bridge as last inspected; null before the first check. */
@@ -353,38 +568,64 @@ export class EgressGatewaySupervisorService
     }
     if (!this.swept) {
       this.swept = true;
-      void this.removeOrphans(new Set(gateways.map(({ id }) => id)));
+      void this.sweepStale();
     }
   }
 
-  /**
-   * Removes egress networks and adapters whose gateway is gone, such as those
-   * a delete left behind when Docker did not answer before Rebroid stopped.
-   */
-  private async removeOrphans(known: Set<string>) {
+  private async removeStale() {
+    let gateways: EgressGateway[];
+    let networks: Awaited<
+      ReturnType<DockerEgressNetworksPort['listEgressNetworks']>
+    >;
+    let adapterIds: string[];
     try {
-      const [networkIds, adapterIds] = await Promise.all([
-        this.networks.listEgressNetworkGatewayIds(),
+      [gateways, networks, adapterIds] = await Promise.all([
+        this.gateways.list(),
+        this.networks.listEgressNetworks(),
         this.adapter.listAdapterGatewayIds(),
       ]);
-      const orphans = [...new Set([...networkIds, ...adapterIds])].filter(
-        (id) => !known.has(id),
-      );
-      for (const id of orphans) {
-        if (this.runtimes.has(id)) continue;
-        await this.adapter.removeAdapter(id);
-        await this.networks.removeEgressNetwork(
-          this.networks.egressNetworkName(id),
-          id,
-        );
-        this.logger.log(
-          `Removed the egress network and adapter of deleted egress gateway ${id}.`,
-        );
-      }
     } catch (error) {
       this.logger.warn(
-        `Could not remove the leftovers of deleted egress gateways: ${getErrorMessage(error)}`,
+        `Could not look for leftover egress networks and adapters: ${getErrorMessage(error)}`,
       );
+      return;
+    }
+    const networkOf = new Map(
+      gateways.map(({ id, egressNetworkName }) => [id, egressNetworkName]),
+    );
+    const kept = (gatewayId: string) =>
+      this.held.has(gatewayId) || this.runtimes.get(gatewayId)?.exclusive;
+    for (const network of networks) {
+      const current = networkOf.get(network.gatewayId);
+      if (current === network.name || kept(network.gatewayId)) continue;
+      try {
+        await this.networks.removeEgressNetwork(
+          network.name,
+          network.gatewayId,
+        );
+        this.logger.log(
+          current === undefined
+            ? `Removed egress network ${network.name} of deleted egress gateway ${network.gatewayId}.`
+            : `Removed egress network ${network.name}, which egress gateway ${network.gatewayId} no longer uses.`,
+        );
+      } catch (error) {
+        this.logger.warn(
+          `Could not remove stale egress network ${network.name}: ${getErrorMessage(error)}`,
+        );
+      }
+    }
+    for (const gatewayId of adapterIds) {
+      if (networkOf.has(gatewayId) || kept(gatewayId)) continue;
+      try {
+        await this.adapter.removeAdapter(gatewayId);
+        this.logger.log(
+          `Removed the egress adapter of deleted egress gateway ${gatewayId}.`,
+        );
+      } catch (error) {
+        this.logger.warn(
+          `Could not remove the egress adapter of deleted egress gateway ${gatewayId}: ${getErrorMessage(error)}`,
+        );
+      }
     }
   }
 
@@ -401,6 +642,8 @@ export class EgressGatewaySupervisorService
     event: DockerContainerWatchEvent,
   ) {
     if (runtime.stopped) return;
+    // Rebroid's own stop and start; it brings the gateway up when it is done.
+    if (runtime.exclusive) return;
     if (event.type === 'resync') {
       this.requestReconcile(runtime, 0);
       return;
@@ -421,6 +664,11 @@ export class EgressGatewaySupervisorService
       }
       // A restarted or new container has a new network namespace.
       if (event.action !== 'create') runtime.restartAdapter = true;
+      // A new container gets its own automatic re-attaches.
+      else runtime.autoAttachAttempts = 0;
+      // A started or new container has a fresh namespace and the VPN's own routes.
+      if (event.action === 'start' || event.action === 'create')
+        runtime.routeRestoreFailure = null;
     }
     this.requestReconcile(runtime, EVENT_DEBOUNCE_MS);
   }
@@ -465,14 +713,294 @@ export class EgressGatewaySupervisorService
     return runtime.reconciling;
   }
 
+  /**
+   * Runs an operation on the gateway's container and network while no
+   * bring-up runs, then brings the gateway up. Engine events from the
+   * operation are ignored; the bring-up afterwards reads the result.
+   */
+  private async runExclusive<T>(
+    id: string,
+    operation: (runtime: GatewayRuntime) => Promise<T>,
+  ): Promise<T> {
+    const runtime = this.runtimes.get(id);
+    if (!runtime) throw new EgressGatewayNotSupervisedError(id);
+    while (runtime.reconciling)
+      await runtime.reconciling.catch(() => undefined);
+    if (runtime.stopped) throw new EgressGatewayNotSupervisedError(id);
+    clearTimeout(runtime.timer);
+    runtime.timer = undefined;
+    let result!: T;
+    let failure: unknown = null;
+    let failed = false;
+    runtime.reconciling = (async () => {
+      runtime.exclusive = true;
+      try {
+        result = await operation(runtime);
+      } catch (error) {
+        failed = true;
+        failure = error;
+      } finally {
+        runtime.exclusive = false;
+        runtime.reconciling = null;
+      }
+    })();
+    await runtime.reconciling;
+    // A reconcile requested meanwhile waited for this one.
+    await this.runReconcile(runtime);
+    if (failed) throw failure;
+    return result;
+  }
+
+  private async requireGateway(runtime: GatewayRuntime) {
+    const gateway = await this.gateways.findById(runtime.id);
+    if (!gateway) throw new EgressGatewayNotSupervisedError(runtime.id);
+    return gateway;
+  }
+
+  private async requireContainer(runtime: GatewayRuntime) {
+    const gateway = await this.requireGateway(runtime);
+    const container = await this.networks.findContainerByName(
+      gateway.containerName,
+    );
+    if (!container)
+      throw new EgressGatewayContainerMissingError(gateway.containerName);
+    return { gateway, container };
+  }
+
+  /**
+   * Attaches a running VPN container without restarting it: a short-lived
+   * helper in its namespace splits the tunnel's routes that cover the egress
+   * subnet, Docker connects the network, and the helper puts them back. A
+   * failure to put them back keeps the gateway failed until the container
+   * restarts.
+   */
+  private async splitAttach(
+    runtime: GatewayRuntime,
+    gateway: EgressGateway,
+    containerId: string,
+    network: DockerEgressNetwork,
+  ) {
+    this.step(
+      runtime,
+      `adjust ${gateway.containerName}'s routes to attach network ${network.name}`,
+      `Adjusting ${gateway.containerName}'s tunnel routes for a moment to attach network ${network.name}.`,
+    );
+    const helper = (
+      command: 'routes' | 'route-apply',
+      env?: Record<string, string>,
+    ) =>
+      this.adapter.runRouteHelper({
+        gatewayId: gateway.id,
+        vpnContainerId: containerId,
+        command,
+        env,
+      });
+    runtime.lastAttachAt = Date.now();
+    try {
+      const result = await splitAttach(
+        {
+          readRoutes: async () => parseMainRoutes(await helper('routes')),
+          applyRoutes: async (change) => {
+            await helper('route-apply', {
+              ROUTE_ADD: change.add.map(routeSpec).join('\n'),
+              ROUTE_DELETE: change.remove.map(routeSpec).join('\n'),
+              ROUTE_FLUSH_PROTO: change.flushSplitRoutes
+                ? String(EGRESS_SPLIT_ROUTE_PROTO)
+                : '',
+            });
+          },
+          connect: async () => {
+            await this.networks.attachContainer(
+              containerId,
+              network.name,
+              network.vpnContainerIp,
+            );
+          },
+        },
+        {
+          containerName: gateway.containerName,
+          networkName: network.name,
+          egressSubnet: network.subnet,
+        },
+      );
+      runtime.routeRestoreFailure = null;
+      runtime.restartAdapter = true;
+      if (result.leftoversRemoved)
+        this.logger.log(
+          `Removed ${result.leftoversRemoved} temporary routes an interrupted attach left in ${gateway.containerName}.`,
+        );
+      return result;
+    } catch (error) {
+      if (error instanceof EgressRouteRestoreError) {
+        runtime.routeRestoreFailure = error.message;
+        this.logger.error(
+          `Egress gateway ${gateway.name}: ${error.message} (${getErrorMessage(error.cause)})`,
+        );
+      }
+      throw error;
+    } finally {
+      runtime.lastAttachAt = Date.now();
+    }
+  }
+
+  private restartAttach(
+    runtime: GatewayRuntime,
+    gateway: EgressGateway,
+    container: { id: string; running: boolean },
+    target: { networkName: string; ipv4: string },
+  ) {
+    this.step(
+      runtime,
+      `restart ${gateway.containerName} to attach network ${target.networkName}`,
+      `Restarting ${gateway.containerName} to attach network ${target.networkName}.`,
+    );
+    runtime.restartAdapter = true;
+    runtime.lastAttachAt = Date.now();
+    return restartAttach(this.networks, {
+      containerId: container.id,
+      containerName: gateway.containerName,
+      networkName: target.networkName,
+      ipv4: target.ipv4,
+      running: container.running,
+    }).finally(() => {
+      runtime.lastAttachAt = Date.now();
+    });
+  }
+
+  private restartSummary(result: RestartAttachResult) {
+    const parts = [
+      result.restarted.length
+        ? `; restarted ${result.restarted.join(', ')}`
+        : '',
+      result.notRestarted.length
+        ? `; could not restart ${result.notRestarted.map(({ name, reason }) => `${name} (${reason})`).join(', ')}`
+        : '',
+    ];
+    return `${parts.join('')}.`;
+  }
+
+  /**
+   * Re-attaches a recreated VPN container for a gateway that keeps it
+   * attached: restarts it with the network, with backoff, and gives up after
+   * `EGRESS_AUTO_ATTACH_ATTEMPTS` tries until the container changes.
+   */
+  private async autoAttach(
+    runtime: GatewayRuntime,
+    gateway: EgressGateway,
+    conflict: EgressRouteConflictError,
+  ) {
+    const containerId = runtime.containerId;
+    if (!containerId) return false;
+    runtime.autoAttachAttempts += 1;
+    runtime.exclusive = true;
+    try {
+      const { network } = await this.ensureNetwork(runtime, gateway);
+      try {
+        await this.splitAttach(runtime, gateway, containerId, network);
+        this.logger.log(
+          `Re-attached ${gateway.containerName} to network ${conflict.networkName} automatically, without a restart.`,
+        );
+      } catch (error) {
+        if (!(error instanceof EgressRouteSplitError)) throw error;
+        this.logger.warn(
+          `Could not attach ${gateway.containerName} without a restart (${error.message}); restarting it.`,
+        );
+        const result = await this.restartAttach(
+          runtime,
+          gateway,
+          { id: containerId, running: true },
+          { networkName: conflict.networkName, ipv4: conflict.address },
+        );
+        this.logger.log(
+          `Re-attached ${gateway.containerName} to network ${conflict.networkName} automatically, restarting it${this.restartSummary(result)}`,
+        );
+      }
+      runtime.reconcileAgain = true;
+    } catch (error) {
+      if (runtime.stopped) return true;
+      if (error instanceof EgressRouteRestoreError) {
+        // Restarting would hide the missing routes; the admin decides.
+        runtime.autoAttachAttempts = EGRESS_AUTO_ATTACH_ATTEMPTS;
+        this.observeRouteRestoreFailure(runtime);
+        return true;
+      }
+      const detail = dockerErrorDetail(error);
+      this.logger.warn(
+        `Egress gateway ${gateway.name} could not re-attach ${gateway.containerName} automatically: ${getErrorMessage(error)}`,
+      );
+      if (runtime.autoAttachAttempts >= EGRESS_AUTO_ATTACH_ATTEMPTS) {
+        this.observe(runtime, {
+          kind: 'failed',
+          problem: 'route-conflict',
+          reason: this.autoAttachGaveUpReason(gateway, detail),
+        });
+        this.requestReconcile(runtime, EGRESS_RETRY_MAX_MS);
+      } else {
+        this.observe(runtime, {
+          kind: 'failed',
+          problem: 'route-conflict',
+          reason: `Could not re-attach ${gateway.containerName} to network ${conflict.networkName} automatically: ${detail} Rebroid tries again in ${retryIn(runtime.retryDelayMs)}.`,
+        });
+        this.retryLater(runtime);
+      }
+    } finally {
+      runtime.exclusive = false;
+    }
+    return true;
+  }
+
+  private observeRouteRestoreFailure(runtime: GatewayRuntime) {
+    if (!runtime.routeRestoreFailure) return;
+    this.observe(runtime, {
+      kind: 'failed',
+      problem: 'routes-not-restored',
+      reason: runtime.routeRestoreFailure,
+    });
+  }
+
+  private autoAttachGaveUpReason(gateway: EgressGateway, detail: string) {
+    return (
+      `Rebroid stopped re-attaching ${gateway.containerName} automatically after ${EGRESS_AUTO_ATTACH_ATTEMPTS} failed attempts: ${detail} ` +
+      `Use Attach for me to try again, or check the container's logs.`
+    );
+  }
+
   private async reconcileOnce(runtime: GatewayRuntime) {
     runtime.lastReconciledAt = Date.now();
     runtime.reconcileStartedAt = runtime.lastReconciledAt;
+    // Until the container restarts, its tunnel may be incomplete: say so.
+    if (runtime.routeRestoreFailure) {
+      this.observeRouteRestoreFailure(runtime);
+      return;
+    }
     try {
       await this.bringUp(runtime);
     } catch (error) {
       if (runtime.stopped) return;
       if (error instanceof EgressRouteConflictError) {
+        runtime.conflictContainerId = runtime.containerId;
+        const gateway = await this.gateways
+          .findById(runtime.id)
+          .catch(() => null);
+        if (runtime.stopped) return;
+        if (gateway?.keepAttached) {
+          if (runtime.autoAttachAttempts < EGRESS_AUTO_ATTACH_ATTEMPTS) {
+            await this.autoAttach(runtime, gateway, error);
+            return;
+          }
+          // Gave up: say so until the container changes or the admin attaches it.
+          if (runtime.health.problem !== 'route-conflict')
+            this.observe(runtime, {
+              kind: 'failed',
+              problem: 'route-conflict',
+              reason: this.autoAttachGaveUpReason(
+                gateway,
+                'Docker refused the network while the tunnel was up.',
+              ),
+            });
+          this.requestReconcile(runtime, EGRESS_RETRY_MAX_MS);
+          return;
+        }
         if (runtime.health.state !== 'setup-required')
           this.logger.warn(
             `Egress gateway ${runtime.id} needs setup: ${error.message}`,
@@ -491,7 +1019,7 @@ export class EgressGatewaySupervisorService
       );
       this.observe(runtime, {
         kind: 'failed',
-        reason: `Could not ${runtime.activity}: ${errorDetail(error)} Rebroid tries again in ${retryIn(runtime.retryDelayMs)}.`,
+        reason: `Could not ${runtime.activity}: ${dockerErrorDetail(error)} Rebroid tries again in ${retryIn(runtime.retryDelayMs)}.`,
       });
       this.retryLater(runtime);
     }
@@ -517,6 +1045,7 @@ export class EgressGatewaySupervisorService
     );
     if (runtime.stopped) return;
     runtime.composeService = container?.composeService ?? null;
+    runtime.composeNetworks = container?.composeNetworks ?? [];
     if (!container?.running) {
       runtime.containerRunning = false;
       runtime.restartAdapter = true;
@@ -539,7 +1068,7 @@ export class EgressGatewaySupervisorService
     }
 
     const { network, created } = await this.ensureNetwork(runtime, gateway);
-    let reapply = created;
+    let reapply = created || runtime.reapplyRoutes;
     const bridge =
       network.bridgeInterface ??
       this.networks.egressBridgeName(gateway.routeTableSlot);
@@ -602,7 +1131,10 @@ export class EgressGatewaySupervisorService
       this.observe(runtime, { kind: 'adapter-started' });
     }
 
-    if (reapply) await this.reapplyRoutes(gateway.id);
+    if (reapply) {
+      await this.reapplyRoutes(gateway.id);
+      runtime.reapplyRoutes = false;
+    }
   }
 
   private async ensureNetwork(runtime: GatewayRuntime, gateway: EgressGateway) {
@@ -727,8 +1259,10 @@ export class EgressGatewaySupervisorService
       observation,
       Date.now(),
     );
-    if (runtime.health.state === 'connected')
+    if (runtime.health.state === 'connected') {
       runtime.retryDelayMs = EGRESS_RETRY_MIN_MS;
+      runtime.autoAttachAttempts = 0;
+    }
     if (runtime.health.state !== previous) {
       this.logger.log(
         `Egress gateway ${runtime.id} is ${runtime.health.state} (was ${previous})${runtime.health.reason ? `: ${runtime.health.reason}` : '.'}`,
@@ -742,6 +1276,8 @@ export class EgressGatewaySupervisorService
 
   private async poll(runtime: GatewayRuntime) {
     if (runtime.stopped || runtime.polling) return;
+    // Held failed until the container restarts; see `routeRestoreFailure`.
+    if (runtime.routeRestoreFailure) return;
     const now = Date.now();
     if (runtime.reconciling) {
       const busyMs = now - runtime.reconcileStartedAt;
