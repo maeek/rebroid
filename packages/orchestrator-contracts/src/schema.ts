@@ -3853,7 +3853,7 @@ export interface components {
             composeService: string | null;
             /** @description The VPN container's other networks as its compose file names them; empty until the container is found. */
             composeNetworks: components["schemas"]["EgressGatewayComposeNetworkDto"][];
-            /** @description Rebroid re-attaches the VPN container when it is recreated without the egress network. */
+            /** @description Rebroid re-attaches the VPN container by itself when it is recreated or restarted without the egress network. */
             keepAttached: boolean;
             /** @enum {string} */
             state: "connected" | "reconnecting" | "container-stopped" | "tunnel-down" | "setup-required" | "failed";
@@ -3909,7 +3909,7 @@ export interface components {
              * @example wireguard
              */
             containerName?: string;
-            /** @description Re-attach the VPN container when it is recreated without the egress network, restarting it and the containers that share its network. Turning it on while the gateway waits for setup attaches it now. */
+            /** @description Re-attach the VPN container by itself when it is recreated or restarted without the egress network, first without a restart and, only if that does not work, by restarting it and the containers that share its network. Applies from the next recreate or restart: turning it on attaches nothing now. */
             keepAttached?: boolean;
         };
         EgressGatewayDependentContainerDto: {
@@ -3936,7 +3936,7 @@ export interface components {
         AttachEgressGatewayDto: {
             /** @description Stop and start the VPN container to attach the network, and restart the containers that share its network, instead of adjusting its tunnel routes for a moment. */
             restart?: boolean;
-            /** @description Also set whether Rebroid re-attaches the VPN container when it is recreated without the egress network. */
+            /** @description Also set whether Rebroid re-attaches the VPN container by itself when it is recreated or restarted without the egress network. Stored only once the attach worked. */
             keepAttached?: boolean;
         };
         EgressGatewayNotRestartedDto: {
@@ -7369,7 +7369,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Docker failed or did not finish in time; the message says whether the VPN container runs. */
+            /** @description Docker failed or did not finish in time; the message says whether the VPN container runs and names no Docker error. `retryable` says whether repeating the request is safe; `inProgress` is set when Rebroid keeps going after answering, so the client should watch the gateway state instead of repeating it. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -7415,7 +7415,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Docker failed or did not finish in time. */
+            /** @description Docker failed or did not finish in time; the message names no Docker error. `retryable` says whether repeating the request is safe; `inProgress` is set when Rebroid keeps going after answering. */
             503: {
                 headers: {
                     [name: string]: unknown;

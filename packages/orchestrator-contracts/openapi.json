@@ -1215,7 +1215,7 @@
             "description": "The VPN container is missing, or `restartAvailable` when the attach without a restart did not work."
           },
           "503": {
-            "description": "Docker failed or did not finish in time; the message says whether the VPN container runs."
+            "description": "Docker failed or did not finish in time; the message says whether the VPN container runs and names no Docker error. `retryable` says whether repeating the request is safe; `inProgress` is set when Rebroid keeps going after answering, so the client should watch the gateway state instead of repeating it."
           }
         },
         "summary": "Attach the egress network to the VPN container, then start the adapter. By default Rebroid moves the tunnel's covering routes aside for a moment and restarts nothing; with `restart` it stops the container, attaches the network, starts it and restarts the containers that share its network.",
@@ -1265,7 +1265,7 @@
             "description": "`conflict` with `restartRequired` when the VPN tunnel refuses the network and `allowRestart` is not set."
           },
           "503": {
-            "description": "Docker failed or did not finish in time."
+            "description": "Docker failed or did not finish in time; the message names no Docker error. `retryable` says whether repeating the request is safe; `inProgress` is set when Rebroid keeps going after answering."
           }
         },
         "summary": "Rebuild an egress gateway: remove its adapter, recreate a misconfigured egress network, attach the VPN container again and start the adapter.",
@@ -13646,7 +13646,7 @@
           },
           "keepAttached": {
             "type": "boolean",
-            "description": "Rebroid re-attaches the VPN container when it is recreated without the egress network."
+            "description": "Rebroid re-attaches the VPN container by itself when it is recreated or restarted without the egress network."
           },
           "state": {
             "type": "string",
@@ -13824,7 +13824,7 @@
           },
           "keepAttached": {
             "type": "boolean",
-            "description": "Re-attach the VPN container when it is recreated without the egress network, restarting it and the containers that share its network. Turning it on while the gateway waits for setup attaches it now."
+            "description": "Re-attach the VPN container by itself when it is recreated or restarted without the egress network, first without a restart and, only if that does not work, by restarting it and the containers that share its network. Applies from the next recreate or restart: turning it on attaches nothing now."
           }
         }
       },
@@ -13905,7 +13905,7 @@
           },
           "keepAttached": {
             "type": "boolean",
-            "description": "Also set whether Rebroid re-attaches the VPN container when it is recreated without the egress network."
+            "description": "Also set whether Rebroid re-attaches the VPN container by itself when it is recreated or restarted without the egress network. Stored only once the attach worked."
           }
         }
       },
