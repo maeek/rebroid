@@ -1435,6 +1435,34 @@ describe('EgressGatewaysService', () => {
       });
     });
 
+    it('clears a failed route restore once an attach with a restart gave the container fresh routes', async () => {
+      const gateway = await createGateway();
+      const attach = engine.networksPort.attachContainer;
+      let refusals = 1;
+      // Docker still refuses after the split, and both restores fail.
+      engine.networksPort.attachContainer = async (...args) => {
+        if (engine.containers.get('gluetun')!.running && refusals-- > 0)
+          throw new Error('(HTTP code 500) server error - still conflicts');
+        return attach(...args);
+      };
+      engine.failingRouteApplies.add(2);
+      engine.failingRouteApplies.add(3);
+      await expect(service.attach(gateway.id, {})).rejects.toMatchObject({
+        response: { code: 'unavailable' },
+      });
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        problem: 'routes-not-restored',
+      });
+
+      await service.attach(gateway.id, { restart: true });
+      await advance(EGRESS_HEALTH_POLL_MS);
+
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        state: 'connected',
+        problem: null,
+      });
+    });
+
     it('re-attaches a recreated container itself, without a restart, when the gateway keeps it attached', async () => {
       const gateway = await createGateway();
       await service.attach(gateway.id, { keepAttached: true });

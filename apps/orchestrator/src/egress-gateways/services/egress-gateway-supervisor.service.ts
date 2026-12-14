@@ -39,6 +39,7 @@ import {
 } from '../utils/egress-gateway-health';
 import { dockerErrorDetail } from '../utils/egress-error-detail';
 import {
+  EgressRestartAttachError,
   restartAttach,
   type RestartAttachResult,
 } from '../utils/egress-restart-attach';
@@ -874,15 +875,31 @@ export class EgressGatewaySupervisorService
     );
     runtime.restartAdapter = true;
     runtime.lastAttachAt = Date.now();
+    // Its start events are ignored while this runs: say here that the restart gave the namespace fresh routes.
+    const restarted = () => {
+      if (container.running) runtime.routeRestoreFailure = null;
+    };
     return restartAttach(this.networks, {
       containerId: container.id,
       containerName: gateway.containerName,
       networkName: target.networkName,
       ipv4: target.ipv4,
       running: container.running,
-    }).finally(() => {
-      runtime.lastAttachAt = Date.now();
-    });
+    })
+      .then(
+        (result) => {
+          restarted();
+          return result;
+        },
+        (error: unknown) => {
+          // Thrown only once the container was stopped, so its old namespace is gone.
+          if (error instanceof EgressRestartAttachError) restarted();
+          throw error;
+        },
+      )
+      .finally(() => {
+        runtime.lastAttachAt = Date.now();
+      });
   }
 
   private restartSummary(result: RestartAttachResult) {
