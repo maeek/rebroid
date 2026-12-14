@@ -266,17 +266,17 @@ describe('egress gateway actions', () => {
     }
 
     it('reads the attach plan only for administrators while the feature is on', async () => {
-      client.attachPlan.mockResolvedValue({
+      const plan = {
         containerName: 'surfshark',
         containerFound: true,
-        containerRunning: true,
-        attached: false,
-        routeConflict: true,
         dependents: [{ id: 'tx', name: 'transmission', running: true }],
         egressNetworkName: 'rebroid-egress-gw1',
         networkProblem: null
-      })
-      expect(await getEgressGatewayAttachPlanAction('gw-1')).toMatchObject({ ok: true, data: { routeConflict: true } })
+      }
+      // The orchestrator answers with more than the dialog shows; only what it shows reaches the browser.
+      const answer = { ...plan, containerRunning: true, attached: false, routeConflict: true }
+      client.attachPlan.mockResolvedValue(answer)
+      expect(await getEgressGatewayAttachPlanAction('gw-1')).toEqual({ ok: true, data: plan, requestId: 'request-1' })
       expect(requireFeature).toHaveBeenCalledWith('feature.egress-gateways')
 
       vi.mocked(requireAdmin).mockRejectedValue(new PublicActionError('Forbidden', { code: 'forbidden', status: 403 }))

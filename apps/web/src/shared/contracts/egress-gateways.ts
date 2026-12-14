@@ -9,7 +9,11 @@ export type EgressGatewayCandidates = OrchestratorApiSchemas['EgressGatewayCandi
 export type CreateEgressGatewayInput = OrchestratorApiSchemas['CreateEgressGatewayDto']
 export type UpdateEgressGatewayInput = OrchestratorApiSchemas['UpdateEgressGatewayDto']
 export type EgressGatewayExitIpTest = OrchestratorApiSchemas['EgressGatewayExitIpTestDto']
-export type EgressGatewayAttachPlan = OrchestratorApiSchemas['EgressGatewayAttachPlanDto']
+/** The parts of the orchestrator's attach plan the attach dialog shows. */
+export type EgressGatewayAttachPlan = Pick<
+  OrchestratorApiSchemas['EgressGatewayAttachPlanDto'],
+  'containerName' | 'containerFound' | 'dependents' | 'egressNetworkName' | 'networkProblem'
+>
 export type EgressGatewayAttachResult = OrchestratorApiSchemas['EgressGatewayAttachResultDto']
 export type AttachEgressGatewayInput = OrchestratorApiSchemas['AttachEgressGatewayDto']
 export type RebuildEgressGatewayInput = OrchestratorApiSchemas['RebuildEgressGatewayDto']

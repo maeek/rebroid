@@ -14,6 +14,7 @@ import type {
   AttachEgressGatewayInput,
   CreateEgressGatewayInput,
   EgressGatewayAttachOutcome,
+  EgressGatewayAttachPlan,
   RebuildEgressGatewayInput,
   UpdateEgressGatewayInput
 } from '@/shared/contracts/egress-gateways'
@@ -195,15 +196,25 @@ export const testEgressGatewayAction = async (requestedId: string) =>
     { fallbackMessage: 'Could not test the egress gateway.', logLabel: 'testEgressGatewayAction failed' }
   )
 
+/** Only what the attach dialog shows; the response schema keeps the orchestrator's other fields. */
+const attachPlanForDialog = (plan: EgressGatewayAttachPlan): EgressGatewayAttachPlan => ({
+  containerName: plan.containerName,
+  containerFound: plan.containerFound,
+  dependents: plan.dependents.map(({ id, name, running }) => ({ id, name, running })),
+  egressNetworkName: plan.egressNetworkName,
+  networkProblem: plan.networkProblem
+})
+
 export const getEgressGatewayAttachPlanAction = async (requestedId: string) =>
   runSafeAction(
     async () => {
       const { id } = parseActionInput(gatewayTarget, { id: requestedId })
       await requireAdmin()
       await requireFeature(egressGatewaysFeature)
-      return orchestratorEgressGatewaysClient.attachPlan(id).catch((error: unknown) => {
+      const plan = await orchestratorEgressGatewaysClient.attachPlan(id).catch((error: unknown) => {
         throw explainedGatewayFailure(error)
       })
+      return attachPlanForDialog(plan)
     },
     {
       fallbackMessage: 'Could not check the VPN container.',

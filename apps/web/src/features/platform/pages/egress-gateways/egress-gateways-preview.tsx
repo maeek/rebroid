@@ -151,9 +151,6 @@ export const EgressGatewaysPreview = ({
           actionOk({
             containerName: gateway.containerName,
             containerFound: true,
-            containerRunning: true,
-            attached: gateway.problem !== 'route-conflict',
-            routeConflict: gateway.problem === 'route-conflict',
             dependents: id === 'preview-gateway-surfshark' ? surfsharkDependents : [],
             egressNetworkName: gateway.egressNetworkName,
             networkProblem:

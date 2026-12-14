@@ -72,9 +72,6 @@ export const egressGatewayExitIpTestSchema = contractObject<EgressGatewayExitIpT
 export const egressGatewayAttachPlanSchema = contractObject<EgressGatewayAttachPlan>()({
   containerName: z.string(),
   containerFound: z.boolean(),
-  containerRunning: z.boolean(),
-  attached: z.boolean(),
-  routeConflict: z.boolean(),
   dependents: z.array(z.strictObject({ id: z.string(), name: z.string(), running: z.boolean() })),
   egressNetworkName: z.string(),
   networkProblem: z.string().nullable()

@@ -153,9 +153,6 @@ const fakeApi = (): EgressGatewaysApi => ({
 const surfsharkPlan = {
   containerName: 'torrents-surfshark-1',
   containerFound: true,
-  containerRunning: true,
-  attached: false,
-  routeConflict: true,
   dependents: [
     { id: 'tx', name: 'torrents-transmission-1', running: true },
     { id: 'so', name: 'torrents-sonarr-1', running: true },
@@ -640,8 +637,6 @@ describe('EgressGatewaysPageClient', () => {
       actionOk({
         ...surfsharkPlan,
         containerName: 'gluetun-se',
-        attached: true,
-        routeConflict: false,
         dependents: [],
         egressNetworkName: 'rebroid-egress-se',
         networkProblem: 'Network rebroid-egress-se has no fixed subnet.'
