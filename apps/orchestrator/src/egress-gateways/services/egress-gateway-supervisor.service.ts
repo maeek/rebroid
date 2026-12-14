@@ -211,6 +211,12 @@ export class EgressGatewaySupervisorService
   private following = false;
   private swept = false;
   private readonly held = new Set<string>();
+  /**
+   * Gateways held at any time since the sweep in progress started. A create
+   * that finished meanwhile has released its hold, but the sweep may have
+   * listed the gateways before its record existed.
+   */
+  private heldDuringSweep = new Set<string>();
   private sweeping: Promise<void> | null = null;
   private readonly featureChanges = new SerialQueue();
   private unsubscribeFeatures?: () => void;
@@ -497,10 +503,12 @@ export class EgressGatewaySupervisorService
 
   /**
    * Keeps gateways' Docker resources from the stale sweep while a create has
-   * made the network but not yet stored the gateway. Returns a release.
+   * made the network but not yet stored the gateway, and from a sweep that
+   * started before the record was stored. Returns a release.
    */
   holdResources(id: string) {
     this.held.add(id);
+    this.heldDuringSweep.add(id);
     return () => {
       this.held.delete(id);
     };
@@ -513,9 +521,13 @@ export class EgressGatewaySupervisorService
    * stop the rest.
    */
   sweepStale() {
-    this.sweeping ??= this.removeStale().finally(() => {
-      this.sweeping = null;
-    });
+    if (!this.sweeping) {
+      this.heldDuringSweep = new Set(this.held);
+      this.sweeping = this.removeStale().finally(() => {
+        this.sweeping = null;
+        this.heldDuringSweep = new Set();
+      });
+    }
     return this.sweeping;
   }
 
@@ -598,7 +610,9 @@ export class EgressGatewaySupervisorService
       gateways.map(({ id, egressNetworkName }) => [id, egressNetworkName]),
     );
     const kept = (gatewayId: string) =>
-      this.held.has(gatewayId) || this.runtimes.get(gatewayId)?.exclusive;
+      this.held.has(gatewayId) ||
+      this.heldDuringSweep.has(gatewayId) ||
+      this.runtimes.get(gatewayId)?.exclusive;
     for (const network of networks) {
       const current = networkOf.get(network.gatewayId);
       if (current === network.name || kept(network.gatewayId)) continue;

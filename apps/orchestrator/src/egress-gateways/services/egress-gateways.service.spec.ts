@@ -1697,6 +1697,25 @@ describe('EgressGatewaysService', () => {
       expect(engine.networks.size).toBe(0);
     });
 
+    it('keeps the network of a gateway created while a sweep runs', async () => {
+      const list = engine.networksPort.listEgressNetworks;
+      const stuck = hang();
+      engine.networksPort.listEgressNetworks = async () => {
+        await stuck.answered;
+        return list();
+      };
+      // The sweep lists the gateways before the new one is stored...
+      const sweeping = supervisor.sweepStale();
+      await advance(0);
+      const gateway = await createGateway();
+      const network = engine.networks.get(gateway.egressNetworkName)!;
+      // ...and the networks after its network was created.
+      stuck.release();
+      await sweeping;
+
+      expect(engine.networks.get(gateway.egressNetworkName)).toBe(network);
+    });
+
     it('keeps the network of a gateway that is being created', async () => {
       const release = supervisor.holdResources('creating');
       engine.networks.set('rebroid-egress-creating', {
