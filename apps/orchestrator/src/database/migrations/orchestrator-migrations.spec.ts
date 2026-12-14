@@ -10,6 +10,7 @@ import { AddGappsWorkflow1800000014000 } from './1800000014000-add-gapps-workflo
 import { AddBackupJobNotRestartedDevices1800000013000 } from './1800000013000-add-backup-job-not-restarted-devices';
 import { AddEgressGatewayKeepAttached1800000015000 } from './1800000015000-add-egress-gateway-keep-attached';
 import { AddAutomationRunDraft1800000016000 } from './1800000016000-add-automation-run-draft';
+import { IndexAdHocStepRuns1800000017000 } from './1800000017000-index-ad-hoc-step-runs';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -438,6 +439,32 @@ describe('orchestrator migrations', () => {
       expect(await db.query('SELECT id FROM automation_runs')).toEqual([
         { id: 'run' },
       ]);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('keys the per-device run history indexes on every ad hoc run and reverts them', async () => {
+    const previous = await open(
+      join(directory, 'previous-ad-hoc-index.sqlite'),
+      true,
+      migrationsThrough(IndexAdHocStepRuns1800000017000).slice(0, -1),
+    );
+    const previousSchema = await schemaOf(previous);
+    await previous.destroy();
+
+    const db = await open(
+      join(directory, 'reverted-ad-hoc-index.sqlite'),
+      true,
+      migrationsThrough(IndexAdHocStepRuns1800000017000),
+    );
+    try {
+      const [index] = (await db.query(
+        `SELECT sql FROM sqlite_master WHERE name = 'automation_runs_owner_target_kind_created_idx'`,
+      )) as Array<{ sql: string }>;
+      expect(index.sql).toContain(`LIKE 'ephemeral-%'`);
+      await db.undoLastMigration();
+      expect(await schemaOf(db)).toEqual(previousSchema);
     } finally {
       await db.destroy();
     }

@@ -1,6 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
+import { isViewerRecordedInputMessage } from '@rebroid/core/android/viewer-input-recording'
 import {
   isDisplayFrameSize,
   isViewerClipboardMessage,
@@ -14,7 +15,8 @@ import {
   viewerMessageType,
   type ViewerControlEventMessage,
   type ViewerKeyboardCaptureMessage,
-  type ViewerPresentationMessage
+  type ViewerPresentationMessage,
+  type ViewerRecordInputMessage
 } from '@rebroid/core/android/viewer-messages'
 import {
   isDisplayViewerStreamMetrics,
@@ -26,6 +28,11 @@ import {
   viewerControlCommandEventType
 } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 import { toast } from '@/hooks/use-toast'
+import {
+  getRecordingDeviceId,
+  reportViewerRecordedInput,
+  subscribeViewerInputRecording
+} from '@/shared/model/viewer-input-recording'
 import { copyDeviceSelection, receiveClipboardText, requestClipboard } from './live-clipboard'
 import type { ViewerControlCommandEventDetail } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 import type { DisplayFrameSize, ViewerStreamMetricsV4, ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
@@ -44,9 +51,12 @@ export const DisplayViewerFrame = ({
   isActive = true,
   compact = false,
   onActivate,
-  onMinimizeShortcut
+  onMinimizeShortcut,
+  deviceId
 }: {
   src: string
+  /** The device shown, so a workflow recording on it can receive its input. */
+  deviceId?: string
   keyboardCaptureEnabled: boolean
   onStreamStatus?: (status: ViewerStreamStatus) => void
   onDisplaySize?: (size: DisplayFrameSize) => void
@@ -68,6 +78,15 @@ export const DisplayViewerFrame = ({
   const pendingControls = useRef(new Map<string, (error?: string) => void>())
 
   const getViewerOrigin = useCallback(() => viewerOriginRef.current ?? window.location.origin, [])
+  const recordingDeviceId = useSyncExternalStore(subscribeViewerInputRecording, getRecordingDeviceId, () => null)
+  const recordsInput = Boolean(deviceId && recordingDeviceId === deviceId && isActive && !compact)
+
+  const postRecordInput = useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: viewerMessageType.recordInput, enabled: recordsInput } satisfies ViewerRecordInputMessage,
+      getViewerOrigin()
+    )
+  }, [getViewerOrigin, recordsInput])
 
   const postPresentation = useCallback(() => {
     iframeRef.current?.contentWindow?.postMessage(
@@ -125,6 +144,7 @@ export const DisplayViewerFrame = ({
   }, [src])
 
   useEffect(postPresentation, [postPresentation, src])
+  useEffect(postRecordInput, [postRecordInput, src])
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent<unknown>) => {
@@ -137,6 +157,10 @@ export const DisplayViewerFrame = ({
       }
       if (fromViewer && isViewerMessage(event.data, viewerMessageType.minimizeShortcut)) {
         if (minimizeShortcutEnabled && !enabledRef.current) onMinimizeShortcut?.()
+        return
+      }
+      if (fromViewer && isViewerRecordedInputMessage(event.data)) {
+        if (recordsInput && deviceId) reportViewerRecordedInput(deviceId, event.data.input)
         return
       }
       if (fromViewer && isViewerControlResultMessage(event.data)) {
@@ -206,7 +230,9 @@ export const DisplayViewerFrame = ({
     clipboardSessionId,
     onStreamStatus,
     postKeyboardCapturePreference,
-    surfaceId
+    surfaceId,
+    recordsInput,
+    deviceId
   ])
 
   useEffect(() => {
@@ -309,6 +335,7 @@ export const DisplayViewerFrame = ({
       onContextMenu={event => event.preventDefault()}
       onLoad={() => {
         postPresentation()
+        postRecordInput()
         postKeyboardCapturePreference(enabledRef.current)
       }}
     />

@@ -9,7 +9,10 @@ import {
   Repository,
   type SelectQueryBuilder,
 } from 'typeorm';
-import { adHocAiAutomationIdPrefix } from '../contracts/automation-run-kind';
+import {
+  adHocAiAutomationIdPrefix,
+  adHocAutomationIdPrefix,
+} from '../contracts/automation-run-kind';
 import type { WorkflowHistoryMaintenancePort } from '../contracts/workflow-history-maintenance.port';
 import {
   AUTOMATION_WRITE_QUEUE,
@@ -28,7 +31,7 @@ import {
 
 const adHocAiPattern = `${adHocAiAutomationIdPrefix}%`;
 // The run-kind expression is also a key in SQLite's per-device history indexes.
-const adHocRunKind = `(run.automationId LIKE '${adHocAiPattern}')`;
+const adHocRunKind = `(run.automationId LIKE '${adHocAutomationIdPrefix}%')`;
 const historyBatchSize = 250;
 // This expression and predicate match the retention index in the initial schema.
 // Retention covers workflow runs and ad hoc AI conversation runs alike.
@@ -300,8 +303,12 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     page: number,
     pageSize: number,
     search: string,
+    automationId?: string,
   ) {
     const query = this.applicationWorkflows(ownerUserId, targetDeviceId);
+    if (automationId) {
+      query.andWhere('run.automationId = :automationId', { automationId });
+    }
     if (search) {
       query.andWhere(
         '(instr(lower(workflow.name), lower(:search)) > 0 OR instr(lower(run.id), lower(:search)) > 0)',
@@ -397,16 +404,20 @@ export class AutomationRunsRepository implements WorkflowHistoryMaintenancePort 
     targetDeviceId: string,
     attachmentId?: string,
   ) {
-    return this.runs
-      .createQueryBuilder('run')
-      .where({
-        ownerUserId,
-        targetDeviceId,
-        ...(attachmentId && { targetAttachmentId: attachmentId }),
-      })
-      .andWhere(`${adHocRunKind} = 1`)
-      .orderBy('run.createdAt', 'DESC')
-      .addOrderBy('run.rowid', 'DESC');
+    return (
+      this.runs
+        .createQueryBuilder('run')
+        .where({
+          ownerUserId,
+          targetDeviceId,
+          ...(attachmentId && { targetAttachmentId: attachmentId }),
+        })
+        .andWhere(`${adHocRunKind} = 1`)
+        // Single-step trials share the ad hoc key but are not part of the device agent's conversation.
+        .andWhere(`run.automationId LIKE '${adHocAiPattern}'`)
+        .orderBy('run.createdAt', 'DESC')
+        .addOrderBy('run.rowid', 'DESC')
+    );
   }
 
   findByOwnerAndId(ownerUserId: string, id: string) {

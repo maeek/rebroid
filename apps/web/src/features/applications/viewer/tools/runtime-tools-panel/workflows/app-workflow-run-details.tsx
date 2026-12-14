@@ -1,38 +1,43 @@
 'use client'
 
 import { useState } from 'react'
-import { IconArrowUpRight, IconFileText, IconListDetails, IconPlayerStop } from '@tabler/icons-react'
+import { IconEdit, IconFileText, IconListDetails, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
+import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
-import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
-import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
-import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
-import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
-import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
-import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
-import { workflowRunDuration, workflowRunTriggerLabels } from './app-workflow-run-presentation'
+import { workflowRunIsActive } from './app-workflow-run-presentation'
+import { AppWorkflowRunSummary, useRecentWorkflowRuns } from './app-workflow-run-summary'
 import { AppWorkflowRunDetailsLoading } from './app-workflows-loading'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 
 export function AppWorkflowRunDetails({
   endpoint,
   runId,
-  canViewFullTrace
+  canViewFullTrace,
+  canEditWorkflow = canViewFullTrace,
+  href,
+  onOpenRun,
+  onRunAgain
 }: {
   endpoint: string
   runId: string
   canViewFullTrace: boolean
+  canEditWorkflow?: boolean
+  href: (runId: string) => string
+  onOpenRun: (runId: string) => void
+  /** Opens the run dialog for the same workflow; omitted where this tab cannot start runs. */
+  onRunAgain?: (workflowId: string) => void
 }) {
   const [tab, setTab] = useState('summary')
   const query = useQuery({
@@ -48,6 +53,8 @@ export function AppWorkflowRunDetails({
   const { feed, active, stopping, stop, stopError } = useWorkflowRunUpdates(run, tab === 'events', () =>
     query.refetch({ throwOnError: true })
   )
+  const finished = Boolean(run && !workflowRunIsActive(feed.status))
+  const recent = useRecentWorkflowRuns(endpoint, run?.automationId ?? '', Boolean(run?.automationName) && finished)
   if (!run) {
     const unavailable = query.error instanceof ActionResultError && query.error.failure.code === 'not_found'
     return query.error ? (
@@ -75,18 +82,27 @@ export function AppWorkflowRunDetails({
             runId={run.id}
             status={stopping ? 'canceling' : feed.status}
           />
-          {run.automationName && canViewFullTrace ? (
-            <ResourceLink
-              href={workflowTraceHref(run.automationId, run.id)}
-              aria-label='Open full trace'
-              className='touch-control inline-flex items-center gap-1 py-1.5 text-sm font-medium'
+          {run.automationName && onRunAgain && !active ? (
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => onRunAgain(run.automationId)}
             >
-              Full trace
-              <IconArrowUpRight
-                className='size-3.5'
-                aria-hidden
-              />
-            </ResourceLink>
+              <IconPlayerPlay />
+              Run again
+            </Button>
+          ) : null}
+          {run.automationName && canEditWorkflow ? (
+            <Button
+              variant='secondary'
+              size='sm'
+              asChild
+            >
+              <ResourceLink href={`/automations/${encodeURIComponent(run.automationId)}`}>
+                <IconEdit />
+                {run.status === 'failed' ? 'Fix in editor' : 'Open in editor'}
+              </ResourceLink>
+            </Button>
           ) : null}
           {active ? (
             <MutationButton
@@ -153,7 +169,13 @@ export function AppWorkflowRunDetails({
               streamError={feed.streamError}
             />
           ) : null}
-          <AppWorkflowRunSummary run={run} />
+          <AppWorkflowRunSummary
+            run={{ ...run, status: feed.status }}
+            recent={recent.data?.items}
+            canViewFullTrace={canViewFullTrace}
+            href={href}
+            onOpenRun={onOpenRun}
+          />
         </TabsPanel>
         <TabsPanel value='events'>
           {tab === 'events' ? (
@@ -165,74 +187,5 @@ export function AppWorkflowRunDetails({
         </TabsPanel>
       </TabsRoot>
     </Section>
-  )
-}
-
-const AppWorkflowRunSummary = ({ run }: { run: ApplicationWorkflowRun }) => {
-  const failureIndex = run.stepResults.findIndex(step => step.status === 'failed')
-  const failedStep = run.stepResults[failureIndex]
-  const authorizationFailure = workflowAuthorizationFailure(run.failureCode)
-  const profile = run.targetProfileMode === 'temporary' ? 'Temporary' : (run.targetProfileName ?? 'Default')
-  return (
-    <>
-      {run.status === 'failed' ? (
-        <Notice
-          title={authorizationFailure?.title ?? 'Workflow run failed'}
-          description={
-            authorizationFailure?.description ??
-            workflowRunFailureMessage(failedStep?.error ?? run.error, run.startedAt)
-          }
-          tone='danger'
-        >
-          {failedStep ? (
-            <p>
-              Failed step {failureIndex + 1} · {workflowRunStepLabel(failedStep.uses)}
-            </p>
-          ) : null}
-        </Notice>
-      ) : null}
-      <WorkflowRunSummaryPanel
-        compact
-        fields={[
-          { label: 'Run ID', value: run.id, copyValue: run.id, code: true },
-          ...(run.failureRequestId
-            ? [{ label: 'Request ID', value: run.failureRequestId, copyValue: run.failureRequestId, code: true }]
-            : []),
-          ...(failedStep
-            ? [{ label: 'Failed step ID', value: failedStep.stepId, copyValue: failedStep.stepId, code: true }]
-            : []),
-          {
-            label: 'Created',
-            value: (
-              <DateTimeValue
-                value={run.createdAt}
-                compact
-              />
-            )
-          },
-          {
-            label: 'Started',
-            value: (
-              <DateTimeValue
-                value={run.startedAt}
-                compact
-              />
-            )
-          },
-          {
-            label: 'Finished',
-            value: (
-              <DateTimeValue
-                value={run.completedAt}
-                compact
-              />
-            )
-          },
-          { label: 'Duration', value: workflowRunDuration(run.startedAt, run.completedAt) },
-          { label: 'Trigger', value: runTriggerLabel(run, workflowRunTriggerLabels) },
-          { label: 'Profile', value: profile }
-        ]}
-      />
-    </>
   )
 }

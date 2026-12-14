@@ -58,6 +58,11 @@ export const RuntimeToolContent = ({
         key={app.id}
         appId={app.id}
         canViewFullTrace={hasPermission(permissions, 'automations:manage')}
+        stepTarget={
+          hasPermission(permissions, 'automations:manage') && hasPermission(permissions, 'automations:run')
+            ? { external: false, ready: app.status === 'running' }
+            : undefined
+        }
       />
     )
   }

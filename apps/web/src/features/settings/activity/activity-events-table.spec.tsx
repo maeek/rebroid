@@ -79,6 +79,36 @@ describe('audit log workspace', () => {
     }
   })
 
+  it('opens device activity details in the sheet and leaves the grid its device-scoped columns', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private readonly callback: ResizeObserverCallback) {}
+        observe() {
+          this.callback([{ contentRect: { width: 1200 } } as ResizeObserverEntry], this as never)
+        }
+        disconnect() {}
+      }
+    )
+    try {
+      render(
+        <ActivityEventsTable
+          {...previewActivityProps}
+          application={{ id: 'app-reports', name: 'Reports worker' }}
+        />
+      )
+      expect(screen.queryByRole('region', { name: 'Activity summary' })).toBeNull()
+      expect(screen.queryByText('Matching events')).toBeNull()
+      expect(screen.queryByRole('columnheader', { name: /Target/ })).toBeNull()
+      fireEvent.keyDown(screen.getByRole('row', { name: 'Inspect Update trigger by Alex Morgan' }), { key: 'Enter' })
+      const sheet = await screen.findByRole('dialog')
+      expect(within(sheet).getByRole('heading', { name: 'Update trigger' })).toBeVisible()
+      expect(screen.queryByRole('complementary', { name: 'Event details' })).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('labels filters on their interactive inputs and supports searchable actions', async () => {
     render(<ActivityEventsTable {...previewActivityProps} />)
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }))

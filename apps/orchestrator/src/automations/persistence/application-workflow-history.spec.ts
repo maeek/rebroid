@@ -142,7 +142,7 @@ it('continues from a cursor without repeating rows when new runs start between p
   expect(fresh.total).toBe(25 + (newer - 100));
 });
 
-it('pages persisted workflow runs by owner and app, retaining deleted workflow runs and excluding ad hoc AI', async () => {
+it('pages persisted workflow runs by owner and app, retaining deleted workflow runs and excluding ad hoc AI and step trials', async () => {
   await db.getRepository(Automation).insert({
     id: 'workflow',
     ownerUserId: 'owner',
@@ -168,6 +168,7 @@ it('pages persisted workflow runs by owner and app, retaining deleted workflow r
   const otherApp = await save({ targetDeviceId: 'other-app' });
   const otherOwner = await save({ ownerUserId: 'other-owner' });
   const adHoc = await save({ automationId: 'ephemeral-ai-fixture' });
+  const stepTrial = await save({ automationId: 'ephemeral-step-fixture' });
   const allRuns = await runs.searchHistory(undefined, { ownerUserId: 'owner' });
   expect(allRuns.items.map(({ run }) => run.id).sort()).toEqual(
     [completed.id, failed.id, otherApp.id].sort(),
@@ -218,11 +219,17 @@ it('pages persisted workflow runs by owner and app, retaining deleted workflow r
     runs.listApplicationWorkflows('owner', 'app', 0, 25, '%'),
   ).resolves.toMatchObject({ total: 0 });
   await expect(
+    runs.listApplicationWorkflows('owner', 'app', 0, 25, '', 'workflow'),
+  ).resolves.toMatchObject({
+    total: 1,
+    items: [{ run: { id: completed.id } }],
+  });
+  await expect(
     runs.findApplicationWorkflow('owner', 'app', failed.id),
   ).resolves.toMatchObject({
     run: { error: 'Runtime unavailable' },
   });
-  for (const excluded of [otherApp, otherOwner, adHoc]) {
+  for (const excluded of [otherApp, otherOwner, adHoc, stepTrial]) {
     await expect(
       runs.findApplicationWorkflow('owner', 'app', excluded.id),
     ).resolves.toBeNull();

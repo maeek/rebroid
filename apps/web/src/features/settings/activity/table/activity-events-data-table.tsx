@@ -25,6 +25,35 @@ const EventOutcome = ({ outcome }: { outcome: AuditEvent['outcome'] }) => (
   <DataGridStatus tone={outcomeTone(outcome)}>{auditValueLabel(outcome)}</DataGridStatus>
 )
 
+const targetColumn: DataGridColumnDef<AuditEvent> = {
+  id: 'resourceLabel',
+  accessorFn: event => event.resourceLabel ?? event.resourceId ?? event.resourceType ?? '',
+  header: 'Target',
+  size: 264,
+  meta: { label: 'Target', compactSlot: 'details', skeleton: { kind: 'stacked' } },
+  cell: ({ row }) => {
+    const event = row.original
+    const target = auditTargetLabel(event)
+    const type = event.resourceType ? auditValueLabel(event.resourceType) : null
+    return (
+      <div
+        className='grid min-w-0 gap-1'
+        data-compact-empty={target === '—' || undefined}
+      >
+        <span
+          className='overflow-hidden text-ellipsis whitespace-nowrap'
+          title={target}
+        >
+          {target}
+        </span>
+        {type && type.toLowerCase() !== target.toLowerCase() ? (
+          <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>{type}</span>
+        ) : null}
+      </div>
+    )
+  }
+}
+
 export const ActivityEventsDataTable = () => {
   const { result, sorting, loading, application } = useActivityData()
   const scopedToApp = Boolean(application)
@@ -116,34 +145,7 @@ export const ActivityEventsDataTable = () => {
         meta: { label: 'Actor', skeleton: { kind: 'text' } },
         cell: ({ row }) => <span className='break-words'>{auditActorLabel(row.original)}</span>
       },
-      {
-        id: 'resourceLabel',
-        accessorFn: event => event.resourceLabel ?? event.resourceId ?? event.resourceType ?? '',
-        header: 'Target',
-        size: 264,
-        meta: { label: 'Target', compactSlot: scopedToApp ? undefined : 'details', skeleton: { kind: 'stacked' } },
-        cell: ({ row }) => {
-          const event = row.original
-          const target = auditTargetLabel(event)
-          const type = event.resourceType ? auditValueLabel(event.resourceType) : null
-          return (
-            <div
-              className='grid min-w-0 gap-1'
-              data-compact-empty={target === '—' || undefined}
-            >
-              <span
-                className='overflow-hidden text-ellipsis whitespace-nowrap'
-                title={target}
-              >
-                {target}
-              </span>
-              {type && type.toLowerCase() !== target.toLowerCase() ? (
-                <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>{type}</span>
-              ) : null}
-            </div>
-          )
-        }
-      },
+      ...(scopedToApp ? [] : [targetColumn]),
       {
         id: 'outcome',
         accessorFn: event => event.outcome,

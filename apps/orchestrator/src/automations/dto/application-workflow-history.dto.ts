@@ -44,6 +44,15 @@ export class ListApplicationWorkflowRunsDto extends ApplicationWorkflowScopeDto 
   @IsString()
   @MaxLength(200)
   q?: string;
+
+  @ApiPropertyOptional({
+    maxLength: 120,
+    description: 'Only runs of this workflow.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  automationId?: string;
 }
 
 class ApplicationWorkflowRunRowDto extends PickType(AutomationRunDto, [

@@ -14,7 +14,13 @@ import { displayRequestPath } from "./config.js";
 import {
   viewerMessageType,
   type ViewerControlResultMessage,
+  type ViewerRecordedInputMessage,
 } from "@rebroid/core/android/viewer-messages";
+import {
+  createRecordedGestureTracker,
+  type RecordedViewerInput,
+} from "@rebroid/core/android/viewer-input-recording";
+import { viewerCommands } from "@rebroid/core/android/viewer-control";
 
 type ControlChannelOptions = {
   sessionId: string | null;
@@ -44,6 +50,11 @@ function isChannelOpen(channel: LiveControlChannel): boolean {
 
 class ViewerControlChannel {
   private keyboardCaptureEnabled = false;
+  // While the page records workflow steps, forwarded input is reported back to it.
+  private recordingInput = false;
+  private readonly recordedGestures = createRecordedGestureTracker((input) =>
+    this.reportRecordedInput(input),
+  );
   private readonly pressedKeys = new Set<string>();
   private controlWs: WebSocket | null = null;
   private authorizedControlWs: WebSocket | null = null;
@@ -272,6 +283,7 @@ class ViewerControlChannel {
       messagePayload.type === "touch" &&
       messagePayload.action === "pointer"
     ) {
+      this.recordPointer(messagePayload);
       return this.sendPointer(payload, id);
     }
     if (this.inFlight + this.activePointers.size >= maxInFlight)
@@ -407,6 +419,11 @@ class ViewerControlChannel {
       this.keyboardCaptureEnabled = message.enabled;
       return;
     }
+    if (message.kind === "record-input") {
+      this.recordingInput = message.enabled;
+      this.recordedGestures.reset();
+      return;
+    }
     if (message.kind === "action") {
       this.runParentAction(message);
       return;
@@ -432,8 +449,50 @@ class ViewerControlChannel {
       return;
     }
     void this.send({ type: "action", command }, "actions", { command }).then(
-      () => reply(),
+      () => {
+        const known = viewerCommands.find((item) => item === command);
+        if (known)
+          this.reportRecordedInput({ kind: "command", command: known });
+        reply();
+      },
       reply,
+    );
+  }
+
+  private recordPointer(payload: JsonRecord): void {
+    if (!this.recordingInput || this.presentation?.isCompact()) return;
+    const { pointerId, eventType, x, y, videoWidth, videoHeight } = payload;
+    if (
+      typeof pointerId !== "number" ||
+      typeof x !== "number" ||
+      typeof y !== "number" ||
+      typeof videoWidth !== "number" ||
+      typeof videoHeight !== "number" ||
+      (eventType !== "down" &&
+        eventType !== "move" &&
+        eventType !== "up" &&
+        eventType !== "cancel")
+    )
+      return;
+    this.recordedGestures.pointer({
+      pointerId,
+      eventType,
+      x,
+      y,
+      videoWidth,
+      videoHeight,
+      at: performance.now(),
+    });
+  }
+
+  private reportRecordedInput(input: RecordedViewerInput): void {
+    if (!this.recordingInput) return;
+    window.parent.postMessage(
+      {
+        type: viewerMessageType.recordedInput,
+        input,
+      } satisfies ViewerRecordedInputMessage,
+      window.location.origin,
     );
   }
 
@@ -449,6 +508,9 @@ class ViewerControlChannel {
       if (!this.keyboardCaptureEnabled || this.presentation?.isCompact())
         return;
       this.pressedKeys.add(key);
+      const typed = typeof payload.key === "string" ? payload.key : "";
+      if (typed && payload.repeat !== true && typed.length <= 40)
+        this.reportRecordedInput({ kind: "key", key: typed });
     }
     void this.send({ type: "keyboard", ...payload }, "keyboard", payload).catch(
       () => {

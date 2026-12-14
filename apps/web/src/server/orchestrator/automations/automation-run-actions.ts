@@ -9,6 +9,7 @@ import {
   assertAutomationPermission,
   requireRunnableWorkflow,
   assertRunProfilePermission,
+  assertDefinitionPermissions,
   assertTargetApplication,
   assertExternalCommandPermission,
   assertCurrentExternalAttachment,
@@ -21,6 +22,7 @@ import {
   adHocRunTarget,
   automationId,
   runAdHocAiInput,
+  runAutomationStepInput,
   runWorkflowInput,
   workflowDraftYaml,
   shortcutOnlyRunMessage,
@@ -30,6 +32,7 @@ import { orchestratorAutomationsClient } from './client'
 import type {
   RunAdHocAiAutomationInput,
   RunAutomationInput,
+  RunAutomationStepInput,
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
@@ -116,6 +119,35 @@ export const runAutomationFromEditorAction = async (
     targetDeviceId: run.targetDeviceId,
     targetProfileMode: run.targetProfileMode,
     targetProfileName: run.targetProfileName
+  })
+  return run
+}
+
+/**
+ * Tries one workflow step on a running device. Like a draft test run it needs editing as well as running, and the step
+ * is checked against the account's command permissions; it never starts the device or picks a profile.
+ */
+export const runAutomationStepAction = async (request: RunAutomationStepInput) => {
+  const input = parseActionInput(runAutomationStepInput, request)
+  const user = await requireAutomationUser('automations:run')
+  assertAutomationPermission(user, 'automations:manage')
+  const external = await assertTargetApplication(input.targetDeviceId)
+  assertCurrentExternalAttachment(external, input.attachmentId)
+  const definition: AutomationDefinition = {
+    apiVersion: 'rebroid.io/automation/v2',
+    kind: 'AndroidAutomation',
+    metadata: { name: 'Step trial' },
+    spec: { steps: [{ id: 'step', uses: input.uses, with: input.with }] }
+  }
+  if (input.uses === 'ai.run') {
+    throw new PublicActionError('Try AI steps from the device agent instead.', { code: 'validation' })
+  }
+  await assertDefinitionPermissions(user, definition, Boolean(external))
+  const run = await orchestratorAutomationsClient.runStep(user.ownerUserId, input)
+  recordAutomationAudit(user.ownerUserId, 'automation.step.run', run.automationId, 'Step trial', {
+    runId: run.id,
+    uses: input.uses,
+    targetDeviceId: run.targetDeviceId
   })
   return run
 }

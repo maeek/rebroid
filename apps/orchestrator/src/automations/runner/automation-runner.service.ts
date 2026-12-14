@@ -36,6 +36,7 @@ import type {
 } from './automation-runner-options';
 import { AutomationRunStartPolicy } from './automation-runner-options';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
+import { adHocStepAutomationIdPrefix } from '../contracts/automation-run-kind';
 import { RunnableAutomation } from './automation-runnable';
 import {
   AutomationDefinition,
@@ -222,6 +223,30 @@ export class AutomationRunnerService
         trigger,
         options,
         userMessage,
+      ),
+    );
+  }
+
+  /** One step tried from a device's Workflows tab: a run without a stored workflow or run history entry. */
+  enqueueStepTrial(
+    ownerUserId: string,
+    definition: AutomationDefinition,
+    options: AutomationRunTargetOptions,
+  ) {
+    this.features.assertEnabled('feature.workflows');
+    if (workflowUsesAi(definition))
+      throw new BadRequestException(
+        'Try AI steps from the device agent instead.',
+      );
+    return this.admission.admit('workflow_run', () =>
+      this.enqueueRunnable(
+        this.ephemeralAutomations.create(
+          ownerUserId,
+          definition,
+          adHocStepAutomationIdPrefix,
+        ),
+        AutomationRunTrigger.Manual,
+        options,
       ),
     );
   }

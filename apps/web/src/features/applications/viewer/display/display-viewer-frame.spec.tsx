@@ -1,6 +1,7 @@
 import { viewerMessageType } from '@rebroid/core/android/viewer-messages'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { startViewerInputRecording } from '@/shared/model/viewer-input-recording'
 import { viewerControlCommandEventType } from '../player/viewer-keyboard-relay'
 import { DisplayViewerFrame } from './display-viewer-frame'
 
@@ -173,4 +174,51 @@ it.each([true, false])('opens workspace search from the focused frame with keybo
     expect.objectContaining({ type: viewerMessageType.keyboardEvent }),
     expect.anything()
   )
+})
+
+it('asks only the recorded device to report its input and passes the input on', () => {
+  render(
+    <>
+      <DisplayViewerFrame
+        src='/viewer/recorded'
+        deviceId='recorded'
+        keyboardCaptureEnabled={false}
+      />
+      <DisplayViewerFrame
+        src='/viewer/other'
+        deviceId='other'
+        keyboardCaptureEnabled={false}
+      />
+    </>
+  )
+  const [recorded, other] = screen.getAllByTitle<HTMLIFrameElement>('display viewer')
+  const recordedPost = vi.spyOn(recorded.contentWindow!, 'postMessage')
+  const otherPost = vi.spyOn(other.contentWindow!, 'postMessage')
+  const recordRequests = (spy: typeof recordedPost) =>
+    spy.mock.calls
+      .map(([message]) => message as { type?: string; enabled?: boolean })
+      .filter(message => message.type === viewerMessageType.recordInput)
+  const onInput = vi.fn()
+  let stop = () => {}
+  act(() => {
+    stop = startViewerInputRecording('recorded', onInput)
+  })
+  expect(recordRequests(recordedPost).at(-1)).toMatchObject({ enabled: true })
+  expect(recordRequests(otherPost).every(message => !message.enabled)).toBe(true)
+
+  const report = (source: Window, input: unknown) =>
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        source,
+        origin: window.location.origin,
+        data: { type: viewerMessageType.recordedInput, input }
+      })
+    )
+  report(recorded.contentWindow!, { kind: 'tap', point: { x: 0.25, y: 0.5 } })
+  report(other.contentWindow!, { kind: 'tap', point: { x: 0.9, y: 0.9 } })
+  report(recorded.contentWindow!, { kind: 'tap', point: { x: 5, y: 0.5 } })
+  expect(onInput.mock.calls).toEqual([[{ kind: 'tap', point: { x: 0.25, y: 0.5 } }]])
+
+  act(() => stop())
+  expect(recordRequests(recordedPost).at(-1)).toMatchObject({ enabled: false })
 })

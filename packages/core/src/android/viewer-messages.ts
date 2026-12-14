@@ -1,5 +1,6 @@
 // The display viewer loads this module directly in the browser, so it may only
 // import types.
+import type { RecordedViewerInput } from "./viewer-input-recording";
 import type {
   DisplayFrameSize,
   ViewerStreamMetricsV4,
@@ -13,6 +14,7 @@ export const viewerMessageType = {
   keyboardEvent: "rebroid-viewer-keyboard-event",
   controlEvent: "rebroid-viewer-control-event",
   presentation: "rebroid-viewer-presentation",
+  recordInput: "rebroid-viewer-record-input",
   // Viewer to embedding page.
   controlResult: "rebroid-viewer-control-result",
   clipboard: "rebroid-viewer-clipboard",
@@ -21,6 +23,7 @@ export const viewerMessageType = {
   activateDisplay: "rebroid-viewer-activate-display",
   streamStatus: "rebroid-viewer-stream-status",
   streamMetrics: "rebroid-viewer-stream-metrics-v4",
+  recordedInput: "rebroid-viewer-recorded-input",
 } as const;
 
 export type ViewerMessageType =
@@ -64,6 +67,17 @@ export type ViewerControlEventMessage = ViewerMessage<
 export type ViewerPresentationMessage = ViewerMessage<
   "presentation",
   { compact: boolean; minimizeShortcutEnabled: boolean }
+>;
+
+/** Asks the viewer to report the input it forwards, so it can become workflow steps. */
+export type ViewerRecordInputMessage = ViewerMessage<
+  "recordInput",
+  { enabled: boolean }
+>;
+
+export type ViewerRecordedInputMessage = ViewerMessage<
+  "recordedInput",
+  { input: RecordedViewerInput }
 >;
 
 export type ViewerControlResultMessage = ViewerMessage<

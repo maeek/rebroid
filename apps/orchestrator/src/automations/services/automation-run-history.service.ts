@@ -113,6 +113,7 @@ export class AutomationRunHistoryService {
     page = 0,
     pageSize = 25,
     q = '',
+    automationId,
   }: ListApplicationWorkflowRunsDto): Promise<ApplicationWorkflowRunPageDto> {
     await this.targetApplications.assertOwnerAccess(
       ownerUserId,
@@ -124,6 +125,7 @@ export class AutomationRunHistoryService {
       page,
       pageSize,
       q.trim(),
+      automationId,
     );
     return {
       items: items.map(({ run, automationName }) => ({

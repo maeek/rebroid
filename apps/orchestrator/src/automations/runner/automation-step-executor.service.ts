@@ -20,7 +20,7 @@ import type {
   AutomationCommandExecutor,
   AutomationCommandResult,
 } from '../commands/automation-command.types';
-import { adHocAiAutomationIdPrefix } from '../contracts/automation-run-kind';
+import { adHocAutomationIdPrefix } from '../contracts/automation-run-kind';
 import { AutomationConditionService } from '../condition/automation-condition.service';
 import { workflowInputReference } from '../definition/workflow-inputs';
 import { resolveActionInputBindings } from '../definition/automation-action-input-bindings';
@@ -206,8 +206,7 @@ export class AutomationStepExecutorService {
       step.uses,
     );
     const ocrExchanges =
-      run.automationId &&
-      !run.automationId.startsWith(adHocAiAutomationIdPrefix)
+      run.automationId && !run.automationId.startsWith(adHocAutomationIdPrefix)
         ? this.recorder.ocrExchangeRecorder(
             run,
             occurrence,

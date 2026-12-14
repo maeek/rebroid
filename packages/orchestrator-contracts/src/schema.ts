@@ -1770,6 +1770,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/automations/steps/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AutomationsController_runStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/automations": {
         parameters: {
             query?: never;
@@ -5154,6 +5170,26 @@ export interface components {
         AutomationAiRunHistoryDto: {
             run: components["schemas"]["AutomationRunDto"];
             events: components["schemas"]["AutomationRunEventDto"][];
+        };
+        RunAutomationStepDto: {
+            /** @example user_123 */
+            ownerUserId: string;
+            /** @example 98a530d6-a45d-466a-9cb4-c023067c4971 */
+            targetDeviceId: string;
+            /** Format: uuid */
+            attachmentId?: string;
+            /** @example android.tap */
+            uses: string;
+            /**
+             * @example {
+             *       "x": "5%",
+             *       "y": "5%"
+             *     }
+             */
+            with: {
+                [key: string]: unknown;
+            };
+            timeoutMs?: number;
         };
         AutomationDto: {
             id: string;
@@ -9828,6 +9864,29 @@ export interface operations {
             };
         };
     };
+    AutomationsController_runStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunAutomationStepDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationRunDto"];
+                };
+            };
+        };
+    };
     AutomationsController_list: {
         parameters: {
             query: {
@@ -9972,6 +10031,8 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
                 q?: string;
+                /** @description Only runs of this workflow. */
+                automationId?: string;
             };
             header?: never;
             path?: never;

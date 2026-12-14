@@ -5894,6 +5894,37 @@
         ]
       }
     },
+    "/api/v1/automations/steps/runs": {
+      "post": {
+        "operationId": "AutomationsController_runStep",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunAutomationStepDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationRunDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "automations"
+        ]
+      }
+    },
     "/api/v1/automations": {
       "get": {
         "operationId": "AutomationsController_list",
@@ -6220,6 +6251,16 @@
             "in": "query",
             "schema": {
               "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "name": "automationId",
+            "required": false,
+            "in": "query",
+            "description": "Only runs of this workflow.",
+            "schema": {
+              "maxLength": 120,
               "type": "string"
             }
           }
@@ -18162,6 +18203,46 @@
         "required": [
           "run",
           "events"
+        ]
+      },
+      "RunAutomationStepDto": {
+        "type": "object",
+        "properties": {
+          "ownerUserId": {
+            "type": "string",
+            "example": "user_123"
+          },
+          "targetDeviceId": {
+            "type": "string",
+            "example": "98a530d6-a45d-466a-9cb4-c023067c4971"
+          },
+          "attachmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "uses": {
+            "type": "string",
+            "example": "android.tap"
+          },
+          "with": {
+            "type": "object",
+            "additionalProperties": true,
+            "example": {
+              "x": "5%",
+              "y": "5%"
+            }
+          },
+          "timeoutMs": {
+            "type": "number",
+            "minimum": 1000,
+            "maximum": 300000
+          }
+        },
+        "required": [
+          "ownerUserId",
+          "targetDeviceId",
+          "uses",
+          "with"
         ]
       },
       "AutomationDto": {

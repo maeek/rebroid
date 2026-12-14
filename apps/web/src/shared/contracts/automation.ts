@@ -137,6 +137,9 @@ export interface RunAutomationInput {
   shortcutInvocation?: OrchestratorApiSchemas['ShortcutInvocationDto']
 }
 
+/** One workflow step tried on a running device from its Workflows tab. */
+export type RunAutomationStepInput = Omit<OrchestratorApiSchemas['RunAutomationStepDto'], 'ownerUserId'>
+
 export interface RunAdHocAiAutomationInput extends Omit<
   RunAutomationInput,
   'shortcutInvocation' | 'useCurrentProfile' | 'inputs' | 'inputRevision'

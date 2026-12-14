@@ -143,6 +143,12 @@ export const listPermittedAutomationCommands = async (user: CurrentAutomationUse
   return commands.filter(command => canUseAutomationCommand(user, command))
 }
 
+/** The steps an account may try on one device: what it may run there, without the device agent's AI step. */
+export const listStepTrialCommands = async (user: CurrentAutomationUser, external: boolean) =>
+  (await listPermittedAutomationCommands(user)).filter(
+    command => command.uses !== 'ai.run' && (!external || allowsExternalCommand(user, command.uses))
+  )
+
 export const validatePermittedWorkflowYaml = async (user: CurrentAutomationUser, yaml: string) => {
   const validation = await orchestratorAutomationsClient.validateYaml(yaml)
   if (validation.definition) await assertDefinitionPermissions(user, validation.definition)

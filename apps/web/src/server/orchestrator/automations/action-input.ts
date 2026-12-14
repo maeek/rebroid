@@ -9,6 +9,7 @@ import { z } from 'zod'
 import type {
   RunAdHocAiAutomationInput,
   RunAutomationInput,
+  RunAutomationStepInput,
   SaveAutomationTriggerInput,
   SuggestAdHocAiPromptsInput
 } from '@/shared/contracts/automation'
@@ -120,6 +121,17 @@ export const runAdHocAiInput = z.strictObject({
   maxActions: z.int().min(1).max(100).optional(),
   timeoutMs: z.int().min(1000).max(AUTOMATION_AI_RUN_MAX_TIMEOUT_MS).optional()
 }) satisfies z.ZodType<RunAdHocAiAutomationInput>
+
+export const runAutomationStepInput = z.strictObject({
+  targetDeviceId: automationId,
+  attachmentId: attachmentId.optional(),
+  uses: z
+    .string()
+    .max(120)
+    .regex(/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/i),
+  with: z.record(z.string(), z.unknown()),
+  timeoutMs: z.int().min(1000).max(300_000).optional()
+}) satisfies z.ZodType<RunAutomationStepInput>
 
 export const suggestAdHocAiPromptsInput = z.strictObject({
   ...runTarget,

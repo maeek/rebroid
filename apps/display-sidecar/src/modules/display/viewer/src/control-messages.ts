@@ -1,3 +1,4 @@
+import { isViewerRecordInputMessage } from "@rebroid/core/android/viewer-input-recording";
 import {
   isViewerControlEventMessage,
   isViewerKeyboardCaptureMessage,
@@ -12,6 +13,7 @@ export const isControlRecord = (
 
 type ParentControlMessage =
   | { kind: "keyboard-capture"; enabled: boolean }
+  | { kind: "record-input"; enabled: boolean }
   | { kind: "action"; command: string; requestId?: string }
   | {
       kind: "keyboard";
@@ -25,6 +27,9 @@ export function decodeParentControlMessage(
 ): ParentControlMessage | undefined {
   if (isViewerKeyboardCaptureMessage(data)) {
     return { kind: "keyboard-capture", enabled: data.enabled };
+  }
+  if (isViewerRecordInputMessage(data)) {
+    return { kind: "record-input", enabled: data.enabled };
   }
   if (isViewerControlEventMessage(data)) {
     return { kind: "action", command: data.command, requestId: data.requestId };

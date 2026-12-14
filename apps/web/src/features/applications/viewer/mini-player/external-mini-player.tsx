@@ -129,6 +129,7 @@ function ExternalMiniStream({
         inert={Boolean(stream.status?.blocking)}
       >
         <DisplayViewerFrame
+          deviceId={device.id}
           key={surface.src}
           src={surface.src}
           compact={!expanded}

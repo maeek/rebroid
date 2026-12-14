@@ -28,7 +28,10 @@ import type { AuditEvent, AuditSearchHit } from '@/shared/contracts/audit'
 const ActivityEventsContent = () => {
   const controller = useActivityController()
   const { application, filters, loading, sorting } = useActivityData()
-  const { observe: observeInspectorRoom, docked } = useDockedActivityInspector()
+  const { observe: observeInspectorRoom, docked: roomToDock } = useDockedActivityInspector()
+  // A device's tab shares the screen with its live display: a docked panel would leave the grid only stacked
+  // cards, so event details always open in the sheet there.
+  const docked = !application && roomToDock
   const inspectHit = async (id: number) => {
     const params = new URLSearchParams({ id: String(id) })
     if (application) params.set('deviceId', application.id)
@@ -43,7 +46,7 @@ const ActivityEventsContent = () => {
   )
   return (
     <>
-      <ActivitySummary />
+      {application ? null : <ActivitySummary />}
       <Section
         surface='plain'
         className={cn(styles.activity, application && styles.appActivity)}

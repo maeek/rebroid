@@ -8,7 +8,11 @@ import type { AutomationRun } from '@/shared/contracts/automation'
 export const canInspectActiveWorkflowRuns = (permissions: PermissionMap) =>
   hasPermission(permissions, 'automations:run') && hasPermission(permissions, 'automations:manage')
 
-export const isWorkflowRun = (run: Pick<AutomationRun, 'automationId'>) => !run.automationId.startsWith('ephemeral-ai-')
+/** Runs of a stored workflow, not device-agent prompts or single-step trials. */
+export const isWorkflowRun = (run: Pick<AutomationRun, 'automationId'>) => !run.automationId.startsWith('ephemeral-')
+
+export const isStepTrialRun = (run: Pick<AutomationRun, 'automationId'>) =>
+  run.automationId.startsWith('ephemeral-step-')
 
 export const listActiveWorkflowRuns = async (ownerUserId: string): Promise<ActiveWorkflowRun[]> =>
   (await orchestratorAutomationsClient.listActiveRuns(ownerUserId)).filter(isWorkflowRun)

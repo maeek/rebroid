@@ -10,6 +10,7 @@ import { useDisplayViewerSurface } from '@/features/applications/viewer/display/
 import { usePinnedViewerRegistration } from '@/features/applications/viewer/display/display-viewer-shell/hooks/use-pinned-viewer-registration'
 import { IconActionButton } from '@/features/applications/viewer/display/display-viewer-shell/surface/icon-action-button'
 import { SurfaceChrome } from '@/features/applications/viewer/display/display-viewer-shell/surface/surface-chrome'
+import { ViewerPointOverlay } from '@/features/applications/viewer/display/display-viewer-shell/surface/viewer-point-overlay'
 import { ViewerStreamOverlay } from '@/features/applications/viewer/display/display-viewer-shell/surface/viewer-stream-overlay'
 import { DisplayViewerVisibility } from '@/features/applications/viewer/display/display-viewer-visibility'
 import { ViewerControlBar } from '@/features/applications/viewer/display/viewer-control-bar/viewer-control-bar'
@@ -160,6 +161,7 @@ export const SurfacePanel = ({
                   )
                 ) : (
                   <DisplayViewerFrame
+                    deviceId={applicationId}
                     key={`${surface.sessionId}:${frameGeneration}`}
                     src={surface.src}
                     keyboardCaptureEnabled={
@@ -175,6 +177,7 @@ export const SurfacePanel = ({
                   />
                 )}
               </div>
+              {surface.kind === 'main' && !miniPlayer ? <ViewerPointOverlay deviceId={applicationId} /> : null}
               {!managed ? (
                 <ViewerStreamOverlay
                   status={streamStatus}

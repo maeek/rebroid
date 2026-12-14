@@ -30,6 +30,7 @@ import type {
   DraftAutomationYamlInput,
   RunAdHocAiAutomationInput,
   RunAutomationInput,
+  RunAutomationStepInput,
   SaveAutomationInput,
   SaveAutomationTriggerInput,
   SuggestAdHocAiPromptsInput
@@ -179,6 +180,10 @@ export const orchestratorAutomationsClient = {
 
   runAdHocAi(ownerUserId: string, input: RunAdHocAiAutomationInput) {
     return jsonRequest('/automations/ai/runs', 'POST', { ...input, ownerUserId }, automationRunSchema)
+  },
+
+  runStep(ownerUserId: string, input: RunAutomationStepInput) {
+    return jsonRequest('/automations/steps/runs', 'POST', { ...input, ownerUserId }, automationRunSchema)
   },
 
   suggestAdHocAiPrompts(ownerUserId: string, input: SuggestAdHocAiPromptsInput) {

@@ -21,6 +21,7 @@ import { AutomationAiYamlDraftService } from '../ai/automation-ai-yaml-draft.ser
 import { AutomationCommandRegistryService } from '../commands/automation-command-registry.service';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { AdHocAiAutomationsService } from '../services/ad-hoc-ai-automations.service';
+import { AdHocStepRunsService } from '../services/ad-hoc-step-runs.service';
 import { AutomationRunDetailsService } from '../services/automation-run-details.service';
 import { AutomationRunHistoryService } from '../services/automation-run-history.service';
 import { AutomationRunRequestsService } from '../services/automation-run-requests.service';
@@ -55,6 +56,7 @@ const fixture = async () => {
       },
     },
     adHocAi: { listAdHocAiRunHistory: jest.fn().mockResolvedValue([]) },
+    stepRuns: { run: jest.fn().mockResolvedValue({ id: 'run' }) },
     queries: {
       listGrid: jest.fn().mockResolvedValue({ items: [] }),
       get: jest.fn().mockResolvedValue({ id: 'workflow' }),
@@ -72,6 +74,7 @@ const fixture = async () => {
       { provide: AutomationDefinitionService, useValue: services.definitions },
       { provide: AutomationAiYamlDraftService, useValue: services.yamlDrafts },
       { provide: AdHocAiAutomationsService, useValue: services.adHocAi },
+      { provide: AdHocStepRunsService, useValue: services.stepRuns },
       { provide: AutomationsQueryService, useValue: services.queries },
       { provide: AutomationsService, useValue: {} },
       { provide: AutomationRunDetailsService, useValue: services.details },
@@ -144,6 +147,19 @@ it.each([
     url: '/automations/ai/run-history?ownerUserId=owner&targetDeviceId=phone&limit=2',
     feature: 'feature.ai' as const,
     call: 'adHocAi.listAdHocAiRunHistory',
+  },
+  {
+    controller: 'step trial',
+    url: '/automations/steps/runs',
+    method: 'POST' as const,
+    payload: {
+      ownerUserId: 'owner',
+      targetDeviceId: 'phone',
+      uses: 'android.tapNormalized',
+      with: { x: 0.05, y: 0.05 },
+    },
+    feature: 'feature.workflows' as const,
+    call: 'stepRuns.run',
   },
   {
     controller: 'definitions',

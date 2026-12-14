@@ -11,10 +11,14 @@ export class EphemeralAutomationRegistryService {
 
   constructor(private readonly repository: AutomationsRepository) {}
 
-  create(ownerUserId: string, definition: AutomationDefinition) {
+  create(
+    ownerUserId: string,
+    definition: AutomationDefinition,
+    idPrefix = adHocAiAutomationIdPrefix,
+  ) {
     const now = new Date();
     const automation = this.repository.create({
-      id: `${adHocAiAutomationIdPrefix}${randomUUID()}`,
+      id: `${idPrefix}${randomUUID()}`,
       ownerUserId: ownerUserId.trim(),
       name: definition.metadata.name,
       description: definition.metadata.description ?? null,

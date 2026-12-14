@@ -22,6 +22,7 @@ import {
 } from '@/features/applications/pages/external-devices/device-detail-tools'
 import { StartupTimingsPreview } from '@/features/applications/viewer/diagnostics/startup-timings-preview'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
+import { AppWorkflowRunSummaryPreview } from '@/features/applications/viewer/tools/runtime-tools-panel/workflows/app-workflow-run-summary-preview'
 import {
   AutomationCreatePageSkeleton,
   AutomationEditorPageSkeleton,
@@ -38,6 +39,7 @@ import { AutomationTriggersPreview } from '@/features/automations/automations-pa
 import { ActiveWorkflowRunsPage } from '@/features/automations/pages/active-workflow-runs/active-workflow-runs-page'
 import { AllRunsContent, AllRunsLoading } from '@/features/automations/pages/active-workflow-runs/all-runs-content'
 import { WebhooksPage, WebhooksPageSkeleton } from '@/features/automations/pages/webhooks/page'
+import { WorkflowStepToolsProvider } from '@/features/automations/step-trial/workflow-step-tools-provider'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import {
   OverviewLandingSkeleton,
@@ -207,6 +209,7 @@ export default async function SkeletonContractPage({
     )
   if (editor?.startsWith('backups-')) return <BackupsPreview state={editor.slice('backups-'.length)} />
   if (editor === 'action-feedback') return <ActionFeedbackPreview />
+  if (editor === 'workflow-run-summary') return <AppWorkflowRunSummaryPreview />
   if (editor === 'resource-navigation') return <ResourceNavigationPreview />
   if (editor === 'search-menu-log') return <SearchMenuLogPreview />
   if (editor === 'reorder-refresh-disclosure') return <ReorderRefreshDisclosurePreview />
@@ -755,7 +758,12 @@ export default async function SkeletonContractPage({
     )
   if (editor === 'runtime') return <RuntimeSettingsPreview />
   if (editor === 'runtime-loading') return <PlatformRuntimePageSkeleton />
-  if (editor === 'app-resource') return <AppResourcePreview activity={<AppActivityPreview />} />
+  if (editor === 'app-resource')
+    return (
+      <WorkflowStepToolsProvider>
+        <AppResourcePreview activity={<AppActivityPreview />} />
+      </WorkflowStepToolsProvider>
+    )
   if (editor === 'failed-run') return <AutomationRunPreview />
   if (editor === 'failed-run-large') return <AutomationRunPreview large />
   if (editor === 'app')

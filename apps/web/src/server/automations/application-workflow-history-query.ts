@@ -15,12 +15,13 @@ const workflowHistoryQuery = async (targetDeviceId: string) => {
 
 export const listApplicationWorkflowRuns = async (
   appId: string,
-  { page, pageSize, q }: { page: number; pageSize: number; q: string }
+  { page, pageSize, q, workflowId }: { page: number; pageSize: number; q: string; workflowId?: string }
 ) => {
   const query = await workflowHistoryQuery(appId)
   query.set('page', String(page))
   query.set('pageSize', String(pageSize))
   if (q) query.set('q', q)
+  if (workflowId) query.set('automationId', workflowId)
   return emptyRequest(`/automations/runs/history?${query}`, applicationWorkflowRunPageSchema)
 }
 

@@ -152,6 +152,7 @@ export const MiniPlayerDisplay = ({
         onFocus={floating || hidden ? undefined : viewer.onFocus}
       >
         <DisplayViewerFrame
+          deviceId={viewer.appId}
           key={frameKey}
           src={viewer.surface.src}
           compact={compact}

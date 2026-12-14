@@ -4,7 +4,7 @@ import { isFeatureEffective } from '@/shared/model/features/feature-availability
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { loadFeatureFlags } from '../features'
-import { isWorkflowRun } from './active-workflow-runs-query'
+import { isStepTrialRun, isWorkflowRun } from './active-workflow-runs-query'
 import { orchestratorAutomationsClient } from './client'
 
 const unavailable = () => new PublicActionError('Workflow run unavailable.', { code: 'not_found', status: 404 })
@@ -38,5 +38,15 @@ export const readWorkflowTraceRun = async (workflowId: string, runId: string, si
   }
   const run = await orchestratorAutomationsClient.getRun(user.ownerUserId, runId, signal)
   if (run.automationId !== workflowId || !isWorkflowRun(run)) throw unavailable()
+  return run
+}
+
+/** A step tried from a device's Workflows tab, read back by the person who tried it. */
+export const readStepTrialRun = async (runId: string, signal: AbortSignal) => {
+  const user = await getCurrentUserContext('api')
+  if (!hasPermission(user.permissions, 'automations:run') || !hasPermission(user.permissions, 'automations:manage'))
+    throw unavailable()
+  const run = await orchestratorAutomationsClient.getRun(user.ownerUserId, runId, signal)
+  if (!isStepTrialRun(run)) throw unavailable()
   return run
 }

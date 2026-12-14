@@ -78,6 +78,12 @@ Reviewers with the relevant permissions can inspect every APK, delete unused fil
 
 The canvas follows the run as it goes. **Run history** lists earlier runs with their step results, OCR previews and errors.
 
+**On a device.** A device's **Workflows** tab has three views:
+
+- **Runs** lists the workflow runs on that device. A run shows each step with its time, where a failed run stopped, and how the last 10 runs of the same workflow went.
+- **Try steps** runs one step at a time on the running or connected device. **Pick on screen** takes a tap's position from a click on the live screen. Tried steps are not saved and don't appear in run history. Select the steps that worked to copy them as YAML or open them as a new workflow.
+- **Record** turns what you do on the live screen into steps: taps, long presses, swipes, typed text and the device buttons. Typed text is saved as typed, so don't type passwords while recording.
+
 **Common steps.** `android.waitForText` and `android.tapText` wait for and tap an on-screen label (exact match by default; set `match: contains` for partial matches). `vision.locate` finds text drawn on screen; only tap its coordinates when the outcome is `found`.
 
 **When a step fails.** A step can succeed, fail or time out. By default a failure, including a timeout, stops the run as failed. Select a step and use **Outcomes** to set a time limit and choose what happens for each result: continue with the next step, stop, fail, or run its own steps. On the canvas, drag from a step's side handle to add a failure path, or choose a path's label to change it. In YAML these are `timeoutMs`, `onSuccess`, `onFailure` and `onTimeout`.

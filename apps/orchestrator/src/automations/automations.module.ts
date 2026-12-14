@@ -11,6 +11,7 @@ import { AutomationsPersistenceModule } from './persistence/automations-persiste
 import { AutomationExecutionModule } from './runner/automation-execution.module';
 import { AutomationSchedulingModule } from './scheduler/automation-scheduling.module';
 import { AdHocAiAutomationsService } from './services/ad-hoc-ai-automations.service';
+import { AdHocStepRunsService } from './services/ad-hoc-step-runs.service';
 import { AutomationRunDetailsService } from './services/automation-run-details.service';
 import { AutomationRunHistoryService } from './services/automation-run-history.service';
 import { AutomationRunRequestsService } from './services/automation-run-requests.service';
@@ -36,6 +37,7 @@ import { WorkflowWebhooksService } from './webhooks/workflow-webhooks.service';
   controllers: [...automationControllers, WorkflowWebhooksController],
   providers: [
     AdHocAiAutomationsService,
+    AdHocStepRunsService,
     AutomationRunDetailsService,
     AutomationRunHistoryService,
     AutomationRunRequestsService,

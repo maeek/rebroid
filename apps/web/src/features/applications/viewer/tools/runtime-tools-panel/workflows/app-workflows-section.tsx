@@ -1,25 +1,42 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { IconArrowLeft } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { AppAutomationRunAction } from '@/features/applications/viewer/actions/app-automation-run-action'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
+import { useWorkflowStepTools, type WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
 import { AppWorkflowRunDetails } from './app-workflow-run-details'
 import { AppWorkflowRunHistory } from './app-workflow-run-history'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 
+type WorkflowsMode = 'runs' | 'try' | 'record'
+
+const modes = [
+  { value: 'runs', label: 'Runs' },
+  { value: 'try', label: 'Try steps' },
+  { value: 'record', label: 'Record' }
+] as const
+
 export function AppWorkflowsSection({
   appId,
   canViewFullTrace,
-  launch
+  launch,
+  stepTarget
 }: {
   appId: string
   canViewFullTrace: boolean
   launch?: ReactNode
+  /** Where single steps are tried; omitted when the account may not edit workflows. */
+  stepTarget?: Omit<WorkflowStepToolsTarget, 'deviceId'>
 }) {
+  const stepTools = useWorkflowStepTools()
+  const [mode, setMode] = useState<WorkflowsMode>('runs')
+  // Each Run again opens a fresh run dialog for that workflow.
+  const [relaunch, setRelaunch] = useState<{ workflowId: string; count: number }>()
   const pathname = usePathname()
   const search = useSearchParams()
   const runId = search.get('run')
@@ -60,12 +77,35 @@ export function AppWorkflowsSection({
     }
   }, [runId])
 
+  const canTrySteps = Boolean(stepTools && stepTarget)
+  const shownMode = canTrySteps && !runId ? mode : 'runs'
   return (
     <div className='grid min-w-0 gap-3'>
+      {canTrySteps && !runId ? (
+        <SegmentedControl
+          aria-label='Workflows view'
+          className='justify-self-start'
+          value={shownMode}
+          options={modes}
+          onValueChange={setMode}
+        />
+      ) : null}
+      {shownMode === 'try' && stepTools && stepTarget ? (
+        <stepTools.TrySteps
+          deviceId={appId}
+          {...stepTarget}
+        />
+      ) : null}
+      {shownMode === 'record' && stepTools && stepTarget ? (
+        <stepTools.RecordSteps
+          deviceId={appId}
+          {...stepTarget}
+        />
+      ) : null}
       <div
         ref={historyRef}
         tabIndex={-1}
-        hidden={Boolean(runId)}
+        hidden={Boolean(runId) || shownMode !== 'runs'}
       >
         <AppWorkflowRunHistory
           endpoint={endpoint}
@@ -75,7 +115,10 @@ export function AppWorkflowsSection({
           launch={
             launch === undefined ? (
               <AppAutomationRunAction
-                initialWorkflowId={runId ? undefined : (search.get('launchWorkflow') ?? undefined)}
+                key={relaunch?.count ?? 0}
+                initialWorkflowId={
+                  runId ? undefined : (relaunch?.workflowId ?? search.get('launchWorkflow') ?? undefined)
+                }
                 onRunStarted={(run, workflowName) => {
                   queryClient.setQueryData<ApplicationWorkflowRun>(['application-workflow-run', endpoint, run.id], {
                     ...run,
@@ -112,6 +155,16 @@ export function AppWorkflowsSection({
             canViewFullTrace={canViewFullTrace}
             endpoint={endpoint}
             runId={runId}
+            href={href}
+            onOpenRun={selectRun}
+            onRunAgain={
+              launch === undefined
+                ? workflowId => {
+                    setRelaunch(current => ({ workflowId, count: (current?.count ?? 0) + 1 }))
+                    returnToHistory()
+                  }
+                : undefined
+            }
           />
         </>
       ) : null}

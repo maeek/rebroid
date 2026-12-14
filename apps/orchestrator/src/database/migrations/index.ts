@@ -6,6 +6,7 @@ import { AddBackupJobNotRestartedDevices1800000013000 } from './1800000013000-ad
 import { AddGappsWorkflow1800000014000 } from './1800000014000-add-gapps-workflow';
 import { AddEgressGatewayKeepAttached1800000015000 } from './1800000015000-add-egress-gateway-keep-attached';
 import { AddAutomationRunDraft1800000016000 } from './1800000016000-add-automation-run-draft';
+import { IndexAdHocStepRuns1800000017000 } from './1800000017000-index-ad-hoc-step-runs';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -20,6 +21,7 @@ export const orchestratorMigrations = [
   AddGappsWorkflow1800000014000,
   AddEgressGatewayKeepAttached1800000015000,
   AddAutomationRunDraft1800000016000,
+  IndexAdHocStepRuns1800000017000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

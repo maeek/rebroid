@@ -166,6 +166,12 @@ export async function ExternalDeviceDetail({
             appId={id}
             canViewFullTrace={hasPermission(user.permissions, 'automations:manage')}
             launch={null}
+            stepTarget={
+              hasPermission(user.permissions, 'automations:manage') &&
+              hasPermission(user.permissions, 'automations:run')
+                ? { external: true, attachmentId: attachment ?? undefined, ready: Boolean(attachment) }
+                : undefined
+            }
           />
         </>
       )
