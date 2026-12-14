@@ -24,6 +24,7 @@ import {
 } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { dismissRecentAppAction } from '@/server/recent-apps/actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { canShowLiveSnapshot, isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppSnapshotPreview } from '@/shared/ui/app-icon/app-snapshot-preview'
@@ -64,10 +65,10 @@ export const RecentAppLink = ({
   const statusLabel = isStarting ? 'Starting' : (app.statusLabel ?? app.status)
   const showStatus =
     status === 'running' || status === 'provisioning' || status === 'removing' || statusLabel === 'Stopping'
-  const canStart = app.canStart && (app.status === 'stopped' || app.status === 'error')
+  const canStart = app.canStart && isAppStartable(app.status)
   const canStop = app.canStop && app.status === 'running'
   const rail = variant === 'rail'
-  const canPreviewSnapshot = variant !== 'drawer' && app.status === 'running' && app.canViewSnapshot
+  const canPreviewSnapshot = variant !== 'drawer' && canShowLiveSnapshot(app)
   const highlighted = isActive || contextOpen
   const href = app.href ?? `/devices/${encodeURIComponent(app.id)}`
   const detailHref = app.connectionHref ?? `${href}?view=configuration`

@@ -20,6 +20,7 @@ import { Section } from '@/components/ui/section'
 import { Switch } from '@/components/ui/switch'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
+import { countLabel } from '@/lib/plural'
 import {
   restoreConfirmationText,
   type RestorePreflightProgress,
@@ -43,8 +44,6 @@ type Step =
   | { kind: 'checking'; preflightId: string; progress?: RestorePreflightProgress }
   | { kind: 'failed'; failure: RestorePreflightFailure }
   | { kind: 'review' | 'confirm'; preflightId: string; report: RestorePreflightReport }
-
-const plural = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`)
 
 const NameList = ({ label, children }: { label: string; children: ReactNode }) => (
   <ul
@@ -98,7 +97,7 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
   const warningLines = [
     ...(warnings.apiTokens > 0
       ? [
-          `${plural(warnings.apiTokens, 'API token', 'API tokens')} in the backup will work again, including any revoked since it was made.`
+          `${countLabel(warnings.apiTokens, 'API token', 'API tokens')} in the backup will work again, including any revoked since it was made.`
         ]
       : []),
     ...warnings.imagesToRebuild.map(device => `${device.name} needs its runtime image rebuilt (${device.image}).`),

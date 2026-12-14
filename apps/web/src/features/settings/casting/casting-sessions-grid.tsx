@@ -1,7 +1,8 @@
+import { formatDateLocale } from '@/lib/format'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { formatTimestamp, sessionOwnerId } from './casting-sidecar-utils'
+import { sessionOwnerId } from './casting-sidecar-utils'
 import type { CastingApplication } from './casting-sidecar-utils'
 import type { DisplaySidecarSession } from '@/shared/contracts/diagnostics'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -52,7 +53,7 @@ export const createCastingSessionColumns = ({
     size: 192,
     meta: { compactSlot: 'details', label: 'Last activity', showCompactLabel: true },
     cell: ({ row }) => (
-      <span className='text-sm text-foreground-muted'>{formatTimestamp(row.original.lastActivityAt)}</span>
+      <span className='text-sm text-foreground-muted'>{formatDateLocale(row.original.lastActivityAt)}</span>
     )
   },
   {
@@ -61,7 +62,7 @@ export const createCastingSessionColumns = ({
     header: 'Expires',
     size: 192,
     meta: { compactSlot: 'details', label: 'Expires', showCompactLabel: true },
-    cell: ({ row }) => <span className='text-sm text-foreground-muted'>{formatTimestamp(row.original.expiresAt)}</span>
+    cell: ({ row }) => <span className='text-sm text-foreground-muted'>{formatDateLocale(row.original.expiresAt)}</span>
   }
 ]
 

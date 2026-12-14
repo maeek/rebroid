@@ -17,6 +17,7 @@ import { StateTransition } from '@/components/ui/state-transition'
 import { focusRingClassName } from '@/components/ui/surface'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMinuteClock } from '@/hooks/use-minute-clock'
+import { formatClockTime } from '@/lib/format'
 import { formatRelativeTime } from '@/lib/relative-time'
 import { cn } from '@/lib/utils'
 import {
@@ -53,7 +54,6 @@ const toneTextClassNames: Record<NotificationTone, string> = {
   danger: 'text-danger'
 }
 
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 const exactFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 type DayGroup = 'Today' | 'Yesterday' | 'Earlier'
@@ -136,7 +136,7 @@ const NotificationTime = ({ createdAt, now }: { createdAt: number; now: number |
       title={exactFormat.format(createdAt)}
       className='shrink-0 text-xs whitespace-nowrap tabular-nums text-foreground-muted'
     >
-      {relative ?? timeFormat.format(createdAt)}
+      {relative ?? formatClockTime(createdAt)}
     </time>
   )
 }

@@ -1,5 +1,6 @@
 import { formatUtcDate, formatUtcTime } from '@/lib/format'
 import { formatBytes } from '@/lib/format-bytes'
+import { countLabel } from '@/lib/plural'
 import type {
   RestorePreflightError,
   RestorePreflightProgress,
@@ -125,15 +126,13 @@ type EgressRouteWarning = NonNullable<RestoreResult['warnings']['egressRoutes']>
 export const egressRouteWarning = (route: EgressRouteWarning, when: 'before' | 'after') =>
   `${route.name} ${when === 'before' ? 'will stay' : 'stays'} on egress gateway ${route.gatewayName} and has no internet until container ${route.containerName} runs on this host.`
 
-const plural = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`)
-
 /** What still needs attention after a restore, one line each. */
 export const restoreResultWarnings = (result: RestoreResult) => {
   const { warnings } = result
   const lines: string[] = []
   if (warnings.apiTokens > 0)
     lines.push(
-      `${plural(warnings.apiTokens, 'API token', 'API tokens')} from the backup ${warnings.apiTokens === 1 ? 'is' : 'are'} valid again, including any revoked since it was made. Revoke the ones you no longer use.`
+      `${countLabel(warnings.apiTokens, 'API token', 'API tokens')} from the backup ${warnings.apiTokens === 1 ? 'is' : 'are'} valid again, including any revoked since it was made. Revoke the ones you no longer use.`
     )
   for (const device of warnings.imagesToRebuild)
     lines.push(`${device.name} needs its runtime image rebuilt (${device.image}).`)

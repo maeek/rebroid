@@ -2,8 +2,6 @@ import type { AndroidApplication } from '@/shared/contracts/application'
 import type { DisplaySidecarSession } from '@/shared/contracts/diagnostics'
 import type { SortingState } from '@tanstack/react-table'
 
-export const formatTimestamp = (value: string) => new Date(value).toLocaleString()
-
 export const castingErrorMessage = (error: unknown) =>
   (error instanceof Error ? error.message : 'Unknown error').replace(/display sidecar/gi, 'casting sidecar')
 

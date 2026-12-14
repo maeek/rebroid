@@ -6,15 +6,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
-import { FormField } from '@/components/ui/form-field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/utils/hsl-from-text'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
@@ -206,52 +205,32 @@ export const UsersGrid = ({
         filter={{
           content: (
             <>
-              <FormField
+              <DataGridFilterSelect
                 label='Status'
-                layout='vertical'
-              >
-                <Select
-                  value={statusFilter}
-                  onValueChange={setStatusFilter}
-                >
-                  <SelectTrigger className='w-full'>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any status</SelectItem>
-                    <SelectItem value='active'>Active</SelectItem>
-                    <SelectItem value='disabled'>Disabled</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <FormField
+                value={statusFilter}
+                onChange={setStatusFilter}
+                allLabel='Any status'
+                options={[
+                  { value: 'active', label: 'Active' },
+                  { value: 'disabled', label: 'Disabled' }
+                ]}
+              />
+              <DataGridFilterSelect
                 label='MFA'
-                layout='vertical'
-              >
-                <Select
-                  value={mfaFilter}
-                  onValueChange={setMfaFilter}
-                >
-                  <SelectTrigger className='w-full'>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any MFA state</SelectItem>
-                    <SelectItem value='enabled'>Enabled</SelectItem>
-                    <SelectItem value='disabled'>Disabled</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormField>
+                value={mfaFilter}
+                onChange={setMfaFilter}
+                allLabel='Any MFA state'
+                options={[
+                  { value: 'enabled', label: 'Enabled' },
+                  { value: 'disabled', label: 'Disabled' }
+                ]}
+              />
             </>
           ),
-          active: [
-            ...(statusFilter !== 'all'
-              ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
-              : []),
-            ...(mfaFilter !== 'all'
-              ? [{ id: 'mfa', label: 'MFA', value: mfaFilter, onRemove: () => setMfaFilter('all') }]
-              : [])
-          ],
+          active: dataGridFilterChips([
+            { id: 'status', label: 'Status', value: statusFilter, onClear: () => setStatusFilter('all') },
+            { id: 'mfa', label: 'MFA', value: mfaFilter, onClear: () => setMfaFilter('all') }
+          ]),
           onReset: () => {
             setStatusFilter('all')
             setMfaFilter('all')

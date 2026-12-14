@@ -3,10 +3,13 @@ import { IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
-import { FormField } from '@/components/ui/form-field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import {
+  DataGridFilterSelect,
+  dataGridFilterChips,
+  dataGridFilterValueOptions
+} from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { createCastingSessionColumns } from './casting-sessions-grid'
 import { activeStatuses } from './casting-sidecar-utils'
@@ -77,117 +80,49 @@ export const CastingSessionsSection = ({
         filter={{
           content: (
             <>
-              <FormField
-                controlId='casting-session-status'
+              <DataGridFilterSelect
+                id='casting-session-status'
                 label='Status'
-                layout='vertical'
-              >
-                <Select
-                  value={statusFilter}
-                  onValueChange={setStatusFilter}
-                >
-                  <SelectTrigger
-                    id='casting-session-status'
-                    className='w-full'
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any status</SelectItem>
-                    {Array.from(new Set(sessions.map(session => session.status))).map(value => (
-                      <SelectItem
-                        key={value}
-                        value={value}
-                      >
-                        {value}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <FormField
-                controlId='casting-session-application'
+                value={statusFilter}
+                onChange={setStatusFilter}
+                allLabel='Any status'
+                options={dataGridFilterValueOptions(new Set(sessions.map(session => session.status)))}
+              />
+              <DataGridFilterSelect
+                id='casting-session-application'
                 label='Device'
-                layout='vertical'
-              >
-                <Select
-                  value={applicationFilter}
-                  onValueChange={setApplicationFilter}
-                >
-                  <SelectTrigger
-                    id='casting-session-application'
-                    className='w-full'
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any device</SelectItem>
-                    {Array.from(deviceNames, ([id, name]) => (
-                      <SelectItem
-                        key={id}
-                        value={id}
-                      >
-                        {name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
-              <FormField
-                controlId='casting-session-owner'
+                value={applicationFilter}
+                onChange={setApplicationFilter}
+                allLabel='Any device'
+                options={Array.from(deviceNames, ([id, name]) => ({ value: id, label: name }))}
+              />
+              <DataGridFilterSelect
+                id='casting-session-owner'
                 label='Owner'
-                layout='vertical'
-              >
-                <Select
-                  value={ownerFilter}
-                  onValueChange={setOwnerFilter}
-                >
-                  <SelectTrigger
-                    id='casting-session-owner'
-                    className='w-full'
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='all'>Any owner</SelectItem>
-                    {owners.map(owner => (
-                      <SelectItem
-                        key={owner.id}
-                        value={owner.id}
-                      >
-                        {owner.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormField>
+                value={ownerFilter}
+                onChange={setOwnerFilter}
+                allLabel='Any owner'
+                options={owners.map(owner => ({ value: owner.id, label: owner.name }))}
+              />
             </>
           ),
-          active: [
-            ...(statusFilter !== 'all'
-              ? [{ id: 'status', label: 'Status', value: statusFilter, onRemove: () => setStatusFilter('all') }]
-              : []),
-            ...(applicationFilter !== 'all'
-              ? [
-                  {
-                    id: 'application',
-                    label: 'Device',
-                    value: deviceNames.get(applicationFilter) ?? applicationFilter,
-                    onRemove: () => setApplicationFilter('all')
-                  }
-                ]
-              : []),
-            ...(ownerFilter !== 'all'
-              ? [
-                  {
-                    id: 'owner',
-                    label: 'Owner',
-                    value: ownerNames.get(ownerFilter) ?? ownerFilter,
-                    onRemove: () => setOwnerFilter('all')
-                  }
-                ]
-              : [])
-          ],
+          active: dataGridFilterChips([
+            { id: 'status', label: 'Status', value: statusFilter, onClear: () => setStatusFilter('all') },
+            {
+              id: 'application',
+              label: 'Device',
+              value: applicationFilter,
+              valueLabel: deviceNames.get(applicationFilter) ?? applicationFilter,
+              onClear: () => setApplicationFilter('all')
+            },
+            {
+              id: 'owner',
+              label: 'Owner',
+              value: ownerFilter,
+              valueLabel: ownerNames.get(ownerFilter) ?? ownerFilter,
+              onClear: () => setOwnerFilter('all')
+            }
+          ]),
           onReset: () => {
             setStatusFilter('all')
             setApplicationFilter('all')

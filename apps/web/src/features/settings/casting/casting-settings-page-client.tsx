@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { Notice } from '@/components/ui/notice'
+import { useRefreshResult } from '@/hooks/use-refresh-action'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
 import { CastingSessionsSection } from './casting-sessions-section'
@@ -27,14 +28,8 @@ export const CastingSettingsPageClient = ({
   owners: Array<{ id: string; name: string }>
 }) => {
   const [refreshKey, setRefreshKey] = useState(0)
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const [isRefreshingPage, startRefresh] = useTransition()
-  const router = useRouter()
-  const [refreshResult, setRefreshResult] = useState({ version: 0, succeeded: false })
-  const completeRefresh = useCallback((succeeded: boolean) => {
-    setIsRefreshing(false)
-    setRefreshResult(previous => ({ version: previous.version + 1, succeeded }))
-  }, [])
+  const { refreshing: isRefreshing, refreshResult, start: startRefresh, complete: completeRefresh } = useRefreshResult()
+  const { isRefreshing: isRefreshingPage, refresh: refreshPage } = useRouterRefresh()
   const controller = useCastingSidecarController({
     initialHealth,
     initialSessions,
@@ -43,9 +38,8 @@ export const CastingSettingsPageClient = ({
     onRefreshComplete: completeRefresh
   })
 
-  const refreshPage = () => startRefresh(() => router.refresh())
   const refresh = () => {
-    setIsRefreshing(true)
+    startRefresh()
     setRefreshKey(current => current + 1)
     refreshPage()
   }

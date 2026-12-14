@@ -1,12 +1,11 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { FormField } from '@/components/ui/form-field'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { permissionCategories, permissionDefinitions, type PermissionMap } from '@/shared/permissions/permissions'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import { DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import {
@@ -141,32 +140,15 @@ export const PermissionEditor = ({
           }}
           disabled={loading || disabled}
           actions={
-            <FormField
+            <DataGridFilterSelect
               label='Permission category'
               className='w-52 max-w-full'
-              layout='vertical'
-            >
-              <Select
-                value={category}
-                disabled={loading || disabled}
-                onValueChange={setCategory}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>All categories</SelectItem>
-                  {Object.entries(permissionCategories).map(([id, name]) => (
-                    <SelectItem
-                      key={id}
-                      value={id}
-                    >
-                      {name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
+              value={category}
+              disabled={loading || disabled}
+              onChange={setCategory}
+              allLabel='All categories'
+              options={Object.entries(permissionCategories).map(([id, name]) => ({ value: id, label: name }))}
+            />
           }
         >
           <DataGrid

@@ -1,9 +1,10 @@
 'use client'
 
-import { useCallback, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { useRefreshResult } from '@/hooks/use-refresh-action'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { readExternalBrokerAvailabilityAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields } from '@/shared/ui/detail-fields'
@@ -74,13 +75,9 @@ export const ExternalAdbPageClient = ({
   sessions: DisplaySidecarSession[] | null
   loading?: boolean
 }) => {
-  const router = useRouter()
   const [refreshKey, setRefreshKey] = useState(0)
-  const [refreshingPage, startRefresh] = useTransition()
-  const [refreshResult, setRefreshResult] = useState({ version: 0, succeeded: false })
-  const onRefreshComplete = useCallback((succeeded: boolean) => {
-    setRefreshResult(previous => ({ version: previous.version + 1, succeeded }))
-  }, [])
+  const { isRefreshing: refreshingPage, refresh: refreshPage } = useRouterRefresh()
+  const { refreshResult, complete: onRefreshComplete } = useRefreshResult()
   const controller = useCastingSidecarController({
     initialHealth: asHealth(availability),
     initialSessions: sessions ?? [],
@@ -111,7 +108,7 @@ export const ExternalAdbPageClient = ({
           isRefreshing={refreshingPage || controller.busy === 'refresh'}
           onRefresh={() => {
             setRefreshKey(current => current + 1)
-            startRefresh(() => router.refresh())
+            refreshPage()
           }}
         />
       }
