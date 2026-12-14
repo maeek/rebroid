@@ -9,9 +9,9 @@
 #   egress-adapter health       exits 0 only when the last status is fresh and good
 #   egress-adapter exit-ip [url] prints {"ip": ..., "country": ...} as seen through the tunnel
 #   egress-adapter routes       prints the IPv4 main routing table as JSON
-#   egress-adapter route-apply  adds ROUTE_ADD, then deletes ROUTE_DELETE, then
-#                               flushes routes of protocol ROUTE_FLUSH_PROTO;
-#                               prints the table after
+#   egress-adapter route-apply  adds ROUTE_ADD (never replacing a route), then
+#                               deletes ROUTE_DELETE, then flushes routes of
+#                               protocol ROUTE_FLUSH_PROTO; prints the table after
 #
 # The two route commands run in a short-lived helper the orchestrator starts
 # in the VPN container's namespace to split the tunnel's covering routes for a
@@ -535,11 +535,13 @@ command_route_apply() {
     *[!0-9]*) die "invalid ROUTE_FLUSH_PROTO: $route_flush" ;;
   esac
   # Adds first, so the traffic they carry never leaves the tunnel meanwhile.
-  # Replace makes a repeated add harmless.
+  # Never replace: a route with the same destination and metric that is
+  # already there, such as the VPN's own Compose network, must stay as it is,
+  # so the add fails instead.
   if [ -n "$route_add" ]; then
     printf '%s\n' "$route_add" | while IFS= read -r route_line; do
       # shellcheck disable=SC2086
-      ip -4 route replace $route_line table main || die "could not add route $route_line"
+      ip -4 route add $route_line table main || die "could not add route $route_line"
     done || exit 2
   fi
   if [ -n "$route_delete" ]; then

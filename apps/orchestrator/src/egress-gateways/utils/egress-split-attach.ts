@@ -2,16 +2,20 @@ import { dockerErrorDetail } from './egress-error-detail';
 import {
   leftoverRestore,
   planRouteSplit,
+  restoreChange,
   routeSpec,
   type MainRoute,
+  type RouteSplitPlan,
 } from './egress-route-split';
 
 export interface RouteChange {
-  /** Added first, so their traffic stays in the tunnel. */
+  /**
+   * Added first, so their traffic stays in the tunnel. Never replaces a
+   * route: one with the same destination and metric makes the change fail.
+   */
   add: MainRoute[];
+  /** Then removed, each exactly as listed. */
   remove: MainRoute[];
-  /** Then removes every split route, left over or not. */
-  flushSplitRoutes: boolean;
 }
 
 export interface SplitAttachSteps {
@@ -69,8 +73,7 @@ export const splitAttach = async (
     try {
       await steps.applyRoutes({
         add: leftovers.restore,
-        remove: [],
-        flushSplitRoutes: true,
+        remove: leftovers.leftovers,
       });
     } catch (error) {
       throw new EgressRouteRestoreError(
@@ -94,14 +97,10 @@ export const splitAttach = async (
 
   if (plan.covering.length) {
     try {
-      await steps.applyRoutes({
-        add: plan.split,
-        remove: plan.covering,
-        flushSplitRoutes: false,
-      });
+      await steps.applyRoutes({ add: plan.split, remove: plan.covering });
     } catch (error) {
       // Some split routes may be in, or a covering route out: put it all back.
-      await restore(steps, plan.covering, input.containerName);
+      await restore(steps, plan, input.containerName);
       throw new EgressRouteSplitError(
         `Could not adjust ${input.containerName}'s routes: ${dockerErrorDetail(error)}`,
         { cause: error },
@@ -114,8 +113,7 @@ export const splitAttach = async (
   } catch (error) {
     connectError = error;
   }
-  if (plan.covering.length)
-    await restore(steps, plan.covering, input.containerName);
+  if (plan.covering.length) await restore(steps, plan, input.containerName);
   if (connectError)
     throw new EgressRouteSplitError(
       `Docker still refused network ${input.networkName}: ${dockerErrorDetail(connectError)}`,
@@ -124,20 +122,22 @@ export const splitAttach = async (
   return result;
 };
 
-/** Puts the covering routes back exactly as they were, trying twice. */
+/**
+ * Puts the covering routes back exactly as they were and removes this run's
+ * split routes, trying twice. Each try reads the table first, so it adds only
+ * what is missing and removes only routes this run added.
+ */
 const restore = async (
   steps: SplitAttachSteps,
-  covering: MainRoute[],
+  plan: RouteSplitPlan,
   containerName: string,
 ) => {
   let failure: unknown = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      await steps.applyRoutes({
-        add: covering,
-        remove: [],
-        flushSplitRoutes: true,
-      });
+      const change = restoreChange(await steps.readRoutes(), plan);
+      if (change.add.length || change.remove.length)
+        await steps.applyRoutes(change);
       return;
     } catch (error) {
       failure = error;
@@ -145,7 +145,7 @@ const restore = async (
   }
   throw new EgressRouteRestoreError(
     containerName,
-    covering.map(({ dst }) => dst),
+    plan.covering.map(({ dst }) => dst),
     { cause: failure },
   );
 };

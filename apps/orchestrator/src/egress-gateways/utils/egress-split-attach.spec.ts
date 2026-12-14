@@ -1,4 +1,8 @@
-import { EGRESS_SPLIT_ROUTE_PROTO, type MainRoute } from './egress-route-split';
+import {
+  EGRESS_SPLIT_ROUTE_PROTO,
+  sameRouteSlot,
+  type MainRoute,
+} from './egress-route-split';
 import {
   EgressRouteRestoreError,
   EgressRouteSplitError,
@@ -29,19 +33,24 @@ const fakeNamespace = (initial: MainRoute[] = def1) => {
     applyRoutes: jest.fn(async (change: RouteChange) => {
       applies += 1;
       log.push(
-        `apply +${change.add.map(({ dst }) => dst).join(',')} -${change.remove.map(({ dst }) => dst).join(',')}${change.flushSplitRoutes ? ' flush' : ''}`,
+        `apply +${change.add.map(({ dst }) => dst).join(',')} -${change.remove.map(({ dst }) => dst).join(',')}`,
       );
       if (failures.apply.includes(applies))
         throw new Error('RTNETLINK answers: Operation not permitted');
-      for (const route of change.add)
-        routes = [...routes.filter(({ dst }) => dst !== route.dst), route];
+      // Like `ip route add`: a taken destination and metric is refused.
+      for (const route of change.add) {
+        if (routes.some((current) => sameRouteSlot(current, route)))
+          throw new Error('RTNETLINK answers: File exists');
+        routes = [...routes, route];
+      }
       routes = routes.filter(
-        (route) => !change.remove.some(({ dst }) => dst === route.dst),
+        (route) =>
+          !change.remove.some(
+            (removed) =>
+              sameRouteSlot(removed, route) &&
+              removed.protocol === route.protocol,
+          ),
       );
-      if (change.flushSplitRoutes)
-        routes = routes.filter(
-          ({ protocol }) => protocol !== String(EGRESS_SPLIT_ROUTE_PROTO),
-        );
     }),
     connect: jest.fn(async () => {
       log.push('connect');
@@ -66,9 +75,46 @@ describe('splitAttach', () => {
     expect(log[0]).toMatch(
       /^apply \+192\.0\.0\.0\/2,.*,172\.22\.0\.0\/16 -128\.0\.0\.0\/1$/,
     );
-    expect(log.slice(1)).toEqual(['connect', 'apply +128.0.0.0/1 - flush']);
+    expect(log[1]).toBe('connect');
+    expect(log[2]).toMatch(
+      /^apply \+128\.0\.0\.0\/1 -192\.0\.0\.0\/2,.*,172\.22\.0\.0\/16$/,
+    );
+    expect(log).toHaveLength(3);
     expect(routes()).toEqual(expect.arrayContaining(def1));
     expect(routes()).toHaveLength(def1.length);
+  });
+
+  it("never replaces or removes the VPN's own network route next to the egress subnet", async () => {
+    // Docker gives adjacent subnets: the VPN's Compose network 172.18.0.0/16
+    // and the egress network 172.19.0.0/16, whose split pieces include 172.18.0.0/16.
+    const lan: MainRoute = {
+      dst: '172.18.0.0/16',
+      dev: 'eth0',
+      protocol: 'kernel',
+      scope: 'link',
+      prefsrc: '172.18.0.2',
+    };
+    const initial = [...def1.slice(0, 2), lan];
+    const { steps, routes } = fakeNamespace(initial);
+
+    await splitAttach(steps, { ...input, egressSubnet: '172.19.0.0/16' });
+
+    const added = steps.applyRoutes.mock.calls.flatMap(([change]) =>
+      change.add.map(({ dst }) => dst),
+    );
+    expect(added).not.toContain('172.18.0.0/16');
+    const removed = steps.applyRoutes.mock.calls.flatMap(
+      ([change]) => change.remove,
+    );
+    expect(
+      removed.filter(
+        ({ protocol, dst }) =>
+          dst !== '128.0.0.0/1' &&
+          protocol !== String(EGRESS_SPLIT_ROUTE_PROTO),
+      ),
+    ).toEqual([]);
+    expect(routes()).toEqual(expect.arrayContaining(initial));
+    expect(routes()).toHaveLength(initial.length);
   });
 
   it('puts the routes back when Docker still refuses and says the attach did not work', async () => {
@@ -82,7 +128,7 @@ describe('splitAttach', () => {
     expect((error as Error).message).toBe(
       'Docker still refused network rebroid-egress-0809559347ac: no such network.',
     );
-    expect(log.at(-1)).toBe('apply +128.0.0.0/1 - flush');
+    expect(log.at(-1)).toMatch(/^apply \+128\.0\.0\.0\/1 -/);
     expect(routes()).toHaveLength(def1.length);
   });
 

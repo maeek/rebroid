@@ -42,11 +42,7 @@ import {
   restartAttach,
   type RestartAttachResult,
 } from '../utils/egress-restart-attach';
-import {
-  EGRESS_SPLIT_ROUTE_PROTO,
-  parseMainRoutes,
-  routeSpec,
-} from '../utils/egress-route-split';
+import { parseMainRoutes, routeSpec } from '../utils/egress-route-split';
 import {
   EgressRouteRestoreError,
   EgressRouteSplitError,
@@ -804,9 +800,6 @@ export class EgressGatewaySupervisorService
             await helper('route-apply', {
               ROUTE_ADD: change.add.map(routeSpec).join('\n'),
               ROUTE_DELETE: change.remove.map(routeSpec).join('\n'),
-              ROUTE_FLUSH_PROTO: change.flushSplitRoutes
-                ? String(EGRESS_SPLIT_ROUTE_PROTO)
-                : '',
             });
           },
           connect: async () => {

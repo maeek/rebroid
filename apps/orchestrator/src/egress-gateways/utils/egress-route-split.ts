@@ -6,7 +6,10 @@
  * Rebroid replaces each covering route by routes for the rest of its range
  * (its complement minus the egress subnet), attaches the network, and puts
  * the covering routes back. The replacement routes carry a protocol number of
- * their own, so a later run finds and removes any left behind.
+ * their own, so a later run finds and removes any left behind. A replacement
+ * route never takes the place of a route that is already there: Docker gives
+ * networks adjacent subnets, so one of them can equal the VPN's own Compose
+ * network route, which must stay as it is.
  */
 
 /** `proto` of the temporary split routes; no routing daemon uses it. */
@@ -209,7 +212,11 @@ const hopKey = (route: MainRoute) =>
 export interface RouteSplitPlan {
   /** Routes that cover the egress subnet, exactly as listed: removed for a moment, then put back. */
   covering: MainRoute[];
-  /** Their ranges without the egress subnet, with the same next hop: added first. */
+  /**
+   * Their ranges without the egress subnet, with the same next hop: added
+   * first. A range that already has a route of its own is left out, since
+   * that route, more specific than the covering one, carries its traffic.
+   */
   split: MainRoute[];
 }
 
@@ -235,19 +242,48 @@ export const planRouteSplit = (
     throw new Error(
       `More than one route covers ${egressSubnet}, including ${nested.dst}; Rebroid cannot attach the network without a restart.`,
     );
+  const taken = new Set(routes.map(({ dst }) => dst));
   const split = covering.flatMap((route) =>
-    cidrComplement(route.dst, egressSubnet).map((dst): MainRoute => ({
-      dst,
-      ...(route.gateway ? { gateway: route.gateway } : {}),
-      ...(route.dev ? { dev: route.dev } : {}),
-      protocol: String(EGRESS_SPLIT_ROUTE_PROTO),
-      ...(route.scope ? { scope: route.scope } : {}),
-      ...(route.metric !== undefined ? { metric: route.metric } : {}),
-      ...(route.prefsrc ? { prefsrc: route.prefsrc } : {}),
-    })),
+    cidrComplement(route.dst, egressSubnet)
+      .filter((dst) => !taken.has(dst))
+      .map((dst): MainRoute => ({
+        dst,
+        ...(route.gateway ? { gateway: route.gateway } : {}),
+        ...(route.dev ? { dev: route.dev } : {}),
+        protocol: String(EGRESS_SPLIT_ROUTE_PROTO),
+        ...(route.scope ? { scope: route.scope } : {}),
+        ...(route.metric !== undefined ? { metric: route.metric } : {}),
+        ...(route.prefsrc ? { prefsrc: route.prefsrc } : {}),
+      })),
   );
   return { covering, split };
 };
+
+/** Same destination and metric: the kernel keeps one such route per table. */
+export const sameRouteSlot = (left: MainRoute, right: MainRoute) =>
+  left.dst === right.dst && (left.metric ?? 0) === (right.metric ?? 0);
+
+/**
+ * What putting the covering routes back takes from the table as it is now:
+ * the covering routes that are missing, and the split routes of this run
+ * that are still there. Nothing else is touched.
+ */
+export const restoreChange = (
+  routes: readonly MainRoute[],
+  plan: RouteSplitPlan,
+) => ({
+  add: plan.covering.filter(
+    (route) =>
+      !routes.some(
+        (current) => !isSplitRoute(current) && sameRouteSlot(current, route),
+      ),
+  ),
+  remove: plan.split.filter((route) =>
+    routes.some(
+      (current) => isSplitRoute(current) && sameRouteSlot(current, route),
+    ),
+  ),
+});
 
 /**
  * Split routes an interrupted run left behind, and the covering routes to put

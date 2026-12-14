@@ -285,19 +285,14 @@ class FakeEngine {
           (this.failSplits && lines(env.ROUTE_DELETE).length > 0)
         )
           throw new Error('The route helper failed: could not add route.');
-        for (const spec of lines(env.ROUTE_ADD))
-          routes = [
-            ...routes.filter(
-              (item) => item.split(' ')[0] !== spec.split(' ')[0],
-            ),
-            spec,
-          ];
+        // Like `ip route add`: a taken destination is refused.
+        for (const spec of lines(env.ROUTE_ADD)) {
+          if (routes.some((item) => item.split(' ')[0] === spec.split(' ')[0]))
+            throw new Error('The route helper failed: File exists.');
+          routes = [...routes, spec];
+        }
         const removed = new Set(lines(env.ROUTE_DELETE));
         routes = routes.filter((item) => !removed.has(item));
-        if (env.ROUTE_FLUSH_PROTO)
-          routes = routes.filter(
-            (item) => !item.includes(`proto ${env.ROUTE_FLUSH_PROTO}`),
-          );
         container.routes = routes;
       }
       return JSON.stringify(
@@ -1289,11 +1284,12 @@ describe('EgressGatewaysService', () => {
       expect(
         engine.lifecycle.filter((call) => call.startsWith('restart')),
       ).toEqual([]);
-      // Read, split the /1 around the /24 (23 in, 1 out), restore (1 in, flush).
+      // Read, split the /1 around the /24 (23 in, 1 out), read, restore (1 in, 23 out).
       expect(engine.helperRuns).toEqual([
         'routes 0/0',
         'route-apply 23/1',
-        'route-apply 1/0',
+        'routes 0/0',
+        'route-apply 1/23',
       ]);
       expect(engine.containers.get('gluetun')!.routes).toEqual([
         '0.0.0.0/1 via 10.7.7.1 dev tun0',

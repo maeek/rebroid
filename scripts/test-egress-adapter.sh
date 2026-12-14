@@ -177,13 +177,13 @@ case "$*" in
     done <"${FAKE_DIR}/main-routes"
     printf ']\n'
     ;;
-  "-4 route replace "*)
+  # Like the kernel, refuses a route whose destination is taken (metrics aside).
+  "-4 route add "*)
     spec="${*:4}"
     spec="${spec% table main}"
     [[ ! -f "${FAKE_DIR}/route-add-fails" ]] || { echo "RTNETLINK answers: Invalid argument" >&2; exit 2; }
-    grep -v "^${spec%% *} " "${FAKE_DIR}/main-routes" >"${FAKE_DIR}/main-routes.new" || true
-    printf '%s\n' "${spec}" >>"${FAKE_DIR}/main-routes.new"
-    mv "${FAKE_DIR}/main-routes.new" "${FAKE_DIR}/main-routes"
+    ! grep -q "^${spec%% *} " "${FAKE_DIR}/main-routes" || { echo "RTNETLINK answers: File exists" >&2; exit 2; }
+    printf '%s\n' "${spec}" >>"${FAKE_DIR}/main-routes"
     ;;
   "-4 route del "*)
     spec="${*:4}"
@@ -596,14 +596,21 @@ ROUTE_ADD=$'192.0.0.0/2 via 10.7.7.1 dev tun0 proto 211\n128.0.0.0/3 via 10.7.7.
   ROUTE_DELETE='128.0.0.0/1 via 10.7.7.1 dev tun0' run_adapter route-apply
 expect_equal "${status}" 0 "split status"
 expect_equal "$(cat "${fake}/main-routes")" $'0.0.0.0/1 via 10.7.7.1 dev tun0\n192.0.0.0/2 via 10.7.7.1 dev tun0 proto 211\n128.0.0.0/3 via 10.7.7.1 dev tun0 proto 211' "split routes"
-adds_before_delete="$(grep -n 'route \(replace\|del\)' "${fake}/calls.log" | cut -d: -f2 | cut -d' ' -f4)"
-expect_equal "${adds_before_delete}" $'replace\nreplace\ndel' "adds before the delete"
+adds_before_delete="$(grep -n 'route \(add\|del\)' "${fake}/calls.log" | cut -d: -f2 | cut -d' ' -f4)"
+expect_equal "${adds_before_delete}" $'add\nadd\ndel' "adds before the delete"
 ROUTE_ADD='128.0.0.0/1 via 10.7.7.1 dev tun0' ROUTE_FLUSH_PROTO=211 run_adapter route-apply
 expect_equal "${status}" 0 "restore status"
 expect_equal "$(cat "${fake}/main-routes")" $'0.0.0.0/1 via 10.7.7.1 dev tun0\n128.0.0.0/1 via 10.7.7.1 dev tun0' "restored table"
-# Again: idempotent.
-ROUTE_ADD='128.0.0.0/1 via 10.7.7.1 dev tun0' ROUTE_DELETE='172.0.0.0/12 via 10.7.7.1 dev tun0 proto 211' ROUTE_FLUSH_PROTO=211 run_adapter route-apply
-expect_equal "${status}" 0 "repeated restore"
+# Deleting a route that is gone already is fine.
+ROUTE_DELETE='172.0.0.0/12 via 10.7.7.1 dev tun0 proto 211' run_adapter route-apply
+expect_equal "${status}" 0 "repeated delete"
+
+current="never replaces a route that is already there"
+reset_host
+printf '%s\n' '128.0.0.0/1 via 10.7.7.1 dev tun0' '172.18.0.0/16 dev eth0 proto kernel scope link' >"${fake}/main-routes"
+ROUTE_ADD='172.18.0.0/16 via 10.7.7.1 dev tun0 proto 211' ROUTE_DELETE='128.0.0.0/1 via 10.7.7.1 dev tun0' run_adapter route-apply
+expect_equal "${status}" 2 "exit status"
+expect_equal "$(cat "${fake}/main-routes")" $'128.0.0.0/1 via 10.7.7.1 dev tun0\n172.18.0.0/16 dev eth0 proto kernel scope link' "routes unchanged"
 
 current="refuses route specs that are not plain routes"
 reset_host
@@ -612,7 +619,7 @@ for bad in '128.0.0.0/1 via 10.7.7.1 dev tun0; reboot' '128.0.0.0/1 table local'
   ROUTE_ADD="${bad}" run_adapter route-apply
   expect_equal "${status}" 2 "refuses ${bad}"
 done
-if grep -qs 'route replace' "${fake}/calls.log"; then fail "ran ip for an invalid spec"; fi
+if grep -qs 'route add' "${fake}/calls.log"; then fail "ran ip for an invalid spec"; fi
 ROUTE_FLUSH_PROTO='211; reboot' run_adapter route-apply
 expect_equal "${status}" 2 "refuses a bad protocol"
 

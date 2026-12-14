@@ -177,6 +177,20 @@ describe('route split plan', () => {
     });
   });
 
+  it('leaves out a split range that already has a route, such as an adjacent Docker network', () => {
+    const plan = planRouteSplit(routes, '172.19.0.0/16');
+
+    expect(plan.split.map(({ dst }) => dst)).not.toContain('172.18.0.0/16');
+    // The rest of 128.0.0.0/1 is still covered: split routes, the network's own route and the egress subnet.
+    expect(
+      size([
+        ...plan.split.map(({ dst }) => dst),
+        '172.18.0.0/16',
+        '172.19.0.0/16',
+      ]),
+    ).toBe(2 ** 31);
+  });
+
   it('has nothing to do when no route covers the subnet', () => {
     expect(planRouteSplit(routes.slice(2), '172.23.0.0/16')).toEqual({
       covering: [],
