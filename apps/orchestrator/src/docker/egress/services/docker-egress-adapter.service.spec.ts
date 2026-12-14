@@ -443,10 +443,10 @@ describe('DockerEgressAdapterService', () => {
         .fn()
         .mockResolvedValue(
           Buffer.concat([
-            frame(1, 'egress-adapter: starting\n'),
+            frame(1, 'egress-adapter: an older adapter started\n'),
             frame(
               2,
-              'egress-adapter: no interface has MAC 02:42:ac:1e:00:02\n',
+              '{"level":50,"time":1,"service":"egress-adapter","msg":"no interface has MAC 02:42:ac:1e:00:02"}\n',
             ),
           ]),
         );
@@ -465,7 +465,7 @@ describe('DockerEgressAdapterService', () => {
         exit: {
           code: 2,
           output:
-            'egress-adapter: starting egress-adapter: no interface has MAC 02:42:ac:1e:00:02',
+            'egress-adapter: an older adapter started no interface has MAC 02:42:ac:1e:00:02',
         },
       });
       expect(logs).toHaveBeenCalledWith(

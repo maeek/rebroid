@@ -1,14 +1,10 @@
 import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 import type { FastifyBaseLogger } from 'fastify';
-
-const pinoLevels = {
-  verbose: 'trace',
-  debug: 'debug',
-  log: 'info',
-  warn: 'warn',
-  error: 'error',
-  fatal: 'fatal',
-} as const satisfies Record<LogLevel, keyof FastifyBaseLogger>;
+import {
+  nestToPinoArguments,
+  pinoMethodForNestLevel,
+  type NestLogDetails,
+} from '@rebroid/core/logging/nest-pino';
 
 export class PinoNestLogger extends ConsoleLogger {
   private readonly logger: FastifyBaseLogger;
@@ -22,37 +18,11 @@ export class PinoNestLogger extends ConsoleLogger {
 
   protected override printAsJson(
     message: unknown,
-    {
-      context,
-      logLevel,
-      errorStack,
-      params,
-    }: {
-      context: string;
-      logLevel: LogLevel;
-      errorStack?: unknown;
-      params?: Record<string, unknown>;
-    },
+    details: NestLogDetails & { logLevel: LogLevel },
   ) {
-    const write = this.logger[pinoLevels[logLevel]].bind(this.logger);
-    // Nest 12 passes plain objects after the message as structured params.
-    const metadata = {
-      ...params,
-      context: context || undefined,
-      stack: errorStack,
-    };
-    if (typeof message === 'string') {
-      write(metadata, message);
-    } else if (message instanceof Error) {
-      write({ ...metadata, err: message }, message.message);
-    } else if (
-      message &&
-      typeof message === 'object' &&
-      !Array.isArray(message)
-    ) {
-      write({ ...message, ...metadata });
-    } else {
-      write({ ...metadata, message });
-    }
+    const method = pinoMethodForNestLevel[details.logLevel];
+    const [fields, msg] = nestToPinoArguments(message, details);
+    if (msg === undefined) this.logger[method](fields);
+    else this.logger[method](fields, msg);
   }
 }

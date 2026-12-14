@@ -137,10 +137,21 @@ const demuxLogs = (raw: Buffer | string) => {
   return chunks.join('');
 };
 
+/** The message of a JSON log line; older adapters printed plain text. */
+const logMessage = (line: string) => {
+  const entry = parseJsonLine(line);
+  return entry &&
+    typeof entry === 'object' &&
+    typeof (entry as { msg?: unknown }).msg === 'string'
+    ? (entry as { msg: string }).msg
+    : line;
+};
+
 /** The last lines a stopped adapter printed, which name why it stopped. */
 const exitOutput = (raw: Buffer | string) => {
   const text = outputLines(demuxLogs(raw))
     .slice(-exitOutputLines)
+    .map(logMessage)
     .join(' ')
     .trim();
   if (!text) return null;

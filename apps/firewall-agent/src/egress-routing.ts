@@ -10,6 +10,7 @@ import {
   type FirewallPolicyEgress,
 } from "@rebroid/core/firewall/policy";
 import type { FirewallCommandRunner } from "./firewall";
+import { log } from "./log";
 
 export type RoutedPolicy = FirewallPolicy & { egress: FirewallPolicyEgress };
 
@@ -379,8 +380,9 @@ export class EgressRouting {
     const { desired } = host;
     if (!desired.rules.size) return;
     for (const bridge of desired.missingBridges) {
-      console.warn(
-        `[firewall-agent] Egress bridge ${bridge} is missing. Devices routed through it have no internet until its network is back.`,
+      log.warn(
+        `Egress bridge ${bridge} is missing. Devices routed through it have no internet until its network is back.`,
+        { bridge },
       );
     }
     const installed = new Set(

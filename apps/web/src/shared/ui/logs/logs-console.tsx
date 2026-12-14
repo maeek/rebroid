@@ -12,13 +12,21 @@ import {
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFollowOutput } from '@/hooks/use-follow-output'
 import { useRefreshConfirmation, type RefreshResult } from '@/hooks/use-refresh-confirmation'
 import { formatDateLocale } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { formatLogTime, lineToText, toConsoleLines, type LogStream, type LogsConsoleLine } from './log-lines'
+import {
+  formatLogTime,
+  lineToText,
+  toConsoleLines,
+  type ConsoleLine,
+  type LogStream,
+  type LogsConsoleLine
+} from './log-lines'
 import { findLogMatches, highlightLine, maxLogMatches, type LogMatch } from './log-search'
 
 type LogsConsoleEntry = {
@@ -102,6 +110,51 @@ const downloadText = (text: string, fileName: string) => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
+
+const allSources = 'all'
+
+/** The services structured lines name, with their line counts, in order of first appearance. */
+const countSources = (lines: ConsoleLine[]) => {
+  const counts = new Map<string, number>()
+  for (const line of lines) if (line.source) counts.set(line.source, (counts.get(line.source) ?? 0) + 1)
+  return [...counts]
+}
+
+/** Shows one service's lines when a log mixes several, such as the app container's. */
+const SourceFilter = ({
+  sources,
+  value,
+  total,
+  onChange
+}: {
+  sources: [string, number][]
+  value: string
+  total: number
+  onChange: (value: string) => void
+}) => (
+  <Select
+    value={value}
+    onValueChange={next => onChange(String(next ?? allSources))}
+  >
+    <SelectTrigger
+      aria-label='Log source'
+      className='h-8 w-fit min-w-36'
+    >
+      <SelectValue>{value === allSources ? 'All sources' : value}</SelectValue>
+    </SelectTrigger>
+    <SelectContent>
+      <SelectItem value={allSources}>All sources · {total.toLocaleString()}</SelectItem>
+      {sources.map(([source, count]) => (
+        <SelectItem
+          key={source}
+          value={source}
+        >
+          {source} · {count.toLocaleString()}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
+)
 
 const formatLineCount = (count: number) => `${count.toLocaleString()} ${count === 1 ? 'line' : 'lines'}`
 
@@ -193,11 +246,21 @@ export const LogsConsole = ({
   const hasStreams = Boolean(log?.entries?.length)
   const hasTimestamps = useMemo(() => lines.some(line => line.timestamp), [lines])
   const [hiddenStreams, setHiddenStreams] = useState<ReadonlySet<LogStream>>(() => new Set())
+  const [selectedSource, setSelectedSource] = useState(allSources)
   const [showTimestamps, setShowTimestamps] = useState(true)
   const [wrap, setWrap] = useState(output.defaultWrap ?? false)
+  const sources = useMemo(() => countSources(lines), [lines])
+  // A source that left the log tail stops filtering rather than hiding everything.
+  const source = sources.some(([name]) => name === selectedSource) ? selectedSource : allSources
   const visible = useMemo(
-    () => (hiddenStreams.size ? lines.filter(line => !line.stream || !hiddenStreams.has(line.stream)) : lines),
-    [lines, hiddenStreams]
+    () =>
+      hiddenStreams.size || source !== allSources
+        ? lines.filter(
+            line =>
+              (!line.stream || !hiddenStreams.has(line.stream)) && (source === allSources || line.source === source)
+          )
+        : lines,
+    [lines, hiddenStreams, source]
   )
   const streamCounts = useMemo(() => {
     const counts = { stdout: 0, stderr: 0 }
@@ -348,6 +411,14 @@ export const LogsConsole = ({
             </LogsToggleButton>
           </div>
         ) : null}
+        {sources.length > 1 ? (
+          <SourceFilter
+            sources={sources}
+            value={source}
+            total={lines.length}
+            onChange={setSelectedSource}
+          />
+        ) : null}
         <span
           aria-hidden
           className='flex-1 max-md:hidden'
@@ -439,10 +510,12 @@ export const LogsConsole = ({
                   lineMatches.map(match => ({ start: match.start, end: match.end, current: match.index === current }))
                 )
                 const stderr = line.stream === 'stderr'
+                const failed = line.severity === 'error' || line.severity === 'fatal'
                 return (
                   <span
                     key={line.number}
                     data-stream={line.stream}
+                    data-severity={line.severity}
                     data-line={lineNumbers ? line.number : undefined}
                     className={cn(
                       'grid min-h-[1.3125rem] gap-x-3 px-4',
@@ -451,7 +524,7 @@ export const LogsConsole = ({
                         'before:text-right before:text-terminal-subtle before:tabular-nums before:select-none before:content-[attr(data-line)]',
                       lineGrid(lineNumbers, timestamps),
                       wrap ? 'w-full' : 'w-max min-w-full',
-                      stderr && 'bg-terminal-danger-row'
+                      (stderr || failed) && 'bg-terminal-danger-row'
                     )}
                   >
                     {timestamps ? (
@@ -498,7 +571,7 @@ export const LogsConsole = ({
             : null}
           {!loading && !hasText ? (
             <span className='block px-4 py-1 whitespace-normal text-terminal-muted'>
-              {lines.length ? 'All lines are hidden by the stream filters.' : emptyMessage}
+              {lines.length ? 'All lines are hidden by the filters.' : emptyMessage}
             </span>
           ) : null}
         </pre>

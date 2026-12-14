@@ -111,7 +111,7 @@ COPY deploy/edge/nginx.conf.template deploy/edge/external-display.conf deploy/ed
 COPY --chmod=755 deploy/edge/docker-entrypoint.sh /opt/rebroid-edge/docker-entrypoint.sh
 
 COPY --chmod=755 deploy/app/rebroid-app.sh /usr/local/bin/rebroid-app
-COPY deploy/app/supervisor.mjs ./supervisor.mjs
+COPY deploy/app/supervisor.mjs deploy/app/log-lines.mjs ./
 
 # The orchestrator runs as root and keeps its state root-only; web and nginx's
 # workers run as the rebroid user, which owns only web's data and nginx's

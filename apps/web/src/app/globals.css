@@ -468,6 +468,10 @@
   --terminal-prompt: 154 70% 55%;
   --terminal-danger: 0 100% 85%;
   --terminal-danger-row: 353 24% 13%;
+  /* Structured log lines: the service that wrote them and their info and warning levels. */
+  --terminal-source: 262 70% 80%;
+  --terminal-info: 199 85% 72%;
+  --terminal-warning: 40 95% 68%;
   --terminal-match: 48 71% 25%;
   --terminal-match-foreground: 48 100% 88%;
   --terminal-match-current: 45 100% 43%;

@@ -18,7 +18,13 @@ http {
   }
   limit_req_zone $binary_remote_addr zone=webhook_ingress:1m rate=10r/s;
   limit_req_zone $binary_remote_addr zone=public_api_ingress:1m rate=20r/s;
-  log_format safe '$remote_addr - [$time_local] "$request_method $log_path $server_protocol" $status $body_bytes_sent';
+  # Pino-shaped JSON like the orchestrator's request lines: a server error is an error, any other
+  # request is debug detail. The error log stays text; the supervisor wraps it.
+  map $status $rebroid_access_level {
+    ~^5 50;
+    default 20;
+  }
+  log_format safe escape=json '{"level":$rebroid_access_level,"time":"$time_iso8601","service":"edge","msg":"request completed","remoteAddress":"$remote_addr","req":{"method":"$request_method","url":"$log_path","protocol":"$server_protocol"},"res":{"statusCode":$status,"bytes":$body_bytes_sent},"durationSeconds":$request_time}';
   map $status $rebroid_access_logged {
     ~^5 1;
     default ${REBROID_NGINX_ACCESS_LOG_ALL};

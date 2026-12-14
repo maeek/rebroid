@@ -13,6 +13,7 @@ import {
   type FirewallPolicyRecovery,
 } from "./policy-commands";
 import { parsePolicyRemovalQuery } from "./policy-removal-query";
+import { log } from "./log";
 
 const maximumBodyBytes = 128 * 1024;
 
@@ -241,7 +242,7 @@ async function routeCommand(
 
 function errorReply(error: unknown) {
   if (error instanceof FirewallPolicyRecoveryPendingError) {
-    console.error(error);
+    log.error(error.message, { err: error });
     return reply(503, { message: error.message });
   }
   if (error instanceof RequestBodyTooLargeError) {
@@ -253,7 +254,7 @@ function errorReply(error: unknown) {
   ) {
     return reply(400, { message: error.message });
   }
-  console.error(error);
+  log.error("Firewall operation failed.", { err: error });
   return reply(500, { message: "Firewall operation failed." });
 }
 
@@ -288,7 +289,7 @@ export const createFirewallAgentServer = ({
     handleRequest(request, getSecret, currentRecovery())
       .then(({ status, body }) => json(response, status, body))
       .catch((error: unknown) => {
-        console.error(error);
+        log.error("Could not answer a request.", { err: error });
         if (!response.headersSent) {
           json(response, 500, { message: "Firewall operation failed." });
         } else {

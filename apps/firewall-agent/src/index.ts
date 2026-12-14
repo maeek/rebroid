@@ -9,6 +9,7 @@ import {
 } from "./policy-commands";
 import { FirewallPolicyStore } from "./policy-store";
 import { createFirewallAgentServer } from "./server";
+import { log } from "./log";
 
 const { socketPath, statePath, getSecret, adapter } =
   createFirewallAgentConfig();
@@ -17,21 +18,19 @@ const recovery = keepRestoringPolicies(
   () => FirewallPolicyCommands.restore(store, () => detectAdapter(adapter)),
   {
     onFailure: (error, retryInMs) =>
-      console.error(
-        `[firewall-agent] ${error instanceof Error ? error.message : "Firewall backend is unavailable."} Retrying in ${Math.round(retryInMs / 1000)} s.`,
+      log.error(
+        `${error instanceof Error ? error.message : "Firewall backend is unavailable."} Retrying in ${Math.round(retryInMs / 1000)} s.`,
       ),
   },
 );
 
 keepRoutingInPlace(recovery, {
   onRestored: () =>
-    console.warn(
-      "[firewall-agent] Policy routing for egress gateways had changed and was restored.",
+    log.warn(
+      "Policy routing for egress gateways had changed and was restored.",
     ),
   onFailure: (error) =>
-    console.error(
-      `[firewall-agent] Could not check policy routing: ${error instanceof Error ? error.message : String(error)}`,
-    ),
+    log.error("Could not check policy routing.", { err: error }),
 });
 
 const server = createFirewallAgentServer({ getSecret, recovery });

@@ -196,6 +196,10 @@ it('writes Nest startup, service and HTTP logs as single-line Pino records', asy
       ]),
     );
     expect(output.join('')).not.toMatch(/secret=hidden|test-secret/);
+    for (const record of records) {
+      expect(record).toMatchObject({ service: 'orchestrator' });
+      expect(record).not.toHaveProperty('hostname');
+    }
   } finally {
     await app.close();
     Logger.overrideLogger(new Logger());

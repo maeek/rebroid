@@ -20,6 +20,11 @@ const [command, ...args] = process.argv.slice(2);
 const log = (line) => appendFileSync(process.env.FAKE_LOG, line + '\\n');
 if (command === 'health') process.exit(0);
 log([command, ...args].join(' ') + ' supervisor=' + process.env.REBROID_SUPERVISOR_PID);
+if (process.env.FAKE_OUTPUT_ROLE === command) {
+  process.stdout.write('plain ' + command + '\\n');
+  process.stdout.write('{"level":30,"service":"own","msg":"json"}\\n');
+  process.stderr.write('problem ' + command + '\\n');
+}
 if (command === 'restore') {
   rmSync(join(process.env.BACKUPS_DIR, 'restore-pending.json'), { force: true });
   rmSync(join(process.env.BACKUPS_DIR, 'restore-journal.json'), { force: true });
@@ -58,7 +63,7 @@ const waitFor = async (predicate, timeoutMs = 10_000) => {
   assert.fail(`Timed out; the fake app saw: ${JSON.stringify(await lines())}`);
 };
 
-const startSupervisor = (env = {}) => {
+const startSupervisor = (env = {}, stdout = 'ignore') => {
   child = spawn(process.execPath, [supervisor], {
     env: {
       PATH: process.env.PATH,
@@ -67,7 +72,7 @@ const startSupervisor = (env = {}) => {
       FAKE_LOG: logPath,
       ...env,
     },
-    stdio: ['ignore', 'ignore', 'pipe'],
+    stdio: ['ignore', stdout, 'pipe'],
   });
   child.exited = new Promise((resolve) =>
     child.on('exit', (code, signal) => resolve({ code, signal })),
@@ -208,4 +213,46 @@ test('stops the container when a role exits on its own', async () => {
 
   assert.deepEqual(await child.exited, { code: 3, signal: null });
   assert.ok((await lines()).includes('stopped orchestrator'));
+});
+
+test('writes every line of a role as JSON naming its service, on its own stream', async () => {
+  startSupervisor({ FAKE_OUTPUT_ROLE: 'web' }, 'pipe');
+  const output = { stdout: '', stderr: '' };
+  child.stdout.on('data', (chunk) => (output.stdout += chunk));
+  child.stderr.on('data', (chunk) => (output.stderr += chunk));
+  await waitFor((calls) => calls.includes('edge'));
+
+  child.kill('SIGTERM');
+  await child.exited;
+
+  const records = (text) => text.trim().split('\n').filter(Boolean).map((line) => JSON.parse(line));
+  assert.deepEqual(
+    records(output.stdout).map(({ level, service, msg }) => ({ level, service, msg })),
+    [
+      { level: 30, service: 'web', msg: 'plain web' },
+      { level: 30, service: 'own', msg: 'json' },
+    ],
+  );
+  assert.deepEqual(
+    records(output.stderr).map(({ level, service, msg }) => ({ level, service, msg })),
+    [{ level: 40, service: 'web', msg: 'problem web' }],
+  );
+});
+
+test('writes its own messages as JSON from the supervisor service', async () => {
+  startSupervisor({ FAKE_EXIT_ROLE: 'web' });
+  let stderr = '';
+  child.stderr.on('data', (chunk) => (stderr += chunk));
+
+  await child.exited;
+
+  const exited = stderr
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+    .find(({ msg }) => msg.startsWith('web exited'));
+  assert.deepEqual(
+    { level: exited.level, service: exited.service },
+    { level: 50, service: 'supervisor' },
+  );
 });

@@ -51,7 +51,8 @@ const startupLogLevel = () => parseLogLevel(process.env.REBROID_LOG_LEVEL);
 
 /**
  * One line per completed request, at `debug`: `info` keeps to lifecycle events. Fastify's own
- * request logging writes two lines per request at `info`, so it is off.
+ * request logging writes two lines per request at `info`, so it is off. Every record names its
+ * `service` in place of Pino's pid and hostname, as the other processes in the app container do.
  */
 export const createFastifyAdapter = (
   stream?: LogDestination,
@@ -66,6 +67,7 @@ export const createFastifyAdapter = (
     logger: {
       level,
       stream,
+      base: { service: 'orchestrator' },
       serializers: {
         req: (request: { method: string; url: string }) => ({
           method: request.method,

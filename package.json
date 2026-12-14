@@ -27,7 +27,7 @@
     "migrations:check": "node scripts/check-released-migrations.mjs",
     "test:compose": "node scripts/check-compose-wiring.mjs",
     "test:release": "node --test scripts/release-metadata.test.mjs",
-    "test:supervisor": "node --test deploy/app/supervisor.test.mjs",
+    "test:supervisor": "node --test deploy/app/supervisor.test.mjs deploy/app/log-lines.test.mjs",
     "test:gapps-patcher": "./scripts/test-gapps-patcher.sh",
     "test:egress-adapter": "./scripts/test-egress-adapter.sh",
     "test:volume-archive-helper": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-volume-archive-helper.mjs",

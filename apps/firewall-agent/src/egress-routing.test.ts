@@ -549,7 +549,7 @@ test("a failed commit reinstalls the previously committed routes and rules", asy
   const committedRoutes = structuredClone(host.routes);
   const committedChains = structuredClone(host.ipv4.chains);
 
-  context.mock.method(console, "error", () => undefined);
+  context.mock.method(process.stderr, "write", () => true);
   // The old gateway's route is gone and the drop rules are replaced before the new route fails.
   host.failWhen = (binary, _args, input) =>
     binary === "ip" && input.includes("table 52001");
@@ -765,7 +765,7 @@ test("hosts without IPv6 route devices with nothing to drop", async (context) =>
 
 test("hosts with IPv6 whose ip6tables can't be read can't route devices", async (context) => {
   const host = new FakeHost();
-  context.mock.method(console, "error", () => undefined);
+  context.mock.method(process.stderr, "write", () => true);
   host.ip6tablesError =
     "Another app is currently holding the xtables lock. Stopped waiting after 5s.";
   const { send } = startAgent(context, host);
@@ -908,7 +908,7 @@ test("the nftables adapter routes devices behind the same fail-closed rules", as
 test("a missing egress bridge leaves its devices fail closed without failing the commit", async (context) => {
   const host = new FakeHost();
   const { send } = startAgent(context, host);
-  const warn = context.mock.method(console, "warn", () => undefined);
+  const warn = context.mock.method(process.stderr, "write", () => true);
   host.removeLink("rbeg0");
 
   assert.equal(
@@ -956,7 +956,12 @@ test("a missing egress bridge leaves its devices fail closed without failing the
     ],
   );
   assert.ok(host.ipv4.chains.has("RB_EG_APP1"));
-  assert.match(String(warn.mock.calls[0]?.arguments[0]), /rbeg0/);
+  const warning = JSON.parse(
+    String(warn.mock.calls[0]?.arguments[0]),
+  ) as Record<string, unknown>;
+  assert.equal(warning.level, 40);
+  assert.equal(warning.service, "firewall-agent");
+  assert.equal(warning.bridge, "rbeg0");
 
   // Re-applying once the engine re-creates the network restores the route.
   host.links.add("rbeg0");
@@ -1010,7 +1015,7 @@ test("health reports whether egress routing works with the host's firewall backe
 test("the periodic routing check restores rules and routes that something else changed", async (context) => {
   const host = new FakeHost();
   const { recovery, send } = startAgent(context, host);
-  context.mock.method(console, "warn", () => undefined);
+  context.mock.method(process.stderr, "write", () => true);
   host.removeLink("rbeg0");
   await send("PUT", "/v1/policies/app-1", policyBody());
   let check = () => {};

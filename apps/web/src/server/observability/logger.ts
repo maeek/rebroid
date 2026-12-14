@@ -1,4 +1,5 @@
 import { logLevelIncludes, parseLogLevel, type LogLevel } from '@rebroid/core/logging/log-level'
+import { formatLogLine } from '@rebroid/core/logging/log-line'
 import 'server-only'
 
 type LogFields = Record<string, unknown>
@@ -17,14 +18,10 @@ export const setLogLevel = (level: LogLevel) => {
 const redact = (fields: LogFields) =>
   Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, sensitiveKey.test(key) ? '[redacted]' : value]))
 
+/** One line in the format every Rebroid process writes; fields cannot replace its own keys. */
 const writeLog = (level: LogLevel, event: string, fields: LogFields = {}) => {
   if (!logLevelIncludes(currentLogLevel(), level)) return
-  const entry = JSON.stringify({
-    timestamp: new Date().toISOString(),
-    level,
-    event,
-    ...redact(fields)
-  })
+  const entry = formatLogLine(level, 'web', event, redact(fields))
   if (level === 'error') {
     console.error(entry)
     return

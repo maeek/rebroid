@@ -12,10 +12,18 @@
 // that was interrupted, which leaves a journal there. SIGUSR2 restarts every role in place,
 // running the same start sequence again; the orchestrator sends it after
 // writing the marker and finds this process in REBROID_SUPERVISOR_PID.
+//
+// Every line the container writes is Pino-shaped JSON naming its `service`, so
+// the log viewer can tell the processes apart. The roles write such lines
+// themselves; the supervisor passes their output through, adds `service` to a
+// JSON line without one and wraps any other line, such as an entrypoint's
+// message, nginx's error log or a crash trace, keeping its stream.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { levels, record, tagLine } from './log-lines.mjs';
 
 const app = process.env.REBROID_APP || '/usr/local/bin/rebroid-app';
 const backupsDir = process.env.BACKUPS_DIR || '/app/backups';
@@ -39,6 +47,31 @@ process.env.REBROID_SUPERVISOR_PID = String(process.pid);
 // How long a role gets to exit after SIGTERM before it is killed.
 const stopGraceMs = Number(process.env.REBROID_STOP_GRACE_MS) || 60_000;
 
+/** The supervisor's own messages. */
+const log = (level, msg) =>
+  (level >= levels.warn ? process.stderr : process.stdout).write(
+    `${record(level, 'supervisor', msg)}\n`,
+  );
+
+// Output streams still being read, so an exit can wait for their last lines.
+const openOutputs = new Set();
+
+/** Copies a child's stream line by line to the same stream of this process. */
+const forward = (input, service, stream) => {
+  const output = stream === 'stderr' ? process.stderr : process.stdout;
+  const lines = createInterface({ input, crlfDelay: Infinity });
+  const closed = new Promise((resolve) => lines.once('close', resolve));
+  openOutputs.add(closed);
+  void closed.then(() => openOutputs.delete(closed));
+  lines.on('line', (line) => {
+    if (line) output.write(`${tagLine(line, service, stream)}\n`);
+  });
+};
+
+/** Waits briefly for the children's last lines; a grandchild may hold a stream open. */
+const drainOutputs = () =>
+  Promise.race([Promise.all(openOutputs), sleep(2000)]);
+
 const children = new Map();
 let exitWaiters = [];
 let stopping = false;
@@ -55,7 +88,7 @@ const stopChildren = async () => {
   for (const child of children.values()) child.kill('SIGTERM');
   const grace = setTimeout(() => {
     for (const [name, child] of children) {
-      console.error(`rebroid: ${name} did not stop within ${stopGraceMs} ms; killing it.`);
+      log(levels.error, `${name} did not stop within ${stopGraceMs} ms; killing it.`);
       child.kill('SIGKILL');
     }
   }, stopGraceMs);
@@ -67,19 +100,22 @@ const stop = async () => {
   if (stopping) return;
   stopping = true;
   await stopChildren();
+  await drainOutputs();
   process.exit(exitCode);
 };
 
 /** Spawns `rebroid-app <args>`; resolves with its exit code. Only roles stop the container when they exit. */
 const run = (name, args, { role }) => {
-  const child = spawn(app, args, { stdio: 'inherit' });
+  const child = spawn(app, args, { stdio: ['inherit', 'pipe', 'pipe'] });
+  forward(child.stdout, name, 'stdout');
+  forward(child.stderr, name, 'stderr');
   children.set(name, child);
   return new Promise((resolve) => {
     const exited = (code, signal) => {
       if (children.get(name) !== child) return;
       children.delete(name);
       if (role && !stopping && !restarting) {
-        console.error(`rebroid: ${name} exited (${signal ?? code}); stopping the container.`);
+        log(levels.error, `${name} exited (${signal ?? code}); stopping the container.`);
         exitCode = code || 1;
         void stop();
       }
@@ -92,7 +128,7 @@ const run = (name, args, { role }) => {
     };
     child.on('exit', exited);
     child.on('error', (error) => {
-      console.error(`rebroid: could not run ${name}: ${error.message}`);
+      log(levels.error, `could not run ${name}: ${error.message}`);
       exited(1, null);
     });
   });
@@ -110,10 +146,10 @@ const waitHealthy = async (role) => {
 
 const startSequence = async () => {
   if (existsSync(restoreMarker) || existsSync(restoreJournal)) {
-    console.error('rebroid: applying the scheduled restore before starting.');
+    log(levels.info, 'applying the scheduled restore before starting.');
     const code = await run('restore', ['restore', '--pending'], { role: false });
     if (code !== 0)
-      console.error('rebroid: the restore did not succeed; starting on the previous state.');
+      log(levels.warn, 'the restore did not succeed; starting on the previous state.');
   }
   for (const role of ['orchestrator', 'web', 'edge']) {
     if (interrupted()) return;
@@ -127,7 +163,7 @@ let sequence = startSequence();
 const restart = async () => {
   if (stopping || restarting) return;
   restarting = true;
-  console.error('rebroid: restart requested; stopping every role.');
+  log(levels.info, 'restart requested; stopping every role.');
   await stopChildren();
   await sequence;
   restarting = false;

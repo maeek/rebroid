@@ -168,7 +168,7 @@ Your proxy must:
 
 ### Client addresses
 
-Set `REBROID_TRUSTED_PROXIES` in `deploy/.env` to the proxy's IP or CIDR **as seen by the `rebroid` container** so sign-in rate limits and audit events record real client addresses. With Docker port publishing this can be a bridge gateway address; for a proxy container, use the proxy network's subnet. To find it, set `REBROID_LOG_LEVEL=debug`, restart with `docker compose up -d`, and check the first field of the access log line for a request to `/login` in `docker compose logs rebroid`. Remove the setting afterwards. Your public proxy should replace any incoming `X-Forwarded-For` header.
+Set `REBROID_TRUSTED_PROXIES` in `deploy/.env` to the proxy's IP or CIDR **as seen by the `rebroid` container** so sign-in rate limits and audit events record real client addresses. With Docker port publishing this can be a bridge gateway address; for a proxy container, use the proxy network's subnet. To find it, set `REBROID_LOG_LEVEL=debug`, restart with `docker compose up -d`, and check `remoteAddress` in the `edge` line for a request to `/login` in `docker compose logs rebroid`, or in the container's Logs tab with the source set to edge. Remove the setting afterwards. Your public proxy should replace any incoming `X-Forwarded-For` header.
 
 ### Examples
 

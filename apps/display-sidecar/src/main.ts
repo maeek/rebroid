@@ -12,7 +12,7 @@ import { sidecarSecretHeader } from "@rebroid/core/access/headers";
 import { AppModule } from "./modules/app.module";
 import { SidecarConfigService } from "./modules/shared/sidecar-config.service";
 import { startupLogLevel } from "./modules/shared/sidecar-log-level.service";
-import { nestLogLevelsFor } from "@rebroid/core/logging/log-level";
+import { PinoNestLogger } from "./modules/shared/pino-nest-logger";
 import {
   ProcessFaultGuard,
   startEventLoopWatchdog,
@@ -27,6 +27,8 @@ async function bootstrap() {
     disableRequestLogging: true,
     logger: {
       level,
+      // Every line names its service, as every Rebroid process does, in place of pid and hostname.
+      base: { service: "display-sidecar" },
       serializers: {
         req: (request: { method: string; url: string }) => ({
           method: request.method,
@@ -46,7 +48,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     adapter,
-    { bufferLogs: true, logger: nestLogLevelsFor(level) },
+    { bufferLogs: true, logger: new PinoNestLogger(adapter.getInstance().log) },
   );
   faults.setShutdown(() => app.close());
   app.useWebSocketAdapter(new WsAdapter(app));

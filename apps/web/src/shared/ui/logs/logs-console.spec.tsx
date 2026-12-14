@@ -28,6 +28,43 @@ describe('LogsConsole', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('Ready\n<img>'))
   })
 
+  it('shows structured lines with their source and level, and filters them by source', async () => {
+    const entries = [
+      {
+        text: '{"level":30,"time":1,"service":"orchestrator","msg":"ready","port":4100}',
+        stream: 'stdout' as const,
+        timestamp: '2026-12-14T18:33:14.000Z'
+      },
+      { text: '{"level":50,"service":"web","msg":"page failed"}', stream: 'stdout' as const, timestamp: null },
+      { text: 'plain text', stream: 'stdout' as const, timestamp: null }
+    ]
+    render(
+      <LogsConsole
+        emptyMessage='No logs'
+        log={{ collectedAt: '2026-12-14T18:34:00Z', entries }}
+      />
+    )
+    const output = screen.getByLabelText('Log output')
+    const row = (text: string) =>
+      within(output).getByText((_, element) =>
+        Boolean(element?.hasAttribute('data-line') && element.textContent.endsWith(text))
+      )
+    expect(row('orchestrator INFO  ready  port=4100')).toBeVisible()
+    const failure = row('web          ERROR page failed')
+    expect(failure).toHaveAttribute('data-severity', 'error')
+    expect(failure).toHaveClass('bg-terminal-danger-row')
+    expect(row('plain text')).toBeVisible()
+    expect(screen.getByText('3 lines')).toBeVisible()
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'Log source' }))
+    const web = await screen.findByRole('option', { name: 'web · 1' })
+    fireEvent.pointerDown(web, { pointerType: 'mouse' })
+    fireEvent.click(web)
+    await waitFor(() => expect(screen.getByText('1 of 3 lines')).toBeVisible())
+    expect(output).toHaveTextContent('page failed')
+    expect(output).not.toHaveTextContent('plain text')
+  })
+
   it('confirms a requested refresh only when fresh logs arrive', () => {
     const Harness = () => {
       const [pending, setPending] = useState(false)

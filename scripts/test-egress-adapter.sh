@@ -549,6 +549,8 @@ status=$?
 set -e
 expect_equal "${status}" 2 "exit status"
 expect_contains "${output}" "EGRESS_MAC" "message"
+expect_contains "${output}" '{"level":50,"time":' "logged as an error"
+expect_contains "${output}" '"service":"egress-adapter","msg":"EGRESS_MAC must be a MAC address"}' "logged as JSON"
 set +e
 output="$(adapter EGRESS_SUBNET=172.30.0.9/24 DOCKER_MACS= "${shell}" "${adapter}" reconcile 2>&1)"
 status=$?
@@ -587,6 +589,13 @@ run_adapter exit-ip
 expect_equal "${status}" 1 "exit status"
 expect_contains "${errors}" "route: docker" "message"
 if grep -q '^curl' "${fake}/calls.log"; then fail "fetched through a Docker interface"; fi
+
+current="escapes log messages as JSON"
+reset_host
+ROUTE_ADD='bad "route" \\ spec' run_adapter route-apply
+expect_equal "${status}" 2 "exit status"
+node -e 'const entry = JSON.parse(process.argv[1]); if (entry.msg !== "invalid route spec: bad \"route\" \\\\ spec" || entry.level !== 50) process.exit(1)' "${errors}" ||
+  fail "log line is not JSON with the message: ${errors}"
 
 current="splits the tunnel's covering route for a moment and puts it back"
 reset_host

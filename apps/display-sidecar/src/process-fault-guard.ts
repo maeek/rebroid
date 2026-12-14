@@ -1,14 +1,17 @@
 import { writeSync } from "node:fs";
+import { formatLogLine } from "@rebroid/core/logging/log-line";
 import { Worker } from "node:worker_threads";
 
 export type ProcessFaultSource = "uncaught exception" | "unhandled rejection";
+
+type FaultLogLevel = "error" | "fatal";
 
 export interface ProcessFaultGuardOptions {
   /** Faults tolerated inside the window before the process shuts down. */
   maxFaults?: number;
   windowMs?: number;
   now?: () => number;
-  log?: (message: string) => void;
+  log?: (level: FaultLogLevel, message: string) => void;
   /** Starts a graceful shutdown. The guard exits once it settles or times out. */
   shutdown?: () => Promise<unknown>;
   shutdownTimeoutMs?: number;
@@ -24,7 +27,7 @@ export class ProcessFaultGuard {
   private readonly maxFaults: number;
   private readonly windowMs: number;
   private readonly now: () => number;
-  private readonly log: (message: string) => void;
+  private readonly log: (level: FaultLogLevel, message: string) => void;
   private readonly shutdownTimeoutMs: number;
   private readonly exit: (code: number) => void;
   private shutdown: (() => Promise<unknown>) | undefined;
@@ -59,7 +62,7 @@ export class ProcessFaultGuard {
     const now = this.now();
     this.faults = this.faults.filter((at) => now - at < this.windowMs);
     this.faults.push(now);
-    this.log(`[display-sidecar] ${source}: ${describe(error)}`);
+    this.log("error", `${source}: ${describe(error)}`);
     if (this.faults.length < this.maxFaults) return;
     this.fatal(
       `${this.faults.length} faults within ${this.windowMs}ms; shutting down`,
@@ -70,7 +73,8 @@ export class ProcessFaultGuard {
     if (this.stopping) return;
     this.stopping = true;
     this.log(
-      `[display-sidecar] ${reason}${error === undefined ? "" : `: ${describe(error)}`}`,
+      "fatal",
+      `${reason}${error === undefined ? "" : `: ${describe(error)}`}`,
     );
     const shutdown = this.shutdown;
     if (!shutdown) {
@@ -82,9 +86,7 @@ export class ProcessFaultGuard {
     void Promise.resolve()
       .then(shutdown)
       .catch((shutdownError: unknown) =>
-        this.log(
-          `[display-sidecar] shutdown failed: ${describe(shutdownError)}`,
-        ),
+        this.log("error", `shutdown failed: ${describe(shutdownError)}`),
       )
       .finally(() => {
         clearTimeout(timer);
@@ -145,7 +147,7 @@ setInterval(() => {
   const stalledMs = Date.now() - Number(Atomics.load(heartbeat, 0));
   if (stalledMs < stallMs) return;
   try {
-    writeSync(2, "[display-sidecar] event loop stalled for " + stalledMs + "ms; killing the process so it restarts\\n");
+    writeSync(2, JSON.stringify({ level: 60, time: Date.now(), service: "display-sidecar", msg: "event loop stalled for " + stalledMs + "ms; killing the process so it restarts" }) + "\\n");
   } catch {
     // stderr is unavailable; restart the process anyway.
   }
@@ -162,9 +164,10 @@ function describe(error: unknown) {
   }
 }
 
-function writeStderr(message: string) {
+/** Synchronous, so the line is written even when the process exits right after. */
+function writeStderr(level: FaultLogLevel, message: string) {
   try {
-    writeSync(2, `${message}\n`);
+    writeSync(2, `${formatLogLine(level, "display-sidecar", message)}\n`);
   } catch {
     // Nothing else can report it.
   }

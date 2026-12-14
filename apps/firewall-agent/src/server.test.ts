@@ -209,7 +209,7 @@ test("policy removal validates the query after authorization and application ID 
 test("invalid policy data and internal failures retain distinct responses", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-errors-"));
   context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(console, "error", () => {});
+  context.mock.method(process.stderr, "write", () => true);
   const server = startTestServer(
     new FirewallPolicyStore(join(directory, "policies.json")),
     {
@@ -518,7 +518,7 @@ test("older policy revisions cannot replace or remove newer rules across restart
 test("an unrelated firewall write uses the last committed policies after a rejected snapshot", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
   context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(console, "error", () => undefined);
+  context.mock.method(process.stderr, "write", () => true);
   const statePath = join(directory, "policies.json");
   const policy: FirewallPolicy = {
     applicationId: "app-1",
@@ -590,7 +590,7 @@ function failPolicyPersistence(
 test("policy persistence failure with successful rollback keeps health ready", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
   context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(console, "error", () => undefined);
+  context.mock.method(process.stderr, "write", () => true);
   const store = new FirewallPolicyStore(join(directory, "policies.json"));
   let installed = new Map<string, FirewallPolicy>();
   const server = startTestServer(store, {
@@ -622,7 +622,7 @@ test("policy persistence failure with successful rollback keeps health ready", a
 test("failed policy rollback degrades health until committed rules can be restored", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
   context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(console, "error", () => undefined);
+  context.mock.method(process.stderr, "write", () => true);
   const statePath = join(directory, "policies.json");
   const store = new FirewallPolicyStore(statePath);
   let installed = new Map<string, FirewallPolicy>();
@@ -705,7 +705,7 @@ test("failed policy rollback degrades health until committed rules can be restor
 test("a viewer refresh cannot use a rejected individual firewall write", async (context) => {
   const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
   context.after(() => rmSync(directory, { recursive: true, force: true }));
-  context.mock.method(console, "error", () => undefined);
+  context.mock.method(process.stderr, "write", () => true);
   const statePath = join(directory, "policies.json");
   const backend: FirewallAdapter = {
     ...adapter,
@@ -940,7 +940,7 @@ test("a failed guarded removal preserves startup protection for restart", async 
       }
     },
   });
-  context.mock.method(console, "error", () => undefined);
+  context.mock.method(process.stderr, "write", () => true);
   try {
     assert.equal(await requestPolicy(server, "PUT", path, policy), 200);
     rejectRemoval = true;

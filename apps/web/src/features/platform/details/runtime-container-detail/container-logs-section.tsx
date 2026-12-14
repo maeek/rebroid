@@ -25,8 +25,7 @@ import {
   type ContainerLogWindow
 } from '@/shared/model/platform/container-log-tail'
 import { LogsConsole, LogsToggleButton } from '@/shared/ui/logs/logs-console'
-import { formatPlatformDate } from '@/shared/ui/platform/platform-detail-parts'
-import { formatUptime } from './container-detail-utils'
+import { formatPlatformDate, formatUptime } from '@/shared/ui/platform/platform-detail-parts'
 import type { PlatformContainerLog } from '@/shared/contracts/platform'
 
 /** How often Follow reads the log tail again while the container runs. */

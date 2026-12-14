@@ -39,9 +39,19 @@ IP_FORWARD_FILE=${EGRESS_IP_FORWARD_FILE:-/proc/sys/net/ipv4/ip_forward}
 RUN_DIR=${EGRESS_RUN_DIR:-/run/egress-adapter}
 STATUS_FILE=$RUN_DIR/status.json
 
-log() { printf 'egress-adapter: %s\n' "$*" >&2; }
+# Log lines go to stderr as JSON, in the format every Rebroid process writes:
+# Pino's numeric level, time in milliseconds, the service and the message.
+json_text() {
+  printf '%s' "$1" | tr '\n\r\t' '   ' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+log_line() {
+  printf '{"level":%s,"time":%s000,"service":"egress-adapter","msg":"%s"}\n' \
+    "$1" "$(date +%s)" "$(json_text "$2")" >&2
+}
+log() { log_line 30 "$*"; }
+warn() { log_line 40 "$*"; }
 die() {
-  log "$*"
+  log_line 50 "$*"
   exit 2
 }
 
@@ -147,7 +157,7 @@ resolve_interfaces() {
     [ "$interface_mac" != 00:00:00:00:00:00 ] || continue
     case $docker_macs in *",$interface_mac,"*) ;; *) continue ;; esac
     if ! is_interface_name "$interface_name"; then
-      log "ignoring interface with an unexpected name: $interface_name"
+      warn "ignoring interface with an unexpected name: $interface_name"
       continue
     fi
     docker_ifs="$docker_ifs $interface_name"
@@ -285,7 +295,7 @@ reply_rule_in_place() {
 reconcile_reply_rule() {
   reply_rule_in_place && return 0
   ip rule add to "$egress_subnet" lookup main priority "$REPLY_RULE_PRIORITY" || {
-    log "could not add the reply rule for $egress_subnet"
+    warn "could not add the reply rule for $egress_subnet"
     return 1
   }
   log "added the reply rule for $egress_subnet"
@@ -296,7 +306,7 @@ reconcile_reply_rule() {
 reconcile_rules() {
   rules=false
   if [ -z "$egress_if" ]; then
-    log "no single interface has EGRESS_MAC $egress_mac"
+    warn "no single interface has EGRESS_MAC $egress_mac"
     return
   fi
   reply_rule_ok=true
@@ -314,12 +324,12 @@ reconcile_rules() {
       table_payload "$backend" nat POSTROUTING "$NAT_CHAIN" "$wanted_nat"
       table_payload "$backend" mangle FORWARD "$MSS_CHAIN" "$wanted_mss"
     } | "iptables-$backend-restore" -w --noflush || {
-      log "could not install the egress rules with iptables-$backend"
+      warn "could not install the egress rules with iptables-$backend"
       return
     }
     log "installed the egress rules with iptables-$backend: from $egress_if, never to $docker_ifs"
     rules_in_place "$backend" || {
-      log "the egress rules are still missing after installing them with iptables-$backend"
+      warn "the egress rules are still missing after installing them with iptables-$backend"
       return
     }
   done
@@ -399,7 +409,7 @@ reconcile_once() {
   check_route
   reconcile_rules
   check_reply_route
-  write_status || log "could not write $STATUS_FILE"
+  write_status || warn "could not write $STATUS_FILE"
 }
 
 command_reconcile() {
@@ -419,7 +429,7 @@ command_run() {
     reconcile_once
     state="rules=$rules route=$route replyRoute=$reply_route forwarding=$forwarding"
     if [ "$state" != "$last_state" ]; then
-      if healthy; then log "healthy: $state"; else log "unhealthy: $state"; fi
+      if healthy; then log "healthy: $state"; else warn "unhealthy: $state"; fi
       last_state=$state
     fi
     sleep "$interval" &
@@ -430,13 +440,13 @@ command_run() {
 command_health() {
   load_interval
   [ -f "$STATUS_FILE" ] || {
-    log "no status yet"
+    warn "no status yet"
     return 1
   }
   cat "$STATUS_FILE"
   health_age=$(($(date +%s) - $(date -r "$STATUS_FILE" +%s)))
   [ "$health_age" -le $((interval * 3 + 10)) ] || {
-    log "the status is ${health_age}s old"
+    warn "the status is ${health_age}s old"
     return 1
   }
   grep -q '"rules":true' "$STATUS_FILE" &&
@@ -454,12 +464,12 @@ command_exit_ip() {
   # The adapter's own requests follow the VPN's routing; report an exit IP only
   # when forwarded traffic would leave the same way.
   [ "$route" = tunnel ] || {
-    log "forwarded traffic doesn't leave through the tunnel (route: $route)"
+    warn "forwarded traffic doesn't leave through the tunnel (route: $route)"
     return 1
   }
   exit_ip_body=$(curl -fsS --max-time 15 --max-filesize 65536 --proto =http,https \
     -H 'Accept: application/json' "$exit_ip_url") || {
-    log "could not fetch $exit_ip_url"
+    warn "could not fetch $exit_ip_url"
     return 1
   }
   exit_ip_json=$(printf '%s' "$exit_ip_body" | jq -c '
@@ -477,7 +487,7 @@ command_exit_ip() {
       then { ip: $ip, country: null } else empty end')
   fi
   [ -n "$exit_ip_json" ] || {
-    log "$exit_ip_url returned no IP address"
+    warn "$exit_ip_url returned no IP address"
     return 1
   }
   printf '%s\n' "$exit_ip_json"
