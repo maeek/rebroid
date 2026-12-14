@@ -4,6 +4,7 @@ import { AddEgressGateways1800000011000 } from './1800000011000-add-egress-gatew
 import { AddDockerVolumeSizes1800000012000 } from './1800000012000-add-docker-volume-sizes';
 import { AddBackupJobNotRestartedDevices1800000013000 } from './1800000013000-add-backup-job-not-restarted-devices';
 import { AddGappsWorkflow1800000014000 } from './1800000014000-add-gapps-workflow';
+import { AddEgressGatewayKeepAttached1800000015000 } from './1800000015000-add-egress-gateway-keep-attached';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -16,6 +17,7 @@ export const orchestratorMigrations = [
   AddDockerVolumeSizes1800000012000,
   AddBackupJobNotRestartedDevices1800000013000,
   AddGappsWorkflow1800000014000,
+  AddEgressGatewayKeepAttached1800000015000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

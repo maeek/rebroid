@@ -8,6 +8,7 @@ import { AddEgressGateways1800000011000 } from './1800000011000-add-egress-gatew
 import { AddDockerVolumeSizes1800000012000 } from './1800000012000-add-docker-volume-sizes';
 import { AddGappsWorkflow1800000014000 } from './1800000014000-add-gapps-workflow';
 import { AddBackupJobNotRestartedDevices1800000013000 } from './1800000013000-add-backup-job-not-restarted-devices';
+import { AddEgressGatewayKeepAttached1800000015000 } from './1800000015000-add-egress-gateway-keep-attached';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -167,6 +168,7 @@ describe('orchestrator migrations', () => {
           lastExitIp: null,
           lastExitCountry: null,
           lastTestedAt: null,
+          keepAttached: 0,
           createdAt: expect.any(String),
           updatedAt: expect.any(String),
         },
@@ -374,6 +376,35 @@ describe('orchestrator migrations', () => {
     try {
       await db.undoLastMigration();
       expect(await schemaOf(db)).toEqual(previousSchema);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('reverts the egress gateway keep-attached migration and keeps gateway rows', async () => {
+    const previous = await open(
+      join(directory, 'previous-keep-attached.sqlite'),
+      true,
+      migrationsThrough(AddEgressGatewayKeepAttached1800000015000).slice(0, -1),
+    );
+    const previousSchema = await schemaOf(previous);
+    await previous.destroy();
+
+    const db = await open(
+      join(directory, 'reverted-keep-attached.sqlite'),
+      true,
+      migrationsThrough(AddEgressGatewayKeepAttached1800000015000),
+    );
+    try {
+      await db.query(
+        `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot, keepAttached)
+         VALUES ('gateway', 'Office VPN', 'gluetun', 'rebroid-egress-gateway', 0, 1)`,
+      );
+      await db.undoLastMigration();
+      expect(await schemaOf(db)).toEqual(previousSchema);
+      expect(await db.query('SELECT id FROM egress_gateways')).toEqual([
+        { id: 'gateway' },
+      ]);
     } finally {
       await db.destroy();
     }

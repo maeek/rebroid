@@ -62,6 +62,33 @@ export interface DockerEgressSourceContainer {
   running: boolean;
   /** The `com.docker.compose.service` label; null when Compose did not create it. */
   composeService: string | null;
+  /**
+   * The container's other Docker networks as its compose file names them: a
+   * project network without the `<project>_` prefix, any other network by its
+   * full name with `external` set. Egress networks are left out.
+   */
+  composeNetworks: DockerComposeNetwork[];
+  /** Every Docker network the container is attached to, by name, egress networks included. */
+  networkNames: string[];
+}
+
+export interface DockerComposeNetwork {
+  name: string;
+  /** Not created by the container's Compose project, so the file declares it as external. */
+  external: boolean;
+}
+
+/** A container that shares another container's network namespace. */
+export interface DockerNamespaceDependent {
+  id: string;
+  name: string;
+  running: boolean;
+}
+
+/** One of this stack's egress networks, from its labels. */
+export interface DockerEgressNetworkSummary {
+  name: string;
+  gatewayId: string;
 }
 
 export interface DockerEgressCandidateContainer {
@@ -122,8 +149,30 @@ export interface DockerEgressNetworksPort {
     networkName: string,
     ipv4: string,
   ): Promise<DockerContainerInterface[]>;
-  /** Gateway ids of this stack's egress networks, to find ones no gateway owns any more. */
-  listEgressNetworkGatewayIds(): Promise<string[]>;
+  /** This stack's egress networks, to find ones no gateway owns or uses any more. */
+  listEgressNetworks(): Promise<DockerEgressNetworkSummary[]>;
+  /**
+   * Why the gateway's existing network cannot serve it, such as a subnet
+   * without a pinned range or another host bridge name; null when it is fine
+   * or missing. Throws for a network of that name the gateway does not own.
+   */
+  egressNetworkProblem(
+    request: DockerEgressNetworkRequest,
+  ): Promise<string | null>;
+  /**
+   * Containers whose network mode joins this container's namespace
+   * (`container:<id or name>`, as Compose's `network_mode: service:<name>`
+   * becomes), Rebroid-managed ones such as the egress adapter left out.
+   */
+  listNamespaceDependents(
+    containerId: string,
+    containerName: string,
+  ): Promise<DockerNamespaceDependent[]>;
+  /** Stops within `timeoutSeconds` before Docker kills it. Stopped already is not an error. */
+  stopContainer(containerId: string, timeoutSeconds: number): Promise<void>;
+  /** Running already is not an error. */
+  startContainer(containerId: string): Promise<void>;
+  restartContainer(containerId: string, timeoutSeconds: number): Promise<void>;
   /** Missing container, network or attachment is not an error. */
   detachContainer(containerId: string, networkName: string): Promise<void>;
   /** Host bridge interface of any bridge network, or null when unresolvable or missing. */

@@ -9,8 +9,11 @@ import { getErrorMessage } from '../../../common/error-message';
 import {
   EgressRouteConflictError,
   type DockerContainerInterface,
+  type DockerComposeNetwork,
   type DockerContainerWatchEvent,
   type DockerEgressCandidateContainer,
+  type DockerEgressNetworkSummary,
+  type DockerNamespaceDependent,
   type DockerEgressNetwork,
   type DockerEgressNetworkRequest,
   type DockerEgressNetworksPort,
@@ -34,6 +37,23 @@ import {
 
 const egressNetworkComponent = 'egress-network';
 const composeServiceLabel = 'com.docker.compose.service';
+const composeProjectLabel = 'com.docker.compose.project';
+const bridgeNameOption = 'com.docker.network.bridge.name';
+
+/** The container's networks as its compose file names them; egress networks left out. */
+const composeNetworksOf = (
+  container: Dockerode.ContainerInfo,
+  egressPrefix: string,
+): DockerComposeNetwork[] => {
+  const project = container.Labels?.[composeProjectLabel];
+  return Object.keys(container.NetworkSettings?.Networks ?? {})
+    .filter((name) => !name.startsWith(egressPrefix))
+    .map((name) =>
+      project && name.startsWith(`${project}_`)
+        ? { name: name.slice(project.length + 1), external: false }
+        : { name, external: true },
+    );
+};
 
 /**
  * The route Docker named when it refused an address because a route in the
@@ -110,7 +130,7 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
           Name: request.networkName,
           Driver: 'bridge',
           Internal: false,
-          Options: { 'com.docker.network.bridge.name': request.bridgeName },
+          Options: { [bridgeNameOption]: request.bridgeName },
           Labels: this.labels(request.gatewayId),
         },
         { fixedAddressFor: 'the VPN container' },
@@ -217,7 +237,7 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
     return containerInterfaces(await this.inspectContainer(containerId));
   }
 
-  async listEgressNetworkGatewayIds() {
+  async listEgressNetworks() {
     const networks = await this.engine.read(
       () =>
         this.engine.docker.listNetworks({
@@ -231,14 +251,34 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
         }),
       'List egress networks',
     );
-    return [
-      ...new Set(
-        networks.flatMap((network) => {
-          const id = network.Labels?.[egressGatewayIdLabel];
-          return id ? [id] : [];
-        }),
-      ),
-    ];
+    return networks.flatMap((network): DockerEgressNetworkSummary[] => {
+      const labels = network.Labels ?? {};
+      const gatewayId = labels[egressGatewayIdLabel];
+      // Checked again: never touch a network this stack did not label as its own.
+      if (
+        !gatewayId ||
+        labels[managedLabel] !== 'true' ||
+        labels[componentLabel] !== egressNetworkComponent ||
+        labels[resourcePrefixLabel] !== this.engine.resourcePrefix
+      )
+        return [];
+      return [{ name: network.Name, gatewayId }];
+    });
+  }
+
+  async egressNetworkProblem(request: DockerEgressNetworkRequest) {
+    const inspect = await this.inspectOwnedNetwork(
+      request.networkName,
+      request.gatewayId,
+    );
+    if (!inspect) return null;
+    const [config] = inspect.IPAM?.Config ?? [];
+    if (!config?.Subnet || !config.Gateway || !config.IPRange)
+      return `Network ${request.networkName} has no pinned IPv4 subnet.`;
+    const bridge = inspect.Options?.[bridgeNameOption];
+    if (bridge && bridge !== request.bridgeName)
+      return `Network ${request.networkName} uses host bridge ${bridge} instead of ${request.bridgeName}.`;
+    return null;
   }
 
   detachContainer(containerId: string, networkName: string) {
@@ -277,8 +317,75 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
       state: match.State,
       running: match.State === 'running',
       composeService: match.Labels?.[composeServiceLabel] || null,
+      composeNetworks: composeNetworksOf(
+        match,
+        `${this.engine.resourcePrefix}-egress-`,
+      ),
+      networkNames: Object.keys(match.NetworkSettings?.Networks ?? {}),
     };
     return container;
+  }
+
+  async listNamespaceDependents(containerId: string, containerName: string) {
+    const containers = await this.engine.read(
+      (signal) =>
+        this.engine.docker.listContainers({ abortSignal: signal, all: true }),
+      `List containers sharing the network of ${containerName}`,
+    );
+    const modes = new Set([
+      `container:${containerId}`,
+      `container:${containerName}`,
+    ]);
+    return containers
+      .filter(
+        (container) =>
+          container.Id !== containerId &&
+          container.Labels?.[managedLabel] !== 'true' &&
+          modes.has(container.HostConfig?.NetworkMode ?? ''),
+      )
+      .map((container): DockerNamespaceDependent => ({
+        id: container.Id,
+        name: container.Names[0]?.replace(/^\//, '') ?? container.Id,
+        running: container.State === 'running',
+      }));
+  }
+
+  async stopContainer(containerId: string, timeoutSeconds: number) {
+    try {
+      await this.engine.mutate(
+        () =>
+          this.engine.docker
+            .getContainer(containerId)
+            .stop({ t: timeoutSeconds }),
+        `Stop container ${containerId}`,
+        { resources: [dockerResource.container(containerId)] },
+      );
+    } catch (error) {
+      if (!this.engine.isDockerNotModified(error)) throw error;
+    }
+  }
+
+  async startContainer(containerId: string) {
+    try {
+      await this.engine.mutate(
+        () => this.engine.docker.getContainer(containerId).start(),
+        `Start container ${containerId}`,
+        { resources: [dockerResource.container(containerId)] },
+      );
+    } catch (error) {
+      if (!this.engine.isDockerNotModified(error)) throw error;
+    }
+  }
+
+  async restartContainer(containerId: string, timeoutSeconds: number) {
+    await this.engine.mutate(
+      () =>
+        this.engine.docker
+          .getContainer(containerId)
+          .restart({ t: timeoutSeconds }),
+      `Restart container ${containerId}`,
+      { resources: [dockerResource.container(containerId)] },
+    );
   }
 
   async listCandidateContainers() {
@@ -383,7 +490,8 @@ export class DockerEgressNetworksService implements DockerEgressNetworksPort {
     if (
       labels[managedLabel] !== 'true' ||
       labels[componentLabel] !== egressNetworkComponent ||
-      labels[egressGatewayIdLabel] !== gatewayId
+      labels[egressGatewayIdLabel] !== gatewayId ||
+      labels[resourcePrefixLabel] !== this.engine.resourcePrefix
     ) {
       throw new Error(
         `Docker network ${networkName} is not managed by this egress gateway. Remove or rename it.`,

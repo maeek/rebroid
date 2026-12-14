@@ -53,6 +53,7 @@ const createEngine = () => {
       errors.isResourceAlreadyExists(error),
     isDockerConflict: (error: unknown) => errors.isDockerConflict(error),
     isDockerNotFound: (error: unknown) => errors.isDockerNotFound(error),
+    isDockerNotModified: (error: unknown) => errors.isDockerNotModified(error),
     isContainerAlreadyConnectedToNetwork: (error: unknown) =>
       errors.isContainerAlreadyConnectedToNetwork(error),
     isContainerAlreadyDisconnectedFromNetwork: (error: unknown) =>
@@ -360,17 +361,28 @@ describe('DockerEgressNetworksService', () => {
     });
   });
 
-  it("lists the gateway ids of this stack's egress networks", async () => {
+  it("lists this stack's egress networks with their gateway ids", async () => {
     const { engine, service } = createService();
     engine.docker.listNetworks.mockResolvedValue([
-      { Labels: egressLabels('a') },
-      { Labels: egressLabels('b') },
-      { Labels: egressLabels('a') },
+      { Name: 'rebroid-egress-a', Labels: egressLabels('a') },
+      { Name: 'rebroid-egress-b', Labels: egressLabels('b') },
+      {
+        Name: 'unlabelled',
+        Labels: { ...egressLabels(), 'com.rebroid.egress-gateway-id': '' },
+      },
+      // A label filter is a request; the labels are checked again here.
+      {
+        Name: 'other-egress-c',
+        Labels: {
+          ...egressLabels('c'),
+          'com.rebroid.resource-prefix': 'other',
+        },
+      },
     ]);
 
-    await expect(service.listEgressNetworkGatewayIds()).resolves.toEqual([
-      'a',
-      'b',
+    await expect(service.listEgressNetworks()).resolves.toEqual([
+      { name: 'rebroid-egress-a', gatewayId: 'a' },
+      { name: 'rebroid-egress-b', gatewayId: 'b' },
     ]);
     expect(engine.docker.listNetworks).toHaveBeenCalledWith({
       filters: {
@@ -381,6 +393,138 @@ describe('DockerEgressNetworksService', () => {
         ],
       },
     });
+  });
+
+  it('refuses to remove an egress network of another resource prefix', async () => {
+    const { engine, service } = createService();
+    const remove = jest.fn();
+    engine.docker.getNetwork.mockReturnValue({
+      inspect: jest.fn().mockResolvedValue({
+        Id: 'egress-network-id',
+        Labels: { ...egressLabels(), 'com.rebroid.resource-prefix': 'other' },
+        Containers: {},
+      }),
+      remove,
+    });
+
+    await expect(
+      service.removeEgressNetwork('rebroid-egress-7d0c1e2f3a4b', gatewayId),
+    ).rejects.toThrow('not managed');
+    expect(remove).not.toHaveBeenCalled();
+  });
+
+  it("says why the gateway's existing network cannot serve it", async () => {
+    const { engine, service } = createService();
+    const request = {
+      gatewayId,
+      networkName: 'rebroid-egress-7d0c1e2f3a4b',
+      bridgeName: 'rbeg3',
+    };
+    const inspect = jest.fn();
+    engine.docker.getNetwork.mockReturnValue({ inspect });
+    const network = {
+      Id: 'egress-network-id',
+      Name: request.networkName,
+      Driver: 'bridge',
+      Labels: egressLabels(),
+      Options: { 'com.docker.network.bridge.name': 'rbeg3' },
+      IPAM: pinnedIpam,
+    };
+
+    inspect.mockResolvedValue(network);
+    await expect(service.egressNetworkProblem(request)).resolves.toBeNull();
+
+    inspect.mockRejectedValue(notFound);
+    await expect(service.egressNetworkProblem(request)).resolves.toBeNull();
+
+    inspect.mockResolvedValue({
+      ...network,
+      IPAM: { Config: [{ Subnet: '172.30.0.0/16' }] },
+    });
+    await expect(service.egressNetworkProblem(request)).resolves.toMatch(
+      /no pinned IPv4 subnet/,
+    );
+
+    inspect.mockResolvedValue({
+      ...network,
+      Options: { 'com.docker.network.bridge.name': 'rbeg9' },
+    });
+    await expect(service.egressNetworkProblem(request)).resolves.toMatch(
+      /bridge rbeg9 instead of rbeg3/,
+    );
+
+    inspect.mockResolvedValue({ ...network, Labels: egressLabels('another') });
+    await expect(service.egressNetworkProblem(request)).rejects.toThrow(
+      'not managed',
+    );
+  });
+
+  it("lists the containers that share the VPN container's network namespace, except Rebroid's", async () => {
+    const { engine, service } = createService();
+    const container = (
+      id: string,
+      name: string,
+      networkMode: string,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      Id: id,
+      Names: [`/${name}`],
+      Image: 'x',
+      State: 'running',
+      Labels: {},
+      HostConfig: { NetworkMode: networkMode },
+      ...extra,
+    });
+    engine.docker.listContainers.mockResolvedValue([
+      container('vpn-id', 'surfshark', 'torrents_network0'),
+      container('tx-id', 'transmission', 'container:vpn-id'),
+      container('web-id', 'webui', 'container:surfshark', { State: 'exited' }),
+      container('adapter-id', 'rebroid-egress-adapter-1', 'container:vpn-id', {
+        Labels: { 'com.rebroid.managed': 'true' },
+      }),
+      container('other-id', 'other', 'container:another-vpn'),
+      container('bridge-id', 'bridged', 'bridge'),
+    ]);
+
+    await expect(
+      service.listNamespaceDependents('vpn-id', 'surfshark'),
+    ).resolves.toEqual([
+      { id: 'tx-id', name: 'transmission', running: true },
+      { id: 'web-id', name: 'webui', running: false },
+    ]);
+    expect(engine.docker.listContainers).toHaveBeenCalledWith(
+      expect.objectContaining({ all: true }),
+    );
+  });
+
+  it('stops, starts and restarts a container, ignoring one already in that state', async () => {
+    const { engine, service } = createService();
+    const notModified = Object.assign(new Error('not modified'), {
+      statusCode: 304,
+    });
+    const handle = {
+      stop: jest
+        .fn()
+        .mockRejectedValueOnce(notModified)
+        .mockResolvedValue(undefined),
+      start: jest
+        .fn()
+        .mockRejectedValueOnce(notModified)
+        .mockResolvedValue(undefined),
+      restart: jest.fn().mockResolvedValue(undefined),
+    };
+    engine.docker.getContainer.mockReturnValue(handle);
+
+    await service.stopContainer('vpn-id', 10);
+    await service.stopContainer('vpn-id', 10);
+    await service.startContainer('vpn-id');
+    await service.startContainer('vpn-id');
+    await service.restartContainer('tx-id', 10);
+
+    expect(handle.stop).toHaveBeenCalledWith({ t: 10 });
+    expect(handle.start).toHaveBeenCalledTimes(2);
+    expect(handle.restart).toHaveBeenCalledWith({ t: 10 });
+    expect(engine.mutate).toHaveBeenCalledTimes(5);
   });
 
   it("returns the attached container's Docker-managed interfaces", async () => {
@@ -445,7 +589,17 @@ describe('DockerEgressNetworksService', () => {
         Names: ['/gluetun'],
         Image: 'qmcgaw/gluetun',
         State: 'exited',
-        Labels: { 'com.docker.compose.service': 'vpn' },
+        Labels: {
+          'com.docker.compose.service': 'vpn',
+          'com.docker.compose.project': 'torrents',
+        },
+        NetworkSettings: {
+          Networks: {
+            torrents_network0: {},
+            shared: {},
+            'rebroid-egress-7d0c1e2f3a4b': {},
+          },
+        },
       },
     ]);
 
@@ -456,6 +610,15 @@ describe('DockerEgressNetworksService', () => {
       state: 'exited',
       running: false,
       composeService: 'vpn',
+      composeNetworks: [
+        { name: 'network0', external: false },
+        { name: 'shared', external: true },
+      ],
+      networkNames: [
+        'torrents_network0',
+        'shared',
+        'rebroid-egress-7d0c1e2f3a4b',
+      ],
     });
     await expect(service.findContainerByName('wireguard')).resolves.toBeNull();
   });
