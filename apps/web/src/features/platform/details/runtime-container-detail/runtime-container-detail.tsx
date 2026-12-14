@@ -3,7 +3,9 @@
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { getBff } from '@/lib/http/bff'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
 import { ContainerActionDialog } from './container-action-dialog'
@@ -12,13 +14,13 @@ import { ContainerDetailLayout } from './container-detail-layout'
 import { ContainerLogsSection } from './container-logs-section'
 import { ContainerOverviewContent } from './container-overview-section'
 import { ContainerResourceHeader } from './container-resource-header'
-import { LiveResourcesSection } from './live-resources-section'
 import { ContainerTerminalSection } from './terminal/container-terminal-section'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type {
   PlatformContainerDetails,
   PlatformContainerLog,
+  PlatformContainerStats,
   PlatformContainerSummary,
   PlatformNetworkDetails
 } from '@/shared/contracts/platform'
@@ -98,7 +100,19 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
         {view === 'terminal' ? <ContainerTerminalSection {...props.summary} /> : null}
         {view === 'overview' ? (
           <>
-            {container.state === 'running' ? <LiveResourcesSection /> : <NotRunningNotice details={props.details} />}
+            {container.state === 'running' ? (
+              <LiveResourcesSection
+                queryKey={['orchestrator', 'containers', container.id, 'stats']}
+                readStats={signal =>
+                  getBff<PlatformContainerStats>(
+                    `/api/bff/platform/containers/${encodeURIComponent(container.id)}/stats`,
+                    signal
+                  )
+                }
+              />
+            ) : (
+              <NotRunningNotice details={props.details} />
+            )}
             <ContainerOverviewContent
               details={props.details}
               networks={props.networks ?? []}

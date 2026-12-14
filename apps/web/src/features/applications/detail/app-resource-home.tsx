@@ -9,6 +9,7 @@ import { appOutboundAccessLabel } from '@/features/applications/domain/app-outbo
 import { AppManageTechnicalDetails } from '@/features/applications/manage/app-manage-technical-details'
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
+import { AppResourceUsage } from '@/features/applications/viewer/diagnostics/app-resource-usage'
 import { AppStartupTimings } from '@/features/applications/viewer/diagnostics/app-startup-timings'
 import { AppLogsContent } from '@/features/applications/viewer/logs/app-logs-content'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
@@ -108,6 +109,14 @@ export const AppResourceHome = ({
         : null}
       {view === 'diagnostics' ? (
         <div className='grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6'>
+          {canViewDetails ? <AppResourceUsage app={app} /> : null}
+          {canViewLogs ? (
+            <AppStartupTimings
+              app={app}
+              firstFrameAt={startupFirstFrameAt}
+              viewerStartup={viewerStartup}
+            />
+          ) : null}
           {canViewDetails ? (
             <AppManageTechnicalDetails
               app={app}
@@ -124,13 +133,6 @@ export const AppResourceHome = ({
             >
               <AppLogsContent app={app} />
             </Section>
-          ) : null}
-          {canViewLogs ? (
-            <AppStartupTimings
-              app={app}
-              firstFrameAt={startupFirstFrameAt}
-              viewerStartup={viewerStartup}
-            />
           ) : null}
           {!canDiagnose ? (
             <Notice

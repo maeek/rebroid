@@ -9,6 +9,9 @@ import type { AppDefinition } from '@/features/applications/domain/app-definitio
 
 vi.mock('./application-viewer-context', () => ({ useApplicationViewerApp: vi.fn() }))
 vi.mock('@/features/applications/viewer/actions/app-viewer-actions', () => ({ AppViewerActions: () => null }))
+vi.mock('@/features/applications/viewer/diagnostics/app-resource-usage', () => ({
+  AppResourceUsage: () => <div>Resource usage</div>
+}))
 vi.mock('@/features/applications/viewer/diagnostics/app-startup-timings', () => ({
   AppStartupTimings: () => <div>Startup timings</div>
 }))
@@ -133,17 +136,22 @@ describe('AppResourceHome', () => {
     ).toHaveAttribute('href', '/devices/app-1?view=diagnostics')
     expect(screen.getByText('Boot failed.')).toBeTruthy()
     expect(screen.getByText('Diagnostic log content')).toBeTruthy()
-    const startupTimings = screen.getByText('Startup timings')
-    expect(startupTimings).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Application logs' }).compareDocumentPosition(startupTimings)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    )
+    // Topics run from live usage and startup to saved details, with the long log viewer last.
+    const topics = [
+      screen.getByText('Resource usage'),
+      screen.getByText('Startup timings'),
+      screen.getByText('Backend details'),
+      screen.getByRole('heading', { name: 'Application logs' })
+    ]
+    for (const [index, topic] of topics.slice(1).entries())
+      expect(topics[index].compareDocumentPosition(topic)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
   it('keeps foreign-owned app logs and workspace inaccessible in administrator view', () => {
     setup({ 'applications:view-logs': true }, true)
     render(<AppResourceHome view='diagnostics' />)
     expect(screen.queryByText('Diagnostic log content')).toBeNull()
     expect(screen.queryByText('Startup timings')).toBeNull()
+    expect(screen.queryByText('Resource usage')).toBeNull()
     expect(screen.queryByRole('link', { name: 'Workspace' })).toBeNull()
     expect(screen.getByText('Diagnostics unavailable')).toBeTruthy()
   })

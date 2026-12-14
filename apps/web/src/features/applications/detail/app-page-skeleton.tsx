@@ -18,6 +18,7 @@ import { AppProfilesSection } from '@/features/applications/manage/app-manage-pr
 import { AppManageTechnicalDetails } from '@/features/applications/manage/app-manage-technical-details'
 import { AppActionsMenu, AppHeaderActionsRow } from '@/features/applications/viewer/actions/app-actions-menu'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
+import { AppResourceUsage } from '@/features/applications/viewer/diagnostics/app-resource-usage'
 import { AppStartupTimingsSection } from '@/features/applications/viewer/diagnostics/app-startup-timings'
 import { AppLogsLoading } from '@/features/applications/viewer/logs/app-logs-content'
 import { RuntimeToolsPanelLoading } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tools-panel-loading'
@@ -256,6 +257,8 @@ const AppRouteSkeleton = ({ activity }: { activity?: React.ReactNode }) => {
   if (view === 'diagnostics')
     return (
       <LoadingAppLayout view='diagnostics'>
+        <AppResourceUsage loading />
+        <AppStartupTimingsSection loading />
         <AppManageTechnicalDetails loading />
         <Section
           surface='band'
@@ -264,7 +267,6 @@ const AppRouteSkeleton = ({ activity }: { activity?: React.ReactNode }) => {
         >
           <AppLogsLoading />
         </Section>
-        <AppStartupTimingsSection loading />
       </LoadingAppLayout>
     )
   if (view === 'activity')

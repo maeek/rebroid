@@ -1,5 +1,10 @@
 import type { PlatformContainerStats } from '@/shared/contracts/platform'
 
+/** The orchestrator caches Docker stats for five seconds, so sampling faster only repeats a value. */
+export const liveStatsSampleIntervalMs = 5_000
+/** Ten minutes of samples. The history lives only in this page and is never stored. */
+export const liveStatsHistoryLimit = 120
+
 export type LiveStatsPoint = {
   time: number
   cpuPercent: number

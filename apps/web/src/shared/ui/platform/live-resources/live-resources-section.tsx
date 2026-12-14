@@ -8,27 +8,21 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Visible } from '@/components/ui/visible'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
-import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
-import { formatPlatformBytes } from '@/shared/ui/platform/platform-detail-parts'
+import { formatByteRate, formatPlatformBytes, formatUptime } from '@/shared/ui/platform/platform-detail-parts'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
-import { useContainerDetailContext } from './container-detail-context'
-import {
-  containerStatsHistoryLimit,
-  containerStatsSampleIntervalMs,
-  formatByteRate,
-  formatUptime
-} from './container-detail-utils'
 import { LiveResourceChart } from './live-resource-chart'
 import {
   appendLiveStatsSample,
   emptyLiveStatsHistory,
+  liveStatsHistoryLimit,
+  liveStatsSampleIntervalMs,
   summarizeLiveStats,
   type LiveStatsHistory
 } from './live-stats-history'
 import type { PlatformContainerStats } from '@/shared/contracts/platform'
 
-const sampleSeconds = containerStatsSampleIntervalMs / 1000
+const sampleSeconds = liveStatsSampleIntervalMs / 1000
 
 const LiveResourceCard = ({
   label,
@@ -46,7 +40,7 @@ const LiveResourceCard = ({
   <div className='grid min-w-0 content-start gap-2 rounded-control border border-surface-border/60 p-4'>
     <div className='flex min-w-0 items-baseline justify-between gap-3'>
       <span className='text-sm font-medium text-foreground-muted'>{label}</span>
-      <span className='min-w-0 truncate text-right font-mono text-lg/6 font-medium tabular-nums'>
+      <span className='min-w-0 text-right font-mono text-lg/6 font-medium tabular-nums'>
         {loading ? <Skeleton className='h-5 w-16' /> : value}
       </span>
     </div>
@@ -55,23 +49,34 @@ const LiveResourceCard = ({
   </div>
 )
 
-export const LiveResourcesSection = () => {
-  const { container } = useContainerDetailContext()
+/**
+ * CPU, memory and network graphs for one running container, sampled while the page is open. `readStats` must use a
+ * route read, not a Server Action: actions run one at a time and would queue ahead of the user's clicks.
+ */
+export const LiveResourcesSection = ({
+  queryKey,
+  readStats,
+  title = 'Live resources',
+  children
+}: {
+  queryKey: readonly unknown[]
+  readStats: (signal: AbortSignal) => Promise<PlatformContainerStats>
+  title?: ReactNode
+  /** Shown below the graphs, such as the configured limits. */
+  children?: ReactNode
+}) => {
   const [paused, setPaused] = useState(false)
   const [history, setHistory] = useState<LiveStatsHistory>(emptyLiveStatsHistory)
   const [recorded, setRecorded] = useState<PlatformContainerStats | undefined>()
-  const { data: stats, error } = usePollingQuery<PlatformContainerStats>(
-    ['orchestrator', 'containers', container.id, 'stats'],
-    // A route read, not a Server Action: actions run one at a time and would queue ahead of the user's clicks.
-    ({ signal }) =>
-      getBff<PlatformContainerStats>(`/api/bff/platform/containers/${encodeURIComponent(container.id)}/stats`, signal),
-    { enabled: !paused, intervalMs: containerStatsSampleIntervalMs }
-  )
+  const { data: stats, error } = usePollingQuery<PlatformContainerStats>(queryKey, ({ signal }) => readStats(signal), {
+    enabled: !paused,
+    intervalMs: liveStatsSampleIntervalMs
+  })
 
   // Record each new sample once. The history is page state only and resets when the page closes.
   if (stats && stats !== recorded) {
     setRecorded(stats)
-    setHistory(current => appendLiveStatsSample(current, stats, containerStatsHistoryLimit))
+    setHistory(current => appendLiveStatsSample(current, stats, liveStatsHistoryLimit))
   }
 
   const { points } = history
@@ -84,7 +89,7 @@ export const LiveResourcesSection = () => {
   return (
     <PlatformResourceSection
       surface='plain'
-      title='Live resources'
+      title={title}
       headingSpacing='compact'
       description={
         <span className='inline-flex items-center gap-2'>
@@ -151,7 +156,7 @@ export const LiveResourcesSection = () => {
           detail={`avg ${summary.cpuAverage.toFixed(1)}% · peak ${summary.cpuPeak.toFixed(1)}%`}
           chart={
             <LiveResourceChart
-              slots={containerStatsHistoryLimit}
+              slots={liveStatsHistoryLimit}
               max={100}
               series={[{ values: points.map(point => point.cpuPercent), className: 'text-primary' }]}
             />
@@ -167,7 +172,7 @@ export const LiveResourcesSection = () => {
           ].join(' · ')}
           chart={
             <LiveResourceChart
-              slots={containerStatsHistoryLimit}
+              slots={liveStatsHistoryLimit}
               max={memoryLimit ?? undefined}
               series={[{ values: points.map(point => point.memoryBytes), className: 'text-chart-2' }]}
             />
@@ -178,7 +183,8 @@ export const LiveResourcesSection = () => {
           loading={loading}
           value={
             latest ? (
-              <span className='inline-flex gap-3'>
+              // Wraps the upload rate below the download rate in a narrow column instead of cutting it off.
+              <span className='inline-flex flex-wrap justify-end gap-x-3'>
                 <span className='text-primary'>↓ {formatByteRate(latest.rxBytesPerSecond)}</span>
                 <span className='text-chart-4'>↑ {formatByteRate(latest.txBytesPerSecond)}</span>
               </span>
@@ -189,7 +195,7 @@ export const LiveResourcesSection = () => {
           detail={`total ↓ ${formatPlatformBytes(history.rxBytes)} · ↑ ${formatPlatformBytes(history.txBytes)}`}
           chart={
             <LiveResourceChart
-              slots={containerStatsHistoryLimit}
+              slots={liveStatsHistoryLimit}
               series={[
                 { values: points.map(point => point.rxBytesPerSecond), className: 'text-primary' },
                 { values: points.map(point => point.txBytesPerSecond), className: 'text-chart-4' }
@@ -203,6 +209,7 @@ export const LiveResourcesSection = () => {
         {summary.spanMs > 0 ? ` (${formatUptime(summary.spanMs)} so far)` : ''}. Nothing is stored; the graphs reset
         when you leave.
       </p>
+      {children}
     </PlatformResourceSection>
   )
 }

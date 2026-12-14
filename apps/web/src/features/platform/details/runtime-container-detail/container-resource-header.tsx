@@ -17,8 +17,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { canStartPlatformContainer } from '@/features/platform/components/runtime-containers-section-model'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
 import { PageHeader } from '@/shared/ui/page/page-header'
+import { formatUptime } from '@/shared/ui/platform/platform-detail-parts'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
-import { canRestartThroughDevice, formatUptime, type ContainerPendingAction } from './container-detail-utils'
+import { canRestartThroughDevice, type ContainerPendingAction } from './container-detail-utils'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 
 type Container = PlatformContainerSummary['container']

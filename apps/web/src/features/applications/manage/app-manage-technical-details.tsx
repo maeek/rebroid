@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
 import { formatDateLocale } from '@/lib/format'
@@ -88,46 +89,63 @@ export const AppManageTechnicalDetails = ({
   if (policyMessage) networkFields.push({ label: 'Policy message', value: policyMessage, fullWidth: true })
 
   return (
-    <Section
-      title='Details'
-      surface='plain'
-      className={editorSectionClassName}
-      headingSpacing='default'
-      contentClassName='gap-6'
-    >
-      <DetailFields
-        loading={loading}
-        title='Application'
-        fields={[
-          { label: 'App ID', value: app?.id, copyValue: app?.id, code: true, fullWidth: true },
-          {
-            label: 'APK',
-            value: app?.apkOriginalName ?? 'No APK uploaded',
-            copyValue: app?.apkOriginalName ?? undefined
-          },
-          { label: 'Profile', value: `${app?.profileName ?? 'default'} / ${app?.profileMode}` },
-          {
-            label: 'Memory limit',
-            value: app?.memoryLimitMb === null ? 'Runtime default' : `${app?.memoryLimitMb} MB`
-          },
-          { label: 'CPU limit', value: app?.cpuLimitCpus === null ? 'Runtime default' : `${app?.cpuLimitCpus} cores` },
-          {
-            label: 'Idle timeout',
-            value: app?.inactivityTimeoutSeconds === -1 ? 'Unlimited' : `${app?.inactivityTimeoutSeconds} seconds`
-          },
-          { label: 'Updated', value: app?.updatedAt ? formatDateLocale(app.updatedAt) : undefined }
-        ]}
-      />
-      <DetailFields
-        loading={loading}
+    <>
+      <DiagnosticsSection
+        title='Device'
+        description='The saved device and its Android profile.'
+      >
+        <DetailFields
+          loading={loading}
+          fields={[
+            { label: 'App ID', value: app?.id, copyValue: app?.id, code: true, fullWidth: true },
+            {
+              label: 'APK',
+              value: app?.apkOriginalName ?? 'No APK uploaded',
+              copyValue: app?.apkOriginalName ?? undefined
+            },
+            { label: 'Profile', value: `${app?.profileName ?? 'default'} / ${app?.profileMode}` },
+            { label: 'Updated', value: app?.updatedAt ? formatDateLocale(app.updatedAt) : undefined }
+          ]}
+        />
+      </DiagnosticsSection>
+      <DiagnosticsSection
         title='Container'
-        fields={containerFields}
-      />
-      <DetailFields
-        loading={loading}
+        description='The Docker runtime that runs Android.'
+      >
+        <DetailFields
+          loading={loading}
+          fields={containerFields}
+        />
+      </DiagnosticsSection>
+      <DiagnosticsSection
         title='Network'
-        fields={networkFields}
-      />
-    </Section>
+        description='How the device reaches the display service, ADB and the internet.'
+      >
+        <DetailFields
+          loading={loading}
+          fields={networkFields}
+        />
+      </DiagnosticsSection>
+    </>
   )
 }
+
+const DiagnosticsSection = ({
+  title,
+  description,
+  children
+}: {
+  title: string
+  description: string
+  children: ReactNode
+}) => (
+  <Section
+    title={title}
+    description={description}
+    surface='plain'
+    headingSpacing='compact'
+    className={editorSectionClassName}
+  >
+    {children}
+  </Section>
+)
