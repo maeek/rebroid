@@ -335,23 +335,31 @@ describe('DockerVolumeSizeCacheService', () => {
       });
       const service = create();
 
-      await expect(service.forgetVolume('gone')).resolves.toBe(true);
+      await service.forgetVolume('gone');
       await expect(repository.findOneBy({ volumeName: 'gone' })).resolves.toBe(
         null,
       );
       const [gone] = await service.getCachedVolumeSizes(['gone']);
       expect(gone).toMatchObject({ bytes: null, state: 'unknown' });
     });
+  });
 
-    it('refuses while the helper is measuring the volume', async () => {
-      const { create, measure } = await fixture(['busy']);
+  describe('isMeasuring', () => {
+    it('covers volumes the helper measures and volumes waiting for it', async () => {
+      const volumes = Array.from({ length: 10 }, (_, index) => `v${index}`);
+      const { create, measure } = await fixture([...volumes, 'idle']);
       measure.mockImplementationOnce(() => new Promise(() => undefined));
       const service = create();
 
-      await service.requestVolumeSizeMeasurement();
+      await service.requestVolumeSizeMeasurement(volumes);
       await settle();
 
-      await expect(service.forgetVolume('busy')).resolves.toBe(false);
+      expect(service.isMeasuring('v0')).toBe(true);
+      expect(service.isMeasuring('v9')).toBe(true);
+      expect(service.isMeasuring('idle')).toBe(false);
+      service.cancelVolumeSizeMeasurement();
+      expect(service.isMeasuring('v0')).toBe(false);
+      expect(service.isMeasuring('v9')).toBe(false);
     });
   });
 
@@ -394,6 +402,40 @@ describe('DockerVolumeSizeCacheService', () => {
         { state: 'measured', bytes: 5_000, failure: null },
         { state: 'unknown', bytes: null, failure: null },
       ]);
+    });
+
+    it('does not requeue unattempted volumes when stopped while storing results', async () => {
+      const { create, measure, repository } = await fixture(['a', 'b']);
+      measure.mockResolvedValueOnce({
+        helperAvailable: true,
+        results: new Map<string, VolumeSizeResult>([
+          ['a', { status: 'measured', bytes: 2 }],
+        ]),
+      });
+      let releaseSave!: () => void;
+      const save = repository.save.bind(repository);
+      jest
+        .spyOn(repository, 'save')
+        .mockImplementationOnce(((...args: Parameters<typeof save>) =>
+          new Promise<void>((resolve) => (releaseSave = resolve)).then(() =>
+            save(...args),
+          )) as typeof repository.save);
+      const service = create();
+
+      await service.requestVolumeSizeMeasurement();
+      await settle();
+      expect(releaseSave).toBeDefined();
+      expect(service.cancelVolumeSizeMeasurement()).toEqual({
+        cancelled: true,
+        volumeCount: 2,
+      });
+      releaseSave();
+      await settle();
+
+      expect(measure).toHaveBeenCalledTimes(1);
+      expect(service.isMeasuring('b')).toBe(false);
+      const [b] = await service.getCachedVolumeSizes(['b']);
+      expect(b.state).toBe('unknown');
     });
 
     it('reports nothing to stop when no measurement runs', async () => {

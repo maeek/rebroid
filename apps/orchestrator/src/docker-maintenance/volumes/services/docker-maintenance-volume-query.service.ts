@@ -30,11 +30,18 @@ export class DockerMaintenanceVolumeQueryService {
   }
 
   /**
-   * Removes a volume and its data. Refuses one that still holds an existing
-   * device's data, or that a container mounts.
+   * Removes a volume and its data. Refuses one another Rebroid installation
+   * on the same engine owns, one that still holds an existing device's data,
+   * or one that a container mounts.
    */
   async removeVolume(volumeName: string) {
     const { volume } = await this.getVolume(volumeName);
+    if (this.volumes.belongsToOtherInstallation(volume)) {
+      throw new RequestRejectedError(
+        'conflict',
+        'This volume belongs to another Rebroid installation on this Docker engine. Remove it from that installation instead.',
+      );
+    }
     if (volume.managed && volume.applicationId && !volume.orphaned) {
       throw new RequestRejectedError(
         'conflict',
@@ -51,24 +58,32 @@ export class DockerMaintenanceVolumeQueryService {
     return this.volumes.removePlatformVolume(volume.name);
   }
 
-  /** Marks Rebroid volumes whose device no longer exists. */
+  /**
+   * Marks this installation's volumes whose device no longer exists. Another
+   * installation's devices are not in this database, so its volumes are never
+   * orphaned here.
+   */
   private async withOrphans(volumes: PlatformVolume[]) {
+    const deviceId = (volume: PlatformVolume) =>
+      volume.managed &&
+      volume.applicationId &&
+      !this.volumes.belongsToOtherInstallation(volume)
+        ? volume.applicationId
+        : null;
     const applicationIds = [
       ...new Set(
-        volumes.flatMap((volume) =>
-          volume.managed && volume.applicationId ? [volume.applicationId] : [],
-        ),
+        volumes.flatMap((volume) => {
+          const id = deviceId(volume);
+          return id ? [id] : [];
+        }),
       ),
     ];
     if (applicationIds.length === 0) return volumes;
 
     const existing = await this.applications.findExistingIds(applicationIds);
-    return volumes.map((volume) => ({
-      ...volume,
-      orphaned:
-        volume.managed &&
-        volume.applicationId !== null &&
-        !existing.has(volume.applicationId),
-    }));
+    return volumes.map((volume) => {
+      const id = deviceId(volume);
+      return { ...volume, orphaned: id !== null && !existing.has(id) };
+    });
   }
 }

@@ -268,6 +268,11 @@ export class DockerVolumeSizeMeasurementService {
               ),
             );
           } catch (error) {
+            // An aborted or timed-out request can still leave the daemon
+            // creating the helper, which would keep its volumes in use. The
+            // next run also looks for leftovers, in case it appears later.
+            this.leftoversRemoved = false;
+            await this.removeHelper(docker.getContainer(name));
             throw start.timedOut() ? error : new HelperStartError(error);
           }
           try {

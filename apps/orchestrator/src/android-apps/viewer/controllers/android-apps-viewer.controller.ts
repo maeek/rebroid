@@ -22,19 +22,21 @@ import { DisplaySessionDto, ScrcpySessionDto } from '../dto/scrcpy-session.dto';
 import type { DisplayStreamPrewarm } from '../services/android-apps-display-sidecar.service';
 import { AndroidAppsViewerService } from '../services/android-apps-viewer.service';
 
-/** Reads the viewer's stream settings; without them the sidecar waits for the viewer. */
+/**
+ * Reads the viewer's stream settings. Without either the sidecar waits for the
+ * viewer; the display sidecar enforces the bitrate's range.
+ */
 function viewerStreamPrewarm(
   bitrate: string | undefined,
   audio: string | undefined,
 ): DisplayStreamPrewarm | undefined {
-  if (audio !== 'true' && audio !== 'false') return undefined;
-  const parsed = bitrate === undefined ? undefined : Number(bitrate);
+  const parsedBitrate = bitrate === undefined ? NaN : Number(bitrate);
+  const validBitrate = Number.isSafeInteger(parsedBitrate) && parsedBitrate > 0;
+  const validAudio = audio === 'true' || audio === 'false';
+  if (!validBitrate && !validAudio) return undefined;
   return {
     audio: audio === 'true',
-    ...(parsed !== undefined &&
-      Number.isInteger(parsed) &&
-      parsed > 0 &&
-      parsed <= 100_000_000 && { bitrate: parsed }),
+    ...(validBitrate && { bitrate: parsedBitrate }),
   };
 }
 
@@ -50,14 +52,13 @@ export class AndroidAppsViewerController {
     required: false,
     type: Number,
     description:
-      'Encoder bitrate in bits per second that the viewer will request.',
+      'Encoder bitrate in bits per second that the viewer will request. With this or audio, the display sidecar starts capture before the viewer connects.',
   })
   @ApiQuery({
     name: 'audio',
     required: false,
     type: Boolean,
-    description:
-      'Whether the viewer will request audio. When given, the display sidecar starts capture before the viewer connects.',
+    description: 'Whether the viewer will request audio. Defaults to false.',
   })
   scrcpySession(
     @Param('id') id: string,

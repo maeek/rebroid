@@ -310,6 +310,53 @@ describe('DockerVolumeSizeMeasurementService', () => {
     expect(helper.logs).not.toHaveBeenCalled();
   });
 
+  it('removes a helper the daemon may have created when creating it was aborted', async () => {
+    const { service, engine, createContainer, listContainers } = fixture({
+      selfImage: 'sha256:app',
+    });
+    let creating!: () => void;
+    const created = new Promise<void>((resolve) => (creating = resolve));
+    createContainer.mockImplementationOnce(
+      (options: Dockerode.ContainerCreateOptions) =>
+        new Promise((_, reject) => {
+          creating();
+          (
+            options as { abortSignal?: AbortSignal }
+          ).abortSignal?.addEventListener('abort', () =>
+            reject(new Error('aborted')),
+          );
+        }),
+    );
+    const createdHelper = {
+      // The daemon had not finished creating it, or never did.
+      remove: jest.fn(() => Promise.reject(notFound)),
+    };
+    const getContainer = jest
+      .spyOn(engine.streamDocker, 'getContainer')
+      .mockReturnValue(createdHelper as never);
+    const controller = new AbortController();
+    const reason = new Error('stopped');
+
+    const measuring = service.measure(['data'], controller.signal);
+    await created;
+    controller.abort(reason);
+
+    // The cleanup neither masks the cancellation nor fails on a missing helper.
+    await expect(measuring).rejects.toBe(reason);
+    const name = (
+      createContainer.mock.calls[0][0] as Dockerode.ContainerCreateOptions
+    ).name;
+    expect(name).toMatch(/^rebroid-volume-size-worker-/);
+    expect(getContainer).toHaveBeenCalledWith(name);
+    expect(createdHelper.remove).toHaveBeenCalledWith(
+      expect.objectContaining({ force: true, v: false }),
+    );
+
+    // The next run looks for leftovers again, in case the daemon created it later.
+    await service.measure(['data']);
+    expect(listContainers).toHaveBeenCalledTimes(2);
+  });
+
   it('gives up when Docker does not start the helper in time, without holding the volumes', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
     try {

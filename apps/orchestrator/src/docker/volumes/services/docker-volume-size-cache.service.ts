@@ -137,15 +137,22 @@ export class DockerVolumeSizeCacheService
   }
 
   /**
-   * Drops a volume about to be removed from the queue and the cache. Returns
-   * false while the helper is measuring it: the helper keeps it in use.
+   * Whether the volume waits for the running measurement or the helper is
+   * measuring it. A volume removal checks this while it holds the volume's
+   * lock, which a new helper needs before it mounts the volume.
+   */
+  isMeasuring(volumeName: string) {
+    return this.queue.has(volumeName) || this.inProgress.has(volumeName);
+  }
+
+  /**
+   * Drops the size and failure of a volume Docker removed. A measurement that
+   * still names it finds it missing and stores nothing for it.
    */
   async forgetVolume(volumeName: string) {
-    if (this.inProgress.has(volumeName)) return false;
     this.queue.delete(volumeName);
     this.failures.delete(volumeName);
     await this.forget([volumeName]);
-    return true;
   }
 
   async measureAllVolumeSizes() {
@@ -245,7 +252,11 @@ export class DockerVolumeSizeCacheService
         this.stopEarly(batch, error);
         return;
       }
+      // A cancelled batch keeps no results.
+      if (signal.aborted) return;
       await this.store(results, measuredAt);
+      // Stopped while storing: requeueing would undo the cancellation.
+      if (signal.aborted) return;
       // A volume after one that took too long was not attempted: it goes first in the next batch.
       const unattempted = batch.filter((name) => !results.has(name));
       if (unattempted.length === batch.length) {

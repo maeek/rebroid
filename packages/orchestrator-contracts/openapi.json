@@ -2330,7 +2330,7 @@
             "name": "bitrate",
             "required": false,
             "in": "query",
-            "description": "Encoder bitrate in bits per second that the viewer will request.",
+            "description": "Encoder bitrate in bits per second that the viewer will request. With this or audio, the display sidecar starts capture before the viewer connects.",
             "schema": {
               "type": "number"
             }
@@ -2339,7 +2339,7 @@
             "name": "audio",
             "required": false,
             "in": "query",
-            "description": "Whether the viewer will request audio. When given, the display sidecar starts capture before the viewer connects.",
+            "description": "Whether the viewer will request audio. Defaults to false.",
             "schema": {
               "type": "boolean"
             }

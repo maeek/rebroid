@@ -43,7 +43,7 @@ describe('virtual display authorization contract', () => {
     }
   });
 
-  it('forwards the viewer stream hint only when audio is stated', async () => {
+  it('forwards the viewer stream hint when either setting is given', async () => {
     const scrcpySession = jest.fn();
     const module = await Test.createTestingModule({
       controllers: [AndroidAppsViewerController],
@@ -83,9 +83,13 @@ describe('virtual display authorization contract', () => {
         'false',
       );
       controller.scrcpySession('app', 'true', 'false', 'false', '8000000');
+      controller.scrcpySession('app', 'true', 'false', 'false', '1.5');
+      controller.scrcpySession('app', 'true', 'false', 'false');
       expect(scrcpySession.mock.calls).toEqual([
         ['app', access, { audio: true, bitrate: 8_000_000 }],
         ['app', access, { audio: false }],
+        ['app', access, { audio: false, bitrate: 8_000_000 }],
+        ['app', access, undefined],
         ['app', access, undefined],
       ]);
     } finally {

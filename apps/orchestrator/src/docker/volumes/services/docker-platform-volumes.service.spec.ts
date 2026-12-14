@@ -5,44 +5,77 @@ const dockerError = (statusCode: number, message: string) =>
   Object.assign(new Error(message), { statusCode });
 
 function fixture({
-  forget = true,
+  measuring = false,
   remove = () => Promise.resolve(),
 }: {
-  forget?: boolean;
+  measuring?: boolean;
   remove?: () => Promise<void>;
 } = {}) {
-  const volume = { remove: jest.fn(remove) };
-  const released = jest.fn(() => Promise.resolve());
+  const steps: string[] = [];
+  const volume = {
+    remove: jest.fn(async () => {
+      steps.push('remove');
+      await remove();
+    }),
+  };
+  const released = jest.fn(() => {
+    steps.push('released');
+    return Promise.resolve();
+  });
   const engine = {
+    resourcePrefix: 'rebroid',
     docker: { getVolume: jest.fn(() => volume) },
     volumeHolds: { released },
-    mutate: jest.fn((operation: () => Promise<unknown>) => operation()),
+    mutate: jest.fn(async (operation: () => Promise<unknown>) => {
+      steps.push('lock');
+      try {
+        return await operation();
+      } finally {
+        steps.push('unlock');
+      }
+    }),
     isDockerNotFound: (error: { statusCode?: number }) =>
       error.statusCode === 404,
     isDockerConflict: (error: { statusCode?: number }) =>
       error.statusCode === 409,
     errorMessage: (error: Error) => error.message,
   };
-  const sizes = { forgetVolume: jest.fn(() => Promise.resolve(forget)) };
+  const sizes = {
+    isMeasuring: jest.fn(() => {
+      steps.push('isMeasuring');
+      return measuring;
+    }),
+    forgetVolume: jest.fn(() => {
+      steps.push('forget');
+      return Promise.resolve();
+    }),
+  };
   const service = new DockerPlatformVolumesService(
     engine as never,
     {} as never,
     sizes as never,
   );
-  return { service, engine, volume, released, sizes };
+  return { service, engine, volume, released, sizes, steps };
 }
 
 describe('DockerPlatformVolumesService.removePlatformVolume', () => {
-  it('waits for helpers using the volume, removes it and forgets its size', async () => {
-    const { service, volume, released, sizes, engine } = fixture();
+  it('checks for a measurement under the volume lock, waits for helpers, removes it, then forgets its size', async () => {
+    const { service, sizes, engine, steps } = fixture();
 
     await expect(service.removePlatformVolume('data')).resolves.toEqual({
       id: 'data',
       removed: true,
     });
+    expect(steps).toEqual([
+      'lock',
+      'isMeasuring',
+      'released',
+      'remove',
+      'forget',
+      'unlock',
+    ]);
+    expect(sizes.isMeasuring).toHaveBeenCalledWith('data');
     expect(sizes.forgetVolume).toHaveBeenCalledWith('data');
-    expect(released).toHaveBeenCalledWith('data');
-    expect(volume.remove).toHaveBeenCalledWith();
     expect(engine.mutate).toHaveBeenCalledWith(
       expect.any(Function),
       'Remove volume data',
@@ -50,17 +83,25 @@ describe('DockerPlatformVolumesService.removePlatformVolume', () => {
     );
   });
 
-  it('refuses while the volume is being measured, without touching Docker', async () => {
-    const { service, volume } = fixture({ forget: false });
+  it('refuses while the volume is queued or being measured, without touching Docker or its size', async () => {
+    const { service, volume, released, sizes, steps } = fixture({
+      measuring: true,
+    });
 
-    await expect(service.removePlatformVolume('data')).rejects.toThrow(
-      'This volume is being measured.',
+    await expect(service.removePlatformVolume('data')).rejects.toEqual(
+      new RequestRejectedError(
+        'conflict',
+        'This volume is being measured. Stop the measurement on the Volumes page or wait for it, then remove the volume.',
+      ),
     );
+    expect(steps).toEqual(['lock', 'isMeasuring', 'unlock']);
+    expect(released).not.toHaveBeenCalled();
     expect(volume.remove).not.toHaveBeenCalled();
+    expect(sizes.forgetVolume).not.toHaveBeenCalled();
   });
 
-  it('explains a volume still in use', async () => {
-    const { service } = fixture({
+  it('explains a volume still in use and keeps its size', async () => {
+    const { service, sizes } = fixture({
       remove: () =>
         Promise.reject(dockerError(409, 'remove data: volume is in use')),
     });
@@ -71,15 +112,47 @@ describe('DockerPlatformVolumesService.removePlatformVolume', () => {
         'A container still uses this volume. Remove the containers that mount it first.',
       ),
     );
+    expect(sizes.forgetVolume).not.toHaveBeenCalled();
   });
 
-  it('reports a volume that is already gone', async () => {
-    const { service } = fixture({
+  it('reports a volume that is already gone and forgets its size', async () => {
+    const { service, sizes } = fixture({
       remove: () => Promise.reject(dockerError(404, 'no such volume')),
     });
 
     await expect(service.removePlatformVolume('data')).rejects.toMatchObject({
       rejection: 'not_found',
     });
+    expect(sizes.forgetVolume).toHaveBeenCalledWith('data');
+  });
+
+  it('reports the removal when only forgetting the size fails', async () => {
+    const { service, sizes } = fixture();
+    sizes.forgetVolume.mockRejectedValueOnce(new Error('database locked'));
+
+    await expect(service.removePlatformVolume('data')).resolves.toEqual({
+      id: 'data',
+      removed: true,
+    });
+  });
+});
+
+describe('DockerPlatformVolumesService.belongsToOtherInstallation', () => {
+  const { service } = fixture();
+
+  it.each([
+    ['this prefix', true, { 'com.rebroid.resource-prefix': 'rebroid' }, false],
+    [
+      'another prefix',
+      true,
+      { 'com.rebroid.resource-prefix': 'rebroid-test' },
+      true,
+    ],
+    ['no prefix', true, {}, true],
+    ['an unmanaged volume', false, {}, false],
+  ])('answers for %s', (_case, managed, labels, expected) => {
+    expect(service.belongsToOtherInstallation({ managed, labels })).toBe(
+      expected,
+    );
   });
 });

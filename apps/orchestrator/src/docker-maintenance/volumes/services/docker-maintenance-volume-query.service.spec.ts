@@ -8,7 +8,7 @@ const volume = (patch: Partial<PlatformVolume> = {}): PlatformVolume => ({
   driver: 'local',
   scope: 'local',
   createdAt: null,
-  labels: {},
+  labels: { 'com.rebroid.resource-prefix': 'rebroid' },
   managed: true,
   applicationId: 'app-1',
   profile: null,
@@ -24,9 +24,16 @@ const volume = (patch: Partial<PlatformVolume> = {}): PlatformVolume => ({
   ...patch,
 });
 
+/** This installation's resource prefix is `rebroid`. */
+const belongsToOtherInstallation = (
+  volume: Pick<PlatformVolume, 'managed' | 'labels'>,
+) =>
+  volume.managed && volume.labels['com.rebroid.resource-prefix'] !== 'rebroid';
+
 describe('DockerMaintenanceVolumeQueryService', () => {
   it('marks Rebroid volumes whose device no longer exists as orphaned', async () => {
     const volumes = {
+      belongsToOtherInstallation,
       listPlatformVolumes: jest
         .fn()
         .mockResolvedValue([
@@ -54,8 +61,36 @@ describe('DockerMaintenanceVolumeQueryService', () => {
     ]);
   });
 
+  it("never marks another installation's volumes orphaned", async () => {
+    const volumes = {
+      belongsToOtherInstallation,
+      listPlatformVolumes: jest.fn().mockResolvedValue([
+        volume({
+          name: 'test-data-1',
+          labels: { 'com.rebroid.resource-prefix': 'rebroid-test' },
+        }),
+        volume({ name: 'unlabelled-data-1', labels: {} }),
+      ]),
+    } as unknown as DockerPlatformVolumesPort;
+    const applications = {
+      findExistingIds: jest.fn(),
+    } as unknown as AndroidAppsRuntimeInventoryPort;
+
+    await expect(
+      new DockerMaintenanceVolumeQueryService(
+        volumes,
+        applications,
+      ).listVolumes(),
+    ).resolves.toEqual([
+      expect.objectContaining({ name: 'test-data-1', orphaned: false }),
+      expect.objectContaining({ name: 'unlabelled-data-1', orphaned: false }),
+    ]);
+    expect(applications.findExistingIds).not.toHaveBeenCalled();
+  });
+
   it('skips the device lookup when no volume names a device', async () => {
     const volumes = {
+      belongsToOtherInstallation,
       listPlatformVolumes: jest
         .fn()
         .mockResolvedValue([volume({ managed: false, applicationId: null })]),
@@ -73,6 +108,7 @@ describe('DockerMaintenanceVolumeQueryService', () => {
 
   it("marks a volume's details orphaned when its device no longer exists", async () => {
     const volumes = {
+      belongsToOtherInstallation,
       getPlatformVolumeDetails: jest.fn().mockResolvedValue({
         volume: volume(),
         inspect: { Name: 'rebroid-data-1' },
@@ -100,6 +136,7 @@ describe('DockerMaintenanceVolumeQueryService', () => {
       existing: string[] = [],
     ) => {
       const volumes = {
+        belongsToOtherInstallation,
         getPlatformVolumeDetails: jest.fn().mockResolvedValue({
           volume: volume(patch),
           inspect: {},
@@ -140,6 +177,21 @@ describe('DockerMaintenanceVolumeQueryService', () => {
       await run();
       expect(volumes.removePlatformVolume).toHaveBeenCalled();
     });
+
+    it.each([
+      ['another prefix', { 'com.rebroid.resource-prefix': 'rebroid-test' }],
+      ['no prefix', {}],
+    ])(
+      'refuses a Rebroid volume with %s, even when its device is unknown here',
+      async (_case, labels: Record<string, string>) => {
+        const { volumes, run } = remove({ labels });
+
+        await expect(run()).rejects.toThrow(
+          'This volume belongs to another Rebroid installation',
+        );
+        expect(volumes.removePlatformVolume).not.toHaveBeenCalled();
+      },
+    );
 
     it("refuses a volume that holds an existing device's data", async () => {
       const { volumes, run } = remove({}, ['app-1']);

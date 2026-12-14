@@ -8045,9 +8045,9 @@ export interface operations {
                 control: string;
                 clipboard: string;
                 screenshot: string;
-                /** @description Encoder bitrate in bits per second that the viewer will request. */
+                /** @description Encoder bitrate in bits per second that the viewer will request. With this or audio, the display sidecar starts capture before the viewer connects. */
                 bitrate?: number;
-                /** @description Whether the viewer will request audio. When given, the display sidecar starts capture before the viewer connects. */
+                /** @description Whether the viewer will request audio. Defaults to false. */
                 audio?: boolean;
             };
             header?: never;
