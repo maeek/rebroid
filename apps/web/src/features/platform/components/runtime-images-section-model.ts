@@ -7,8 +7,6 @@ type ImagesGridHrefInput = {
   patch: Partial<PlatformImagesGridQuery>
 }
 
-const byteUnits = ['B', 'KB', 'MB', 'GB', 'TB'] as const
-
 export const buildImagesGridHref = ({ gridQuery, patch }: ImagesGridHrefInput) =>
   buildPlatformGridHref({
     basePath: '/runtime/images',
@@ -17,15 +15,6 @@ export const buildImagesGridHref = ({ gridQuery, patch }: ImagesGridHrefInput) =
   })
 
 export const canRemoveSelectedImages = (images: PlatformImage[]) => images.length > 0
-
-export const formatImageSize = (bytes: number) => {
-  if (!bytes) {
-    return '0 B'
-  }
-
-  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), byteUnits.length - 1)
-  return `${(bytes / 1024 ** index).toFixed(2)} ${byteUnits[index]}`
-}
 
 export const getImageSecondaryLabel = (image: PlatformImage) =>
   image.repoTags.length > 1 ? image.repoTags.slice(1).join(', ') : (image.repoDigests[0] ?? image.shortId)

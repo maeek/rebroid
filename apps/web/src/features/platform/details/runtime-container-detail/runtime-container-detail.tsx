@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { getBff } from '@/lib/http/bff'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import { readContainerInspect } from '../inspect/docker-inspect'
 import { DockerInspectView } from '../inspect/docker-inspect-view'
@@ -93,14 +94,14 @@ export const RuntimeContainerDetail = (props: RuntimeContainerDetailProps) => {
             key={container.id}
             containerId={container.id}
             containerName={container.names[0]}
-            running={container.state === 'running'}
+            running={isContainerRunning(container)}
             pendingLogs={props.pendingLogs}
           />
         ) : null}
         {view === 'terminal' ? <ContainerTerminalSection {...props.summary} /> : null}
         {view === 'overview' ? (
           <>
-            {container.state === 'running' ? (
+            {isContainerRunning(container) ? (
               <LiveResourcesSection
                 queryKey={['orchestrator', 'containers', container.id, 'stats']}
                 readStats={signal =>

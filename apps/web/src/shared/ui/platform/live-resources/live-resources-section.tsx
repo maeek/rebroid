@@ -5,11 +5,12 @@ import { IconPlayerPauseFilled, IconPlayerPlayFilled, IconTrash } from '@tabler/
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
+import { StatusDot } from '@/components/ui/status-dot'
 import { Visible } from '@/components/ui/visible'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
-import { cn } from '@/lib/utils'
-import { formatByteRate, formatPlatformBytes, formatUptime } from '@/shared/ui/platform/platform-detail-parts'
+import { formatByteRate, formatBytes } from '@/lib/format-bytes'
+import { formatUptime } from '@/lib/format-duration'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { LiveResourceChart } from './live-resource-chart'
 import {
@@ -93,12 +94,9 @@ export const LiveResourcesSection = ({
       headingSpacing='compact'
       description={
         <span className='inline-flex items-center gap-2'>
-          <span
-            aria-hidden
-            className={cn(
-              'size-2 rounded-full',
-              paused ? 'bg-foreground-subtle' : 'bg-success motion-safe:animate-pulse'
-            )}
+          <StatusDot
+            tone={paused ? 'neutral' : 'success'}
+            pulse={!paused}
           />
           {paused ? 'Paused' : `Live · every ${sampleSeconds} s`}
         </span>
@@ -165,10 +163,10 @@ export const LiveResourcesSection = ({
         <LiveResourceCard
           label='Memory'
           loading={loading}
-          value={latest ? formatPlatformBytes(latest.memoryBytes) : '—'}
+          value={latest ? formatBytes(latest.memoryBytes) : '—'}
           detail={[
-            `peak ${formatPlatformBytes(summary.memoryPeak)}`,
-            memoryLimit ? `limit ${formatPlatformBytes(memoryLimit)}` : 'no Docker limit'
+            `peak ${formatBytes(summary.memoryPeak)}`,
+            memoryLimit ? `limit ${formatBytes(memoryLimit)}` : 'no Docker limit'
           ].join(' · ')}
           chart={
             <LiveResourceChart
@@ -192,7 +190,7 @@ export const LiveResourcesSection = ({
               '—'
             )
           }
-          detail={`total ↓ ${formatPlatformBytes(history.rxBytes)} · ↑ ${formatPlatformBytes(history.txBytes)}`}
+          detail={`total ↓ ${formatBytes(history.rxBytes)} · ↑ ${formatBytes(history.txBytes)}`}
           chart={
             <LiveResourceChart
               slots={liveStatsHistoryLimit}

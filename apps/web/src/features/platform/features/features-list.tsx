@@ -2,9 +2,9 @@
 
 import { createElement } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
+import { Badge } from '@/components/ui/badge'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { cn } from '@/lib/utils'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
@@ -60,7 +60,7 @@ const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading,
           >
             {label}
           </span>
-          {!loading && exceptional ? <StatusBadge tone={status.tone}>{status.label}</StatusBadge> : null}
+          {!loading && exceptional ? <Badge variant={status.tone}>{status.label}</Badge> : null}
         </div>
         <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>
           {description}

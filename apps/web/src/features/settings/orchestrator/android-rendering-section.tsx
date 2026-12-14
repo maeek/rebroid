@@ -1,7 +1,8 @@
 import { isDrmRenderDevice, type AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
+import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { countLabel } from '@/lib/plural'
 import { renderDeviceError } from '@/shared/contracts/android-rendering-settings'
 import { SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 
@@ -11,9 +12,6 @@ const renderingModes = [
   { value: 'software', label: 'Software' },
   { value: 'host', label: 'Host GPU' }
 ] as const
-
-const plural = (count: number, singular: string, pluralForm = `${singular}s`) =>
-  `${count} ${count === 1 ? singular : pluralForm}`
 
 const RuntimeMatchStatus = ({
   appliedSettings,
@@ -33,12 +31,12 @@ const RuntimeMatchStatus = ({
   return (
     <div className='flex flex-wrap items-center gap-2'>
       {different === 0 && unknown === 0 ? (
-        <StatusBadge tone='success'>{`All ${plural(total, 'runtime')} match`}</StatusBadge>
+        <Badge variant='success'>{`All ${countLabel(total, 'runtime')} match`}</Badge>
       ) : null}
       {different > 0 ? (
-        <StatusBadge tone='warning'>{`${plural(different, 'runtime')} ${different === 1 ? 'needs' : 'need'} a restart`}</StatusBadge>
+        <Badge variant='warning'>{`${countLabel(different, 'runtime')} ${different === 1 ? 'needs' : 'need'} a restart`}</Badge>
       ) : null}
-      {unknown > 0 ? <StatusBadge>{`${plural(unknown, 'runtime')} not recorded`}</StatusBadge> : null}
+      {unknown > 0 ? <Badge>{`${countLabel(unknown, 'runtime')} not recorded`}</Badge> : null}
     </div>
   )
 }

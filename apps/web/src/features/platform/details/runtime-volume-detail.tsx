@@ -17,6 +17,8 @@ import { RelatedContainersGrid } from '@/features/platform/details/related-conta
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { failureToastFields } from '@/lib/error-utils'
+import { formatDateLocale } from '@/lib/format'
+import { countLabel } from '@/lib/plural'
 import {
   measurePlatformVolumeSizesAction,
   removePlatformVolumeAction
@@ -28,7 +30,6 @@ import { DetailFields } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
-import { formatPlatformDate } from '@/shared/ui/platform/platform-detail-parts'
 import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
@@ -38,8 +39,6 @@ import { PlatformResourceViewNavigation } from './platform-resource-view-navigat
 import type { PlatformVolume, PlatformVolumeDetails } from '@/shared/contracts/platform'
 
 const sizePollIntervalMs = 5_000
-
-const countLabel = (count: number, singular: string) => `${count} ${count === 1 ? singular : `${singular}s`}`
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -258,7 +257,7 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
             { label: 'Driver', value: volume.driver },
             { label: 'Scope', value: volume.scope },
             ...deviceField(volume),
-            { label: 'Created', value: formatPlatformDate(volume.createdAt) },
+            { label: 'Created', value: formatDateLocale(volume.createdAt) },
             {
               label: 'Mountpoint',
               value: inspect.mountpoint ?? 'Not reported',

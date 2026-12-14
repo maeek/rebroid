@@ -1,6 +1,6 @@
+import { Badge } from '@/components/ui/badge'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
@@ -117,7 +117,7 @@ export const RecentDockerOperations = ({ data, loading }: { data: DockerMetricsS
                     <span className='ms-2 text-xs text-foreground-muted'>{classLabels[event.class]}</span>
                   </TableCell>
                   <TableCell>
-                    <StatusBadge tone={outcomeTones[event.outcome]}>{outcomeLabels[event.outcome]}</StatusBadge>
+                    <Badge variant={outcomeTones[event.outcome]}>{outcomeLabels[event.outcome]}</Badge>
                   </TableCell>
                   <TableCell className='text-right whitespace-nowrap tabular-nums'>
                     {formatDuration(event.durationMs)}

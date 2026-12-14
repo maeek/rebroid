@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { serviceHealthState, type DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -37,13 +37,13 @@ export const ServiceDetailLayout = ({
   } else if (healthy) {
     const { label, tone } = serviceHealthState(health)
     titleBadge = (
-      <StatusBadge
+      <Badge
         role='status'
         className='rounded-full'
-        tone={tone}
+        variant={tone}
       >
         {label}
-      </StatusBadge>
+      </Badge>
     )
   }
 

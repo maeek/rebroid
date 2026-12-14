@@ -3,9 +3,7 @@
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { IconShieldCheck } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
-import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import {
@@ -23,6 +21,11 @@ import {
 } from '@/shared/model/network/outbound-policy'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import {
+  DataGridFilterSelect,
+  dataGridFilterChips,
+  dataGridFilterValueOptions
+} from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
@@ -189,107 +192,49 @@ export const FirewallSettings = ({
       filter={{
         content: (
           <>
-            <FormField
+            <DataGridFilterSelect
               label='Outbound access'
-              layout='vertical'
-            >
-              <Select
-                value={accessFilter}
-                onValueChange={setAccessFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any access mode</SelectItem>
-                  {Object.entries(accessFilterLabels).map(([value, label]) => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                    >
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-            <FormField
+              value={accessFilter}
+              onChange={setAccessFilter}
+              allLabel='Any access mode'
+              options={Object.entries(accessFilterLabels).map(([value, label]) => ({ value, label }))}
+            />
+            <DataGridFilterSelect
               label='Runtime'
-              layout='vertical'
-            >
-              <Select
-                value={runtimeFilter}
-                onValueChange={setRuntimeFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any runtime state</SelectItem>
-                  {Array.from(new Set(applications.map(application => application.status.currentStatus))).map(value => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                    >
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
-            <FormField
+              value={runtimeFilter}
+              onChange={setRuntimeFilter}
+              allLabel='Any runtime state'
+              options={dataGridFilterValueOptions(
+                new Set(applications.map(application => application.status.currentStatus))
+              )}
+            />
+            <DataGridFilterSelect
               label='Firewall enforcement'
-              layout='vertical'
-            >
-              <Select
-                value={enforcementFilter}
-                onValueChange={setEnforcementFilter}
-              >
-                <SelectTrigger className='w-full'>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='all'>Any enforcement state</SelectItem>
-                  {Array.from(
-                    new Set(applications.map(application => firewallPolicyEnforcement(application).label))
-                  ).map(value => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                    >
-                      {value}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </FormField>
+              value={enforcementFilter}
+              onChange={setEnforcementFilter}
+              allLabel='Any enforcement state'
+              options={dataGridFilterValueOptions(
+                new Set(applications.map(application => firewallPolicyEnforcement(application).label))
+              )}
+            />
           </>
         ),
-        active: [
-          ...(accessFilter !== 'all'
-            ? [
-                {
-                  id: 'access',
-                  label: 'Access',
-                  value: accessFilterLabels[accessFilter as OutboundAccessMode],
-                  onRemove: () => setAccessFilter('all')
-                }
-              ]
-            : []),
-          ...(runtimeFilter !== 'all'
-            ? [{ id: 'runtime', label: 'Runtime', value: runtimeFilter, onRemove: () => setRuntimeFilter('all') }]
-            : []),
-          ...(enforcementFilter !== 'all'
-            ? [
-                {
-                  id: 'enforcement',
-                  label: 'Enforcement',
-                  value: enforcementFilter,
-                  onRemove: () => setEnforcementFilter('all')
-                }
-              ]
-            : [])
-        ],
+        active: dataGridFilterChips([
+          {
+            id: 'access',
+            label: 'Access',
+            value: accessFilter,
+            valueLabel: accessFilterLabels[accessFilter as OutboundAccessMode],
+            onClear: () => setAccessFilter('all')
+          },
+          { id: 'runtime', label: 'Runtime', value: runtimeFilter, onClear: () => setRuntimeFilter('all') },
+          {
+            id: 'enforcement',
+            label: 'Enforcement',
+            value: enforcementFilter,
+            onClear: () => setEnforcementFilter('all')
+          }
+        ]),
         onReset: () => {
           setAccessFilter('all')
           setRuntimeFilter('all')

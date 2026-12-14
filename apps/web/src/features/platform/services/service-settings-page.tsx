@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { z } from 'zod'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
@@ -45,8 +45,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   loading?: boolean
   children?: ReactNode
 }) => {
-  const router = useRouter()
-  const [refreshing, startRefresh] = useTransition()
+  const { isRefreshing: refreshing, refresh } = useRouterRefresh()
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ draft: initialSettings, saved: initialSettings })
   const snapshot = useRef(JSON.stringify(initialSettings))
@@ -74,7 +73,6 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
     }))
   }, [initialSettings])
 
-  const refresh = () => startRefresh(() => router.refresh())
   const changeSettings = (patch: Partial<OcrServiceUiSettings>) =>
     setForm(current => ({ ...current, draft: current.draft && { ...current.draft, ...patch } }))
 

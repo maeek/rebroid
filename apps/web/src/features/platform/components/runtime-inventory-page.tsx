@@ -1,21 +1,11 @@
 'use client'
 
-import { useTransition, type ReactNode } from 'react'
-import { useRouter } from 'next/navigation'
+import type { ReactNode } from 'react'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { runtimeInventoryPageHeaders } from '../pages/runtime-inventory-page-headers'
-
-export const useInventoryRefresh = (version: unknown) => {
-  const router = useRouter()
-  const [isRefreshing, startRefresh] = useTransition()
-  return {
-    isRefreshing,
-    onRefresh: () => startRefresh(() => router.refresh()),
-    refreshResult: { version, succeeded: true }
-  }
-}
+import type { useInventoryRefresh } from '@/hooks/use-router-refresh'
 
 export const RuntimeInventoryPage = ({
   resource,

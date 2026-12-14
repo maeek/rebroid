@@ -1,5 +1,5 @@
+import { Badge } from '@/components/ui/badge'
 import { Notice } from '@/components/ui/notice'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { formatUtcDate, formatUtcTime } from '@/lib/format'
 import type { AutomationAiProvider } from '@/shared/contracts/ai-provider'
 
@@ -14,12 +14,12 @@ const billingIssueLabels: Record<BillingIssue['code'], string> = {
 }
 
 export const ProviderBillingIssueBadge = ({ issue }: { issue: BillingIssue }) => (
-  <StatusBadge
-    tone='danger'
+  <Badge
+    variant='danger'
     className='w-fit'
   >
     {billingIssueLabels[issue.code]}
-  </StatusBadge>
+  </Badge>
 )
 
 export const ProviderBillingIssueNotice = ({ issue }: { issue: BillingIssue }) => (

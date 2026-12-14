@@ -1,3 +1,4 @@
+import { isContainerRunning } from '@/shared/model/platform/container-state'
 import type { PlatformContainer, PlatformNetwork } from '@/shared/contracts/platform'
 
 export type NetworkDetachNetwork = Pick<PlatformNetwork, 'id' | 'name' | 'driver' | 'labels'>
@@ -76,7 +77,7 @@ export const planNetworkDetach = (
   }
 
   const warnings: string[] = []
-  if (container.state === 'running') {
+  if (isContainerRunning(container)) {
     warnings.push('Its connections through this network drop now. Processes inside keep running.')
   } else {
     warnings.push('It will not rejoin this network when it starts again.')

@@ -1,14 +1,12 @@
 import type { ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
+import { StatusDot } from '@/components/ui/status-dot'
+import { formatClockTime } from '@/lib/format'
+import { countLabel } from '@/lib/plural'
 import { appsInProgressHref, appsNeedingAttentionHref } from '@/shared/model/applications/app-gallery-status'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
 import type { RecentApp } from '@/shared/contracts/recent-app'
-
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 /**
  * One line under the Overview title: whether anything needs attention, how many devices run, and when it was checked.
@@ -32,10 +30,7 @@ export const OverviewStatus = ({
   if (error && administrator && !snapshot) {
     return (
       <span className='flex min-w-0 flex-wrap items-center gap-2 text-sm text-foreground-muted'>
-        <span
-          aria-hidden
-          className='size-2 shrink-0 rounded-full bg-warning'
-        />
+        <StatusDot tone='warning' />
         Status unavailable · Refresh Overview to try again
       </span>
     )
@@ -62,7 +57,7 @@ export const OverviewStatus = ({
           href={appsNeedingAttentionHref}
           className='font-medium text-danger'
         >
-          {plural(snapshot.failedCount, 'device needs', 'devices need')} attention
+          {countLabel(snapshot.failedCount, 'device needs', 'devices need')} attention
         </ResourceLink>
       )
     } else {
@@ -82,7 +77,7 @@ export const OverviewStatus = ({
     if (snapshot.deviceCount > 0) {
       parts.push(
         <span key='running'>
-          {snapshot.runningCount} of {plural(snapshot.deviceCount, 'virtual device', 'virtual devices')} running
+          {snapshot.runningCount} of {countLabel(snapshot.deviceCount, 'virtual device', 'virtual devices')} running
         </span>
       )
     }
@@ -102,19 +97,14 @@ export const OverviewStatus = ({
   } else if (updatedAt) {
     parts.push(
       <span key='updated'>
-        Updated <time dateTime={new Date(updatedAt).toISOString()}>{timeFormat.format(updatedAt)}</time>
+        Updated <time dateTime={new Date(updatedAt).toISOString()}>{formatClockTime(updatedAt)}</time>
       </span>
     )
   }
   const dot = snapshot ? (
-    <span
-      aria-hidden
-      className={cn(
-        'mr-2 size-2 shrink-0 rounded-full',
-        tone === 'success' && 'bg-success',
-        tone === 'warning' && 'bg-warning',
-        tone === 'danger' && 'bg-danger'
-      )}
+    <StatusDot
+      tone={tone}
+      className='mr-2'
     />
   ) : null
   // Each part carries its separator in a strip that sits outside the clipped box at the start of a line,

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Notice } from '@/components/ui/notice'
+import { Notice, noticeToneFor } from '@/components/ui/notice'
 import { serviceHealthState, type DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
 
 export const ServiceHealthNotice = ({
@@ -19,7 +19,7 @@ export const ServiceHealthNotice = ({
 
   return (
     <Notice
-      tone={state.tone === 'neutral' ? 'info' : state.tone}
+      tone={noticeToneFor(state.tone)}
       title={title ?? state.label}
       description={description ?? state.description}
       actions={actions}

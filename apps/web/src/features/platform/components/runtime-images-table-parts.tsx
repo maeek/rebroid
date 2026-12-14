@@ -1,10 +1,11 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { formatBytes } from '@/lib/format-bytes'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { DataGridId, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImageBadges } from './runtime-image-badges'
-import { formatImageContainerCount, formatImageSize, getImageSecondaryLabel } from './runtime-images-section-model'
+import { formatImageContainerCount, getImageSecondaryLabel } from './runtime-images-section-model'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -65,7 +66,7 @@ export const createImageColumns = (): DataGridColumnDef<PlatformImage>[] => [
     header: 'Size',
     size: 144,
     meta: { label: 'Size', mobile: 'trailing', kind: 'bytes', skeleton: { kind: 'text', width: 'w-20' } },
-    cell: ({ row }) => <span className='text-sm text-foreground-muted'>{formatImageSize(row.original.sizeBytes)}</span>
+    cell: ({ row }) => <span className='text-sm text-foreground-muted'>{formatBytes(row.original.sizeBytes)}</span>
   },
   {
     id: 'createdAt',

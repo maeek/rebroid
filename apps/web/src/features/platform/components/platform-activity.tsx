@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatClockTime } from '@/lib/format'
 import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -49,7 +50,6 @@ const activityIcon = (item: PlatformActivityItem) => {
   return { Icon: IconActivity, className: 'text-foreground-muted' }
 }
 
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
 
 const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
@@ -101,7 +101,7 @@ const ActivityRow = ({ item }: { item: PlatformActivityItem }) => {
         dateTime={item.createdAt}
         className='text-xs text-foreground-muted tabular-nums'
       >
-        {timeFormat.format(new Date(item.createdAt))}
+        {formatClockTime(new Date(item.createdAt))}
       </time>
     </li>
   )

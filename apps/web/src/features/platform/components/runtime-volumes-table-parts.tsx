@@ -4,6 +4,7 @@ import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceFlagPill } from './resource-flag-pill'
 import { volumeHref, volumeSizeSummary } from './runtime-volumes-section-model'
 import type { PlatformVolume } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -23,7 +24,7 @@ const VolumeNameCell = ({ volume, showManaged }: { volume: PlatformVolume; showM
     </Tooltip>
     <Visible when={showManaged && volume.managed}>
       <div className='flex flex-wrap items-center gap-2'>
-        <span className='shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary'>managed</span>
+        <ResourceFlagPill tone='primary'>managed</ResourceFlagPill>
       </div>
     </Visible>
   </div>
@@ -37,7 +38,12 @@ const VolumeDeviceCell = ({ volume }: { volume: PlatformVolume }) => {
       <div className='grid min-w-0 gap-1'>
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className='w-fit rounded-full bg-warning/15 px-2 py-0.5 text-xs text-warning'>Removed device</span>
+            <ResourceFlagPill
+              tone='warning'
+              className='w-fit'
+            >
+              Removed device
+            </ResourceFlagPill>
           </TooltipTrigger>
           <TooltipContent className='max-w-sm break-all'>
             Data kept from device {volume.applicationId} after it was removed.

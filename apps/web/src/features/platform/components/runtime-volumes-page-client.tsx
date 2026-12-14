@@ -1,8 +1,9 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { RuntimeInventoryLoadingSection } from './runtime-inventory-loading-section'
-import { RuntimeInventoryPage, useInventoryRefresh } from './runtime-inventory-page'
+import { RuntimeInventoryPage } from './runtime-inventory-page'
 import { RuntimeVolumesSection } from './runtime-volumes-section'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
 import type { PlatformVolumesGridResult, PlatformVolumesGridQuery } from '@/shared/contracts/platform'

@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { OverviewAddDeviceButton } from '@/features/platform/pages/platform-overview/creation-buttons'
+import { useRefreshResult } from '@/hooks/use-refresh-action'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { OverviewStatus } from './overview-status'
 import { PlatformActivityContent, platformActivityQueryKey, usePlatformActivity } from './platform-activity'
@@ -34,18 +35,19 @@ export const PlatformOverviewPageClient = ({
   const activity = usePlatformActivity(administrator)
   const [refreshKey, setRefreshKey] = useState(0)
   const [pendingRefreshes, setPendingRefreshes] = useState(0)
-  const [refreshResult, setRefreshResult] = useState({ version: 0, succeeded: false })
+  const { refreshResult, complete: completeBatch } = useRefreshResult()
   const batch = useRef({ pending: 0, succeeded: true })
-  const completeRefresh = useCallback((succeeded: boolean) => {
-    const current = batch.current
-    if (current.pending === 0) return
-    current.succeeded &&= succeeded
-    current.pending -= 1
-    setPendingRefreshes(current.pending)
-    if (current.pending === 0) {
-      setRefreshResult(previous => ({ version: previous.version + 1, succeeded: current.succeeded }))
-    }
-  }, [])
+  const completeRefresh = useCallback(
+    (succeeded: boolean) => {
+      const current = batch.current
+      if (current.pending === 0) return
+      current.succeeded &&= succeeded
+      current.pending -= 1
+      setPendingRefreshes(current.pending)
+      if (current.pending === 0) completeBatch(current.succeeded)
+    },
+    [completeBatch]
+  )
 
   const refresh = () => {
     router.refresh()

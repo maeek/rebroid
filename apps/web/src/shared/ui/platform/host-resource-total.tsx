@@ -1,14 +1,6 @@
 import { formatDisplayNumber } from '@/lib/format'
+import { formatMemorySize } from '@/lib/format-bytes'
 import type { SystemResourceCapacity } from '@/shared/contracts/system-resources'
-
-const gibibyte = 1024 ** 3
-const mebibyte = 1024 ** 2
-
-const formatRam = (bytes: number) => {
-  const inGiB = bytes >= gibibyte
-  const amount = Number((bytes / (inGiB ? gibibyte : mebibyte)).toFixed(2))
-  return `${formatDisplayNumber(amount)} ${inGiB ? 'GiB' : 'MiB'}`
-}
 
 export const HostResourceTotal = ({
   resource,
@@ -21,7 +13,9 @@ export const HostResourceTotal = ({
   if (typeof total !== 'number' || !Number.isFinite(total) || total <= 0) return 'Host total unavailable'
 
   const value =
-    resource === 'ram' ? formatRam(total) : `${formatDisplayNumber(total)} logical ${total === 1 ? 'CPU' : 'CPUs'}`
+    resource === 'ram'
+      ? formatMemorySize(total)
+      : `${formatDisplayNumber(total)} logical ${total === 1 ? 'CPU' : 'CPUs'}`
 
   return (
     <>

@@ -2,6 +2,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Visible } from '@/components/ui/visible'
 import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceFlagPill } from './resource-flag-pill'
 import type { PlatformNetwork } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -27,10 +28,10 @@ const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; s
         label='Copy network ID'
       />
       <Visible when={showManaged && network.managed}>
-        <span className='shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary'>managed</span>
+        <ResourceFlagPill tone='primary'>managed</ResourceFlagPill>
       </Visible>
       <Visible when={network.internal}>
-        <span className='shrink-0 rounded-full bg-surface-band px-2 py-0.5 text-xs text-foreground'>internal</span>
+        <ResourceFlagPill tone='neutral'>internal</ResourceFlagPill>
       </Visible>
     </div>
   </div>

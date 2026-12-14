@@ -3,11 +3,14 @@
 import { Fragment, useMemo, useState } from 'react'
 import { IconPlugConnectedX } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
+import { formatDateLocale } from '@/lib/format'
+import { formatBytes } from '@/lib/format-bytes'
+import { countLabel } from '@/lib/plural'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
+import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { CappedCodeBlock } from '@/shared/ui/platform/capped-code-block'
 import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
-import { formatPlatformBytes, formatPlatformDate } from '@/shared/ui/platform/platform-detail-parts'
 import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { readContainerInspect, type ContainerInspect } from '../inspect/docker-inspect'
@@ -22,9 +25,6 @@ import type { PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/
 type Container = PlatformContainerDetails['container']
 
 const mountTypeLabel: Record<string, string> = { volume: 'Volume', bind: 'Bind mount', tmpfs: 'tmpfs' }
-
-const countLabel = (count: number, singular: string, plural = `${singular}s`) =>
-  `${count} ${count === 1 ? singular : plural}`
 
 const stateText = (container: Container, inspect: ContainerInspect) => {
   if (container.state === 'exited' && inspect.exitCode !== null) return `Exited with code ${inspect.exitCode}`
@@ -60,10 +60,10 @@ const ContainerPanel = ({ container, inspect }: { container: Container; inspect:
               .filter(Boolean)
               .join(' · ')
           },
-          { label: 'Created', value: formatPlatformDate(container.createdAt) },
+          { label: 'Created', value: formatDateLocale(container.createdAt) },
           stopped && inspect.finishedAt
-            ? { label: 'Finished', value: formatPlatformDate(inspect.finishedAt) }
-            : { label: 'Started', value: inspect.startedAt ? formatPlatformDate(inspect.startedAt) : 'Never' },
+            ? { label: 'Finished', value: formatDateLocale(inspect.finishedAt) }
+            : { label: 'Started', value: inspect.startedAt ? formatDateLocale(inspect.startedAt) : 'Never' },
           ...(inspect.error ? [{ label: 'Last error', value: inspect.error, fullWidth: true }] : []),
           { label: 'Container ID', value: container.id, copyValue: container.id, code: true, fullWidth: true }
         ]}
@@ -77,7 +77,7 @@ const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails;
   const argumentsCount = container.command.trim() ? container.command.trim().split(/\s+/).length - 1 : 0
   const limits = [
     inspect.nanoCpus ? `${(inspect.nanoCpus / 1e9).toLocaleString()} CPUs` : null,
-    inspect.memoryLimitBytes ? `${formatPlatformBytes(inspect.memoryLimitBytes)} memory` : null
+    inspect.memoryLimitBytes ? `${formatBytes(inspect.memoryLimitBytes)} memory` : null
   ].filter(Boolean)
 
   const fields: DetailField[] = [
@@ -235,7 +235,7 @@ const NetworkPanel = ({
               },
               {
                 label: 'IP address',
-                value: endpoint.ipAddress ?? (container.state === 'running' ? 'Not assigned' : 'Assigned when running'),
+                value: endpoint.ipAddress ?? (isContainerRunning(container) ? 'Not assigned' : 'Assigned when running'),
                 copyValue: endpoint.ipAddress ?? undefined,
                 code: Boolean(endpoint.ipAddress)
               },

@@ -1,11 +1,11 @@
-import type { StatusBadgeTone } from '@/components/ui/status-badge'
+import type { BadgeTone } from '@/components/ui/badge'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 type EffectiveFeatureStatus = {
   kind: 'unavailable' | 'sync-failed' | 'restart-required' | 'waiting' | 'off' | 'active' | 'applying'
   label:
     'Unavailable' | 'Sync failed' | 'Restart required' | 'Turning on…' | 'Turning off…' | 'Off' | 'Active' | 'Applying'
-  tone: StatusBadgeTone
+  tone: BadgeTone
   description: string
 }
 

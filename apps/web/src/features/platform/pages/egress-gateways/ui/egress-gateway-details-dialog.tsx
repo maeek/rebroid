@@ -12,20 +12,11 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Disclosure, DisclosureSummary, disclosureContentClassName } from '@/components/ui/disclosure'
-import { Notice, type NoticeTone } from '@/components/ui/notice'
+import { Notice, noticeToneFor } from '@/components/ui/notice'
 import { cn } from '@/lib/utils'
 import { egressGatewayStatePresentation, exitLocationLabel } from '@/shared/model/network/egress-gateway-state'
 import { egressComposeSnippet } from '../egress-gateway-setup'
-import type { StatusBadgeTone } from '@/components/ui/status-badge'
 import type { EgressGateway } from '@/shared/contracts/egress-gateways'
-
-const noticeTone: Record<StatusBadgeTone, NoticeTone> = {
-  neutral: 'info',
-  info: 'info',
-  success: 'success',
-  warning: 'warning',
-  danger: 'danger'
-}
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className='grid gap-0.5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3'>
@@ -178,7 +169,7 @@ export const EgressGatewayDetailsDialog = ({
         </DialogHeader>
         <div className='grid gap-4'>
           <Notice
-            tone={noticeTone[state.tone]}
+            tone={noticeToneFor(state.tone)}
             title={state.label}
             description={noticeDescription(gateway, canRepair)}
           />

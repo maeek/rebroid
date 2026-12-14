@@ -1,3 +1,5 @@
+import { countLabel } from '@/lib/plural'
+
 /** A Docker inspect document as rows people can scan, filter and copy. */
 export type InspectValueNode = {
   kind: 'value'
@@ -25,8 +27,6 @@ const itemLabelKeys = ['Name', 'Destination', 'Target', 'Type', 'Id', 'ID'] as c
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-
-const plural = (count: number, singular: string) => `${count} ${count === 1 ? singular : `${singular}s`}`
 
 const itemLabel = (value: unknown, index: number) => {
   if (isRecord(value)) {
@@ -80,7 +80,7 @@ const node = (path: string, key: string, value: unknown): InspectNode => {
     kind: 'group',
     path,
     key,
-    summary: Array.isArray(value) ? plural(size, 'item') : plural(size, 'field'),
+    summary: Array.isArray(value) ? countLabel(size, 'item') : countLabel(size, 'field'),
     children: childNodes(value as unknown[] | Record<string, unknown>, path),
     copyValue: JSON.stringify(value, null, 2)
   }

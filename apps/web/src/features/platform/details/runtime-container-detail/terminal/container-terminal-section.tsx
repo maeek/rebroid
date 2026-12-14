@@ -21,10 +21,12 @@ import {
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { StatusDot } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { toast } from '@/hooks/use-toast'
+import { formatUptime } from '@/lib/format-duration'
 import { cn } from '@/lib/utils'
-import { formatUptime } from '@/shared/ui/platform/platform-detail-parts'
+import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { StateView } from '@/shared/ui/state-view'
 import { usePhoneViewport } from '@/shared/ui/use-phone-viewport'
@@ -65,7 +67,7 @@ export const ContainerTerminalSection = ({ container, startedAt }: PlatformConta
   let unavailable: string | undefined
   if (!container.managed || container.component !== 'runtime' || container.orphaned) {
     unavailable = 'Terminal access is available for managed Android runtimes.'
-  } else if (container.state !== 'running' || !startedAt) {
+  } else if (!isContainerRunning(container) || !startedAt) {
     unavailable = 'Container must be running to open a terminal.'
   }
   return (
@@ -76,7 +78,7 @@ export const ContainerTerminalSection = ({ container, startedAt }: PlatformConta
       startedAt={startedAt ?? undefined}
       unavailable={unavailable}
       deviceHref={
-        container.applicationId && container.state !== 'running'
+        container.applicationId && !isContainerRunning(container)
           ? `/devices/${encodeURIComponent(container.applicationId)}`
           : undefined
       }
@@ -255,10 +257,7 @@ export const ContainerTerminalContent = ({
               role='status'
               className='inline-flex items-center gap-2 font-medium'
             >
-              <span
-                aria-hidden
-                className={cn('size-2 rounded-full', statusCopy[status].dot)}
-              />
+              <StatusDot className={statusCopy[status].dot} />
               {statusCopy[status].label}
             </span>
             <span className='text-terminal-muted'>as</span>

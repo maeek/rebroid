@@ -1,16 +1,17 @@
 'use client'
 
-import { StatusBadge, type StatusBadgeTone } from '@/components/ui/status-badge'
+import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
 import { ApplicationReference } from '@/shared/ui/application-reference'
 import { DataGridId, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { ResourceFlagPill } from './resource-flag-pill'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const stateTone = (state: string): StatusBadgeTone => {
+const stateTone = (state: string): BadgeTone => {
   if (state === 'running') return 'success'
   if (state === 'exited' || state === 'dead') return 'danger'
   if (state === 'paused' || state === 'restarting') return 'warning'
@@ -50,10 +51,10 @@ const ContainerNameCell = ({
           label='Copy container ID'
         />
         <Visible when={showManaged && container.managed}>
-          <span className='shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary'>managed</span>
+          <ResourceFlagPill tone='primary'>managed</ResourceFlagPill>
         </Visible>
         <Visible when={container.orphaned}>
-          <span className='shrink-0 rounded-full bg-danger/15 px-2 py-0.5 text-xs text-danger'>orphaned</span>
+          <ResourceFlagPill tone='danger'>orphaned</ResourceFlagPill>
         </Visible>
       </div>
     </div>
@@ -72,12 +73,12 @@ export const ContainerStateStatus = ({ state }: { state: string }) => (
 )
 
 export const ContainerStateBadge = ({ state }: { state: string }) => (
-  <StatusBadge
-    tone={stateTone(state)}
+  <Badge
+    variant={stateTone(state)}
     className='w-fit capitalize'
   >
     {state}
-  </StatusBadge>
+  </Badge>
 )
 
 const containerName = (container: PlatformContainer) => container.names[0] ?? container.shortId

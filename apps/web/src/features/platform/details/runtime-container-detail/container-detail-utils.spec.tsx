@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatContainerPorts, canRestartThroughDevice, getActionButtonLabel } from './container-detail-utils'
+import { canRestartThroughDevice, formatContainerPort, getActionButtonLabel } from './container-detail-utils'
 
 describe('orchestrator container detail utilities', () => {
   it('formats published and unpublished ports', () => {
-    expect(
-      formatContainerPorts([
-        { ip: null, publicPort: 8080, privatePort: 80, type: 'tcp' },
-        { ip: null, publicPort: null, privatePort: 5555, type: 'tcp' }
-      ])
-    ).toBe('*:8080 → 80/tcp, 5555/tcp')
-    expect(formatContainerPorts([])).toBe('none')
+    expect(formatContainerPort({ ip: null, publicPort: 8080, privatePort: 80, type: 'tcp' })).toBe('*:8080 → 80/tcp')
+    expect(formatContainerPort({ ip: null, publicPort: null, privatePort: 5555, type: 'tcp' })).toBe('5555/tcp')
   })
 
   it('labels remove actions with force state', () => {

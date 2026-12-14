@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ServiceId } from './service-definitions'
-import type { StatusBadgeTone } from '@/components/ui/status-badge'
+import type { BadgeTone } from '@/components/ui/badge'
 
 export type ServiceRow = {
   id: ServiceId | 'display' | 'orchestrator' | 'docker'
@@ -13,7 +13,7 @@ export type ServiceRow = {
   settingsSummary: string
   state: {
     label: string
-    tone: StatusBadgeTone
+    tone: BadgeTone
     description?: string
   }
   href: string

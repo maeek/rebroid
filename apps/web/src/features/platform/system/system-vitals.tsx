@@ -18,7 +18,7 @@ const storageWarningBytes = 10 * 1024 ** 3
 
 const platformNames: Record<string, string> = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' }
 
-function formatUptime(seconds: number) {
+function formatHostUptime(seconds: number) {
   const days = Math.floor(seconds / 86_400)
   if (days >= 2) return `up ${days} days`
   const hours = Math.floor(seconds / 3600)
@@ -39,7 +39,7 @@ export function HostSummary({ stats, loading }: { stats?: SystemStats; loading: 
     stats.hostname,
     `${platformNames[stats.platform] ?? stats.platform} ${stats.architecture}`,
     `${stats.cpu}, ${stats.cpuCores} cores`,
-    formatUptime(stats.uptimeSeconds)
+    formatHostUptime(stats.uptimeSeconds)
   ]
   return <p className='text-sm text-foreground-muted wrap-anywhere'>{parts.join(' · ')}</p>
 }

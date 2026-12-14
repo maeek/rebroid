@@ -17,6 +17,7 @@ import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { Visible } from '@/components/ui/visible'
+import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -195,7 +196,7 @@ export const RuntimeContainersSection = ({
             getRowId={container => container.id}
             rowQuickAction={row => {
               const rowBusy = busyId === row.original.id || busyId === 'bulk'
-              if (row.original.state === 'running') {
+              if (isContainerRunning(row.original)) {
                 return (
                   <RowActionButton
                     label='Stop container'
@@ -277,7 +278,7 @@ export const RuntimeContainersSection = ({
                       </Link>
                     </ContextMenuItem>
                   ) : null}
-                  {row.original.state !== 'running' && row.original.applicationId && !row.original.orphaned ? (
+                  {!isContainerRunning(row.original) && row.original.applicationId && !row.original.orphaned ? (
                     <ContextMenuItem asChild>
                       <Link href={`/devices/${encodeURIComponent(row.original.applicationId)}`}>
                         <IconDeviceMobile className='size-4' />
@@ -294,7 +295,7 @@ export const RuntimeContainersSection = ({
                     </ContextMenuItem>
                   )}
                   <ContextMenuItem
-                    disabled={row.original.state !== 'running'}
+                    disabled={!isContainerRunning(row.original)}
                     onSelect={() => setPendingAction({ type: 'stop', container: row.original })}
                   >
                     <IconPlayerStopFilled className='size-4' />

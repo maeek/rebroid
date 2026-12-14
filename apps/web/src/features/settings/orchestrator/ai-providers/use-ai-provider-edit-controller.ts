@@ -13,6 +13,7 @@ import {
   listAutomationAiProviderRemoteModelsAction,
   updateAutomationAiProviderAction
 } from '@/server/orchestrator/settings/actions'
+import { isModelDownloadActive } from '@/shared/model/ai-model-download'
 import {
   createProviderModelRows,
   emptyModel,
@@ -39,9 +40,6 @@ const appendDownloadedModel = (current: ProviderFormState, modelId: string, labe
       }
 
 const downloadProgressIntervalMs = 1500
-
-const isActiveDownload = (download: AutomationAiProviderModelDownload) =>
-  download.status === 'queued' || download.status === 'running'
 
 const downloadLookupState = (
   enabled: boolean,
@@ -192,13 +190,13 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
   )
   const downloadLookup = downloadLookupState(initialProvider.kind === 'ollama', downloadsQuery.status)
 
-  const hasActiveDownloads = Object.values(modelDownloads).some(isActiveDownload)
+  const hasActiveDownloads = Object.values(modelDownloads).some(isModelDownloadActive)
   useVisibilityAwareInterval({
     enabled: hasActiveDownloads,
     intervalMs: downloadProgressIntervalMs,
     runOnFocus: false,
     task: async signal => {
-      const active = Object.values(modelDownloads).filter(isActiveDownload)
+      const active = Object.values(modelDownloads).filter(isModelDownloadActive)
       const results = await Promise.all(
         active.map(async download => {
           try {

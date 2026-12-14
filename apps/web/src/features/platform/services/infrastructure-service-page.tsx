@@ -1,7 +1,6 @@
 'use client'
 
-import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { InfrastructureServiceLayout } from './infrastructure-service-layout'
 import { ServiceContainerLinksStatus, useServiceContainerLinks } from './service-container-links-status'
@@ -18,11 +17,9 @@ export const OrchestratorServicePage = ({
   pendingContainers?: Promise<ServiceContainers | null>
   requestId?: string
 }) => {
-  const router = useRouter()
   const containerLinks = useServiceContainerLinks(pendingContainers)
-  const [refreshing, startRefresh] = useTransition()
+  const { isRefreshing: refreshing, refresh } = useRouterRefresh()
   const health = initialHealth?.services.orchestrator
-  const refresh = () => startRefresh(() => router.refresh())
   return (
     <InfrastructureServiceLayout
       serviceId='orchestrator'

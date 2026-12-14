@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useCallback, useState } from 'react'
 import { DockerMetricsDashboard } from '@/features/platform/metrics/docker-metrics-dashboard'
 import { DockerOperationLimitsSection } from '@/features/platform/services/docker-operation-limits-section'
 import { InfrastructureServiceLayout } from '@/features/platform/services/infrastructure-service-layout'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { dockerRuntimeHealth } from '@/shared/model/diagnostics/service-health'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
@@ -16,16 +16,15 @@ export const DockerOverviewPageClient = ({
   initialHealth: OrchestratorHealth | null
   requestId?: string
 }) => {
-  const router = useRouter()
   const [refreshKey, setRefreshKey] = useState(0)
-  const [refreshing, startRefresh] = useTransition()
+  const { isRefreshing: refreshing, refresh: refreshPage } = useRouterRefresh()
   const [metricsRefresh, setMetricsRefresh] = useState({ pending: false, succeeded: true })
   const completeMetricsRefresh = useCallback((succeeded: boolean) => {
     setMetricsRefresh({ pending: false, succeeded })
   }, [])
   const canReadDiagnostics = initialHealth?.services.orchestrator.ok === true
   const refresh = () => {
-    startRefresh(() => router.refresh())
+    refreshPage()
     if (canReadDiagnostics) {
       setMetricsRefresh({ pending: true, succeeded: false })
       setRefreshKey(value => value + 1)

@@ -3,7 +3,6 @@ import {
   buildImagesGridHref,
   canRemoveSelectedImages,
   formatImageContainerCount,
-  formatImageSize,
   getImageRemoveDialogLabel,
   getImageSecondaryLabel
 } from './runtime-images-section-model'
@@ -35,13 +34,6 @@ describe('orchestrator images section model', () => {
   it('allows bulk image removal only when at least one image is selected', () => {
     expect(canRemoveSelectedImages([])).toBe(false)
     expect(canRemoveSelectedImages([image()])).toBe(true)
-  })
-
-  it('formats image byte sizes with bounded units', () => {
-    expect(formatImageSize(0)).toBe('0 B')
-    expect(formatImageSize(1024)).toBe('1.00 KB')
-    expect(formatImageSize(1536)).toBe('1.50 KB')
-    expect(formatImageSize(1024 ** 5)).toBe('1024.00 TB')
   })
 
   it('chooses the image secondary label from extra tags, digest, then short id', () => {

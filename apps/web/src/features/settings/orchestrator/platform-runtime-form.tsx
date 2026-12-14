@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { PlatformRuntimeFieldsSection } from '@/features/settings/orchestrator/platform-runtime-fields-section'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
@@ -51,8 +51,7 @@ export const PlatformRuntimeForm = ({
   appliedRenderingSettings: (RenderingSettings | null)[] | null
   unavailable?: boolean
 }) => {
-  const router = useRouter()
-  const [refreshing, startRefresh] = useTransition()
+  const { isRefreshing: refreshing, refresh } = useRouterRefresh()
   const [form, setForm] = useState({ settings: initialSettings, savedSettings: initialSettings })
   const { settings, savedSettings } = form
   const saveFeedback = useSaveFeedback(JSON.stringify(settings))
@@ -128,7 +127,7 @@ export const PlatformRuntimeForm = ({
               variant='ghost'
               pending={refreshing}
               pendingLabel='Retrying…'
-              onClick={() => startRefresh(() => router.refresh())}
+              onClick={refresh}
             >
               Try again
             </MutationButton>

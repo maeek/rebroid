@@ -1,10 +1,10 @@
 'use client'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
 import { Switch } from '@/components/ui/switch'
 import {
   viewerStreamingPresetBitrates,
@@ -122,7 +122,7 @@ export const ConsoleDefaultsFields = ({
             <span className='flex flex-wrap items-center gap-2'>
               <span>Always</span>
               {fixedStreamFacts.map(fact => (
-                <StatusBadge key={fact}>{fact}</StatusBadge>
+                <Badge key={fact}>{fact}</Badge>
               ))}
             </span>
           }

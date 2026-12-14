@@ -1,10 +1,11 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useState } from 'react'
 import { IconCast, IconServer, IconBrandDocker } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
 import { SystemResources } from '@/features/platform/system/system-resources-page'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { dockerRuntimeHealth, serviceHealthState } from '@/shared/model/diagnostics/service-health'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -31,14 +32,13 @@ export const PlatformServicesPage = ({
   requestId?: string
 }) => {
   const router = useRouter()
-  const [refreshing, startRefresh] = useTransition()
+  const { isRefreshing: refreshing, refresh } = useRouterRefresh()
   const unavailable = initialHealth?.services.orchestrator.ok !== true
   const [hasLoaded, setHasLoaded] = useState(!unavailable)
   if (!unavailable && !hasLoaded) setHasLoaded(true)
   const { getFeature } = useFeatureFlags()
   const containerLinks = useServiceContainerLinks(pendingContainers)
   const { containers } = containerLinks
-  const refresh = () => startRefresh(() => router.refresh())
 
   const serviceRows = useMemo<ServiceRow[]>(() => {
     const { services } = initialSettings

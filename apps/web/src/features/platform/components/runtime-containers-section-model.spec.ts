@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildContainersGridHref,
-  canRunBulkContainerAction,
   canStartPlatformContainer,
   selectVisibleOrphanedContainerIds,
-  shouldStopContainerInBulkAction,
-  summarizeContainerBulkActionResults
+  shouldStopContainerInBulkAction
 } from './runtime-containers-section-model'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 
@@ -37,11 +35,6 @@ describe('orchestrator containers section model', () => {
     ).toBe('/runtime/containers?q=app&ownership=all&sort=name%3Aasc')
   })
 
-  it('allows bulk actions only with at least one selected container', () => {
-    expect(canRunBulkContainerAction([])).toBe(false)
-    expect(canRunBulkContainerAction([container()])).toBe(true)
-  })
-
   it('stops only running containers during stop bulk actions', () => {
     expect(shouldStopContainerInBulkAction(container({ state: 'running' }))).toBe(true)
     expect(shouldStopContainerInBulkAction(container({ state: 'exited' }))).toBe(false)
@@ -62,27 +55,5 @@ describe('orchestrator containers section model', () => {
     )
 
     expect([...selectedIds]).toEqual(['existing', 'a'])
-  })
-
-  it('summarizes start, stop and remove bulk action results', () => {
-    expect(summarizeContainerBulkActionResults([{ status: 'fulfilled', value: undefined }], 'start')).toEqual({
-      title: 'Selected containers started'
-    })
-    expect(summarizeContainerBulkActionResults([{ status: 'fulfilled', value: undefined }], 'stop')).toEqual({
-      title: 'Selected containers stopped'
-    })
-    expect(
-      summarizeContainerBulkActionResults(
-        [
-          { status: 'fulfilled', value: undefined },
-          { status: 'rejected', reason: new Error('failed') }
-        ],
-        'remove'
-      )
-    ).toEqual({
-      title: 'Some containers could not be removed',
-      description: '1 succeeded, 1 failed. failed',
-      variant: 'danger'
-    })
   })
 })

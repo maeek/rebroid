@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { getBff } from '@/lib/http/bff'
+import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
@@ -26,7 +27,7 @@ export const useRecentApps = (ownerId: string) => {
     queryFn: ({ signal }) => getBff<RecentApp[]>('/api/bff/devices/recent', signal),
     refetchInterval: current => {
       const apps = current.state.data
-      if (apps?.some(app => app.status === 'running' && app.canViewSnapshot)) return 5_000
+      if (apps?.some(canShowLiveSnapshot)) return 5_000
       return apps?.some(app => app.canViewSnapshot) ? 15_000 : false
     }
   })

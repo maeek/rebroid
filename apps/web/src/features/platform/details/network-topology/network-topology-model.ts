@@ -1,6 +1,7 @@
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { outboundAccessLabel, outboundEnforcement } from '@/shared/model/network/outbound-policy'
+import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { readNetworkInspect } from '../inspect/docker-inspect'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformContainer, PlatformNetwork, PlatformNetworkDetails } from '@/shared/contracts/platform'
@@ -375,7 +376,7 @@ export const buildContainerTopology = ({
           detail: container.applicationName ? containerDisplayName(container) : container.shortId,
           href: null,
           focused: true,
-          running: container.state === 'running'
+          running: isContainerRunning(container)
         }
       },
       centre
@@ -384,7 +385,7 @@ export const buildContainerTopology = ({
   for (const { endpoint, network } of routes) {
     leadingEdges.push(
       edge('container', `network:${network.id}`, {
-        label: endpoint.ipAddress ?? (container.state === 'running' ? 'No address' : 'Assigned when running')
+        label: endpoint.ipAddress ?? (isContainerRunning(container) ? 'No address' : 'Assigned when running')
       })
     )
   }
@@ -416,7 +417,7 @@ export const buildNetworkTopology = ({ network, containers, egress }: NetworkTop
       detail: withoutPrefix(container.address) ?? container.shortId,
       href: containerResourceHref(container.id),
       focused: false,
-      running: container.state === 'running'
+      running: isContainerRunning(container)
     }
   }))
   if (hiddenCount) {

@@ -1,3 +1,4 @@
+import { isContainerRunning } from '@/shared/model/platform/container-state'
 import type { PlatformContainerDetails } from '@/shared/contracts/platform'
 
 export type ContainerPendingAction = 'stop' | 'restart' | 'remove'
@@ -35,15 +36,12 @@ export const formatContainerPort = (port: ContainerPort) =>
     ? `${port.ip ?? '*'}:${port.publicPort} → ${port.privatePort}/${port.type}`
     : `${port.privatePort}/${port.type}`
 
-export const formatContainerPorts = (ports: ContainerPort[]) =>
-  ports.length > 0 ? ports.map(formatContainerPort).join(', ') : 'none'
-
 /** Device runtimes restart through the device lifecycle, which owns their startup checks. */
 export const canRestartThroughDevice = (container: {
   state: string
   component: string | null
   applicationId: string | null
-}) => container.state === 'running' && container.component === 'runtime' && Boolean(container.applicationId)
+}) => isContainerRunning(container) && container.component === 'runtime' && Boolean(container.applicationId)
 
 export const getActionButtonLabel = (pendingAction: ContainerPendingAction, forceRemove: boolean) => {
   if (pendingAction === 'stop') {

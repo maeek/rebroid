@@ -11,6 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
+import { formatDateLocale } from '@/lib/format'
+import { countLabel } from '@/lib/plural'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
@@ -18,7 +20,6 @@ import { DetailFields } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
-import { formatPlatformDate } from '@/shared/ui/platform/platform-detail-parts'
 import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
@@ -108,8 +109,6 @@ export const RuntimeNetworkDetail = ({
   )
 }
 
-const countLabel = (count: number, singular: string) => `${count} ${count === 1 ? singular : `${singular}s`}`
-
 /** Usable host addresses of an IPv4 CIDR, leaving out the network and broadcast addresses. */
 const usableAddresses = (subnet: string) => {
   const match = /^\d{1,3}(?:\.\d{1,3}){3}\/(\d{1,2})$/.exec(subnet)
@@ -179,7 +178,7 @@ const NetworkOverview = ({
                   }
                 ]
               : []),
-            { label: 'Created', value: formatPlatformDate(network.createdAt) },
+            { label: 'Created', value: formatDateLocale(network.createdAt) },
             { label: 'Network ID', value: network.id, copyValue: network.id, code: true, fullWidth: true }
           ]}
         />

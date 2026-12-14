@@ -28,6 +28,7 @@ import {
 } from '@xyflow/react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { StatusDot } from '@/components/ui/status-dot'
 import { cn } from '@/lib/utils'
 import {
   fitTopology,
@@ -91,13 +92,6 @@ const Card = ({
   </div>
 )
 
-const policyToneDot: Record<TopologyPolicy['tone'], string> = {
-  success: 'bg-success',
-  neutral: 'bg-foreground-subtle',
-  warning: 'bg-warning',
-  danger: 'bg-danger'
-}
-
 const PolicyLines = ({ policy }: { policy: TopologyPolicy }) => (
   <>
     <Link
@@ -111,9 +105,9 @@ const PolicyLines = ({ policy }: { policy: TopologyPolicy }) => (
       title={policy.description}
       className='flex min-w-0 items-center gap-1.5 text-xs text-foreground-muted'
     >
-      <span
-        aria-hidden
-        className={cn('size-1.5 shrink-0 rounded-full', policyToneDot[policy.tone])}
+      <StatusDot
+        tone={policy.tone}
+        size='sm'
       />
       <span className='truncate'>{policy.enforcement}</span>
     </span>

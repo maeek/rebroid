@@ -1,3 +1,5 @@
+import { formatDuration as formatMilliseconds } from '@/lib/format-duration'
+import { countLabel } from '@/lib/plural'
 import type { DockerMetricsSnapshot } from '@/shared/contracts/diagnostics'
 
 export type Snapshot = DockerMetricsSnapshot
@@ -8,20 +10,14 @@ export const classLabels: Record<Operation['class'], string> = { read: 'Read', m
 export const outcomeLabels: Record<Outcome, string> = { error: 'Error', timeout: 'Timeout', slow: 'Slow' }
 export const outcomeTones = { error: 'danger', timeout: 'warning', slow: 'neutral' } as const
 
-const plural = (count: number, word: string) => `${count.toLocaleString()} ${word}${count === 1 ? '' : 's'}`
-
-export const formatDuration = (ms: number) => {
-  if (ms < 1000) return `${Math.round(ms)} ms`
-  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`
-  return `${Math.round(ms / 60_000)} min`
-}
+export const formatDuration = (ms: number) => formatMilliseconds(ms, { wholeSecondsFrom: 10_000, minutesFrom: 60_000 })
 
 /** Plain-language problem summary for one operation, or undefined when it never misbehaved. */
 export const operationProblems = (operation: Operation) => {
   const parts = [
-    operation.errors && plural(operation.errors, 'error'),
-    operation.timeouts && plural(operation.timeouts, 'timeout'),
-    operation.retries && (operation.retries === 1 ? '1 retry' : `${operation.retries.toLocaleString()} retries`),
+    operation.errors && countLabel(operation.errors, 'error', undefined, { locale: true }),
+    operation.timeouts && countLabel(operation.timeouts, 'timeout', undefined, { locale: true }),
+    operation.retries && countLabel(operation.retries, 'retry', 'retries', { locale: true }),
     operation.slow && `${operation.slow.toLocaleString()} slow`
   ].filter(Boolean)
   return parts.length ? parts.join(' · ') : undefined

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
@@ -48,17 +49,13 @@ export const OrchestratorAiProvidersPageClient = ({
   const [creationError, setCreationError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const suggestionsFeedback = useImmediateSave()
-  const [isRefreshing, startRefreshTransition] = useTransition()
+  const { isRefreshing, refresh } = useRouterRefresh()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [pendingDeleteProviders, setPendingDeleteProviders] = useState<AutomationAiProvider[]>([])
   const { issues: billingIssues } = useAiProviderBillingIssues(providers.some(provider => provider.kind === 'openai'))
 
   useValueChange([initialProviders], () => setProviders(initialProviders))
   useValueChange([initialSettings], () => setSettings(initialSettings))
-
-  const refresh = () => {
-    startRefreshTransition(() => router.refresh())
-  }
 
   const openCreateDialog = () => {
     setCreationError(null)

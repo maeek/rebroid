@@ -1,4 +1,4 @@
-import { formatPlatformBytes } from '@/shared/ui/platform/platform-detail-parts'
+import { formatBytes } from '@/lib/format-bytes'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
 import type {
   PlatformVolume,
@@ -46,7 +46,7 @@ export const volumeSizeSummary = ({
 } => {
   const statuses = sizeStatuses[state]
   return {
-    value: bytes === null ? null : formatPlatformBytes(bytes),
+    value: bytes === null ? null : formatBytes(bytes),
     status: bytes === null ? statuses.unsized : statuses.sized,
     measuredAt: bytes === null ? null : measuredAt,
     failureReason: failure?.reason ?? null
@@ -113,7 +113,7 @@ export const orphanedVolumesNotice = ({ orphanedCount, orphanedBytes }: Platform
       orphanedCount === 1
         ? '1 volume belongs to a removed device'
         : `${orphanedCount} volumes belong to removed devices`,
-    size: orphanedBytes > 0 ? formatPlatformBytes(orphanedBytes) : null
+    size: orphanedBytes > 0 ? formatBytes(orphanedBytes) : null
   }
 }
 

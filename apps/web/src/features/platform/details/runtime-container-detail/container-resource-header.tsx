@@ -16,8 +16,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Skeleton } from '@/components/ui/skeleton'
 import { canStartPlatformContainer } from '@/features/platform/components/runtime-containers-section-model'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
+import { formatUptime } from '@/lib/format-duration'
+import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { PageHeader } from '@/shared/ui/page/page-header'
-import { formatUptime } from '@/shared/ui/platform/platform-detail-parts'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
 import { canRestartThroughDevice, type ContainerPendingAction } from './container-detail-utils'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
@@ -52,7 +53,7 @@ const ContainerPowerAction = ({
   onAction?: (action: ContainerPendingAction) => void
   onStart?: () => void
 }) => {
-  const running = container?.state === 'running'
+  const running = isContainerRunning(container)
   if (container && canStartPlatformContainer(container)) {
     return (
       <Button
@@ -181,7 +182,7 @@ export const ContainerResourceHeading = ({
   startedAt?: string | null
   actions?: ReactNode
 }) => {
-  const uptime = useUptime(startedAt, container?.state === 'running')
+  const uptime = useUptime(startedAt, isContainerRunning(container))
   return (
     <PageHeader
       section={{ label: 'Docker' }}

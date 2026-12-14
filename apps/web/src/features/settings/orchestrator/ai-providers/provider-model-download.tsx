@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { StateTransition } from '@/components/ui/state-transition'
 import { useValueChange } from '@/hooks/use-value-change'
+import { isModelDownloadActive } from '@/shared/model/ai-model-download'
 import { ProviderModelPurposes } from './provider-model-purposes'
 import type { AutomationAiProviderModelRole } from './provider-form-model'
 import type { AutomationAiProviderModelDownload, AutomationAiProviderRemoteModel } from '@/shared/contracts/ai-provider'
@@ -278,7 +279,7 @@ export const ProviderModelAddDialog = ({
 }
 
 export const ProviderModelDownloadStatus = ({ download }: { download: AutomationAiProviderModelDownload }) => {
-  const isActive = download.status === 'queued' || download.status === 'running'
+  const isActive = isModelDownloadActive(download)
   const percent = typeof download.percent === 'number' ? download.percent : null
   let variant: 'success' | 'danger' | 'neutral' = 'neutral'
   let label = download.status === 'queued' ? 'Queued' : 'Downloading'

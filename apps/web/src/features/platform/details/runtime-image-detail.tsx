@@ -16,6 +16,9 @@ import { useRuntimeImagePull } from '@/features/platform/components/use-runtime-
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
+import { formatDateLocale } from '@/lib/format'
+import { formatBytes } from '@/lib/format-bytes'
+import { countLabel } from '@/lib/plural'
 import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
@@ -25,7 +28,6 @@ import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
-import { formatPlatformBytes, formatPlatformDate } from '@/shared/ui/platform/platform-detail-parts'
 import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
 import { StateView } from '@/shared/ui/state-view'
 import { readImageInspect } from './inspect/docker-inspect'
@@ -169,8 +171,6 @@ const metadataSourceLabel = {
   name: 'Detected from the image name'
 } as const
 
-const countLabel = (count: number, singular: string) => `${count} ${count === 1 ? singular : `${singular}s`}`
-
 const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
   const { image, relatedContainers } = details
   const inspect = readImageInspect(details.inspect)
@@ -203,7 +203,7 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
     <>
       <PlatformDetailPanel
         title='Image'
-        summary={formatPlatformBytes(image.sizeBytes)}
+        summary={formatBytes(image.sizeBytes)}
       >
         <DetailFields
           fields={[
@@ -217,12 +217,12 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
             {
               label: 'Size',
               value: [
-                formatPlatformBytes(image.sizeBytes),
-                `virtual ${formatPlatformBytes(image.virtualSizeBytes)}`,
-                `${formatPlatformBytes(image.sharedSizeBytes)} shared`
+                formatBytes(image.sizeBytes),
+                `virtual ${formatBytes(image.virtualSizeBytes)}`,
+                `${formatBytes(image.sharedSizeBytes)} shared`
               ].join(' · ')
             },
-            { label: 'Created', value: formatPlatformDate(image.createdAt) },
+            { label: 'Created', value: formatDateLocale(image.createdAt) },
             {
               label: 'Platform',
               value: [inspect.os, inspect.architecture].filter(Boolean).join('/') || 'unknown'

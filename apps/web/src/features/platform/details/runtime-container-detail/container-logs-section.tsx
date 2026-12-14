@@ -4,10 +4,12 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { StatusDot } from '@/components/ui/status-dot'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { formatDateLocale } from '@/lib/format'
+import { formatUptime } from '@/lib/format-duration'
 import { getBff } from '@/lib/http/bff'
-import { cn } from '@/lib/utils'
 import {
   ActionResultError,
   actionError,
@@ -25,7 +27,6 @@ import {
   type ContainerLogWindow
 } from '@/shared/model/platform/container-log-tail'
 import { LogsConsole, LogsToggleButton } from '@/shared/ui/logs/logs-console'
-import { formatPlatformDate, formatUptime } from '@/shared/ui/platform/platform-detail-parts'
 import type { PlatformContainerLog } from '@/shared/contracts/platform'
 
 /** How often Follow reads the log tail again while the container runs. */
@@ -117,12 +118,10 @@ export const ContainerLogsSection = ({
           disabled={!running}
           onClick={() => setFollowing(!live)}
         >
-          <span
-            aria-hidden
-            className={cn(
-              'size-1.5 rounded-full',
-              live ? 'bg-primary motion-safe:animate-pulse' : 'bg-foreground-subtle'
-            )}
+          <StatusDot
+            tone={live ? 'primary' : 'neutral'}
+            size='sm'
+            pulse={live}
           />
           {live ? 'Following' : 'Follow'}
         </LogsToggleButton>
@@ -280,7 +279,7 @@ export const ContainerLogsContent = ({
         statusBar={{
           live: following,
           status: [following ? 'Following' : 'Paused', age].filter(Boolean).join(' · '),
-          detail: detail ?? (logs ? `Collected ${formatPlatformDate(logs.collectedAt)}` : undefined)
+          detail: detail ?? (logs ? `Collected ${formatDateLocale(logs.collectedAt)}` : undefined)
         }}
         loading={loading}
         log={logs ? { collectedAt: logs.collectedAt, entries: logs.entries } : undefined}

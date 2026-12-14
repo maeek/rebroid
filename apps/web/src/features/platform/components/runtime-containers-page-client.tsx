@@ -1,10 +1,11 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { RuntimeContainersSection } from './runtime-containers-section'
 import { createContainerColumns } from './runtime-containers-table-parts'
 import { RuntimeInventoryLoadingSection } from './runtime-inventory-loading-section'
-import { RuntimeInventoryPage, useInventoryRefresh } from './runtime-inventory-page'
+import { RuntimeInventoryPage } from './runtime-inventory-page'
 import type { PlatformContainersGridResult, PlatformContainersGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeContainersPageClient = ({

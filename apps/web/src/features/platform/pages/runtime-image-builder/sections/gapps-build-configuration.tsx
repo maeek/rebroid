@@ -6,9 +6,9 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { formatGigabytes } from '@/lib/format-bytes'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
-import { bytesToGb } from '../model/gapps-build'
 import type { GappsBuildController } from '../hooks/use-gapps-build-controller'
 import type { GappsBuildPresetsResponse } from '@/shared/contracts/platform'
 
@@ -157,8 +157,8 @@ export const GappsBuildConfiguration = ({
       <DetailFields
         loading={loading}
         fields={[
-          { label: 'Available disk', value: bytesToGb(resources.diskAvailableBytes) },
-          { label: 'Available memory', value: bytesToGb(resources.memoryAvailableBytes) },
+          { label: 'Available disk', value: formatGigabytes(resources.diskAvailableBytes) },
+          { label: 'Available memory', value: formatGigabytes(resources.memoryAvailableBytes) },
           { label: 'CPUs', value: resources.cpuCount }
         ]}
       />

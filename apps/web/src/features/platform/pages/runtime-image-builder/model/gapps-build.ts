@@ -11,5 +11,3 @@ export const legacyGappsSteps: NonNullable<ContainerImageBuildJob['workflow']>['
   { id: 'validating_image', label: 'Validate image metadata' },
   { id: 'complete', label: 'Complete' }
 ]
-
-export const bytesToGb = (value: number) => `${(value / 1024 ** 3).toFixed(1)} GB`
