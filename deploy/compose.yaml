@@ -6,11 +6,25 @@
 # unavailable. See docs/deployment.md#components.
 #
 # Run `docker compose` in this directory. Settings go in .env next to this
-# file (see .env.example); every service reads it, so any variable in
-# docs/configuration.md can be set there. Nothing is required.
+# file (see .env.example). The rebroid service reads all of it; every other
+# service gets only the variables listed under its environment, so secrets in
+# .env stay in rebroid. docs/configuration.md lists every variable. Nothing is
+# required.
 #
 # `up --build` builds the images from this checkout; `pull` downloads the
-# latest release.
+# release named by REBROID_IMAGE_TAG in .env, such as v1.0.0, or the newest
+# release while it is unset.
+
+# Settings display-sidecar and external-adb take from .env. A name without a
+# value passes the variable through when it is set.
+x-display-environment: &display-environment
+  REBROID_LOG_LEVEL:
+  DISPLAY_WEBRTC_ICE_HOST:
+  DISPLAY_WEBRTC_STUN_URLS:
+  DISPLAY_SESSION_MAX_ACTIVE:
+  DISPLAY_SESSION_TTL_SECONDS:
+  DISPLAY_SESSION_MAX_LIFETIME_SECONDS:
+  SCRCPY_VIDEO_ENCODER:
 
 services:
   # The orchestrator, the web console and the HTTPS entry point (nginx).
@@ -18,7 +32,7 @@ services:
   # unprivileged user inside the container.
   rebroid:
     platform: linux/amd64
-    image: ghcr.io/maeek/rebroid/app:latest
+    image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
     build: { context: .., dockerfile: deploy/app/Dockerfile }
     restart: unless-stopped
     depends_on: [display-sidecar]
@@ -49,20 +63,24 @@ services:
     networks: [platform, external-adb]
 
   # OPTIONAL: per-device outbound firewall. Runs as root in the host network
-  # with NET_ADMIN, because device traffic is filtered where the host routes it.
-  # It has no engine socket and listens only on a Unix socket.
+  # with only NET_ADMIN and NET_RAW, because device traffic is filtered where
+  # the host routes it. It has no engine socket and listens only on a Unix socket.
   # Without it, devices can reach the internet and your LAN freely.
   # To remove: delete this service and FIREWALL_AGENT_SOCKET above.
   firewall-agent:
     platform: linux/amd64
-    image: ghcr.io/maeek/rebroid/app:latest
+    image: ghcr.io/maeek/rebroid/app:${REBROID_IMAGE_TAG:-latest}
     build: { context: .., dockerfile: deploy/app/Dockerfile }
     command: [firewall-agent]
     restart: unless-stopped
-    env_file: [{ path: .env, required: false }]
+    environment:
+      FIREWALL_ADAPTER:
     network_mode: host
-    cap_add:
-      - NET_ADMIN
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    # iptables and nft need both.
+    cap_add: [NET_ADMIN, NET_RAW]
     # Reads only the orchestrator's copy of the shared service secret, not the
     # broker or display secrets in shared-secrets.
     volumes:
@@ -74,7 +92,7 @@ services:
   # copy of the service secret, which the orchestrator writes when it starts.
   display-sidecar:
     platform: linux/amd64
-    image: ghcr.io/maeek/rebroid/display-sidecar:latest
+    image: ghcr.io/maeek/rebroid/display-sidecar:${REBROID_IMAGE_TAG:-latest}
     build: { context: .., dockerfile: apps/display-sidecar/Dockerfile }
     container_name: rebroid-display-sidecar
     restart: unless-stopped
@@ -84,8 +102,8 @@ services:
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
-    env_file: [{ path: .env, required: false }]
     environment:
+      <<: *display-environment
       # The container listens on the port it publishes.
       DISPLAY_WEBRTC_UDP_PORT: ${DISPLAY_WEBRTC_UDP_PORT:-40000}
     ports:
@@ -98,10 +116,23 @@ services:
   # To remove: delete this service and OCR_SIDECAR_BASE_URL above.
   ocr-sidecar:
     platform: linux/amd64
-    image: ghcr.io/maeek/rebroid/ocr-sidecar:latest
+    image: ghcr.io/maeek/rebroid/ocr-sidecar:${REBROID_IMAGE_TAG:-latest}
     build: ../apps/ocr-sidecar
     restart: unless-stopped
-    env_file: [{ path: .env, required: false }]
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    environment:
+      REBROID_LOG_LEVEL:
+      OCR_LANGUAGE:
+      OCR_MIN_CONFIDENCE:
+      OCR_MAX_IMAGE_DIMENSION:
+      OCR_INFERENCE_CONCURRENCY:
+      OCR_REQUEST_CONCURRENCY:
+      OCR_REQUEST_READ_TIMEOUT_MS:
+      OCR_MAX_PIXELS:
+      OCR_MAX_ENCODED_BYTES:
+      OCR_MAX_DECODED_BYTES:
     networks: [platform]
 
   # OPTIONAL: connects phones and VMs over your LAN, and USB phones with
@@ -110,7 +141,7 @@ services:
   # To remove: delete this service and EXTERNAL_ADB_BROKER_URL above.
   external-adb:
     platform: linux/amd64
-    image: ghcr.io/maeek/rebroid/display-sidecar:latest
+    image: ghcr.io/maeek/rebroid/display-sidecar:${REBROID_IMAGE_TAG:-latest}
     build: { context: .., dockerfile: apps/display-sidecar/Dockerfile }
     restart: unless-stopped
     init: true
@@ -124,8 +155,11 @@ services:
     depends_on:
       rebroid:
         condition: service_healthy
-    env_file: [{ path: .env, required: false }]
     environment:
+      <<: *display-environment
+      EXTERNAL_ADB_USB_PORTS:
+      EXTERNAL_ADB_DEVICE_INTERFACE:
+      EXTERNAL_ADB_TCP_ENDPOINTS:
       EXTERNAL_ADB_ENABLED: "true"
       # Its own UDP port: DISPLAY_WEBRTC_UDP_PORT belongs to display-sidecar.
       DISPLAY_WEBRTC_UDP_PORT: ${EXTERNAL_DISPLAY_WEBRTC_UDP_PORT:-40002}
@@ -151,7 +185,7 @@ services:
   # and `--profile egress-adapter build` builds it from this checkout.
   egress-adapter:
     platform: linux/amd64
-    image: ghcr.io/maeek/rebroid/egress-adapter:latest
+    image: ghcr.io/maeek/rebroid/egress-adapter:${REBROID_IMAGE_TAG:-latest}
     build: ../apps/egress-adapter
     profiles: [egress-adapter]
 

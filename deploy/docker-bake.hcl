@@ -52,7 +52,8 @@ target "images" {
     length(regexall("-", REBROID_IMAGE_TAG)) == 0 ? "${REBROID_IMAGE_PREFIX}/${image}:latest" : "",
   ])
   labels = {
-    "org.opencontainers.image.source" = REBROID_SOURCE_URL
+    "org.opencontainers.image.source"   = REBROID_SOURCE_URL
+    "org.opencontainers.image.licenses" = "AGPL-3.0-or-later"
   }
   # Only the app image declares it; backups record it as the Rebroid version.
   args = {

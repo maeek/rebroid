@@ -19,12 +19,14 @@ revision="$(git -C "${temporary}/repository" rev-parse HEAD)"
 printf '[safe]\n\tdirectory = /fixture\n\tdirectory = /fixture/.git\n' >"${temporary}/gitconfig"
 
 "${engine}" build -q -t "${image}" "${repo_root}/apps/gapps-patcher"
-test "$("${engine}" image inspect --format '{{ index .Config.Labels "com.rebroid.gapps-patcher.version" }}' "${image}")" = 2
+test "$("${engine}" image inspect --format '{{ index .Config.Labels "com.rebroid.gapps-patcher.version" }}' "${image}")" = 3
 worker_user="$("${engine}" image inspect --format '{{ .Config.User }}' "${image}")"
 [[ "${worker_user}" =~ ^[1-9][0-9]*(:[1-9][0-9]*)?$ ]]
+"${engine}" run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges \
+  --entrypoint python3 "${image}" -I - <"${repo_root}/apps/gapps-patcher/fixtures/test_android16.py"
 "${engine}" run --rm \
   --network none --cap-drop ALL --security-opt no-new-privileges \
-  --env GAPPS_ANDROID_VERSION=13 \
+  --env GAPPS_RECIPE=mindthegapps \
   --env SOURCE_REPOSITORY=file:///fixture \
   --env SOURCE_REVISION="${revision}" \
   --env GIT_CONFIG_GLOBAL=/fixture-gitconfig \

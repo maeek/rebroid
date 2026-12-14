@@ -19,7 +19,11 @@ http {
   limit_req_zone $binary_remote_addr zone=webhook_ingress:1m rate=10r/s;
   limit_req_zone $binary_remote_addr zone=public_api_ingress:1m rate=20r/s;
   log_format safe '$remote_addr - [$time_local] "$request_method $log_path $server_protocol" $status $body_bytes_sent';
-  access_log /dev/stdout safe;
+  map $status $rebroid_access_logged {
+    ~^5 1;
+    default ${REBROID_NGINX_ACCESS_LOG_ALL};
+  }
+  access_log /dev/stdout safe if=$rebroid_access_logged;
   error_log /dev/stderr warn;
   client_body_temp_path /tmp/nginx/client;
   fastcgi_temp_path /tmp/nginx/fastcgi;

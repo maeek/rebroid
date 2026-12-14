@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "NestJS sidecar for Rebroid display sessions, ADB actions, and browser preview streaming.",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "build": "tsc -p tsconfig.build.json && node scripts/build-viewer.mjs",
     "dev": "./dev.sh",

@@ -89,7 +89,7 @@ COPY --from=orchestrator-build /out/package.json ./orchestrator/package.json
 COPY --from=orchestrator-build /workspace/apps/orchestrator/dist/src ./orchestrator/dist/src
 COPY --chmod=755 apps/orchestrator/docker-entrypoint.sh ./orchestrator/docker-entrypoint.sh
 # The orchestrator builds the Google Play patch worker image from these on first use.
-COPY apps/gapps-patcher/Dockerfile apps/gapps-patcher/run.sh /app/gapps-patcher/
+COPY apps/gapps-patcher/Dockerfile apps/gapps-patcher/run.sh apps/gapps-patcher/android16.py /app/gapps-patcher/
 
 COPY --from=web-build /workspace/apps/web/.next/standalone ./web/
 COPY --from=web-build /workspace/apps/web/.next/static ./web/apps/web/.next/static

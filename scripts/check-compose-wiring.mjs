@@ -8,6 +8,7 @@ import { resolveContainerEngine } from "./container-engine.mjs";
 const engine = resolveContainerEngine();
 const defaultEnvironment = { ...process.env };
 for (const name of [
+  "REBROID_IMAGE_TAG",
   "REBROID_HTTPS_PORT",
   "REBROID_PORT",
   "REBROID_PROXY_BIND_ADDRESS",
@@ -113,7 +114,14 @@ function checkStack({ services }, httpsPort, mediaPort, engineSocket) {
   assert(Object.values(services).every((service) => !service.privileged));
   assert(!rebroid.cap_add?.length);
   assert.equal(firewall.network_mode, "host");
-  assert.deepEqual(firewall.cap_add, ["NET_ADMIN"]);
+  assert.deepEqual(firewall.cap_drop, ["ALL"]);
+  assert.deepEqual([...firewall.cap_add].sort(), ["NET_ADMIN", "NET_RAW"]);
+  assert.deepEqual(firewall.security_opt, ["no-new-privileges:true"]);
+  const ocr = services["ocr-sidecar"];
+  assert.deepEqual(ocr.cap_drop, ["ALL"]);
+  assert.deepEqual(ocr.security_opt, ["no-new-privileges:true"]);
+  assert(!ocr.cap_add?.length);
+
   assert(!firewall.networks);
   assert.equal(firewall.image, rebroid.image);
   assert.deepEqual(firewall.build, rebroid.build);
@@ -264,12 +272,32 @@ for (const [serviceName, service] of Object.entries(production.services)) {
   assert(service.build, `${serviceName} needs a build`);
   assert.equal(service.platform, "linux/amd64");
 }
-assert(
-  !/^\s*image:.*\$/m.test(
-    readFileSync(new URL("../deploy/compose.yaml", import.meta.url), "utf8"),
-  ),
-  "image names take no variables",
-);
+// Every image takes its tag from REBROID_IMAGE_TAG, so operators pin a release
+// in .env; no other part of an image name takes a variable.
+{
+  const composeSource = readFileSync(
+    new URL("../deploy/compose.yaml", import.meta.url),
+    "utf8",
+  );
+  const imageLines = [...composeSource.matchAll(/^\s*image:\s*(.*)$/gm)].map(
+    ([, image]) => image,
+  );
+  assert(imageLines.length > 0);
+  for (const image of imageLines) {
+    assert.match(
+      image,
+      /^ghcr\.io\/maeek\/rebroid\/[a-z-]+:\$\{REBROID_IMAGE_TAG:-latest\}$/,
+      `${image} must be tagged \${REBROID_IMAGE_TAG:-latest}`,
+    );
+  }
+  const pinned = loadCompose(productionFiles, { REBROID_IMAGE_TAG: "v9.9.9" });
+  for (const [serviceName, service] of Object.entries(pinned.services)) {
+    assert.equal(
+      service.image,
+      `ghcr.io/maeek/rebroid/${imageOf[serviceName]}:v9.9.9`,
+    );
+  }
+}
 // The orchestrator builds the patch worker itself; releases do not name it.
 assert.equal(
   production.services.rebroid.environment.GAPPS_PATCHER_IMAGE,
@@ -395,7 +423,6 @@ function checkBroker({ services }, port, keyVolume) {
     "http://external-adb:8000",
   );
   assert.equal(services.rebroid.environment.EXTERNAL_ADB_TCP_ENDPOINTS, undefined);
-  assert.equal(broker.environment.EXTERNAL_ADB_TCP_ENDPOINTS, undefined);
   assert.equal(broker.environment.DISPLAY_SIDECAR_SHARED_SECRET, undefined);
   assert.equal(broker.environment.DISPLAY_SIDECAR_SHARED_SECRET_FILE, undefined);
   assert.equal(
@@ -470,7 +497,7 @@ for (const files of [productionFiles, testFiles]) {
   const broker = services["external-adb"];
   assert.equal(broker.volumes.length, 2);
   assert(!broker.volumes.some(({ target }) => target === "/dev/bus/usb"));
-  assert.equal(broker.environment.EXTERNAL_ADB_USB_PORTS, undefined);
+  // The port list passes through, but without compose.usb.yaml there are no USB devices to reach.
   assert(!broker.group_add?.length);
   assert(!broker.device_cgroup_rules?.length);
   assert(!broker.devices?.length);
@@ -482,6 +509,15 @@ const customMediaPort = loadCompose(productionFiles, {
   EXTERNAL_DISPLAY_WEBRTC_UDP_PORT: "42002",
 });
 checkBroker(customMediaPort, 42002, "external-adb-keys");
+// Listed settings pass through to the broker; secrets do not.
+assert.equal(
+  customMediaPort.services["external-adb"].environment.EXTERNAL_ADB_TCP_ENDPOINTS,
+  "192.168.1.20:5555",
+);
+assert.equal(
+  customMediaPort.services["external-adb"].environment.EXTERNAL_ADB_BROKER_SECRET,
+  undefined,
+);
 
 const usb = loadCompose([...productionFiles, "compose.usb.yaml"], usbSettings);
 checkBroker(usb, 40002, "external-adb-keys");
@@ -498,11 +534,13 @@ assert.deepEqual(usb.services["external-adb"].device_cgroup_rules, [
 ]);
 assert.equal(
   usb.services["external-adb"].environment.EXTERNAL_ADB_USB_PORTS,
-  undefined,
+  "1-2",
 );
 
-// Every service reads deploy/.env when it exists, and none needs it. The
-// egress-adapter entry never runs from Compose.
+// Only rebroid reads deploy/.env, when it exists, and needs none of it. The
+// others get only the variables listed under their environment, so secrets in
+// .env stay out of the sidecars and the host-network agent. The egress-adapter
+// entry never runs from Compose.
 const composeDocument = parseDocument(
   readFileSync(new URL("../deploy/compose.yaml", import.meta.url), "utf8"),
 ).toJS();
@@ -510,8 +548,8 @@ for (const [name, service] of Object.entries(composeDocument.services)) {
   if (name === "egress-adapter") continue;
   assert.deepEqual(
     service.env_file,
-    [{ path: ".env", required: false }],
-    `${name} needs the optional .env file`,
+    name === "rebroid" ? [{ path: ".env", required: false }] : undefined,
+    name === "rebroid" ? "rebroid needs the optional .env file" : `${name} must not read all of .env`,
   );
 }
 // Without settings, rebroid needs only the optional services' wiring.

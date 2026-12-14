@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "NestJS API for provisioning and managing isolated redroid application containers.",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "build": "nest build",
     "dev": "./dev.sh",

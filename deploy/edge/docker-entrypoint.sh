@@ -46,10 +46,18 @@ if ! resolvers="$(awk '
 fi
 resolvers="${resolvers% }"
 
+# The access log follows REBROID_LOG_LEVEL when nginx starts: every request at debug, otherwise
+# only server errors. nginx cannot change it without a restart, unlike the other services.
+case "$(printf '%s' "${REBROID_LOG_LEVEL:-}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')" in
+  debug) access_log_all=1 ;;
+  *) access_log_all=0 ;;
+esac
+
 export REBROID_NGINX_SERVER_NAMES="$server_names"
+export REBROID_NGINX_ACCESS_LOG_ALL="$access_log_all"
 export REBROID_NGINX_TRUSTED_PROXIES="$trusted_proxies"
 export REBROID_NGINX_RESOLVERS="${resolvers:-127.0.0.11}"
-envsubst '${REBROID_NGINX_SERVER_NAMES} ${REBROID_NGINX_TRUSTED_PROXIES} ${REBROID_NGINX_RESOLVERS}' \
+envsubst '${REBROID_NGINX_SERVER_NAMES} ${REBROID_NGINX_TRUSTED_PROXIES} ${REBROID_NGINX_RESOLVERS} ${REBROID_NGINX_ACCESS_LOG_ALL}' \
   < /opt/rebroid-edge/nginx.conf.template \
   > /tmp/rebroid-nginx.conf
 

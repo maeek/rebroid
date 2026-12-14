@@ -1,5 +1,6 @@
 {
   "name": "rebroid",
+  "license": "AGPL-3.0-or-later",
   "private": true,
   "packageManager": "pnpm@10.34.9",
   "engines": {
@@ -8,7 +9,7 @@
   "scripts": {
     "build": "turbo run build",
     "check": "pnpm check:static && pnpm test && pnpm build",
-    "check:static": "turbo run format:check lint typecheck && pnpm openapi:check && pnpm boundaries && pnpm packages:check && pnpm deadcode",
+    "check:static": "turbo run format:check lint typecheck && pnpm openapi:check && pnpm boundaries && pnpm packages:check && pnpm deadcode && pnpm migrations:check",
     "deadcode": "knip",
     "deadcode:packages": "knip --workspace 'packages/*'",
     "dev": "turbo run dev --parallel",
@@ -23,6 +24,7 @@
     "openapi:check": "node scripts/openapi-generate.mjs --check",
     "openapi:generate": "node scripts/openapi-generate.mjs",
     "test:backend-services": "pnpm test:ocr && pnpm test:compose && pnpm test:supervisor && pnpm test:gapps-patcher && pnpm test:egress-adapter && pnpm test:volume-archive-helper",
+    "migrations:check": "node scripts/check-released-migrations.mjs",
     "test:compose": "node scripts/check-compose-wiring.mjs",
     "test:supervisor": "node --test deploy/app/supervisor.test.mjs",
     "test:gapps-patcher": "./scripts/test-gapps-patcher.sh",

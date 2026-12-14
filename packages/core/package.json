@@ -1,5 +1,6 @@
 {
   "name": "@rebroid/core",
+  "license": "AGPL-3.0-or-later",
   "version": "0.1.0",
   "description": "Framework-neutral access vocabulary, Android runtime, automation and firewall policy shared by Rebroid applications.",
   "private": true,
@@ -24,6 +25,12 @@
       "@rebroid/source": "./src/automation/*.ts",
       "types": "./dist/automation/*.d.ts",
       "default": "./dist/automation/*.js"
+    },
+    "./logging/*.spec": null,
+    "./logging/*": {
+      "@rebroid/source": "./src/logging/*.ts",
+      "types": "./dist/logging/*.d.ts",
+      "default": "./dist/logging/*.js"
     },
     "./firewall/policy": {
       "@rebroid/source": "./src/firewall/policy.ts",

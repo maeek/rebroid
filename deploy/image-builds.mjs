@@ -18,7 +18,11 @@ const matrix = /image\s*=\s*\[([^\]]*)\]/.exec(bake);
 if (!matrix) throw new Error('docker-bake.hcl has no image matrix.');
 const names = [...matrix[1].matchAll(/"([^"]+)"/g)].map(([, name]) => name);
 
-const compose = parse(readFileSync(resolve(deployDir, 'compose.yaml'), 'utf8'));
+// compose.yaml tags every image ${REBROID_IMAGE_TAG:-latest}; resolve it as Compose would.
+const imageTag = process.env.REBROID_IMAGE_TAG || 'latest';
+const compose = parse(
+  readFileSync(resolve(deployDir, 'compose.yaml'), 'utf8').replaceAll('${REBROID_IMAGE_TAG:-latest}', imageTag),
+);
 const composeBuilds = new Map();
 for (const service of Object.values(compose.services ?? {})) {
   const match = /\/([a-z-]+):[^/]*$/.exec(service.image ?? '');
