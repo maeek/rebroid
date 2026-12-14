@@ -5,6 +5,7 @@ import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { failureToastFields } from '@/lib/error-utils'
 import { getBff, sendBff } from '@/lib/http/bff'
+import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
 import { activeBackupJob, isActiveBackupJob } from './model/backup-presentation'
 import { uploadBackupFile } from './model/upload-backup-file'
 import type {
@@ -74,10 +75,25 @@ export const useBackupsController = (initial: BackupsOverview) => {
     }
   }
 
+  const removeFile = (file: BackupFile) =>
+    sendBff<unknown>(`/api/bff/backups/files/${encodeURIComponent(file.fileName)}`, {}, 'DELETE')
+
   const deleteFile = async (file: BackupFile) => {
-    await sendBff<unknown>(`/api/bff/backups/files/${encodeURIComponent(file.fileName)}`, {}, 'DELETE')
+    await removeFile(file)
     setFiles(current => current.filter(item => item.fileName !== file.fileName))
     toast({ title: 'Backup deleted', variant: 'success' })
+  }
+
+  /** Deletes several backups, one toast for all, and returns the names it deleted. */
+  const deleteFiles = async (selected: BackupFile[]) => {
+    const results = await Promise.allSettled(selected.map(removeFile))
+    const deleted = reportBulkResults(
+      selected.map(file => ({ id: file.fileName })),
+      results,
+      { successTitle: 'Selected backups deleted', failureTitle: 'Some backups could not be deleted' }
+    )
+    setFiles(current => current.filter(item => !deleted.has(item.fileName)))
+    return deleted
   }
 
   const uploadFile = async (file: File) => {
@@ -133,6 +149,7 @@ export const useBackupsController = (initial: BackupsOverview) => {
     createBackup,
     cancelJob,
     deleteFile,
+    deleteFiles,
     uploadFile,
     cancelUpload
   }

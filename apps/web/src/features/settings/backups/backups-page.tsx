@@ -152,6 +152,7 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
           loading={loading}
           restoreDisabled={activeJob !== null}
           onDelete={controller.deleteFile}
+          onDeleteMany={controller.deleteFiles}
           onRestore={file => {
             setRestoreFile({ fileName: file.fileName, passphraseProtected: file.manifest?.passphraseProtected })
             setRestoreOpen(true)

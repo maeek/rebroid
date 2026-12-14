@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -20,6 +21,7 @@ import {
 } from '../../../docker/contracts/docker-volume-sizes.port';
 import {
   DockerPlatformVolumeDetailsDto,
+  DockerPlatformRemovalResponseDto,
   DockerPlatformVolumeDto,
   DockerVolumeSizeCancelResponseDto,
   DockerVolumeSizeRefreshResponseDto,
@@ -77,5 +79,15 @@ export class DockerMaintenanceVolumesController {
   @ApiOkResponse({ type: DockerPlatformVolumeDetailsDto })
   getVolume(@Param('name') name: string) {
     return this.volumes.getVolume(name);
+  }
+
+  @Delete(':name')
+  @ApiOperation({
+    summary:
+      "Remove a Docker volume and its data. Refuses a volume that holds an existing device's data, that a container mounts, or whose size is being measured.",
+  })
+  @ApiOkResponse({ type: DockerPlatformRemovalResponseDto })
+  removeVolume(@Param('name') name: string) {
+    return this.volumes.removeVolume(name);
   }
 }

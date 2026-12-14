@@ -13,6 +13,7 @@ import { backupDownloadHref, type BackupFile } from '@/shared/contracts/backups'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { backupContentsSummary } from './model/backup-presentation'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
@@ -131,6 +132,7 @@ export const BackupFilesGrid = ({
   loading = false,
   restoreDisabled = false,
   onDelete,
+  onDeleteMany,
   onRestore
 }: {
   files: BackupFile[]
@@ -138,17 +140,28 @@ export const BackupFilesGrid = ({
   /** A backup is running, so a restore would be refused. */
   restoreDisabled?: boolean
   onDelete: (file: BackupFile) => Promise<void>
+  /** Deletes several backups and resolves with the names it deleted. */
+  onDeleteMany: (files: BackupFile[]) => Promise<Set<string>>
   onRestore: (file: BackupFile) => void
 }) => {
-  const [pendingDelete, setPendingDelete] = useState<BackupFile | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<BackupFile[] | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string>()
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  // Files deleted elsewhere drop out of the selection.
+  const selectedFiles = files.filter(file => selectedIds.has(file.fileName))
   const confirmDelete = async () => {
     if (!pendingDelete) return
     setDeleting(true)
     setDeleteError(undefined)
     try {
-      await onDelete(pendingDelete)
+      if (pendingDelete.length === 1) {
+        await onDelete(pendingDelete[0])
+        setSelectedIds(current => new Set([...current].filter(name => name !== pendingDelete[0].fileName)))
+      } else {
+        const deleted = await onDeleteMany(pendingDelete)
+        setSelectedIds(current => new Set([...current].filter(name => !deleted.has(name))))
+      }
       setPendingDelete(null)
     } catch (error) {
       setDeleteError(getDisplayErrorMessage(error, 'Could not delete the backup.'))
@@ -175,6 +188,7 @@ export const BackupFilesGrid = ({
             description='Create a backup, or upload one made on another host.'
           />
         }
+        selection={{ selectedIds, onSelectedIdsChange: setSelectedIds, disabled: loading || deleting }}
         rowQuickAction={({ original: file }) => <DownloadLink file={file} />}
         rowContextMenu={({ original: file }) => (
           <>
@@ -191,9 +205,18 @@ export const BackupFilesGrid = ({
                 Restore
               </ContextMenuItem>
             ) : null}
+            {selectedIds.has(file.fileName) && selectedFiles.length > 1 ? (
+              <ContextMenuItem
+                variant='danger'
+                onSelect={() => setPendingDelete(selectedFiles)}
+              >
+                <IconTrash className='size-4' />
+                Delete selected ({selectedFiles.length})
+              </ContextMenuItem>
+            ) : null}
             <ContextMenuItem
               variant='danger'
-              onSelect={() => setPendingDelete(file)}
+              onSelect={() => setPendingDelete([file])}
             >
               <IconTrash className='size-4' />
               Delete
@@ -201,15 +224,29 @@ export const BackupFilesGrid = ({
           </>
         )}
       />
+      <DataGridSelectionBar
+        floating
+        active={selectedFiles.length > 0}
+        count={selectedFiles.length}
+        onClear={() => setSelectedIds(new Set())}
+      >
+        <Button
+          type='button'
+          variant='danger-ghost'
+          disabled={deleting}
+          onClick={() => setPendingDelete(selectedFiles)}
+        >
+          <IconTrash className='size-4' />
+          Delete selected
+        </Button>
+      </DataGridSelectionBar>
       <ConfirmMutationDialog
         open={pendingDelete !== null}
-        title='Delete this backup?'
-        description={
-          pendingDelete
-            ? `${pendingDelete.fileName} is removed from the backups directory. This cannot be undone.`
-            : 'The backup is removed from the backups directory. This cannot be undone.'
+        title={
+          pendingDelete && pendingDelete.length > 1 ? `Delete ${pendingDelete.length} backups?` : 'Delete this backup?'
         }
-        confirmLabel='Delete backup'
+        description={deleteDescription(pendingDelete)}
+        confirmLabel={pendingDelete && pendingDelete.length > 1 ? 'Delete backups' : 'Delete backup'}
         pendingLabel='Deleting…'
         pending={deleting}
         error={deleteError}
@@ -223,4 +260,12 @@ export const BackupFilesGrid = ({
       />
     </>
   )
+}
+
+const deleteDescription = (files: BackupFile[] | null) => {
+  if (files?.length === 1) {
+    return `${files[0].fileName} is removed from the backups directory. This cannot be undone.`
+  }
+  if (files && files.length > 1) return 'They are removed from the backups directory. This cannot be undone.'
+  return 'The backup is removed from the backups directory. This cannot be undone.'
 }

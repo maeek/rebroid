@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { IconTrash } from '@tabler/icons-react'
+import { IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -27,6 +27,7 @@ export const AutomationTriggersToolbar = ({
   onDelete,
   onDisable,
   onEnable,
+  onRun,
   children
 }: {
   renderPage: DataGridPageLayout
@@ -36,7 +37,7 @@ export const AutomationTriggersToolbar = ({
   gridQuery: AutomationTriggersGridQuery
   search: string
   selectedCount: number
-  pending?: 'enable' | 'disable' | 'delete' | null
+  pending?: 'enable' | 'disable' | 'run' | 'delete' | null
   disabled?: boolean
   onSearchChange: (search: string) => void
   onSearchSubmit: (value: string) => void
@@ -44,6 +45,8 @@ export const AutomationTriggersToolbar = ({
   onDelete: () => void
   onDisable: () => void
   onEnable: () => void
+  /** Runs the selected schedules now; left out when the account cannot run them. */
+  onRun?: () => void
   children: ReactNode
 }) => (
   <DataGridWorkspace
@@ -130,6 +133,19 @@ export const AutomationTriggersToolbar = ({
           >
             Disable
           </MutationButton>
+          {onRun ? (
+            <MutationButton
+              size='sm'
+              variant='ghost'
+              disabled={disabled}
+              pending={pending === 'run'}
+              pendingLabel='Starting…'
+              onClick={onRun}
+            >
+              <IconPlayerPlayFilled className='size-4' />
+              Run now
+            </MutationButton>
+          ) : null}
           <Button
             size='sm'
             variant='danger-ghost'

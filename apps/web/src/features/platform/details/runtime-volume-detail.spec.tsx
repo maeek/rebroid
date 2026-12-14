@@ -7,7 +7,10 @@ import type { PlatformVolumeDetails, PlatformVolumeSize } from '@/shared/contrac
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
-vi.mock('@/server/orchestrator/platform/volume-actions', () => ({ measurePlatformVolumeSizesAction: vi.fn() }))
+vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
+  measurePlatformVolumeSizesAction: vi.fn(),
+  removePlatformVolumeAction: vi.fn()
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 
 const statusWith = (text: string) => {

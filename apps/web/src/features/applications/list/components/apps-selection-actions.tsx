@@ -1,6 +1,13 @@
 'use client'
 
-import { IconChevronDown, IconListCheck, IconPlayerStopFilled, IconDeselect, IconTrash } from '@tabler/icons-react'
+import {
+  IconChevronDown,
+  IconListCheck,
+  IconPlayerPlayFilled,
+  IconPlayerStopFilled,
+  IconDeselect,
+  IconTrash
+} from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -16,6 +23,7 @@ const itemCount = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}
 export function AppsSelectionActions() {
   const {
     allSelected,
+    canStart,
     canStop,
     canDelete,
     clearSelection,
@@ -24,6 +32,7 @@ export function AppsSelectionActions() {
     openBulkAction,
     selectAll,
     selectionCount,
+    startableSelectedCount,
     stoppableSelectedCount
   } = useAppsListContext()
   return (
@@ -43,6 +52,18 @@ export function AppsSelectionActions() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent aria-label='Managed device actions'>
+        {canStart && (
+          <DropdownMenuItem
+            disabled={isBulkWorking || startableSelectedCount === 0}
+            onSelect={() => openBulkAction('start')}
+          >
+            <IconPlayerPlayFilled
+              aria-hidden
+              className='size-4'
+            />{' '}
+            Start {itemCount(startableSelectedCount)}
+          </DropdownMenuItem>
+        )}
         {canStop && (
           <DropdownMenuItem
             disabled={isBulkWorking || stoppableSelectedCount === 0}

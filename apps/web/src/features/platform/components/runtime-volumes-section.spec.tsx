@@ -2,7 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   cancelPlatformVolumeSizeMeasurementAction,
-  measurePlatformVolumeSizesAction
+  measurePlatformVolumeSizesAction,
+  removePlatformVolumeAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { actionOk } from '@/shared/actions/action-result'
 import { RuntimeVolumesSection } from './runtime-volumes-section'
@@ -12,7 +13,8 @@ const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
 vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
   cancelPlatformVolumeSizeMeasurementAction: vi.fn(),
-  measurePlatformVolumeSizesAction: vi.fn()
+  measurePlatformVolumeSizesAction: vi.fn(),
+  removePlatformVolumeAction: vi.fn()
 }))
 
 const volume = (overrides: Partial<PlatformVolume>): PlatformVolume => ({
@@ -76,6 +78,7 @@ describe('RuntimeVolumesSection', () => {
     vi.unstubAllGlobals()
     vi.mocked(measurePlatformVolumeSizesAction).mockReset()
     vi.mocked(cancelPlatformVolumeSizeMeasurementAction).mockReset()
+    vi.mocked(removePlatformVolumeAction).mockReset()
   })
 
   it('shows each volume with its device, mounting containers and size estimate', () => {
@@ -327,5 +330,56 @@ describe('RuntimeVolumesSection', () => {
     fireEvent.click(within(statusWith('1 volume has not been measured')).getByRole('button', { name: 'Measure it' }))
 
     await waitFor(() => expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['rebroid-data-1']))
+  })
+
+  it('removes only the selected volumes nothing uses, after confirmation, and says which stay', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    vi.mocked(removePlatformVolumeAction).mockResolvedValue(actionOk({ id: 'x', removed: true }))
+    const orphan = volume({ name: 'rebroid-data-gone', applicationId: 'app-gone', orphaned: true })
+    const mounted = volume({
+      name: 'mounted',
+      managed: false,
+      applicationId: null,
+      containers: [{ id: 'c1', name: 'immich' }]
+    })
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={grid([orphan, mounted, volume({})])}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    for (const name of [/rebroid-data-gone/, /mounted/, /rebroid-data-1/]) {
+      fireEvent.click(within(screen.getByRole('row', { name })).getByRole('checkbox'))
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Remove selected' }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Remove “rebroid-data-gone”?')
+    expect(dialog).toHaveTextContent('2 selected volumes are in use or hold data of existing devices, and stay.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove volume' }))
+
+    await waitFor(() => expect(removePlatformVolumeAction).toHaveBeenCalledTimes(1))
+    expect(removePlatformVolumeAction).toHaveBeenCalledWith('rebroid-data-gone')
+  })
+
+  it('cannot remove when every selected volume is in use or holds device data', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise(() => undefined))
+    )
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={grid([volume({})])}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    fireEvent.click(within(screen.getByRole('row', { name: /rebroid-data-1/ })).getByRole('checkbox'))
+
+    expect(screen.getByRole('button', { name: 'Remove selected' })).toBeDisabled()
   })
 })

@@ -136,6 +136,18 @@ export class DockerVolumeSizeCacheService
     return { cancelled: true, volumeCount };
   }
 
+  /**
+   * Drops a volume about to be removed from the queue and the cache. Returns
+   * false while the helper is measuring it: the helper keeps it in use.
+   */
+  async forgetVolume(volumeName: string) {
+    if (this.inProgress.has(volumeName)) return false;
+    this.queue.delete(volumeName);
+    this.failures.delete(volumeName);
+    await this.forget([volumeName]);
+    return true;
+  }
+
   async measureAllVolumeSizes() {
     const startedAt = new Date();
     const { volumeCount } = await this.requestVolumeSizeMeasurement();

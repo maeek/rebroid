@@ -1,9 +1,10 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconDeviceMobile, IconEye, IconLoader2, IconPlayerStop, IconRuler2 } from '@tabler/icons-react'
+import { IconDeviceMobile, IconEye, IconLoader2, IconPlayerStop, IconRuler2, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
@@ -14,7 +15,8 @@ import { failureToastFields } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import {
   cancelPlatformVolumeSizeMeasurementAction,
-  measurePlatformVolumeSizesAction
+  measurePlatformVolumeSizesAction,
+  removePlatformVolumeAction
 } from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { parsePlatformInventorySort } from '@/shared/model/platform-inventory-sort'
@@ -22,6 +24,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { PlatformResourceScopeFilter, RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { RuntimeVolumeFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
@@ -33,10 +36,13 @@ import {
   volumeDeviceHref,
   volumeNameBatches,
   volumeHref,
-  volumeMeasurementProgress
+  volumeMeasurementProgress,
+  volumeRemovalBlocker
 } from './runtime-volumes-section-model'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
 import type { PlatformVolumesGridQuery, PlatformVolumesGridResult } from '@/shared/contracts/platform'
+
+type RemovableVolume = { id: string }
 
 const sizePollIntervalMs = 5_000
 
@@ -141,7 +147,9 @@ export const RuntimeVolumesSection = ({
     sorting,
     pushGridParams,
     onSearch,
-    onSortingChange
+    onSortingChange,
+    deselectItems,
+    refresh
   } = useResourceGridController({
     items: selectableItems,
     gridQuery,
@@ -149,6 +157,24 @@ export const RuntimeVolumesSection = ({
     buildHref: buildVolumesGridHref
   })
   const selectedNames = selectedItems.map(item => item.id)
+  const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<RemovableVolume>({
+    resource: 'volume',
+    remove: removePlatformVolumeAction,
+    deselectItems,
+    refresh
+  })
+  const removableSelected = grid.items
+    .filter(volume => selectedIds.has(volume.name) && volumeRemovalBlocker(volume) === null)
+    .map(volume => ({ id: volume.name }))
+  const keptCount = selectedNames.length - removableSelected.length
+  const removeBusy = busyId !== null
+  // Selected volumes that stay because they are in use, shown in the confirmation.
+  const [keptOnRemove, setKeptOnRemove] = useState(0)
+  const askToRemove = (volumes: RemovableVolume[], kept = 0) => {
+    if (volumes.length === 0) return
+    setKeptOnRemove(kept)
+    setPendingRemove(volumes)
+  }
   const unmeasured = unmeasuredVolumeNames(grid.items)
   const shownNames = grid.items.map(volume => volume.name)
 
@@ -168,227 +194,286 @@ export const RuntimeVolumesSection = ({
   const showingOrphans = gridQuery.deviceStatus === 'removed'
 
   return (
-    <Section
-      surface='plain'
-      contentClassName='gap-4'
-    >
-      {progress ? (
-        <Notice
-          icon={<IconLoader2 className='size-5 motion-safe:animate-spin' />}
-          title='Measuring volume sizes'
-          description={progress.description}
-          actions={
-            <Button
-              type='button'
-              variant='outline'
-              disabled={stopping}
-              aria-busy={stopping || undefined}
-              onClick={() => void stopMeasuring()}
-            >
-              {stopping ? (
-                <IconLoader2 className='size-4 motion-safe:animate-spin' />
-              ) : (
-                <IconPlayerStop className='size-4' />
-              )}
-              Stop
-            </Button>
-          }
-        >
-          {progress.percent === null ? null : (
-            <OperationProgress
-              value={progress.percent}
-              label='Volume size measurement'
-              className='mt-1'
-            />
-          )}
-        </Notice>
-      ) : null}
-      {unmeasured.length > 0 && !progress && !hasUnavailableVolumeSizes(grid.items) ? (
-        <Notice
-          title={
-            unmeasured.length === 1
-              ? '1 volume has not been measured'
-              : `${unmeasured.length} volumes have not been measured`
-          }
-          description={
-            <>
-              Measuring reads every file in a volume, so Rebroid does it only when you ask. Measure sizes now, or
-              schedule <strong className='font-medium'>Measure Docker volume sizes</strong> in{' '}
-              <ResourceLink href='/platform/scheduler'>Maintenance tasks</ResourceLink>.
-            </>
-          }
-          actions={
-            <Button
-              type='button'
-              variant='outline'
-              disabled={measureBusy}
-              onClick={() => void measureSizes(unmeasured)}
-            >
-              {unmeasured.length === 1 ? 'Measure it' : `Measure these ${unmeasured.length}`}
-            </Button>
-          }
-        />
-      ) : null}
-      {hasUnavailableVolumeSizes(grid.items) ? (
-        <Notice
-          tone='warning'
-          title='Volume sizes are unavailable'
-          description='Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.'
-        />
-      ) : null}
-      {orphans ? (
-        <Notice
-          title={orphans.title}
-          description={
-            showingOrphans ? (
-              <>
-                Their data was kept{orphans.size ? ` (${orphans.size})` : ''}, and Rebroid doesn&apos;t delete it.
-                Remove the ones you don&apos;t need with <code className='font-mono text-xs'>docker volume rm</code>, or
-                change <ResourceLink href='/platform/runtime'>Android defaults</ResourceLink> to delete data with
-                devices.
-              </>
-            ) : (
-              `Their data was kept${orphans.size ? ` (${orphans.size})` : ''}. Review them to free space.`
-            )
-          }
-          actions={
-            <Button
-              type='button'
-              variant='outline'
-              onClick={() => pushGridParams({ deviceStatus: showingOrphans ? 'all' : 'removed' })}
-            >
-              {showingOrphans ? 'Show all volumes' : 'Show only these'}
-            </Button>
-          }
-        />
-      ) : null}
-      <DataGridWorkspace
-        search={{
-          value: search,
-          applied: gridQuery.q ?? '',
-          placeholder: 'Search volumes',
-          items: () =>
-            grid.items.map(volume => ({
-              key: volume.name,
-              title: volume.name,
-              detail: volume.applicationName ?? volume.driver,
-              keywords: [volume.profile, ...volume.containers.map(container => container.name)].join(' '),
-              href: volumeHref(volume.name)
-            })),
-          onChange: setSearch,
-          onSubmit: onSearch
-        }}
-        filter={{
-          content: (
-            <RuntimeVolumeFilters
-              page={grid}
-              query={query}
-              onUpdate={pushGridParams}
-            />
-          ),
-          title: 'Filter volumes',
-          description: 'Narrow volumes by driver, device and the containers that mount them.',
-          active: activeFilters,
-          onReset: resetFilters
-        }}
-        selection={{
-          count: selectedNames.length,
-          actions: (
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={measureBusy}
-              onClick={() => void measureSizes(selectedNames)}
-            >
-              <IconRuler2 className='size-4' />
-              Measure selected
-            </Button>
-          )
-        }}
-        updating={isNavigating}
-        actions={
-          <>
-            <Button
-              type='button'
-              variant='ghost'
-              disabled={measureBusy || shownNames.length === 0}
-              aria-busy={measureBusy || undefined}
-              title={progress ? 'Sizes are being measured' : 'Measure the volumes shown here'}
-              onClick={() => void measureSizes(shownNames)}
-            >
-              {measureBusy ? (
-                <IconLoader2 className='size-4 motion-safe:animate-spin' />
-              ) : (
-                <IconRuler2 className='size-4' />
-              )}
-              Measure sizes
-            </Button>
-            <PlatformResourceScopeFilter
-              value={ownership}
-              onValueChange={next => pushGridParams({ ownership: next })}
-            />
-          </>
-        }
+    <>
+      <Section
+        surface='plain'
+        contentClassName='gap-4'
       >
-        <DataGrid
-          columns={columns}
-          data={grid.items}
-          virtualized={{ fillPage: true, label: 'Docker volumes', resetKey: JSON.stringify(gridQuery) }}
-          getRowId={volume => volume.name}
-          sorting={sorting}
-          onSortingChange={onSortingChange}
-          emptyState={
-            <RuntimeInventoryEmptyState
-              resource='volumes'
-              ownership={gridQuery.ownership}
-              onShowAll={() => pushGridParams({ ownership: 'all' })}
-            />
-          }
-          selection={{
-            selectAllLimit: 1000,
-            selectedIds,
-            onSelectedIdsChange: setSelectedIds
-          }}
-          rowContextMenu={row => {
-            const deviceHref = volumeDeviceHref(row.original)
-            const hasBulkSelection = selectedIds.has(row.original.name) && selectedNames.length > 1
-            return (
+        {progress ? (
+          <Notice
+            icon={<IconLoader2 className='size-5 motion-safe:animate-spin' />}
+            title='Measuring volume sizes'
+            description={progress.description}
+            actions={
+              <Button
+                type='button'
+                variant='outline'
+                disabled={stopping}
+                aria-busy={stopping || undefined}
+                onClick={() => void stopMeasuring()}
+              >
+                {stopping ? (
+                  <IconLoader2 className='size-4 motion-safe:animate-spin' />
+                ) : (
+                  <IconPlayerStop className='size-4' />
+                )}
+                Stop
+              </Button>
+            }
+          >
+            {progress.percent === null ? null : (
+              <OperationProgress
+                value={progress.percent}
+                label='Volume size measurement'
+                className='mt-1'
+              />
+            )}
+          </Notice>
+        ) : null}
+        {unmeasured.length > 0 && !progress && !hasUnavailableVolumeSizes(grid.items) ? (
+          <Notice
+            title={
+              unmeasured.length === 1
+                ? '1 volume has not been measured'
+                : `${unmeasured.length} volumes have not been measured`
+            }
+            description={
               <>
-                {hasBulkSelection ? (
-                  <ContextMenuItem
-                    disabled={measureBusy}
-                    onSelect={() => void measureSizes(selectedNames)}
-                  >
-                    <IconRuler2 className='size-4' />
-                    Measure selected ({selectedNames.length})
-                  </ContextMenuItem>
-                ) : null}
-                <ContextMenuItem asChild>
-                  <Link href={volumeHref(row.original.name)}>
-                    <IconEye className='size-4' />
-                    Details
-                  </Link>
-                </ContextMenuItem>
-                {deviceHref ? (
-                  <ContextMenuItem asChild>
-                    <Link href={deviceHref}>
-                      <IconDeviceMobile className='size-4' />
-                      Open device
-                    </Link>
-                  </ContextMenuItem>
-                ) : null}
-                <ContextMenuItem
+                Measuring reads every file in a volume, so Rebroid does it only when you ask. Measure sizes now, or
+                schedule <strong className='font-medium'>Measure Docker volume sizes</strong> in{' '}
+                <ResourceLink href='/platform/scheduler'>Maintenance tasks</ResourceLink>.
+              </>
+            }
+            actions={
+              <Button
+                type='button'
+                variant='outline'
+                disabled={measureBusy}
+                onClick={() => void measureSizes(unmeasured)}
+              >
+                {unmeasured.length === 1 ? 'Measure it' : `Measure these ${unmeasured.length}`}
+              </Button>
+            }
+          />
+        ) : null}
+        {hasUnavailableVolumeSizes(grid.items) ? (
+          <Notice
+            tone='warning'
+            title='Volume sizes are unavailable'
+            description='Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.'
+          />
+        ) : null}
+        {orphans ? (
+          <Notice
+            title={orphans.title}
+            description={
+              showingOrphans ? (
+                <>
+                  Their data was kept{orphans.size ? ` (${orphans.size})` : ''}. Select the ones you don&apos;t need and
+                  choose <strong className='font-medium'>Remove selected</strong>, or change{' '}
+                  <ResourceLink href='/platform/runtime'>Android defaults</ResourceLink> to delete data with devices.
+                </>
+              ) : (
+                `Their data was kept${orphans.size ? ` (${orphans.size})` : ''}. Review them to free space.`
+              )
+            }
+            actions={
+              <Button
+                type='button'
+                variant='outline'
+                onClick={() => pushGridParams({ deviceStatus: showingOrphans ? 'all' : 'removed' })}
+              >
+                {showingOrphans ? 'Show all volumes' : 'Show only these'}
+              </Button>
+            }
+          />
+        ) : null}
+        <DataGridWorkspace
+          search={{
+            value: search,
+            applied: gridQuery.q ?? '',
+            placeholder: 'Search volumes',
+            items: () =>
+              grid.items.map(volume => ({
+                key: volume.name,
+                title: volume.name,
+                detail: volume.applicationName ?? volume.driver,
+                keywords: [volume.profile, ...volume.containers.map(container => container.name)].join(' '),
+                href: volumeHref(volume.name)
+              })),
+            onChange: setSearch,
+            onSubmit: onSearch
+          }}
+          filter={{
+            content: (
+              <RuntimeVolumeFilters
+                page={grid}
+                query={query}
+                onUpdate={pushGridParams}
+              />
+            ),
+            title: 'Filter volumes',
+            description: 'Narrow volumes by driver, device and the containers that mount them.',
+            active: activeFilters,
+            onReset: resetFilters
+          }}
+          selection={{
+            count: selectedNames.length,
+            actions: (
+              <>
+                <Button
+                  type='button'
+                  variant='ghost'
                   disabled={measureBusy}
-                  onSelect={() => void measureSizes([row.original.name])}
+                  onClick={() => void measureSizes(selectedNames)}
                 >
                   <IconRuler2 className='size-4' />
-                  Measure size
-                </ContextMenuItem>
+                  Measure selected
+                </Button>
+                <Button
+                  type='button'
+                  variant='danger-ghost'
+                  disabled={removeBusy || removableSelected.length === 0}
+                  title={
+                    removableSelected.length === 0
+                      ? 'The selected volumes are in use or hold data of existing devices'
+                      : undefined
+                  }
+                  onClick={() => askToRemove(removableSelected, keptCount)}
+                >
+                  <IconTrash className='size-4' />
+                  Remove selected
+                </Button>
               </>
             )
           }}
-        />
-      </DataGridWorkspace>
-    </Section>
+          updating={isNavigating}
+          actions={
+            <>
+              <Button
+                type='button'
+                variant='ghost'
+                disabled={measureBusy || shownNames.length === 0}
+                aria-busy={measureBusy || undefined}
+                title={progress ? 'Sizes are being measured' : 'Measure the volumes shown here'}
+                onClick={() => void measureSizes(shownNames)}
+              >
+                {measureBusy ? (
+                  <IconLoader2 className='size-4 motion-safe:animate-spin' />
+                ) : (
+                  <IconRuler2 className='size-4' />
+                )}
+                Measure sizes
+              </Button>
+              <PlatformResourceScopeFilter
+                value={ownership}
+                onValueChange={next => pushGridParams({ ownership: next })}
+              />
+            </>
+          }
+        >
+          <DataGrid
+            columns={columns}
+            data={grid.items}
+            virtualized={{ fillPage: true, label: 'Docker volumes', resetKey: JSON.stringify(gridQuery) }}
+            getRowId={volume => volume.name}
+            sorting={sorting}
+            onSortingChange={onSortingChange}
+            emptyState={
+              <RuntimeInventoryEmptyState
+                resource='volumes'
+                ownership={gridQuery.ownership}
+                onShowAll={() => pushGridParams({ ownership: 'all' })}
+              />
+            }
+            selection={{
+              selectAllLimit: 1000,
+              selectedIds,
+              onSelectedIdsChange: setSelectedIds
+            }}
+            rowContextMenu={row => {
+              const deviceHref = volumeDeviceHref(row.original)
+              const hasBulkSelection = selectedIds.has(row.original.name) && selectedNames.length > 1
+              return (
+                <>
+                  {hasBulkSelection ? (
+                    <>
+                      <ContextMenuItem
+                        disabled={measureBusy}
+                        onSelect={() => void measureSizes(selectedNames)}
+                      >
+                        <IconRuler2 className='size-4' />
+                        Measure selected ({selectedNames.length})
+                      </ContextMenuItem>
+                      <ContextMenuItem
+                        className='text-danger focus:text-danger'
+                        disabled={removeBusy || removableSelected.length === 0}
+                        onSelect={() => askToRemove(removableSelected, keptCount)}
+                      >
+                        <IconTrash className='size-4' />
+                        Remove selected ({removableSelected.length})
+                      </ContextMenuItem>
+                    </>
+                  ) : null}
+                  <ContextMenuItem asChild>
+                    <Link href={volumeHref(row.original.name)}>
+                      <IconEye className='size-4' />
+                      Details
+                    </Link>
+                  </ContextMenuItem>
+                  {deviceHref ? (
+                    <ContextMenuItem asChild>
+                      <Link href={deviceHref}>
+                        <IconDeviceMobile className='size-4' />
+                        Open device
+                      </Link>
+                    </ContextMenuItem>
+                  ) : null}
+                  <ContextMenuItem
+                    disabled={measureBusy}
+                    onSelect={() => void measureSizes([row.original.name])}
+                  >
+                    <IconRuler2 className='size-4' />
+                    Measure size
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    className='text-danger focus:text-danger'
+                    disabled={removeBusy || volumeRemovalBlocker(row.original) !== null}
+                    onSelect={() => askToRemove([{ id: row.original.name }])}
+                  >
+                    <IconTrash className='size-4' />
+                    Remove
+                  </ContextMenuItem>
+                </>
+              )
+            }}
+          />
+        </DataGridWorkspace>
+      </Section>
+      <ConfirmMutationDialog
+        open={Boolean(pendingRemove)}
+        title={removeDialogTitle(pendingRemove)}
+        description={removeDialogDescription(pendingRemove?.length ?? 0, keptOnRemove)}
+        confirmLabel={pendingRemove?.length === 1 ? 'Remove volume' : 'Remove volumes'}
+        pendingLabel='Removing…'
+        pending={removeBusy}
+        onOpenChange={open => {
+          if (!open) setPendingRemove(null)
+        }}
+        onConfirm={() => void confirmRemoval()}
+      />
+    </>
   )
+}
+
+const removeDialogTitle = (volumes: RemovableVolume[] | null) =>
+  volumes?.length === 1 ? `Remove “${volumes[0].id}”?` : `Remove ${volumes?.length ?? 0} volumes?`
+
+const removeDialogDescription = (count: number, kept: number) => {
+  const data = count === 1 ? 'Its data is deleted' : 'Their data is deleted'
+  const skipped =
+    kept > 0
+      ? ` ${kept === 1 ? '1 selected volume is' : `${kept} selected volumes are`} in use or hold data of existing devices, and stay.`
+      : ''
+  return `${data} from Docker and can't be recovered, except from a backup.${skipped}`
 }

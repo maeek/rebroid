@@ -60,6 +60,22 @@ export const volumeHref = (name: string) => `/runtime/volumes/${encodeURICompone
 export const unmeasuredVolumeNames = (volumes: Pick<PlatformVolume, 'name' | 'size'>[]) =>
   volumes.filter(volume => volume.size.bytes === null && volume.size.state === 'unknown').map(volume => volume.name)
 
+/**
+ * Why Rebroid will not remove a volume, or null when it can. The orchestrator
+ * enforces the same rules.
+ */
+export const volumeRemovalBlocker = (
+  volume: Pick<PlatformVolume, 'managed' | 'applicationId' | 'orphaned' | 'containers'>
+) => {
+  if (volume.managed && volume.applicationId && !volume.orphaned) {
+    return 'It holds data of an existing device. Remove the device or its profile instead.'
+  }
+  if (volume.containers.length > 0) {
+    return `${volume.containers.length === 1 ? 'A container mounts' : `${volume.containers.length} containers mount`} it. Remove them first.`
+  }
+  return null
+}
+
 /** Most volumes one measurement request may name. */
 const measureRequestLimit = 1000
 

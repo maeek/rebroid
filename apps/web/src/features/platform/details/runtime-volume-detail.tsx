@@ -1,18 +1,26 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { IconLoader2, IconRuler2 } from '@tabler/icons-react'
+import { IconLoader2, IconRuler2, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
-import { volumeDeviceHref, volumeSizeSummary } from '@/features/platform/components/runtime-volumes-section-model'
+import {
+  volumeDeviceHref,
+  volumeRemovalBlocker,
+  volumeSizeSummary
+} from '@/features/platform/components/runtime-volumes-section-model'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { failureToastFields } from '@/lib/error-utils'
-import { measurePlatformVolumeSizesAction } from '@/server/orchestrator/platform/volume-actions'
+import {
+  measurePlatformVolumeSizesAction,
+  removePlatformVolumeAction
+} from '@/server/orchestrator/platform/volume-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
@@ -159,6 +167,60 @@ const VolumeSizePanel = ({ volume }: { volume: PlatformVolume }) => {
   )
 }
 
+/** Removes the volume after confirmation, or says why it can't be removed. */
+const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
+  const router = useRouter()
+  const [open, setOpen] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const blocker = volumeRemovalBlocker(volume)
+
+  const remove = async () => {
+    setRemoving(true)
+    try {
+      unwrapActionResult(await removePlatformVolumeAction(volume.name))
+      toast({ title: 'Volume removed', variant: 'success' })
+      router.push('/runtime/volumes')
+    } catch (error) {
+      toast({ title: 'Could not remove volume', ...failureToastFields(error), variant: 'danger' })
+    } finally {
+      setRemoving(false)
+    }
+  }
+
+  return (
+    <span className='inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1'>
+      {blocker ? (
+        <span
+          id='volume-remove-blocked'
+          className='text-xs text-foreground-muted'
+        >
+          Can&apos;t remove: {blocker}
+        </span>
+      ) : null}
+      <Button
+        type='button'
+        variant='danger'
+        aria-describedby={blocker ? 'volume-remove-blocked' : undefined}
+        disabled={removing || blocker !== null}
+        onClick={() => setOpen(true)}
+      >
+        <IconTrash className='size-4' />
+        Remove
+      </Button>
+      <ConfirmMutationDialog
+        open={open}
+        title={`Remove “${volume.name}”?`}
+        description="Its data is deleted from Docker and can't be recovered, except from a backup."
+        confirmLabel='Remove volume'
+        pending={removing}
+        pendingLabel='Removing…'
+        onConfirm={() => void remove()}
+        onOpenChange={setOpen}
+      />
+    </span>
+  )
+}
+
 const deviceField = (volume: PlatformVolume): { label: string; value: ReactNode }[] => {
   if (!volume.applicationId) return []
   const href = volumeDeviceHref(volume)
@@ -286,6 +348,7 @@ export const RuntimeVolumePageContent = ({
         breadcrumbLabel={volume ? undefined : 'Volume'}
         trail={[{ label: 'Volumes', href: '/runtime/volumes' }]}
         title={volume?.name ?? <Skeleton className='h-9 w-64 max-w-full max-sm:h-7' />}
+        actions={volume && !loading ? <RemoveVolumeAction volume={volume} /> : undefined}
         badges={
           <>
             {loading ? <Skeleton className='h-5 w-16' /> : null}

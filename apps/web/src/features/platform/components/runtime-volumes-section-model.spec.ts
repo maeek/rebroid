@@ -6,6 +6,7 @@ import {
   unmeasuredVolumeNames,
   volumeHref,
   volumeNameBatches,
+  volumeRemovalBlocker,
   volumeMeasurementProgress,
   volumeDeviceHref,
   volumeSizeSummary
@@ -78,6 +79,16 @@ describe('runtime volumes section model', () => {
         volume('sized', { bytes: 1, measuredAt: '2026-12-13T08:00:00Z', state: 'measured' })
       ])
     ).toEqual(['new'])
+  })
+
+  it('removes only volumes no container mounts and no existing device owns', () => {
+    const base = { managed: true, applicationId: 'app-1', orphaned: false, containers: [] }
+    expect(volumeRemovalBlocker(base)).toContain('existing device')
+    expect(volumeRemovalBlocker({ ...base, orphaned: true })).toBeNull()
+    expect(volumeRemovalBlocker({ ...base, managed: false, applicationId: null })).toBeNull()
+    expect(volumeRemovalBlocker({ ...base, orphaned: true, containers: [{ id: 'c', name: 'c' }] })).toBe(
+      'A container mounts it. Remove them first.'
+    )
   })
 
   it('splits volume names into requests of at most 1000', () => {

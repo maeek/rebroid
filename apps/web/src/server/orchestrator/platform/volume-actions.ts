@@ -4,7 +4,9 @@ import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { requireAdmin } from '@/server/auth/authorization'
+import { platformResourceTarget } from './action-input'
 import { orchestratorPlatformClient } from './client'
+import { runAuditedPlatformAction } from './platform-audit'
 
 const volumeNamesInput = z.array(actionId).min(1).max(1000).optional()
 
@@ -17,6 +19,21 @@ export const measurePlatformVolumeSizesAction = async (volumeNames?: string[]) =
       return orchestratorPlatformClient.measurePlatformVolumeSizes(names)
     },
     { fallbackMessage: 'Could not start measuring volume sizes.', logLabel: 'measurePlatformVolumeSizesAction failed' }
+  )
+
+/** Removes a volume and its data. The orchestrator refuses one in use or holding an existing device's data. */
+export const removePlatformVolumeAction = async (volumeName: string) =>
+  runSafeAction(
+    () => {
+      const { id } = parseActionInput(platformResourceTarget, { id: volumeName })
+      return runAuditedPlatformAction({
+        action: 'docker.volume.remove',
+        operation: () => orchestratorPlatformClient.removePlatformVolume(id),
+        resourceType: 'docker_volume',
+        resourceId: id
+      })
+    },
+    { fallbackMessage: 'Could not remove volume.', logLabel: 'removePlatformVolumeAction failed' }
   )
 
 /** Stops the running measurement and drops the volumes waiting for it. Measured volumes keep their sizes. */

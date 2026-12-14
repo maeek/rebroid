@@ -2,6 +2,8 @@ import { createContext, useContext } from 'react'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
 export type BulkAction = 'stop' | 'delete'
+/** Start runs at once; Stop and Delete ask first. */
+export type BulkRunAction = BulkAction | 'start'
 export type PendingAppAction = { action: BulkAction; app: AppGalleryItem }
 export type BulkAppProgress = {
   apps: AppGalleryItem[]
@@ -15,6 +17,7 @@ export type AppsListContextValue = {
   allSelected: boolean
   bulkAction: BulkAction | null
   bulkProgress: BulkAppProgress | null
+  canStart: boolean
   canStop: boolean
   canDelete: boolean
   closeBulkAction: () => void
@@ -24,7 +27,7 @@ export type AppsListContextValue = {
   exitManageMode: () => void
   isBulkWorking: boolean
   isManaging: boolean
-  openBulkAction: (action: BulkAction) => void
+  openBulkAction: (action: BulkRunAction) => void
   openPendingAppAction: (pendingAction: PendingAppAction) => void
   pendingAppAction: PendingAppAction | null
   closePendingAppAction: () => void
@@ -34,6 +37,7 @@ export type AppsListContextValue = {
   selectionCount: number
   startApp: (app: AppGalleryItem) => Promise<void>
   startManaging: (initialId?: string) => void
+  startableSelectedCount: number
   stopApp: (app: AppGalleryItem) => Promise<void>
   stoppableSelectedCount: number
   toggleSelected: (id: string) => void

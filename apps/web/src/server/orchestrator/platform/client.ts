@@ -205,6 +205,12 @@ export const orchestratorPlatformClient = {
     )
   },
 
+  removePlatformVolume(name: string) {
+    return emptyRequest(`/platform/docker/volumes/${encodePathSegment(name)}`, platformRemovalResponseSchema, {
+      method: 'DELETE'
+    })
+  },
+
   cancelPlatformVolumeSizeMeasurement() {
     return emptyRequest('/platform/docker/volumes/sizes/cancel', platformVolumeSizeCancelSchema, { method: 'POST' })
   },

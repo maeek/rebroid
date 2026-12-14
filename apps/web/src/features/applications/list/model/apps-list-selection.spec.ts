@@ -4,6 +4,7 @@ import {
   deriveAppsListSelection,
   fulfilledBulkDeleteAppIds,
   summarizeBulkDeleteAppsResult,
+  summarizeBulkStartAppsResult,
   summarizeBulkStopAppsResult
 } from './apps-list-selection'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
@@ -63,6 +64,34 @@ describe('apps list selection model', () => {
     expect(stopSelection.activeBulkApps.map(item => item.id)).toEqual(['running-owned'])
     expect(deleteSelection.deletableSelectedApps.map(item => item.id)).toEqual(['running-owned', 'running-other'])
     expect(deleteSelection.activeBulkApps.map(item => item.id)).toEqual(['running-owned', 'running-other'])
+  })
+
+  it('starts only stopped or failed devices the account owns and may start', () => {
+    const apps = [
+      app('stopped-owned'),
+      app('failed-owned', { status: 'error' }),
+      app('running-owned', { running: true, status: 'running' }),
+      app('provisioning-owned', { status: 'provisioning' }),
+      app('stopped-other', { ownerUserId: 'owner-2' })
+    ]
+    const selection = (canStart: boolean) =>
+      deriveAppsListSelection({
+        apps,
+        selectedIds: new Set(apps.map(item => item.id)),
+        currentOwnerUserId: 'owner-1',
+        canStart,
+        canStop: true,
+        canDelete: true,
+        bulkAction: null
+      }).startableSelectedApps.map(item => item.id)
+
+    expect(selection(true)).toEqual(['stopped-owned', 'failed-owned'])
+    expect(selection(false)).toEqual([])
+    expect(summarizeBulkStartAppsResult([{ status: 'rejected', reason: new Error('limit') }])).toEqual({
+      title: 'Some apps could not be started',
+      description: '1 start request failed.',
+      variant: 'danger'
+    })
   })
 
   it('extracts fulfilled bulk delete app ids', () => {

@@ -3163,7 +3163,8 @@ export interface paths {
         get: operations["DockerMaintenanceVolumesController_getVolume"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Remove a Docker volume and its data. Refuses a volume that holds an existing device's data, that a container mounts, or whose size is being measured. */
+        delete: operations["DockerMaintenanceVolumesController_removeVolume"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12631,6 +12632,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DockerPlatformVolumeDetailsDto"];
+                };
+            };
+        };
+    };
+    DockerMaintenanceVolumesController_removeVolume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerPlatformRemovalResponseDto"];
                 };
             };
         };

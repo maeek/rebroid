@@ -325,6 +325,36 @@ describe('DockerVolumeSizeCacheService', () => {
     ]);
   });
 
+  describe('forgetVolume', () => {
+    it('drops a removed volume from the queue and the cache', async () => {
+      const { create, repository } = await fixture(['gone']);
+      await repository.save({
+        volumeName: 'gone',
+        sizeBytes: 5,
+        measuredAt: new Date(now.getTime() - hour),
+      });
+      const service = create();
+
+      await expect(service.forgetVolume('gone')).resolves.toBe(true);
+      await expect(repository.findOneBy({ volumeName: 'gone' })).resolves.toBe(
+        null,
+      );
+      const [gone] = await service.getCachedVolumeSizes(['gone']);
+      expect(gone).toMatchObject({ bytes: null, state: 'unknown' });
+    });
+
+    it('refuses while the helper is measuring the volume', async () => {
+      const { create, measure } = await fixture(['busy']);
+      measure.mockImplementationOnce(() => new Promise(() => undefined));
+      const service = create();
+
+      await service.requestVolumeSizeMeasurement();
+      await settle();
+
+      await expect(service.forgetVolume('busy')).resolves.toBe(false);
+    });
+  });
+
   describe('cancelVolumeSizeMeasurement', () => {
     /** Runs until the signal aborts, like a helper still walking its volumes. */
     const untilAborted: Measure = (_names, signal) =>

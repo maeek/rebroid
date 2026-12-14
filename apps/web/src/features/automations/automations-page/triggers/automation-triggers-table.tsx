@@ -114,6 +114,7 @@ export function AutomationTriggersTable({
   onEdit,
   onEnableSelected,
   onRun,
+  onRunSelected,
   onSelectedIdsChange,
   onSortingChange,
   onToggleEnabled,
@@ -136,6 +137,7 @@ export function AutomationTriggersTable({
   onEdit: (trigger: AutomationTrigger) => void
   onEnableSelected: () => Promise<void>
   onRun?: (trigger: AutomationTrigger) => Promise<void>
+  onRunSelected?: () => Promise<void>
   onSelectedIdsChange: (ids: Set<string>) => void
   onSortingChange: OnChangeFn<SortingState>
   toggleFeedback?: { pendingId: string | null; savedId: string | null }
@@ -341,6 +343,15 @@ export function AutomationTriggersTable({
                   >
                     Disable selected ({selectedIds.size})
                   </ContextMenuItem>
+                  {onRunSelected ? (
+                    <ContextMenuItem
+                      disabled={disabled}
+                      onSelect={() => void onRunSelected()}
+                    >
+                      <IconPlayerPlayFilled className='size-4' />
+                      Run selected ({selectedIds.size})
+                    </ContextMenuItem>
+                  ) : null}
                   <ContextMenuItem
                     disabled={disabled}
                     className='text-danger focus:text-danger'

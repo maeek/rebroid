@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import {
   ANDROID_APPS_RUNTIME_INVENTORY,
   type AndroidAppsRuntimeInventoryPort,
@@ -26,6 +27,28 @@ export class DockerMaintenanceVolumeQueryService {
     const details = await this.volumes.getPlatformVolumeDetails(volumeName);
     const [volume] = await this.withOrphans([details.volume]);
     return { ...details, volume };
+  }
+
+  /**
+   * Removes a volume and its data. Refuses one that still holds an existing
+   * device's data, or that a container mounts.
+   */
+  async removeVolume(volumeName: string) {
+    const { volume } = await this.getVolume(volumeName);
+    if (volume.managed && volume.applicationId && !volume.orphaned) {
+      throw new RequestRejectedError(
+        'conflict',
+        'This volume holds data of an existing device. Remove the device, or delete this profile from the device, instead.',
+      );
+    }
+    if (volume.containers.length > 0) {
+      const names = volume.containers.map(({ name }) => name).join(', ');
+      throw new RequestRejectedError(
+        'conflict',
+        `Containers still mount this volume: ${names}. Remove them first.`,
+      );
+    }
+    return this.volumes.removePlatformVolume(volume.name);
   }
 
   /** Marks Rebroid volumes whose device no longer exists. */

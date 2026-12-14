@@ -16,6 +16,7 @@ import {
   deriveAppsListSelection,
   fulfilledBulkDeleteAppIds,
   summarizeBulkDeleteAppsResult,
+  summarizeBulkStartAppsResult,
   summarizeBulkStopAppsResult
 } from '@/features/applications/list/model/apps-list-selection'
 import { toast } from '@/hooks/use-toast'
@@ -33,11 +34,18 @@ import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import type { AppsListContextValue, BulkAction, BulkAppProgress, PendingAppAction } from './apps-list-context'
+import type {
+  AppsListContextValue,
+  BulkAction,
+  BulkAppProgress,
+  BulkRunAction,
+  PendingAppAction
+} from './apps-list-context'
 import type { AppGalleryItem, ApplicationGalleryRow } from '@/shared/contracts/application-gallery'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
 export const useAppsListController = ({
+  canStart = false,
   canStop,
   canDelete,
   currentOwnerUserId,
@@ -47,6 +55,7 @@ export const useAppsListController = ({
   orchestratorError,
   initialSettings
 }: {
+  canStart?: boolean
   canStop: boolean
   canDelete: boolean
   currentOwnerUserId: string
@@ -213,14 +222,16 @@ export const useAppsListController = ({
   const sortedApps = useMemo(() => (accessDenied ? [] : apps.toSorted(compareAppNames)), [accessDenied, apps])
   const visibleApps = useMemo(() => sortedApps.filter(inventoryFilter), [sortedApps, inventoryFilter])
   const visibleSelectedIds = retainVisibleSelectedIds(visibleApps, selectedIds)
-  const { activeBulkApps, deletableSelectedApps, stoppableSelectedApps } = deriveAppsListSelection({
-    apps: visibleApps,
-    selectedIds: visibleSelectedIds,
-    currentOwnerUserId,
-    canStop,
-    canDelete,
-    bulkAction
-  })
+  const { activeBulkApps, deletableSelectedApps, startableSelectedApps, stoppableSelectedApps } =
+    deriveAppsListSelection({
+      apps: visibleApps,
+      selectedIds: visibleSelectedIds,
+      currentOwnerUserId,
+      canStart,
+      canStop,
+      canDelete,
+      bulkAction
+    })
   const allSelected = visibleApps.length > 0 && visibleSelectedIds.size === visibleApps.length
 
   const finishBulkAction = (requestedApps: AppGalleryItem[], results: PromiseSettledResult<unknown>[]) => {
@@ -231,10 +242,13 @@ export const useAppsListController = ({
   }
 
   const confirmBulkAction = async () => {
-    if (!bulkAction || activeBulkApps.length === 0 || bulkInFlight.current) return
-    const requestedApps = activeBulkApps
+    if (!bulkAction) return
+    await runBulkAction(bulkAction, activeBulkApps)
+  }
+
+  const runBulkAction = async (action: BulkRunAction, requestedApps: AppGalleryItem[]) => {
+    if (requestedApps.length === 0 || bulkInFlight.current) return
     const removeDataOnDelete = settings.removeDataOnDelete
-    const stopping = bulkAction === 'stop'
     bulkInFlight.current = true
     setBulkProgress({ apps: requestedApps, removeDataOnDelete, accepted: 0, failed: 0 })
     const updateProgress = (outcome: 'accepted' | 'failed') => {
@@ -242,16 +256,20 @@ export const useAppsListController = ({
     }
 
     try {
-      const optimisticApp = stopping ? optimisticStoppingApp : optimisticRemovingApp
+      const optimisticApp = optimisticApps[action]
       requestedApps.forEach(app => updateApp(optimisticApp(app), true))
       const results = await Promise.allSettled(
         requestedApps.map(async app => {
           try {
-            if (stopping) {
-              const command = unwrapActionResult(await requestApplicationStopAction(app.id, { refreshPages: false }))
-              updateApp(applyGalleryPowerAcknowledgement(app, command), true, app.updatedAt.getTime())
-            } else {
+            if (action === 'delete') {
               await requestDeletion(app, false)
+            } else {
+              const command = unwrapActionResult(
+                action === 'stop'
+                  ? await requestApplicationStopAction(app.id, { refreshPages: false })
+                  : await requestApplicationStartAction(app.id)
+              )
+              updateApp(applyGalleryPowerAcknowledgement(app, command), true, app.updatedAt.getTime())
             }
             updateProgress('accepted')
             return app.id
@@ -267,11 +285,7 @@ export const useAppsListController = ({
         notifyRecentAppsUpdated()
         router.refresh()
       }
-      toast(
-        stopping
-          ? summarizeBulkStopAppsResult(results)
-          : summarizeBulkDeleteAppsResult(results, fulfilledBulkDeleteAppIds(results))
-      )
+      toast(summarizeBulkRun(action, results))
       finishBulkAction(requestedApps, results)
     } finally {
       bulkInFlight.current = false
@@ -284,6 +298,7 @@ export const useAppsListController = ({
     allSelected,
     bulkAction,
     bulkProgress,
+    canStart,
     canStop,
     canDelete,
     closeBulkAction: () => {
@@ -299,6 +314,10 @@ export const useAppsListController = ({
     isManaging,
     openBulkAction: action => {
       if (bulkInFlight.current) return
+      if (action === 'start') {
+        void runBulkAction('start', startableSelectedApps)
+        return
+      }
       if (action === 'stop' ? stoppableSelectedApps.length > 0 : deletableSelectedApps.length > 0) {
         setBulkAction(action)
       }
@@ -332,6 +351,7 @@ export const useAppsListController = ({
       setSelectedIds(initialId ? new Set([initialId]) : new Set())
       setIsManaging(true)
     },
+    startableSelectedCount: startableSelectedApps.length,
     stopApp,
     stoppableSelectedCount: stoppableSelectedApps.length,
     toggleSelected,
@@ -347,4 +367,16 @@ export const useAppsListController = ({
     contextValue,
     hasApps: sortedApps.length > 0
   }
+}
+
+const optimisticApps = {
+  start: optimisticStartingApp,
+  stop: optimisticStoppingApp,
+  delete: optimisticRemovingApp
+} satisfies Record<BulkRunAction, (app: AppGalleryItem) => AppGalleryItem>
+
+const summarizeBulkRun = (action: BulkRunAction, results: PromiseSettledResult<string>[]) => {
+  if (action === 'start') return summarizeBulkStartAppsResult(results)
+  if (action === 'stop') return summarizeBulkStopAppsResult(results)
+  return summarizeBulkDeleteAppsResult(results, fulfilledBulkDeleteAppIds(results))
 }

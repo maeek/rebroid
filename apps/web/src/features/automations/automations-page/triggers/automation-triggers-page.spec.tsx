@@ -101,6 +101,21 @@ describe('Triggers editor workflow', () => {
     )
   })
 
+  it('runs the selected schedules now with one summary', async () => {
+    vi.mocked(runAutomationTriggerAction).mockResolvedValue(
+      actionError({ code: 'conflict', message: 'The device is busy.', status: 409 })
+    )
+    render(<AutomationTriggersPreview />)
+    const row = screen.getByRole('row', { name: /Morning inventory/ })
+    fireEvent.click(within(row).getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
+
+    await waitFor(() => expect(runAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Some schedules could not start' }))
+    )
+  })
+
   it.each([
     [true, inventoryLabels.create, '/devices/new?kind=managed'],
     [false, 'View devices', '/devices']

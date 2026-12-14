@@ -93,4 +93,74 @@ describe('DockerMaintenanceVolumeQueryService', () => {
       relatedContainers: [],
     });
   });
+
+  describe('removeVolume', () => {
+    const remove = (
+      patch: Partial<PlatformVolume>,
+      existing: string[] = [],
+    ) => {
+      const volumes = {
+        getPlatformVolumeDetails: jest.fn().mockResolvedValue({
+          volume: volume(patch),
+          inspect: {},
+          relatedContainers: [],
+        }),
+        removePlatformVolume: jest
+          .fn()
+          .mockResolvedValue({ id: 'rebroid-data-1', removed: true }),
+      };
+      const applications = {
+        findExistingIds: jest.fn().mockResolvedValue(new Set(existing)),
+      } as unknown as AndroidAppsRuntimeInventoryPort;
+      const service = new DockerMaintenanceVolumeQueryService(
+        volumes as unknown as DockerPlatformVolumesPort,
+        applications,
+      );
+      return { volumes, run: () => service.removeVolume('rebroid-data-1') };
+    };
+
+    it('removes a volume whose device was removed', async () => {
+      const { volumes, run } = remove({});
+
+      await expect(run()).resolves.toEqual({
+        id: 'rebroid-data-1',
+        removed: true,
+      });
+      expect(volumes.removePlatformVolume).toHaveBeenCalledWith(
+        'rebroid-data-1',
+      );
+    });
+
+    it('removes an unmanaged volume no container mounts', async () => {
+      const { volumes, run } = remove({
+        managed: false,
+        applicationId: null,
+      });
+
+      await run();
+      expect(volumes.removePlatformVolume).toHaveBeenCalled();
+    });
+
+    it("refuses a volume that holds an existing device's data", async () => {
+      const { volumes, run } = remove({}, ['app-1']);
+
+      await expect(run()).rejects.toThrow(
+        'This volume holds data of an existing device.',
+      );
+      expect(volumes.removePlatformVolume).not.toHaveBeenCalled();
+    });
+
+    it('refuses a volume a container mounts, naming it', async () => {
+      const { volumes, run } = remove({
+        managed: false,
+        applicationId: null,
+        containers: [{ id: 'c1', name: 'immich' }],
+      });
+
+      await expect(run()).rejects.toThrow(
+        'Containers still mount this volume: immich.',
+      );
+      expect(volumes.removePlatformVolume).not.toHaveBeenCalled();
+    });
+  });
 });

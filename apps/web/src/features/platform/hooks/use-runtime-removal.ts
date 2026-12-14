@@ -7,13 +7,15 @@ import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-r
 import { successfulBulkIds } from '@/shared/actions/bulk-action-results'
 import { summarizePlatformBulkRemoveResults } from '../components/runtime-grid-query-utils'
 
+const removedTitles = { image: 'Image removed', network: 'Network removed', volume: 'Volume removed' }
+
 export const useRuntimeRemoval = <T extends { id: string }>({
   resource,
   remove,
   deselectItems,
   refresh
 }: {
-  resource: 'image' | 'network'
+  resource: 'image' | 'network' | 'volume'
   remove: (id: string) => Promise<ActionResult<unknown>>
   deselectItems: (ids: ReadonlySet<string>) => void
   refresh: () => void
@@ -31,7 +33,7 @@ export const useRuntimeRemoval = <T extends { id: string }>({
         const result = results[0]
         if (result.status === 'rejected') throw result.reason
         unwrapActionResult(result.value)
-        toast({ title: resource === 'image' ? 'Image removed' : 'Network removed', variant: 'success' })
+        toast({ title: removedTitles[resource], variant: 'success' })
       } else {
         toast(summarizePlatformBulkRemoveResults(results, resource))
       }

@@ -12,6 +12,7 @@ export const deriveAppsListSelection = ({
   apps,
   selectedIds,
   currentOwnerUserId,
+  canStart = false,
   canStop,
   canDelete,
   bulkAction
@@ -19,6 +20,7 @@ export const deriveAppsListSelection = ({
   apps: AppGalleryItem[]
   selectedIds: Set<string>
   currentOwnerUserId: string
+  canStart?: boolean
   canStop: boolean
   canDelete: boolean
   bulkAction: AppsListBulkAction | null
@@ -26,6 +28,13 @@ export const deriveAppsListSelection = ({
   const selectedApps = apps.filter(app => selectedIds.has(app.id))
   const stoppableSelectedApps = selectedApps.filter(
     app => canStop && app.ownerUserId === currentOwnerUserId && app.running && app.status !== 'removing'
+  )
+  const startableSelectedApps = selectedApps.filter(
+    app =>
+      canStart &&
+      app.ownerUserId === currentOwnerUserId &&
+      !app.running &&
+      (app.status === 'stopped' || app.status === 'error')
   )
   const deletableSelectedApps = selectedApps.filter(app => canDelete && app.status !== 'removing')
   const activeBulkApps = bulkAction === 'stop' ? stoppableSelectedApps : deletableSelectedApps
@@ -35,6 +44,7 @@ export const deriveAppsListSelection = ({
     allSelected: apps.length > 0 && selectedIds.size === apps.length,
     deletableSelectedApps,
     selectedApps,
+    startableSelectedApps,
     stoppableSelectedApps
   }
 }
@@ -56,6 +66,20 @@ export const summarizeBulkStopAppsResult = (results: PromiseSettledResult<unknow
   }
 
   return { title: 'Stop requested for selected apps' }
+}
+
+export const summarizeBulkStartAppsResult = (results: PromiseSettledResult<unknown>[]): AppsListOperationToast => {
+  const failedCount = results.filter(result => result.status === 'rejected').length
+
+  if (failedCount > 0) {
+    return {
+      title: 'Some apps could not be started',
+      description: `${failedCount} start ${failedCount === 1 ? 'request' : 'requests'} failed.`,
+      variant: 'danger'
+    }
+  }
+
+  return { title: 'Start requested for selected apps' }
 }
 
 export const summarizeBulkDeleteAppsResult = (

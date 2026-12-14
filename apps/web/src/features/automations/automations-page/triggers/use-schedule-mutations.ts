@@ -11,7 +11,7 @@ import {
   runAutomationTriggerAction,
   updateAutomationTriggerAction
 } from '@/server/orchestrator/automations/automation-trigger-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
+import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-result'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import type { AutomationRun, AutomationTrigger } from '@/shared/contracts/automation'
 
@@ -30,6 +30,8 @@ export function pruneObservedTriggerRuns(
   return next
 }
 
+type BulkSchedulePending = 'enable' | 'disable' | 'run' | 'delete'
+
 /** Row and bulk schedule actions: enable/disable, run now and delete. */
 export function useScheduleMutations({
   triggers,
@@ -46,7 +48,7 @@ export function useScheduleMutations({
   const router = useRouter()
   const toggleFeedback = useImmediateSave()
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [bulkPending, setBulkPending] = useState<'enable' | 'disable' | 'delete' | null>(null)
+  const [bulkPending, setBulkPending] = useState<BulkSchedulePending | null>(null)
   const [triggerRuns, setTriggerRuns] = useState<ReadonlyMap<string, AutomationRun | null>>(() => new Map())
   const [pendingDelete, setPendingDelete] = useState<AutomationTrigger | null>(null)
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
@@ -117,9 +119,9 @@ export function useScheduleMutations({
     }
   }
 
-  const bulk = async (
-    pending: 'enable' | 'disable' | 'delete',
-    action: (trigger: AutomationTrigger) => ReturnType<typeof updateAutomationTriggerAction>,
+  const bulk = async <T>(
+    pending: BulkSchedulePending,
+    action: (trigger: AutomationTrigger) => Promise<ActionResult<T>>,
     titles: { successTitle: string; failureTitle: string }
   ) => {
     if (mutationPendingRef.current || selectedTriggers.length === 0) return
@@ -142,6 +144,18 @@ export function useScheduleMutations({
       failureTitle: 'Some schedules could not be updated'
     })
 
+  /** Starts one run of each selected schedule now, with one summary for all. */
+  const runSelected = () =>
+    bulk(
+      'run',
+      async trigger => {
+        const result = await runAutomationTriggerAction(trigger.id)
+        if (result.ok) setTriggerRuns(current => new Map(current).set(trigger.id, result.data))
+        return result
+      },
+      { successTitle: 'Selected schedules started', failureTitle: 'Some schedules could not start' }
+    )
+
   const deleteSelected = () =>
     bulk('delete', trigger => deleteAutomationTriggerAction(trigger.id), {
       successTitle: 'Selected schedules deleted',
@@ -160,6 +174,7 @@ export function useScheduleMutations({
     toggleEnabled,
     remove,
     runNow,
+    runSelected,
     updateSelectedEnabled,
     deleteSelected
   }

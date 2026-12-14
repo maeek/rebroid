@@ -11521,6 +11521,35 @@
         "tags": [
           "platform-docker"
         ]
+      },
+      "delete": {
+        "operationId": "DockerMaintenanceVolumesController_removeVolume",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerPlatformRemovalResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a Docker volume and its data. Refuses a volume that holds an existing device's data, that a container mounts, or whose size is being measured.",
+        "tags": [
+          "platform-docker"
+        ]
       }
     },
     "/api/v1/scheduled-tasks/preview": {

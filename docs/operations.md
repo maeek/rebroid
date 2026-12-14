@@ -149,6 +149,8 @@ Android profile data is stored in separate volumes created per device and profil
 
 A volume that can't be measured shows **Couldn't measure** and the reason on its page, for example a volume backed by a host folder that no longer exists. The other volumes are still measured.
 
+To free space, select volumes and choose **Remove selected**, or open one and choose **Remove**. Rebroid removes only volumes no container mounts, and keeps volumes that hold data of an existing device: delete those with the device or its profile. Volumes of removed devices show **Removed device**; **Show only these** lists them. Removing a volume deletes its data, so take a backup first if you might need it.
+
 ## Stored state
 
 Rebroid migrates its databases when it starts after an update. Going back to an older release is not supported. To undo an update, check out the older release and restore a backup made before the update.

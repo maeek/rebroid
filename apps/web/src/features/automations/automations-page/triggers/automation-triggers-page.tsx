@@ -127,6 +127,7 @@ export function AutomationTriggersPage({
           onDelete={() => mutations.setBulkDeleteOpen(true)}
           onDisable={() => void updateSelectedEnabled(false)}
           onEnable={() => void updateSelectedEnabled(true)}
+          onRun={canRun ? () => void mutations.runSelected() : undefined}
 
           triggersPage={triggersPage}
           renderPage={(toolbar, content) => (
@@ -183,6 +184,7 @@ export function AutomationTriggersPage({
                 onEdit={openEdit}
                 onEnableSelected={() => updateSelectedEnabled(true)}
                 onRun={canRun ? mutations.runNow : undefined}
+                onRunSelected={canRun ? mutations.runSelected : undefined}
                 onSelectedIdsChange={grid.setSelectedIds}
                 onSortingChange={grid.onSortingChange}
                 onToggleEnabled={toggleEnabled}
