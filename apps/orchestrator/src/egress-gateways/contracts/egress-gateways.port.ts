@@ -55,7 +55,10 @@ export interface EgressGatewayView {
    * the compose snippet; empty until the container is found.
    */
   composeNetworks: EgressGatewayComposeNetwork[];
-  /** Re-attach the VPN container when it is recreated without the egress network. */
+  /**
+   * Re-attach the VPN container by itself when a recreate or restart brings
+   * it up without the egress network; see `EgressGateway.keepAttached`.
+   */
   keepAttached: boolean;
   state: EgressGatewayState;
   /** What is happening and what to do next; null while connected. */
@@ -222,7 +225,8 @@ export interface EgressGatewaysPort {
   /**
    * Renames the gateway, moves it to another VPN container, or both. A move
    * detaches the previous container and attaches the new one with the same
-   * address, so routed devices never fall back to a direct route.
+   * address, so routed devices never fall back to a direct route. Changing
+   * `keepAttached` applies from the container's next recreate or restart.
    */
   update(
     id: string,
@@ -236,7 +240,8 @@ export interface EgressGatewaysPort {
    * tunnel's routes for a moment and restarts nothing; refused with
    * `conflict` and `restartAvailable` when that does not work. With `restart`
    * it stops the container, attaches the network, starts it and restarts the
-   * containers that share its network. Optionally sets `keepAttached`.
+   * containers that share its network. Optionally sets `keepAttached`, which
+   * is stored only once the attach worked.
    */
   attach(
     id: string,

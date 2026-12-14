@@ -1460,8 +1460,6 @@ describe('EgressGatewaysService', () => {
     it('falls back to a restart for a recreated container when the route split does not work', async () => {
       const gateway = await createGateway();
       await service.update(gateway.id, { keepAttached: true });
-      // Turning it on while setup is required attaches now, without a restart.
-      expect(stops()).toEqual([]);
       await advance(EGRESS_HEALTH_POLL_MS);
 
       engine.containers.delete('gluetun');
@@ -1523,6 +1521,78 @@ describe('EgressGatewaysService', () => {
         stateReason: expect.stringMatching(
           /^Rebroid stopped re-attaching gluetun automatically after 3 failed attempts: .*Use Attach for me/,
         ),
+      });
+    });
+
+    it('turning Keep attached on attaches nothing now, and an ordinary reconcile never re-attaches', async () => {
+      const gateway = await createGateway();
+      engine.failSplits = true;
+
+      await expect(
+        service.update(gateway.id, { keepAttached: true }),
+      ).resolves.toMatchObject({
+        keepAttached: true,
+        state: 'setup-required',
+      });
+      // Full reconciles and resyncs, but no recreate or restart.
+      engine.emit('gluetun', { type: 'resync', at: new Date().toISOString() });
+      await advance(10 * 60_000);
+
+      expect(stops()).toEqual([]);
+      expect(engine.helperRuns).toEqual([]);
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        state: 'setup-required',
+        problem: 'route-conflict',
+      });
+    });
+
+    it('does not restart the container after a declined restart, even with Keep attached on', async () => {
+      const gateway = await createGateway();
+      await service.update(gateway.id, { keepAttached: true });
+      engine.failSplits = true;
+
+      await expect(service.attach(gateway.id, {})).rejects.toMatchObject({
+        response: { code: 'conflict', restartAvailable: true },
+      });
+      await advance(10 * 60_000);
+
+      expect(stops()).toEqual([]);
+    });
+
+    it('stores Keep attached only once the attach worked', async () => {
+      const gateway = await createGateway();
+      engine.failSplits = true;
+
+      await expect(
+        service.attach(gateway.id, { keepAttached: true }),
+      ).rejects.toMatchObject({ response: { code: 'conflict' } });
+      await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+        keepAttached: false,
+      });
+
+      engine.failSplits = false;
+      await expect(
+        service.attach(gateway.id, { keepAttached: true }),
+      ).resolves.toMatchObject({ gateway: { keepAttached: true } });
+    });
+
+    it('re-attaches a container recreated while Rebroid was not running', async () => {
+      const gateway = await createGateway();
+      await service.update(gateway.id, { keepAttached: true });
+      supervisor.onModuleDestroy();
+      engine.containers.delete('gluetun');
+      engine.addContainer('gluetun', 'ddd444');
+      engine.containers.get('gluetun')!.tunnelRoutes = true;
+
+      await build();
+      await advance(1_000);
+
+      expect(stops()).toEqual([]);
+      expect(engine.containers.get('gluetun')!.interfaces).toContainEqual(
+        expect.objectContaining({ networkName: gateway.egressNetworkName }),
+      );
+      expect(engine.adapterRuns.at(-1)).toMatchObject({
+        vpnContainerId: 'ddd444',
       });
     });
 

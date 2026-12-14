@@ -53,8 +53,14 @@ export class EgressGateway {
   lastTestedAt!: Date | null;
 
   /**
-   * Re-attach the VPN container when it is recreated without the egress
-   * network, restarting it and the containers that share its network.
+   * Re-attach the VPN container by itself when it comes up without the
+   * egress network: only when it was recreated (its ID differs from the last
+   * one seen) or restarted, never because of an ordinary reconcile and never
+   * right after a manual attach or rebuild. Rebroid first adjusts the
+   * tunnel's routes for a moment; only this automatic re-attach may fall back
+   * to restarting the container and those that share its network. Turning it
+   * on applies from the next recreate or restart: it attaches nothing now.
+   * `attach` stores a requested value only once the attach worked.
    */
   @Column({ type: 'boolean', default: false })
   keepAttached!: boolean;

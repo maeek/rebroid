@@ -118,7 +118,15 @@ interface GatewayRuntime {
   composeNetworks: EgressGatewayComposeNetwork[];
   /** The container whose tunnel routes last made Docker refuse the egress network. */
   conflictContainerId: string | null;
-  /** Automatic re-attaches since the gateway last connected or its container was recreated. */
+  /**
+   * The container a recreate or restart (re)started without the egress
+   * network, which a gateway that keeps it attached re-attaches by itself;
+   * null when nothing is due. Only container lifecycle events and a changed
+   * container ID set it, so an ordinary reconcile, a manual attach or
+   * rebuild, or turning Keep attached on never re-attaches anything.
+   */
+  autoAttachFor: string | null;
+  /** Automatic re-attaches of `autoAttachFor` so far. */
   autoAttachAttempts: number;
   /** Rebroid itself is stopping and starting the VPN container: its events are no news. */
   exclusive: boolean;
@@ -258,6 +266,7 @@ export class EgressGatewaySupervisorService
       composeService: null,
       composeNetworks: [],
       conflictContainerId: null,
+      autoAttachFor: null,
       autoAttachAttempts: 0,
       exclusive: false,
       reapplyRoutes: false,
@@ -375,7 +384,6 @@ export class EgressGatewaySupervisorService
       const { gateway, container } = await this.requireContainer(runtime);
       const { network, created } = await this.ensureNetwork(runtime, gateway);
       runtime.reapplyRoutes ||= created;
-      runtime.autoAttachAttempts = 0;
       if (!created && container.networkNames.includes(network.name))
         return noRestarts();
       if (!container.running) {
@@ -660,8 +668,9 @@ export class EgressGatewaySupervisorService
       }
       // A restarted or new container has a new network namespace.
       if (event.action !== 'create') runtime.restartAdapter = true;
-      // A new container gets its own automatic re-attaches.
-      else runtime.autoAttachAttempts = 0;
+      // A recreated or restarted container may have come up without the network.
+      if (event.action === 'create' || event.action === 'start')
+        this.armAutoAttach(runtime, event.containerId);
       // A started or new container has a fresh namespace and the VPN's own routes.
       if (event.action === 'start' || event.action === 'create')
         runtime.routeRestoreFailure = null;
@@ -725,6 +734,8 @@ export class EgressGatewaySupervisorService
     if (runtime.stopped) throw new EgressGatewayNotSupervisedError(id);
     clearTimeout(runtime.timer);
     runtime.timer = undefined;
+    // The admin acts now: nothing re-attaches automatically after this attempt.
+    this.disarmAutoAttach(runtime);
     let result!: T;
     let failure: unknown = null;
     let failed = false;
@@ -873,17 +884,18 @@ export class EgressGatewaySupervisorService
   }
 
   /**
-   * Re-attaches a recreated VPN container for a gateway that keeps it
-   * attached: restarts it with the network, with backoff, and gives up after
-   * `EGRESS_AUTO_ATTACH_ATTEMPTS` tries until the container changes.
+   * Re-attaches a recreated or restarted VPN container for a gateway that
+   * keeps it attached: splits its tunnel routes for a moment and, only here,
+   * falls back to restarting it with the network. Retries with backoff and
+   * gives up after `EGRESS_AUTO_ATTACH_ATTEMPTS` tries until the container is
+   * recreated or restarted again.
    */
   private async autoAttach(
     runtime: GatewayRuntime,
     gateway: EgressGateway,
+    containerId: string,
     conflict: EgressRouteConflictError,
   ) {
-    const containerId = runtime.containerId;
-    if (!containerId) return false;
     runtime.autoAttachAttempts += 1;
     runtime.exclusive = true;
     try {
@@ -908,14 +920,15 @@ export class EgressGatewaySupervisorService
           `Re-attached ${gateway.containerName} to network ${conflict.networkName} automatically, restarting it${this.restartSummary(result)}`,
         );
       }
+      this.disarmAutoAttach(runtime);
       runtime.reconcileAgain = true;
     } catch (error) {
-      if (runtime.stopped) return true;
+      if (runtime.stopped) return;
       if (error instanceof EgressRouteRestoreError) {
         // Restarting would hide the missing routes; the admin decides.
         runtime.autoAttachAttempts = EGRESS_AUTO_ATTACH_ATTEMPTS;
         this.observeRouteRestoreFailure(runtime);
-        return true;
+        return;
       }
       const detail = dockerErrorDetail(error);
       this.logger.warn(
@@ -939,7 +952,17 @@ export class EgressGatewaySupervisorService
     } finally {
       runtime.exclusive = false;
     }
-    return true;
+  }
+
+  /** A recreate or restart of this container may re-attach it automatically, with fresh attempts. */
+  private armAutoAttach(runtime: GatewayRuntime, containerId: string) {
+    runtime.autoAttachFor = containerId;
+    runtime.autoAttachAttempts = 0;
+  }
+
+  private disarmAutoAttach(runtime: GatewayRuntime) {
+    runtime.autoAttachFor = null;
+    runtime.autoAttachAttempts = 0;
   }
 
   private observeRouteRestoreFailure(runtime: GatewayRuntime) {
@@ -976,9 +999,13 @@ export class EgressGatewaySupervisorService
           .findById(runtime.id)
           .catch(() => null);
         if (runtime.stopped) return;
-        if (gateway?.keepAttached) {
+        if (
+          gateway?.keepAttached &&
+          runtime.containerId &&
+          sameContainer(runtime.autoAttachFor, runtime.containerId)
+        ) {
           if (runtime.autoAttachAttempts < EGRESS_AUTO_ATTACH_ATTEMPTS) {
-            await this.autoAttach(runtime, gateway, error);
+            await this.autoAttach(runtime, gateway, runtime.containerId, error);
             return;
           }
           // Gave up: say so until the container changes or the admin attaches it.
@@ -1056,6 +1083,8 @@ export class EgressGatewaySupervisorService
     runtime.containerRunning = true;
     runtime.containerId = container.id;
     if (container.id !== gateway.lastContainerId) {
+      // Recreated while Rebroid was not watching, such as during its own restart.
+      if (gateway.lastContainerId) this.armAutoAttach(runtime, container.id);
       await this.recordContainer(gateway, container.id);
       runtime.restartAdapter = true;
     }
@@ -1081,6 +1110,7 @@ export class EgressGatewaySupervisorService
       network.vpnContainerIp,
     );
     runtime.lastAttachAt = Date.now();
+    this.disarmAutoAttach(runtime);
     const egress = interfaces.find((item) => item.networkName === network.name);
     if (!egress)
       throw new Error(
@@ -1252,10 +1282,8 @@ export class EgressGatewaySupervisorService
       observation,
       Date.now(),
     );
-    if (runtime.health.state === 'connected') {
+    if (runtime.health.state === 'connected')
       runtime.retryDelayMs = EGRESS_RETRY_MIN_MS;
-      runtime.autoAttachAttempts = 0;
-    }
     if (runtime.health.state !== previous) {
       this.logger.log(
         `Egress gateway ${runtime.id} is ${runtime.health.state} (was ${previous})${runtime.health.reason ? `: ${runtime.health.reason}` : '.'}`,

@@ -74,7 +74,7 @@ export class UpdateEgressGatewayDto {
 
   @ApiPropertyOptional({
     description:
-      'Re-attach the VPN container when it is recreated without the egress network, restarting it and the containers that share its network. Turning it on while the gateway waits for setup attaches it now.',
+      'Re-attach the VPN container by itself when it is recreated or restarted without the egress network, first without a restart and, only if that does not work, by restarting it and the containers that share its network. Applies from the next recreate or restart: turning it on attaches nothing now.',
   })
   @IsOptional()
   @IsBoolean()
@@ -92,7 +92,7 @@ export class AttachEgressGatewayDto {
 
   @ApiPropertyOptional({
     description:
-      'Also set whether Rebroid re-attaches the VPN container when it is recreated without the egress network.',
+      'Also set whether Rebroid re-attaches the VPN container by itself when it is recreated or restarted without the egress network. Stored only once the attach worked.',
   })
   @IsOptional()
   @IsBoolean()
@@ -157,7 +157,7 @@ export class EgressGatewayDto implements EgressGatewayView {
 
   @ApiProperty({
     description:
-      'Rebroid re-attaches the VPN container when it is recreated without the egress network.',
+      'Rebroid re-attaches the VPN container by itself when it is recreated or restarted without the egress network.',
   })
   keepAttached!: boolean;
 

@@ -359,21 +359,12 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     }
     if (containerName !== undefined && containerName !== gateway.containerName)
       await this.changeContainer(id, containerName);
+    // Applies from the container's next recreate or restart; it attaches or restarts nothing now.
     if (
       input.keepAttached !== undefined &&
       input.keepAttached !== gateway.keepAttached
-    ) {
-      await this.gateways.update(id, { keepAttached: input.keepAttached });
-      this.logger.log(
-        `Egress gateway ${gateway.name} ${input.keepAttached ? 'now keeps' : 'no longer keeps'} its VPN container attached.`,
-      );
-      // A gateway waiting for setup is attached now, as the edit form says.
-      if (
-        input.keepAttached &&
-        this.supervisor.describe(id).problem === 'route-conflict'
-      )
-        await settleWithin(this.supervisor.reconcileNow(id), BRING_UP_WAIT_MS);
-    }
+    )
+      await this.setKeepAttached(gateway, input.keepAttached);
     return this.viewWithCount(await this.requireGateway(id));
   }
 
@@ -427,14 +418,24 @@ export class EgressGatewaysService implements EgressGatewaysPort {
   ): Promise<EgressGatewayAttachResult> {
     this.features.assertEnabled('feature.egress-gateways');
     const gateway = await this.requireGateway(id);
-    if (input.keepAttached !== undefined)
-      await this.gateways.update(id, { keepAttached: input.keepAttached });
-    const result = await this.runAttach(
-      gateway,
-      'attach',
-      this.supervisor.attach(id, { restart: input.restart === true }),
-    );
+    const { keepAttached } = input;
+    // Stored only once the attach worked, also when it finishes after the answer.
+    const operation = this.supervisor
+      .attach(id, { restart: input.restart === true })
+      .then(async (outcome) => {
+        if (keepAttached !== undefined && keepAttached !== gateway.keepAttached)
+          await this.setKeepAttached(gateway, keepAttached);
+        return outcome;
+      });
+    const result = await this.runAttach(gateway, 'attach', operation);
     return this.attachResult(id, result);
+  }
+
+  private async setKeepAttached(gateway: EgressGateway, keepAttached: boolean) {
+    await this.gateways.update(gateway.id, { keepAttached });
+    this.logger.log(
+      `Egress gateway ${gateway.name} ${keepAttached ? 'now keeps' : 'no longer keeps'} its VPN container attached.`,
+    );
   }
 
   async rebuild(
