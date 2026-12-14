@@ -18,6 +18,20 @@ class DisplayNewDisplayDto {
   dpi!: number;
 }
 
+class DisplayPrewarmDto {
+  @ApiPropertyOptional({
+    example: 16_000_000,
+    description: "Encoder bitrate the viewer will request, in bits per second.",
+  })
+  bitrate?: number;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: "Whether the viewer will request audio.",
+  })
+  audio?: boolean;
+}
+
 export class CreateDisplaySessionDto {
   @ApiPropertyOptional({
     example: "app_123",
@@ -75,6 +89,13 @@ export class CreateDisplaySessionDto {
     example: { width: 1280, height: 720, dpi: 160 },
   })
   newDisplay?: DisplayNewDisplayDto;
+
+  @ApiPropertyOptional({
+    description:
+      "Starts the session's capture with the viewer's stream settings before the viewer connects, so its first frame is ready sooner. Ignored for external devices.",
+    type: DisplayPrewarmDto,
+  })
+  prewarm?: DisplayPrewarmDto;
 }
 
 export class CreateDisplaySurfaceDto {

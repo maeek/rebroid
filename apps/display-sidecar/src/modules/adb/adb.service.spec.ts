@@ -267,3 +267,18 @@ test("forwards to a port the adb server allocates and holds", async (t) => {
     /did not report the forwarded local port/,
   );
 });
+
+test("capture reuses a connected transport without running adb connect", async (t) => {
+  const runner = new AdbCommandRunner({} as SidecarConfigService);
+  const state = { stdout: "device\n", stderr: "", exitCode: 0 };
+  const text = t.mock.method(runner, "text", async () => state);
+
+  assert.equal(
+    await new AdbService(runner).ensureConnected("target:5555"),
+    state,
+  );
+  assert.deepEqual(
+    text.mock.calls.map(({ arguments: [args] }) => args),
+    [["-s", "target:5555", "get-state"]],
+  );
+});

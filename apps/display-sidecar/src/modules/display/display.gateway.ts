@@ -15,7 +15,10 @@ import { DisplaySessionService } from "./display-session.service";
 import { DisplayViewerAccessService } from "./display-viewer-access.service";
 import type { ScrcpyStreamAttachment } from "../scrcpy/scrcpy.types";
 import type { DisplaySession } from "./display.types";
-import { resolveDisplayStreamProfile } from "./display-stream-profile";
+import {
+  displaySourceOptions,
+  resolveDisplayStreamProfile,
+} from "./display-stream-profile";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { closeReason } from "../shared/fault-isolation";
 
@@ -83,20 +86,13 @@ export class DisplayGateway implements OnGatewayConnection {
         });
         stream.attachment = this.scrcpy.attachStream({
           sessionId,
-          udid: session.udid,
-          ...(this.config?.externalAdbEnabled && {
-            control:
-              session.capabilities.includes("control") ||
-              session.capabilities.includes("clipboard"),
-          }),
-          sink: stream.sink,
-          codec: "h264",
-          displayId: session.displayId,
-          newDisplay: session.newDisplay,
-          audio:
-            session.capabilities.includes("audio") &&
+          ...displaySourceOptions(
+            session,
+            profile,
             url.searchParams.get("audio") === "1",
-          ...profile,
+            Boolean(this.config?.externalAdbEnabled),
+          ),
+          sink: stream.sink,
           onActivity: () => {
             this.sessions.touch(sessionId);
           },

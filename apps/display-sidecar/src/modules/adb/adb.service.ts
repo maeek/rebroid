@@ -64,7 +64,13 @@ export class AdbService implements AdbShell {
     return this.adb(["-s", udid, "get-state"], timeoutMs);
   }
 
+  /** Reuses a connected transport and runs `adb connect` only when it is not. */
   async ensureConnected(udid: string) {
+    const existing = await this.getState(udid, 1_000).catch(() => {
+      // An unanswered probe falls through to reconnecting below.
+      return undefined;
+    });
+    if (existing?.stdout.trim() === "device") return existing;
     await this.connect(udid);
     return this.requireConnectedState(udid, await this.getState(udid));
   }

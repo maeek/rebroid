@@ -167,13 +167,13 @@ test("ended attempts restart with growing backoff until the sink closes", async 
     "sink.onClose",
     attempt,
     "status.reconnecting",
-    "delay(500)",
-    attempt,
-    "status.reconnecting",
-    "delay(1000)",
+    "delay(100)",
     attempt,
     "status.reconnecting",
     "delay(500)",
+    attempt,
+    "status.reconnecting",
+    "delay(100)",
     attempt,
   ]);
 });
@@ -198,7 +198,7 @@ test("an Android audio configuration failure on first start retries video only",
     "status.audio-disabled",
     "status.compatibility",
     "status.reconnecting",
-    "delay(500)",
+    "delay(100)",
     "attempt(audio=false codec=opus control=true mode=audio-disabled)",
   ]);
   assert.equal(run.service["streamSessions"].isAudioDisabled("display"), true);
@@ -242,10 +242,10 @@ test("a setup failure after the first stream reconnects without probing", async 
     "sink.onClose",
     attempt,
     "status.reconnecting",
-    "delay(500)",
+    "delay(100)",
     attempt,
     "status.reconnecting",
-    "delay(1000)",
+    "delay(500)",
     attempt,
   ]);
 });
@@ -301,5 +301,29 @@ test("a consumer disconnect during a failing start skips the retry probe", async
     "attempt(audio=false codec=- control=true mode=normal)",
     "client.close",
     "attempt.stop",
+  ]);
+});
+
+test("the first attempt waits for Android to finish booting", async () => {
+  const run = createRun();
+  const boot = [false, false, true];
+  run.service["diagnostics"].isBootCompleted = async () => {
+    run.log.push("boot?");
+    return boot.shift() ?? true;
+  };
+  run.script.push(async () => {
+    run.closeSink();
+    return ended("display stream stopped");
+  });
+  await run.run();
+  assert.deepEqual(run.log, [
+    "status.compatibility",
+    "sink.onClose",
+    "boot?",
+    "delay(250)",
+    "boot?",
+    "delay(250)",
+    "boot?",
+    "attempt(audio=false codec=- control=true mode=normal)",
   ]);
 });

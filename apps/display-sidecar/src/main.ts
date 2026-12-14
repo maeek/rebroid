@@ -11,6 +11,8 @@ import helmet from "@fastify/helmet";
 import { sidecarSecretHeader } from "@rebroid/core/access/headers";
 import { AppModule } from "./modules/app.module";
 import { SidecarConfigService } from "./modules/shared/sidecar-config.service";
+import { startupLogLevel } from "./modules/shared/sidecar-log-level.service";
+import { nestLogLevelsFor } from "@rebroid/core/logging/log-level";
 import {
   ProcessFaultGuard,
   startEventLoopWatchdog,
@@ -19,20 +21,32 @@ import {
 const faults = new ProcessFaultGuard().install();
 
 async function bootstrap() {
+  const level = startupLogLevel();
+  // One line per completed request, at debug; Fastify's own request logging writes two at info.
+  const adapter = new FastifyAdapter({
+    disableRequestLogging: true,
+    logger: {
+      level,
+      serializers: {
+        req: (request: { method: string; url: string }) => ({
+          method: request.method,
+          url: request.url.split("?")[0],
+        }),
+      },
+    },
+    requestIdHeader: "x-request-id",
+  });
+  adapter.getInstance().addHook("onResponse", (request, reply, done) => {
+    request.log.debug(
+      { req: request, res: reply, responseTime: reply.elapsedTime },
+      "request completed",
+    );
+    done();
+  });
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({
-      logger: {
-        serializers: {
-          req: (request: { method: string; url: string }) => ({
-            method: request.method,
-            url: request.url.split("?")[0],
-          }),
-        },
-      },
-      requestIdHeader: "x-request-id",
-    }),
-    { bufferLogs: true },
+    adapter,
+    { bufferLogs: true, logger: nestLogLevelsFor(level) },
   );
   faults.setShutdown(() => app.close());
   app.useWebSocketAdapter(new WsAdapter(app));

@@ -854,6 +854,8 @@ export interface components {
             revision: number;
             features: components["schemas"]["DisplayFeatureStateDto"][];
             tcpPolicy?: components["schemas"]["ExternalTcpPolicyDto"];
+            /** @enum {string} */
+            logLevel?: "error" | "warn" | "info" | "debug";
         };
         ExternalAdbCandidateDto: {
             /** Format: uuid */
@@ -1006,6 +1008,18 @@ export interface components {
             /** @example 160 */
             dpi: number;
         };
+        DisplayPrewarmDto: {
+            /**
+             * @description Encoder bitrate the viewer will request, in bits per second.
+             * @example 16000000
+             */
+            bitrate?: number;
+            /**
+             * @description Whether the viewer will request audio.
+             * @example true
+             */
+            audio?: boolean;
+        };
         CreateDisplaySessionDto: {
             /**
              * @description Caller-owned application identifier for session reuse.
@@ -1062,6 +1076,8 @@ export interface components {
              *     }
              */
             newDisplay?: components["schemas"]["DisplayNewDisplayDto"];
+            /** @description Starts the session's capture with the viewer's stream settings before the viewer connects, so its first frame is ready sooner. Ignored for external devices. */
+            prewarm?: components["schemas"]["DisplayPrewarmDto"];
         };
         DisplaySurfaceDto: {
             /** @example main */

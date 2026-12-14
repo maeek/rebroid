@@ -38,6 +38,8 @@ export interface ScrcpyServerLaunch {
 
 export interface ActiveScrcpySource {
   profileKey: string;
+  /** Started before any viewer attached; see ScrcpyService.prewarmStream. */
+  prewarmed?: boolean;
   stream: ScrcpySourceStream;
   compatibility: Promise<ScrcpyCompatibilityProbe | null>;
   idleTimer: NodeJS.Timeout | null;

@@ -14,6 +14,9 @@ import {
 } from "./scrcpy-compatibility";
 import type { ScrcpyAttemptResult, ScrcpyStreamOptions } from "./scrcpy.types";
 
+const bootPollIntervalMs = 250;
+const bootWaitLimitMs = 180_000;
+
 /**
  * Runs capture attempts for one display source until its consumers leave:
  * restarts ended attempts with backoff and retries a failed first start with
@@ -55,7 +58,7 @@ export class ScrcpySourceRun {
     this.compatibilityProbe = await source.compatibility;
     if (!source.stream.isOpen()) return;
     this.selectInitialAudioCodec();
-    if (source.stream.consumerCount() === 0) {
+    if (source.stream.consumerCount() === 0 && !source.prewarmed) {
       host.closeSource(
         options.sessionId,
         1000,
@@ -71,6 +74,7 @@ export class ScrcpySourceRun {
       },
     );
     this.stopAttemptOnClientClose();
+    await this.waitForBoot();
 
     while (!this.clientClosed && options.sink.isOpen()) {
       try {
@@ -104,6 +108,25 @@ export class ScrcpySourceRun {
         const delayMs = this.planInitialRetry(error, diagnostics);
         await host.delay(delayMs);
       }
+    }
+  }
+
+  /**
+   * Holds the first capture until Android reports a finished boot, so a
+   * viewer opened during boot starts streaming as soon as it completes
+   * instead of failing attempts into compatibility fallbacks. A device that
+   * cannot be asked is left to the normal start-up retries.
+   */
+  private async waitForBoot() {
+    const { host, options } = this;
+    const deadline = Date.now() + bootWaitLimitMs;
+    while (
+      !this.clientClosed &&
+      options.sink.isOpen() &&
+      Date.now() < deadline &&
+      (await host.diagnostics.isBootCompleted(options.udid)) === false
+    ) {
+      await host.delay(bootPollIntervalMs);
     }
   }
 

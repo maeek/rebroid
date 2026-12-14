@@ -5,6 +5,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  Logger,
   Param,
   Post,
   Put,
@@ -48,6 +49,16 @@ import { viewerCommands } from "@rebroid/core/android/viewer-control";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayWebrtcService } from "./display-webrtc.service";
 import { DisplayControlService } from "./display-control.service";
+import {
+  displaySourceOptions,
+  resolveDisplayStreamProfile,
+} from "./display-stream-profile";
+import type { DisplaySession } from "./display.types";
+
+const displayPrewarmSchema = z.object({
+  bitrate: z.number().int().positive().optional(),
+  audio: z.boolean().optional(),
+});
 
 const revokeDisplaySessionsSchema = z.strictObject({
   ownerUserIds: z
@@ -65,6 +76,8 @@ const revokeDisplaySessionsSchema = z.strictObject({
 @Controller()
 @ApiTags("display")
 export class DisplayController {
+  private readonly logger = new Logger(DisplayController.name);
+
   constructor(
     private readonly sessions: DisplaySessionService,
     private readonly adb: AdbService,
@@ -147,9 +160,39 @@ export class DisplayController {
         };
       }
     }
-    return {
-      session: this.sessions.create(body),
-    };
+    const session = this.sessions.create(body);
+    this.prewarm(session.id, body.prewarm);
+    return { session };
+  }
+
+  /**
+   * Best effort: a failed pre-warm leaves the viewer to start capture itself,
+   * and never fails session creation. External devices stay passive until a
+   * viewer connects.
+   */
+  private prewarm(sessionId: string, request: unknown) {
+    if (request === undefined || this.features.isExternalAdbEnabled()) return;
+    const parsed = displayPrewarmSchema.safeParse(request);
+    if (!parsed.success) return;
+    let session: DisplaySession;
+    try {
+      session = this.sessions.get(sessionId);
+      if (!session.capabilities.includes("video")) return;
+      this.scrcpy.prewarmStream({
+        sessionId,
+        ...displaySourceOptions(
+          session,
+          resolveDisplayStreamProfile({ bitrate: parsed.data.bitrate }),
+          parsed.data.audio ?? false,
+          false,
+        ),
+        onActivity: () => this.sessions.touch(sessionId),
+      });
+    } catch (error) {
+      this.logger.debug(
+        `Display pre-warm skipped for ${sessionId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   @UseGuards(SidecarAuthGuard)

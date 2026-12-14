@@ -288,21 +288,21 @@ test("restart switches to raw audio once the session asks for it", () => {
   );
 });
 
-test("restart backoff caps rapid retries and resets after a stable stream", () => {
+test("restart backoff restarts quickly once, caps rapid retries and resets after a stable stream", () => {
   assert.deepEqual(
     [0, 1, 2, 3, 4, 5].map((attempt) => planScrcpyRestartBackoff(attempt)),
-    [500, 1_000, 2_000, 4_000, 5_000, 5_000].map((delayMs, index) => ({
+    [100, 500, 1_000, 2_000, 4_000, 5_000].map((delayMs, index) => ({
       attempt: index + 1,
       delayMs,
     })),
   );
   assert.deepEqual(planScrcpyRestartBackoff(4, 30_000), {
     attempt: 5,
-    delayMs: 5_000,
+    delayMs: 4_000,
   });
   assert.deepEqual(planScrcpyRestartBackoff(4, 30_001), {
     attempt: 0,
-    delayMs: 500,
+    delayMs: 100,
   });
 });
 

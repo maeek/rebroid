@@ -410,6 +410,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/logging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LogLevelController_read"];
+        put: operations["LogLevelController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/egress-gateways": {
         parameters: {
             query?: never;
@@ -3068,6 +3084,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/docker/volumes/sizes/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop the running volume size measurement and drop the volumes waiting for it. Measured volumes keep their sizes. */
+        post: operations["DockerMaintenanceVolumesController_cancelSizes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/docker/volumes/{name}": {
         parameters: {
             query?: never;
@@ -3731,6 +3764,19 @@ export interface components {
         ResetFeatureFlagsDto: {
             /** @example 3 */
             revision: number;
+        };
+        LogLevelDto: {
+            /** @enum {string} */
+            level: "error" | "warn" | "info" | "debug";
+            /**
+             * @description The level from REBROID_LOG_LEVEL that services start with.
+             * @enum {string}
+             */
+            startupLevel: "error" | "warn" | "info" | "debug";
+        };
+        UpdateLogLevelDto: {
+            /** @enum {string} */
+            level: "error" | "warn" | "info" | "debug";
         };
         EgressGatewaysAvailabilityDto: {
             available: boolean;
@@ -5319,6 +5365,8 @@ export interface components {
             targetDeviceId?: string | null;
             /** Format: uuid */
             attachmentId?: string;
+            /** @description Runs this unsaved YAML definition once in place of the stored one. The stored workflow does not change. */
+            draftYaml?: string;
         };
         UpdateAutomationDto: {
             /** @example user_123 */
@@ -5355,6 +5403,8 @@ export interface components {
             targetDeviceId?: string | null;
             /** Format: uuid */
             attachmentId?: string;
+            /** @description Runs this unsaved YAML definition once in place of the stored one. The stored workflow does not change. */
+            draftYaml?: string;
             /** Format: uuid */
             apiTokenId: string;
             deliveryKey?: string;
@@ -5770,6 +5820,18 @@ export interface components {
             dockerfile: string;
             contextFileIds?: string[];
         };
+        GappsStepDto: {
+            id: string;
+            label: string;
+            cacheable?: boolean;
+        };
+        GappsWorkflowDto: {
+            builderId: string;
+            sourceName: string;
+            sourceLink: string;
+            components?: string;
+            steps: components["schemas"]["GappsStepDto"][];
+        };
         ContainerImageBuildJob: {
             id: string;
             /** @example local/redroid-microg:14 */
@@ -5797,8 +5859,8 @@ export interface components {
             status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
             /** @enum {string} */
             buildKind: "dockerfile_overlay" | "redroid_gapps_patch";
-            /** @enum {string} */
-            phase: "queued" | "pulling_base" | "resolving_sources" | "building_gapps" | "validating_payload" | "building_image" | "validating_image" | "complete";
+            workflow?: components["schemas"]["GappsWorkflowDto"] | null;
+            phase: string;
             resolvedBaseDigest?: string | null;
             mindTheGappsRevision?: string | null;
             packageSha256?: string | null;
@@ -5817,6 +5879,7 @@ export interface components {
             finishedAt?: string | null;
         };
         GappsBuildPresetDto: {
+            workflow: components["schemas"]["GappsWorkflowDto"];
             /** @enum {string} */
             androidVersion: "16" | "15" | "14" | "13";
             baseImage: string;
@@ -6096,6 +6159,12 @@ export interface components {
             /** @enum {boolean} */
             queued: true;
             /** @description Existing volumes added to the measurement; volumes that no longer exist are left out. */
+            volumeCount: number;
+        };
+        DockerVolumeSizeCancelResponseDto: {
+            /** @description False when no measurement was running. */
+            cancelled: boolean;
+            /** @description Volumes waiting or being measured when it stopped. They keep their last sizes. */
             volumeCount: number;
         };
         DockerPlatformVolumeDetailsDto: {
@@ -6928,6 +6997,48 @@ export interface operations {
             };
         };
     };
+    LogLevelController_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogLevelDto"];
+                };
+            };
+        };
+    };
+    LogLevelController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLogLevelDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogLevelDto"];
+                };
+            };
+        };
+    };
     EgressGatewaysController_list: {
         parameters: {
             query?: never;
@@ -7696,6 +7807,10 @@ export interface operations {
                 control: string;
                 clipboard: string;
                 screenshot: string;
+                /** @description Encoder bitrate in bits per second that the viewer will request. */
+                bitrate?: number;
+                /** @description Whether the viewer will request audio. When given, the display sidecar starts capture before the viewer connects. */
+                audio?: boolean;
             };
             header?: never;
             path: {
@@ -12247,6 +12362,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DockerVolumeSizeRefreshResponseDto"];
+                };
+            };
+        };
+    };
+    DockerMaintenanceVolumesController_cancelSizes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerVolumeSizeCancelResponseDto"];
                 };
             };
         };

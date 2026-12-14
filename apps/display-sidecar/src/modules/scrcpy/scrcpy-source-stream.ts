@@ -15,6 +15,8 @@ import { isolate } from "../shared/fault-isolation";
 
 const MAX_CACHED_GOP_SPAN_US = 2_000_000n;
 const MAX_CACHED_GOP_BYTES = 16 * 1024 * 1024;
+const warmBootstrapTimeoutMs = 3_000;
+const coldBootstrapTimeoutMs = 12_000;
 
 type AttachmentOptions = {
   mode?: "bootstrap" | "media";
@@ -121,8 +123,13 @@ export class ScrcpySourceStream implements ScrcpyMediaSink {
         this.detachConsumer(consumerId, false);
       },
       requestVideoReset: this.requestReset,
-      awaitVideoBootstrap: (timeoutMs = 3_000) =>
-        this.awaitVideoBootstrap(timeoutMs),
+      // A source that never produced video may still be starting its server
+      // or waiting for Android to boot; a running one recovers quickly.
+      awaitVideoBootstrap: (
+        timeoutMs = this.sourceVideoFrames > 0
+          ? warmBootstrapTimeoutMs
+          : coldBootstrapTimeoutMs,
+      ) => this.awaitVideoBootstrap(timeoutMs),
     };
   }
 

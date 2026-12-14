@@ -18,7 +18,10 @@ import { DisplaySessionService } from "./display-session.service";
 import { DisplayViewerAccessService } from "./display-viewer-access.service";
 import type { DisplaySession } from "./display.types";
 import { DisplayControlService } from "./display-control.service";
-import { resolveDisplayStreamProfile } from "./display-stream-profile";
+import {
+  displaySourceOptions,
+  resolveDisplayStreamProfile,
+} from "./display-stream-profile";
 import { DisplayWebrtcAttempt } from "./display-webrtc-attempt";
 import { DisplayWebrtcProcess } from "./display-webrtc-process";
 
@@ -229,17 +232,12 @@ export class DisplayWebrtcService implements OnModuleDestroy {
     }
     return {
       sessionId: options.sessionId,
-      udid: session.udid,
-      ...(this.config.externalAdbEnabled && {
-        control:
-          session.capabilities.includes("control") ||
-          session.capabilities.includes("clipboard"),
-      }),
-      codec: "h264",
-      displayId: session.displayId,
-      newDisplay: session.newDisplay,
-      audio: options.audio && session.capabilities.includes("audio"),
-      ...profile,
+      ...displaySourceOptions(
+        session,
+        profile,
+        options.audio,
+        this.config.externalAdbEnabled,
+      ),
       onActivity: () => this.sessions.touch(options.sessionId),
     };
   }

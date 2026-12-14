@@ -260,7 +260,7 @@ async function compatibilityFixture(t: TestContext, sdk: number) {
   await Promise.all([
     writeFile(
       join(directory, "getprop"),
-      `#!/bin/sh\ncase "$1" in\n  ro.build.version.sdk) echo ${sdk} ;;\n  ro.build.version.release) echo ${sdk === 37 ? 17 : 16} ;;\nesac\n`,
+      `#!/bin/sh\ncase "$1" in\n  ro.build.version.sdk) echo ${sdk} ;;\n  ro.build.version.release) echo ${sdk === 37 ? 17 : 16} ;;\n  sys.boot_completed) echo 1 ;;\nesac\n`,
       { mode: 0o700 },
     ),
     ...["service", "cmd"].map((name) =>
@@ -334,8 +334,9 @@ for (const sdk of [36, 37]) {
       /Browser does not offer H.264/,
     );
     assert.equal(capture.mock.callCount(), 1);
-    assert.equal(shell.mock.callCount(), 1);
-    assert.equal(logcat.mock.callCount(), 1);
+    // The start-up probe reads build properties and the boot state only.
+    assert.equal(shell.mock.callCount(), 2);
+    assert.equal(logcat.mock.callCount(), 0);
   });
 }
 
@@ -440,6 +441,19 @@ test("independent viewers can share a grant and retry at capacity without evicti
   );
 });
 
+// The fixture source never produced video; time it out like a running
+// source that is waiting for a new key frame.
+function withWarmBootstrapTimeout(
+  attachment: ReturnType<ScrcpySourceStream["attach"]> | undefined,
+) {
+  return (
+    attachment && {
+      ...attachment,
+      awaitVideoBootstrap: () => attachment.awaitVideoBootstrap(3_000),
+    }
+  );
+}
+
 async function replacementFixture(t: TestContext) {
   const directory = await mkdtemp(join(tmpdir(), "rebroid-webrtc-retirement-"));
   const executable = join(directory, "bridge");
@@ -450,7 +464,9 @@ async function replacementFixture(t: TestContext) {
   const service = setup(
     {
       attachStream: ({ sink }: ScrcpyStreamOptions) =>
-        bootstrapSource?.attach(sink, { mode: "bootstrap" }) ?? {
+        withWarmBootstrapTimeout(
+          bootstrapSource?.attach(sink, { mode: "bootstrap" }),
+        ) ?? {
           awaitVideoBootstrap: async () => {
             const generation = codecGeneration;
             return {

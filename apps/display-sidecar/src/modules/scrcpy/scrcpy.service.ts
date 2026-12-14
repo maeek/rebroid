@@ -144,10 +144,29 @@ export class ScrcpyService implements OnModuleDestroy {
     };
   }
 
+  /**
+   * Starts a session's capture before its viewer connects, so the viewer's
+   * first attachment finds a cached key frame instead of waiting for the
+   * device to start its encoder. Nothing consumes the media until then. The
+   * idle grace closes the source if no viewer attaches, and a viewer that
+   * asks for another profile replaces it. Returns whether a source started.
+   */
+  prewarmStream(options: Omit<ScrcpyStreamOptions, "sink">): boolean {
+    this.assertCompatibleScrcpyServerVersion();
+    if (this.sources.has(options.sessionId)) return false;
+    this.openSource(options, this.streamProfileKey(options), true);
+    this.armSourceIdleTimer(options.sessionId);
+    this.logger.debug(
+      `[scrcpy:${options.udid}:${options.sessionId}] pre-warming display source`,
+    );
+    return true;
+  }
+
   /** Registers a new shared source for the session and starts its run. */
   private openSource(
-    options: ScrcpyStreamOptions,
+    options: Omit<ScrcpyStreamOptions, "sink">,
     profileKey: string,
+    prewarmed = false,
   ): ActiveScrcpySource {
     const stream = new ScrcpySourceStream(
       () => this.armSourceIdleTimer(options.sessionId),
@@ -156,10 +175,12 @@ export class ScrcpyService implements OnModuleDestroy {
     );
     const source: ActiveScrcpySource = {
       profileKey,
+      ...(prewarmed && { prewarmed }),
       stream,
       compatibility: this.diagnostics.collectCompatibilityProbe(
         options.udid,
         `scrcpy:${options.udid}:${options.sessionId}`,
+        { quick: true },
       ),
       idleTimer: null,
       resetTimer: null,
@@ -191,7 +212,7 @@ export class ScrcpyService implements OnModuleDestroy {
 
   /** Closes the source when its run ends, unless it was already replaced. */
   private superviseSource(
-    options: ScrcpyStreamOptions,
+    options: Omit<ScrcpyStreamOptions, "sink">,
     source: ActiveScrcpySource,
     run: Promise<void>,
   ) {
@@ -459,7 +480,7 @@ export class ScrcpyService implements OnModuleDestroy {
     );
   }
 
-  private streamProfileKey(options: ScrcpyStreamOptions): string {
+  private streamProfileKey(options: Omit<ScrcpyStreamOptions, "sink">): string {
     return JSON.stringify({
       udid: options.udid,
       codec: options.codec,

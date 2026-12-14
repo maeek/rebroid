@@ -115,7 +115,7 @@ test("WebRTC suspends hidden offers, media, and retries and resumes once", async
       location: { origin: "https://rebroid.test" },
       parent: { postMessage: (event) => statuses.push(event) },
       setTimeout(callback, ms) {
-        if (ms !== 300) return setTimeout(callback, ms);
+        if (ms !== 100) return setTimeout(callback, ms);
         const retry = Symbol("retry");
         retries.set(retry, callback);
         return retry;

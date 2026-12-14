@@ -38,7 +38,11 @@ type WebrtcStreamOptions = {
   getRelayMetrics: () => ViewerRelayMetrics | null;
 };
 
-const webrtcRetryDelaysMs = [300, 750, 1_500] as const;
+const webrtcRetryDelaysMs = [100, 750, 1_500] as const;
+// Before the first frame the device may still be booting or starting its
+// encoder, so the viewer keeps trying quietly for this long.
+const webrtcStartupRetryDelaysMs = [250, 500, 1_000] as const;
+const webrtcStartupBudgetMs = 120_000;
 const iceDisconnectedGraceMs = 5_000;
 function waitForFirstVideoFrame(
   video: HTMLVideoElement,
@@ -219,6 +223,9 @@ class WebrtcStream {
   private stopConnectionMonitor: (() => void) | null = null;
   private retryTimer = 0;
   private retriesUsed = 0;
+  private startupRetriesUsed = 0;
+  private startupDeadline = 0;
+  private presentedOnce = false;
   private reconnectCount = 0;
   private peerGeneration = 0;
   private attemptAbort: AbortController | null = null;
@@ -263,6 +270,7 @@ class WebrtcStream {
   async connect(): Promise<void> {
     if (this.started) return;
     this.started = true;
+    this.startupDeadline = performance.now() + webrtcStartupBudgetMs;
     await this.connectAttempt();
   }
 
@@ -392,6 +400,10 @@ class WebrtcStream {
     this.retireAttempt(
       retirementReasons[failureStage] ?? "viewer_connection_recovery",
     )?.close();
+    if (!this.presentedOnce) {
+      this.retryStartup(reason, failureStage);
+      return;
+    }
     if (this.retriesUsed >= webrtcRetryDelaysMs.length) {
       console.warn("WebRTC recovery exhausted.", reason);
       this.failPermanently(
@@ -413,6 +425,29 @@ class WebrtcStream {
       failureStage,
       transport: "webrtc",
     });
+    this.retryTimer = window.setTimeout(() => {
+      this.retryTimer = 0;
+      runInBackground("WebRTC connection attempt", this.connectAttempt());
+    }, delayMs);
+  }
+
+  /** Retries a viewer that has not shown video yet, without reporting a lost connection. */
+  private retryStartup(reason: string, failureStage: string): void {
+    if (performance.now() >= this.startupDeadline) {
+      console.warn("WebRTC startup timed out.", reason);
+      this.failPermanently(
+        `The live display did not start: ${reason}`,
+        false,
+        failureStage,
+      );
+      return;
+    }
+    const delayMs =
+      webrtcStartupRetryDelaysMs[
+        Math.min(this.startupRetriesUsed, webrtcStartupRetryDelaysMs.length - 1)
+      ]!;
+    this.startupRetriesUsed += 1;
+    console.debug("WebRTC startup retry.", reason);
     this.retryTimer = window.setTimeout(() => {
       this.retryTimer = 0;
       runInBackground("WebRTC connection attempt", this.connectAttempt());
@@ -498,9 +533,10 @@ class WebrtcStream {
 
   private beginAttempt(): WebrtcAttempt {
     if (!this.heldPicture) {
-      const title = this.retriesUsed
-        ? "Reconnecting live display"
-        : "Connecting to live display";
+      const title =
+        this.presentedOnce && this.retriesUsed
+          ? "Reconnecting live display"
+          : "Connecting to live display";
       this.ui.showStatus(
         `${title}…`,
         title,
@@ -664,6 +700,7 @@ class WebrtcStream {
     attempt.failureStage = "playback";
     this.ui.showVideo();
     emitViewerSessionReady("webrtc", this.config.sessionId, offerAt);
+    this.presentedOnce = true;
     this.retriesUsed = 0;
   }
 

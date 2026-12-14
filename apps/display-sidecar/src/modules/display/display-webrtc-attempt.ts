@@ -145,7 +145,7 @@ export class DisplayWebrtcAttempt {
       this.sourceAttemptId = bootstrapAttachment.sourceAttemptId;
       const [bootstrap] = await awaitAttempt(
         Promise.all([
-          bootstrapAttachment.awaitVideoBootstrap(3_000),
+          bootstrapAttachment.awaitVideoBootstrap(),
           retirement?.then((available) => {
             if (!available) {
               this.failureStage = "bridge_retirement_timeout";

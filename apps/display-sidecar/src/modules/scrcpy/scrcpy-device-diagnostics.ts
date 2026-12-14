@@ -40,19 +40,26 @@ export class ScrcpyDeviceDiagnostics {
     private readonly config: SidecarConfigService,
   ) {}
 
+  /**
+   * Reads the device's build properties and, unless `quick`, its services,
+   * encoders and recent display logs. Stream startup takes the quick probe:
+   * the encoder list and logcat cost seconds on a freshly booted device and
+   * only matter after a failure.
+   */
   async collectCompatibilityProbe(
     udid: string,
     logPrefix: string,
+    { quick = false }: { quick?: boolean } = {},
   ): Promise<ScrcpyCompatibilityProbe | null> {
     try {
       const [probeResult, logcatResult] = await Promise.allSettled([
         this.adb.shell(
           udid,
           // The ADB CLI joins the remote arguments into a single shell command.
-          ["sh", "-c", scrcpyShellQuote(compatibilityProbeCommand())],
-          8_000,
+          ["sh", "-c", scrcpyShellQuote(compatibilityProbeCommand(quick))],
+          quick ? 3_000 : 8_000,
         ),
-        this.config.externalAdbEnabled
+        this.config.externalAdbEnabled || quick
           ? Promise.resolve(null)
           : this.adb.logcat(udid, COMPATIBILITY_PROBE_LOGCAT_LINES),
       ]);
@@ -76,6 +83,23 @@ export class ScrcpyDeviceDiagnostics {
       this.logger.debug(
         `[${logPrefix}] compatibility probe skipped: ${errorMessage(error)}`,
       );
+      return null;
+    }
+  }
+
+  /**
+   * Whether Android finished booting: true or false when the device answered,
+   * null when it could not be asked.
+   */
+  async isBootCompleted(udid: string): Promise<boolean | null> {
+    try {
+      const { stdout } = await this.adb.shell(
+        udid,
+        ["getprop", "sys.boot_completed"],
+        2_000,
+      );
+      return stdout.trim() === "1";
+    } catch {
       return null;
     }
   }
@@ -148,13 +172,17 @@ export class ScrcpyDeviceDiagnostics {
   }
 }
 
-function compatibilityProbeCommand() {
-  return [
+function compatibilityProbeCommand(quick = false) {
+  const props = [
     'echo "== props =="',
     COMPATIBILITY_PROBE_PROPERTIES.map(
       (prop) =>
         `printf '${prop}='; getprop ${prop} 2>/dev/null || true; printf '\\n'`,
     ).join("; "),
+  ];
+  if (quick) return props.join("; ");
+  return [
+    ...props,
     'echo "== services =="',
     `for svc in ${compatibilityProbeServices.join(" ")}; do if service check "$svc" 2>/dev/null | grep -qi found; then echo "$svc=found"; else echo "$svc=missing"; fi; done`,
     'echo "== encoders =="',

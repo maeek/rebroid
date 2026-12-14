@@ -2670,6 +2670,15 @@
           },
           "tcpPolicy": {
             "$ref": "#/components/schemas/ExternalTcpPolicyDto"
+          },
+          "logLevel": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warn",
+              "info",
+              "debug"
+            ]
           }
         },
         "required": [
@@ -3093,6 +3102,21 @@
           "dpi"
         ]
       },
+      "DisplayPrewarmDto": {
+        "type": "object",
+        "properties": {
+          "bitrate": {
+            "type": "number",
+            "example": 16000000,
+            "description": "Encoder bitrate the viewer will request, in bits per second."
+          },
+          "audio": {
+            "type": "boolean",
+            "example": true,
+            "description": "Whether the viewer will request audio."
+          }
+        }
+      },
       "CreateDisplaySessionDto": {
         "type": "object",
         "properties": {
@@ -3164,6 +3188,14 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/DisplayNewDisplayDto"
+              }
+            ]
+          },
+          "prewarm": {
+            "description": "Starts the session's capture with the viewer's stream settings before the viewer connects, so its first frame is ready sooner. Ignored for external devices.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DisplayPrewarmDto"
               }
             ]
           }

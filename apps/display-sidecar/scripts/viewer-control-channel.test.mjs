@@ -171,7 +171,7 @@ test("a hidden viewer closes controls and opens them once on return", async (t) 
     await import("../dist/modules/display/viewer/assets/control-channel.js");
   const { createPageLifecycle } =
     await import("../dist/modules/display/viewer/assets/page-lifecycle.js");
-  const lifecycle = createPageLifecycle(true);
+  const lifecycle = createPageLifecycle(true, 0);
   const channel = createControlChannel({ sessionId: "session", lifecycle });
   const initialSocketCount = FakeWebSocket.instances.length;
   t.after(() => {
@@ -213,6 +213,43 @@ test("a hidden viewer closes controls and opens them once on return", async (t) 
   window.dispatchEvent(new Event("pageshow"));
   window.dispatchEvent(new Event("pageshow"));
   assert.equal(FakeWebSocket.instances.length, initialSocketCount + 3);
+});
+
+test("a hidden viewer keeps demand through the grace period", async (t) => {
+  const original = { window: globalThis.window, document: globalThis.document };
+  const window = Object.assign(new EventTarget(), { setTimeout, clearTimeout });
+  const document = Object.assign(new EventTarget(), {
+    visibilityState: "visible",
+  });
+  Object.assign(globalThis, { window, document });
+  const { createPageLifecycle } =
+    await import("../dist/modules/display/viewer/assets/page-lifecycle.js");
+  const lifecycle = createPageLifecycle(true, 30);
+  const changes = [];
+  lifecycle.onDemandChange((active) => changes.push(active));
+  t.after(() => {
+    window.dispatchEvent(new Event("pagehide"));
+    Object.assign(globalThis, original);
+  });
+  const setVisibility = (state) => {
+    document.visibilityState = state;
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  setVisibility("hidden");
+  assert.equal(lifecycle.hasDemand(), true);
+  await wait(10);
+  setVisibility("visible");
+  await wait(40);
+  assert.deepEqual(changes, []);
+
+  setVisibility("hidden");
+  await wait(60);
+  assert.equal(lifecycle.hasDemand(), false);
+  assert.deepEqual(changes, [false]);
+  setVisibility("visible");
+  assert.deepEqual(changes, [false, true]);
 });
 
 test("wheel deltas coalesce over Android content and Ctrl-wheel stays with the browser", async (t) => {
@@ -629,7 +666,7 @@ test("live resize and control fallback preserve video while a failed peer reconn
     location: { origin: "https://rebroid.test" },
     parent: { postMessage: (message) => status.push(message) },
     setTimeout(callback, ms) {
-      if (ms !== 300) return setTimeout(callback, ms);
+      if (ms !== 100) return setTimeout(callback, ms);
       const timer = Symbol("first retry");
       retries.set(timer, callback);
       return timer;

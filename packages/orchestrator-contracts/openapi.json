@@ -935,6 +935,56 @@
         ]
       }
     },
+    "/api/v1/platform/logging": {
+      "get": {
+        "operationId": "LogLevelController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogLevelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "logging"
+        ]
+      },
+      "put": {
+        "operationId": "LogLevelController_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLogLevelDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogLevelDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "logging"
+        ]
+      }
+    },
     "/api/v1/egress-gateways": {
       "get": {
         "operationId": "EgressGatewaysController_list",
@@ -2140,6 +2190,24 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "bitrate",
+            "required": false,
+            "in": "query",
+            "description": "Encoder bitrate in bits per second that the viewer will request.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "audio",
+            "required": false,
+            "in": "query",
+            "description": "Whether the viewer will request audio. When given, the display sidecar starts capture before the viewer connects.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -11268,6 +11336,28 @@
         ]
       }
     },
+    "/api/v1/platform/docker/volumes/sizes/cancel": {
+      "post": {
+        "operationId": "DockerMaintenanceVolumesController_cancelSizes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DockerVolumeSizeCancelResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Stop the running volume size measurement and drop the volumes waiting for it. Measured volumes keep their sizes.",
+        "tags": [
+          "platform-docker"
+        ]
+      }
+    },
     "/api/v1/platform/docker/volumes/{name}": {
       "get": {
         "operationId": "DockerMaintenanceVolumesController_getVolume",
@@ -13275,6 +13365,51 @@
         },
         "required": [
           "revision"
+        ]
+      },
+      "LogLevelDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warn",
+              "info",
+              "debug"
+            ]
+          },
+          "startupLevel": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warn",
+              "info",
+              "debug"
+            ],
+            "description": "The level from REBROID_LOG_LEVEL that services start with."
+          }
+        },
+        "required": [
+          "level",
+          "startupLevel"
+        ]
+      },
+      "UpdateLogLevelDto": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warn",
+              "info",
+              "debug"
+            ]
+          }
+        },
+        "required": [
+          "level"
         ]
       },
       "EgressGatewaysAvailabilityDto": {
@@ -18892,6 +19027,10 @@
           "attachmentId": {
             "type": "string",
             "format": "uuid"
+          },
+          "draftYaml": {
+            "type": "string",
+            "description": "Runs this unsaved YAML definition once in place of the stored one. The stored workflow does not change."
           }
         },
         "required": [
@@ -18980,6 +19119,10 @@
           "attachmentId": {
             "type": "string",
             "format": "uuid"
+          },
+          "draftYaml": {
+            "type": "string",
+            "description": "Runs this unsaved YAML definition once in place of the stored one. The stored workflow does not change."
           },
           "apiTokenId": {
             "type": "string",
@@ -20400,6 +20543,53 @@
           "dockerfile"
         ]
       },
+      "GappsStepDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "cacheable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "GappsWorkflowDto": {
+        "type": "object",
+        "properties": {
+          "builderId": {
+            "type": "string"
+          },
+          "sourceName": {
+            "type": "string"
+          },
+          "sourceLink": {
+            "type": "string"
+          },
+          "components": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GappsStepDto"
+            }
+          }
+        },
+        "required": [
+          "builderId",
+          "sourceName",
+          "sourceLink",
+          "steps"
+        ]
+      },
       "ContainerImageBuildJob": {
         "type": "object",
         "properties": {
@@ -20483,18 +20673,17 @@
               "redroid_gapps_patch"
             ]
           },
-          "phase": {
-            "type": "string",
-            "enum": [
-              "queued",
-              "pulling_base",
-              "resolving_sources",
-              "building_gapps",
-              "validating_payload",
-              "building_image",
-              "validating_image",
-              "complete"
+          "workflow": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/GappsWorkflowDto"
+              }
             ]
+          },
+          "phase": {
+            "type": "string"
           },
           "resolvedBaseDigest": {
             "type": "string",
@@ -20566,6 +20755,9 @@
       "GappsBuildPresetDto": {
         "type": "object",
         "properties": {
+          "workflow": {
+            "$ref": "#/components/schemas/GappsWorkflowDto"
+          },
           "androidVersion": {
             "type": "string",
             "enum": [
@@ -20592,6 +20784,7 @@
           }
         },
         "required": [
+          "workflow",
           "androidVersion",
           "baseImage",
           "sourceBranch",
@@ -21633,6 +21826,23 @@
         },
         "required": [
           "queued",
+          "volumeCount"
+        ]
+      },
+      "DockerVolumeSizeCancelResponseDto": {
+        "type": "object",
+        "properties": {
+          "cancelled": {
+            "type": "boolean",
+            "description": "False when no measurement was running."
+          },
+          "volumeCount": {
+            "type": "number",
+            "description": "Volumes waiting or being measured when it stopped. They keep their last sizes."
+          }
+        },
+        "required": [
+          "cancelled",
           "volumeCount"
         ]
       },

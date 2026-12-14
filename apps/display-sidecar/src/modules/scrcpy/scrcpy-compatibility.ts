@@ -6,6 +6,7 @@ import type {
 
 export const audioConfigurationFailureReason =
   "invalid audio stream: scrcpy stream configuration failed on the device";
+const firstStreamRestartDelayMs = 100;
 const streamRestartBackoffMs = 500;
 const stableStreamDurationMs = 30_000;
 
@@ -258,10 +259,12 @@ export function planScrcpyRestartBackoff(
   durationMs = 0,
 ) {
   const attempt = durationMs > stableStreamDurationMs ? 0 : previousAttempt + 1;
-  const delayMs = Math.min(
-    streamRestartBackoffMs * 2 ** Math.min(Math.max(attempt - 1, 0), 4),
-    5_000,
-  );
+  // The first restart of a stream that worked is nearly immediate; repeated
+  // failures back off.
+  const delayMs =
+    attempt <= 1
+      ? firstStreamRestartDelayMs
+      : Math.min(streamRestartBackoffMs * 2 ** Math.min(attempt - 2, 4), 5_000);
   return { attempt, delayMs };
 }
 
