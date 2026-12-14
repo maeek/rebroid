@@ -900,7 +900,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create or reuse one experimental virtual display surface. */
+        /** Create or reuse one virtual display surface. */
         post: operations["AndroidAppsViewerController_createVirtualDisplay"];
         delete?: never;
         options?: never;
@@ -917,7 +917,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Release one experimental virtual display surface. */
+        /** Release one virtual display surface. */
         post: operations["AndroidAppsViewerController_releaseVirtualDisplay"];
         delete?: never;
         options?: never;

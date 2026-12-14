@@ -182,7 +182,9 @@ if [ -z "${INITIAL_ADMIN_PASSWORD:-}" ] && [ ! -s "$WEB_DATABASE_PATH" ]; then
   initial_password_file="${INITIAL_ADMIN_PASSWORD_FILE:-$data_dir/initial-admin-password}"
   ensure_secret_file "$initial_password_file"
   export INITIAL_ADMIN_PASSWORD="$(cat "$initial_password_file")"
-  echo "Initial Rebroid admin password written to $initial_password_file (mode 0600)." >&2
+  # The web console deletes the file once admin sets a new password.
+  export INITIAL_ADMIN_PASSWORD_FILE="$initial_password_file"
+  echo "Initial Rebroid admin password written to $initial_password_file (mode 0600). It is deleted when admin sets a new password." >&2
 fi
 
 ensure_runtime_permissions

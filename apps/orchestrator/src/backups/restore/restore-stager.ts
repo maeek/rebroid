@@ -2,7 +2,16 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { mkdir, readdir, rm, stat, statfs, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  statfs,
+  writeFile,
+} from 'node:fs/promises';
+import { readSettingsFile } from '../../settings/settings-file-format';
 import { basename, dirname, join, posix, relative, sep } from 'node:path';
 import { getErrorMessage } from '../../common/error-message';
 import { isMissingFileError } from '../../common/errno';
@@ -252,6 +261,17 @@ export class RestoreStager implements RestoreStagerPort {
         `The backed-up orchestrator database could not be prepared: ${getErrorMessage(error)}`,
       );
     });
+    // The restored settings file must be one this release reads.
+    await readFile(at(STAGED_PATHS.orchestratorSettings), 'utf-8')
+      .then(readSettingsFile, (error: unknown) => {
+        if (!isMissingFileError(error)) throw error;
+      })
+      .catch((error: unknown) => {
+        throw new RestoreRefusedError(
+          'preparer_failed',
+          `The backed-up orchestrator settings could not be read: ${getErrorMessage(error)}`,
+        );
+      });
 
     request.onPhase?.('recording');
     const record: RestoreStagingRecord = {

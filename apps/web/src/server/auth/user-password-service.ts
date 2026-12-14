@@ -1,14 +1,15 @@
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { isCurrentAccountSession } from './account-sessions'
+import { discardInitialAdminPasswordFile } from './initial-admin-password-file'
 import { hashPassword, verifyPassword } from './password-hashing'
 import { assertPasswordMeetsPolicy } from './password-policy'
 import { canSkipRequiredPasswordChange, nowIso, toPublicUser } from './user-model'
 import { mutateUsersFile } from './user-store'
 import type { AccountSessionIdentity } from './session-identity'
 
-const changeOwnPassword = async (id: string, currentPassword: string, newPassword: string) =>
-  mutateUsersFile(async file => {
+const changeOwnPassword = async (id: string, currentPassword: string, newPassword: string) => {
+  await mutateUsersFile(async file => {
     const user = file.users.find(item => item.id === id)
     if (!user) throw new PublicActionError('User not found.', { code: 'not_found', status: 404 })
     if (!(await verifyPassword(currentPassword, user.passwordHash))) {
@@ -20,9 +21,11 @@ const changeOwnPassword = async (id: string, currentPassword: string, newPasswor
     user.sessionVersion += 1
     user.updatedAt = nowIso()
   }, id)
+  await discardInitialAdminPasswordFile(id)
+}
 
-const completeRequiredPasswordChange = async (id: string, currentPassword: string, newPassword: string) =>
-  mutateUsersFile(async file => {
+const completeRequiredPasswordChange = async (id: string, currentPassword: string, newPassword: string) => {
+  const changed = await mutateUsersFile(async file => {
     const user = file.users.find(item => item.id === id)
     if (!user) throw new PublicActionError('User not found.', { code: 'not_found', status: 404 })
     if (!user.passwordChangeRequired) {
@@ -47,6 +50,9 @@ const completeRequiredPasswordChange = async (id: string, currentPassword: strin
     user.updatedAt = nowIso()
     return toPublicUser(file, user)
   })
+  await discardInitialAdminPasswordFile(id)
+  return changed
+}
 
 const skipRequiredPasswordChange = (identity: AccountSessionIdentity) =>
   mutateUsersFile(file => {

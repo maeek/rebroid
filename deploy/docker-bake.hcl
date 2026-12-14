@@ -10,9 +10,15 @@ variable "REBROID_IMAGE_PREFIX" {
   default = "ghcr.io/maeek/rebroid"
 }
 
-# A release tag, such as v1.2.3. Releases without a suffix also move latest,
-# the name compose.yaml runs. Empty tags only latest.
+# A release tag, such as v1.2.3. Empty tags only latest, for local builds.
 variable "REBROID_IMAGE_TAG" {
+  default = ""
+}
+
+# Comma-separated tags a release also moves, such as "1.2,1,latest". The
+# release workflow sets them with scripts/release-metadata.mjs, so a backport
+# never moves latest or a newer line.
+variable "REBROID_FLOATING_TAGS" {
   default = ""
 }
 
@@ -47,10 +53,10 @@ target "images" {
   name      = "image-${image}"
   inherits  = [image]
   platforms = [REBROID_PLATFORM]
-  tags = compact([
-    notequal("", REBROID_IMAGE_TAG) ? "${REBROID_IMAGE_PREFIX}/${image}:${REBROID_IMAGE_TAG}" : "",
-    length(regexall("-", REBROID_IMAGE_TAG)) == 0 ? "${REBROID_IMAGE_PREFIX}/${image}:latest" : "",
-  ])
+  tags = concat(
+    [notequal("", REBROID_IMAGE_TAG) ? "${REBROID_IMAGE_PREFIX}/${image}:${REBROID_IMAGE_TAG}" : "${REBROID_IMAGE_PREFIX}/${image}:latest"],
+    formatlist("${REBROID_IMAGE_PREFIX}/${image}:%s", compact(split(",", REBROID_FLOATING_TAGS))),
+  )
   labels = {
     "org.opencontainers.image.source"   = REBROID_SOURCE_URL
     "org.opencontainers.image.licenses" = "AGPL-3.0-or-later"

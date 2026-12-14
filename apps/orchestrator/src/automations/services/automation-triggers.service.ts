@@ -1,3 +1,5 @@
+import { writeStoredTriggerConfig } from '../persistence/stored-trigger-config';
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { randomUUID } from 'node:crypto';
 import {
   readBoundWorkflowSecrets,
@@ -14,7 +16,6 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
-import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities';
 import {
   AutomationTriggersGridPageDto,
@@ -165,7 +166,7 @@ export class AutomationTriggersService implements OnModuleInit {
       enabled: dto.enabled !== false,
       tagsJson: stringifyTags(dto.tags),
       triggerType: dto.triggerType,
-      triggerConfigJson: JSON.stringify(triggerConfig),
+      triggerConfigJson: writeStoredTriggerConfig(triggerConfig),
       nextRunAt:
         dto.enabled === false
           ? null
@@ -290,7 +291,7 @@ export class AutomationTriggersService implements OnModuleInit {
       tagsJson: dto.tags === undefined ? undefined : stringifyTags(dto.tags),
       triggerType: dto.triggerType,
       triggerConfigJson: updatesConfig
-        ? JSON.stringify(triggerConfig)
+        ? writeStoredTriggerConfig(triggerConfig)
         : undefined,
       nextRunAt: enabled
         ? this.triggerScheduler.nextRunForTrigger(triggerType, triggerConfig)
@@ -322,9 +323,7 @@ export class AutomationTriggersService implements OnModuleInit {
     overrides: unknown,
     changes: unknown,
   ) {
-    const definition = JSON.parse(
-      workflow.definitionJson,
-    ) as AutomationDefinition;
+    const definition = readStoredAutomationDefinition(workflow.definitionJson);
     const binding = bindingFor({
       ...trigger,
       automationId: workflow.id,
@@ -357,7 +356,7 @@ export class AutomationTriggersService implements OnModuleInit {
         'External triggers use a verified connection without startup or profiles.',
       );
     const issue = externalDefinitionIssue(
-      JSON.parse(workflow.definitionJson) as AutomationDefinition,
+      readStoredAutomationDefinition(workflow.definitionJson),
     );
     if (issue) throw new BadRequestException(issue);
   }
@@ -388,9 +387,9 @@ export class AutomationTriggersService implements OnModuleInit {
     automation: Automation,
     config: ScheduleTriggerConfig,
   ) {
-    const definition = JSON.parse(
+    const definition = readStoredAutomationDefinition(
       automation.definitionJson,
-    ) as AutomationDefinition;
+    );
     const overrides = {
       ...textInputOverrides(config.inputs ?? {}, definition),
       ...readBoundWorkflowSecrets(bindingFor(trigger), definition),

@@ -2506,7 +2506,7 @@
             }
           }
         },
-        "summary": "Create or reuse one experimental virtual display surface.",
+        "summary": "Create or reuse one virtual display surface.",
         "tags": [
           "app-viewer"
         ]
@@ -2545,7 +2545,7 @@
             }
           }
         },
-        "summary": "Release one experimental virtual display surface.",
+        "summary": "Release one virtual display surface.",
         "tags": [
           "app-viewer"
         ]

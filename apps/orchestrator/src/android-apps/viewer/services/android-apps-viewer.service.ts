@@ -158,7 +158,7 @@ export class AndroidAppsViewerService {
     };
   }
 
-  /** Creates or reuses the app's single experimental virtual display surface. */
+  /** Creates or reuses the app's single virtual display surface. */
   async createVirtualDisplay(
     id: string,
     access: {

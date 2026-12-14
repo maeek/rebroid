@@ -1,3 +1,4 @@
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { ConflictException, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
@@ -49,7 +50,7 @@ describe('trigger configuration', () => {
     jest.clearAllMocks();
     getEntity.mockResolvedValue({
       id: input.automationId,
-      definitionJson: JSON.stringify({ spec: { steps: [] } }),
+      definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
     });
     database = await new SerializedSqliteDataSource({
       type: 'better-sqlite3',
@@ -129,7 +130,7 @@ describe('trigger configuration', () => {
     const originalKey = process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS;
     process.env.WORKFLOW_INPUT_ENCRYPTION_KEYS = '44'.repeat(32);
     try {
-      const definitionJson = JSON.stringify({
+      const definitionJson = storedDefinitionJson({
         spec: { inputs: [{ key: 'marker', type: 'secret' }], steps: [] },
       });
       const workflow = {
@@ -200,7 +201,7 @@ describe('trigger configuration', () => {
       const source = {
         id: input.automationId,
         ownerUserId: input.ownerUserId,
-        definitionJson: JSON.stringify({
+        definitionJson: storedDefinitionJson({
           spec: { inputs: [{ key: 'marker', type: 'secret' }], steps: [] },
         }),
       };
@@ -263,7 +264,7 @@ describe('trigger configuration', () => {
         getEntity.mockResolvedValue({
           id: input.automationId,
           ownerUserId: 'owner',
-          definitionJson: JSON.stringify({
+          definitionJson: storedDefinitionJson({
             spec: {
               steps: [],
               inputs: keys.map((key) => ({ key, type: 'secret' })),
@@ -351,7 +352,7 @@ describe('trigger configuration', () => {
       findByOwnerAndId.mockResolvedValue({
         id: input.automationId,
         ownerUserId: input.ownerUserId,
-        definitionJson: JSON.stringify({ spec: { steps: [] } }),
+        definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
       });
       enqueue.mockRejectedValueOnce(failure);
       const warned = jest

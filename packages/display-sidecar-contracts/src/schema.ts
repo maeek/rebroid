@@ -296,7 +296,7 @@ export interface paths {
         /** List display surfaces for one display session. */
         get: operations["DisplayController_listSessionSurfaces"];
         put?: never;
-        /** Create or reuse one experimental virtual display surface. */
+        /** Create or reuse one virtual display surface. */
         post: operations["DisplayController_createSessionSurface"];
         delete?: never;
         options?: never;

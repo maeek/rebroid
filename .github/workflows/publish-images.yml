@@ -16,14 +16,52 @@ jobs:
     permissions:
       contents: read
 
+  # Fails before anything is built when CHANGELOG.md has no notes for the tag,
+  # and works out which floating tags (1.2, 1, latest) this release moves.
+  release-metadata:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      floating-tags: ${{ steps.tags.outputs.floating }}
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the release notes
+        run: node scripts/release-metadata.mjs notes "$GITHUB_REF_NAME" > /dev/null
+
+      - name: Choose the floating tags
+        id: tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A file, not process substitution, so a failed lookup fails the step.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v" --jq '.[].ref | sub("^refs/tags/"; "")' > "$RUNNER_TEMP/tags.txt"
+          mapfile -t existing < "$RUNNER_TEMP/tags.txt"
+          # An incomplete list could move latest or a newer line to this release.
+          if ! printf '%s\n' "${existing[@]}" | grep -Fxq -- "$GITHUB_REF_NAME"; then
+            echo "::error::The tag list from GitHub does not include $GITHUB_REF_NAME."
+            exit 1
+          fi
+          floating=$(node scripts/release-metadata.mjs tags "$GITHUB_REF_NAME" "${existing[@]}")
+          echo "Floating tags: ${floating:-none}"
+          echo "floating=$floating" >> "$GITHUB_OUTPUT"
+
   publish:
-    needs: checks
+    needs: [checks, release-metadata]
     if: ${{ !github.event.deleted }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: read
       packages: write
+      # Keyless signing with the workflow's identity.
+      id-token: write
     concurrency:
       group: publish-images-${{ github.ref }}
     steps:
@@ -45,6 +83,8 @@ jobs:
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
 
       - name: Name the release images
+        env:
+          FLOATING_TAGS: ${{ needs.release-metadata.outputs.floating-tags }}
         run: |
           if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$ || ${#GITHUB_REF_NAME} -gt 128 ]]; then
             echo '::error::Use a release tag like v1.2.3 or v1.2.3-rc.1, up to 128 characters.'
@@ -54,11 +94,14 @@ jobs:
           {
             echo "REBROID_IMAGE_PREFIX=ghcr.io/$repository"
             echo "REBROID_IMAGE_TAG=$GITHUB_REF_NAME"
+            echo "REBROID_FLOATING_TAGS=$FLOATING_TAGS"
             echo "REBROID_SOURCE_URL=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           } >> "$GITHUB_ENV"
 
-      # Checks built every layer for this tag and saved it to the cache.
+      # Checks built every layer for this tag and saved it to the cache. Each
+      # image carries an SBOM and full build provenance.
       - name: Build and push the release images
+        id: bake
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         env:
           BUILDX_BAKE_FILE_RELATIVE_PATHS: "1"
@@ -70,3 +113,60 @@ jobs:
             deploy/docker-bake.hcl
           targets: release
           push: true
+          provenance: mode=max
+          sbom: true
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # Signs each pushed image by digest, so every tag of it verifies. See
+      # SECURITY.md for the verify command.
+      - name: Sign the release images
+        env:
+          BAKE_METADATA: ${{ steps.bake.outputs.metadata }}
+        run: |
+          mapfile -t images < <(jq -r 'to_entries[] | select(.key | startswith("image-")) | .value | ((.["image.name"] | split(",")[0] | sub(":[^:/]+$"; "")) + "@" + .["containerimage.digest"])' <<< "$BAKE_METADATA")
+          if [[ ${#images[@]} -eq 0 ]]; then
+            echo '::error::The build reported no pushed images to sign.'
+            exit 1
+          fi
+          for image in "${images[@]}"; do
+            cosign sign --yes "$image"
+          done
+
+  # The GitHub Release, with the tag's CHANGELOG.md section as its notes.
+  release:
+    needs: [publish, release-metadata]
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FLOATING_TAGS: ${{ needs.release-metadata.outputs.floating-tags }}
+        run: |
+          node scripts/release-metadata.mjs notes "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          flags=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            flags+=(--prerelease --latest=false)
+          elif [[ ",$FLOATING_TAGS," == *,latest,* ]]; then
+            flags+=(--latest)
+          else
+            flags+=(--latest=false)
+          fi
+          # A re-run after a later failure updates the release it already made.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --title "Rebroid $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "Rebroid $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+          fi

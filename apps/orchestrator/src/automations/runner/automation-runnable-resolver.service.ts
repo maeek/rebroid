@@ -1,5 +1,5 @@
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Injectable } from '@nestjs/common';
-import { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { AutomationsRepository } from '../persistence/automations.repository';
 import { RunnableAutomation } from './automation-runnable';
 import { EphemeralAutomationRegistryService } from './ephemeral-automation-registry.service';
@@ -23,7 +23,7 @@ export class AutomationRunnableResolverService {
       return null;
     }
     return {
-      definition: JSON.parse(automation.definitionJson) as AutomationDefinition,
+      definition: readStoredAutomationDefinition(automation.definitionJson),
       entity: automation,
       ephemeral: false,
     };

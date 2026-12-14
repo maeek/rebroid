@@ -1,3 +1,4 @@
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import type { AutomationDefinition } from '@rebroid/core/automation/definition';
 import { SerialQueue } from '../../common/serial-queue';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
@@ -51,7 +52,7 @@ describe('workflow run summaries', () => {
       id: 'workflow',
       ownerUserId: 'owner',
       name: 'Check inventory',
-      definitionJson: '{"metadata":{},"spec":{"steps":[]}}',
+      definitionJson: storedDefinitionJson({ metadata: {} }),
     });
   });
 
@@ -64,7 +65,7 @@ describe('workflow run summaries', () => {
     await db.getRepository(Automation).update(
       { id: 'workflow' },
       {
-        definitionJson: JSON.stringify({
+        definitionJson: storedDefinitionJson({
           metadata: {},
           spec: { steps: [], inputs },
         }),
@@ -89,21 +90,23 @@ describe('workflow run summaries', () => {
         id: 'b',
         ownerUserId: 'owner',
         name: 'Łódź inventory',
-        definitionJson:
-          '{"metadata":{"tags":[{"name":"nightly","color":"#64748b"}]},"spec":{"steps":[]}}',
+        definitionJson: storedDefinitionJson({
+          metadata: { tags: [{ name: 'nightly', color: '#64748b' }] },
+        }),
       },
       {
         id: 'a',
         ownerUserId: 'owner',
         name: 'ŁÓDŹ inventory',
-        definitionJson: '{"metadata":{},"spec":{"steps":[]}}',
+        definitionJson: storedDefinitionJson({ metadata: {} }),
       },
       {
         id: 'c',
         ownerUserId: 'another-owner',
         name: 'Łódź inventory',
-        definitionJson:
-          '{"metadata":{"tags":[{"name":"private","color":"#64748b"}]},"spec":{"steps":[]}}',
+        definitionJson: storedDefinitionJson({
+          metadata: { tags: [{ name: 'private', color: '#64748b' }] },
+        }),
       },
     ]);
     const queryLog = jest.spyOn(db.logger, 'logQuery');
@@ -179,7 +182,7 @@ describe('workflow run summaries', () => {
       id: 'audit',
       ownerUserId: 'owner',
       name: 'Inventory audit',
-      definitionJson: JSON.stringify(definition),
+      definitionJson: storedDefinitionJson(definition),
     });
     const trigger = {
       ownerUserId: 'owner',

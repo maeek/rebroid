@@ -31,6 +31,10 @@ import {
   workflowInputReference,
 } from './workflow-inputs';
 import { normalizeActionInputs } from './automation-action-input-bindings';
+import {
+  automationDefinitionFormat,
+  currentAutomationDefinitionFormat,
+} from './stored-automation-definition';
 import { normalizeAutomationTags } from '../tags/automation-tags';
 import {
   isControlStepType,
@@ -53,6 +57,12 @@ export class AutomationDefinitionNormalizerService {
       if (raw.apiVersion === 'rebroid.io/automation/v1') {
         throw new BadRequestException(
           'Upgrade this workflow to rebroid.io/automation/v2. Replace targetApplicationId with targetDeviceId and app.* run-context keys with device.*.',
+        );
+      }
+      const format = automationDefinitionFormat(raw.apiVersion);
+      if (format !== null && format > currentAutomationDefinitionFormat) {
+        throw new BadRequestException(
+          `This workflow uses ${String(raw.apiVersion)}, from a newer Rebroid release. Update Rebroid to import it.`,
         );
       }
       throw new BadRequestException(

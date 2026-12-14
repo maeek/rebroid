@@ -4,9 +4,11 @@ Rebroid ships as a Docker Compose stack for a single Linux host. For settings no
 
 ## Host requirements
 
-- Native Linux on x86-64 (amd64). Docker Desktop, Podman machine and other VM-backed desktop engines are not supported.
-- A **rootful** Docker Engine, or rootful Podman with Netavark. Rootless engines cannot run ReDroid's privileged containers or manage host firewall rules.
-- Docker Compose 2.24.4 or later.
+[Compatibility](compatibility.md#supported-hosts) lists the supported versions.
+
+- Native Linux on x86-64 (amd64), kernel 5.15 or later. Docker Desktop, Podman machine and other VM-backed desktop engines are not supported.
+- A **rootful** Docker Engine 26.0 or later, or rootful Podman 5.4 or later with Netavark. Rootless engines cannot run ReDroid's privileged containers or manage host firewall rules.
+- Docker Compose 2.30 or later.
 - Android binder support and the iptables filter modules in the kernel. See [ReDroid host checks](#redroid-host-checks).
 - For the optional [firewall agent](#components): a host firewall Rebroid can manage, either Docker's `DOCKER-USER` chain (iptables), nftables, or Podman with Netavark. [Egress gateways](egress-gateways.md#host-requirements) need a little more.
 - Internet access for image pulls or builds, Android images and OCR models. OCR models (about 40 MB) download from Hugging Face on first start, with Baidu AI Studio, ModelScope and Baidu BOS as fallbacks.
@@ -30,16 +32,16 @@ Run every `docker compose` command in these guides from the `deploy` directory. 
 
 ### Run a tagged release
 
-Prebuilt `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar`, `ocr-sidecar` and `egress-adapter`. Rebroid pulls `egress-adapter` itself when the first [egress gateway](egress-gateways.md) starts. Check out a release and set `REBROID_IMAGE_TAG` in `deploy/.env` to the same tag, so the Compose file and the images match:
+Prebuilt, signed `linux/amd64` images are published to `ghcr.io/maeek/rebroid`: `app`, `display-sidecar`, `ocr-sidecar` and `egress-adapter`. Rebroid pulls `egress-adapter` itself when the first [egress gateway](egress-gateways.md) starts. Check out the [latest release](https://github.com/maeek/rebroid/releases/latest) and set `REBROID_IMAGE_TAG` in `deploy/.env` to the same tag, so the Compose file and the images match. For example, for v1.0.0:
 
 ```bash
-git checkout v0.7.0
-echo REBROID_IMAGE_TAG=v0.7.0 >> .env
+git checkout v1.0.0
+echo REBROID_IMAGE_TAG=v1.0.0 >> .env
 docker compose pull
 docker compose up -d --no-build
 ```
 
-Without `REBROID_IMAGE_TAG`, Compose runs the `latest` images, which move to each new release on the next `pull`.
+Without `REBROID_IMAGE_TAG`, Compose runs the `latest` images, which move to each new release, including new major versions, on the next `pull`. [Image tags](compatibility.md#image-tags) lists the other choices.
 
 Use `--no-build` wherever these guides say `--build`. Building replaces the downloaded images with images of your checkout under the same names.
 
@@ -63,6 +65,8 @@ Without an optional service:
 - **`external-adb`**: you cannot connect phones or VMs. Rebroid no longer runs a container that reaches your LAN or USB devices.
 - **`ocr-sidecar`**: workflows cannot read text on the screen, and the stack downloads about 1.1 GB less.
 
+Only `rebroid` publishes a TCP port on the host. The other services listen only on Compose's private networks, over plain HTTP: `ocr-sidecar` on port 8100, without authentication, and `display-sidecar` and `external-adb` on port 8000, which require a generated secret. Do not publish these ports, and do not attach other containers to the `platform` or `external-adb` networks in `deploy/compose.override.yaml`: anything on them can send images to the OCR service.
+
 To remove one, delete its service from `deploy/compose.yaml` and the `rebroid` environment line named in its comment, then apply the change:
 
 ```bash
@@ -77,7 +81,7 @@ Its feature then shows as unavailable under **Administration → Features & inte
 docker compose exec rebroid cat /app/web-data/initial-admin-password
 ```
 
-Open `https://localhost:3443` and sign in as `admin`. You can change the password or choose **Skip password change**. To move an instance from another host, choose **Restore from backup** instead. See [Restore a backup](operations.md#restore-a-backup).
+Open `https://localhost:3443` and sign in as `admin`. You can change the password or choose **Skip password change**. Once `admin` sets a new password, here or later under account settings, Rebroid deletes the generated password file. To move an instance from another host, choose **Restore from backup** instead. See [Restore a backup](operations.md#restore-a-backup).
 
 ## HTTPS
 
@@ -283,9 +287,21 @@ If Android fails to boot, switch back to **Software**, save, and start the devic
 
 ## Updates
 
-Take a [backup](operations.md#backups) first and keep a copy off the host. If your version has no **Backups** page yet, make a [manual copy](operations.md#manual-copy). Rebroid migrates its databases when the new version starts. Updates are supported from v0.7.0 or later. Rebroid refuses to start on databases from a newer release, so to go back to an older release, restore a backup made with it.
+Read the [release notes](https://github.com/maeek/rebroid/releases) or [CHANGELOG.md](../CHANGELOG.md) of every release between yours and the new one, and do what their upgrade notes say. You can skip releases.
 
-Releases with [egress gateways](egress-gateways.md) create new device networks with IPv6 off. Existing device networks keep their settings.
+- **Minimum version:** updates are supported from v0.7.0 or later. Earlier versions cannot be upgraded: install fresh and set up your devices and workflows again.
+- **Back up first:** take a [backup](operations.md#backups) and keep a copy off the host. If your version has no **Backups** page yet, make a [manual copy](operations.md#manual-copy).
+- **No downgrades:** Rebroid migrates its databases when the new version starts, and older versions refuse to start on them. To go back, restore the backup you took before updating with the older version running.
+
+If you run releases, check out the new release tag, set `REBROID_IMAGE_TAG` in `.env` to it, then pull. For example, for v1.0.1:
+
+```bash
+git fetch --tags
+git checkout v1.0.1
+# set REBROID_IMAGE_TAG=v1.0.1 in .env
+docker compose pull
+docker compose up -d --no-build
+```
 
 If you build from source:
 
@@ -294,15 +310,9 @@ git pull
 docker compose up -d --build
 ```
 
-If you run releases, read the release notes, check out the new release tag, set `REBROID_IMAGE_TAG` in `.env` to it, then pull:
+After updating, check **Administration → Server → System health**: every service should be healthy and **This host** should show the new version.
 
-```bash
-git fetch --tags
-git checkout v0.7.0
-# set REBROID_IMAGE_TAG=v0.7.0 in .env
-docker compose pull
-docker compose up -d --no-build
-```
+Releases with [egress gateways](egress-gateways.md) create new device networks with IPv6 off. Existing device networks keep their settings.
 
 ### Offline hosts
 

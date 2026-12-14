@@ -261,7 +261,7 @@ export class DisplayController {
   @UseGuards(SidecarAuthGuard)
   @Post("rebroid/display/sessions/:id/surfaces")
   @ApiOperation({
-    summary: "Create or reuse one experimental virtual display surface.",
+    summary: "Create or reuse one virtual display surface.",
   })
   @ApiHeader({ name: sidecarSecretHeader, required: false })
   @ApiParam({ name: "id", description: "Parent display session id." })

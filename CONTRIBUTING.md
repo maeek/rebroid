@@ -197,14 +197,33 @@ Dependabot does not track scrcpy. The [scrcpy update workflow](.github/workflows
 
 ## Releases
 
-Commit the release's [database fixtures](#database-changes) first, then tag the commit and push the tag:
+Versions follow [semantic versioning](https://semver.org/) over the surfaces [Compatibility](docs/compatibility.md) lists as stable: a release that breaks one of them is a new major version. Pre-release tags such as `v1.1.0-rc.1` work too.
 
-```bash
-git tag -a v0.1.0 -m 'Rebroid v0.1.0'
-git push origin refs/tags/v0.1.0
-```
+When you rename an environment variable, read the old name as a fallback for the rest of the major version, log one startup warning that names the new variable, keep both in `.env.example` comments and [Configuration](docs/configuration.md) until removal, and add an upgrade note. Remove the old name only in the next major version. Treat Compose service and volume names, workflow definition formats and the backup format the same way: [Compatibility](docs/compatibility.md#what-stays-stable) is the list operators rely on.
 
-The [publish workflow](.github/workflows/publish-images.yml) builds the four `linux/amd64` images (`app`, `display-sidecar`, `ocr-sidecar`, `egress-adapter`) with [Bake](deploy/docker-bake.hcl) and pushes them to `ghcr.io/maeek/rebroid/` with the tag. Prerelease tags such as `v0.1.0-rc.1` work too. Checks builds the same four images without pushing them on every pull request, push to `main` and release tag, starts the stack from them, and the publish job waits for it. Both use the GitHub Actions layer cache through `REBROID_BUILD_CACHE`: pull requests only read it, other Checks runs save every stage's layers, and the publish job reuses the layers Checks built for the tag. Checks also carries the web build's webpack cache across runs. The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose. After the first publish, make each package public in its GitHub settings. Releases before v0.6.0 published seven images; their packages and tags were deleted with v0.6.0.
+### Release checklist
+
+1. On `main`, make sure Checks pass, including the release image build and stack test.
+2. Rename `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) to `## v<version> - <date>` and add a new empty `## Unreleased` above it. Upgrade notes come first: anything an operator must change, back up or check, renamed or retired variables, and the minimum version to upgrade from. A pre-release without its own section uses Unreleased.
+3. Generate and commit the release's [database fixtures](#database-changes).
+4. If the release raises the minimum version to upgrade from, update [Updates](docs/deployment.md#updates) and [Compatibility](docs/compatibility.md).
+5. Tag the commit and push the tag:
+
+   ```bash
+   git tag -a v1.0.0 -m 'Rebroid v1.0.0'
+   git push origin refs/tags/v1.0.0
+   ```
+
+6. Watch the [publish workflow](.github/workflows/publish-images.yml). Afterwards check that the GitHub Release has the right notes and that the images verify, as [SECURITY.md](SECURITY.md#verifying-release-images) shows.
+7. Install the release on a test host from an existing installation of the previous release, and check that it upgrades and keeps its devices, workflows and backups.
+
+### Publish workflow
+
+The publish workflow first fails when `CHANGELOG.md` has no notes for the tag (`scripts/release-metadata.mjs`). It then builds the four `linux/amd64` images (`app`, `display-sidecar`, `ocr-sidecar`, `egress-adapter`) with [Bake](deploy/docker-bake.hcl), each with an SBOM and full build provenance, pushes them to `ghcr.io/maeek/rebroid/`, signs them by digest with keyless cosign, and creates the GitHub Release from the tag's changelog section.
+
+Besides the version tag, a stable release moves the floating tags it is newest in: `1.2` for its minor line, `1` for its major line and `latest` overall. A backport such as v1.1.5 after v1.2.0 moves only `1.1`, and the GitHub Release is not marked latest. Pre-releases move none.
+
+Checks builds the same four images without pushing them on every pull request, push to `main` and release tag, starts the stack from them, and the publish job waits for it. Both use the GitHub Actions layer cache through `REBROID_BUILD_CACHE`: pull requests only read it, other Checks runs save every stage's layers, and the publish job reuses the layers Checks built for the tag. Checks also carries the web build's webpack cache across runs. The Bake matrix is the one image list: `deploy/save-docker-images.sh` builds the same images with local tags through `deploy/image-builds.mjs`, which reads each build from Compose, so it works with Docker or Podman, and `pnpm test:compose` checks it against Compose. After the first publish, make each package public in its GitHub settings. Releases before v0.6.0 published seven images; their packages and tags were deleted with v0.6.0.
 
 ## Pull requests and issues
 

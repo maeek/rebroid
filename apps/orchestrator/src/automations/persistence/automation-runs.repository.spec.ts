@@ -1,3 +1,4 @@
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { orchestratorMigrations } from '../../database/migrations';
 import { SerialQueue } from '../../common/serial-queue';
@@ -66,7 +67,7 @@ const saveWorkflow = (id: string, ownerUserId = 'owner', name = id) =>
     ownerUserId,
     name,
     description: null,
-    definitionJson: '{}',
+    definitionJson: storedDefinitionJson(),
   });
 
 const saveStepResult = (runId: string, sequence: number, status: string) =>

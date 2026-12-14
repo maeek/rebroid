@@ -1,3 +1,4 @@
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { SerialQueue } from '../../common/serial-queue';
 import { orchestratorMigrations } from '../../database/migrations';
@@ -146,7 +147,7 @@ it('pages persisted workflow runs by owner and app, retaining deleted workflow r
     id: 'workflow',
     ownerUserId: 'owner',
     name: 'Check inventory',
-    definitionJson: '{}',
+    definitionJson: storedDefinitionJson(),
   });
   const save = (values: Partial<AutomationRun> = {}) =>
     db.getRepository(AutomationRun).save({

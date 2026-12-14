@@ -1,9 +1,8 @@
+import { readStoredTriggerConfig } from '../persistence/stored-trigger-config';
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Injectable } from '@nestjs/common';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
-import type {
-  AutomationDefinition,
-  AutomationTag,
-} from '@rebroid/core/automation/definition';
+import type { AutomationTag } from '@rebroid/core/automation/definition';
 import { AutomationDto, AutomationSummaryDto } from '../dto/automation.dto';
 import {
   AutomationRunDto,
@@ -28,9 +27,9 @@ export class AutomationsDtoMapper {
   constructor(private readonly definitions: AutomationDefinitionService) {}
 
   automation(automation: Automation, latestRun?: AutomationRun): AutomationDto {
-    const definition = JSON.parse(
+    const definition = readStoredAutomationDefinition(
       automation.definitionJson,
-    ) as AutomationDefinition;
+    );
     return {
       ...this.automationSummary(
         automation,
@@ -142,7 +141,7 @@ export class AutomationsDtoMapper {
   }
 
   triggerConfig(trigger: AutomationTrigger) {
-    return JSON.parse(trigger.triggerConfigJson) as Record<string, unknown>;
+    return readStoredTriggerConfig(trigger.triggerConfigJson);
   }
 }
 

@@ -32,6 +32,7 @@ To start from an APK you already uploaded, open **APK library**, select it and c
 - **Clipboard.** With keyboard capture on, **⌘V**/**Ctrl+V** pastes local text into Android and **⌘C**/**Ctrl+C** copies Android's selection to your browser. **Device clipboard** in the toolbar transfers text manually.
 - **Streaming settings.** Switch between WebRTC and WebSocket, change quality, enable **Sound capture**, and see stream diagnostics.
 - **Mini-player.** On desktop, the screen follows you in a mini-player as you move between pages.
+- **Virtual displays.** **Add virtual display** gives a device a second screen, streamed like the main one, for apps that open on an external display. An administrator turns it on under **Administration → Features & integrations → Feature management**.
 
 If the picture freezes or keeps reconnecting, see [Viewer problems](operations.md#viewer-problems).
 

@@ -47,7 +47,7 @@ const manifest: FeatureFlagManifest = {
     createFeature({
       key: 'feature.display-virtual',
       owner: 'display',
-      description: 'Experimental virtual display sessions.',
+      description: 'Extra virtual displays in the device viewer.',
       control: 'deployment',
       mutable: false,
       enabled: false,
@@ -103,7 +103,7 @@ describe('FeaturesPage', () => {
       </FeatureFlagsProvider>
     )
     expect(screen.getByText('OCR perception', { exact: true })).toBeVisible()
-    expect(screen.getByText('Experimental virtual display sessions.')).toBeVisible()
+    expect(screen.getByText('Extra virtual displays in the device viewer.')).toBeVisible()
     expect(screen.queryByRole('switch')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Filters' })).toBeNull()
     expect(screen.queryByText(/Configuration revision/)).toBeNull()

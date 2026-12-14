@@ -114,7 +114,7 @@ export class AndroidAppsViewerController {
 
   @Post(':id/viewer/displays')
   @ApiOperation({
-    summary: 'Create or reuse one experimental virtual display surface.',
+    summary: 'Create or reuse one virtual display surface.',
   })
   @ApiOkResponse({ type: DisplaySessionDto })
   @ApiQuery({ name: 'control', required: false, type: Boolean })
@@ -135,7 +135,7 @@ export class AndroidAppsViewerController {
 
   @Post(':id/viewer/displays/:surfaceId/release')
   @ApiOperation({
-    summary: 'Release one experimental virtual display surface.',
+    summary: 'Release one virtual display surface.',
   })
   @ApiOkResponse({ type: DisplaySessionDto })
   releaseVirtualDisplay(

@@ -16,6 +16,10 @@ import { isMissingFileError } from '../common/errno';
 import { writePrivateFile } from '../common/write-private-file';
 import { SerialQueue } from '../common/serial-queue';
 import { SettingsSubscribers } from './settings-subscribers';
+import {
+  currentSettingsFileFormat,
+  readSettingsFile,
+} from './settings-file-format';
 import { numberInRange } from './number-range';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
 import { normalizeDockerOperationLimits } from './docker-operation-limits-settings';
@@ -141,7 +145,7 @@ export class OrchestratorSettingsStore
     let stored: Partial<StoredOrchestratorSettings> = {};
     try {
       const content = await readFile(this.settingsPath(), 'utf-8');
-      stored = JSON.parse(content) as Partial<StoredOrchestratorSettings>;
+      stored = readSettingsFile(content) as Partial<StoredOrchestratorSettings>;
     } catch (error) {
       if (!isMissingFileError(error)) throw error;
     }
@@ -170,7 +174,8 @@ export class OrchestratorSettingsStore
   private async persistSettings(settings: StoredOrchestratorSettings) {
     const path = this.settingsPath();
     await mkdir(dirname(path), { recursive: true });
-    await writePrivateFile(path, `${JSON.stringify(settings, null, 2)}\n`);
+    const file = { formatVersion: currentSettingsFileFormat, ...settings };
+    await writePrivateFile(path, `${JSON.stringify(file, null, 2)}\n`);
     this.generation += 1;
     this.snapshot = structuredClone(settings);
     this.loading = undefined;

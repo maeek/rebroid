@@ -1,3 +1,4 @@
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { ConflictException } from '@nestjs/common';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { MetricsService } from '../../metrics/metrics.service';
@@ -601,7 +602,7 @@ describe('AutomationRunExecutionService', () => {
     const executionFinished = deferred<void>();
     ephemeral.delete.mockImplementation(() => executionFinished.resolve());
     const workflow = Object.assign(new Automation(), runnable.entity, {
-      definitionJson: JSON.stringify(runnable.definition),
+      definitionJson: storedDefinitionJson(runnable.definition),
     });
     await runner.enqueue(workflow, AutomationRunTrigger.Manual, {
       targetDeviceId: target.id,

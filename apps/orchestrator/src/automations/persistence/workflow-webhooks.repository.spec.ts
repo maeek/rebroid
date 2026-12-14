@@ -1,3 +1,4 @@
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import { orchestratorMigrations } from '../../database/migrations';
 import { SerialQueue } from '../../common/serial-queue';
@@ -25,7 +26,7 @@ beforeEach(async () => {
     ownerUserId: 'owner',
     name: 'Release',
     description: null,
-    definitionJson: '{"spec":{}}',
+    definitionJson: storedDefinitionJson(),
   });
 });
 
@@ -295,7 +296,7 @@ describe('WorkflowWebhooksRepository', () => {
     await expect(
       repo.assertCurrent(row, listener, {
         ...workflow,
-        definitionJson: '{"other":true}',
+        definitionJson: storedDefinitionJson({ metadata: { name: 'Other' } }),
       }),
     ).rejects.toThrow('The workflow binding changed.');
     await repo.updateSettings('owner', endpoint.id, {

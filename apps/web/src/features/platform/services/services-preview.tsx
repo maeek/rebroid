@@ -65,7 +65,7 @@ export const servicesPreviewManifest = (all = false): FeatureFlagManifest => ({
     },
     {
       ...previewFeature('feature.display-virtual'),
-      description: 'Experimental virtual display sessions.',
+      description: 'Extra virtual displays in the device viewer.',
       enabled: false,
       effective: false,
       syncStatus: 'failed' as const

@@ -1,3 +1,4 @@
+import { readStoredTriggerConfig } from '../persistence/stored-trigger-config';
 import { textInputOverrides } from '../definition/workflow-inputs';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { CronTick } from '../../common/cron-registration';
@@ -70,7 +71,7 @@ export class AutomationTriggerSchedulerService {
   parseScheduleConfig(trigger: AutomationTrigger) {
     return this.normalizeConfig(
       AutomationTriggerType.Schedule,
-      JSON.parse(trigger.triggerConfigJson) as Record<string, unknown>,
+      readStoredTriggerConfig(trigger.triggerConfigJson),
     );
   }
 

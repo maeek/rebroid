@@ -1,3 +1,4 @@
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import {
   mkdir,
@@ -52,7 +53,7 @@ const fixture = async ({
     workflows.create({
       ownerUserId: 'owner',
       name: 'Release',
-      definitionJson: JSON.stringify({
+      definitionJson: storedDefinitionJson({
         apiVersion: 'rebroid.io/automation/v2',
         kind: 'AndroidAutomation',
         metadata: { name: 'Release' },
@@ -724,9 +725,9 @@ it('preserves untouched saved secrets, checks edit revisions, and keeps plaintex
       spec: { inputs: unknown[] };
     };
     definition.spec.inputs.push({ key: 'pin', type: 'secret', required: true });
-    await db
-      .getRepository(Automation)
-      .update(workflow.id, { definitionJson: JSON.stringify(definition) });
+    await db.getRepository(Automation).update(workflow.id, {
+      definitionJson: storedDefinitionJson(definition),
+    });
     const added = await service.addListener('owner', endpoint.id, {
       workflowRevision: workflow.inputRevision!,
       workflowId: workflow.id,
@@ -804,7 +805,7 @@ it('requires the reviewed workflow revision on listener creation and update, inc
     };
     secretDefinition.spec.inputs = [{ key: 'tag', type: 'secret' }];
     await db.getRepository(Automation).update(workflow.id, {
-      definitionJson: JSON.stringify(secretDefinition),
+      definitionJson: storedDefinitionJson(secretDefinition),
     });
     const added = await listen('first');
     const listener = added.listeners[0];

@@ -1,9 +1,9 @@
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
 } from '@nestjs/common';
-import { type AutomationDefinition } from '@rebroid/core/automation/definition';
 import { randomUUID } from 'node:crypto';
 import { AutomationDefinitionService } from '../definition/automation-definition.service';
 import { patchWorkflowSecrets } from '../definition/workflow-inputs';
@@ -56,7 +56,7 @@ export class AutomationsService {
     const revision = automation.inputRevision ?? 0;
     const nextSecrets = patchWorkflowSecrets(
       automation,
-      JSON.parse(automation.definitionJson) as AutomationDefinition,
+      readStoredAutomationDefinition(automation.definitionJson),
       dto.secretChanges,
     );
     const changesSecrets =

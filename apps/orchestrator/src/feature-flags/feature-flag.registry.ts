@@ -67,7 +67,7 @@ const definitions = {
   },
   'feature.display-virtual': {
     ...permanentRuntimeFlag,
-    description: 'Experimental virtual display sessions.',
+    description: 'Extra virtual displays in the device viewer.',
     owner: 'display',
     defaultEnabled: false,
     disablePolicy: 'drain_active',

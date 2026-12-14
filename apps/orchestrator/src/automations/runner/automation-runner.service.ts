@@ -1,3 +1,4 @@
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import {
   assertUnattendedWorkflow,
   workflowUsesAi,
@@ -157,7 +158,7 @@ export class AutomationRunnerService
     this.features.assertEnabled('feature.workflows');
     const definition =
       options.draftDefinition ??
-      (JSON.parse(automation.definitionJson) as AutomationDefinition);
+      readStoredAutomationDefinition(automation.definitionJson);
     // Gate the run before it reserves or starts a device, not when it reaches the AI step.
     if (workflowUsesAi(definition)) this.features.assertEnabled('feature.ai');
     if (trigger !== AutomationRunTrigger.Manual)

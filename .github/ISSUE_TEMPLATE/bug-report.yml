@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in Rebroid does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report security problems privately through the [security policy](https://github.com/maeek/rebroid/security/policy), not here.
+        Remove passwords, tokens, keys, private APKs and personal data from anything you paste.
+  - type: input
+    id: version
+    attributes:
+      label: Rebroid version
+      description: Shown under Administration → Server → System health → This host, or `REBROID_IMAGE_TAG` in deploy/.env.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Container engine
+      options:
+        - Docker
+        - Podman (rootful)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host
+      description: Distribution, kernel version (`uname -r`) and engine version.
+      placeholder: Ubuntu 24.04, 6.8.0, Docker 28.1
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs --tail 200 <service>` around the problem. Set the log level to Debug under Administration → Server → Logging first if the problem repeats.
+      render: text
+  - type: textarea
+    id: devices
+    attributes:
+      label: Devices
+      description: Android image or device model and Android version, if the problem involves a device.

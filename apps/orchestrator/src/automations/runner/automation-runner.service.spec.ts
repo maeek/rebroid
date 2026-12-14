@@ -1,3 +1,4 @@
+import { storedDefinitionJson } from '../testing/stored-definition-json';
 import { ConflictException, Logger } from '@nestjs/common';
 import { MetricsService } from '../../metrics/metrics.service';
 import {
@@ -103,7 +104,7 @@ describe('AutomationRunnerService', () => {
     const automation = {
       id: 'w',
       ownerUserId: 'owner',
-      definitionJson: JSON.stringify(saved),
+      definitionJson: storedDefinitionJson(saved),
     } as never;
     const { service, events, execution } = createService({
       commands: { normalizeInput: jest.fn((_, input: unknown) => input) },
@@ -134,7 +135,7 @@ describe('AutomationRunnerService', () => {
   });
 
   it('validates bound values before reserving a device and keeps submitted inputs out of the stored run', async () => {
-    const definitionJson = JSON.stringify({
+    const definitionJson = storedDefinitionJson({
       spec: {
         inputs: [{ key: 'marker', type: 'secret', required: true }],
         steps: [
@@ -200,7 +201,7 @@ describe('AutomationRunnerService', () => {
       const automation = {
         id: 'w',
         ownerUserId: 'owner',
-        definitionJson: JSON.stringify({
+        definitionJson: storedDefinitionJson({
           spec: {
             steps: [
               { id: 'launch', uses: 'android.launchApp', with: {} },
@@ -232,7 +233,7 @@ describe('AutomationRunnerService', () => {
     const automation = {
       id: run.automationId,
       ownerUserId: run.ownerUserId,
-      definitionJson: JSON.stringify({
+      definitionJson: storedDefinitionJson({
         spec: {
           steps: [],
           inputs: [{ key: 'token', type: 'secret', required: true }],
@@ -312,8 +313,6 @@ describe('AutomationRunnerService', () => {
 
   it('refuses workflow and AI runs with the restore conflict once admission closes', async () => {
     const definition = {
-      apiVersion: 'rebroid.io/v1alpha1',
-      kind: 'Automation',
       metadata: { name: 'test' },
       spec: { steps: [] },
     };
@@ -338,7 +337,7 @@ describe('AutomationRunnerService', () => {
           {
             id: 'w',
             ownerUserId: 'owner-1',
-            definitionJson: JSON.stringify(definition),
+            definitionJson: storedDefinitionJson(definition),
           } as never,
           trigger,
           { targetDeviceId: 'phone' },
@@ -360,8 +359,6 @@ describe('AutomationRunnerService', () => {
 
   it('keeps an enqueued run admitted until its execution finishes, so a restore waits for it', async () => {
     const definition = {
-      apiVersion: 'rebroid.io/v1alpha1',
-      kind: 'Automation',
       metadata: { name: 'test' },
       spec: { steps: [] },
     };
@@ -376,7 +373,7 @@ describe('AutomationRunnerService', () => {
         id: 'w',
         name: 'Open settings',
         ownerUserId: 'owner-1',
-        definitionJson: JSON.stringify(definition),
+        definitionJson: storedDefinitionJson(definition),
       } as never,
       AutomationRunTrigger.Manual,
       { targetDeviceId: 'phone' },
@@ -395,8 +392,6 @@ describe('AutomationRunnerService', () => {
 
   it('requires a target before reserving a run', async () => {
     const definition = {
-      apiVersion: 'rebroid.io/v1alpha1',
-      kind: 'Automation',
       metadata: { name: 'test' },
       spec: { steps: [] },
     } as never;
@@ -420,8 +415,6 @@ describe('AutomationRunnerService', () => {
 
   it('reports a target reservation conflict to the caller', async () => {
     const definition = {
-      apiVersion: 'rebroid.io/v1alpha1',
-      kind: 'Automation',
       metadata: { name: 'test' },
       spec: { steps: [] },
     } as never;
@@ -463,7 +456,7 @@ describe('AutomationRunnerService', () => {
     });
     const automation = {
       ...run,
-      definitionJson: JSON.stringify({ spec: { steps: [] } }),
+      definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
     } as never;
 
     await expect(
@@ -476,8 +469,6 @@ describe('AutomationRunnerService', () => {
 
   it('records the ad hoc prompt before dispatching an ephemeral run', async () => {
     const definition = {
-      apiVersion: 'rebroid.io/v1alpha1',
-      kind: 'Automation',
       metadata: { name: 'test' },
       spec: { steps: [] },
     } as never;
@@ -532,7 +523,7 @@ describe('AutomationRunnerService', () => {
       const { service, events } = createService();
       const automation = {
         ...run,
-        definitionJson: JSON.stringify({
+        definitionJson: storedDefinitionJson({
           spec: {
             steps: [
               {
@@ -554,9 +545,7 @@ describe('AutomationRunnerService', () => {
   it('enqueues persisted definitions and propagates unrelated storage errors', async () => {
     const automation = {
       ...run,
-      definitionJson: JSON.stringify({
-        apiVersion: 'rebroid.io/v1alpha1',
-        kind: 'Automation',
+      definitionJson: storedDefinitionJson({
         metadata: { name: 'test' },
         spec: { steps: [] },
       }),
@@ -593,8 +582,6 @@ describe('AutomationRunnerService', () => {
 
   it('never dispatches when the admission transaction fails', async () => {
     const definition = {
-      apiVersion: 'rebroid.io/v1alpha1',
-      kind: 'Automation',
       metadata: { name: 'test' },
       spec: { steps: [] },
     } as never;
@@ -653,7 +640,7 @@ describe('AutomationRunnerService', () => {
   it('drains admitted target work before cancellation and retries a failed cancellation write', async () => {
     const automation = {
       ...run,
-      definitionJson: JSON.stringify({ spec: { steps: [] } }),
+      definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
     } as never;
     const queued = { ...run, status: AutomationRunStatus.Queued };
     let reserved: typeof queued | undefined;
@@ -763,7 +750,7 @@ describe('AutomationRunnerService', () => {
   it('shares a cancellation signal with dispatch while the queued event is still publishing', async () => {
     const automation = {
       ...run,
-      definitionJson: JSON.stringify({ spec: { steps: [] } }),
+      definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
     } as never;
     const queued = { ...run, status: AutomationRunStatus.Queued };
     const queuedEventEntered = deferred();
@@ -827,8 +814,6 @@ describe('AutomationRunnerService', () => {
 
   it('contains rejected execution dispatches', async () => {
     const definition = {
-      apiVersion: 'rebroid.io/v1alpha1',
-      kind: 'Automation',
       metadata: { name: 'test' },
       spec: { steps: [] },
     } as never;
@@ -861,7 +846,7 @@ describe('AutomationRunnerService', () => {
   it('restores egress routes after admitted work settles and before the cancellation is written', async () => {
     const automation = {
       ...run,
-      definitionJson: JSON.stringify({ spec: { steps: [] } }),
+      definitionJson: storedDefinitionJson({ spec: { steps: [] } }),
     } as never;
     const queued = { ...run, status: AutomationRunStatus.Queued };
     const order: string[] = [];

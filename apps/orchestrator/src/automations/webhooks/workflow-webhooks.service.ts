@@ -1,3 +1,4 @@
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import {
   BadRequestException,
   ConflictException,
@@ -138,9 +139,7 @@ export class WorkflowWebhooksService {
     if (!workflow) throw new NotFoundException('Workflow unavailable.');
     if (workflow.inputRevision !== workflowRevision)
       throw workflowReviewConflict();
-    const definition = JSON.parse(
-      workflow.definitionJson,
-    ) as AutomationDefinition;
+    const definition = readStoredAutomationDefinition(workflow.definitionJson);
     await this.authorize(owner, definition, input);
     const declared = new Map(
       definition.spec.inputs?.map((field) => [field.key, field.type]),
@@ -275,9 +274,7 @@ export class WorkflowWebhooksService {
       hashWebhookValue(workflow.definitionJson) !== listener.definitionHash
     )
       return { outcome: { ...identity, status: 'workflow_changed' } };
-    const definition = JSON.parse(
-      workflow.definitionJson,
-    ) as AutomationDefinition;
+    const definition = readStoredAutomationDefinition(workflow.definitionJson);
     let target: Awaited<ReturnType<WorkflowWebhooksService['authorize']>>;
     try {
       target = await this.authorize(owner, definition, listener);

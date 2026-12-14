@@ -142,7 +142,7 @@ docker compose exec rebroid cat /app/web-data/initial-admin-password
 
 **3. Sign in**
 
-Open [https://localhost:3443](https://localhost:3443) and sign in as `admin`. Your browser will warn about the self-signed certificate; you can [trust it](docs/deployment.md#trust-the-certificate) to make the warning go away.
+Open [https://localhost:3443](https://localhost:3443) and sign in as `admin`, then set your own password; Rebroid then deletes the generated password file. Your browser will warn about the self-signed certificate; you can [trust it](docs/deployment.md#trust-the-certificate) to make the warning go away.
 
 **4. Create your first device**
 
@@ -249,10 +249,13 @@ Yes, from v0.7.0 or later. Rebroid migrates its databases when you update. Take 
 | [User guide](docs/user-guide.md)           | Learn the console: devices, viewer, workflows, webhooks, network access          |
 | [Egress gateways](docs/egress-gateways.md) | Send device traffic through a VPN container, or set an HTTP proxy                |
 | [Operations](docs/operations.md)           | Troubleshoot, back up and restore, build Google Play images, set up AI providers |
+| [Compatibility](docs/compatibility.md)     | Check supported hosts, image tags, upgrade paths and what stays stable           |
+| [Changelog](CHANGELOG.md)                  | See what changed in each release and how to upgrade                              |
 
 ## Getting help and contributing
 
-- **Found a bug or have an idea?** [Open an issue](https://github.com/maeek/rebroid/issues).
+- **Need help?** See [SUPPORT.md](SUPPORT.md).
+- **Found a bug or have an idea?** [Open an issue](https://github.com/maeek/rebroid/issues/new/choose).
 - **Found a security problem?** Report it privately through the [security policy](SECURITY.md).
 - **Want to contribute?** [CONTRIBUTING.md](CONTRIBUTING.md) covers the architecture, local development and checks.
 

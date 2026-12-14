@@ -1,3 +1,4 @@
+import { readStoredAutomationDefinition } from '../definition/stored-automation-definition';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   visitAutomationSteps,
@@ -43,7 +44,7 @@ export class AutomationsQueryService {
         inputSecretsJson,
         inputRevision,
       }) => {
-        const definition = JSON.parse(definitionJson) as AutomationDefinition;
+        const definition = readStoredAutomationDefinition(definitionJson);
         return {
           id,
           name,
@@ -89,9 +90,9 @@ export class AutomationsQueryService {
     return {
       ...page,
       items: items.map((automation) => {
-        const definition = JSON.parse(
+        const definition = readStoredAutomationDefinition(
           automation.definitionJson,
-        ) as AutomationDefinition;
+        );
         return {
           ...this.mapper.automationSummary(
             automation,
