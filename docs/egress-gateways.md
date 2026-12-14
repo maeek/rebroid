@@ -46,13 +46,21 @@ The VPN's tunnel must be the container's default route, which is how gluetun and
 
 ### OpenVPN containers that route every address
 
-Some OpenVPN setups route all traffic through the tunnel with two routes, `0.0.0.0/1` and `128.0.0.0/1`. While that tunnel is up, Docker refuses to attach another network to the container, and the gateway shows **Setup required**. Attach the egress network before the tunnel starts by declaring it in the container's compose file. The gateway's details show this snippet with its network name and address, ready to copy:
+Some OpenVPN setups route all traffic through the tunnel with two routes, `0.0.0.0/1` and `128.0.0.0/1`. While that tunnel is up, Docker refuses to attach another network to the container, and the gateway shows **Setup required**.
+
+Choose **Attach for me…** on the notice, in the gateway's details or in its menu. Rebroid moves the tunnel's covering routes aside for a moment, attaches the network and puts the routes back. Nothing restarts and the VPN stays connected. If that doesn't work, Rebroid offers to stop the VPN container, attach the network and start it again instead. That drops the VPN for a moment, so Rebroid lists the containers that share its network (`network_mode: service:…`) and restarts the running ones afterwards. Any it couldn't restart are named in the result.
+
+Docker keeps the network attached across restarts, but recreating the container, for example with `docker compose up`, drops it. Turn on **Keep attached** in the confirmation or under **Edit…** and Rebroid attaches it again the same way whenever that happens. It is off by default. After 3 failed attempts in a row, the gateway shows **Failing** until you use **Attach for me…** or the container is recreated.
+
+If Rebroid can't put the tunnel's routes back, the gateway shows **Failing**, says so and stops retrying. Restart the VPN container to restore its routes, then use **Attach for me…** again.
+
+To attach the network without Rebroid, declare it in the container's compose file. The gateway's details show this under **Or declare it in your compose file**, with its network name and address, ready to copy:
 
 ```yaml
 services:
   surfshark:
     networks:
-      default: {}
+      network0: {}
       rebroid-egress-0809559347ac:
         ipv4_address: 172.23.0.2
 
@@ -61,11 +69,7 @@ networks:
     external: true
 ```
 
-Keep the networks the service already lists; `default` stands for the project network it joins when it lists none. Then recreate the container, for example with `docker compose up -d surfshark`. Rebroid starts the gateway's router as soon as the container runs with the network attached.
-
-Without a compose file, stop the container, wait until the gateway shows **Container stopped**, and start it again: Rebroid attaches the network while the container is stopped. Recreating the container undoes this.
-
-If you delete the gateway, its egress network goes too, so remove it from the compose file before the container is next recreated.
+Keep the networks the service already lists; `default` stands for the project network it joins when it lists none. Then recreate the container, for example with `docker compose up -d surfshark`. If you delete the gateway, its egress network goes too, so remove it from the compose file before the container is next recreated.
 
 ## Add a gateway
 
@@ -81,7 +85,9 @@ The exit IP test asks `https://ipinfo.io/json` through the tunnel, only when you
 
 To move a gateway to another VPN container, choose **Edit…** from its menu and pick the container. Rebroid detaches the previous container and attaches the new one to the same egress network with the same address. Devices on the gateway have no internet until the new container connects; they never fall back to a direct route.
 
-Deleting a gateway removes its egress network and router. The VPN container keeps running. Rebroid refuses to delete a gateway that devices use and lists them. Deleting doesn't wait for a gateway that is still connecting: Rebroid stops trying and removes what is left in the background.
+**Rebuild…** in a gateway's menu or details removes its router, recreates its egress network if the network's settings are wrong, attaches the VPN container again and starts a new router. Use it when a gateway stays **Failing** or **Tunnel down** after the VPN works again. Devices on the gateway have no internet for a moment.
+
+Deleting a gateway removes its egress network and router. The VPN container keeps running. Rebroid refuses to delete a gateway that devices use and lists them. Deleting doesn't wait for a gateway that is still connecting: Rebroid stops trying and removes what is left in the background. At startup, and after a gateway is deleted or moved, Rebroid also removes egress networks it created that no gateway uses any more, after disconnecting their containers. It never touches other networks.
 
 ## Route a device
 
@@ -101,8 +107,8 @@ Workflows can switch a device's gateway with the **Set egress gateway** step. Th
 | **Reconnecting**      | The router is starting, or became unhealthy less than 30 seconds ago. Devices have no internet.                                         |
 | **Container stopped** | No running container has the gateway's container name. Devices have no internet until it runs.                                          |
 | **Tunnel down**       | The container runs, but the tunnel or the router has been unhealthy for 30 seconds or more. Devices have no internet.                   |
-| **Setup required**    | Docker can't attach the egress network to the running container. Rebroid can't fix this by retrying; see [OpenVPN containers that route every address](#openvpn-containers-that-route-every-address). |
-| **Failing**           | Rebroid couldn't attach the container or start or keep the router running. It retries, waiting longer each time, up to 5 minutes.       |
+| **Setup required**    | Docker can't attach the egress network to the running container. See [OpenVPN containers that route every address](#openvpn-containers-that-route-every-address). |
+| **Failing**           | Rebroid couldn't attach the container or start or keep the router running. It retries, waiting longer each time, up to 5 minutes, unless the reason says it stopped. |
 
 Every state other than **Connected** comes with a reason: what is happening and what to do next. It shows in the gateway's row, and in full when you open the gateway. A device whose gateway isn't connected still starts, with a warning, and its **Network** tab says why it has no internet.
 
