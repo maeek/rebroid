@@ -4,13 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DataSource } from 'typeorm';
 import { knownOrchestratorMigrationNames, orchestratorMigrations } from '.';
-import { AddEgressGateways1800000011000 } from './1800000011000-add-egress-gateways';
-import { AddDockerVolumeSizes1800000012000 } from './1800000012000-add-docker-volume-sizes';
-import { AddGappsWorkflow1800000014000 } from './1800000014000-add-gapps-workflow';
-import { AddBackupJobNotRestartedDevices1800000013000 } from './1800000013000-add-backup-job-not-restarted-devices';
-import { AddEgressGatewayKeepAttached1800000015000 } from './1800000015000-add-egress-gateway-keep-attached';
-import { AddAutomationRunDraft1800000016000 } from './1800000016000-add-automation-run-draft';
-import { IndexAdHocStepRuns1800000017000 } from './1800000017000-index-ad-hoc-step-runs';
+import { InitializeSqliteSchema1800000009000 } from './1800000009000-initialize-sqlite-schema';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -29,14 +23,6 @@ const open = (
     },
     ...(migrate ? { migrations, migrationsRun: true } : {}),
   }).initialize();
-
-const migrationsThrough = (
-  migration: (typeof orchestratorMigrations)[number],
-) =>
-  orchestratorMigrations.slice(
-    0,
-    orchestratorMigrations.indexOf(migration) + 1,
-  );
 
 const tableNames = async (db: DataSource) =>
   (
@@ -306,197 +292,68 @@ describe('orchestrator migrations', () => {
     }
   });
 
-  it('adds and reverts the optional workflow without changing historical builds', async () => {
-    const path = join(directory, 'gapps.sqlite');
-    const migrations = migrationsThrough(AddGappsWorkflow1800000014000);
-    const previous = await open(path, true, migrations.slice(0, -1));
-    const schema = await schemaOf(previous);
+  it('upgrades a v0.7.0 schema without changing its rows and reverts to it', async () => {
+    const path = join(directory, 'v0.8.0.sqlite');
+    const previous = await open(path, true, [InitializeSqliteSchema1800000009000]);
+    const previousSchema = await schemaOf(previous);
     await previous.query(`INSERT INTO container_image_build_jobs
       (id,targetImage,baseImage,dockerfile,buildKind,status,phase,logTail,createdAt,updatedAt)
       VALUES ('old','test:target','test:base','FROM test:base','redroid_gapps_patch','succeeded','complete','previous log',datetime('now'),datetime('now'))`);
+    await previous.query(
+      `INSERT INTO android_devices (id, name, containerImage, containerName, networkName, volumeName)
+       VALUES ('device', 'Device', 'redroid', 'container', 'network', 'volume')`,
+    );
+    await previous.query(
+      `INSERT INTO automation_runs (id, automationId, ownerUserId, targetDeviceId, trigger)
+       VALUES ('run', 'workflow', 'owner', 'device', 'manual')`,
+    );
     await previous.destroy();
-    const db = await open(path, true, migrations);
+
+    const db = await open(path, true);
     try {
       expect(
         await db.query(
-          'SELECT workflow,logTail FROM container_image_build_jobs',
+          'SELECT workflow, logTail FROM container_image_build_jobs',
         ),
       ).toEqual([{ workflow: null, logTail: 'previous log' }]);
-      await db.undoLastMigration();
-      expect(await schemaOf(db)).toEqual(schema);
       expect(
-        await db.query('SELECT logTail FROM container_image_build_jobs'),
-      ).toEqual([{ logTail: 'previous log' }]);
-    } finally {
-      await db.destroy();
-    }
-  });
+        await db.query(
+          'SELECT id, egressGatewayId, networkIp FROM android_devices',
+        ),
+      ).toEqual([{ id: 'device', egressGatewayId: null, networkIp: null }]);
+      expect(await db.query('SELECT draft FROM automation_runs')).toEqual([
+        { draft: 0 },
+      ]);
+      for (const name of [
+        'automation_runs_owner_target_kind_created_idx',
+        'automation_runs_attachment_history_idx',
+      ]) {
+        const [index] = (await db.query(
+          'SELECT sql FROM sqlite_master WHERE name = ?',
+          [name],
+        )) as Array<{ sql: string }>;
+        expect(index.sql).toContain(`LIKE 'ephemeral-%'`);
+      }
 
-  it('reverts the Docker volume size migration to the previous schema', async () => {
-    const previous = await open(
-      join(directory, 'previous.sqlite'),
-      true,
-      migrationsThrough(AddDockerVolumeSizes1800000012000).slice(0, -1),
-    );
-    const previousSchema = await schemaOf(previous);
-    await previous.destroy();
-
-    const db = await open(
-      join(directory, 'reverted.sqlite'),
-      true,
-      migrationsThrough(AddDockerVolumeSizes1800000012000),
-    );
-    try {
+      await db.query(
+        `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot)
+         VALUES ('gateway', 'Office VPN', 'gluetun', 'rebroid-egress-gateway', 0)`,
+      );
       await db.query(
         `INSERT INTO docker_volume_sizes (volumeName, sizeBytes, measuredAt)
          VALUES ('volume', 1024, datetime('now'))`,
       );
       await db.undoLastMigration();
       expect(await schemaOf(db)).toEqual(previousSchema);
-    } finally {
-      await db.destroy();
-    }
-  });
-
-  it('reverts the backup job not-restarted devices migration to the previous schema', async () => {
-    const previous = await open(
-      join(directory, 'previous-backup.sqlite'),
-      true,
-      migrationsThrough(AddBackupJobNotRestartedDevices1800000013000).slice(
-        0,
-        -1,
-      ),
-    );
-    const previousSchema = await schemaOf(previous);
-    await previous.destroy();
-
-    const db = await open(
-      join(directory, 'reverted-backup.sqlite'),
-      true,
-      migrationsThrough(AddBackupJobNotRestartedDevices1800000013000),
-    );
-    try {
-      await db.undoLastMigration();
-      expect(await schemaOf(db)).toEqual(previousSchema);
-    } finally {
-      await db.destroy();
-    }
-  });
-
-  it('reverts the egress gateway keep-attached migration and keeps gateway rows', async () => {
-    const previous = await open(
-      join(directory, 'previous-keep-attached.sqlite'),
-      true,
-      migrationsThrough(AddEgressGatewayKeepAttached1800000015000).slice(0, -1),
-    );
-    const previousSchema = await schemaOf(previous);
-    await previous.destroy();
-
-    const db = await open(
-      join(directory, 'reverted-keep-attached.sqlite'),
-      true,
-      migrationsThrough(AddEgressGatewayKeepAttached1800000015000),
-    );
-    try {
-      await db.query(
-        `INSERT INTO egress_gateways (id, name, containerName, egressNetworkName, routeTableSlot, keepAttached)
-         VALUES ('gateway', 'Office VPN', 'gluetun', 'rebroid-egress-gateway', 0, 1)`,
-      );
-      await db.undoLastMigration();
-      expect(await schemaOf(db)).toEqual(previousSchema);
-      expect(await db.query('SELECT id FROM egress_gateways')).toEqual([
-        { id: 'gateway' },
-      ]);
-    } finally {
-      await db.destroy();
-    }
-  });
-
-  it('marks existing runs as saved-workflow runs and reverts the draft column', async () => {
-    const previous = await open(
-      join(directory, 'previous-run-draft.sqlite'),
-      true,
-      migrationsThrough(AddAutomationRunDraft1800000016000).slice(0, -1),
-    );
-    const previousSchema = await schemaOf(previous);
-    await previous.destroy();
-
-    const db = await open(
-      join(directory, 'reverted-run-draft.sqlite'),
-      true,
-      migrationsThrough(AddAutomationRunDraft1800000016000),
-    );
-    try {
-      await db.query(
-        `INSERT INTO automation_runs (id, automationId, ownerUserId, targetDeviceId, trigger)
-         VALUES ('run', 'workflow', 'owner', 'device', 'manual')`,
-      );
-      expect(await db.query('SELECT draft FROM automation_runs')).toEqual([
-        { draft: 0 },
-      ]);
-      await db.undoLastMigration();
-      expect(await schemaOf(db)).toEqual(previousSchema);
-      expect(await db.query('SELECT id FROM automation_runs')).toEqual([
-        { id: 'run' },
-      ]);
-    } finally {
-      await db.destroy();
-    }
-  });
-
-  it('keys the per-device run history indexes on every ad hoc run and reverts them', async () => {
-    const previous = await open(
-      join(directory, 'previous-ad-hoc-index.sqlite'),
-      true,
-      migrationsThrough(IndexAdHocStepRuns1800000017000).slice(0, -1),
-    );
-    const previousSchema = await schemaOf(previous);
-    await previous.destroy();
-
-    const db = await open(
-      join(directory, 'reverted-ad-hoc-index.sqlite'),
-      true,
-      migrationsThrough(IndexAdHocStepRuns1800000017000),
-    );
-    try {
-      const [index] = (await db.query(
-        `SELECT sql FROM sqlite_master WHERE name = 'automation_runs_owner_target_kind_created_idx'`,
-      )) as Array<{ sql: string }>;
-      expect(index.sql).toContain(`LIKE 'ephemeral-%'`);
-      await db.undoLastMigration();
-      expect(await schemaOf(db)).toEqual(previousSchema);
-    } finally {
-      await db.destroy();
-    }
-  });
-
-  it('reverts the egress gateway migration to the previous schema and keeps device rows', async () => {
-    const previousMigrations = migrationsThrough(
-      AddEgressGateways1800000011000,
-    ).slice(0, -1);
-    const previous = await open(
-      join(directory, 'previous.sqlite'),
-      true,
-      previousMigrations,
-    );
-    const previousSchema = await schemaOf(previous);
-    await previous.destroy();
-
-    const db = await open(
-      join(directory, 'reverted.sqlite'),
-      true,
-      migrationsThrough(AddEgressGateways1800000011000),
-    );
-    try {
-      await db.query(
-        `INSERT INTO android_devices (id, name, containerImage, containerName, networkName, volumeName)
-         VALUES ('device', 'Device', 'redroid', 'container', 'network', 'volume')`,
-      );
-      await db.undoLastMigration();
-      expect(await schemaOf(db)).toEqual(previousSchema);
       expect(await db.query('SELECT id FROM android_devices')).toEqual([
         { id: 'device' },
       ]);
+      expect(await db.query('SELECT id FROM automation_runs')).toEqual([
+        { id: 'run' },
+      ]);
+      expect(
+        await db.query('SELECT logTail FROM container_image_build_jobs'),
+      ).toEqual([{ logTail: 'previous log' }]);
     } finally {
       await db.destroy();
     }
