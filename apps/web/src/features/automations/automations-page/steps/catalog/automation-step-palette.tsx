@@ -66,22 +66,18 @@ const goBackItem: StepPaletteItem = {
   group: 'Flow control'
 }
 
-/** Every step people can add, grouped in the catalog's order. */
+const presentationOrder = Object.keys(automationActionPresentation)
+const presentationRank = (uses: string) => {
+  const rank = presentationOrder.indexOf(uses)
+  return rank === -1 ? presentationOrder.length : rank
+}
+
+/**
+ * Every step people can add, grouped in the catalog's order. Within a group the common steps come first: the blocks
+ * lead Flow control, and actions follow the presentation table's order.
+ */
 export const stepPaletteGroups = (commands: readonly AutomationCommand[]) => {
   const items: StepPaletteItem[] = [
-    ...commands.map(command => {
-      const [group, label, keywords] = automationActionPresentation[command.uses] ?? [
-        'Device & apps' as const,
-        command.label || command.uses
-      ]
-      return {
-        choice: command.uses,
-        label,
-        description: command.description || '',
-        keywords: `${command.uses} ${keywords ?? ''}`,
-        group
-      }
-    }),
     ...blockOptions.map(option => ({
       choice: option.value,
       label: option.label,
@@ -89,7 +85,22 @@ export const stepPaletteGroups = (commands: readonly AutomationCommand[]) => {
       keywords: option.keywords.join(' '),
       group: option.group
     })),
-    goBackItem
+    goBackItem,
+    ...commands
+      .toSorted((left, right) => presentationRank(left.uses) - presentationRank(right.uses))
+      .map(command => {
+        const [group, label, keywords] = automationActionPresentation[command.uses] ?? [
+          'Device & apps' as const,
+          command.label || command.uses
+        ]
+        return {
+          choice: command.uses,
+          label,
+          description: command.description || '',
+          keywords: `${command.uses} ${keywords ?? ''}`,
+          group
+        }
+      })
   ]
   return automationActionGroups
     .map(group => ({ group, items: items.filter(item => item.group === group) }))

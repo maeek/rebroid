@@ -58,7 +58,6 @@ afterEach(() => vi.unstubAllGlobals())
 describe('workflow canvas editor', () => {
   it('adds a library step right after the selected step', () => {
     const { onChange, onSelectStep } = renderList('first')
-    fireEvent.click(screen.getByRole('tab', { name: 'Debugging' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add Write to run log' }))
 
     const next = onChange.mock.calls.at(-1)?.[0] ?? []

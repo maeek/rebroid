@@ -1,17 +1,11 @@
 'use client'
 
 import { useMemo, useState, type DragEvent } from 'react'
-import {
-  IconLayoutSidebarLeftCollapse,
-  IconLayoutSidebarLeftExpand,
-  IconPlus,
-  IconSearch,
-  IconStar,
-  type Icon
-} from '@tabler/icons-react'
+import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconPlus, IconSearch } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import {
@@ -29,53 +23,25 @@ import type { AutomationCommand } from '@/shared/contracts/automation'
 const matches = (item: StepPaletteItem, query: string) =>
   `${item.label} ${item.description} ${item.keywords} ${item.group}`.toLowerCase().includes(query)
 
-const suggestedTab = 'Suggested'
-type LibraryTab = StepGroup | typeof suggestedTab
-
-/** Steps most workflows start from, shown first until recent choices take their place. */
-const suggestedChoices = [
-  'android.launchPackage',
-  'android.tapText',
-  'android.inputText',
-  'android.waitForText',
-  'android.wait',
-  'condition',
-  'repeat',
-  'ref'
-]
-const maxSuggested = 8
-const recentStepsKey = 'rebroid.workflow.recent-steps'
-
-const readRecentSteps = (): string[] => {
-  try {
-    const parsed: unknown = JSON.parse(globalThis.localStorage?.getItem(recentStepsKey) ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-const rememberRecentStep = (choice: string) => {
-  try {
-    const recent = [choice, ...readRecentSteps().filter(item => item !== choice)].slice(0, maxSuggested)
-    globalThis.localStorage?.setItem(recentStepsKey, JSON.stringify(recent))
-  } catch {
-    // Private windows may refuse storage; suggestions then stay the defaults.
-  }
-}
+/** The full height under the toolbar, so the library reads as a sidebar of the canvas rather than a card on it. */
+const fullHeightClassName = 'h-[calc(100dvh-var(--workflow-toolbar-height)-1rem)]'
 
 function LibraryItem({
   item,
   draggable,
-  onAdd
+  onAdd,
+  onDragStart,
+  onDragEnd
 }: {
   item: StepPaletteItem
   draggable: boolean
   onAdd: (choice: string) => void
+  onDragStart?: () => void
+  onDragEnd?: () => void
 }) {
   const GroupIcon = stepGroupIcons[item.group]
   return (
-    <li className='min-w-0'>
+    <li>
       <Tooltip>
         <TooltipTrigger asChild>
           <button
@@ -83,25 +49,32 @@ function LibraryItem({
             draggable={draggable}
             data-step-choice={item.choice}
             aria-label={`Add ${item.label}`}
-            className='flex h-full min-h-12 w-full min-w-0 cursor-grab items-center gap-2 rounded-control border border-surface-border/60 bg-surface-elevated px-2 py-1.5 text-left transition-[background-color,border-color] duration-150 ease-out hover:border-surface-border hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing touch:min-h-14'
+            className='flex w-full min-w-0 cursor-grab items-center gap-2.5 rounded-control px-2 py-1.5 text-left transition-colors duration-150 ease-out hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing touch:min-h-11'
             onDragStart={(event: DragEvent) => {
               event.dataTransfer.setData(STEP_DRAG_TYPE, item.choice)
               event.dataTransfer.effectAllowed = 'copy'
+              onDragStart?.()
             }}
+            onDragEnd={onDragEnd}
             onClick={() => onAdd(item.choice)}
           >
             <span
               className={cn(
-                'flex size-6 shrink-0 items-center justify-center rounded-control',
+                'flex size-7 shrink-0 items-center justify-center rounded-control',
                 stepGroupToneClassName(item.group)
               )}
             >
               <GroupIcon
                 aria-hidden
-                className='size-3.5'
+                className='size-4'
               />
             </span>
-            <span className='line-clamp-2 min-w-0 text-xs/4 font-medium'>{item.label}</span>
+            <span className='grid min-w-0'>
+              <span className='truncate text-sm'>{item.label}</span>
+              {item.description ? (
+                <span className='truncate text-xs text-foreground-muted'>{item.description}</span>
+              ) : null}
+            </span>
           </button>
         </TooltipTrigger>
         <TooltipContent
@@ -121,102 +94,61 @@ function LibraryItem({
   )
 }
 
-function ItemGrid({
+function ItemList({
   items,
   draggable,
   onAdd,
-  label
+  onDragStart,
+  onDragEnd
 }: {
   items: StepPaletteItem[]
   draggable: boolean
   onAdd: (choice: string) => void
-  label: string
+  onDragStart?: () => void
+  onDragEnd?: () => void
 }) {
   return (
-    <ul
-      aria-label={label}
-      className='grid grid-cols-2 gap-1.5'
-    >
+    <ul className='grid gap-0.5'>
       {items.map(item => (
         <LibraryItem
           key={item.choice}
           item={item}
           draggable={draggable}
           onAdd={onAdd}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
         />
       ))}
     </ul>
   )
 }
 
-function SearchResults({
-  items,
-  query,
-  draggable,
-  onAdd
-}: {
-  items: StepPaletteItem[]
-  query: string
-  draggable: boolean
-  onAdd: (choice: string) => void
-}) {
-  if (!items.length) return <p className='px-2 py-4 text-sm text-foreground-muted'>No step matches “{query}”.</p>
-  return (
-    <ItemGrid
-      items={items}
-      draggable={draggable}
-      onAdd={onAdd}
-      label={`Steps matching ${query}`}
-    />
-  )
-}
-
-/**
- * Search, then one group at a time as a grid of tiles, so a group fits without scrolling. Suggested comes first: the
- * steps chosen most recently, filled up with common ones.
- */
+/** Search above every group, each under its heading, so the whole library scrolls as one list. */
 function LibraryList({
   commands,
   draggable,
-  tab,
-  onTabChange,
+  stickySearchClassName,
   onAdd
 }: {
   commands: AutomationCommand[]
   draggable: boolean
-  tab: LibraryTab
-  onTabChange: (tab: LibraryTab) => void
+  stickySearchClassName?: string
   onAdd: (choice: string) => void
 }) {
   const [query, setQuery] = useState('')
   const groups = useMemo(() => stepPaletteGroups(commands), [commands])
-  const itemByChoice = useMemo(
-    () => new Map(groups.flatMap(entry => entry.items.map(item => [item.choice, item] as const))),
-    [groups]
-  )
-  // Read once per open, so the grid does not reshuffle while steps are being added.
-  const [recent] = useState(readRecentSteps)
-  const suggested = useMemo(
-    () =>
-      Array.from(new Set([...recent, ...suggestedChoices]))
-        .map(choice => itemByChoice.get(choice))
-        .filter(item => item !== undefined)
-        .slice(0, maxSuggested),
-    [itemByChoice, recent]
-  )
   const needle = query.trim().toLowerCase()
-  const found = needle ? groups.flatMap(entry => entry.items.filter(item => matches(item, needle))) : []
-  const tabs: Array<{ tab: LibraryTab; Icon: Icon }> = [
-    { tab: suggestedTab, Icon: IconStar },
-    ...groups.map(({ group }) => ({ tab: group, Icon: stepGroupIcons[group] }))
-  ]
-  const shown = tab === suggestedTab ? suggested : (groups.find(entry => entry.group === tab)?.items ?? suggested)
+  const visible = needle
+    ? groups
+        .map(entry => ({ ...entry, items: entry.items.filter(item => matches(item, needle)) }))
+        .filter(entry => entry.items.length > 0)
+    : groups
   return (
-    <div className='grid gap-3 p-2'>
-      <div className='relative'>
+    <div className='grid gap-3 px-2 pb-2'>
+      <div className={cn('relative pt-2', stickySearchClassName)}>
         <IconSearch
           aria-hidden
-          className='pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-foreground-muted'
+          className='pointer-events-none absolute top-[calc(50%+0.25rem)] left-2.5 size-4 -translate-y-1/2 text-foreground-muted'
         />
         <Input
           type='search'
@@ -227,67 +159,101 @@ function LibraryList({
           onChange={event => setQuery(event.target.value)}
         />
       </div>
-      {needle ? (
-        <SearchResults
-          items={found}
-          query={query}
-          draggable={draggable}
-          onAdd={onAdd}
-        />
-      ) : (
-        <>
-          <div
-            role='tablist'
-            aria-label='Step groups'
-            className='flex flex-wrap gap-1'
-          >
-            {tabs.map(({ tab: item, Icon }) => (
-              <Tooltip key={item}>
-                <TooltipTrigger asChild>
-                  <button
-                    type='button'
-                    role='tab'
-                    aria-selected={tab === item}
-                    aria-label={item}
-                    className={cn(
-                      'flex size-8 items-center justify-center rounded-control text-foreground-muted transition-colors duration-150 ease-out hover:bg-control-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch:size-11',
-                      tab === item && 'bg-primary/12 text-primary hover:bg-primary/16 hover:text-primary'
-                    )}
-                    onClick={() => onTabChange(item)}
-                  >
-                    <Icon
-                      aria-hidden
-                      className='size-4'
-                    />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side='bottom'>{item}</TooltipContent>
-              </Tooltip>
-            ))}
-          </div>
-          <div
-            role='tabpanel'
-            aria-label={tab}
-            className='grid gap-2'
-          >
-            <h3 className='px-0.5 text-xs font-medium text-foreground-muted'>{tab}</h3>
-            <ItemGrid
-              items={shown}
-              draggable={draggable}
-              onAdd={onAdd}
-              label={tab}
-            />
-          </div>
-        </>
-      )}
+      {visible.length === 0 ? (
+        <p className='px-2 py-4 text-sm text-foreground-muted'>No step matches “{query}”.</p>
+      ) : null}
+      {visible.map(({ group, items }) => (
+        <section
+          key={group}
+          aria-label={group}
+          className='grid gap-0.5'
+        >
+          <h3 className='px-2 pb-1 text-xs font-medium text-foreground-muted'>{group}</h3>
+          <ItemList
+            items={items}
+            draggable={draggable}
+            onAdd={onAdd}
+          />
+        </section>
+      ))}
     </div>
   )
 }
 
 /**
- * The steps people can add, grouped like the catalog. On xl it floats on the left of the canvas and folds into a strip
- * of group icons; items drag onto the canvas or add after the selected step on click. Smaller screens open it in a
- * drawer: from a button on the canvas, or on phones from the editor bar that replaces the bottom navigation.
+ * One group's steps beside the folded strip: drag one onto the canvas or click to add it, without unfolding the
+ * library. The flyout hides while a step is dragged so the drop target stays in view.
+ */
+function GroupFlyout({
+  group,
+  items,
+  onAdd
+}: {
+  group: StepGroup
+  items: StepPaletteItem[]
+  onAdd: (choice: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const GroupIcon = stepGroupIcons[group]
+  return (
+    <Popover
+      open={open}
+      onOpenChange={next => {
+        setOpen(next)
+        if (!next) setDragging(false)
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-sm'
+          aria-label={`${group} steps`}
+          title={group}
+          className={cn(open && 'bg-control-hover text-foreground')}
+        >
+          <GroupIcon
+            aria-hidden
+            className='size-4'
+          />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        side='right'
+        align='start'
+        sideOffset={12}
+        collisionPadding={8}
+        aria-label={`${group} steps`}
+        className={cn(
+          'scrollbar-thin max-h-[min(32rem,var(--available-height))] overflow-y-auto p-1.5',
+          dragging && 'pointer-events-none opacity-0'
+        )}
+      >
+        <h3 className='px-2 pt-1 pb-1.5 text-xs font-medium text-foreground-muted'>{group}</h3>
+        <ItemList
+          items={items}
+          draggable
+          onAdd={choice => {
+            setOpen(false)
+            onAdd(choice)
+          }}
+          onDragStart={() => setDragging(true)}
+          onDragEnd={() => {
+            setDragging(false)
+            setOpen(false)
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/**
+ * The steps people can add, grouped like the catalog. On xl it runs the full height on the left of the canvas, or folds
+ * into a strip of group icons that each open that group's steps beside it; items drag onto the canvas or add after the
+ * selected step on click. Smaller screens open it in a drawer: from a button on the canvas, or on phones from the editor
+ * bar that replaces the bottom navigation.
  */
 export function WorkflowStepLibrary({
   isDesktop,
@@ -305,12 +271,7 @@ export function WorkflowStepLibrary({
   onAdd: (choice: string) => void
 }) {
   const open = useWorkflowLibraryOpen()
-  const [tab, setTab] = useState<LibraryTab>(suggestedTab)
   const groups = useMemo(() => stepPaletteGroups(commands), [commands])
-  const add = (choice: string) => {
-    rememberRecentStep(choice)
-    onAdd(choice)
-  }
 
   if (!isDesktop) {
     return (
@@ -340,11 +301,9 @@ export function WorkflowStepLibrary({
               <LibraryList
                 commands={commands}
                 draggable={false}
-                tab={tab}
-                onTabChange={setTab}
                 onAdd={choice => {
                   onDrawerOpenChange(false)
-                  add(choice)
+                  onAdd(choice)
                 }}
               />
             </div>
@@ -363,7 +322,7 @@ export function WorkflowStepLibrary({
         className={cn(
           position,
           canvasPanelMaxHeightClassName,
-          'grid w-12 justify-items-center gap-1 rounded-panel bg-surface-navigation p-1.5'
+          'scrollbar-thin grid w-12 justify-items-center gap-1 overflow-y-auto rounded-panel bg-surface-navigation p-1.5'
         )}
       >
         <Button
@@ -383,28 +342,14 @@ export function WorkflowStepLibrary({
           aria-hidden
           className='my-0.5 h-px w-6 bg-surface-border/60'
         />
-        {groups.map(({ group }) => {
-          const GroupIcon = stepGroupIcons[group]
-          return (
-            <Button
-              key={group}
-              type='button'
-              variant='ghost'
-              size='icon-sm'
-              aria-label={`Show ${group} steps`}
-              title={group}
-              onClick={() => {
-                setTab(group)
-                setWorkflowLibraryOpen(true)
-              }}
-            >
-              <GroupIcon
-                aria-hidden
-                className='size-4'
-              />
-            </Button>
-          )
-        })}
+        {groups.map(({ group, items }) => (
+          <GroupFlyout
+            key={group}
+            group={group}
+            items={items}
+            onAdd={onAdd}
+          />
+        ))}
       </nav>
     )
   }
@@ -416,14 +361,13 @@ export function WorkflowStepLibrary({
       dismissLabel='Fold step library'
       DismissIcon={IconLayoutSidebarLeftCollapse}
       onDismiss={() => setWorkflowLibraryOpen(false)}
-      className={cn(position, 'w-72')}
+      className={cn(position, fullHeightClassName, 'w-72')}
     >
       <LibraryList
         commands={commands}
         draggable
-        tab={tab}
-        onTabChange={setTab}
-        onAdd={add}
+        stickySearchClassName='sticky top-0 z-10 bg-surface-navigation pb-1'
+        onAdd={onAdd}
       />
     </CanvasPanel>
   )
