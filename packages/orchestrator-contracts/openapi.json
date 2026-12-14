@@ -16113,19 +16113,6 @@
             "type": "string",
             "description": "Opaque runtime version for viewer activity updates."
           },
-          "transport": {
-            "type": "string",
-            "enum": [
-              "webrtc",
-              "websocket"
-            ]
-          },
-          "udid": {
-            "type": "string"
-          },
-          "proxyRemote": {
-            "type": "string"
-          },
           "player": {
             "type": "string"
           },
@@ -16148,12 +16135,6 @@
               }
             ]
           },
-          "adbHost": {
-            "type": "string"
-          },
-          "adbPort": {
-            "type": "number"
-          },
           "displaySession": {
             "nullable": true,
             "type": "object",
@@ -16166,16 +16147,11 @@
         },
         "required": [
           "applicationId",
-          "transport",
-          "udid",
-          "proxyRemote",
           "player",
           "viewerServiceConfigured",
           "viewerTargetConnected",
           "viewerMessage",
           "viewerError",
-          "adbHost",
-          "adbPort",
           "displaySession"
         ]
       },

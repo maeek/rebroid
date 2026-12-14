@@ -4491,17 +4491,11 @@ export interface components {
             applicationId: string;
             /** @description Opaque runtime version for viewer activity updates. */
             activityRuntimeKey?: string;
-            /** @enum {string} */
-            transport: "webrtc" | "websocket";
-            udid: string;
-            proxyRemote: string;
             player: string;
             viewerServiceConfigured: boolean;
             viewerTargetConnected: boolean;
             viewerMessage: string | null;
             viewerError: components["schemas"]["ScrcpyViewerErrorDto"] | null;
-            adbHost: string;
-            adbPort: number;
             displaySession: components["schemas"]["DisplaySessionDto"] | null;
         };
         ApplicationViewerActivityDto: {

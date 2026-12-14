@@ -51,11 +51,6 @@ export type AndroidAutomationTarget =
   | ManagedAutomationTarget
   | (ExternalAutomationApplication & { attachmentId: string });
 
-interface AndroidAutomationDisplaySession {
-  id: string;
-  surfaceId: string;
-}
-
 interface AndroidAutomationNetworkPolicyUpdate {
   networkPolicyEnabled?: boolean;
   networkPolicyAllowCidrs?: string[];
@@ -197,11 +192,7 @@ export interface AndroidAutomationDisplayPort {
     app: AndroidAutomationApplication,
     command: ApplicationViewerControlCommand,
     signal?: AbortSignal,
-  ): Promise<{
-    session: AndroidAutomationDisplaySession;
-    command: ApplicationViewerControlCommand;
-    executed: boolean;
-  }>;
+  ): Promise<void>;
 }
 
 export interface AndroidAutomationNetworkPolicyPort {

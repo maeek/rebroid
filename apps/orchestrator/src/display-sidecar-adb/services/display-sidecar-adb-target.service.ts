@@ -439,44 +439,24 @@ export class DisplaySidecarAdbTargetService implements AdbTargetPreparationPort 
       .join('\n')
       .toLowerCase();
 
-    if (
+    const adbMissing =
       details.exitCode === 127 &&
       combinedOutput.includes('adb') &&
-      /\b(?:not found|no such file or directory)\b/.test(combinedOutput)
-    ) {
-      return {
-        code: 'adb_missing',
-        message: details.message,
-        retryable: false,
-        exitCode: details.exitCode,
-        command: details.command,
-        stdout: details.stdout,
-        stderr: details.stderr,
-      };
-    }
-
-    if (
+      /\b(?:not found|no such file or directory)\b/.test(combinedOutput);
+    const adbUnreachable =
       details.exitCode === 124 ||
       details.exitCode === 137 ||
       /device .* not found/.test(combinedOutput) ||
       combinedOutput.includes('no devices/emulators found') ||
-      isTransientAdbConnectionError(combinedOutput)
-    ) {
-      return {
-        code: 'adb_unreachable',
-        message: details.message,
-        retryable: true,
-        exitCode: details.exitCode,
-        command: details.command,
-        stdout: details.stdout,
-        stderr: details.stderr,
-      };
-    }
+      isTransientAdbConnectionError(combinedOutput);
+    let code: ViewerTargetError['code'] = 'unknown';
+    if (adbMissing) code = 'adb_missing';
+    else if (adbUnreachable) code = 'adb_unreachable';
 
     return {
-      code: 'unknown',
+      code,
       message: details.message,
-      retryable: false,
+      retryable: code === 'adb_unreachable',
       exitCode: details.exitCode,
       command: details.command,
       stdout: details.stdout,

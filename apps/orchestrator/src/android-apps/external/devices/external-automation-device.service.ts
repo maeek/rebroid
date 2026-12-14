@@ -196,11 +196,6 @@ export class ExternalAutomationDeviceService {
       display: {
         viewerControl: async (app, command, signal) => {
           await send(app, { operation: 'viewer', command }, executed, signal);
-          return {
-            command,
-            executed: true,
-            session: { id: attachment(app), surfaceId: 'main' },
-          };
         },
       },
       networkPolicy: managedOnlyNetworkPolicy,

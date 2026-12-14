@@ -54,16 +54,21 @@ function setup() {
 
 describe('AndroidAppsViewerService', () => {
   it('retries a transient preparation error during viewer bootstrap', async () => {
-    const { viewer, network } = setup();
+    const { viewer, network, sidecar } = setup();
     network.prepareViewerTarget.mockRejectedValueOnce(
       new Error('socket hang up'),
     );
 
     await expect(viewer.scrcpySession(app.id)).resolves.toMatchObject({
       viewerTargetConnected: true,
-      adbHost: target.adbHost,
     });
     expect(network.prepareViewerTarget).toHaveBeenCalledTimes(2);
+    expect(sidecar.tryCreateSessionForPreparedTarget).toHaveBeenCalledWith(
+      app,
+      target.udid,
+      expect.any(Array),
+      undefined,
+    );
   });
 
   it('invalidates the prepared target when the display session cannot be minted', async () => {

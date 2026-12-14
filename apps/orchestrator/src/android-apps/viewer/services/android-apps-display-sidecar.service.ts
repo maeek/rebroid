@@ -140,7 +140,6 @@ export class AndroidAppsDisplaySidecarService {
   ) {
     const session = await this.ensureSession(app, signal);
     await this.requestAction(session.id, command, signal);
-    return { session, command, executed: true };
   }
 
   private async requestAction(

@@ -3,10 +3,6 @@ import {
   displaySessionStatuses,
   type DisplaySessionStatus,
 } from '@rebroid/core/android/display-session-status';
-import {
-  viewerTransports,
-  type ViewerTransport,
-} from '@rebroid/core/android/viewer-control';
 
 class ScrcpyViewerErrorDto {
   @ApiProperty({
@@ -147,15 +143,6 @@ export class ScrcpySessionDto {
   })
   activityRuntimeKey?: string;
 
-  @ApiProperty({ enum: viewerTransports })
-  transport!: ViewerTransport;
-
-  @ApiProperty()
-  udid!: string;
-
-  @ApiProperty()
-  proxyRemote!: string;
-
   @ApiProperty()
   player!: string;
 
@@ -170,12 +157,6 @@ export class ScrcpySessionDto {
 
   @ApiProperty({ type: ScrcpyViewerErrorDto, nullable: true })
   viewerError!: ScrcpyViewerErrorDto | null;
-
-  @ApiProperty()
-  adbHost!: string;
-
-  @ApiProperty()
-  adbPort!: number;
 
   @ApiProperty({ type: DisplaySessionDto, nullable: true })
   displaySession!: DisplaySessionDto | null;

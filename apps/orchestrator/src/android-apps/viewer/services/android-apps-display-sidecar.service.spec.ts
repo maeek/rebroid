@@ -89,11 +89,7 @@ describe('AndroidAppsDisplaySidecarService viewer control', () => {
         ),
       );
 
-      await expect(service.viewerControl(app, 'home')).resolves.toEqual({
-        session,
-        command: 'home',
-        executed: true,
-      });
+      await expect(service.viewerControl(app, 'home')).resolves.toBeUndefined();
       expect(fetchDisplay).toHaveBeenNthCalledWith(
         2,
         actionUrl,

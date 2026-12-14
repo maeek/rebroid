@@ -23,6 +23,31 @@ import {
 } from './android-apps-viewer-network.service';
 import { ViewerRuntimeChangedError } from '../utils/viewer-runtime';
 
+type ViewerAccess = {
+  control: boolean;
+  clipboard: boolean;
+  screenshot: boolean;
+};
+
+const viewerCapabilities = (access: Partial<ViewerAccess>) => [
+  'video',
+  'audio',
+  ...(access.control ? ['control'] : []),
+  ...(access.clipboard ? ['clipboard'] : []),
+  ...(access.screenshot ? ['screenshot'] : []),
+];
+
+/** The access a viewer requests through its `control`, `clipboard` and `screenshot` query flags. */
+export const viewerAccessFromQuery = (
+  control?: string,
+  clipboard?: string,
+  screenshot?: string,
+): ViewerAccess => ({
+  control: control === 'true',
+  clipboard: clipboard === 'true',
+  screenshot: screenshot === 'true',
+});
+
 @Injectable()
 export class AndroidAppsViewerService {
   private readonly logger = new Logger(AndroidAppsViewerService.name);
@@ -37,16 +62,10 @@ export class AndroidAppsViewerService {
 
   async scrcpySession(
     id: string,
-    access: {
-      control?: boolean;
-      clipboard?: boolean;
-      screenshot?: boolean;
-    } = {},
+    access: Partial<ViewerAccess> = {},
     prewarm?: DisplayStreamPrewarm,
   ): Promise<ScrcpySessionDto> {
     const app = await this.getRunningRuntimeApp(id);
-    const proxyRemote =
-      this.config.get<string>('app.displaySidecar.proxyRemote') ?? 'tcp:8886';
     const { adbHost, viewerTarget, prepared } =
       await this.prepareViewerTarget(app);
     const udid = `${adbHost}:${app.adbPort}`;
@@ -55,13 +74,7 @@ export class AndroidAppsViewerService {
         ? await this.displaySidecar.tryCreateSessionForPreparedTarget(
             app,
             udid,
-            [
-              'video',
-              'audio',
-              ...(access.control ? ['control'] : []),
-              ...(access.clipboard ? ['clipboard'] : []),
-              ...(access.screenshot ? ['screenshot'] : []),
-            ],
+            viewerCapabilities(access),
             prewarm,
           )
         : null;
@@ -75,16 +88,11 @@ export class AndroidAppsViewerService {
       ...(displaySession && {
         activityRuntimeKey: viewerActivityRuntimeKey(app),
       }),
-      transport: app.scrcpyTransport,
-      udid,
-      proxyRemote,
       player: this.config.getOrThrow<string>('app.displaySidecar.player'),
       viewerServiceConfigured: viewerTarget.configured,
       viewerTargetConnected: viewerTarget.connected,
       viewerMessage: viewerTarget.message,
       viewerError: viewerTarget.error,
-      adbHost,
-      adbPort: app.adbPort,
       displaySession,
     };
   }
@@ -159,27 +167,14 @@ export class AndroidAppsViewerService {
   }
 
   /** Creates or reuses the app's single virtual display surface. */
-  async createVirtualDisplay(
-    id: string,
-    access: {
-      control?: boolean;
-      clipboard?: boolean;
-      screenshot?: boolean;
-    } = {},
-  ) {
+  async createVirtualDisplay(id: string, access: Partial<ViewerAccess> = {}) {
     const app = await this.getRunningRuntimeApp(id);
     const surface = await this.displaySidecar.createVirtualSurface(app, {
       name: 'Virtual display',
       width: 1280,
       height: 720,
       dpi: 160,
-      capabilities: [
-        'video',
-        'audio',
-        ...(access.control ? ['control'] : []),
-        ...(access.clipboard ? ['clipboard'] : []),
-        ...(access.screenshot ? ['screenshot'] : []),
-      ],
+      capabilities: viewerCapabilities(access),
     });
     await this.writer.recordViewerActivity(app);
     return surface;

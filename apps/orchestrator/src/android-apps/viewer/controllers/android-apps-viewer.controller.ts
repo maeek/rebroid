@@ -20,7 +20,10 @@ import {
 import { ApplicationViewerActivityDto } from '../dto/application-viewer-activity.dto';
 import { DisplaySessionDto, ScrcpySessionDto } from '../dto/scrcpy-session.dto';
 import type { DisplayStreamPrewarm } from '../services/android-apps-display-sidecar.service';
-import { AndroidAppsViewerService } from '../services/android-apps-viewer.service';
+import {
+  AndroidAppsViewerService,
+  viewerAccessFromQuery,
+} from '../services/android-apps-viewer.service';
 
 /**
  * Reads the viewer's stream settings. Without either the sidecar waits for the
@@ -70,11 +73,7 @@ export class AndroidAppsViewerController {
   ) {
     return this.viewer.scrcpySession(
       id,
-      {
-        control: control === 'true',
-        clipboard: clipboard === 'true',
-        screenshot: screenshot === 'true',
-      },
+      viewerAccessFromQuery(control, clipboard, screenshot),
       viewerStreamPrewarm(bitrate, audio),
     );
   }
@@ -127,11 +126,10 @@ export class AndroidAppsViewerController {
     @Query('clipboard') clipboard?: string,
     @Query('screenshot') screenshot?: string,
   ) {
-    return this.viewer.createVirtualDisplay(id, {
-      control: control === 'true',
-      clipboard: clipboard === 'true',
-      screenshot: screenshot === 'true',
-    });
+    return this.viewer.createVirtualDisplay(
+      id,
+      viewerAccessFromQuery(control, clipboard, screenshot),
+    );
   }
 
   @Post(':id/viewer/displays/:surfaceId/release')
