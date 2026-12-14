@@ -106,8 +106,11 @@ const stop = async () => {
 
 /** Spawns `rebroid-app <args>`; resolves with its exit code. Only roles stop the container when they exit. */
 const run = (name, args, { role }) => {
-  const child = spawn(app, args, { stdio: ['inherit', 'pipe', 'pipe'] });
-  forward(child.stdout, name, 'stdout');
+  // nginx reopens /dev/stdout for its already tagged access log. Linux
+  // cannot reopen the socket Node creates for 'pipe' (ENXIO).
+  const stdout = name === 'edge' ? 'inherit' : 'pipe';
+  const child = spawn(app, args, { stdio: ['inherit', stdout, 'pipe'] });
+  if (child.stdout) forward(child.stdout, name, 'stdout');
   forward(child.stderr, name, 'stderr');
   children.set(name, child);
   return new Promise((resolve) => {

@@ -30,7 +30,8 @@ http {
     default ${REBROID_NGINX_ACCESS_LOG_ALL};
   }
   access_log /dev/stdout safe if=$rebroid_access_logged;
-  error_log /dev/stderr warn;
+  # Use the inherited descriptor directly. The supervisor reads errors over a socket.
+  error_log stderr warn;
   client_body_temp_path /tmp/nginx/client;
   fastcgi_temp_path /tmp/nginx/fastcgi;
   proxy_temp_path /tmp/nginx/proxy;

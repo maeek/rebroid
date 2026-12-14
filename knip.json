@@ -11,8 +11,7 @@
     "apps/web": {
       "entry": [
         "src/app/**/*.{ts,tsx}",
-        "src/server/persistence/restore/cli.ts",
-        "src/test/server-only.ts"
+        "src/server/persistence/restore/cli.ts"
       ],
       "ignoreBinaries": [
         "vm_stat"

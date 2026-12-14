@@ -2,7 +2,7 @@
 // Run with `node --test deploy/app/supervisor.test.mjs`.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -14,11 +14,20 @@ const supervisor = fileURLToPath(new URL('./supervisor.mjs', import.meta.url));
 // Roles run until SIGTERM; health probes pass; the restore exits with
 // FAKE_RESTORE_EXIT after removing the marker, as the real one does.
 const fakeApp = `#!/usr/bin/env node
-import { appendFileSync, rmSync } from 'node:fs';
+import { appendFileSync, fstatSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 const [command, ...args] = process.argv.slice(2);
 const log = (line) => appendFileSync(process.env.FAKE_LOG, line + '\\n');
 if (command === 'health') process.exit(0);
+if (command === 'edge' && process.env.FAKE_EDGE_LOGS) {
+  // Linux nginx opens /dev/stdout by path. Other platforms may duplicate
+  // even a socket when opening that path, so check the descriptor directly.
+  const access = '{"service":"edge","level":20,"msg":"request completed"}\\n';
+  if (process.platform === 'linux') appendFileSync('/dev/stdout', access);
+  else if (fstatSync(1).isFile()) appendFileSync(1, access);
+  else throw new Error('nginx cannot reopen a socket as /dev/stdout');
+  process.stderr.write('2026/12/14 22:25:16 [error] 23#23: upstream unavailable\\n');
+}
 log([command, ...args].join(' ') + ' supervisor=' + process.env.REBROID_SUPERVISOR_PID);
 if (process.env.FAKE_OUTPUT_ROLE === command) {
   process.stdout.write('plain ' + command + '\\n');
@@ -237,6 +246,29 @@ test('writes every line of a role as JSON naming its service, on its own stream'
     records(output.stderr).map(({ level, service, msg }) => ({ level, service, msg })),
     [{ level: 40, service: 'web', msg: 'problem web' }],
   );
+});
+
+test('nginx can open its access log and still send errors through the supervisor', async () => {
+  const path = join(directory, 'access.log');
+  const stdout = await open(path, 'a');
+  try {
+    startSupervisor({ FAKE_EDGE_LOGS: '1' }, stdout.fd);
+  } finally {
+    await stdout.close();
+  }
+  let stderr = '';
+  child.stderr.on('data', (chunk) => (stderr += chunk));
+  await waitFor((calls) => calls.includes('edge') || child.exitCode !== null);
+  assert.equal(child.exitCode, null, stderr);
+  child.kill('SIGTERM');
+  await child.exited;
+
+  const config = await readFile(new URL('../edge/nginx.conf.template', import.meta.url), 'utf8');
+  assert.match(config, /error_log stderr warn;/);
+  assert.equal(JSON.parse(await readFile(path, 'utf8')).service, 'edge');
+  const error = JSON.parse(stderr);
+  assert.equal(error.service, 'edge');
+  assert.equal(error.level, 50);
 });
 
 test('writes its own messages as JSON from the supervisor service', async () => {
