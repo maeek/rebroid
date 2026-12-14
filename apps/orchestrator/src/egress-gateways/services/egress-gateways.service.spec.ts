@@ -1354,6 +1354,47 @@ describe('EgressGatewaysService', () => {
       });
     });
 
+    it('answers with safe messages and keeps Docker and helper errors in the log', async () => {
+      const gateway = await createGateway();
+      engine.failSplits = true;
+      const refusal = await service
+        .attach(gateway.id, {})
+        .catch((error: { getResponse(): unknown }) => error.getResponse());
+      expect(refusal).toMatchObject({ code: 'conflict' });
+      expect(JSON.stringify(refusal)).not.toContain('could not add route');
+
+      engine.failSplits = false;
+      engine.networksPort.listNamespaceDependents = async () => {
+        throw new Error('(HTTP code 500) server error - secret socket path');
+      };
+      const failure = await service
+        .attach(gateway.id, { restart: true })
+        .catch((error: { getResponse(): unknown }) => error.getResponse());
+      expect(failure).toMatchObject({ code: 'unavailable', retryable: true });
+      expect(JSON.stringify(failure)).not.toContain('secret socket path');
+    });
+
+    it('says a timed-out attach keeps going and is not safe to repeat yet', async () => {
+      const gateway = await createGateway();
+      const stuck = hang();
+      engine.networksPort.stopContainer = async () => {
+        await stuck.answered;
+      };
+
+      const attaching = service
+        .attach(gateway.id, { restart: true })
+        .catch((error: { getResponse(): unknown }) => error.getResponse());
+      await advance(90_000);
+
+      await expect(attaching).resolves.toMatchObject({
+        code: 'unavailable',
+        retryable: false,
+        inProgress: true,
+      });
+      stuck.release();
+      await advance(0);
+    });
+
     it('reports the dependents it could not restart and still restarts the others', async () => {
       const restart = engine.networksPort.restartContainer;
       engine.networksPort.restartContainer = async (id, timeout) => {
@@ -1366,7 +1407,10 @@ describe('EgressGatewaysService', () => {
 
       expect(result.restarted).toEqual(['transmission', 'radarr']);
       expect(result.notRestarted).toEqual([
-        { name: 'sonarr', reason: 'container is paused.' },
+        {
+          name: 'sonarr',
+          reason: 'Docker could not restart it; the orchestrator log says why.',
+        },
       ]);
     });
 
@@ -1397,12 +1441,15 @@ describe('EgressGatewaysService', () => {
         .attach(gateway.id, { restart: true })
         .catch((error: { getResponse(): unknown }) => error.getResponse());
       await advance(2_000);
-      await expect(failing).resolves.toMatchObject({
+      const body = await failing;
+      expect(body).toMatchObject({
         code: 'unavailable',
+        retryable: false,
         message: expect.stringMatching(
-          /could not start gluetun again: \/dev\/net\/tun missing\. gluetun is stopped: start it yourself\.$/,
+          /could not start gluetun again\. gluetun is stopped: start it yourself\.$/,
         ),
       });
+      expect(JSON.stringify(body)).not.toContain('/dev/net/tun');
     });
 
     it('keeps the gateway failed when the tunnel routes cannot be put back, until the container restarts', async () => {

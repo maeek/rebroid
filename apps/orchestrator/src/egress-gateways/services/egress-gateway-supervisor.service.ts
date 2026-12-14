@@ -921,7 +921,7 @@ export class EgressGatewaySupervisorService
         ? `; restarted ${result.restarted.join(', ')}`
         : '',
       result.notRestarted.length
-        ? `; could not restart ${result.notRestarted.map(({ name, reason }) => `${name} (${reason})`).join(', ')}`
+        ? `; could not restart ${result.notRestarted.map(({ name, detail }) => `${name} (${detail})`).join(', ')}`
         : '',
     ];
     return `${parts.join('')}.`;

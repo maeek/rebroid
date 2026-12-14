@@ -22,8 +22,11 @@ export interface RestartAttachInput {
 export interface RestartAttachResult {
   /** Containers sharing the VPN container's network that were restarted. */
   restarted: string[];
-  /** Containers sharing its network that could not be restarted, with why. */
-  notRestarted: Array<{ name: string; reason: string }>;
+  /**
+   * Containers sharing its network that could not be restarted: `reason` is
+   * safe to show; `detail` is Docker's own error, for the log only.
+   */
+  notRestarted: Array<{ name: string; reason: string; detail: string }>;
 }
 
 /** Seconds Docker waits for a graceful stop before it kills the container. */
@@ -31,7 +34,10 @@ const RESTART_ATTACH_STOP_SECONDS = 10;
 /** Pause before the second try to start the VPN container again. */
 const START_RETRY_DELAY_MS = 2_000;
 
-/** The attach failed; `containerStopped` says whether the VPN container was left stopped. */
+/**
+ * The attach failed; `containerStopped` says whether the VPN container was
+ * left stopped. The message names no Docker error, which is the cause.
+ */
 export class EgressRestartAttachError extends Error {
   constructor(
     message: string,
@@ -101,12 +107,16 @@ export const restartAttach = async (
   }
   if (startError) {
     const attached = attachError
-      ? `Rebroid could not attach network ${input.networkName} (${dockerErrorDetail(attachError).replace(/\.$/, '')}) and`
+      ? `Rebroid could not attach network ${input.networkName} and`
       : `Rebroid attached network ${input.networkName} but`;
     throw new EgressRestartAttachError(
-      `${attached} could not start ${input.containerName} again: ${dockerErrorDetail(startError)} ${input.containerName} is stopped: start it yourself.`,
+      `${attached} could not start ${input.containerName} again. ${input.containerName} is stopped: start it yourself.`,
       true,
-      { cause: startError },
+      {
+        cause: attachError
+          ? new AggregateError([attachError, startError])
+          : startError,
+      },
     );
   }
 
@@ -118,13 +128,14 @@ export const restartAttach = async (
     } catch (error) {
       result.notRestarted.push({
         name: dependent.name,
-        reason: dockerErrorDetail(error),
+        reason: 'Docker could not restart it; the orchestrator log says why.',
+        detail: dockerErrorDetail(error),
       });
     }
   }
   if (attachError)
     throw new EgressRestartAttachError(
-      `Could not attach ${input.containerName} to network ${input.networkName}: ${dockerErrorDetail(attachError)} ${input.containerName} is running again.`,
+      `Could not attach ${input.containerName} to network ${input.networkName}. ${input.containerName} is running again.`,
       false,
       { cause: attachError },
     );

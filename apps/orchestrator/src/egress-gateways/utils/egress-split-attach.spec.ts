@@ -136,7 +136,7 @@ describe('splitAttach', () => {
     );
     expect(error).toBeInstanceOf(EgressRouteSplitError);
     expect((error as Error).message).toBe(
-      'Docker still refused network rebroid-egress-0809559347ac: no such network.',
+      'Docker still refused network rebroid-egress-0809559347ac.',
     );
     expect(log.at(-1)).toMatch(/^apply \+128\.0\.0\.0\/1 -/);
     expect(routes()).toHaveLength(def1.length);

@@ -1,4 +1,4 @@
-import { dockerErrorDetail } from './egress-error-detail';
+import { getErrorMessage } from '../../common/error-message';
 import {
   leftoverRestore,
   planRouteSplit,
@@ -25,7 +25,10 @@ export interface SplitAttachSteps {
   connect(): Promise<void>;
 }
 
-/** The attach without a restart did not work; the tunnel's routes are as they were. */
+/**
+ * The attach without a restart did not work; the tunnel's routes are as they
+ * were. The message is Rebroid's own; a Docker or helper error is the cause.
+ */
 export class EgressRouteSplitError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
@@ -102,7 +105,8 @@ export const splitAttach = async (
   try {
     plan = planRouteSplit(routes, input.egressSubnet);
   } catch (error) {
-    throw new EgressRouteSplitError(dockerErrorDetail(error), { cause: error });
+    // The plan's own reasons name only routes and the subnet.
+    throw new EgressRouteSplitError(getErrorMessage(error), { cause: error });
   }
   const result: SplitAttachResult = {
     splitRoutes: plan.covering.map(routeSpec),
@@ -116,7 +120,7 @@ export const splitAttach = async (
       // Some split routes may be in, or a covering route out: put it all back.
       await restore(steps, plan, input.containerName);
       throw new EgressRouteSplitError(
-        `Could not adjust ${input.containerName}'s routes: ${dockerErrorDetail(error)}`,
+        `Could not adjust ${input.containerName}'s routes.`,
         { cause: error },
       );
     }
@@ -130,7 +134,7 @@ export const splitAttach = async (
   if (plan.covering.length) await restore(steps, plan, input.containerName);
   if (connectError)
     throw new EgressRouteSplitError(
-      `Docker still refused network ${input.networkName}: ${dockerErrorDetail(connectError)}`,
+      `Docker still refused network ${input.networkName}.`,
       { cause: connectError },
     );
   return result;

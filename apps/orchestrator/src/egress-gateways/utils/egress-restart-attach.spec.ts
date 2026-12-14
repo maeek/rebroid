@@ -83,7 +83,7 @@ describe('restartAttach', () => {
 
     expect(error).toBeInstanceOf(EgressRestartAttachError);
     expect((error as Error).message).toBe(
-      'Could not attach surfshark to network rebroid-egress-0809559347ac: no such network. surfshark is running again.',
+      'Could not attach surfshark to network rebroid-egress-0809559347ac. surfshark is running again.',
     );
     expect(calls).toEqual([
       'stop vpn-id',
@@ -106,7 +106,7 @@ describe('restartAttach', () => {
 
     expect((error as EgressRestartAttachError).containerStopped).toBe(true);
     expect((error as Error).message).toBe(
-      'Rebroid attached network rebroid-egress-0809559347ac but could not start surfshark again: /dev/net/tun: no such device. surfshark is stopped: start it yourself.',
+      'Rebroid attached network rebroid-egress-0809559347ac but could not start surfshark again. surfshark is stopped: start it yourself.',
     );
     expect(calls.filter((call) => call.startsWith('start'))).toHaveLength(0);
     expect(docker.startContainer).toHaveBeenCalledTimes(2);
@@ -123,7 +123,13 @@ describe('restartAttach', () => {
       restartAttach(docker, input, { wait: noWait }),
     ).resolves.toEqual({
       restarted: ['transmission', 'radarr'],
-      notRestarted: [{ name: 'sonarr', reason: 'container is paused.' }],
+      notRestarted: [
+        {
+          name: 'sonarr',
+          reason: 'Docker could not restart it; the orchestrator log says why.',
+          detail: 'container is paused.',
+        },
+      ],
     });
   });
 

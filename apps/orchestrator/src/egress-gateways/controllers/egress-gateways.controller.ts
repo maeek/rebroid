@@ -130,7 +130,7 @@ export class EgressGatewaysController {
   })
   @ApiServiceUnavailableResponse({
     description:
-      'Docker failed or did not finish in time; the message says whether the VPN container runs.',
+      'Docker failed or did not finish in time; the message says whether the VPN container runs and names no Docker error. `retryable` says whether repeating the request is safe; `inProgress` is set when Rebroid keeps going after answering, so the client should watch the gateway state instead of repeating it.',
   })
   attach(
     @Param('id') id: string,
@@ -156,7 +156,8 @@ export class EgressGatewaysController {
       '`conflict` with `restartRequired` when the VPN tunnel refuses the network and `allowRestart` is not set.',
   })
   @ApiServiceUnavailableResponse({
-    description: 'Docker failed or did not finish in time.',
+    description:
+      'Docker failed or did not finish in time; the message names no Docker error. `retryable` says whether repeating the request is safe; `inProgress` is set when Rebroid keeps going after answering.',
   })
   rebuild(
     @Param('id') id: string,

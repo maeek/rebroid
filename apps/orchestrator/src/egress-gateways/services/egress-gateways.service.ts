@@ -48,7 +48,7 @@ import {
   containerNamePattern,
   EGRESS_GATEWAY_NAME_MAX_LENGTH,
 } from '../utils/egress-gateway-names';
-import { dockerErrorDetail } from '../utils/egress-error-detail';
+import { errorWithCauses } from '../utils/egress-error-detail';
 import { EgressRestartAttachError } from '../utils/egress-restart-attach';
 import {
   EgressRouteRestoreError,
@@ -387,7 +387,12 @@ export class EgressGatewaysService implements EgressGatewaysPort {
           networkName: gateway.egressNetworkName,
           bridgeName: this.networks.egressBridgeName(gateway.routeTableSlot),
         })
-        .catch((error: unknown) => dockerErrorDetail(error)),
+        .catch((error: unknown) => {
+          this.logger.warn(
+            `Could not check network ${gateway.egressNetworkName}: ${getErrorMessage(error)}`,
+          );
+          return `Rebroid could not check network ${gateway.egressNetworkName}; the orchestrator log says why.`;
+        }),
     ]);
     const attached =
       container?.networkNames.includes(gateway.egressNetworkName) ?? false;
@@ -461,7 +466,10 @@ export class EgressGatewaysService implements EgressGatewaysPort {
       gateway: await this.viewWithCount(await this.requireGateway(id)),
       method: result.method,
       restarted: result.restarted,
-      notRestarted: result.notRestarted,
+      notRestarted: result.notRestarted.map(({ name, reason }) => ({
+        name,
+        reason,
+      })),
     };
   }
 
@@ -481,17 +489,19 @@ export class EgressGatewaysService implements EgressGatewaysPort {
       if (error instanceof AttachStillRunning) {
         // It keeps going; log how it ends.
         operation.catch((late: unknown) =>
-          this.logger.warn(`Could not ${what}: ${getErrorMessage(late)}`),
+          this.logger.warn(`Could not ${what}: ${errorWithCauses(late)}`),
         );
+        // Not safe to repeat yet: a second attach would wait for this one and may restart the container again.
         throw new ServiceUnavailableException(
           errorBody(
             'unavailable',
-            `Docker has not finished after ${Math.round(EGRESS_ATTACH_WAIT_MS / 1000)} s. Rebroid keeps going and starts ${gateway.containerName} again if it stopped it; watch this gateway's state.`,
-            { statusCode: 503, retryable: false },
+            `Docker has not finished after ${Math.round(EGRESS_ATTACH_WAIT_MS / 1000)} s. Rebroid keeps going and starts ${gateway.containerName} again if it stopped it; watch this gateway's state before you try again.`,
+            { statusCode: 503, retryable: false, inProgress: true },
           ),
         );
       }
-      this.logger.warn(`Could not ${what}: ${getErrorMessage(error)}`);
+      // The details stay in the log; the answer names no Docker or helper error.
+      this.logger.warn(`Could not ${what}: ${errorWithCauses(error)}`);
       if (error instanceof EgressRouteConflictError)
         throw new ConflictException(
           errorBody(
@@ -541,11 +551,8 @@ export class EgressGatewaysService implements EgressGatewaysPort {
       throw new ServiceUnavailableException(
         errorBody(
           'unavailable',
-          `Could not ${what}: ${dockerErrorDetail(error)}`,
-          {
-            statusCode: 503,
-            retryable: true,
-          },
+          `Could not ${what}: Docker reported an error, which the orchestrator log names. Check the gateway's state, then try again.`,
+          { statusCode: 503, retryable: true },
         ),
       );
     }
