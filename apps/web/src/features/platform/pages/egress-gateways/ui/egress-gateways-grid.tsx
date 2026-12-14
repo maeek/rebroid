@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconInfoCircle, IconPencil, IconPlugConnected, IconTrash } from '@tabler/icons-react'
+import { IconInfoCircle, IconLink, IconPencil, IconPlugConnected, IconRefresh, IconTrash } from '@tabler/icons-react'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
@@ -90,6 +90,8 @@ export const EgressGatewaysGrid = ({
   onTest,
   onOpen,
   onEdit,
+  onAttach,
+  onRebuild,
   onDelete
 }: {
   gateways: EgressGateway[]
@@ -103,6 +105,9 @@ export const EgressGatewaysGrid = ({
   /** Opens the gateway's details: its state, why, and what to do next. */
   onOpen: (gateway: EgressGateway) => void
   onEdit: (gateway: EgressGateway) => void
+  /** Attaches a VPN container that Docker refused while its tunnel was up. */
+  onAttach: (gateway: EgressGateway) => void
+  onRebuild: (gateway: EgressGateway) => void
   onDelete: (gateway: EgressGateway) => void
 }) => {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
@@ -251,6 +256,22 @@ export const EgressGatewaysGrid = ({
               <ContextMenuItem onSelect={() => onOpen(gateway)}>
                 <IconInfoCircle className='size-4' />
                 Details…
+              </ContextMenuItem>
+              {gateway.problem === 'route-conflict' ? (
+                <ContextMenuItem
+                  disabled={!canTest}
+                  onSelect={() => onAttach(gateway)}
+                >
+                  <IconLink className='size-4' />
+                  Attach for me…
+                </ContextMenuItem>
+              ) : null}
+              <ContextMenuItem
+                disabled={!canTest}
+                onSelect={() => onRebuild(gateway)}
+              >
+                <IconRefresh className='size-4' />
+                Rebuild…
               </ContextMenuItem>
               <ContextMenuItem onSelect={() => onEdit(gateway)}>
                 <IconPencil className='size-4' />

@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { contractObject } from '../response-schema'
 import type {
   EgressGateway,
+  EgressGatewayAttachPlan,
+  EgressGatewayAttachResult,
   EgressGatewayCandidate,
   EgressGatewayCandidates,
   EgressGatewayExitIpTest,
@@ -25,9 +27,11 @@ export const egressGatewaySchema = contractObject<EgressGateway>()({
   containerName: z.string(),
   containerId: z.string().nullable(),
   composeService: z.string().nullable(),
+  composeNetworks: z.array(z.strictObject({ name: z.string(), external: z.boolean() })),
+  keepAttached: z.boolean(),
   state: egressGatewayStateSchema,
   stateReason: z.string().nullable(),
-  problem: z.enum(['route-conflict']).nullable(),
+  problem: z.enum(['route-conflict', 'routes-not-restored']).nullable(),
   egressNetworkName: z.string(),
   gatewayIp: z.string().nullable(),
   lastExitIp: z.string().nullable(),
@@ -63,4 +67,22 @@ export const egressGatewayExitIpTestSchema = contractObject<EgressGatewayExitIpT
   exitIp: z.string(),
   country: z.string().nullable(),
   testedAt: z.string()
+})
+
+export const egressGatewayAttachPlanSchema = contractObject<EgressGatewayAttachPlan>()({
+  containerName: z.string(),
+  containerFound: z.boolean(),
+  containerRunning: z.boolean(),
+  attached: z.boolean(),
+  routeConflict: z.boolean(),
+  dependents: z.array(z.strictObject({ id: z.string(), name: z.string(), running: z.boolean() })),
+  egressNetworkName: z.string(),
+  networkProblem: z.string().nullable()
+})
+
+export const egressGatewayAttachResultSchema = contractObject<EgressGatewayAttachResult>()({
+  gateway: egressGatewaySchema,
+  method: z.enum(['none', 'route-split', 'restart']),
+  restarted: z.array(z.string()),
+  notRestarted: z.array(z.strictObject({ name: z.string(), reason: z.string() }))
 })

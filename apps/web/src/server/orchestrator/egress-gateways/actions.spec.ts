@@ -5,7 +5,10 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { requireFeature } from '../features'
 import {
+  attachEgressGatewayAction,
   createEgressGatewayAction,
+  getEgressGatewayAttachPlanAction,
+  rebuildEgressGatewayAction,
   deleteEgressGatewayAction,
   listEgressGatewayCandidatesAction,
   testEgressGatewayAction,
@@ -27,7 +30,10 @@ vi.mock('./client', () => ({
     create: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
-    test: vi.fn()
+    test: vi.fn(),
+    attachPlan: vi.fn(),
+    attach: vi.fn(),
+    rebuild: vi.fn()
   }
 }))
 
@@ -40,6 +46,8 @@ const gateway: EgressGateway = {
   containerName: 'gluetun',
   containerId: 'c0ffee',
   composeService: null,
+  composeNetworks: [],
+  keepAttached: false,
   state: 'connected',
   stateReason: null,
   problem: null,
@@ -208,5 +216,105 @@ describe('egress gateway actions', () => {
     expect(await deleteEgressGatewayAction('../gw')).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(client.test).not.toHaveBeenCalled()
     expect(client.remove).not.toHaveBeenCalled()
+  })
+
+  describe('attach and rebuild', () => {
+    const attached = {
+      gateway: { ...gateway, keepAttached: true },
+      method: 'restart' as const,
+      restarted: ['transmission', 'sonarr'],
+      notRestarted: [{ name: 'radarr', reason: 'container is paused.' }]
+    }
+
+    it('reads the attach plan only for administrators while the feature is on', async () => {
+      client.attachPlan.mockResolvedValue({
+        containerName: 'surfshark',
+        containerFound: true,
+        containerRunning: true,
+        attached: false,
+        routeConflict: true,
+        dependents: [{ id: 'tx', name: 'transmission', running: true }],
+        egressNetworkName: 'rebroid-egress-gw1',
+        networkProblem: null
+      })
+      expect(await getEgressGatewayAttachPlanAction('gw-1')).toMatchObject({ ok: true, data: { routeConflict: true } })
+      expect(requireFeature).toHaveBeenCalledWith('feature.egress-gateways')
+
+      vi.mocked(requireAdmin).mockRejectedValue(new PublicActionError('Forbidden', { code: 'forbidden', status: 403 }))
+      expect(await getEgressGatewayAttachPlanAction('gw-1')).toMatchObject({ ok: false, error: { code: 'forbidden' } })
+      expect(await attachEgressGatewayAction('gw-1', {})).toMatchObject({ ok: false, error: { code: 'forbidden' } })
+      expect(await rebuildEgressGatewayAction('gw-1', {})).toMatchObject({ ok: false, error: { code: 'forbidden' } })
+      expect(client.attachPlan).toHaveBeenCalledTimes(1)
+      expect(client.attach).not.toHaveBeenCalled()
+      expect(client.rebuild).not.toHaveBeenCalled()
+    })
+
+    it('attaches and audits what Rebroid did, including the containers it restarted', async () => {
+      client.attach.mockResolvedValue(attached)
+
+      expect(await attachEgressGatewayAction('gw-1', { keepAttached: true, restart: true })).toMatchObject({
+        ok: true,
+        data: { status: 'done', result: attached }
+      })
+      expect(client.attach).toHaveBeenCalledWith('gw-1', { keepAttached: true, restart: true })
+      expect(vi.mocked(recordAuditEvent).mock.calls[0][0]).toMatchObject({
+        action: 'egress_gateway.attach',
+        resourceId: 'gw-1',
+        details: {
+          keepAttached: true,
+          restart: true,
+          method: 'restart',
+          restarted: ['transmission', 'sonarr'],
+          notRestarted: ['radarr']
+        }
+      })
+    })
+
+    it('turns a refusal that only a restart can get past into an outcome to offer', async () => {
+      client.attach.mockRejectedValue(
+        new OrchestratorRequestError(
+          'Rebroid could not attach surfshark without a restart: nested routes. Attach with a restart instead.',
+          409,
+          'request-1',
+          { code: 'conflict', restartNeeded: true }
+        )
+      )
+      client.rebuild.mockRejectedValue(
+        new OrchestratorRequestError('Rebuild again and let Rebroid restart surfshark.', 409, 'request-1', {
+          code: 'conflict',
+          restartNeeded: true
+        })
+      )
+
+      expect(await attachEgressGatewayAction('gw-1')).toMatchObject({
+        ok: true,
+        data: { status: 'restart-needed', message: expect.stringContaining('Attach with a restart instead.') }
+      })
+      expect(await rebuildEgressGatewayAction('gw-1', {})).toMatchObject({
+        ok: true,
+        data: { status: 'restart-needed' }
+      })
+      expect(vi.mocked(recordAuditEvent).mock.calls.map(([event]) => event.details)).toEqual([
+        { succeeded: false, failure: 'restart_needed' },
+        { succeeded: false, failure: 'restart_needed' }
+      ])
+    })
+
+    it('passes the reason through when Docker failed and rejects malformed input', async () => {
+      client.rebuild.mockRejectedValue(
+        new OrchestratorRequestError('Could not rebuild Surfshark: no such network.', 503, 'request-1', {
+          code: 'unavailable'
+        })
+      )
+      expect(await rebuildEgressGatewayAction('gw-1', { allowRestart: true })).toMatchObject({
+        ok: false,
+        error: { code: 'upstream_unavailable', message: 'Could not rebuild Surfshark: no such network.' }
+      })
+      expect(client.rebuild).toHaveBeenCalledWith('gw-1', { allowRestart: true })
+      expect(
+        await attachEgressGatewayAction('gw-1', { restart: 'yes' } as unknown as { restart: boolean })
+      ).toMatchObject({ ok: false, error: { code: 'validation' } })
+      expect(await attachEgressGatewayAction('../gw')).toMatchObject({ ok: false, error: { code: 'validation' } })
+    })
   })
 })

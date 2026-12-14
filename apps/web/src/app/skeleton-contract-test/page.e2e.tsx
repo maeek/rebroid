@@ -667,7 +667,11 @@ export default async function SkeletonContractPage({
     return (
       <ConsoleShellPreview manifest={servicesPreviewManifest(true)}>
         <EgressGatewaysPreview
-          variant={variant === 'unavailable' || variant === 'empty' || variant === 'loading' ? variant : 'ready'}
+          variant={
+            variant === 'unavailable' || variant === 'empty' || variant === 'loading' || variant === 'attach-restart'
+              ? variant
+              : 'ready'
+          }
         />
       </ConsoleShellPreview>
     )

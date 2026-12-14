@@ -15,7 +15,10 @@ vi.mock('@/server/orchestrator/egress-gateways/actions', () => ({
   createEgressGatewayAction: vi.fn(),
   updateEgressGatewayAction: vi.fn(),
   deleteEgressGatewayAction: vi.fn(),
-  testEgressGatewayAction: vi.fn()
+  testEgressGatewayAction: vi.fn(),
+  getEgressGatewayAttachPlanAction: vi.fn(),
+  attachEgressGatewayAction: vi.fn(),
+  rebuildEgressGatewayAction: vi.fn()
 }))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/security/egress-gateways',
@@ -30,6 +33,8 @@ const gateway = (overrides: Partial<EgressGateway>): EgressGateway => ({
   containerName: 'gluetun-se',
   containerId: 'c0ffee',
   composeService: null,
+  composeNetworks: [],
+  keepAttached: false,
   state: 'connected',
   stateReason: null,
   problem: null,
@@ -69,6 +74,7 @@ const surfshark = gateway({
   name: 'Surfshark',
   containerName: 'torrents-surfshark-1',
   composeService: 'surfshark',
+  composeNetworks: [{ name: 'network0', external: false }],
   state: 'setup-required',
   problem: 'route-conflict',
   stateReason:
@@ -106,8 +112,57 @@ const fakeApi = (): EgressGatewaysApi => ({
   remove: vi.fn(() => Promise.resolve(actionOk(undefined))),
   test: vi.fn(() =>
     Promise.resolve(actionOk({ exitIp: '45.83.220.10', country: 'NL', testedAt: '2026-12-13T10:10:00.000Z' }))
+  ),
+  attachPlan: vi.fn(() => Promise.resolve(actionOk(surfsharkPlan))),
+  attach: vi.fn((id, input) =>
+    Promise.resolve(
+      actionOk({
+        status: 'done' as const,
+        result: {
+          gateway: {
+            ...surfshark,
+            id,
+            state: 'reconnecting' as const,
+            problem: null,
+            keepAttached: !!input.keepAttached
+          },
+          method: 'route-split' as const,
+          restarted: [],
+          notRestarted: []
+        }
+      })
+    )
+  ),
+  rebuild: vi.fn(id =>
+    Promise.resolve(
+      actionOk({
+        status: 'done' as const,
+        result: {
+          gateway: { ...list.gateways[0], id, state: 'reconnecting' as const },
+          method: 'none' as const,
+          restarted: [],
+          notRestarted: []
+        }
+      })
+    )
   )
 })
+
+const surfsharkPlan = {
+  containerName: 'torrents-surfshark-1',
+  containerFound: true,
+  containerRunning: true,
+  attached: false,
+  routeConflict: true,
+  dependents: [
+    { id: 'tx', name: 'torrents-transmission-1', running: true },
+    { id: 'so', name: 'torrents-sonarr-1', running: true },
+    { id: 'ra', name: 'torrents-radarr-1', running: true },
+    { id: 'pr', name: 'torrents-prowlarr-1', running: false }
+  ],
+  egressNetworkName: 'rebroid-egress-0809559347ac',
+  networkProblem: null
+}
 
 const row = (name: string) =>
   screen.getAllByRole('row').find(element => within(element).queryByText(name, { exact: true }))!
@@ -315,7 +370,7 @@ describe('EgressGatewaysPageClient', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sweden VPN now uses gluetun-de' }))
   })
 
-  it('says what to change when Docker cannot attach the network to a running VPN, with a compose snippet', async () => {
+  it('offers Attach for me, with the compose snippet only as a collapsed alternative that keeps its networks', async () => {
     render(
       <EgressGatewaysPageClient
         initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
@@ -324,15 +379,156 @@ describe('EgressGatewaysPageClient', () => {
     )
     expect(within(row('Surfshark')).getByText('Setup required')).toBeVisible()
     expect(screen.getByText('Surfshark needs a change to its VPN container')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Attach for me…' })).toBeVisible()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show setup steps' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     const details = await screen.findByRole('dialog', { name: 'Surfshark' })
     const steps = within(details).getByRole('region', { name: 'Setup steps' })
-    expect(within(steps).getByText(/external: true/)).toBeVisible()
-    expect(within(steps).getByText(/ipv4_address: 172\.23\.0\.2/)).toBeVisible()
+    expect(within(steps).getByRole('button', { name: 'Attach for me…' })).toBeVisible()
+    const snippet = within(steps).getByText(/external: true/)
+    expect(snippet).not.toBeVisible()
+    fireEvent.click(within(steps).getByText('Or declare it in your compose file'))
+    expect(snippet).toBeVisible()
+    expect(snippet.textContent).toContain(
+      '      network0: {}\n      rebroid-egress-0809559347ac:\n        ipv4_address: 172.23.0.2'
+    )
     expect(within(steps).getByText('docker compose up -d surfshark', { exact: false })).toBeVisible()
     expect(within(steps).getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
     expect(within(details).getByText('rebroid-egress-0809559347ac', { selector: 'dd span' })).toBeVisible()
+  })
+
+  it('attaches without a restart after a confirmation and can keep the container attached', async () => {
+    const api = fakeApi()
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
+        api={api}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
+    expect(within(dialog).getByText(/adjusts torrents-surfshark-1's tunnel routes for a moment/)).toBeVisible()
+    expect(within(dialog).getByText(/Nothing restarts/)).toBeVisible()
+    expect(within(dialog).queryByText('torrents-transmission-1')).toBeNull()
+    fireEvent.click(within(dialog).getByRole('checkbox'))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Attach network' }))
+
+    await waitFor(() => expect(api.attach).toHaveBeenCalledWith('gw-surfshark', { keepAttached: true }))
+    expect(await within(row('Surfshark')).findByText('Reconnecting')).toBeVisible()
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'torrents-surfshark-1 attached',
+        description: expect.stringContaining('nothing was restarted')
+      })
+    )
+  })
+
+  it('offers a restart that lists every container sharing the network only when attaching without one fails', async () => {
+    const api = fakeApi()
+    vi.mocked(api.attach)
+      .mockResolvedValueOnce(
+        actionOk({
+          status: 'restart-needed',
+          message: 'Rebroid could not attach torrents-surfshark-1 without a restart: the tunnel added a route back.'
+        })
+      )
+      .mockResolvedValueOnce(
+        actionOk({
+          status: 'done',
+          result: {
+            gateway: { ...surfshark, state: 'reconnecting', problem: null },
+            method: 'restart',
+            restarted: ['torrents-transmission-1', 'torrents-sonarr-1'],
+            notRestarted: [{ name: 'torrents-radarr-1', reason: 'Container is paused.' }]
+          }
+        })
+      )
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
+        api={api}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Attach network' }))
+
+    const restart = await screen.findByRole('dialog', { name: 'Restart torrents-surfshark-1 to attach the network?' })
+    expect(within(restart).getByText(/the tunnel added a route back/)).toBeVisible()
+    expect(within(restart).getByText(/The VPN drops for a moment/)).toBeVisible()
+    const shared = within(restart).getByRole('list', { name: 'Containers that share its network' })
+    expect(
+      within(shared)
+        .getAllByRole('listitem')
+        .map(item => item.textContent)
+    ).toEqual([
+      'torrents-transmission-1Restarts',
+      'torrents-sonarr-1Restarts',
+      'torrents-radarr-1Restarts',
+      'torrents-prowlarr-1Stopped, left alone'
+    ])
+    fireEvent.click(within(restart).getByRole('button', { name: 'Restart and attach' }))
+
+    await waitFor(() =>
+      expect(api.attach).toHaveBeenLastCalledWith('gw-surfshark', { keepAttached: false, restart: true })
+    )
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variant: 'warning',
+          description: expect.stringContaining(
+            'Restarted torrents-transmission-1, torrents-sonarr-1. Could not restart torrents-radarr-1 (Container is paused)'
+          )
+        })
+      )
+    )
+  })
+
+  it('rebuilds a gateway from its row menu after saying what Rebroid recreates', async () => {
+    const api = fakeApi()
+    vi.mocked(api.attachPlan).mockResolvedValue(
+      actionOk({
+        ...surfsharkPlan,
+        containerName: 'gluetun-se',
+        attached: true,
+        routeConflict: false,
+        dependents: [],
+        egressNetworkName: 'rebroid-egress-se',
+        networkProblem: 'Network rebroid-egress-se has no fixed subnet.'
+      })
+    )
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        api={api}
+      />
+    )
+    await openRowAction('Sweden VPN', 'Rebuild…')
+    const dialog = await screen.findByRole('dialog', { name: 'Rebuild Sweden VPN?' })
+    expect(within(dialog).getByText(/removes the egress adapter/)).toBeVisible()
+    expect(await within(dialog).findByText('Network rebroid-egress-se has no fixed subnet.')).toBeVisible()
+    expect(within(dialog).queryByRole('checkbox')).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rebuild gateway' }))
+
+    await waitFor(() => expect(api.rebuild).toHaveBeenCalledWith('gw-se', {}))
+    expect(await within(row('Sweden VPN')).findByText('Reconnecting')).toBeVisible()
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sweden VPN rebuilt' }))
+  })
+
+  it('turns on Keep attached from the edit dialog and says it attaches a waiting container now', async () => {
+    const api = fakeApi()
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
+        api={api}
+      />
+    )
+    await openRowAction('Surfshark', 'Edit…')
+    const edit = await screen.findByRole('dialog', { name: 'Edit Surfshark' })
+    fireEvent.click(within(edit).getByRole('checkbox'))
+    expect(within(edit).getByText('Rebroid attaches torrents-surfshark-1 when you save')).toBeVisible()
+    fireEvent.click(within(edit).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(api.update).toHaveBeenCalledWith('gw-surfshark', { keepAttached: true }))
   })
 
   it('opens a gateway from its row with its state, reason and where its traffic goes', async () => {

@@ -10,7 +10,13 @@ import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { revalidateOrchestratorPages } from '../shared'
 import { orchestratorEgressGatewaysClient } from './client'
-import type { CreateEgressGatewayInput, UpdateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
+import type {
+  AttachEgressGatewayInput,
+  CreateEgressGatewayInput,
+  EgressGatewayAttachOutcome,
+  RebuildEgressGatewayInput,
+  UpdateEgressGatewayInput
+} from '@/shared/contracts/egress-gateways'
 
 const egressGatewaysFeature = 'feature.egress-gateways'
 const gatewayName = z.string().trim().min(1).max(64)
@@ -18,10 +24,16 @@ const gatewayTarget = z.strictObject({ id: actionId.regex(/^[A-Za-z0-9_-]+$/) })
 const containerName = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/)
 const createInput = z.strictObject({ name: gatewayName, containerName })
 const updateInput = gatewayTarget
-  .extend({ name: gatewayName.optional(), containerName: containerName.optional() })
-  .refine(input => input.name !== undefined || input.containerName !== undefined, {
-    message: 'Change the name or the container.'
+  .extend({
+    name: gatewayName.optional(),
+    containerName: containerName.optional(),
+    keepAttached: z.boolean().optional()
   })
+  .refine(input => input.name !== undefined || input.containerName !== undefined || input.keepAttached !== undefined, {
+    message: 'Change the name, the container or Keep attached.'
+  })
+const attachInput = gatewayTarget.extend({ keepAttached: z.boolean().optional(), restart: z.boolean().optional() })
+const rebuildInput = gatewayTarget.extend({ allowRestart: z.boolean().optional() })
 const nameMessages = { fieldMessages: { name: 'Enter a name of up to 64 characters.' } }
 
 /**
@@ -56,7 +68,7 @@ const runAuditedGatewayAction = async <T>(
     resource,
     attemptedId
   }: {
-    action: 'create' | 'update' | 'delete' | 'test'
+    action: 'create' | 'update' | 'delete' | 'test' | 'attach' | 'rebuild'
     feature?: boolean
     resource: (result: T) => { id: string; label?: string; details?: Record<string, unknown> }
     /** Also records a refused or failed attempt against this gateway, with the failure code only. */
@@ -176,4 +188,86 @@ export const testEgressGatewayAction = async (requestedId: string) =>
       )
     },
     { fallbackMessage: 'Could not test the egress gateway.', logLabel: 'testEgressGatewayAction failed' }
+  )
+
+export const getEgressGatewayAttachPlanAction = async (requestedId: string) =>
+  runSafeAction(
+    async () => {
+      const { id } = parseActionInput(gatewayTarget, { id: requestedId })
+      await requireAdmin()
+      await requireFeature(egressGatewaysFeature)
+      return orchestratorEgressGatewaysClient.attachPlan(id).catch((error: unknown) => {
+        throw explainedGatewayFailure(error)
+      })
+    },
+    {
+      fallbackMessage: 'Could not check the VPN container.',
+      logLabel: 'getEgressGatewayAttachPlanAction failed'
+    }
+  )
+
+/** A refusal that only a restart of the VPN container can get past, as an outcome the dialog offers to act on. */
+const restartNeeded = (error: unknown): EgressGatewayAttachOutcome | null =>
+  error instanceof OrchestratorRequestError && error.details?.restartNeeded && error.message.trim()
+    ? { status: 'restart-needed', message: error.message.trim() }
+    : null
+
+const runAttach = async (
+  action: 'attach' | 'rebuild',
+  id: string,
+  details: Record<string, unknown>,
+  operation: () => ReturnType<typeof orchestratorEgressGatewaysClient.attach>
+): Promise<EgressGatewayAttachOutcome> => {
+  let refusal: EgressGatewayAttachOutcome | null = null
+  const result = await runAuditedGatewayAction(
+    {
+      action,
+      feature: true,
+      attemptedId: id,
+      resource: (attach: Awaited<ReturnType<typeof operation>> | null) => ({
+        id,
+        label: attach?.gateway.name,
+        details: attach
+          ? {
+              ...details,
+              method: attach.method,
+              restarted: attach.restarted,
+              notRestarted: attach.notRestarted.map(({ name }) => name)
+            }
+          : { ...details, succeeded: false, failure: 'restart_needed' }
+      })
+    },
+    () =>
+      operation().catch((error: unknown) => {
+        refusal = restartNeeded(error)
+        if (refusal) return null
+        throw error
+      })
+  )
+  if (refusal) return refusal
+  if (!result) throw new PublicActionError('Could not attach the VPN container.', { code: 'internal', status: 500 })
+  return { status: 'done', result }
+}
+
+/**
+ * Attaches the egress network to the gateway's VPN container: by default by adjusting its tunnel routes for a
+ * moment, with `restart` by restarting it and every container that shares its network.
+ */
+export const attachEgressGatewayAction = async (requestedId: string, request: AttachEgressGatewayInput = {}) =>
+  runSafeAction(
+    () => {
+      const { id, ...input } = parseActionInput(attachInput, { ...request, id: requestedId })
+      return runAttach('attach', id, input, () => orchestratorEgressGatewaysClient.attach(id, input))
+    },
+    { fallbackMessage: 'Could not attach the VPN container.', logLabel: 'attachEgressGatewayAction failed' }
+  )
+
+/** Re-creates the gateway's adapter and a broken egress network and attaches the VPN container again. */
+export const rebuildEgressGatewayAction = async (requestedId: string, request: RebuildEgressGatewayInput = {}) =>
+  runSafeAction(
+    () => {
+      const { id, ...input } = parseActionInput(rebuildInput, { ...request, id: requestedId })
+      return runAttach('rebuild', id, input, () => orchestratorEgressGatewaysClient.rebuild(id, input))
+    },
+    { fallbackMessage: 'Could not rebuild the egress gateway.', logLabel: 'rebuildEgressGatewayAction failed' }
   )

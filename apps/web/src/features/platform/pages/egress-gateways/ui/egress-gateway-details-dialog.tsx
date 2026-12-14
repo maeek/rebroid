@@ -11,7 +11,9 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { Disclosure, DisclosureSummary, disclosureContentClassName } from '@/components/ui/disclosure'
 import { Notice, type NoticeTone } from '@/components/ui/notice'
+import { cn } from '@/lib/utils'
 import { egressGatewayStatePresentation, exitLocationLabel } from '@/shared/model/network/egress-gateway-state'
 import { egressComposeSnippet } from '../egress-gateway-setup'
 import type { StatusBadgeTone } from '@/components/ui/status-badge'
@@ -40,8 +42,8 @@ const noticeDescription = (gateway: EgressGateway) => {
   return end < 0 ? gateway.stateReason : gateway.stateReason.slice(0, end + 1)
 }
 
-/** What to change so Docker attaches the egress network before the VPN tunnel adds its routes. */
-const EgressGatewaySetupSteps = ({ gateway }: { gateway: EgressGateway }) => {
+/** Attach for me first; the compose change stays as the declarative alternative. */
+const EgressGatewaySetupSteps = ({ gateway, onAttach }: { gateway: EgressGateway; onAttach: () => void }) => {
   const snippet = egressComposeSnippet(gateway)
   const service = gateway.composeService ?? gateway.containerName
   return (
@@ -49,15 +51,29 @@ const EgressGatewaySetupSteps = ({ gateway }: { gateway: EgressGateway }) => {
       aria-label='Setup steps'
       className='grid gap-3 text-sm'
     >
-      <ol className='list-decimal space-y-3 ps-5'>
-        <li>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <p className='min-w-0 flex-1 basis-64'>
+          Rebroid can attach the network for you. It adjusts the tunnel&apos;s routes for a moment and restarts nothing.
+        </p>
+        <Button
+          type='button'
+          size='sm'
+          onClick={onAttach}
+        >
+          Attach for me…
+        </Button>
+      </div>
+      <Disclosure className='rounded-control border border-surface-border/60'>
+        <DisclosureSummary className='px-3 py-2 font-medium'>Or declare it in your compose file</DisclosureSummary>
+        <div className={cn(disclosureContentClassName, 'grid gap-3 px-3 pb-3')}>
           <p>
             Add network <code className='font-mono text-xs'>{gateway.egressNetworkName}</code> to the{' '}
-            <code className='font-mono text-xs'>{service}</code> service in its compose file. Keep the networks the
-            service already lists; <code className='font-mono text-xs'>default</code> stands for the project network it
-            joins when it lists none.
+            <code className='font-mono text-xs'>{service}</code> service and keep the networks it already lists, then
+            recreate it, for example with <code className='font-mono text-xs'>docker compose up -d {service}</code>.
+            Containers that use <code className='font-mono text-xs'>network_mode: service:{service}</code> are recreated
+            with it.
           </p>
-          <div className='relative mt-2 min-w-0'>
+          <div className='relative min-w-0'>
             <pre className='scrollbar-thin overflow-x-auto rounded-control bg-surface-band p-3 pe-12 font-mono text-xs leading-5 select-text'>
               {snippet}
             </pre>
@@ -70,18 +86,8 @@ const EgressGatewaySetupSteps = ({ gateway }: { gateway: EgressGateway }) => {
               className='absolute end-1.5 top-1.5'
             />
           </div>
-        </li>
-        <li>
-          Recreate the container, for example with{' '}
-          <code className='font-mono text-xs'>docker compose up -d {service}</code>. Rebroid starts the egress adapter
-          as soon as the container runs with the network attached.
-        </li>
-      </ol>
-      <p className='text-foreground-muted'>
-        Without a compose file: stop the container, wait until this gateway shows Container stopped, then start it
-        again. Rebroid attaches the network while the container is stopped. Recreating the container without the compose
-        change undoes this.
-      </p>
+        </div>
+      </Disclosure>
     </section>
   )
 }
@@ -90,22 +96,33 @@ const EgressGatewaySetupSteps = ({ gateway }: { gateway: EgressGateway }) => {
 export const EgressGatewayDetailsDialog = ({
   gateway,
   canTest,
+  canRepair,
   testing,
   onTest,
   onEdit,
+  onAttach,
+  onRebuild,
   onClosed
 }: {
   gateway: EgressGateway
   canTest: boolean
+  /** Whether Rebroid can attach or rebuild now; the host must be able to route egress traffic. */
+  canRepair: boolean
   testing: boolean
   onTest: () => void
   onEdit: () => void
+  onAttach: () => void
+  onRebuild: () => void
   onClosed: () => void
 }) => {
   const [open, setOpen] = useState(true)
-  // Edit opens once this dialog has fully closed: two modal dialogs overlapping
+  // The next dialog opens once this one has fully closed: two modal dialogs overlapping
   // left the closed one's backdrop blocking the page.
-  const editAfterClose = useRef(false)
+  const afterClose = useRef<(() => void) | null>(null)
+  const closeThen = (next: () => void) => {
+    afterClose.current = next
+    setOpen(false)
+  }
   const state = egressGatewayStatePresentation(gateway.state)
   const exit = exitLocationLabel(gateway.lastExitIp, gateway.lastExitCountry)
   return (
@@ -116,7 +133,7 @@ export const EgressGatewayDetailsDialog = ({
       onOpenChangeComplete={next => {
         if (next) return
         onClosed()
-        if (editAfterClose.current) onEdit()
+        afterClose.current?.()
       }}
     >
       <DialogContent className='sm:max-w-2xl'>
@@ -130,7 +147,12 @@ export const EgressGatewayDetailsDialog = ({
             title={state.label}
             description={noticeDescription(gateway)}
           />
-          {gateway.problem === 'route-conflict' ? <EgressGatewaySetupSteps gateway={gateway} /> : null}
+          {gateway.problem === 'route-conflict' && canRepair ? (
+            <EgressGatewaySetupSteps
+              gateway={gateway}
+              onAttach={() => closeThen(onAttach)}
+            />
+          ) : null}
           <dl className='grid gap-2 text-sm'>
             <Fact label='Container'>
               <span className='font-mono text-xs'>{gateway.containerName}</span>
@@ -146,6 +168,7 @@ export const EgressGatewayDetailsDialog = ({
             <Fact label='Egress network'>
               <span className='font-mono text-xs'>{gateway.egressNetworkName}</span>
             </Fact>
+            <Fact label='Keep attached'>{gateway.keepAttached ? 'On' : 'Off'}</Fact>
             <Fact label='Gateway address'>
               {gateway.gatewayIp ? (
                 <span className='font-mono text-xs'>{gateway.gatewayIp}</span>
@@ -168,10 +191,15 @@ export const EgressGatewayDetailsDialog = ({
           <Button
             type='button'
             variant='outline'
-            onClick={() => {
-              editAfterClose.current = true
-              setOpen(false)
-            }}
+            disabled={!canRepair}
+            onClick={() => closeThen(onRebuild)}
+          >
+            Rebuild…
+          </Button>
+          <Button
+            type='button'
+            variant='outline'
+            onClick={() => closeThen(onEdit)}
           >
             Edit…
           </Button>

@@ -16,6 +16,8 @@ const previewGateways: EgressGateway[] = [
     containerName: 'gluetun-se',
     containerId: 'c0ffee00c0ffee00',
     composeService: 'gluetun',
+    composeNetworks: [{ name: 'default', external: false }],
+    keepAttached: true,
     state: 'connected',
     stateReason: null,
     problem: null,
@@ -35,6 +37,8 @@ const previewGateways: EgressGateway[] = [
     containerName: 'gluetun-nl',
     containerId: 'beef0000beef0000',
     composeService: null,
+    composeNetworks: [],
+    keepAttached: false,
     state: 'tunnel-down',
     stateReason:
       "The VPN container has no default route, so its tunnel is down or still connecting. Check the VPN container's logs; Rebroid reconnects devices when the tunnel is back.",
@@ -55,9 +59,11 @@ const previewGateways: EgressGateway[] = [
     containerName: 'torrents-surfshark-1',
     containerId: '79a09b7db1240000',
     composeService: 'surfshark',
+    composeNetworks: [{ name: 'network0', external: false }],
+    keepAttached: false,
     state: 'setup-required',
     stateReason:
-      "Docker cannot attach network rebroid-egress-0809559347ac to torrents-surfshark-1 while its VPN tunnel is up: the tunnel's route 128.0.0.0/1 via 10.7.7.1 covers every address. Declare rebroid-egress-0809559347ac as an external network in torrents-surfshark-1's compose file and recreate the container, or stop torrents-surfshark-1, wait until this gateway shows Container stopped, and start it again: Rebroid attaches the network while the container is stopped.",
+      "Docker cannot attach network rebroid-egress-0809559347ac to torrents-surfshark-1 while its VPN tunnel is up: the tunnel's route 128.0.0.0/1 covers every address. Use Attach for me: Rebroid adjusts the tunnel's routes for a moment to attach the network, without restarting anything. Docker keeps the network attached across restarts; recreating the container drops it unless Keep attached is on.",
     problem: 'route-conflict',
     egressNetworkName: 'rebroid-egress-0809559347ac',
     gatewayIp: '172.23.0.2',
@@ -75,6 +81,8 @@ const previewGateways: EgressGateway[] = [
     containerName: 'mullvad',
     containerId: '0b84875820da0000',
     composeService: null,
+    composeNetworks: [],
+    keepAttached: false,
     state: 'failed',
     stateReason:
       'Could not start the egress adapter: pull access denied for ghcr.io/maeek/rebroid/egress-adapter. Rebroid tries again in 40 seconds.',
@@ -90,6 +98,14 @@ const previewGateways: EgressGateway[] = [
   }
 ]
 
+/** Containers that use `network_mode: service:surfshark`, as in a typical torrent stack. */
+const surfsharkDependents = [
+  { id: 'preview-transmission', name: 'torrents-transmission-1', running: true },
+  { id: 'preview-sonarr', name: 'torrents-sonarr-1', running: true },
+  { id: 'preview-radarr', name: 'torrents-radarr-1', running: true },
+  { id: 'preview-prowlarr', name: 'torrents-prowlarr-1', running: false }
+]
+
 const previewRoutedDevices = [
   { id: 'preview-signal', name: 'Signal' },
   { id: 'preview-wallet', name: 'Wallet' }
@@ -101,7 +117,8 @@ const settle = <T,>(value: T) => new Promise<T>(resolve => setTimeout(() => reso
 export const EgressGatewaysPreview = ({
   variant = 'ready'
 }: {
-  variant?: 'ready' | 'unavailable' | 'empty' | 'loading'
+  /** `attach-restart`: attaching without a restart fails, so the dialog offers the restart. */
+  variant?: 'ready' | 'unavailable' | 'empty' | 'loading' | 'attach-restart'
 }) => {
   const [api] = useState<EgressGatewaysApi>(() => {
     let gateways = variant === 'empty' ? [] : previewGateways
@@ -112,8 +129,86 @@ export const EgressGatewaysPreview = ({
         : { available: false, reason: 'The firewall agent cannot route through egress gateways on this host.' },
       gateways
     })
+    const connected = (id: string, changes: Partial<EgressGateway> = {}) => {
+      gateways = gateways.map(gateway =>
+        gateway.id === id
+          ? {
+              ...gateway,
+              ...changes,
+              state: 'reconnecting' as const,
+              stateReason: 'The egress adapter started. Waiting for its first health check.',
+              problem: null
+            }
+          : gateway
+      )
+      return gateways.find(gateway => gateway.id === id)!
+    }
     return {
       list: () => settle(actionOk(list())),
+      attachPlan: id => {
+        const gateway = gateways.find(item => item.id === id)!
+        return settle(
+          actionOk({
+            containerName: gateway.containerName,
+            containerFound: true,
+            containerRunning: true,
+            attached: gateway.problem !== 'route-conflict',
+            routeConflict: gateway.problem === 'route-conflict',
+            dependents: id === 'preview-gateway-surfshark' ? surfsharkDependents : [],
+            egressNetworkName: gateway.egressNetworkName,
+            networkProblem:
+              id === 'preview-gateway-mullvad'
+                ? `Network ${gateway.egressNetworkName} has no fixed subnet, so the gateway address can change.`
+                : null
+          })
+        )
+      },
+      attach: (id, input) => {
+        const gateway = gateways.find(item => item.id === id)!
+        if (variant === 'attach-restart' && !input.restart)
+          return settle(
+            actionOk({
+              status: 'restart-needed' as const,
+              message:
+                `Rebroid could not attach ${gateway.containerName} without a restart: Docker still refused network ` +
+                `${gateway.egressNetworkName}: the tunnel added a route back. Its tunnel routes are as they were. ` +
+                'Attach with a restart instead.'
+            })
+          )
+        const updated = connected(id, input.keepAttached === undefined ? {} : { keepAttached: input.keepAttached })
+        return settle(
+          actionOk({
+            status: 'done' as const,
+            result: input.restart
+              ? {
+                  gateway: updated,
+                  method: 'restart' as const,
+                  restarted: ['torrents-transmission-1', 'torrents-sonarr-1'],
+                  notRestarted: [{ name: 'torrents-radarr-1', reason: 'Container is paused.' }]
+                }
+              : { gateway: updated, method: 'route-split' as const, restarted: [], notRestarted: [] }
+          })
+        )
+      },
+      rebuild: (id, input) => {
+        const gateway = gateways.find(item => item.id === id)!
+        if (variant === 'attach-restart' && gateway.problem === 'route-conflict' && !input.allowRestart)
+          return settle(
+            actionOk({
+              status: 'restart-needed' as const,
+              message:
+                `Rebroid could not attach ${gateway.containerName} without a restart: the tunnel added a route back. ` +
+                `Its tunnel routes are as they were. Rebuild again and let Rebroid restart ${gateway.containerName}.`
+            })
+          )
+        const method = gateway.problem === 'route-conflict' ? ('route-split' as const) : ('none' as const)
+        return settle(
+          actionOk({
+            status: 'done' as const,
+            result: { gateway: connected(id), method, restarted: [], notRestarted: [] }
+          })
+        )
+      },
       candidates: () =>
         settle(
           actionOk({

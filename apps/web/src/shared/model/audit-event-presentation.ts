@@ -47,6 +47,8 @@ const actionLabels: Record<string, string> = {
   'backup.restored': 'Restore backup',
   'egress_gateway.rename': 'Rename egress gateway',
   'egress_gateway.test': 'Test egress gateway',
+  'egress_gateway.attach': 'Attach egress gateway container',
+  'egress_gateway.rebuild': 'Rebuild egress gateway',
   'egress_gateway.container_replaced': 'Replace egress gateway container',
   'application.network.route': 'Change internet route'
 }

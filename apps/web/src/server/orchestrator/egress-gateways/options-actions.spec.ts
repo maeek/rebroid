@@ -20,6 +20,8 @@ const gateway = (id: string, name: string, state: EgressGateway['state']): Egres
   containerName: `container-${id}`,
   containerId: 'c0ffee',
   composeService: null,
+  composeNetworks: [],
+  keepAttached: false,
   state,
   stateReason: null,
   problem: null,

@@ -14,6 +14,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { KeepAttachedField } from './attach-egress-gateway-dialog'
 import { EgressContainerPicker, useEgressCandidates } from './egress-container-picker'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
 import type { ActionError } from '@/shared/actions/action-result'
@@ -50,14 +51,17 @@ export const EditEgressGatewayDialog = ({
   const [open, setOpen] = useState(true)
   const [name, setName] = useState(gateway.name)
   const [containerName, setContainerName] = useState(gateway.containerName)
+  const [keepAttached, setKeepAttached] = useState(gateway.keepAttached)
   const candidates = useEgressCandidates(api, open && canMove)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const trimmed = name.trim()
   const changes: UpdateEgressGatewayInput = {
     ...(trimmed && trimmed !== gateway.name ? { name: trimmed } : {}),
-    ...(containerName !== gateway.containerName ? { containerName } : {})
+    ...(containerName !== gateway.containerName ? { containerName } : {}),
+    ...(keepAttached !== gateway.keepAttached ? { keepAttached } : {})
   }
+  const attachingNow = changes.keepAttached === true && gateway.problem === 'route-conflict'
   const moving = changes.containerName !== undefined
   const changed = Object.keys(changes).length > 0
 
@@ -134,6 +138,19 @@ export const EditEgressGatewayDialog = ({
               error={containerError}
               disabled={pending}
               emptyHint='No other running container can take over this gateway. Start the new VPN container, then open this form again.'
+            />
+          ) : null}
+          <KeepAttachedField
+            gateway={gateway}
+            checked={keepAttached}
+            disabled={pending}
+            onCheckedChange={setKeepAttached}
+          />
+          {attachingNow ? (
+            <Notice
+              tone='info'
+              title={`Rebroid attaches ${gateway.containerName} when you save`}
+              description="It adjusts the tunnel's routes for a moment and restarts nothing. If that does not work, it restarts the VPN container and the containers that share its network."
             />
           ) : null}
           {moving ? (

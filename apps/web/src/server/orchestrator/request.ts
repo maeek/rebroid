@@ -36,6 +36,8 @@ export class OrchestratorRequestError extends Error {
       devices?: { id: string; name: string }[]
       /** The orchestrator never answered: the connection failed or timed out. */
       transport?: boolean
+      /** An egress gateway attach or rebuild that only a restart of its VPN container can finish. */
+      restartNeeded?: boolean
     }
   ) {
     super(message)
@@ -70,6 +72,7 @@ const parseResponseError = (response: Response, text: string, requestId: string)
     fields: Array.isArray(details.fields) ? details.fields.filter(field => typeof field === 'string') : undefined,
     ...(typeof details.retryable === 'boolean' && { retryable: details.retryable }),
     ...(devices && { devices }),
+    ...((details.restartAvailable === true || details.restartRequired === true) && { restartNeeded: true }),
     ...(Array.isArray(details.allowedMethods) && {
       allowedMethods: details.allowedMethods.filter(method => typeof method === 'string')
     })

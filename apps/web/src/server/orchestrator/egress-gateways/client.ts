@@ -1,15 +1,24 @@
 import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, request, requestVoid } from '../request'
 import {
+  egressGatewayAttachPlanSchema,
+  egressGatewayAttachResultSchema,
   egressGatewayCandidatesSchema,
   egressGatewayExitIpTestSchema,
   egressGatewayListSchema,
   egressGatewaySchema
 } from './schemas'
-import type { CreateEgressGatewayInput, UpdateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
+import type {
+  AttachEgressGatewayInput,
+  CreateEgressGatewayInput,
+  RebuildEgressGatewayInput,
+  UpdateEgressGatewayInput
+} from '@/shared/contracts/egress-gateways'
 
 // Creating attaches the container and starts the adapter; testing makes an outbound request through the tunnel.
 const slowMutationTimeoutMs = 60_000
+// The orchestrator answers an attach or rebuild within 90 s and keeps going after.
+const attachTimeoutMs = 120_000
 
 const gatewayPath = (id: string) => `/egress-gateways/${encodePathSegment(id)}`
 
@@ -33,6 +42,23 @@ export const orchestratorEgressGatewaysClient = {
 
   remove(id: string) {
     return requestVoid(gatewayPath(id), { method: 'DELETE', timeoutMs: slowMutationTimeoutMs })
+  },
+
+  attachPlan(id: string) {
+    return emptyRequest(`${gatewayPath(id)}/attach-plan`, egressGatewayAttachPlanSchema)
+  },
+
+  /** Adjusts the VPN tunnel's routes for a moment, or with `restart` restarts the container and its neighbours. */
+  attach(id: string, input: AttachEgressGatewayInput) {
+    return jsonRequest(`${gatewayPath(id)}/attach`, 'POST', input, egressGatewayAttachResultSchema, {
+      timeoutMs: attachTimeoutMs
+    })
+  },
+
+  rebuild(id: string, input: RebuildEgressGatewayInput) {
+    return jsonRequest(`${gatewayPath(id)}/rebuild`, 'POST', input, egressGatewayAttachResultSchema, {
+      timeoutMs: attachTimeoutMs
+    })
   },
 
   test(id: string) {

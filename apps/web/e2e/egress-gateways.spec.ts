@@ -133,14 +133,20 @@ test('a gateway moves to another container found by typing part of its image', a
   await expect(gatewayRow(page, 'Sweden VPN')).toContainText('Reconnecting')
 })
 
-test('a VPN whose tunnel routes block the network shows the compose change to make', async ({ page }) => {
+test('a VPN whose tunnel routes block the network is attached without a restart', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=egress-gateways')
   await expect(gatewayRow(page, 'Surfshark')).toContainText('Setup required')
   await expect(gatewayRow(page, 'Mullvad')).toContainText('Failing')
   await expect(page.getByText('Surfshark needs a change to its VPN container')).toBeVisible()
-  await page.getByRole('button', { name: 'Show setup steps' }).click()
-  const details = page.getByRole('dialog', { name: 'Surfshark' })
+
+  await page.getByRole('button', { name: 'Details' }).click()
+  const details = page.getByRole('dialog', { name: 'Surfshark', exact: true })
   const steps = details.getByRole('region', { name: 'Setup steps' })
+  await expect(steps.getByRole('button', { name: 'Attach for me…' })).toBeVisible()
+  // The compose change is the declarative alternative, collapsed until asked for.
+  await expect(steps.getByText('external: true')).toBeHidden()
+  await steps.getByText('Or declare it in your compose file').click()
+  await expect(steps).toContainText('network0: {}')
   await expect(steps).toContainText('rebroid-egress-0809559347ac:')
   await expect(steps).toContainText('ipv4_address: 172.23.0.2')
   await expect(steps).toContainText('external: true')
@@ -151,6 +157,73 @@ test('a VPN whose tunnel routes block the network shows the compose change to ma
     path: `/tmp/rebroid-egress-gateway-setup-${test.info().project.name}.png`,
     animations: 'disabled'
   })
+
+  await steps.getByRole('button', { name: 'Attach for me…' }).click()
+  await expect(details).toBeHidden()
+  const attach = page.getByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
+  await expect(attach).toContainText("adjusts torrents-surfshark-1's tunnel routes for a moment")
+  await expect(attach).toContainText('Nothing restarts and the VPN stays connected.')
+  await expect(attach).not.toContainText('torrents-transmission-1')
+  await attach.getByRole('checkbox', { name: 'Keep attached' }).click()
+  await expectNoHorizontalScroll(page)
+  await page.screenshot({
+    path: `/tmp/rebroid-egress-gateway-attach-${test.info().project.name}.png`,
+    animations: 'disabled'
+  })
+  await attach.getByRole('button', { name: 'Attach network' }).click()
+  await expect(attach).toBeHidden()
+  await expect(page.getByText(/nothing was restarted/)).toBeVisible()
+  await expect(gatewayRow(page, 'Surfshark')).toContainText('Reconnecting')
+  await expect(page.getByText('Surfshark needs a change to its VPN container')).toHaveCount(0)
+})
+
+test('only when attaching without a restart fails does Rebroid offer a restart of every container sharing the network', async ({
+  page
+}) => {
+  await page.goto('/skeleton-contract-test?editor=egress-gateways-attach-restart')
+  await page.getByRole('button', { name: 'Attach for me…' }).click()
+  const attach = page.getByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
+  await attach.getByRole('button', { name: 'Attach network' }).click()
+
+  const restart = page.getByRole('dialog', { name: 'Restart torrents-surfshark-1 to attach the network?' })
+  await expect(restart).toContainText('Attaching without a restart did not work')
+  await expect(restart).toContainText('the tunnel added a route back')
+  await expect(restart).toContainText('The VPN drops for a moment.')
+  const shared = restart.getByRole('list', { name: 'Containers that share its network' })
+  await expect(shared.getByRole('listitem')).toHaveCount(4)
+  for (const name of ['torrents-transmission-1', 'torrents-sonarr-1', 'torrents-radarr-1'])
+    await expect(shared.getByRole('listitem').filter({ hasText: name })).toContainText('Restarts')
+  await expect(shared.getByRole('listitem').filter({ hasText: 'torrents-prowlarr-1' })).toContainText(
+    'Stopped, left alone'
+  )
+  await expectNoHorizontalScroll(page)
+  await page.screenshot({
+    path: `/tmp/rebroid-egress-gateway-attach-restart-${test.info().project.name}.png`,
+    animations: 'disabled'
+  })
+  await restart.getByRole('button', { name: 'Restart and attach' }).click()
+  await expect(restart).toBeHidden()
+  const result = page.getByTestId('toast-warning')
+  await expect(result).toContainText('Restarted torrents-transmission-1, torrents-sonarr-1.')
+  await expect(result).toContainText('Could not restart torrents-radarr-1 (Container is paused)')
+  await expect(gatewayRow(page, 'Surfshark')).toContainText('Reconnecting')
+})
+
+test('a gateway is rebuilt from its row menu and says when its network is recreated', async ({ page }) => {
+  await page.goto('/skeleton-contract-test?editor=egress-gateways')
+  await openRowAction(page, 'Mullvad', 'Rebuild…')
+  const rebuild = page.getByRole('dialog', { name: 'Rebuild Mullvad?' })
+  await expect(rebuild).toContainText('removes the egress adapter')
+  await expect(rebuild).toContainText('Network rebroid-egress-1a2b3c4d5e6f is recreated')
+  await expectNoHorizontalScroll(page)
+  await page.screenshot({
+    path: `/tmp/rebroid-egress-gateway-rebuild-${test.info().project.name}.png`,
+    animations: 'disabled'
+  })
+  await rebuild.getByRole('button', { name: 'Rebuild gateway' }).click()
+  await expect(rebuild).toBeHidden()
+  await expect(page.getByText('Mullvad rebuilt')).toBeVisible()
+  await expect(gatewayRow(page, 'Mullvad')).toContainText('Reconnecting')
 })
 
 test('a failed test keeps its error code and reference behind Error details', async ({ page }) => {

@@ -13,6 +13,11 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { egressGatewaysServerApi, type EgressGatewaysApi } from './egress-gateways-api'
 import { AddEgressGatewayDialog } from './ui/add-egress-gateway-dialog'
+import {
+  AttachEgressGatewayDialog,
+  attachOutcomeToast,
+  type EgressGatewayAttachMode
+} from './ui/attach-egress-gateway-dialog'
 import { DeleteEgressGatewayDialog } from './ui/delete-egress-gateway-dialog'
 import { EditEgressGatewayDialog } from './ui/edit-egress-gateway-dialog'
 import { EgressGatewayDetailsDialog } from './ui/egress-gateway-details-dialog'
@@ -93,10 +98,14 @@ const untestableStates = new Set<EgressGateway['state']>(['container-stopped', '
 /** Gateways that wait on a change to their VPN container; Rebroid cannot fix them by retrying. */
 const SetupRequiredNotices = ({
   gateways,
-  onOpen
+  canAttach,
+  onOpen,
+  onAttach
 }: {
   gateways: EgressGateway[]
+  canAttach: boolean
   onOpen: (gateway: EgressGateway) => void
+  onAttach: (gateway: EgressGateway) => void
 }) => {
   const waiting = gateways.filter(gateway => gateway.state === 'setup-required')
   if (!waiting.length) return null
@@ -110,18 +119,28 @@ const SetupRequiredNotices = ({
           description={
             gateway.problem === 'route-conflict'
               ? `Docker cannot attach network ${gateway.egressNetworkName} to ${gateway.containerName} ` +
-                "while its VPN tunnel is up. Declare the network in the container's compose file, " +
-                'then recreate the container.'
+                "while its VPN tunnel is up. Rebroid can attach it by adjusting the tunnel's routes for a moment, " +
+                'without restarting anything.'
               : (gateway.stateReason ?? undefined)
           }
           actions={
-            <Button
-              variant='outline'
-              size='sm'
-              onClick={() => onOpen(gateway)}
-            >
-              Show setup steps
-            </Button>
+            <>
+              {gateway.problem === 'route-conflict' && canAttach ? (
+                <Button
+                  size='sm'
+                  onClick={() => onAttach(gateway)}
+                >
+                  Attach for me…
+                </Button>
+              ) : null}
+              <Button
+                variant='outline'
+                size='sm'
+                onClick={() => onOpen(gateway)}
+              >
+                Details
+              </Button>
+            </>
           }
         />
       ))}
@@ -147,11 +166,13 @@ export const EgressGatewaysPageClient = ({
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<EgressGateway | null>(null)
   const [testingId, setTestingId] = useState<string | null>(null)
+  const [repairing, setRepairing] = useState<{ id: string; mode: EgressGatewayAttachMode } | null>(null)
   const failed = !loading && !initialList
   const available = list.availability.available
   // Follow the refreshed list, so an open dialog shows the gateway's current state.
   const opened = list.gateways.find(gateway => gateway.id === openId) ?? null
   const editing = list.gateways.find(gateway => gateway.id === editingId) ?? null
+  const repaired = list.gateways.find(gateway => gateway.id === repairing?.id) ?? null
 
   useVisibilityAwareInterval({
     enabled: !loading && !failed,
@@ -231,7 +252,9 @@ export const EgressGatewaysPageClient = ({
             <UnavailableNotice list={list} />
             <SetupRequiredNotices
               gateways={list.gateways}
+              canAttach={available}
               onOpen={gateway => setOpenId(gateway.id)}
+              onAttach={gateway => setRepairing({ id: gateway.id, mode: 'attach' })}
             />
             <EgressGatewaysGrid
               gateways={list.gateways}
@@ -243,6 +266,8 @@ export const EgressGatewaysPageClient = ({
               onTest={gateway => void testGateway(gateway)}
               onOpen={gateway => setOpenId(gateway.id)}
               onEdit={gateway => setEditingId(gateway.id)}
+              onAttach={gateway => setRepairing({ id: gateway.id, mode: 'attach' })}
+              onRebuild={gateway => setRepairing({ id: gateway.id, mode: 'rebuild' })}
               onDelete={setDeleting}
             />
           </>
@@ -266,9 +291,12 @@ export const EgressGatewaysPageClient = ({
           key={opened.id}
           gateway={opened}
           canTest={available && !untestableStates.has(opened.state)}
+          canRepair={available}
           testing={testingId === opened.id}
           onTest={() => void testGateway(opened)}
           onEdit={() => setEditingId(opened.id)}
+          onAttach={() => setRepairing({ id: opened.id, mode: 'attach' })}
+          onRebuild={() => setRepairing({ id: opened.id, mode: 'rebuild' })}
           onClosed={() => setOpenId(null)}
         />
       ) : null}
@@ -288,6 +316,19 @@ export const EgressGatewaysPageClient = ({
               })
           }}
           onClosed={() => setEditingId(null)}
+        />
+      ) : null}
+      {repaired && repairing ? (
+        <AttachEgressGatewayDialog
+          key={`${repaired.id}-${repairing.mode}`}
+          gateway={repaired}
+          mode={repairing.mode}
+          api={api}
+          onDone={result => {
+            setList(current => replaceGateway(current, result.gateway))
+            toast(attachOutcomeToast(repairing.mode, result))
+          }}
+          onClosed={() => setRepairing(null)}
         />
       ) : null}
       {deleting ? (
