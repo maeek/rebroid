@@ -10,6 +10,7 @@ import type {
   DockerEgressAdapterRequest,
   DockerEgressAdapterStatus,
   DockerEgressExitIp,
+  DockerEgressRouteHelperRequest,
 } from '../../contracts/docker-egress-adapter.port';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
@@ -23,8 +24,10 @@ import {
 } from '../utils/egress-resources';
 
 const adapterComponent = 'egress-adapter';
+const routeHelperComponent = 'egress-route-helper';
+const defaultRouteHelperTimeoutMs = 20_000;
 /** Bump with the adapter's Dockerfile `com.rebroid.egress-adapter.version` label. */
-const adapterImageVersion = '1';
+const adapterImageVersion = '2';
 const adapterVersionLabel = 'com.rebroid.egress-adapter.version';
 const statusFile = '/run/egress-adapter/status.json';
 const imagePullTimeoutMs = 10 * 60 * 1000;
@@ -243,6 +246,145 @@ export class DockerEgressAdapterService implements DockerEgressAdapterPort {
       throw error;
     }
     return { containerId: container.id };
+  }
+
+  routeHelperName(gatewayId: string) {
+    return `${this.engine.resourcePrefix}-egress-routes-${egressGatewayShortId(gatewayId)}`;
+  }
+
+  async runRouteHelper(request: DockerEgressRouteHelperRequest) {
+    await this.ensureImage();
+    const name = this.routeHelperName(request.gatewayId);
+    await this.removeRouteHelper(request.gatewayId);
+    const resources = {
+      resources: [
+        dockerResource.container(name),
+        dockerResource.container(request.vpnContainerId),
+      ],
+    };
+    const container = await this.engine.mutate(
+      () =>
+        this.engine.docker.createContainer(this.routeHelperOptions(request)),
+      `Create egress route helper ${name}`,
+      resources,
+    );
+    const timeoutMs = request.timeoutMs ?? defaultRouteHelperTimeoutMs;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await this.engine.mutate(
+        () => container.start(),
+        `Start egress route helper ${name}`,
+        resources,
+      );
+      const result = (await Promise.race([
+        container.wait(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () =>
+              reject(
+                new Error(
+                  `The route helper did not finish within ${Math.round(timeoutMs / 1000)} s.`,
+                ),
+              ),
+            timeoutMs,
+          );
+          timer.unref?.();
+        }),
+      ])) as { StatusCode?: number };
+      const read = (stdout: boolean) =>
+        this.engine.read(
+          () =>
+            container.logs({
+              stdout,
+              stderr: !stdout,
+              follow: false,
+            }) as unknown as Promise<Buffer>,
+          `Read output of egress route helper ${name}`,
+        );
+      const output = demuxLogs(await read(true));
+      if (result.StatusCode !== 0) {
+        const reason = outputLines(demuxLogs(await read(false))).at(-1);
+        throw new Error(
+          `The route helper failed${reason ? `: ${reason.replace(/^egress-adapter:\s*/, '')}` : ` with exit code ${result.StatusCode ?? 'unknown'}`}.`,
+        );
+      }
+      return output;
+    } finally {
+      clearTimeout(timer);
+      await this.engine
+        .mutate(
+          () => container.remove({ force: true }),
+          `Remove egress route helper ${name}`,
+          resources,
+        )
+        .catch((error: unknown) => {
+          if (!this.engine.isDockerNotFound(error))
+            this.logger.warn(
+              `Could not remove egress route helper ${name}: ${getErrorMessage(error)}`,
+            );
+        });
+    }
+  }
+
+  /** A helper a crash left behind; refuses a container of that name it does not own. */
+  private async removeRouteHelper(gatewayId: string) {
+    const name = this.routeHelperName(gatewayId);
+    let inspect: Dockerode.ContainerInspectInfo;
+    try {
+      inspect = await this.engine.read(
+        () => this.engine.docker.getContainer(name).inspect(),
+        `Inspect egress route helper ${name}`,
+      );
+    } catch (error) {
+      if (this.engine.isDockerNotFound(error)) return;
+      throw error;
+    }
+    const labels = inspect.Config?.Labels ?? {};
+    if (
+      labels[managedLabel] !== 'true' ||
+      labels[componentLabel] !== routeHelperComponent ||
+      labels[egressGatewayIdLabel] !== gatewayId
+    )
+      throw new Error(
+        `Container ${name} is not managed by this egress gateway. Remove or rename it.`,
+      );
+    await this.engine.mutate(
+      () => this.engine.docker.getContainer(name).remove({ force: true }),
+      `Remove egress route helper ${name}`,
+      { resources: [dockerResource.container(name)] },
+    );
+  }
+
+  private routeHelperOptions(
+    request: DockerEgressRouteHelperRequest,
+  ): Dockerode.ContainerCreateOptions {
+    return {
+      Image: this.config.getOrThrow<string>('app.egressAdapter.image'),
+      name: this.routeHelperName(request.gatewayId),
+      Cmd: [request.command],
+      Env: Object.entries(request.env ?? {}).map(
+        ([key, value]) => `${key}=${value}`,
+      ),
+      Labels: {
+        [managedLabel]: 'true',
+        [componentLabel]: routeHelperComponent,
+        [egressGatewayIdLabel]: request.gatewayId,
+        [resourcePrefixLabel]: this.engine.resourcePrefix,
+      },
+      Healthcheck: { Test: ['NONE'] },
+      HostConfig: {
+        NetworkMode: `container:${request.vpnContainerId}`,
+        CapDrop: ['ALL'],
+        CapAdd: ['NET_ADMIN'],
+        SecurityOpt: ['no-new-privileges:true'],
+        ReadonlyRootfs: true,
+        RestartPolicy: { Name: 'no' },
+        // Removed by the orchestrator once it has read the output.
+        AutoRemove: false,
+        Memory: 32 * 1024 * 1024,
+        PidsLimit: 32,
+      },
+    };
   }
 
   async removeAdapter(gatewayId: string) {

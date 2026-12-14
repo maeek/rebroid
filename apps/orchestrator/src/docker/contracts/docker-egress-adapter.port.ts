@@ -46,6 +46,17 @@ export interface DockerEgressExitIp {
   country: string | null;
 }
 
+export interface DockerEgressRouteHelperRequest {
+  gatewayId: string;
+  /** The VPN container whose main routing table the helper reads or changes. */
+  vpnContainerId: string;
+  /** `routes` prints the main table; `route-apply` adds, deletes and flushes routes. */
+  command: 'routes' | 'route-apply';
+  /** For `route-apply`: ROUTE_ADD, ROUTE_DELETE, ROUTE_FLUSH_PROTO. */
+  env?: Record<string, string>;
+  timeoutMs?: number;
+}
+
 export interface DockerEgressAdapterPort {
   /** `<resource prefix>-egress-adapter-<gateway id short>`. */
   adapterContainerName(gatewayId: string): string;
@@ -63,6 +74,12 @@ export interface DockerEgressAdapterPort {
     gatewayId: string,
     options?: { signal?: AbortSignal },
   ): Promise<DockerEgressAdapterHealth>;
+  /**
+   * Runs the adapter image once as a route helper in the VPN container's
+   * namespace, with NET_ADMIN only, and returns what it printed. Throws with
+   * its last error line when it fails or does not finish in time.
+   */
+  runRouteHelper(request: DockerEgressRouteHelperRequest): Promise<string>;
   /** Runs `egress-adapter exit-ip <url>` in the adapter. */
   testExitIp(
     gatewayId: string,

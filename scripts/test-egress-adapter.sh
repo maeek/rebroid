@@ -166,6 +166,39 @@ case "$*" in
   "route get "*)
     cat "${FAKE_DIR}/reply-route-output"
     ;;
+  # The main table: one route spec per line in main-routes.
+  "-4 -j route show table main")
+    printf '['
+    sep=''
+    while IFS= read -r line; do
+      [[ -n "${line}" ]] || continue
+      printf '%s{"dst":"%s","spec":"%s"}' "${sep}" "${line%% *}" "${line}"
+      sep=','
+    done <"${FAKE_DIR}/main-routes"
+    printf ']\n'
+    ;;
+  "-4 route replace "*)
+    spec="${*:4}"
+    spec="${spec% table main}"
+    [[ ! -f "${FAKE_DIR}/route-add-fails" ]] || { echo "RTNETLINK answers: Invalid argument" >&2; exit 2; }
+    grep -v "^${spec%% *} " "${FAKE_DIR}/main-routes" >"${FAKE_DIR}/main-routes.new" || true
+    printf '%s\n' "${spec}" >>"${FAKE_DIR}/main-routes.new"
+    mv "${FAKE_DIR}/main-routes.new" "${FAKE_DIR}/main-routes"
+    ;;
+  "-4 route del "*)
+    spec="${*:4}"
+    spec="${spec% table main}"
+    grep -qxF "${spec}" "${FAKE_DIR}/main-routes" || { echo "RTNETLINK answers: No such process" >&2; exit 2; }
+    grep -vxF "${spec}" "${FAKE_DIR}/main-routes" >"${FAKE_DIR}/main-routes.new" || true
+    mv "${FAKE_DIR}/main-routes.new" "${FAKE_DIR}/main-routes"
+    ;;
+  "-4 route show table main exact "*)
+    grep "^$6 " "${FAKE_DIR}/main-routes" || true
+    ;;
+  "-4 route flush table main proto "*)
+    grep -v " proto $7\( \|$\)" "${FAKE_DIR}/main-routes" >"${FAKE_DIR}/main-routes.new" || true
+    mv "${FAKE_DIR}/main-routes.new" "${FAKE_DIR}/main-routes"
+    ;;
   *)
     echo "unexpected ip command: $*" >&2
     exit 2
@@ -552,6 +585,44 @@ run_adapter exit-ip
 expect_equal "${status}" 1 "exit status"
 expect_contains "${errors}" "route: docker" "message"
 if grep -q '^curl' "${fake}/calls.log"; then fail "fetched through a Docker interface"; fi
+
+current="splits the tunnel's covering route for a moment and puts it back"
+reset_host
+printf '%s\n' '0.0.0.0/1 via 10.7.7.1 dev tun0' '128.0.0.0/1 via 10.7.7.1 dev tun0' >"${fake}/main-routes"
+run_adapter routes
+expect_equal "${status}" 0 "routes status"
+expect_contains "${output}" '"dst":"128.0.0.0/1"' "routes output"
+ROUTE_ADD=$'192.0.0.0/2 via 10.7.7.1 dev tun0 proto 211\n128.0.0.0/3 via 10.7.7.1 dev tun0 proto 211' \
+  ROUTE_DELETE='128.0.0.0/1 via 10.7.7.1 dev tun0' run_adapter route-apply
+expect_equal "${status}" 0 "split status"
+expect_equal "$(cat "${fake}/main-routes")" $'0.0.0.0/1 via 10.7.7.1 dev tun0\n192.0.0.0/2 via 10.7.7.1 dev tun0 proto 211\n128.0.0.0/3 via 10.7.7.1 dev tun0 proto 211' "split routes"
+adds_before_delete="$(grep -n 'route \(replace\|del\)' "${fake}/calls.log" | cut -d: -f2 | cut -d' ' -f4)"
+expect_equal "${adds_before_delete}" $'replace\nreplace\ndel' "adds before the delete"
+ROUTE_ADD='128.0.0.0/1 via 10.7.7.1 dev tun0' ROUTE_FLUSH_PROTO=211 run_adapter route-apply
+expect_equal "${status}" 0 "restore status"
+expect_equal "$(cat "${fake}/main-routes")" $'0.0.0.0/1 via 10.7.7.1 dev tun0\n128.0.0.0/1 via 10.7.7.1 dev tun0' "restored table"
+# Again: idempotent.
+ROUTE_ADD='128.0.0.0/1 via 10.7.7.1 dev tun0' ROUTE_DELETE='172.0.0.0/12 via 10.7.7.1 dev tun0 proto 211' ROUTE_FLUSH_PROTO=211 run_adapter route-apply
+expect_equal "${status}" 0 "repeated restore"
+
+current="refuses route specs that are not plain routes"
+reset_host
+: >"${fake}/main-routes"
+for bad in '128.0.0.0/1 via 10.7.7.1 dev tun0; reboot' '128.0.0.0/1 table local' '128.0.0.0/1 dev' 'x via 1.2.3.4' '128.0.0.0/1 dev -tun0'; do
+  ROUTE_ADD="${bad}" run_adapter route-apply
+  expect_equal "${status}" 2 "refuses ${bad}"
+done
+if grep -qs 'route replace' "${fake}/calls.log"; then fail "ran ip for an invalid spec"; fi
+ROUTE_FLUSH_PROTO='211; reboot' run_adapter route-apply
+expect_equal "${status}" 2 "refuses a bad protocol"
+
+current="stops when a split route cannot be added, before deleting anything"
+reset_host
+printf '%s\n' '128.0.0.0/1 via 10.7.7.1 dev tun0' >"${fake}/main-routes"
+touch "${fake}/route-add-fails"
+ROUTE_ADD='192.0.0.0/2 via 10.7.7.1 dev tun0 proto 211' ROUTE_DELETE='128.0.0.0/1 via 10.7.7.1 dev tun0' run_adapter route-apply
+expect_equal "${status}" 2 "exit status"
+expect_equal "$(cat "${fake}/main-routes")" '128.0.0.0/1 via 10.7.7.1 dev tun0' "covering route kept"
 
 if [[ "${failures}" -gt 0 ]]; then
   echo "${failures} egress adapter check(s) failed" >&2

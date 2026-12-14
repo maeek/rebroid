@@ -49,7 +49,7 @@ const setup = () => {
   const images = {
     imageExists: jest.fn().mockResolvedValue(true),
     inspectImage: jest.fn().mockResolvedValue({
-      Config: { Labels: { 'com.rebroid.egress-adapter.version': '1' } },
+      Config: { Labels: { 'com.rebroid.egress-adapter.version': '2' } },
     }),
     pullImage: jest.fn().mockResolvedValue(undefined),
   };
@@ -178,7 +178,7 @@ describe('DockerEgressAdapterService', () => {
   describe('ensureImage', () => {
     const missingUntilPulled = (
       images: ReturnType<typeof setup>['images'],
-      pulledVersion = '1',
+      pulledVersion = '2',
     ) => {
       let present = false;
       images.imageExists.mockImplementation(() => Promise.resolve(present));
@@ -221,10 +221,10 @@ describe('DockerEgressAdapterService', () => {
       const { service, images } = setup();
       images.inspectImage
         .mockResolvedValueOnce({
-          Config: { Labels: { 'com.rebroid.egress-adapter.version': '0' } },
+          Config: { Labels: { 'com.rebroid.egress-adapter.version': '1' } },
         })
         .mockResolvedValue({
-          Config: { Labels: { 'com.rebroid.egress-adapter.version': '1' } },
+          Config: { Labels: { 'com.rebroid.egress-adapter.version': '2' } },
         });
       await service.ensureImage();
       expect(images.pullImage).toHaveBeenCalledTimes(1);
@@ -232,9 +232,9 @@ describe('DockerEgressAdapterService', () => {
 
     it('refuses a pulled image of another adapter version', async () => {
       const { service, images } = setup();
-      missingUntilPulled(images, '2');
+      missingUntilPulled(images, '3');
       await expect(service.ensureImage()).rejects.toThrow(
-        `The egress adapter image ${image} is adapter version 2, but this Rebroid needs version 1. Set EGRESS_ADAPTER_IMAGE to a matching image.`,
+        `The egress adapter image ${image} is adapter version 3, but this Rebroid needs version 2. Set EGRESS_ADAPTER_IMAGE to a matching image.`,
       );
     });
 
@@ -574,6 +574,105 @@ describe('DockerEgressAdapterService', () => {
         setup().service.testExitIp(gatewayId, 'https://ipinfo.io/json'),
       ).rejects.toThrow('not running');
       expect(exec.execInContainerWithOutput).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('runRouteHelper', () => {
+    const frame = (text: string, stream = 1) => {
+      const body = Buffer.from(text);
+      const header = Buffer.alloc(8);
+      header[0] = stream;
+      header.writeUInt32BE(body.length, 4);
+      return Buffer.concat([header, body]);
+    };
+
+    const helper = (statusCode: number, stdout: string, stderr = '') => ({
+      id: 'helper-id',
+      start: jest.fn().mockResolvedValue(undefined),
+      wait: jest.fn().mockResolvedValue({ StatusCode: statusCode }),
+      logs: jest.fn(({ stdout: out }: { stdout: boolean }) =>
+        Promise.resolve(out ? frame(stdout) : frame(stderr, 2)),
+      ),
+      remove: jest.fn().mockResolvedValue(undefined),
+    });
+
+    it("runs once in the VPN container's namespace with NET_ADMIN only and returns its output", async () => {
+      const { service, docker } = setup();
+      const container = helper(0, '[{"dst":"128.0.0.0/1"}]\n');
+      docker.createContainer.mockResolvedValue(container);
+
+      await expect(
+        service.runRouteHelper({
+          gatewayId,
+          vpnContainerId: 'vpn-id',
+          command: 'route-apply',
+          env: {
+            ROUTE_ADD: '192.0.0.0/2 dev tun0 proto 211',
+            ROUTE_FLUSH_PROTO: '211',
+          },
+        }),
+      ).resolves.toBe('[{"dst":"128.0.0.0/1"}]\n');
+      expect(docker.createContainer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          Image: image,
+          name: 'rebroid-egress-routes-7d0c1e2f3a4b',
+          Cmd: ['route-apply'],
+          Env: [
+            'ROUTE_ADD=192.0.0.0/2 dev tun0 proto 211',
+            'ROUTE_FLUSH_PROTO=211',
+          ],
+          Healthcheck: { Test: ['NONE'] },
+          Labels: expect.objectContaining({
+            'com.rebroid.component': 'egress-route-helper',
+          }),
+          HostConfig: expect.objectContaining({
+            NetworkMode: 'container:vpn-id',
+            CapDrop: ['ALL'],
+            CapAdd: ['NET_ADMIN'],
+            SecurityOpt: ['no-new-privileges:true'],
+            ReadonlyRootfs: true,
+          }),
+        }),
+      );
+      expect(container.remove).toHaveBeenCalledWith({ force: true });
+    });
+
+    it('fails with its last error line and still removes it', async () => {
+      const { service, docker } = setup();
+      const container = helper(
+        2,
+        '',
+        'egress-adapter: could not add route 192.0.0.0/2\n',
+      );
+      docker.createContainer.mockResolvedValue(container);
+
+      await expect(
+        service.runRouteHelper({
+          gatewayId,
+          vpnContainerId: 'vpn-id',
+          command: 'routes',
+        }),
+      ).rejects.toThrow(
+        'The route helper failed: could not add route 192.0.0.0/2.',
+      );
+      expect(container.remove).toHaveBeenCalled();
+    });
+
+    it('gives up on a helper that does not finish and removes it', async () => {
+      const { service, docker } = setup();
+      const container = helper(0, '');
+      container.wait.mockReturnValue(new Promise(() => undefined));
+      docker.createContainer.mockResolvedValue(container);
+
+      await expect(
+        service.runRouteHelper({
+          gatewayId,
+          vpnContainerId: 'vpn-id',
+          command: 'routes',
+          timeoutMs: 10,
+        }),
+      ).rejects.toThrow('did not finish');
+      expect(container.remove).toHaveBeenCalled();
     });
   });
 });

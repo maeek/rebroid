@@ -8,6 +8,16 @@
 #   egress-adapter reconcile    one check-and-restore pass; prints the status
 #   egress-adapter health       exits 0 only when the last status is fresh and good
 #   egress-adapter exit-ip [url] prints {"ip": ..., "country": ...} as seen through the tunnel
+#   egress-adapter routes       prints the IPv4 main routing table as JSON
+#   egress-adapter route-apply  adds ROUTE_ADD, then deletes ROUTE_DELETE, then
+#                               flushes routes of protocol ROUTE_FLUSH_PROTO;
+#                               prints the table after
+#
+# The two route commands run in a short-lived helper the orchestrator starts
+# in the VPN container's namespace to split the tunnel's covering routes for a
+# moment while Docker attaches the egress network. ROUTE_ADD and ROUTE_DELETE
+# hold one `ip route` spec per line: `<dst> [via <ip>] [dev <name>]
+# [proto <name>] [scope <name>] [metric <n>] [src <ip>]`.
 #
 # Environment: EGRESS_MAC, EGRESS_SUBNET, EGRESS_HOST_IP, DOCKER_MACS,
 # CHECK_INTERVAL_SECONDS (default 5). EGRESS_SYS_CLASS_NET,
@@ -472,6 +482,81 @@ command_exit_ip() {
   printf '%s\n' "$exit_ip_json"
 }
 
+is_route_dst() {
+  case $1 in
+    */*) normalize_cidr "$1" >/dev/null || [ "$1" = 0.0.0.0/0 ] ;;
+    *) is_ipv4 "$1" ;;
+  esac
+}
+
+is_route_token() {
+  case $1 in
+    '' | -* | *[!A-Za-z0-9_.:@-]*) return 1 ;;
+  esac
+  [ "${#1}" -le 32 ]
+}
+
+is_route_spec() {
+  # shellcheck disable=SC2086 # Specs are split into words on purpose; globbing is off.
+  set -- $1
+  [ "$#" -ge 1 ] && is_route_dst "$1" || return 1
+  shift
+  while [ "$#" -gt 0 ]; do
+    [ "$#" -ge 2 ] || return 1
+    case $1 in
+      via | src) is_ipv4 "$2" ;;
+      dev | proto | scope) is_route_token "$2" ;;
+      metric) case $2 in '' | *[!0-9]*) false ;; *) [ "${#2}" -le 10 ] ;; esac ;;
+      *) false ;;
+    esac || return 1
+    shift 2
+  done
+}
+
+# Prints the specs one per line after checking every one of them.
+route_specs() {
+  printf '%s\n' "$1" | while IFS= read -r route_line; do
+    [ -n "$route_line" ] || continue
+    is_route_spec "$route_line" || die "invalid route spec: $route_line"
+    printf '%s\n' "$route_line"
+  done
+}
+
+command_routes() {
+  ip -4 -j route show table main
+}
+
+command_route_apply() {
+  route_add=$(route_specs "${ROUTE_ADD:-}") || exit 2
+  route_delete=$(route_specs "${ROUTE_DELETE:-}") || exit 2
+  route_flush=${ROUTE_FLUSH_PROTO:-}
+  case $route_flush in
+    '') ;;
+    *[!0-9]*) die "invalid ROUTE_FLUSH_PROTO: $route_flush" ;;
+  esac
+  # Adds first, so the traffic they carry never leaves the tunnel meanwhile.
+  # Replace makes a repeated add harmless.
+  if [ -n "$route_add" ]; then
+    printf '%s\n' "$route_add" | while IFS= read -r route_line; do
+      # shellcheck disable=SC2086
+      ip -4 route replace $route_line table main || die "could not add route $route_line"
+    done || exit 2
+  fi
+  if [ -n "$route_delete" ]; then
+    printf '%s\n' "$route_delete" | while IFS= read -r route_line; do
+      # shellcheck disable=SC2086
+      ip -4 route del $route_line table main 2>/dev/null && continue
+      # Gone already is what was asked for.
+      [ -z "$(ip -4 route show table main exact "${route_line%% *}")" ] ||
+        die "could not delete route $route_line"
+    done || exit 2
+  fi
+  if [ -n "$route_flush" ]; then
+    ip -4 route flush table main proto "$route_flush" || die "could not remove routes of protocol $route_flush"
+  fi
+  command_routes
+}
+
 subcommand=${1:-run}
 [ "$#" -eq 0 ] || shift
 case $subcommand in
@@ -482,5 +567,7 @@ case $subcommand in
     [ "$#" -le 1 ] || die "usage: egress-adapter exit-ip [url]"
     command_exit_ip "$@"
     ;;
-  *) die "usage: egress-adapter [run | reconcile | health | exit-ip [url]]" ;;
+  routes) command_routes ;;
+  route-apply) command_route_apply ;;
+  *) die "usage: egress-adapter [run | reconcile | health | exit-ip [url] | routes | route-apply]" ;;
 esac
