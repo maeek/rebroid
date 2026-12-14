@@ -102,6 +102,7 @@ export class AutomationsDtoMapper {
       targetProfileMode: run.targetProfileMode,
       targetProfileName: run.targetProfileName,
       trigger: run.trigger,
+      ...(run.draft && { draft: true }),
       status: run.status,
       startedAt: toIso(run.startedAt),
       completedAt: toIso(run.completedAt),

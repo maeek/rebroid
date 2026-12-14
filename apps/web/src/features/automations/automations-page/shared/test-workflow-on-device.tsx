@@ -169,7 +169,7 @@ function TestRunDialog({
         return
       }
       rememberTarget(`${target.kind}:${target.id}`)
-      if (target.kind === 'managed') requestMiniPlayer(target.id)
+      requestMiniPlayer({ kind: target.kind, id: target.id })
       onRunStarted({ run: result, target })
       close()
     } catch (error) {

@@ -17881,6 +17881,10 @@
               "webhook"
             ]
           },
+          "draft": {
+            "type": "boolean",
+            "description": "True when the run tested unsaved editor changes instead of the saved workflow."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -18539,6 +18543,10 @@
               "webhook"
             ]
           },
+          "draft": {
+            "type": "boolean",
+            "description": "True when the run tested unsaved editor changes instead of the saved workflow."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -18647,6 +18655,10 @@
               "schedule",
               "webhook"
             ]
+          },
+          "draft": {
+            "type": "boolean",
+            "description": "True when the run tested unsaved editor changes instead of the saved workflow."
           },
           "status": {
             "type": "string",
@@ -18848,6 +18860,10 @@
               "schedule",
               "webhook"
             ]
+          },
+          "draft": {
+            "type": "boolean",
+            "description": "True when the run tested unsaved editor changes instead of the saved workflow."
           },
           "status": {
             "type": "string",

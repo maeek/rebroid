@@ -93,6 +93,46 @@ const createService = (
 };
 
 describe('AutomationRunnerService', () => {
+  it('marks a run of unsaved editor changes as a draft and runs the draft', async () => {
+    const saved = {
+      spec: { steps: [{ id: 'saved', uses: 'flow.log', with: {} }] },
+    };
+    const draftDefinition = {
+      spec: { steps: [{ id: 'draft', uses: 'flow.log', with: {} }] },
+    } as never;
+    const automation = {
+      id: 'w',
+      ownerUserId: 'owner',
+      definitionJson: JSON.stringify(saved),
+    } as never;
+    const { service, events, execution } = createService({
+      commands: { normalizeInput: jest.fn((_, input: unknown) => input) },
+    });
+    await service.enqueue(automation, AutomationRunTrigger.Manual, {
+      targetDeviceId: 'target',
+      draftDefinition,
+    });
+    expect(events.enqueueRun).toHaveBeenCalledWith(
+      expect.objectContaining({ draft: true }),
+      undefined,
+    );
+    expect(execution.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        capturedWorkflow: expect.objectContaining({
+          definition: draftDefinition,
+        }),
+      }),
+    );
+
+    jest.mocked(events.enqueueRun).mockClear();
+    await service.enqueue(automation, AutomationRunTrigger.Manual, {
+      targetDeviceId: 'target',
+    });
+    expect(jest.mocked(events.enqueueRun).mock.calls[0][0]).not.toHaveProperty(
+      'draft',
+    );
+  });
+
   it('validates bound values before reserving a device and keeps submitted inputs out of the stored run', async () => {
     const definitionJson = JSON.stringify({
       spec: {

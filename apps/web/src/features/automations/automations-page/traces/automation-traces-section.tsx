@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
+import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -43,11 +44,7 @@ const durationLabel = (run: AutomationRunHistoryRow) => {
   return `${(value / 1000).toFixed(1)} s`
 }
 
-const triggerLabel = (run: AutomationRunHistoryRow) => {
-  if (run.trigger === 'manual') return 'Manual'
-  if (run.trigger === 'schedule') return 'Schedule'
-  return run.trigger
-}
+const triggerLabel = (run: AutomationRunHistoryRow) => runTriggerLabel(run, { manual: 'Manual', schedule: 'Schedule' })
 
 const stepProgressLabel = (run: AutomationRunHistoryRow) => {
   const { failedSteps: failed, completedSteps: completed } = run

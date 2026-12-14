@@ -11,6 +11,7 @@ import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
+import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
@@ -228,7 +229,7 @@ const AppWorkflowRunSummary = ({ run }: { run: ApplicationWorkflowRun }) => {
             )
           },
           { label: 'Duration', value: workflowRunDuration(run.startedAt, run.completedAt) },
-          { label: 'Trigger', value: workflowRunTriggerLabels[run.trigger] ?? run.trigger },
+          { label: 'Trigger', value: runTriggerLabel(run, workflowRunTriggerLabels) },
           { label: 'Profile', value: profile }
         ]}
       />

@@ -107,6 +107,7 @@ type QueuedRun = Pick<
   | 'targetProfileMode'
   | 'targetProfileName'
   | 'trigger'
+  | 'draft'
 >;
 
 function transitionSources(status: RunTransition['status']) {

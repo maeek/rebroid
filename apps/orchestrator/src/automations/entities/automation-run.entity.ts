@@ -75,6 +75,10 @@ export class AutomationRun {
   @Column()
   trigger!: AutomationRunTrigger;
 
+  /** The run used unsaved editor changes instead of the saved workflow. */
+  @Column({ type: 'boolean', default: false })
+  draft?: boolean;
+
   @Column({ default: AutomationRunStatus.Queued })
   status!: AutomationRunStatus;
 
@@ -117,6 +121,7 @@ export type AutomationRunSummaryFields = Pick<
   | 'targetProfileMode'
   | 'targetProfileName'
   | 'trigger'
+  | 'draft'
   | 'status'
   | 'startedAt'
   | 'completedAt'

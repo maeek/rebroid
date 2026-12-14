@@ -51,6 +51,7 @@ class ApplicationWorkflowRunRowDto extends PickType(AutomationRunDto, [
   'automationId',
   'status',
   'trigger',
+  'draft',
   'createdAt',
   'startedAt',
   'completedAt',

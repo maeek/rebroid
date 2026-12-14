@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { getBff } from '@/lib/http/bff'
+import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -86,7 +87,7 @@ const runColumns = (
     header: 'Trigger',
     size: 94,
     meta: { compactSlot: 'details', label: 'Trigger', skeleton: { kind: 'text', width: 'w-16' } },
-    cell: ({ row }) => workflowRunTriggerLabels[row.original.trigger] ?? row.original.trigger
+    cell: ({ row }) => runTriggerLabel(row.original, workflowRunTriggerLabels)
   },
   {
     id: 'duration',

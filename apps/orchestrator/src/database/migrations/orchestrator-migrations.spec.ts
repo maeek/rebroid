@@ -9,6 +9,7 @@ import { AddDockerVolumeSizes1800000012000 } from './1800000012000-add-docker-vo
 import { AddGappsWorkflow1800000014000 } from './1800000014000-add-gapps-workflow';
 import { AddBackupJobNotRestartedDevices1800000013000 } from './1800000013000-add-backup-job-not-restarted-devices';
 import { AddEgressGatewayKeepAttached1800000015000 } from './1800000015000-add-egress-gateway-keep-attached';
+import { AddAutomationRunDraft1800000016000 } from './1800000016000-add-automation-run-draft';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
 
@@ -404,6 +405,38 @@ describe('orchestrator migrations', () => {
       expect(await schemaOf(db)).toEqual(previousSchema);
       expect(await db.query('SELECT id FROM egress_gateways')).toEqual([
         { id: 'gateway' },
+      ]);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('marks existing runs as saved-workflow runs and reverts the draft column', async () => {
+    const previous = await open(
+      join(directory, 'previous-run-draft.sqlite'),
+      true,
+      migrationsThrough(AddAutomationRunDraft1800000016000).slice(0, -1),
+    );
+    const previousSchema = await schemaOf(previous);
+    await previous.destroy();
+
+    const db = await open(
+      join(directory, 'reverted-run-draft.sqlite'),
+      true,
+      migrationsThrough(AddAutomationRunDraft1800000016000),
+    );
+    try {
+      await db.query(
+        `INSERT INTO automation_runs (id, automationId, ownerUserId, targetDeviceId, trigger)
+         VALUES ('run', 'workflow', 'owner', 'device', 'manual')`,
+      );
+      expect(await db.query('SELECT draft FROM automation_runs')).toEqual([
+        { draft: 0 },
+      ]);
+      await db.undoLastMigration();
+      expect(await schemaOf(db)).toEqual(previousSchema);
+      expect(await db.query('SELECT id FROM automation_runs')).toEqual([
+        { id: 'run' },
       ]);
     } finally {
       await db.destroy();

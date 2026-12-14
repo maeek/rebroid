@@ -5081,6 +5081,8 @@ export interface components {
             targetProfileName: string | null;
             /** @enum {string} */
             trigger: "manual" | "api" | "schedule" | "webhook";
+            /** @description True when the run tested unsaved editor changes instead of the saved workflow. */
+            draft?: boolean;
             /** @enum {string} */
             status: "queued" | "running" | "success" | "failed" | "canceled";
             startedAt: string | null;
@@ -5243,6 +5245,8 @@ export interface components {
             automationId: string;
             /** @enum {string} */
             trigger: "manual" | "api" | "schedule" | "webhook";
+            /** @description True when the run tested unsaved editor changes instead of the saved workflow. */
+            draft?: boolean;
             /** @enum {string} */
             status: "queued" | "running" | "success" | "failed" | "canceled";
             startedAt: string | null;
@@ -5269,6 +5273,8 @@ export interface components {
             targetProfileName: string | null;
             /** @enum {string} */
             trigger: "manual" | "api" | "schedule" | "webhook";
+            /** @description True when the run tested unsaved editor changes instead of the saved workflow. */
+            draft?: boolean;
             /** @enum {string} */
             status: "queued" | "running" | "success" | "failed" | "canceled";
             startedAt: string | null;
@@ -5323,6 +5329,8 @@ export interface components {
             targetProfileName: string | null;
             /** @enum {string} */
             trigger: "manual" | "api" | "schedule" | "webhook";
+            /** @description True when the run tested unsaved editor changes instead of the saved workflow. */
+            draft?: boolean;
             /** @enum {string} */
             status: "queued" | "running" | "success" | "failed" | "canceled";
             startedAt: string | null;

@@ -14,7 +14,11 @@ import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-pro
 import type { AutomationValidation } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  usePathname: () => '/automations/new',
+  useSearchParams: () => new URLSearchParams()
+}))
 vi.mock('@/lib/http/bff', () => ({ sendBff: vi.fn() }))
 vi.mock('@/server/orchestrator/automations/automation-management-actions', () => ({}))
 vi.mock('@/features/automations/automations-page/editor/automation-yaml-editor-section', () => ({

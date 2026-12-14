@@ -8,6 +8,7 @@ import { Notice } from '@/components/ui/notice'
 import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs'
 import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
 import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
+import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
@@ -155,7 +156,7 @@ export function AutomationRunTrace({
                     value: run.targetProfileMode === 'temporary' ? 'Temporary' : (run.targetProfileName ?? 'Default')
                   }
                 ]),
-            { label: 'Trigger', value: triggerLabels[run.trigger] ?? run.trigger },
+            { label: 'Trigger', value: runTriggerLabel(run, triggerLabels) },
             {
               label: 'Created',
               value: (

@@ -184,6 +184,12 @@ export class AutomationRunDto {
   @ApiProperty({ enum: AutomationRunTrigger })
   trigger!: AutomationRunTrigger;
 
+  @ApiPropertyOptional({
+    description:
+      'True when the run tested unsaved editor changes instead of the saved workflow.',
+  })
+  draft?: boolean;
+
   @ApiProperty({ enum: AutomationRunStatus })
   status!: AutomationRunStatus;
 
@@ -222,6 +228,7 @@ export class AutomationRunHistoryRowDto extends PickType(AutomationRunDto, [
   'targetProfileMode',
   'targetProfileName',
   'trigger',
+  'draft',
   'status',
   'startedAt',
   'completedAt',

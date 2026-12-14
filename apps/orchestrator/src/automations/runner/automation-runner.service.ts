@@ -275,6 +275,7 @@ export class AutomationRunnerService
           targetProfileMode: options.targetProfileMode ?? null,
           targetProfileName: options.targetProfileName ?? null,
           trigger,
+          ...(options.draftDefinition && { draft: true }),
         },
         userMessage,
         ...(options.apiGrant ? ([options.apiGrant] as const) : []),
