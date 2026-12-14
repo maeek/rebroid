@@ -2,10 +2,10 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
 import { cn } from '@/lib/utils'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { appIconSquircleStyle } from '@/shared/ui/app-icon/app-icon-shape'
-import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/utils/hsl-from-text'
 
 export const AppIcon = ({
   appName,

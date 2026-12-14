@@ -3,6 +3,8 @@
 import { useRef, useState } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useInView } from '@/hooks/use-in-view'
+import { getHslColorFromCharCode } from '@/lib/hsl-from-text'
+import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { getAppStatusTone } from '@/shared/model/applications/app-status-label'
 import { useApplicationSnapshot } from '@/shared/model/applications/use-application-snapshot'
 import { rememberDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
@@ -18,7 +20,6 @@ import {
 } from '@/shared/ui/device-frame/device-frame'
 import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
 import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
-import { getHslColorFromCharCode } from '@/utils/hsl-from-text'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
@@ -196,7 +197,7 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
           state={frameStateFor(app.status)}
           status={statusLabel ? { label: statusLabel, tone } : undefined}
           backdrop={<AppScreenBackdrop app={app} />}
-          media={app.status === 'running' && app.canViewSnapshot ? <VirtualDeviceScreen app={app} /> : undefined}
+          media={canShowLiveSnapshot(app) ? <VirtualDeviceScreen app={app} /> : undefined}
         >
           <AppIcon
             appName={app.name}

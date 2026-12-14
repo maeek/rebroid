@@ -16,6 +16,7 @@ import { RowActions } from '@/components/ui/row-actions'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { cn } from '@/lib/utils'
+import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { DeviceFrameSlot, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
@@ -156,7 +157,7 @@ const AppGalleryLink = ({
         disabled={disabled}
         onOpenChange={setContextOpen}
       >
-        {!launcher && app.status === 'running' && app.canViewSnapshot && !disabled ? (
+        {!launcher && canShowLiveSnapshot(app) && !disabled ? (
           <AppSnapshotPreview
             appId={app.id}
             appName={app.name}

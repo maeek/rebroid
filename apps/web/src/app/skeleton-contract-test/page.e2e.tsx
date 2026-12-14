@@ -6,7 +6,6 @@ import { ApkLibraryPageClient } from '@/features/applications/apks/pages/library
 import { ApkLibraryPageLoading } from '@/features/applications/apks/pages/library/page-skeleton'
 import { CreateAppPageLoading } from '@/features/applications/create/create-app-page-loading'
 import { CreateAppPreview } from '@/features/applications/create/create-app-preview'
-import { AppFailureGalleryPreview } from '@/features/applications/detail/app-failure-gallery-preview'
 import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loading-display-context'
 import { AppPageSkeleton, AppProfilesPageSkeleton } from '@/features/applications/detail/app-page-skeleton'
 import { AppResourcePreview } from '@/features/applications/detail/app-resource-preview'
@@ -20,7 +19,6 @@ import {
   ExternalDetailConnection,
   ExternalDeviceAgent
 } from '@/features/applications/pages/external-devices/device-detail-tools'
-import { StartupTimingsPreview } from '@/features/applications/viewer/diagnostics/startup-timings-preview'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
 import { AppWorkflowRunSummaryPreview } from '@/features/applications/viewer/tools/runtime-tools-panel/workflows/app-workflow-run-summary-preview'
 import {
@@ -113,7 +111,6 @@ import { historyQueryFromSearchParams } from '@/shared/model/workflow-grid-query
 import { ActionFeedbackPreview } from '@/shared/testing/action-feedback-preview'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { previewWorkflow, previewWorkflowGridRow } from '@/shared/testing/automation-preview'
-import { DataGridPerformancePreview } from '@/shared/testing/data-grid-performance-preview'
 import { FeedbackPreview } from '@/shared/testing/feedback-preview'
 import { FieldFeedbackPreview } from '@/shared/testing/field-feedback-preview'
 import { ImmediateFeedbackPreview } from '@/shared/testing/immediate-feedback-preview'
@@ -147,25 +144,12 @@ export default async function SkeletonContractPage({
     workflows?: string
     display?: string
     workflowName?: string
-    grouped?: string
-    rows?: string
-    mode?: string
-    fail?: string
   }>
 }) {
   if (process.env.ENABLE_SKELETON_CONTRACT_ROUTE !== '1') notFound()
 
   const params = await searchParams
   const { editor, workflows, recentApps, display, workflowName } = params
-  if (editor === 'grid-performance')
-    return (
-      <DataGridPerformancePreview
-        grouped={params.grouped === '1'}
-        count={Math.min(Math.max(Number(params.rows) || 10_000, 1), 50_000)}
-        infinite={params.mode === 'infinite'}
-        failPage={Number(params.fail) || undefined}
-      />
-    )
   if (editor === 'workspace-search-overview')
     return (
       <WorkspaceSearchPreview>
@@ -262,7 +246,6 @@ export default async function SkeletonContractPage({
   if (editor === 'failure-unavailable') return <PageFailurePreview kind='unavailable' />
   if (editor === 'failure-not-found') return <PageFailurePreview kind='not-found' />
   if (editor === 'failure-error') return <PageFailurePreview kind='error' />
-  if (editor === 'failure-gallery') return <AppFailureGalleryPreview />
   if (editor === 'feedback') return <FeedbackPreview />
   if (editor === 'app-loading')
     return (
@@ -292,7 +275,6 @@ export default async function SkeletonContractPage({
         <AppProfilesPageSkeleton />
       </main>
     )
-  if (editor === 'startup-timings') return <StartupTimingsPreview />
   const previewShortcuts = async (empty = false, large = false) => (
     <ShortcutSidebar initialCollapsed={parseSidebarCollapsed((await cookies()).get(shortcutsCollapsedCookie)?.value)}>
       <ShortcutsPreview

@@ -1,14 +1,8 @@
 import { IconActivity, IconClock } from '@tabler/icons-react'
+import { StatusDot, statusDotClassName } from '@/components/ui/status-dot'
 import { cn } from '@/lib/utils'
 import { getAppStatusTone } from '@/shared/model/applications/app-status-label'
 import type { RecentApp } from '@/shared/contracts/recent-app'
-
-const toneClasses = {
-  neutral: 'bg-foreground-muted',
-  danger: 'bg-danger',
-  success: 'bg-success',
-  info: 'bg-info'
-}
 
 export const AppStatusIndicator = ({
   status,
@@ -48,7 +42,7 @@ export const AppStatusIndicator = ({
         title={label}
         className={cn(
           'inline-flex shrink-0',
-          variant === 'dot' && ['size-1.5 rounded-full', toneClasses[tone]],
+          variant === 'dot' && statusDotClassName({ tone, neutral: 'muted', size: 'sm' }),
           className
         )}
       >
@@ -63,9 +57,10 @@ export const AppStatusIndicator = ({
   }
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-1.5 text-xs text-foreground-muted', className)}>
-      <span
-        aria-hidden='true'
-        className={cn('size-1.5 shrink-0 rounded-full', toneClasses[tone])}
+      <StatusDot
+        tone={tone}
+        neutral='muted'
+        size='sm'
       />
       <span
         className='truncate capitalize'

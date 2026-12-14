@@ -21,14 +21,23 @@ const badgeVariants = cva(
   }
 )
 
-export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
+/** The status tones a badge, status dot or grid status can carry. */
+export type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 
-function Badge({ className, variant, ...props }: BadgeProps) {
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {
+  /** Shown before the label, such as a status icon. */
+  icon?: React.ReactNode
+}
+
+function Badge({ className, variant, icon, children, ...props }: BadgeProps) {
   return (
     <span
       className={cn(badgeVariants({ variant }), className)}
       {...props}
-    />
+    >
+      {icon}
+      {children}
+    </span>
   )
 }
 

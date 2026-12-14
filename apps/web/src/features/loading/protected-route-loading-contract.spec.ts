@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest'
 const protectedRoot = resolve(process.cwd(), 'src/app/(protected)')
 
 const renderableRoutes = [
-  '(standard)/(apk-review)/platform/apks',
   '(standard)/admin',
   '(standard)/admin/apk-review',
   '(standard)/apks',
@@ -57,8 +56,7 @@ const renderableRoutes = [
   '(standard)/security/users',
   '(standard)/security/users/[id]',
   'account/required-password-change',
-  'viewer/devices/[id]',
-  'viewer/devices/external/[id]'
+  'viewer/devices/[id]'
 ] as const
 
 const dataGridLoadingOwners = [

@@ -1,8 +1,10 @@
 'use client'
 
+import type { ComponentProps, ReactNode } from 'react'
 import { IconCheck, IconLoader2, IconRefresh } from '@tabler/icons-react'
 import { ActionStateContent } from '@/components/ui/action-state-content'
 import { Button } from '@/components/ui/button'
+import { MutationButton } from '@/components/ui/mutation-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useRefreshConfirmation, type RefreshResult } from '@/hooks/use-refresh-confirmation'
 import { cn } from '@/lib/utils'
@@ -14,7 +16,10 @@ export const PlatformPageRefreshButton = ({
   label = 'Refresh',
   disabled,
   refreshResult,
-  className
+  className,
+  variant = 'secondary',
+  showLabel = false,
+  pendingLabel
 }: {
   isRefreshing?: boolean
   onRefresh: () => void
@@ -22,8 +27,38 @@ export const PlatformPageRefreshButton = ({
   disabled?: boolean
   refreshResult?: RefreshResult
   className?: string
+  variant?: ComponentProps<typeof Button>['variant']
+  /** Shows the label next to the icon in a small button instead of an icon button with a tooltip. */
+  showLabel?: boolean
+  /** The labelled button's text while refreshing. */
+  pendingLabel?: ReactNode
 }) => {
   const { confirmed, begin } = useRefreshConfirmation(Boolean(isRefreshing), refreshResult)
+  const refresh = () => {
+    begin()
+    onRefresh()
+  }
+  if (showLabel)
+    return (
+      <MutationButton
+        type='button'
+        size='sm'
+        variant={variant}
+        className={className}
+        disabled={disabled}
+        pending={isRefreshing}
+        pendingLabel={pendingLabel}
+        success={refreshResult ? confirmed : undefined}
+        successLabel='Updated'
+        onClick={refresh}
+      >
+        <IconRefresh
+          aria-hidden
+          className='size-4'
+        />
+        {label}
+      </MutationButton>
+    )
   let state = 'idle'
   if (isRefreshing) state = 'pending'
   else if (confirmed) state = 'confirmed'
@@ -33,17 +68,14 @@ export const PlatformPageRefreshButton = ({
         <TooltipTrigger asChild>
           <Button
             type='button'
-            variant='secondary'
+            variant={variant}
             size='icon-md'
             className={cn(actionMotion.control, className)}
             data-feedback={state === 'confirmed' ? 'success' : undefined}
             aria-label={label}
             aria-busy={isRefreshing || undefined}
             disabled={disabled || isRefreshing}
-            onClick={() => {
-              begin()
-              onRefresh()
-            }}
+            onClick={refresh}
           >
             {/* The icons crossfade with a blur instead of swapping, so refresh, spinner and check read as one control. */}
             <span

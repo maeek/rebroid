@@ -22,13 +22,26 @@ export const formatUtcTime = (value: Date | string | number, fallback = 'unknown
   return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`
 }
 
-export const formatDateLocale = (value: Date | string | number, fallback = 'unknown') => {
+/** The date and time in the reader's locale; a missing or invalid value reads as `fallback`. */
+export const formatDateLocale = (value: Date | string | number | null | undefined, fallback = 'unknown') => {
+  if (value === null || value === undefined) {
+    return fallback
+  }
+
   const date = toDate(value)
   if (!isValidDate(date)) {
     return fallback
   }
 
   return date.toLocaleString()
+}
+
+let clockTimeFormat: Intl.DateTimeFormat | undefined
+
+/** Hours and minutes in the reader's locale, such as "14:05" or "02:05 PM". */
+export const formatClockTime = (value: Date | number) => {
+  clockTimeFormat ??= new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
+  return clockTimeFormat.format(value)
 }
 
 const displayNumberFormat = new Intl.NumberFormat('en-US')

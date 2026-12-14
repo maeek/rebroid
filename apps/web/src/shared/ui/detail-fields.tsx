@@ -15,6 +15,69 @@ export type DetailField = {
   fullWidth?: boolean
 }
 
+type DetailFieldLayout = 'grid' | 'list' | 'columns'
+
+/**
+ * One label and value of a detail list. `grid` stacks the label over the value; `list` and `columns` place them side
+ * by side in the two columns of the parent `dl`, `list` as compact monospace rows and `columns` with the grid's type.
+ */
+const DetailFieldRow = ({
+  label,
+  copyValue,
+  code = false,
+  fullWidth = false,
+  layout = 'grid',
+  loading = false,
+  children
+}: {
+  label: string
+  copyValue?: string
+  code?: boolean
+  fullWidth?: boolean
+  layout?: DetailFieldLayout
+  loading?: boolean
+  children: ReactNode
+}) => (
+  <div
+    data-row-actions-scope
+    className={cn(
+      'group/detail min-w-0',
+      layout === 'grid' ? 'grid content-start gap-1' : 'col-span-2 grid grid-cols-subgrid',
+      layout === 'list' && 'items-center',
+      layout === 'columns' && 'items-start',
+      layout === 'grid' && fullWidth && 'sm:col-span-2'
+    )}
+  >
+    <dt
+      className={cn(
+        'flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]',
+        layout === 'list' ? 'min-h-5' : 'min-h-6 text-xs font-medium text-foreground-muted touch:text-sm/5'
+      )}
+    >
+      {loading ? <Skeleton className='h-3 w-24' /> : <span>{label}</span>}
+      {!loading && copyValue ? (
+        <RowActions>
+          <CopyButton
+            iconOnly
+            aria-label={`Copy ${label}`}
+            value={copyValue}
+            className='size-6 text-foreground-muted [&_svg]:size-3.5'
+          />
+        </RowActions>
+      ) : null}
+    </dt>
+    <dd
+      className={cn(
+        'min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]',
+        layout === 'list' ? 'text-right text-foreground-muted' : 'text-sm leading-6 touch:text-base/6',
+        code && 'font-mono'
+      )}
+    >
+      {loading ? <Skeleton className={cn(layout === 'list' ? 'ml-auto h-3 w-12' : 'my-1 h-4 w-3/4')} /> : children}
+    </dd>
+  </div>
+)
+
 export const DetailFields = ({
   title,
   fields,
@@ -45,47 +108,17 @@ export const DetailFields = ({
       )}
     >
       {fields.map(field => (
-        <div
+        <DetailFieldRow
           key={field.label}
-          data-row-actions-scope
-          className={cn(
-            'group/detail min-w-0',
-            layout === 'list' ? 'col-span-2 grid grid-cols-subgrid items-center' : 'grid content-start gap-1',
-            layout === 'grid' && field.fullWidth && 'sm:col-span-2'
-          )}
+          label={field.label}
+          copyValue={field.copyValue}
+          code={field.code}
+          fullWidth={field.fullWidth}
+          layout={layout}
+          loading={loading}
         >
-          <dt
-            className={cn(
-              'flex min-w-0 items-center gap-1 [overflow-wrap:anywhere]',
-              layout === 'list' ? 'min-h-5' : 'min-h-6 text-xs font-medium text-foreground-muted touch:text-sm/5'
-            )}
-          >
-            {loading ? <Skeleton className='h-3 w-24' /> : <span>{field.label}</span>}
-            {!loading && field.copyValue ? (
-              <RowActions>
-                <CopyButton
-                  iconOnly
-                  aria-label={`Copy ${field.label}`}
-                  value={field.copyValue}
-                  className='size-6 text-foreground-muted [&_svg]:size-3.5'
-                />
-              </RowActions>
-            ) : null}
-          </dt>
-          <dd
-            className={cn(
-              'min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]',
-              layout === 'list' ? 'text-right text-foreground-muted' : 'text-sm leading-6 touch:text-base/6',
-              field.code && 'font-mono'
-            )}
-          >
-            {loading ? (
-              <Skeleton className={cn(layout === 'list' ? 'ml-auto h-3 w-12' : 'my-1 h-4 w-3/4')} />
-            ) : (
-              (field.value ?? 'Not available')
-            )}
-          </dd>
-        </div>
+          {field.value ?? 'Not available'}
+        </DetailFieldRow>
       ))}
     </dl>
   </Section>

@@ -1,7 +1,6 @@
 'use client'
 
-import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 
 export const PageLoadFailure = ({
@@ -17,8 +16,7 @@ export const PageLoadFailure = ({
   backAction?: StateViewAction
   retry?: boolean
 }) => {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const { isRefreshing: pending, refresh } = useRouterRefresh()
   return (
     <StateView
       scope='page'
@@ -34,7 +32,7 @@ export const PageLoadFailure = ({
                 label: 'Try again',
                 pending,
                 pendingLabel: 'Retrying…',
-                onClick: () => startTransition(() => router.refresh())
+                onClick: refresh
               }
             ]
           : []),

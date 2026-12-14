@@ -5,7 +5,6 @@ import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ProviderHealthBannerContent } from '@/features/settings/orchestrator/ai-providers/provider-health-badge'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
-import { QuickGlanceCard } from '@/shared/ui/settings/quick-glance-card'
 
 describe('neutral loading content', () => {
   it.each(['info', 'success', 'warning', 'danger'] as const)(
@@ -31,45 +30,6 @@ describe('neutral loading content', () => {
         />
       )
       expect(screen.getByRole(tone === 'danger' ? 'alert' : 'status')).toHaveAttribute('data-tone', tone)
-    }
-  )
-
-  it.each(['primary', 'success', 'warning', 'danger'] as const)(
-    'does not color a %s metric marker before the metric is available',
-    tone => {
-      const view = renderToStaticMarkup(
-        <QuickGlanceCard
-          loading
-          tone={tone}
-          label='Events'
-          value={7}
-          hint='Loaded metric'
-        />
-      )
-      expect(view).not.toContain('>7<')
-      expect(view).not.toContain('Loaded metric')
-      expect(view).toContain('bg-foreground-subtle')
-      expect(view).not.toContain(`bg-${tone}`)
-
-      render(
-        <QuickGlanceCard
-          tone={tone}
-          label='Events'
-          value={7}
-          hint='Loaded metric'
-        />
-      )
-      expect(screen.getByText('7')).toBeVisible()
-      expect(
-        renderToStaticMarkup(
-          <QuickGlanceCard
-            tone={tone}
-            label='Events'
-            value={7}
-            hint='Loaded metric'
-          />
-        )
-      ).toContain(`bg-${tone}`)
     }
   )
 

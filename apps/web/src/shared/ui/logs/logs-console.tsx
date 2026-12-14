@@ -1,24 +1,16 @@
 'use client'
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import {
-  IconArrowDown,
-  IconChevronDown,
-  IconChevronUp,
-  IconDownload,
-  IconRefresh,
-  IconSearch
-} from '@tabler/icons-react'
+import { IconArrowDown, IconChevronDown, IconChevronUp, IconDownload, IconSearch } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFollowOutput } from '@/hooks/use-follow-output'
-import { useRefreshConfirmation, type RefreshResult } from '@/hooks/use-refresh-confirmation'
 import { formatDateLocale } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import {
   formatLogTime,
   lineToText,
@@ -28,6 +20,7 @@ import {
   type LogsConsoleLine
 } from './log-lines'
 import { findLogMatches, highlightLine, maxLogMatches, type LogMatch } from './log-search'
+import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 
 type LogsConsoleEntry = {
   collectedAt: string
@@ -272,7 +265,6 @@ export const LogsConsole = ({
   const collectedAt = useMemo(() => new Date(log?.collectedAt ?? 0), [log?.collectedAt])
 
   const { outputRef, onScroll, isAtBottom, scrollToLatest } = useFollowOutput<HTMLPreElement>(visibleText, followOutput)
-  const refreshConfirmation = useRefreshConfirmation(isRefreshing, refreshResult)
   const [query, setQuery] = useState('')
   const search = useDeferredValue(query.trim())
   const segments = useMemo(() => visible.map(line => line.segments), [visible])
@@ -456,26 +448,15 @@ export const LogsConsole = ({
           />
         </IconToolButton>
         {onRefresh ? (
-          <MutationButton
-            type='button'
+          <PlatformPageRefreshButton
+            showLabel
             variant='outline'
-            size='sm'
             disabled={loading || refreshDisabled}
-            pending={isRefreshing}
+            isRefreshing={isRefreshing}
             pendingLabel='Refresh'
-            success={refreshResult ? refreshConfirmation.confirmed : undefined}
-            successLabel='Updated'
-            onClick={() => {
-              refreshConfirmation.begin()
-              onRefresh()
-            }}
-          >
-            <IconRefresh
-              aria-hidden
-              className='size-4'
-            />
-            Refresh
-          </MutationButton>
+            refreshResult={refreshResult}
+            onRefresh={onRefresh}
+          />
         ) : null}
       </div>
       <div className='relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-panel bg-terminal text-terminal-foreground'>

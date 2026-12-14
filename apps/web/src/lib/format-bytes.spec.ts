@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { formatBytes } from './format-bytes'
+import { formatByteRate, formatBytes, formatGigabytes, formatMemorySize } from './format-bytes'
 
 describe('formatBytes', () => {
   it('prints two decimals by default', () => {
     expect(formatBytes(0)).toBe('0 B')
+    expect(formatBytes(Number.NaN)).toBe('0 B')
+    expect(formatBytes(1024)).toBe('1.00 KB')
     expect(formatBytes(1536)).toBe('1.50 KB')
     expect(formatBytes(18 * 1024 ** 3)).toBe('18.00 GB')
+    expect(formatBytes(1024 ** 5)).toBe('1024.00 TB')
   })
 
   it('prints compact values without trailing zeros', () => {
@@ -17,5 +20,28 @@ describe('formatBytes', () => {
     expect(compact(6.4 * 1024 ** 3)).toBe('6.4 GB')
     expect(compact(18 * 1024 ** 3)).toBe('18 GB')
     expect(compact(2 * 1024 ** 5)).toBe('2048 TB')
+  })
+})
+
+describe('formatByteRate', () => {
+  it('rounds to whole bytes per second', () => {
+    expect(formatByteRate(2048)).toBe('2.00 KB/s')
+    expect(formatByteRate(0.4)).toBe('0 B/s')
+  })
+})
+
+describe('formatGigabytes', () => {
+  it('always uses gigabytes with one decimal', () => {
+    expect(formatGigabytes(20 * 1024 ** 3)).toBe('20.0 GB')
+    expect(formatGigabytes(512 * 1024 ** 2)).toBe('0.5 GB')
+  })
+})
+
+describe('formatMemorySize', () => {
+  it('switches from MiB to GiB at one gibibyte', () => {
+    expect(formatMemorySize(16 * 1024 ** 3)).toBe('16 GiB')
+    expect(formatMemorySize(1.5 * 1024 ** 3)).toBe('1.5 GiB')
+    expect(formatMemorySize(512 * 1024 ** 2)).toBe('512 MiB')
+    expect(formatMemorySize(1536 * 1024 ** 3)).toBe('1,536 GiB')
   })
 })

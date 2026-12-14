@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type ComponentProps } from 'react'
-import { IconDots, IconHome } from '@tabler/icons-react'
+import { IconChevronLeft, IconDots, IconHome } from '@tabler/icons-react'
 import Link from 'next/link'
 import {
   Breadcrumb,
@@ -51,6 +51,24 @@ export const PageHomeLink = ({ className }: { className?: string }) => (
       aria-label='Home'
     >
       <IconHome aria-hidden='true' />
+    </Link>
+  </Button>
+)
+
+/** A chevron link back to the parent page, aligned like the breadcrumb home link. */
+export const PageBackLink = ({ href, label, className }: { href: string; label: string; className?: string }) => (
+  <Button
+    asChild
+    size='icon-md'
+    variant='ghost'
+    className={cn(pageBackButtonClassName, className)}
+  >
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+    >
+      <IconChevronLeft aria-hidden />
     </Link>
   </Button>
 )

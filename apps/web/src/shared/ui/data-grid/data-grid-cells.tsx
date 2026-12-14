@@ -1,30 +1,14 @@
 'use client'
 
-import { useSyncExternalStore, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { CopyButton } from '@/components/ui/copy-button'
+import { StatusDot } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useMinuteClock } from '@/hooks/use-minute-clock'
 import { formatUtcDate } from '@/lib/format'
 import { formatRelativeTime } from '@/lib/relative-time'
 import { cn } from '@/lib/utils'
-import type { StatusBadgeTone } from '@/components/ui/status-badge'
-
-// One shared minute clock keeps every relative time on the page in step without a timer per cell.
-const minute = 60_000
-const listeners = new Set<() => void>()
-let timer: ReturnType<typeof setInterval> | undefined
-const subscribeClock = (onChange: () => void) => {
-  listeners.add(onChange)
-  timer ??= setInterval(() => listeners.forEach(listener => listener()), minute)
-  return () => {
-    listeners.delete(onChange)
-    if (listeners.size === 0) {
-      clearInterval(timer)
-      timer = undefined
-    }
-  }
-}
-const readClock = () => Math.floor(Date.now() / minute) * minute
-const readServerClock = () => null
+import type { BadgeTone } from '@/components/ui/badge'
 
 let exactFormat: Intl.DateTimeFormat | undefined
 const formatExact = (date: Date) => {
@@ -45,7 +29,7 @@ export function DataGridTime({
   emptyLabel?: string
   className?: string
 }) {
-  const now = useSyncExternalStore(subscribeClock, readClock, readServerClock)
+  const now = useMinuteClock()
   const date = value === null || value === undefined || value === '' ? undefined : new Date(value)
   if (!date || Number.isNaN(date.getTime()))
     return (
@@ -68,14 +52,6 @@ export function DataGridTime({
   )
 }
 
-const statusDot: Record<StatusBadgeTone, string> = {
-  neutral: 'bg-foreground-subtle',
-  info: 'bg-info',
-  success: 'bg-success',
-  warning: 'bg-warning',
-  danger: 'bg-danger'
-}
-
 /** A state as a coloured dot and a word: quieter than a pill, and the colour still carries the tone. */
 export function DataGridStatus({
   tone = 'neutral',
@@ -84,7 +60,7 @@ export function DataGridStatus({
   className,
   children
 }: {
-  tone?: StatusBadgeTone
+  tone?: BadgeTone
   /** What the state means, on hover. */
   title?: string
   /** For states that are still changing, such as running or stopping. */
@@ -102,9 +78,9 @@ export function DataGridStatus({
         className
       )}
     >
-      <span
-        aria-hidden
-        className={cn('size-2 shrink-0 rounded-full', statusDot[tone], pulse && 'motion-safe:animate-pulse')}
+      <StatusDot
+        tone={tone}
+        pulse={pulse}
       />
       <span className='truncate'>{children}</span>
     </span>
