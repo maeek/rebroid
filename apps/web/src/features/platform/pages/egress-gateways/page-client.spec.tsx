@@ -568,3 +568,127 @@ describe('EgressGatewaysPageClient', () => {
     )
   })
 })
+
+describe('EgressGatewaysPageClient bulk actions', () => {
+  const germany = gateway({
+    id: 'gw-de',
+    name: 'Germany',
+    containerName: 'gluetun-de',
+    egressNetworkName: 'rebroid-egress-de',
+    deviceCount: 0
+  })
+
+  const selectRows = (...names: string[]) => {
+    for (const name of names) fireEvent.click(within(row(name)).getByRole('checkbox', { name: 'Select row' }))
+  }
+  const isSelected = (name: string) => within(row(name)).getByRole('checkbox', { name: 'Select row' })
+
+  it('deletes only the selected gateways no device uses, after a confirmation that says which stay', async () => {
+    const api = fakeApi()
+    vi.mocked(api.remove).mockImplementation(id =>
+      Promise.resolve(
+        id === 'gw-de' ? actionError({ code: 'conflict', message: 'Germany is busy.' }) : actionOk(undefined)
+      )
+    )
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, germany] }}
+        api={api}
+      />
+    )
+    selectRows('Sweden VPN', 'Netherlands', 'Germany')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete 2 gateways?' })
+    expect(within(dialog).getByText(/1 selected gateway is still used by devices, so it is not deleted/)).toBeVisible()
+    const targets = within(dialog).getByRole('list', { name: 'Gateways to delete' })
+    expect(within(targets).getByText('Netherlands')).toBeVisible()
+    expect(within(targets).queryByText('Sweden VPN')).toBeNull()
+    expect(api.remove).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete gateways' }))
+
+    await waitFor(() => expect(screen.queryByText('Netherlands')).toBeNull())
+    expect(api.remove).toHaveBeenCalledTimes(2)
+    expect(api.remove).toHaveBeenCalledWith('gw-nl')
+    expect(api.remove).toHaveBeenCalledWith('gw-de')
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Some gateways could not be deleted',
+        description: '1 succeeded, 1 failed. Germany is busy.',
+        variant: 'danger'
+      })
+    )
+    expect(isSelected('Germany')).toBeChecked()
+    expect(isSelected('Sweden VPN')).toBeChecked()
+  })
+
+  it('rebuilds the selected gateways from the row menu without restarting a VPN container', async () => {
+    const api = fakeApi()
+    vi.mocked(api.rebuild).mockImplementation(id =>
+      Promise.resolve(
+        id === 'gw-nl'
+          ? actionOk({ status: 'restart-needed' as const, message: 'The tunnel refuses the network.' })
+          : actionOk({
+              status: 'done' as const,
+              result: {
+                gateway: { ...list.gateways[0], state: 'reconnecting' as const },
+                method: 'none' as const,
+                restarted: [],
+                notRestarted: []
+              }
+            })
+      )
+    )
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        api={api}
+      />
+    )
+    selectRows('Sweden VPN', 'Netherlands')
+    fireEvent.contextMenu(row('Sweden VPN'))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Rebuild selected (2)' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Rebuild 2 gateways?' })
+    expect(within(dialog).getByText(/does not restart a VPN container here/)).toBeVisible()
+    expect(api.rebuild).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rebuild gateways' }))
+
+    await waitFor(() => expect(api.rebuild).toHaveBeenCalledTimes(2))
+    expect(api.rebuild).toHaveBeenCalledWith('gw-se', {})
+    expect(api.rebuild).toHaveBeenCalledWith('gw-nl', {})
+    expect(await within(row('Sweden VPN')).findByText('Reconnecting')).toBeVisible()
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Some gateways could not be rebuilt',
+        description: expect.stringContaining('Netherlands needs a restart of gluetun-nl'),
+        variant: 'danger'
+      })
+    )
+    await waitFor(() => expect(isSelected('Sweden VPN')).not.toBeChecked())
+    expect(isSelected('Netherlands')).toBeChecked()
+  })
+
+  it('tests only the selected gateways that can be tested, with one summary', async () => {
+    const api = fakeApi()
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, gateway({ ...germany, state: 'failed' })] }}
+        api={api}
+      />
+    )
+    selectRows('Netherlands', 'Germany')
+    const test = screen.getByRole('button', { name: 'Test' })
+    expect(test).toHaveAttribute('title', expect.stringContaining('1 selected gateway is stopped, failed'))
+    fireEvent.click(test)
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Selected gateways reach the internet' }))
+    )
+    expect(api.test).toHaveBeenCalledTimes(1)
+    expect(api.test).toHaveBeenCalledWith('gw-nl')
+    expect(within(row('Netherlands')).getByText('45.83.220.10 · Netherlands')).toBeVisible()
+    expect(isSelected('Netherlands')).not.toBeChecked()
+    expect(isSelected('Germany')).toBeChecked()
+  })
+})

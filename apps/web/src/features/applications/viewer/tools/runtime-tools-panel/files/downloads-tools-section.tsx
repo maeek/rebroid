@@ -53,6 +53,7 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
   const [createOpen, setCreateOpen] = useState(false)
   const [renameEntry, setRenameEntry] = useState<ApplicationRuntimeFile | null>(null)
   const [deleteEntry, setDeleteEntry] = useState<ApplicationRuntimeFile | null>(null)
+  const [bulkDeleteEntries, setBulkDeleteEntries] = useState<ApplicationRuntimeFile[] | null>(null)
   const browser = useRuntimeFileBrowser(appId, scope)
   const uploads = useRuntimeFileUploads(appId, scope)
 
@@ -119,6 +120,15 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
       path: neighbor?.path
     }
     return true
+  }
+
+  const deleteManyAndRestoreFocus = async (entries: ApplicationRuntimeFile[]) => {
+    const deleted = await browser.deleteFiles(entries)
+    // Focus the first entry that is still there, or the folder once every entry is gone.
+    completedFileAction.current = {
+      folder: currentPath,
+      path: entries.find(entry => !deleted.has(entry.path))?.path
+    }
   }
 
   const openRename = (entry: ApplicationRuntimeFile) => {
@@ -206,7 +216,13 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
             isDownloading: browser.isDownloading,
             onRename: openRename,
             onDelete: openDelete,
+            onDeleteMany: setBulkDeleteEntries,
             onUpload: () => fileInputRef.current?.click()
+          }}
+          selection={{
+            selectedIds: browser.selectedPaths,
+            onSelectedIdsChange: browser.setSelectedPaths,
+            disabled: bulkDeleteEntries !== null
           }}
           focus={{
             request: fileActionFocus?.folder === currentPath ? fileActionFocus : null,
@@ -250,6 +266,9 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
       </Sheet>
 
       <RuntimeFileDialogs
+        bulkDeleteEntries={bulkDeleteEntries}
+        onBulkDelete={deleteManyAndRestoreFocus}
+        onBulkDeleteEntriesChange={setBulkDeleteEntries}
         createOpen={createOpen}
         deleteEntry={deleteEntry}
         renameEntry={renameEntry}

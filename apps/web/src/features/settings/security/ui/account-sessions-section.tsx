@@ -17,11 +17,39 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { AccountSession } from '@/shared/contracts/account-session'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const sessionLabel = (session: AccountSession) => `${session.browser} on ${session.operatingSystem}`
+
+/** What the confirmation dialog signs out: every session, one row, or the selected rows (never the current one). */
+type SignOutTarget =
+  { kind: 'all' } | { kind: 'one'; session: AccountSession } | { kind: 'selected'; sessions: AccountSession[] }
+
+const signOutCopy = (target: SignOutTarget | null, bulkLabel: string, bulkTarget: string) => {
+  if (target?.kind === 'all') {
+    return {
+      title: `${bulkLabel}?`,
+      description: `${bulkTarget} will return to sign-in and their Android viewers will disconnect.`,
+      confirmLabel: bulkLabel
+    }
+  }
+  if (target?.kind === 'selected') {
+    return {
+      title: `Sign out ${target.sessions.length} sessions?`,
+      description: 'These browsers will return to sign-in and their Android viewers will disconnect.',
+      confirmLabel: 'Sign out sessions'
+    }
+  }
+  return {
+    title: `Sign out ${target ? sessionLabel(target.session) : 'this session'}?`,
+    description: 'This browser will return to sign-in and its Android viewers will disconnect.',
+    confirmLabel: 'Sign out session'
+  }
+}
 
 const sessionColumns: DataGridColumnDef<AccountSession>[] = [
   {
@@ -64,7 +92,7 @@ export const AccountSessionsSection = ({
   loading?: boolean
 }) => {
   const router = useRouter()
-  const [selection, setSelection] = useState<AccountSession | 'all' | null>(null)
+  const [target, setTarget] = useState<SignOutTarget | null>(null)
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const [pending, setPending] = useState(false)
@@ -72,7 +100,15 @@ export const AccountSessionsSection = ({
   const isAdminView = userId !== undefined
   const bulkLabel = isAdminView ? 'Sign out all sessions' : 'Sign out other sessions'
   const bulkTarget = isAdminView ? 'All browsers signed in to this account' : 'Your other browsers'
-  const selectedSession = selection === 'all' ? null : selection
+  const dialogCopy = signOutCopy(target, bulkLabel, bulkTarget)
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(sessions)
+  const selectedSessions = sessions.filter(session => !session.current && selectedIds.has(session.id))
+  const confirmSelected = () =>
+    setTarget(
+      selectedSessions.length === 1
+        ? { kind: 'one', session: selectedSessions[0] }
+        : { kind: 'selected', sessions: selectedSessions }
+    )
   const {
     rows: visibleSessions,
     searchItems,
@@ -92,15 +128,34 @@ export const AccountSessionsSection = ({
     }
   )
 
+  const revokeSelected = async (targets: AccountSession[]) => {
+    setPending(true)
+    try {
+      const { succeededIds } = await runBulkAction(
+        targets,
+        session => revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: session.id }),
+        { successTitle: `${targets.length} sessions signed out`, failureTitle: 'Some sessions could not be signed out' }
+      )
+      deselect(succeededIds)
+      setTarget(null)
+      router.refresh()
+    } finally {
+      setPending(false)
+    }
+  }
+
   const revoke = async () => {
-    if (!selection || pending || loading) return
+    if (!target || pending || loading) return
+    if (target.kind === 'selected') return revokeSelected(target.sessions)
+    const session = target.kind === 'one' ? target.session : null
     setPending(true)
     setError(undefined)
     try {
       const count = unwrapActionResult(
-        await revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: selectedSession?.id ?? null })
+        await revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: session?.id ?? null })
       )
-      setSelection(null)
+      if (session) deselect(new Set([session.id]))
+      setTarget(null)
       router.refresh()
       if (count)
         toast({ title: count === 1 ? 'Session signed out' : `${count} sessions signed out`, variant: 'success' })
@@ -125,12 +180,25 @@ export const AccountSessionsSection = ({
           onSubmit: setSearch
         }}
         disabled={loading}
+        selection={{
+          count: selectedSessions.length,
+          actions: (
+            <Button
+              type='button'
+              variant='secondary'
+              disabled={pending || selectedSessions.length === 0}
+              onClick={confirmSelected}
+            >
+              Sign out selected ({selectedSessions.length})
+            </Button>
+          )
+        }}
         actions={
           <Button
             type='button'
             variant='secondary'
             disabled={pending || !sessions.some(session => !session.current)}
-            onClick={() => setSelection('all')}
+            onClick={() => setTarget({ kind: 'all' })}
           >
             {bulkLabel}
           </Button>
@@ -143,6 +211,12 @@ export const AccountSessionsSection = ({
           focusRow={focusRow}
           getRowId={session => session.id}
           unfilteredCount={sessions.length}
+          selection={{
+            disabled: loading || pending,
+            canSelectId: id => !sessions.some(session => session.id === id && session.current),
+            selectedIds,
+            onSelectedIdsChange: setSelectedIds
+          }}
           minWidth='36rem'
           loading={loading ? { rowCount: 1 } : false}
           emptyState={
@@ -157,43 +231,49 @@ export const AccountSessionsSection = ({
               <RowActionButton
                 label='Sign out session'
                 disabled={pending}
-                onClick={() => setSelection(row.original)}
+                onClick={() => setTarget({ kind: 'one', session: row.original })}
               >
                 <IconLogout className='size-4' />
               </RowActionButton>
             )
           }
-          rowContextMenu={row => (
-            <ContextMenuItem
-              disabled={pending || row.original.current}
-              onSelect={() => setSelection(row.original)}
-            >
-              <IconLogout className='size-4' />
-              Sign out session
-            </ContextMenuItem>
-          )}
+          rowContextMenu={row => {
+            const hasBulkSelection = selectedIds.has(row.original.id) && selectedSessions.length > 1
+            return (
+              <>
+                {hasBulkSelection ? (
+                  <ContextMenuItem
+                    disabled={pending}
+                    onSelect={confirmSelected}
+                  >
+                    <IconLogout className='size-4' />
+                    Sign out selected ({selectedSessions.length})
+                  </ContextMenuItem>
+                ) : null}
+                <ContextMenuItem
+                  disabled={pending || row.original.current}
+                  onSelect={() => setTarget({ kind: 'one', session: row.original })}
+                >
+                  <IconLogout className='size-4' />
+                  Sign out session
+                </ContextMenuItem>
+              </>
+            )
+          }}
         />
       </DataGridWorkspace>
       <ConfirmMutationDialog
-        open={selection !== null}
-        title={
-          selection === 'all'
-            ? `${bulkLabel}?`
-            : `Sign out ${selectedSession ? sessionLabel(selectedSession) : 'this session'}?`
-        }
-        description={
-          selection === 'all'
-            ? `${bulkTarget} will return to sign-in and their Android viewers will disconnect.`
-            : 'This browser will return to sign-in and its Android viewers will disconnect.'
-        }
-        confirmLabel={selection === 'all' ? bulkLabel : 'Sign out session'}
+        open={target !== null}
+        title={dialogCopy.title}
+        description={dialogCopy.description}
+        confirmLabel={dialogCopy.confirmLabel}
         pendingLabel='Signing out…'
         pending={pending}
         error={error}
         onConfirm={() => void revoke()}
         onOpenChange={open => {
           if (!open) {
-            setSelection(null)
+            setTarget(null)
             setError(undefined)
           }
         }}

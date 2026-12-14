@@ -79,6 +79,14 @@ export const ProviderModelsGrid = ({
   const [search, setSearch] = useState('')
   const selectedIndexes = selectedProviderModelIndexes(modelRows, selectedIds)
   const settingsRow = findProviderModelSettingsRow(modelRows, settingsRowId)
+  const setSelectedEnabled = (enabled: boolean) => {
+    onBulkUpdateModels(selectedIndexes, { enabled })
+    clearSelection()
+  }
+  const removeSelected = () => {
+    onBulkRemoveModels(selectedIndexes)
+    clearSelection()
+  }
   const columns = useMemo<DataGridColumnDef<ProviderModelRow>[]>(
     () => [
       {
@@ -256,10 +264,7 @@ export const ProviderModelsGrid = ({
                 type='button'
                 variant='ghost'
                 disabled={disabled}
-                onClick={() => {
-                  onBulkUpdateModels(selectedIndexes, { enabled: true })
-                  clearSelection()
-                }}
+                onClick={() => setSelectedEnabled(true)}
               >
                 Enable selected
               </Button>
@@ -267,10 +272,7 @@ export const ProviderModelsGrid = ({
                 type='button'
                 variant='ghost'
                 disabled={disabled}
-                onClick={() => {
-                  onBulkUpdateModels(selectedIndexes, { enabled: false })
-                  clearSelection()
-                }}
+                onClick={() => setSelectedEnabled(false)}
               >
                 Disable selected
               </Button>
@@ -278,10 +280,7 @@ export const ProviderModelsGrid = ({
                 type='button'
                 variant='danger-ghost'
                 disabled={disabled}
-                onClick={() => {
-                  onBulkRemoveModels(selectedIndexes)
-                  clearSelection()
-                }}
+                onClick={removeSelected}
               >
                 Remove selected
               </Button>
@@ -308,6 +307,30 @@ export const ProviderModelsGrid = ({
           }
           rowContextMenu={row => (
             <>
+              {selectedIds.has(row.original.rowId) && selectedIndexes.length > 1 ? (
+                <>
+                  <ContextMenuItem
+                    disabled={disabled}
+                    onSelect={() => setSelectedEnabled(true)}
+                  >
+                    Enable selected ({selectedIndexes.length})
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    disabled={disabled}
+                    onSelect={() => setSelectedEnabled(false)}
+                  >
+                    Disable selected ({selectedIndexes.length})
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    className='text-danger focus:text-danger'
+                    disabled={disabled}
+                    onSelect={removeSelected}
+                  >
+                    <IconTrash className='size-4' />
+                    Remove selected ({selectedIndexes.length})
+                  </ContextMenuItem>
+                </>
+              ) : null}
               <ContextMenuItem
                 disabled={disabled}
                 onSelect={() => setSettingsRowId(row.original.rowId)}

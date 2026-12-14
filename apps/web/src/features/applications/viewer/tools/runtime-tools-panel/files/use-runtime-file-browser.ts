@@ -10,6 +10,8 @@ import {
   renameApplicationRuntimeFileAction
 } from '@/server/orchestrator/applications/actions/runtime/file-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { downloadDataUrl, runtimeActionErrorToast } from '../runtime-tools-panel.utils'
 import {
   filterAndSortRuntimeFiles,
@@ -54,12 +56,24 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
       }),
     [filesQuery.data, searchQuery, sort, sortDirection]
   )
+  // Only listed entries stay selected, so a search never hides an entry that a bulk action would still delete.
+  const selectionRows = useMemo(() => files.map(entry => ({ id: entry.path })), [files])
+  const {
+    selectedIds: selectedPaths,
+    setSelectedIds: setSelectedPaths,
+    deselect,
+    clearSelection
+  } = useRowSelection(selectionRows)
 
-  const navigateTo = useCallback((path: string) => {
-    setCurrentPath(path)
-    setSearchQuery('')
-    setSelectedFile(null)
-  }, [])
+  const navigateTo = useCallback(
+    (path: string) => {
+      setCurrentPath(path)
+      setSearchQuery('')
+      setSelectedFile(null)
+      clearSelection()
+    },
+    [clearSelection]
+  )
 
   const prefetchPath = useCallback(
     (path: string) =>
@@ -143,6 +157,28 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
     [appId, scope, currentPath, queryClient, updateParentCache]
   )
 
+  /** Deletes each entry with its own request, reports one summary and keeps the entries that failed selected. */
+  const deleteFiles = useCallback(
+    async (entries: readonly ApplicationRuntimeFile[]) => {
+      const folder = currentPath
+      const items = entries.map(entry => ({ id: entry.path, entry }))
+      const { succeededIds } = await runBulkAction(
+        items,
+        ({ entry }) => deleteApplicationRuntimeFileAction(appId, entry.path),
+        {
+          successTitle: entries.length === 1 ? 'Item deleted' : `${entries.length} items deleted`,
+          failureTitle: 'Some items could not be deleted'
+        }
+      )
+      updateParentCache(folder, current => current.filter(candidate => !succeededIds.has(candidate.path)))
+      setSelectedFile(current => (current && succeededIds.has(current.path) ? null : current))
+      deselect(succeededIds)
+      void queryClient.invalidateQueries({ queryKey: ['runtime-files', scope] })
+      return succeededIds
+    },
+    [appId, scope, currentPath, deselect, queryClient, updateParentCache]
+  )
+
   const downloadFile = useCallback(
     async (entry: ApplicationRuntimeFile) => {
       if (entry.type !== 'file') return
@@ -172,6 +208,7 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
     createDirectory,
     currentPath,
     deleteFile,
+    deleteFiles,
     downloadFile,
     error: filesQuery.error,
     files,
@@ -187,8 +224,10 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
     renameFile,
     searchQuery,
     selectedFile,
+    selectedPaths,
     setSearchQuery,
     setSelectedFile,
+    setSelectedPaths,
     setSort,
     setSortDirection,
     sort,

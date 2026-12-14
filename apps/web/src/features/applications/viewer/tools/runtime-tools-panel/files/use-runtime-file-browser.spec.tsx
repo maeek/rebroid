@@ -96,4 +96,18 @@ describe('useRuntimeFileBrowser', () => {
       folder('Screenshots', '/data/Pictures/Screenshots')
     ])
   })
+
+  it('clears the selection when the folder changes', async () => {
+    mocks.getBff.mockResolvedValue([folder('Documents', '/data/Documents')])
+    const { result } = renderHook(() => useRuntimeFileBrowser('app-1', 'runtime-1'), { wrapper })
+    await waitFor(() => expect(result.current.files.map(entry => entry.name)).toEqual(['Documents']))
+
+    act(() => result.current.setSelectedPaths(new Set(['/data/Documents'])))
+    expect([...result.current.selectedPaths]).toEqual(['/data/Documents'])
+    act(() => result.current.navigateTo('/data/Pictures'))
+    expect(result.current.selectedPaths.size).toBe(0)
+    // The same path listed in the new folder does not come back selected.
+    await waitFor(() => expect(result.current.files.map(entry => entry.name)).toEqual(['Documents']))
+    expect(result.current.selectedPaths.size).toBe(0)
+  })
 })

@@ -199,8 +199,33 @@ export const ProvidersGrid = ({
           }
           rowContextMenu={row => {
             const provider = row.original
+            const hasBulkSelection = selectedIds.has(provider.id) && selectedIds.size > 1
             return (
               <>
+                {hasBulkSelection ? (
+                  <>
+                    <ContextMenuItem
+                      disabled={busyId === 'bulk'}
+                      onSelect={onEnableSelected}
+                    >
+                      Enable selected ({selectedIds.size})
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      disabled={busyId === 'bulk'}
+                      onSelect={onDisableSelected}
+                    >
+                      Disable selected ({selectedIds.size})
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      className='text-danger focus:text-danger'
+                      disabled={busyId === 'bulk'}
+                      onSelect={onDeleteSelected}
+                    >
+                      <IconTrash className='size-4' />
+                      Delete selected ({selectedIds.size})
+                    </ContextMenuItem>
+                  </>
+                ) : null}
                 <ContextMenuItem onSelect={() => onEdit(provider)}>
                   <IconPencil className='size-4' />
                   Edit

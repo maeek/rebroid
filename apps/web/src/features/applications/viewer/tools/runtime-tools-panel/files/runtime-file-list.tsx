@@ -68,7 +68,16 @@ export type RuntimeFileEntryActions = {
   isDownloading?: (path: string) => boolean
   onRename: (entry: ApplicationRuntimeFile) => void
   onDelete: (entry: ApplicationRuntimeFile) => void
+  /** Asks to delete several selected entries at once. */
+  onDeleteMany?: (entries: ApplicationRuntimeFile[]) => void
   onUpload?: () => void
+}
+
+/** The entries picked for a bulk action, by path. */
+export type RuntimeFileListSelection = {
+  selectedIds: Set<string>
+  onSelectedIdsChange: (selectedIds: Set<string>) => void
+  disabled?: boolean
 }
 
 export const RuntimeFileList = ({
@@ -76,18 +85,23 @@ export const RuntimeFileList = ({
   listing,
   view,
   actions,
+  selection,
   focus
 }: {
   canManageFiles: boolean
   listing: RuntimeFileListing
   view: RuntimeFileListView
   actions: RuntimeFileEntryActions
+  /** Row checkboxes for bulk deletion; shown only to users who can manage files. */
+  selection?: RuntimeFileListSelection
   /** Returns focus to an entry after a dialog that acted on it closes. */
   focus?: { request?: { path?: string } | null; onRestored?: (found: boolean) => void }
 }) => {
   const { files, folderEntries = files, loading, error, refreshing, refreshResult, onRefresh } = listing
   const { searchQuery, sort, sortDirection, onSearchChange, onSort } = view
-  const { onOpen, onPrefetch, onDownload, isDownloading, onRename, onDelete, onUpload } = actions
+  const { onOpen, onPrefetch, onDownload, isDownloading, onRename, onDelete, onDeleteMany, onUpload } = actions
+  const bulkSelection = canManageFiles && onDeleteMany ? selection : undefined
+  const selectedEntries = bulkSelection ? files.filter(entry => bulkSelection.selectedIds.has(entry.path)) : []
   const focusRequest = focus?.request
   const onFocusRestored = focus?.onRestored
   const refreshConfirmation = useRefreshConfirmation(Boolean(refreshing), refreshResult)
@@ -95,7 +109,8 @@ export const RuntimeFileList = ({
   const [listWidth, setListWidth] = useState(0)
   const compact = listWidth > 0 && listWidth < 560
   // Leaves room for the other columns plus the grid panel's padding and border (about 10px), so the table never scrolls sideways.
-  const nameWidth = Math.min(720, Math.max(160, listWidth - (compact ? 120 : 416)))
+  const otherColumnsWidth = (compact ? 120 : 416) + (bulkSelection ? 32 : 0)
+  const nameWidth = Math.min(720, Math.max(160, listWidth - otherColumnsWidth))
   const [keyboardFocusPath, setKeyboardFocusPath] = useState<string>()
   useEffect(() => {
     const list = listRef.current
@@ -221,6 +236,24 @@ export const RuntimeFileList = ({
           onSubmit: onSearchChange
         }}
         disabled={loading}
+        selection={
+          bulkSelection && onDeleteMany
+            ? {
+                count: selectedEntries.length,
+                actions: (
+                  <Button
+                    type='button'
+                    variant='danger-ghost'
+                    disabled={bulkSelection.disabled}
+                    onClick={() => onDeleteMany(selectedEntries)}
+                  >
+                    <IconTrash className='size-4' />
+                    Delete selected
+                  </Button>
+                )
+              }
+            : undefined
+        }
         actions={
           <>
             {compact ? (
@@ -276,6 +309,7 @@ export const RuntimeFileList = ({
           focusRow={focusRow}
           getRowId={getRowId}
           loading={loading}
+          selection={bulkSelection}
           sorting={sorting}
           onSortingChange={updater => {
             const [next] = functionalUpdate(updater, sorting)
@@ -303,6 +337,15 @@ export const RuntimeFileList = ({
                   <ContextMenuItem onSelect={() => onRename(entry)}>
                     <IconPencil className='size-4' /> Rename
                   </ContextMenuItem>
+                  {onDeleteMany && bulkSelection?.selectedIds.has(entry.path) && selectedEntries.length > 1 ? (
+                    <ContextMenuItem
+                      variant='danger'
+                      disabled={bulkSelection.disabled}
+                      onSelect={() => onDeleteMany(selectedEntries)}
+                    >
+                      <IconTrash className='size-4' /> Delete selected ({selectedEntries.length})
+                    </ContextMenuItem>
+                  ) : null}
                   <ContextMenuItem
                     variant='danger'
                     onSelect={() => onDelete(entry)}

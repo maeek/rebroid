@@ -123,9 +123,19 @@ const RuntimeFileNameDialog = ({
   )
 }
 
+const bulkDeleteDescription = (entries: readonly ApplicationRuntimeFile[]) => {
+  const items = `Permanently delete ${entries.length} items.`
+  return entries.some(entry => entry.type === 'directory')
+    ? `${items} Folders are deleted with everything inside them.`
+    : items
+}
+
 export const RuntimeFileDialogs = ({
+  bulkDeleteEntries,
   createOpen,
   deleteEntry,
+  onBulkDelete,
+  onBulkDeleteEntriesChange,
   onCreate,
   onCreateOpenChange,
   onActionClosed,
@@ -135,8 +145,12 @@ export const RuntimeFileDialogs = ({
   onRenameEntryChange,
   renameEntry
 }: {
+  /** The selected entries waiting for a bulk delete confirmation. */
+  bulkDeleteEntries: ApplicationRuntimeFile[] | null
   createOpen: boolean
   deleteEntry: ApplicationRuntimeFile | null
+  onBulkDelete: (entries: ApplicationRuntimeFile[]) => Promise<void>
+  onBulkDeleteEntriesChange: (entries: ApplicationRuntimeFile[] | null) => void
   onCreate: (name: string) => Promise<boolean>
   onCreateOpenChange: (open: boolean) => void
   onActionClosed: () => void
@@ -147,6 +161,7 @@ export const RuntimeFileDialogs = ({
   renameEntry: ApplicationRuntimeFile | null
 }) => {
   const [deletePending, setDeletePending] = useState(false)
+  const [bulkDeletePending, setBulkDeletePending] = useState(false)
 
   return (
     <>
@@ -194,6 +209,30 @@ export const RuntimeFileDialogs = ({
           void onDelete(deleteEntry).then(succeeded => {
             setDeletePending(false)
             if (succeeded) onDeleteEntryChange(null)
+          })
+        }}
+      />
+      <ConfirmMutationDialog
+        open={bulkDeleteEntries !== null}
+        title={`Delete ${bulkDeleteEntries?.length ?? 0} items?`}
+        description={bulkDeleteDescription(bulkDeleteEntries ?? [])}
+        details={{
+          label: 'Show items',
+          content: (bulkDeleteEntries ?? []).map(entry => entry.name).join(', ')
+        }}
+        confirmLabel='Delete permanently'
+        pendingLabel='Deleting…'
+        pending={bulkDeletePending}
+        onClosed={onActionClosed}
+        onOpenChange={open => {
+          if (!open) onBulkDeleteEntriesChange(null)
+        }}
+        onConfirm={() => {
+          if (!bulkDeleteEntries) return
+          setBulkDeletePending(true)
+          void onBulkDelete(bulkDeleteEntries).finally(() => {
+            setBulkDeletePending(false)
+            onBulkDeleteEntriesChange(null)
           })
         }}
       />

@@ -11,6 +11,7 @@ import { exitCountryName } from '@/shared/model/network/egress-gateway-state'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { canTestGateway } from './egress-gateway-bulk-actions'
 import { egressGatewaysServerApi, type EgressGatewaysApi } from './egress-gateways-api'
 import { AddEgressGatewayDialog } from './ui/add-egress-gateway-dialog'
 import {
@@ -22,7 +23,7 @@ import { DeleteEgressGatewayDialog } from './ui/delete-egress-gateway-dialog'
 import { EditEgressGatewayDialog } from './ui/edit-egress-gateway-dialog'
 import { EgressGatewayDetailsDialog } from './ui/egress-gateway-details-dialog'
 import { EgressGatewaysGrid } from './ui/egress-gateways-grid'
-import type { EgressGateway, EgressGatewayList } from '@/shared/contracts/egress-gateways'
+import type { EgressGateway, EgressGatewayExitIpTest, EgressGatewayList } from '@/shared/contracts/egress-gateways'
 
 // Gateway states change as VPN containers restart and tunnels reconnect.
 const refreshIntervalMs = 10_000
@@ -35,6 +36,18 @@ const replaceGateway = (list: EgressGatewayList, gateway: EgressGateway): Egress
     ? list.gateways.map(item => (item.id === gateway.id ? gateway : item))
     : [...list.gateways, gateway]
 })
+
+const withExitIpTest = (
+  list: EgressGatewayList,
+  gateway: EgressGateway,
+  { exitIp, country, testedAt }: EgressGatewayExitIpTest
+) =>
+  replaceGateway(list, {
+    ...(list.gateways.find(item => item.id === gateway.id) ?? gateway),
+    lastExitIp: exitIp,
+    lastExitCountry: country,
+    lastTestedAt: testedAt
+  })
 
 const hostRequirementsHref = 'https://github.com/maeek/rebroid/blob/main/docs/egress-gateways.md#host-requirements'
 
@@ -91,9 +104,6 @@ const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
     />
   )
 }
-
-/** States the orchestrator refuses to test; their reason already says what to do instead. */
-const untestableStates = new Set<EgressGateway['state']>(['container-stopped', 'setup-required', 'failed'])
 
 /** Gateways that wait on a change to their VPN container; Rebroid cannot fix them by retrying. */
 const SetupRequiredNotices = ({
@@ -197,15 +207,8 @@ export const EgressGatewaysPageClient = ({
         })
         return
       }
-      const { exitIp, country, testedAt } = result.data
-      setList(current =>
-        replaceGateway(current, {
-          ...(current.gateways.find(item => item.id === gateway.id) ?? gateway),
-          lastExitIp: exitIp,
-          lastExitCountry: country,
-          lastTestedAt: testedAt
-        })
-      )
+      const { exitIp, country } = result.data
+      setList(current => withExitIpTest(current, gateway, result.data))
       const countryName = exitCountryName(country)
       toast({
         title: `${gateway.name} reaches the internet`,
@@ -269,6 +272,12 @@ export const EgressGatewaysPageClient = ({
               onAttach={gateway => setRepairing({ id: gateway.id, mode: 'attach' })}
               onRebuild={gateway => setRepairing({ id: gateway.id, mode: 'rebuild' })}
               onDelete={setDeleting}
+              api={api}
+              onDeleted={ids =>
+                setList(current => ({ ...current, gateways: current.gateways.filter(item => !ids.has(item.id)) }))
+              }
+              onRebuilt={gateway => setList(current => replaceGateway(current, gateway))}
+              onTested={(gateway, test) => setList(current => withExitIpTest(current, gateway, test))}
             />
           </>
         )}
@@ -290,7 +299,7 @@ export const EgressGatewaysPageClient = ({
         <EgressGatewayDetailsDialog
           key={opened.id}
           gateway={opened}
-          canTest={available && !untestableStates.has(opened.state)}
+          canTest={available && canTestGateway(opened)}
           canRepair={available}
           testing={testingId === opened.id}
           onTest={() => void testGateway(opened)}

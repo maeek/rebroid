@@ -1,8 +1,11 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { MutationButton } from '@/components/ui/mutation-button'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -13,7 +16,7 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { TriggerTypeNavigation } from '../../automations-page/shared/trigger-type-navigation'
 import { WorkflowListRefresh } from '../../automations-page/shared/workflow-list-refresh'
 import { CreateWebhookDialog } from './endpoint-actions'
-import { useWebhookActions } from './use-webhook-actions'
+import { useWebhookActions, useWebhookBulkActions } from './use-webhook-actions'
 import { webhookHref } from './webhook-href'
 import { useWebhookStatusTime, webhookStatus } from './webhook-status'
 import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
@@ -99,6 +102,8 @@ export function WebhooksPage({
           ?.closest('main')
           ?.querySelector<HTMLButtonElement>('[data-workspace-search-trigger], [data-slot="data-grid-toolbar"] button')
   )
+  const bulk = useWebhookBulkActions(endpoints, enabled)
+  const bulkDisabled = loading || bulk.pending !== null
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
   const query = appliedSearch.trim().toLowerCase()
@@ -132,6 +137,7 @@ export function WebhooksPage({
             <TriggerTypeNavigation page='webhooks' />
             {content}
             {dialogs}
+            {bulk.deleteDialog}
           </PageContent>
         </StandardPage>
       )}
@@ -149,6 +155,42 @@ export function WebhooksPage({
           })),
         onChange: setSearch,
         onSubmit: setAppliedSearch
+      }}
+      selection={{
+        count: bulk.selected.length,
+        actions: (
+          <>
+            <MutationButton
+              size='sm'
+              variant='ghost'
+              disabled={bulkDisabled || !bulk.canEnable}
+              pending={bulk.pending === 'enable'}
+              pendingLabel='Enabling…'
+              onClick={bulk.enableSelected}
+            >
+              Enable
+            </MutationButton>
+            <MutationButton
+              size='sm'
+              variant='ghost'
+              disabled={bulkDisabled || !bulk.canDisable}
+              pending={bulk.pending === 'disable'}
+              pendingLabel='Disabling…'
+              onClick={bulk.disableSelected}
+            >
+              Disable
+            </MutationButton>
+            <Button
+              size='sm'
+              variant='danger-ghost'
+              disabled={bulkDisabled}
+              onClick={bulk.requestDeleteSelected}
+            >
+              <IconTrash className='size-4' />
+              Delete
+            </Button>
+          </>
+        )
       }}
       disabled={loading}
       refresh={
@@ -185,8 +227,37 @@ export function WebhooksPage({
               getLabel: endpoint => `Open ${endpoint.name}`,
               onActivate: endpoint => router.push(webhookHref(endpoint.id))
             }}
+            selection={{
+              selectedIds: bulk.selectedIds,
+              onSelectedIdsChange: bulk.setSelectedIds,
+              disabled: bulkDisabled
+            }}
             rowContextMenu={({ original }) => (
               <>
+                {bulk.selectedIds.has(original.id) && bulk.selected.length > 1 ? (
+                  <>
+                    <ContextMenuItem
+                      disabled={bulkDisabled || !bulk.canEnable}
+                      onSelect={bulk.enableSelected}
+                    >
+                      Enable selected ({bulk.selected.length})
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      disabled={bulkDisabled || !bulk.canDisable}
+                      onSelect={bulk.disableSelected}
+                    >
+                      Disable selected ({bulk.selected.length})
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      disabled={bulkDisabled}
+                      variant='danger'
+                      onSelect={bulk.requestDeleteSelected}
+                    >
+                      <IconTrash className='size-4' />
+                      Delete selected ({bulk.selected.length})
+                    </ContextMenuItem>
+                  </>
+                ) : null}
                 <ContextMenuItem onSelect={() => router.push(webhookHref(original.id))}>Open editor</ContextMenuItem>
                 {actionsFor(original).map(action => (
                   <ContextMenuItem

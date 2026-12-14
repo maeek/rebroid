@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { IconInfoCircle, IconLink, IconPencil, IconPlugConnected, IconRefresh, IconTrash } from '@tabler/icons-react'
+import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
@@ -11,7 +12,12 @@ import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-ce
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
-import type { EgressGateway } from '@/shared/contracts/egress-gateways'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { skippedDeleteTitle, skippedTestTitle } from '../egress-gateway-bulk-actions'
+import { useEgressGatewayBulkActions } from '../use-egress-gateway-bulk-actions'
+import { BulkEgressGatewaysDialog } from './bulk-egress-gateways-dialog'
+import type { EgressGatewaysApi } from '../egress-gateways-api'
+import type { EgressGateway, EgressGatewayExitIpTest } from '@/shared/contracts/egress-gateways'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 
@@ -92,7 +98,11 @@ export const EgressGatewaysGrid = ({
   onEdit,
   onAttach,
   onRebuild,
-  onDelete
+  onDelete,
+  api,
+  onDeleted,
+  onRebuilt,
+  onTested
 }: {
   gateways: EgressGateway[]
   loading?: boolean
@@ -109,6 +119,11 @@ export const EgressGatewaysGrid = ({
   onAttach: (gateway: EgressGateway) => void
   onRebuild: (gateway: EgressGateway) => void
   onDelete: (gateway: EgressGateway) => void
+  /** Runs the bulk actions for selected gateways. */
+  api: Pick<EgressGatewaysApi, 'remove' | 'rebuild' | 'test'>
+  onDeleted: (ids: ReadonlySet<string>) => void
+  onRebuilt: (gateway: EgressGateway) => void
+  onTested: (gateway: EgressGateway, test: EgressGatewayExitIpTest) => void
 }) => {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
@@ -123,6 +138,22 @@ export const EgressGatewaysGrid = ({
     }
   )
   const sorted = useMemo(() => sortGateways(rows, sorting), [rows, sorting])
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
+  const selected = sorted.filter(gateway => selectedIds.has(gateway.id))
+  const bulk = useEgressGatewayBulkActions({
+    api,
+    selected,
+    available: canTest,
+    deselect,
+    onDeleted,
+    onRebuilt,
+    onTested
+  })
+  const bulkBusy = bulk.pending !== null
+  const testBusy = testingId !== null || bulkBusy
+  const bulkTestingIds = bulk.testingIds
+  const testSkipped = skippedTestTitle(selected.length - bulk.testable.length)
+  const deleteSkipped = skippedDeleteTitle(selected.length - bulk.deletable.length)
 
   const columns = useMemo<DataGridColumnDef<EgressGateway>[]>(
     () => [
@@ -158,7 +189,7 @@ export const EgressGatewaysGrid = ({
         cell: ({ row }) => (
           <GatewayState
             gateway={row.original}
-            testing={testingId === row.original.id}
+            testing={testingId === row.original.id || bulkTestingIds.has(row.original.id)}
           />
         )
       },
@@ -189,7 +220,7 @@ export const EgressGatewaysGrid = ({
         cell: ({ row }) => row.original.deviceCount
       }
     ],
-    [testingId]
+    [testingId, bulkTestingIds]
   )
 
   return (
@@ -207,6 +238,45 @@ export const EgressGatewaysGrid = ({
           onSubmit: setSearch
         }}
         disabled={loading}
+        selection={{
+          count: selected.length,
+          actions: (
+            <>
+              <Button
+                type='button'
+                size='sm'
+                variant='ghost'
+                disabled={testBusy || bulk.testable.length === 0}
+                title={testSkipped}
+                onClick={() => void bulk.testSelected()}
+              >
+                <IconPlugConnected className='size-4' />
+                Test
+              </Button>
+              <Button
+                type='button'
+                size='sm'
+                variant='ghost'
+                disabled={bulkBusy || bulk.rebuildable.length === 0}
+                onClick={bulk.askRebuild}
+              >
+                <IconRefresh className='size-4' />
+                Rebuild
+              </Button>
+              <Button
+                type='button'
+                size='sm'
+                variant='danger-ghost'
+                disabled={bulkBusy || bulk.deletable.length === 0}
+                title={deleteSkipped}
+                onClick={bulk.askDelete}
+              >
+                <IconTrash className='size-4' />
+                Delete
+              </Button>
+            </>
+          )
+        }}
       >
         <DataGrid
           loading={loading}
@@ -215,6 +285,7 @@ export const EgressGatewaysGrid = ({
           fillPage
           focusRow={focusRow}
           getRowId={gateway => gateway.id}
+          selection={{ disabled: loading, selectedIds, onSelectedIdsChange: setSelectedIds }}
           sorting={sorting}
           onSortingChange={updater =>
             setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
@@ -238,7 +309,7 @@ export const EgressGatewaysGrid = ({
           rowQuickAction={({ original: gateway }) => (
             <RowActionButton
               label={`Test ${gateway.name}`}
-              disabled={!canTest || testingId !== null}
+              disabled={!canTest || testBusy}
               onClick={() => onTest(gateway)}
             >
               <IconPlugConnected className='size-4' />
@@ -246,8 +317,34 @@ export const EgressGatewaysGrid = ({
           )}
           rowContextMenu={({ original: gateway }) => (
             <>
+              {selectedIds.has(gateway.id) && selected.length > 1 ? (
+                <>
+                  <ContextMenuItem
+                    disabled={testBusy || bulk.testable.length === 0}
+                    onSelect={() => void bulk.testSelected()}
+                  >
+                    <IconPlugConnected className='size-4' />
+                    Test selected ({bulk.testable.length})
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    disabled={bulkBusy || bulk.rebuildable.length === 0}
+                    onSelect={bulk.askRebuild}
+                  >
+                    <IconRefresh className='size-4' />
+                    Rebuild selected ({bulk.rebuildable.length})
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    variant='danger'
+                    disabled={bulkBusy || bulk.deletable.length === 0}
+                    onSelect={bulk.askDelete}
+                  >
+                    <IconTrash className='size-4' />
+                    Delete selected ({bulk.deletable.length})
+                  </ContextMenuItem>
+                </>
+              ) : null}
               <ContextMenuItem
-                disabled={!canTest || testingId !== null}
+                disabled={!canTest || testBusy}
                 onSelect={() => onTest(gateway)}
               >
                 <IconPlugConnected className='size-4' />
@@ -288,6 +385,14 @@ export const EgressGatewaysGrid = ({
           )}
         />
       </DataGridWorkspace>
+      <BulkEgressGatewaysDialog
+        confirmation={bulk.confirmation}
+        open={bulk.confirmOpen}
+        pending={bulk.pending === 'delete' || bulk.pending === 'rebuild'}
+        onConfirm={() => void bulk.confirm()}
+        onCancel={bulk.cancel}
+        onClosed={bulk.closed}
+      />
     </Section>
   )
 }

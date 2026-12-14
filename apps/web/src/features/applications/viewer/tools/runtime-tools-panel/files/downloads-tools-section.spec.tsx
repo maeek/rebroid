@@ -7,7 +7,7 @@ import {
   deleteApplicationRuntimeFileAction,
   renameApplicationRuntimeFileAction
 } from '@/server/orchestrator/applications/actions/runtime/file-actions'
-import { actionOk } from '@/shared/actions/action-result'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { fullPermissions } from '@/shared/permissions/permissions'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { DownloadsToolsSection } from './downloads-tools-section'
@@ -118,6 +118,55 @@ describe('file action focus', () => {
       expect(within(screen.getByRole('navigation', { name: 'Current folder' })).getByText('Downloads')).toHaveFocus()
     )
   })
+})
+
+it('deletes the selected entries after confirmation and keeps a failed entry selected', async () => {
+  const photos: ApplicationRuntimeFile = { ...file('Photos'), type: 'directory', sizeBytes: null, itemCount: 2 }
+  let listed = [file('a.txt'), file('b.txt'), photos, file('z.txt')]
+  vi.mocked(getBff).mockImplementation(() => Promise.resolve(listed))
+  const remove = vi.mocked(deleteApplicationRuntimeFileAction).mockImplementation((_appId, path) => {
+    if (path === file('b.txt').path)
+      return Promise.resolve(actionError({ message: 'Permission denied.', code: 'forbidden' }))
+    listed = listed.filter(entry => entry.path !== path)
+    return Promise.resolve(actionOk({ deleted: true, path, type: 'file' }))
+  })
+  remove.mockClear()
+  const app = { ...mapAndroidApplicationToAppDefinition(applicationPreview), status: 'running' as const }
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DownloadsToolsSection
+        app={app}
+        permissions={fullPermissions}
+      />
+    </QueryClientProvider>
+  )
+  const rowCheckbox = (name: string) => {
+    const row = screen.getAllByRole('row').find(candidate => within(candidate).queryByRole('button', { name }))
+    if (!row) throw new Error(`No row for ${name}`)
+    return within(row).getByRole('checkbox', { name: 'Select row' })
+  }
+
+  await screen.findByRole('button', { name: 'a.txt' })
+  for (const name of ['a.txt', 'b.txt', 'Photos']) fireEvent.click(rowCheckbox(name))
+  expect(screen.getByText('3 selected')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Delete selected' }))
+
+  const confirmation = await screen.findByRole('dialog', { name: 'Delete 3 items?' })
+  expect(
+    within(confirmation).getByText('Permanently delete 3 items. Folders are deleted with everything inside them.')
+  ).toBeVisible()
+  expect(remove).not.toHaveBeenCalled()
+  fireEvent.click(within(confirmation).getByRole('button', { name: 'Delete permanently' }))
+
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'a.txt' })).toBeNull())
+  expect(remove.mock.calls.map(([, path]) => path).sort()).toEqual(
+    [file('a.txt').path, file('b.txt').path, photos.path].sort()
+  )
+  expect(screen.queryByRole('button', { name: 'Photos' })).toBeNull()
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete 3 items?' })).toBeNull())
+  expect(rowCheckbox('b.txt')).toBeChecked()
+  expect(rowCheckbox('z.txt')).not.toBeChecked()
+  expect(screen.getByText('1 selected')).toBeInTheDocument()
 })
 
 it('drops queued uploads and aborts active transfers on a device change', async () => {
