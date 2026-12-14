@@ -25,7 +25,9 @@ test("formatLogLine writes a Pino-shaped record whose own keys win", () => {
 
 test("formatLogLine keeps an error's type, message and stack", () => {
   const error = new TypeError("bad input");
-  const entry = JSON.parse(formatLogLine("error", "web", "failed", { err: error }));
+  const entry = JSON.parse(
+    formatLogLine("error", "web", "failed", { err: error }),
+  );
   assert.deepEqual(entry.err, {
     type: "TypeError",
     message: "bad input",

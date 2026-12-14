@@ -294,7 +294,9 @@ describe('orchestrator migrations', () => {
 
   it('upgrades a v0.7.0 schema without changing its rows and reverts to it', async () => {
     const path = join(directory, 'v0.8.0.sqlite');
-    const previous = await open(path, true, [InitializeSqliteSchema1800000009000]);
+    const previous = await open(path, true, [
+      InitializeSqliteSchema1800000009000,
+    ]);
     const previousSchema = await schemaOf(previous);
     await previous.query(`INSERT INTO container_image_build_jobs
       (id,targetImage,baseImage,dockerfile,buildKind,status,phase,logTail,createdAt,updatedAt)

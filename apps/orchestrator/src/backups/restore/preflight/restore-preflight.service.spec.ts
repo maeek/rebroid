@@ -56,6 +56,7 @@ const sha256 = (data: Buffer) =>
 /** Extracts the backed-up orchestrator database and prepares it for real; web is canned. */
 class FakeStager implements RestoreStagerPort {
   readonly requests: Array<{ archivePath: string; passphrase?: string }> = [];
+  onProgressReported?: () => void;
   gate: Promise<void> | null = null;
   failure: Error | null = null;
 
@@ -63,6 +64,7 @@ class FakeStager implements RestoreStagerPort {
     this.requests.push(request);
     request.onPhase?.('verifying');
     request.onProgress?.({ bytesVerified: 400, totalBytes: 1_000 });
+    this.onProgressReported?.();
     if (this.gate) await this.gate;
     request.signal.throwIfAborted();
     if (this.failure) throw this.failure;
@@ -322,12 +324,15 @@ describe('RestorePreflightService', () => {
     const { service, stager } = await setup();
     let release!: () => void;
     stager.gate = new Promise((resolve) => (release = resolve));
+    const reported = new Promise<void>((resolve) => {
+      stager.onProgressReported = resolve;
+    });
 
     const started = await service.start({
       fileName: backupName,
       passphrase: 'correct horse battery',
     });
-    await delay(20);
+    await reported;
 
     expect(service.get(started.id)).toMatchObject({
       status: 'running',

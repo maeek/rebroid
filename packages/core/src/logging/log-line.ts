@@ -31,7 +31,10 @@ export const formatLogLine = (
 ) =>
   JSON.stringify({
     ...Object.fromEntries(
-      Object.entries(fields).map(([key, value]) => [key, serializeField(value)]),
+      Object.entries(fields).map(([key, value]) => [
+        key,
+        serializeField(value),
+      ]),
     ),
     level: pinoLevels[level],
     time,
