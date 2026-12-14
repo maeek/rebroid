@@ -658,6 +658,80 @@ describe('DockerEgressAdapterService', () => {
       expect(container.remove).toHaveBeenCalled();
     });
 
+    it('counts creating and starting the helper in its timeout and removes one created late', async () => {
+      const { service, docker } = setup();
+      const container = helper(0, '');
+      let created!: (value: unknown) => void;
+      docker.createContainer.mockReturnValue(
+        new Promise((resolve) => (created = resolve)),
+      );
+
+      await expect(
+        service.runRouteHelper({
+          gatewayId,
+          vpnContainerId: 'vpn-id',
+          command: 'routes',
+          timeoutMs: 10,
+        }),
+      ).rejects.toThrow('did not finish');
+      created(container);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(container.start).not.toHaveBeenCalled();
+      expect(container.remove).toHaveBeenCalledWith({ force: true });
+
+      const stuck = helper(0, '');
+      stuck.start.mockReturnValue(new Promise(() => undefined));
+      docker.createContainer.mockResolvedValue(stuck);
+      await expect(
+        service.runRouteHelper({
+          gatewayId,
+          vpnContainerId: 'vpn-id',
+          command: 'routes',
+          timeoutMs: 10,
+        }),
+      ).rejects.toThrow('did not finish');
+      expect(stuck.remove).toHaveBeenCalled();
+    });
+
+    it("removes only this stack's own route helpers that are not running now", async () => {
+      const { service, docker } = setup();
+      const removals: string[] = [];
+      const helperLabels = (id: string, prefix = 'rebroid') => ({
+        'com.rebroid.managed': 'true',
+        'com.rebroid.component': 'egress-route-helper',
+        'com.rebroid.egress-gateway-id': id,
+        'com.rebroid.resource-prefix': prefix,
+      });
+      const listContainers = jest.fn().mockResolvedValue([
+        { Id: 'left', Labels: helperLabels('crashed') },
+        { Id: 'other-stack', Labels: helperLabels('x', 'test') },
+        { Id: 'adapter', Labels: adapterLabels('y') },
+      ]);
+      Object.assign(docker, { listContainers });
+      docker.getContainer.mockImplementation((id: string) => ({
+        inspect: jest.fn().mockRejectedValue(notFound),
+        remove: jest.fn(async () => {
+          removals.push(id);
+        }),
+      }));
+
+      await expect(service.removeStaleRouteHelpers()).resolves.toEqual([
+        'crashed',
+      ]);
+      expect(removals).toEqual(['left']);
+      expect(listContainers).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filters: {
+            label: [
+              'com.rebroid.managed=true',
+              'com.rebroid.component=egress-route-helper',
+              'com.rebroid.resource-prefix=rebroid',
+            ],
+          },
+        }),
+      );
+    });
+
     it('gives up on a helper that does not finish and removes it', async () => {
       const { service, docker } = setup();
       const container = helper(0, '');

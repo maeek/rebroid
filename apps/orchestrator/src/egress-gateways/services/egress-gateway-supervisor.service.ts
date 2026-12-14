@@ -518,8 +518,8 @@ export class EgressGatewaySupervisorService
   /**
    * Removes this stack's egress networks and adapters that no gateway owns or
    * uses any more, such as those a delete left when Docker did not answer, or
-   * an old network of a gateway that was added again. One failure does not
-   * stop the rest.
+   * an old network of a gateway that was added again, and route helpers an
+   * interrupted attach left. One failure does not stop the rest.
    */
   sweepStale() {
     if (!this.sweeping) {
@@ -632,6 +632,17 @@ export class EgressGatewaySupervisorService
           `Could not remove stale egress network ${network.name}: ${getErrorMessage(error)}`,
         );
       }
+    }
+    try {
+      const helpers = await this.adapter.removeStaleRouteHelpers();
+      if (helpers.length)
+        this.logger.log(
+          `Removed ${helpers.length} egress route helper${helpers.length === 1 ? '' : 's'} an interrupted attach left.`,
+        );
+    } catch (error) {
+      this.logger.warn(
+        `Could not remove leftover egress route helpers: ${getErrorMessage(error)}`,
+      );
     }
     for (const gatewayId of adapterIds) {
       if (networkOf.has(gatewayId) || kept(gatewayId)) continue;

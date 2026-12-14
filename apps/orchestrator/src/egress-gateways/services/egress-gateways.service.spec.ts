@@ -61,6 +61,8 @@ class FakeEngine {
   failingNetworkRemovals = new Set<string>();
   /** Route helper runs, as `<command> <ROUTE_ADD count>/<ROUTE_DELETE count>`. */
   helperRuns: string[] = [];
+  /** Route helpers a crash left, by gateway id. */
+  staleHelpers = new Set<string>();
   /** route-apply runs that fail, counted from 1. */
   failingRouteApplies = new Set<number>();
   /** Every split (a route-apply that deletes routes) fails. */
@@ -311,6 +313,11 @@ class FakeEngine {
           return route;
         }),
       );
+    },
+    removeStaleRouteHelpers: async () => {
+      const removed = [...this.staleHelpers];
+      this.staleHelpers.clear();
+      return removed;
     },
     adapterContainerName: (gatewayId) => `rebroid-egress-adapter-${gatewayId}`,
     ensureImage: async () => undefined,
@@ -1750,6 +1757,12 @@ describe('EgressGatewaysService', () => {
       await advance(0);
 
       expect(engine.networks.size).toBe(0);
+    });
+
+    it('removes route helpers an interrupted attach left', async () => {
+      engine.staleHelpers.add('crashed');
+      await supervisor.sweepStale();
+      expect(engine.staleHelpers.size).toBe(0);
     });
 
     it('keeps the network of a gateway created while a sweep runs', async () => {

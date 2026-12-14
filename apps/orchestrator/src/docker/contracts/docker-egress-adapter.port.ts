@@ -77,9 +77,15 @@ export interface DockerEgressAdapterPort {
   /**
    * Runs the adapter image once as a route helper in the VPN container's
    * namespace, with NET_ADMIN only, and returns what it printed. Throws with
-   * its last error line when it fails or does not finish in time.
+   * its last error line when it fails or does not finish in time; the time
+   * covers creating and starting it too.
    */
   runRouteHelper(request: DockerEgressRouteHelperRequest): Promise<string>;
+  /**
+   * Removes this stack's route helpers that a crash left behind, never one
+   * that runs now, and returns their gateway ids.
+   */
+  removeStaleRouteHelpers(): Promise<string[]>;
   /** Runs `egress-adapter exit-ip <url>` in the adapter. */
   testExitIp(
     gatewayId: string,
