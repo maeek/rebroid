@@ -1,3 +1,4 @@
+import { isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
 type AppsListBulkAction = 'stop' | 'delete'
@@ -30,11 +31,7 @@ export const deriveAppsListSelection = ({
     app => canStop && app.ownerUserId === currentOwnerUserId && app.running && app.status !== 'removing'
   )
   const startableSelectedApps = selectedApps.filter(
-    app =>
-      canStart &&
-      app.ownerUserId === currentOwnerUserId &&
-      !app.running &&
-      (app.status === 'stopped' || app.status === 'error')
+    app => canStart && app.ownerUserId === currentOwnerUserId && !app.running && isAppStartable(app.status)
   )
   const deletableSelectedApps = selectedApps.filter(app => canDelete && app.status !== 'removing')
   const activeBulkApps = bulkAction === 'stop' ? stoppableSelectedApps : deletableSelectedApps

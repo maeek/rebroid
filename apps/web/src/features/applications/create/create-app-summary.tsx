@@ -15,11 +15,11 @@ import {
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { getHslColorFromCharCode } from '@/lib/hsl-from-text'
 import { cn } from '@/lib/utils'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { DeviceFrame, DeviceStage, deviceScreenProps } from '@/shared/ui/device-frame/device-frame'
-import { getHslColorFromCharCode } from '@/utils/hsl-from-text'
 import type { CreateAppReadiness, CreateAppReadinessTone } from './create-app-readiness'
 import takeover from '@/shared/ui/page/mobile-chrome-takeover.module.css'
 

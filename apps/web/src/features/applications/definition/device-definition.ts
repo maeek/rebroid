@@ -1,6 +1,7 @@
 import { redroidDefaultContainerArgs, stripManagedRedroidGpuArgs } from '@rebroid/core/android/redroid-runtime'
 import { parseAllDocuments, stringify } from 'yaml'
 import { z } from 'zod'
+import { sha256HexPattern } from '@/shared/model/input-limits'
 import { displayValuesFromArgs } from '../components/device-form/display-values'
 import { deviceDefinitionMaxBytes, deviceDefinitionTooLargeMessage } from './device-definition-limits'
 import type { CreateAppFormValues } from '../create/create-app-form.types'
@@ -41,7 +42,7 @@ const duration = z.string().transform((value, context) => {
 
 const sha256 = z
   .string()
-  .regex(/^[a-fA-F0-9]{64}$/, 'expected a 64-character hexadecimal SHA-256 hash')
+  .regex(sha256HexPattern, 'expected a 64-character hexadecimal SHA-256 hash')
   .transform(value => value.toLowerCase())
 
 /**

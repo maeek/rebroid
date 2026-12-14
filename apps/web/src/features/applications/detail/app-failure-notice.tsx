@@ -137,7 +137,7 @@ type FailureNoticeProps = {
 }
 
 /** A failed app's notice: what happened, what to do next, and the facts on demand. */
-export const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: FailureNoticeProps) => {
+const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: FailureNoticeProps) => {
   const presentation = presentApplicationFailure(app.failure, {
     hasContainerCommand: Boolean(app.containerArgs?.trim())
   })

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
 import { getBff } from '@/lib/http/bff'
@@ -58,23 +59,19 @@ export function OperatorApksClient({
   const uploadTrigger = useRef<HTMLButtonElement>(null)
   const mayUpload = canUpload || canPublish
   const startUpload = (files: File[]) => setDraft({ files, audience: canUpload ? 'account' : 'shared' })
-  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string>()
   const selectedId = useSearchParams().get('apk')
   const selected = rows.find(row => row.id === selectedId)
   const { payload, onOpenChangeComplete } = useDialogPayload(selected ?? null)
   const details = payload ?? selected
-  const refresh = async () => {
-    setRefreshing(true)
+  const { refreshing, refresh } = useRefreshAction(async () => {
     try {
       setRows(await getBff<ApkChoice[]>('/api/bff/apks'))
       setError(undefined)
     } catch (cause) {
       setError(getDisplayErrorMessage(cause, 'Could not refresh the APK library.'))
-    } finally {
-      setRefreshing(false)
     }
-  }
+  })
   const uploads = useLibraryUploads(refresh)
   const busy = loading || refreshing || uploads.pending
   const matchingApks = (text: string) => {

@@ -33,6 +33,7 @@ import {
 } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
+import { resolveDeviceConfigAccess } from '@/shared/permissions/device-config'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -134,7 +135,12 @@ const CreateAppFormContent = ({
   const topLoader = useTopLoader()
   const createFormId = useId()
   const settings = useOrchestratorUiSettings(initialSettings)
-  const canChangeBaseImage = hasPermission(permissions, 'applications:change-base-image')
+  const { isFeatureEnabled, getFeature } = useFeatureFlags()
+  const access = resolveDeviceConfigAccess(permissions, isFeatureEnabled)
+  const { canChangeBaseImage, canChangeSessionLimit, canChangeResources, canChangeContainerArgs, canUseInternet } =
+    access
+  const canConfigureEgress = access.networkAccessEditable
+  const canUseEgressGateways = access.egressGatewaysSelectable
   const initialImage = (canChangeBaseImage && initialContainerImage?.trim()) || settings.defaultContainerImage
   const defaultValues = getInitialCreateAppFormValues(settings)
   const [formValues, setFormValues] = useState<CreateAppFormValues>(() => {
@@ -168,17 +174,6 @@ const CreateAppFormContent = ({
   const failureSummary = useRef<HTMLDivElement>(null)
   const nameInput = useRef<HTMLInputElement>(null)
   const router = useRouter()
-  const canChangeSessionLimit = hasPermission(permissions, 'applications:change-session-limit')
-  const canChangeResources = hasPermission(permissions, 'applications:change-resources')
-  const canChangeContainerArgs = hasPermission(permissions, 'applications:change-container-args')
-  const { isFeatureEnabled, getFeature } = useFeatureFlags()
-  const canConfigureEgress =
-    isFeatureEnabled('feature.firewall') && hasPermission(permissions, 'applications:configure-egress')
-  const canUseInternet = hasPermission(permissions, 'applications:use-internet')
-  const canUseEgressGateways =
-    isFeatureEnabled('feature.egress-gateways') &&
-    hasPermission(permissions, 'applications:configure-egress') &&
-    hasPermission(permissions, 'applications:use-egress-gateways')
   // The loading form keeps the field's shape without asking the server.
   const egressGateways = useEgressGatewayOptions(canUseEgressGateways && !loading)
   const selectedImage = findPlatformImageByReference(images, formValues.containerImage)

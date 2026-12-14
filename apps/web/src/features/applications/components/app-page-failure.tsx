@@ -1,7 +1,6 @@
 'use client'
 
-import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { StateView } from '@/shared/ui/state-view'
 
@@ -26,8 +25,7 @@ const failureContent = {
 }
 
 export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: AppPageFailureState }) => {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
+  const { isRefreshing: pending, refresh } = useRouterRefresh()
   const { kind, requestId } = failure
   const { title, description } = failureContent[kind]
 
@@ -47,7 +45,7 @@ export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: 
                 label: 'Try again',
                 pending,
                 pendingLabel: 'Retrying…',
-                onClick: () => startTransition(() => router.refresh())
+                onClick: refresh
               }
             ]
           : []),

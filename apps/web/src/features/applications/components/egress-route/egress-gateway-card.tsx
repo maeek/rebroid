@@ -24,12 +24,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
-import type { StatusBadgeTone } from '@/components/ui/status-badge'
+import type { BadgeTone } from '@/components/ui/badge'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
 const manageGatewaysHref = '/security/egress-gateways'
 
-const cardTones: Record<StatusBadgeTone, { border: string; icon: string }> = {
+const cardTones: Record<BadgeTone, { border: string; icon: string }> = {
   neutral: { border: 'border-control-border/35', icon: 'bg-surface-band text-foreground-muted' },
   info: { border: 'border-control-border/35', icon: 'bg-info/12 text-info' },
   success: { border: 'border-control-border/35', icon: 'bg-success/12 text-success' },
@@ -45,7 +45,7 @@ const GatewayCardShell = ({
   description,
   action
 }: {
-  tone?: StatusBadgeTone
+  tone?: BadgeTone
   dashed?: boolean
   icon: ReactNode
   title: ReactNode
@@ -257,7 +257,7 @@ export const EgressGatewayCard = ({
 }
 
 /** Holds the card's place while the gateways load, so nothing moves when they arrive. */
-export const EgressGatewayCardSkeleton = () => (
+const EgressGatewayCardSkeleton = () => (
   <div
     aria-hidden='true'
     className='flex items-center gap-3 rounded-control border border-control-border/35 p-3'

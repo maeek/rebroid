@@ -7,6 +7,7 @@ import { mergeAppConfiguration } from '@/features/applications/manage/use-app-ma
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { mayUseEgressGateways, showsEgressRoute } from '@/shared/permissions/network'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { AppResourceLayout } from './app-resource-layout'
@@ -38,11 +39,8 @@ export const AppNetworkPage = () => {
           app={app}
           canUseInternet={hasPermission(permissions, 'applications:use-internet')}
           egressRoute={
-            isFeatureEnabled('feature.egress-gateways') || app.egressRoute
-              ? {
-                  editable: hasPermission(permissions, 'applications:use-egress-gateways'),
-                  canManageGateways: canViewInfrastructure
-                }
+            showsEgressRoute(isFeatureEnabled, app)
+              ? { editable: mayUseEgressGateways(permissions), canManageGateways: canViewInfrastructure }
               : undefined
           }
           onUpdated={next => setApp(current => mergeAppConfiguration(next, current))}

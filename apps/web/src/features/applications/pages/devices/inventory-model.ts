@@ -1,4 +1,4 @@
-import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
+import { isAppInProgress, isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import {
@@ -94,8 +94,7 @@ export function deviceAction(
     if (!owned || isAppInProgress(device.status, device.lifecycleStage)) return detail
     if (device.status === 'running' && device.lifecycleStage === 'ready')
       return { label: 'Open live screen', href: `/viewer/devices/${encodeURIComponent(device.id)}` }
-    if ((device.status === 'stopped' || device.status === 'error') && access.canStart)
-      return { label: 'Start', href: null }
+    if (isAppStartable(device.status) && access.canStart) return { label: 'Start', href: null }
     return detail
   }
   if (!owned || !access.externalEnabled) return detail

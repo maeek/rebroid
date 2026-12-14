@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -68,7 +69,6 @@ export const ApkLibraryPageClient = ({
   const [scope, setScope] = useState<ApkBlockScope>('sha256')
   const [reason, setReason] = useState('')
   const [working, setWorking] = useState(false)
-  const [refreshing, setRefreshing] = useState(false)
   const [readError, setReadError] = useState<string>()
   const [actionError, setActionError] = useState<string>()
   const [result, setResult] = useState<{ message: string; details: string[] }>()
@@ -92,18 +92,15 @@ export const ApkLibraryPageClient = ({
     clearSelection()
   }
 
-  const refresh = async () => {
-    setRefreshing(true)
+  const { refreshing, refresh } = useRefreshAction(async () => {
     try {
       const next = await getBff<ApkLibraryData>(api)
       setData(next)
       setReadError(undefined)
     } catch (error) {
       setReadError(getDisplayErrorMessage(error, 'Could not refresh the APK review.'))
-    } finally {
-      setRefreshing(false)
     }
-  }
+  })
 
   const busy = loading || working || refreshing
 

@@ -48,6 +48,7 @@ import {
   useOrchestratorUiSettings
 } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
+import { resolveDeviceSettingsAccess } from '@/shared/permissions/device-config'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -106,10 +107,8 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
   const configurationFields = useRef<HTMLFieldSetElement>(null)
   const router = useRouter()
   const settings = useOrchestratorUiSettings(initialSettings)
-  const canChangeSessionLimit = hasPermission(permissions, 'applications:change-session-limit')
-  const canChangeResources = hasPermission(permissions, 'applications:change-resources')
-  const canChangeContainerArgs = hasPermission(permissions, 'applications:change-container-args')
-  const canChangeBaseImage = hasPermission(permissions, 'applications:change-base-image')
+  const { canChangeSessionLimit, canChangeResources, canChangeContainerArgs, canChangeBaseImage } =
+    resolveDeviceSettingsAccess(permissions)
   const canViewBackendDetails = hasPermission(permissions, 'applications:view-backend-details')
   const canViewLogs = hasPermission(permissions, 'applications:view-logs')
   const {

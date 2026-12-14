@@ -9,7 +9,7 @@ import {
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { runtimeKindForImageReference } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
-import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { resolveDeviceConfigAccess } from '@/shared/permissions/device-config'
 import { getInitialCreateAppFormValues } from '../create-app-form-model'
 import type { CreateAppFormValues } from '../create-app-form.types'
 import type { CreateAppImport } from '../create-app-import-notice'
@@ -18,6 +18,7 @@ import type { UploadedApk } from '@/shared/contracts/application'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import type { PermissionMap } from '@/shared/permissions/permissions'
 
 type ImportedDefinition = { values: CreateAppFormValues; notice: CreateAppImport; apk: UploadedApk | null }
 type ReadDefinition = { fileName: string; definition: DeviceDefinition }
@@ -63,14 +64,11 @@ export const useDeviceDefinitionImport = ({
   const draftRead = useRef(false)
   const busy = useRef(false)
 
-  const egressGatewaysEnabled = isFeatureEnabled('feature.egress-gateways')
-  const canUseEgressGateways =
-    hasPermission(permissions, 'applications:configure-egress') &&
-    hasPermission(permissions, 'applications:use-egress-gateways')
+  const access = resolveDeviceConfigAccess(permissions, isFeatureEnabled)
 
   /** The gateways a file's name is matched against: read only when the file names one and it could apply. */
   const loadEgressGateways = async (definition: DeviceDefinition): Promise<EgressGatewayOption[] | null> => {
-    if (!definition.network?.egressGateway || !egressGatewaysEnabled || !canUseEgressGateways) return []
+    if (!definition.network?.egressGateway || !access.egressGatewaysSelectable) return []
     const result = await egressRouteApi.listOptions().catch(() => null)
     return result?.ok ? result.data : null
   }
@@ -85,18 +83,7 @@ export const useDeviceDefinitionImport = ({
     ])
     const { values, notApplied, applied } = toCreateFormValues(definition, {
       defaults: getInitialCreateAppFormValues(settings),
-      access: {
-        canChangeBaseImage: hasPermission(permissions, 'applications:change-base-image'),
-        canChangeContainerArgs: hasPermission(permissions, 'applications:change-container-args'),
-        canChangeResources: hasPermission(permissions, 'applications:change-resources'),
-        canChangeSessionLimit: hasPermission(permissions, 'applications:change-session-limit'),
-        firewallEnabled: isFeatureEnabled('feature.firewall'),
-        canConfigureEgress: hasPermission(permissions, 'applications:configure-egress'),
-        canUseInternet: hasPermission(permissions, 'applications:use-internet'),
-        egressGatewaysEnabled,
-        canUseEgressGateways: hasPermission(permissions, 'applications:use-egress-gateways'),
-        egressGateways
-      },
+      access: { ...access, egressGateways },
       isRedroidImage: image => runtimeKindForImageReference(images, image) === 'redroid'
     })
     const expectsApk = Boolean(expected?.sha256 || expected?.fileName || expected?.package)

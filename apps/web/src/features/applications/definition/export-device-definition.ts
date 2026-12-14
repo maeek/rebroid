@@ -2,7 +2,7 @@
 
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
-import { isActionResult, unwrapActionResult } from '@/shared/actions/action-result'
+import { readBffFailure } from '@/lib/http/bff'
 
 const revokeDelayMs = 60_000
 
@@ -20,11 +20,7 @@ const fileNameFrom = (disposition: string | null, fallback: string) => {
 
 const fetchDefinition = async (deviceId: string) => {
   const response = await fetch(`/api/bff/devices/${encodeURIComponent(deviceId)}/definition`, { cache: 'no-store' })
-  if (!response.ok) {
-    const payload: unknown = await response.json().catch(() => null)
-    if (isActionResult(payload)) unwrapActionResult(payload)
-    throw new Error('The device definition could not be exported.')
-  }
+  if (!response.ok) throw await readBffFailure(response, 'The device definition could not be exported.')
   return {
     blob: await response.blob(),
     fileName: fileNameFrom(response.headers.get('content-disposition'), 'device.rebroid.yaml')

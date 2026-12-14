@@ -1,4 +1,4 @@
-import { StatusBadge } from '@/components/ui/status-badge'
+import { Badge } from '@/components/ui/badge'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
@@ -24,12 +24,12 @@ export const apkLibraryColumns: DataGridColumnDef<ApkLibraryEntry>[] = [
             {entryLabel(entry)}
           </span>
           {entry.isShared ? (
-            <StatusBadge
-              tone='info'
+            <Badge
+              variant='info'
               className='shrink-0'
             >
               Shared
-            </StatusBadge>
+            </Badge>
           ) : null}
         </div>
         {entry.packageName && entry.sha256 ? (

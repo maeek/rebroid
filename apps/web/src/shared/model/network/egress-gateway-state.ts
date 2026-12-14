@@ -1,9 +1,9 @@
-import type { StatusBadgeTone } from '@/components/ui/status-badge'
+import type { BadgeTone } from '@/components/ui/badge'
 import type { EgressGatewayState } from '@/shared/contracts/egress-gateways'
 
 type EgressGatewayStatePresentation = {
   label: string
-  tone: StatusBadgeTone
+  tone: BadgeTone
   /** Whether devices on the gateway reach the internet right now. */
   routesTraffic: boolean
   description: string
