@@ -278,6 +278,16 @@ test('an unsupported host says why gateways are unavailable', async ({ page }) =
   })
   await openRowActions(page, 'Sweden VPN')
   await expect(rowAction(page, 'Test connection')).toBeDisabled()
+  await page.keyboard.press('Escape')
+
+  // Rebroid cannot attach here, so the compose change shows instead of Attach for me.
+  await expect(page.getByText(/Rebroid cannot attach it while egress gateways are unavailable/)).toBeVisible()
+  await page.getByRole('button', { name: 'Details' }).click()
+  const details = page.getByRole('dialog', { name: 'Surfshark', exact: true })
+  const steps = details.getByRole('region', { name: 'Setup steps' })
+  await expect(steps.getByRole('button', { name: 'Attach for me…' })).toHaveCount(0)
+  await expect(steps).toContainText('external: true')
+  await expect(steps.getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
 })
 
 test('feature management shows Egress gateways needing the firewall', async ({ page }) => {

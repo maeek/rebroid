@@ -97,6 +97,17 @@ const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
   )
 }
 
+const setupRequiredDescription = (gateway: EgressGateway, canAttach: boolean) => {
+  if (gateway.problem !== 'route-conflict') return gateway.stateReason ?? undefined
+  const conflict =
+    `Docker cannot attach network ${gateway.egressNetworkName} to ${gateway.containerName} ` +
+    'while its VPN tunnel is up.'
+  const next = canAttach
+    ? "Rebroid can attach it by adjusting the tunnel's routes for a moment, without restarting anything."
+    : 'Rebroid cannot attach it while egress gateways are unavailable; Details shows the compose change.'
+  return `${conflict} ${next}`
+}
+
 /** Gateways that wait on a change to their VPN container; Rebroid cannot fix them by retrying. */
 const SetupRequiredNotices = ({
   gateways,
@@ -118,13 +129,7 @@ const SetupRequiredNotices = ({
           key={gateway.id}
           tone='warning'
           title={`${gateway.name} needs a change to its VPN container`}
-          description={
-            gateway.problem === 'route-conflict'
-              ? `Docker cannot attach network ${gateway.egressNetworkName} to ${gateway.containerName} ` +
-                "while its VPN tunnel is up. Rebroid can attach it by adjusting the tunnel's routes for a moment, " +
-                'without restarting anything.'
-              : (gateway.stateReason ?? undefined)
-          }
+          description={setupRequiredDescription(gateway, canAttach)}
           actions={
             <>
               {gateway.problem === 'route-conflict' && canAttach ? (

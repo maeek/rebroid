@@ -408,6 +408,43 @@ describe('EgressGatewaysPageClient', () => {
     expect(within(details).getByText('rebroid-egress-0809559347ac', { selector: 'dd span' })).toBeVisible()
   })
 
+  it('shows the full reason and the compose change when Rebroid cannot attach', async () => {
+    render(
+      <EgressGatewaysPageClient
+        initialList={{
+          availability: { available: false, reason: 'Egress gateways are turned off.' },
+          gateways: [...list.gateways, surfshark]
+        }}
+        api={fakeApi()}
+      />
+    )
+    expect(screen.getByText(/Rebroid cannot attach it while egress gateways are unavailable/)).toBeVisible()
+    expect(screen.queryByText(/Rebroid can attach it/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Attach for me…' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    const details = await screen.findByRole('dialog', { name: 'Surfshark' })
+    expect(within(details).getByText(/declare the network in your compose file/)).toBeVisible()
+    const steps = within(details).getByRole('region', { name: 'Setup steps' })
+    expect(within(steps).queryByRole('button', { name: 'Attach for me…' })).toBeNull()
+    expect(within(steps).getByText(/external: true/)).toBeVisible()
+    expect(within(steps).getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
+  })
+
+  it('shows a gateway reason in full in its details', async () => {
+    const reason =
+      "Docker cannot attach network rebroid-egress-0809559347ac to torrents-surfshark-1 while its VPN tunnel is up. Use Attach for me: Rebroid adjusts the tunnel's routes for a moment."
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, { ...surfshark, stateReason: reason }] }}
+        api={fakeApi()}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    const details = await screen.findByRole('dialog', { name: 'Surfshark' })
+    expect(within(details).getByText(reason)).toBeVisible()
+  })
+
   it('attaches without a restart after a confirmation and can keep the container attached', async () => {
     const api = fakeApi()
     render(

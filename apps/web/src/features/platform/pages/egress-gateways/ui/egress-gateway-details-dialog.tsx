@@ -34,18 +34,72 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
   </div>
 )
 
-/** The setup steps below repeat the rest of a route conflict's reason, so only its first sentence stays. */
-const noticeDescription = (gateway: EgressGateway) => {
-  if (!gateway.stateReason) return undefined
-  if (gateway.problem !== 'route-conflict') return gateway.stateReason
-  const end = gateway.stateReason.indexOf('. ')
-  return end < 0 ? gateway.stateReason : gateway.stateReason.slice(0, end + 1)
+/**
+ * The state's reason in full. A route conflict's reason says to use Attach for me, so while Rebroid cannot attach,
+ * the notice says what to do instead.
+ */
+const noticeDescription = (gateway: EgressGateway, canRepair: boolean) => {
+  if (gateway.problem === 'route-conflict' && !canRepair)
+    return (
+      `Docker cannot attach network ${gateway.egressNetworkName} to ${gateway.containerName} while its VPN tunnel ` +
+      'is up. Rebroid cannot attach it while egress gateways are unavailable, so declare the network in your ' +
+      'compose file.'
+    )
+  return gateway.stateReason ?? undefined
 }
 
-/** Attach for me first; the compose change stays as the declarative alternative. */
-const EgressGatewaySetupSteps = ({ gateway, onAttach }: { gateway: EgressGateway; onAttach: () => void }) => {
+/** How to declare the egress network in the VPN container's compose file, with a snippet to copy. */
+const ComposeInstructions = ({ gateway }: { gateway: EgressGateway }) => {
   const snippet = egressComposeSnippet(gateway)
   const service = gateway.composeService ?? gateway.containerName
+  return (
+    <>
+      <p>
+        Add network <code className='font-mono text-xs'>{gateway.egressNetworkName}</code> to the{' '}
+        <code className='font-mono text-xs'>{service}</code> service and keep the networks it already lists, then
+        recreate it, for example with <code className='font-mono text-xs'>docker compose up -d {service}</code>.
+        Containers that use <code className='font-mono text-xs'>network_mode: service:{service}</code> are recreated
+        with it.
+      </p>
+      <div className='relative min-w-0'>
+        <pre className='scrollbar-thin overflow-x-auto rounded-control bg-surface-band p-3 pe-12 font-mono text-xs leading-5 select-text'>
+          {snippet}
+        </pre>
+        <CopyButton
+          value={snippet}
+          label='Copy compose snippet'
+          iconOnly
+          size='icon-sm'
+          variant='ghost'
+          className='absolute end-1.5 top-1.5'
+        />
+      </div>
+    </>
+  )
+}
+
+/**
+ * Attach for me first; the compose change stays as the declarative alternative. While Rebroid cannot attach, the
+ * compose change is the way, so it shows open.
+ */
+const EgressGatewaySetupSteps = ({
+  gateway,
+  canAttach,
+  onAttach
+}: {
+  gateway: EgressGateway
+  canAttach: boolean
+  onAttach: () => void
+}) => {
+  if (!canAttach)
+    return (
+      <section
+        aria-label='Setup steps'
+        className='grid gap-3 text-sm'
+      >
+        <ComposeInstructions gateway={gateway} />
+      </section>
+    )
   return (
     <section
       aria-label='Setup steps'
@@ -66,26 +120,7 @@ const EgressGatewaySetupSteps = ({ gateway, onAttach }: { gateway: EgressGateway
       <Disclosure className='rounded-control border border-surface-border/60'>
         <DisclosureSummary className='px-3 py-2 font-medium'>Or declare it in your compose file</DisclosureSummary>
         <div className={cn(disclosureContentClassName, 'grid gap-3 px-3 pb-3')}>
-          <p>
-            Add network <code className='font-mono text-xs'>{gateway.egressNetworkName}</code> to the{' '}
-            <code className='font-mono text-xs'>{service}</code> service and keep the networks it already lists, then
-            recreate it, for example with <code className='font-mono text-xs'>docker compose up -d {service}</code>.
-            Containers that use <code className='font-mono text-xs'>network_mode: service:{service}</code> are recreated
-            with it.
-          </p>
-          <div className='relative min-w-0'>
-            <pre className='scrollbar-thin overflow-x-auto rounded-control bg-surface-band p-3 pe-12 font-mono text-xs leading-5 select-text'>
-              {snippet}
-            </pre>
-            <CopyButton
-              value={snippet}
-              label='Copy compose snippet'
-              iconOnly
-              size='icon-sm'
-              variant='ghost'
-              className='absolute end-1.5 top-1.5'
-            />
-          </div>
+          <ComposeInstructions gateway={gateway} />
         </div>
       </Disclosure>
     </section>
@@ -145,11 +180,12 @@ export const EgressGatewayDetailsDialog = ({
           <Notice
             tone={noticeTone[state.tone]}
             title={state.label}
-            description={noticeDescription(gateway)}
+            description={noticeDescription(gateway, canRepair)}
           />
-          {gateway.problem === 'route-conflict' && canRepair ? (
+          {gateway.problem === 'route-conflict' ? (
             <EgressGatewaySetupSteps
               gateway={gateway}
+              canAttach={canRepair}
               onAttach={() => closeThen(onAttach)}
             />
           ) : null}
