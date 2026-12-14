@@ -47,8 +47,7 @@ const shouldDisableResponseCache = (url: string) => {
 };
 
 /** The level the orchestrator starts at; the server settings can change it at runtime. */
-const startupLogLevel = () =>
-  parseLogLevel(process.env.REBROID_LOG_LEVEL);
+const startupLogLevel = () => parseLogLevel(process.env.REBROID_LOG_LEVEL);
 
 /**
  * One line per completed request, at `debug`: `info` keeps to lifecycle events. Fastify's own
