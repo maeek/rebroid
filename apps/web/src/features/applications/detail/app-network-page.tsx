@@ -14,7 +14,8 @@ import { AppResourceNavigation } from './app-resource-navigation'
 import { useApplicationViewerApp } from './application-viewer-context'
 
 export const AppNetworkPage = () => {
-  const { app, permissions, isForeignOwnedApp, canViewAuditActivity, setApp } = useApplicationViewerApp()
+  const { app, permissions, isForeignOwnedApp, canViewAuditActivity, canViewInfrastructure, setApp } =
+    useApplicationViewerApp()
   const { isFeatureEnabled, isLoading, manifest } = useFeatureFlags()
   const firewallEnabled = isFeatureEnabled('feature.firewall')
   const canConfigureEgress = hasPermission(permissions, 'applications:configure-egress')
@@ -38,7 +39,10 @@ export const AppNetworkPage = () => {
           canUseInternet={hasPermission(permissions, 'applications:use-internet')}
           egressRoute={
             isFeatureEnabled('feature.egress-gateways') || app.egressRoute
-              ? { editable: hasPermission(permissions, 'applications:use-egress-gateways') }
+              ? {
+                  editable: hasPermission(permissions, 'applications:use-egress-gateways'),
+                  canManageGateways: canViewInfrastructure
+                }
               : undefined
           }
           onUpdated={next => setApp(current => mergeAppConfiguration(next, current))}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useRef, useState, type ReactNode } from 'react'
+import { useContext, useId, useRef, useState, type ReactNode } from 'react'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { IconHomeShield, IconPlus, IconShieldLock, IconWorld } from '@tabler/icons-react'
@@ -29,7 +29,10 @@ type AppNetworkPolicyEditorSectionProps = {
   destinationsError?: string
 }
 
-/** One card of a radio group that chooses how a device connects. */
+/**
+ * One tile of a radio group that chooses how a device connects. The tile shows only its title so every tile is the
+ * same height; `description` is read to assistive technology, and `NetworkOptionDescription` shows the chosen one.
+ */
 export const NetworkOptionCard = <Value extends string>({
   value,
   icon,
@@ -42,35 +45,58 @@ export const NetworkOptionCard = <Value extends string>({
   title: string
   description: string
   disabled?: boolean
-}) => (
-  <Radio.Root
-    value={value}
-    disabled={disabled}
-    className={cn(
-      'group relative flex min-w-0 cursor-pointer items-start gap-3 rounded-control border border-control-border/35 bg-control/40 p-4 pr-10 text-left transition-[background-color,border-color] duration-150 ease-out hover:border-control-border-strong/50 hover:bg-control-hover data-[checked]:border-primary/55 data-[checked]:bg-primary/8 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 data-[disabled]:hover:border-control-border/35 data-[disabled]:hover:bg-control/40',
-      focusRingClassName
-    )}
+}) => {
+  const descriptionId = useId()
+  return (
+    <Radio.Root
+      value={value}
+      disabled={disabled}
+      aria-describedby={descriptionId}
+      className={cn(
+        'group flex min-h-14 min-w-0 cursor-pointer items-center gap-3 rounded-control border border-control-border/35 bg-control/40 px-3 py-2.5 text-left transition-[background-color,border-color] duration-150 ease-out hover:border-control-border-strong/50 hover:bg-control-hover data-[checked]:border-primary/55 data-[checked]:bg-primary/8 data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55 data-[disabled]:hover:border-control-border/35 data-[disabled]:hover:bg-control/40 touch:min-h-16',
+        focusRingClassName
+      )}
+    >
+      <span
+        aria-hidden='true'
+        className='grid size-8 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted transition-colors duration-150 group-data-[checked]:bg-primary/15 group-data-[checked]:text-primary [&_svg]:size-[1.125rem]'
+      >
+        {icon}
+      </span>
+      <span className='min-w-0 flex-1 text-sm leading-5 font-medium touch:text-base/6'>{title}</span>
+      <span
+        aria-hidden='true'
+        className='grid size-4 shrink-0 place-items-center rounded-full border border-control-border-strong/65 transition-colors group-data-[checked]:border-primary'
+      >
+        <Radio.Indicator className='size-2 rounded-full bg-primary' />
+      </span>
+      <span
+        id={descriptionId}
+        hidden
+      >
+        {description}
+      </span>
+    </Radio.Root>
+  )
+}
+
+/** What the chosen tile means, in one strip under the tiles. The tiles already describe themselves to screen readers. */
+export const NetworkOptionDescription = ({ children }: { children: ReactNode }) => (
+  <p
+    aria-hidden='true'
+    className='rounded-control bg-surface-band/45 px-3 py-2 text-xs leading-relaxed text-foreground-muted touch:text-sm/5'
   >
-    <span
-      aria-hidden='true'
-      className='grid size-9 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted transition-colors duration-150 group-data-[checked]:bg-primary/15 group-data-[checked]:text-primary [&_svg]:size-[1.125rem]'
-    >
-      {icon}
-    </span>
-    <span className='grid min-w-0 gap-1'>
-      <span className='text-sm leading-5 font-medium touch:text-base/6'>{title}</span>
-      <span className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>{description}</span>
-    </span>
-    <span
-      aria-hidden='true'
-      className='absolute top-4 right-4 grid size-4 place-items-center rounded-full border border-control-border-strong/65 transition-colors group-data-[checked]:border-primary'
-    >
-      <Radio.Indicator className='size-2 rounded-full bg-primary' />
-    </span>
-  </Radio.Root>
+    {children}
+  </p>
 )
 
 const destinationCount = (count: number) => (count === 1 ? '1 destination' : `${count} destinations`)
+
+const accessDescriptions: Record<OutboundAccessMode, string> = {
+  approved: 'Rebroid services and the destinations you list below.',
+  internet: 'The internet, but not your local network or other private networks.',
+  unrestricted: 'Any destination, including your local network.'
+}
 
 const internetDescription = (canUseInternet: boolean, description: string) =>
   canUseInternet ? description : 'Needs permission to use the internet.'
@@ -112,15 +138,15 @@ export const AppNetworkPolicyEditorSection = ({
       title='Network access'
       description='Choose where this device can connect. Rebroid services always stay reachable.'
     >
-      <SettingsBlock>
+      <SettingsBlock className='grid gap-2'>
         {loading ? (
           <div
             aria-hidden='true'
             className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-3'
           >
-            <Skeleton className='h-[5.25rem] rounded-control' />
-            <Skeleton className='h-[5.25rem] rounded-control' />
-            <Skeleton className='h-[5.25rem] rounded-control' />
+            <Skeleton className='h-14 rounded-control touch:h-16' />
+            <Skeleton className='h-14 rounded-control touch:h-16' />
+            <Skeleton className='h-14 rounded-control touch:h-16' />
           </div>
         ) : (
           <RadioGroup
@@ -128,33 +154,38 @@ export const AppNetworkPolicyEditorSection = ({
             value={mode}
             disabled={disabled}
             onValueChange={(value: OutboundAccessMode) => onModeChange(value)}
-            className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-3'
+            className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-[repeat(3,auto)]'
           >
             <NetworkOptionCard
               value='approved'
               icon={<IconShieldLock aria-hidden />}
               title={approvedDestinationsLabel}
-              description='Rebroid services and the destinations you list below.'
+              description={accessDescriptions.approved}
             />
             <NetworkOptionCard
               value='internet'
               icon={<IconHomeShield aria-hidden />}
               title={internetOnlyLabel}
-              description={internetDescription(
-                canUseInternet,
-                'The internet, but not your local network or other private networks.'
-              )}
+              description={internetDescription(canUseInternet, accessDescriptions.internet)}
               disabled={!canUseInternet}
             />
             <NetworkOptionCard
               value='unrestricted'
               icon={<IconWorld aria-hidden />}
               title={unrestrictedAccessLabel}
-              description={internetDescription(canUseInternet, 'Any destination, including your local network.')}
+              description={internetDescription(canUseInternet, accessDescriptions.unrestricted)}
               disabled={!canUseInternet}
             />
           </RadioGroup>
         )}
+        {mode && !loading ? (
+          <NetworkOptionDescription>
+            {accessDescriptions[mode]}
+            {canUseInternet
+              ? null
+              : ` ${internetOnlyLabel} and ${unrestrictedAccessLabel} need permission to use the internet.`}
+          </NetworkOptionDescription>
+        ) : null}
       </SettingsBlock>
       {mode && mode !== 'unrestricted' && !loading ? (
         <SettingsBlock className='grid gap-4'>

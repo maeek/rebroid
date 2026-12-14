@@ -75,7 +75,7 @@ export const AppManageNetworkPolicySettings = ({
   onUpdated: (app: AppDefinition) => void
   canUseInternet: boolean
   /** Shows the Internet route section while the Egress gateways feature is on; `editable` needs permission. */
-  egressRoute?: { editable: boolean }
+  egressRoute?: { editable: boolean; canManageGateways?: boolean }
 }) => {
   const [accessDraft, setAccessDraft] = useState<OutboundAccessMode>()
   const [destinationDraft, setDestinationDraft] = useState<string>()
@@ -308,6 +308,7 @@ export const AppManageNetworkPolicySettings = ({
             gateways={gateways}
             disabled={Boolean(pending)}
             changed={routeChanged}
+            canManageGateways={egressRoute.canManageGateways}
             onlyLocalDestinations={
               mode === 'approved' && reachesOnlyLocalAddresses(outboundDestinationEntries(destinations))
             }

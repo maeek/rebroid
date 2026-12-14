@@ -40,16 +40,24 @@ const withRoute = (egressRoute: AndroidEgressRoute | null, running = false): And
 const renderRoute = ({
   device = withRoute(null),
   editable = true,
-  setRoute = vi.fn<EgressRouteApi['setRoute']>()
-}: { device?: AndroidApplication; editable?: boolean; setRoute?: EgressRouteApi['setRoute'] } = {}) => {
+  canManageGateways = false,
+  setRoute = vi.fn<EgressRouteApi['setRoute']>(),
+  listOptions = () => Promise.resolve(actionOk([...options]))
+}: {
+  device?: AndroidApplication
+  editable?: boolean
+  canManageGateways?: boolean
+  setRoute?: EgressRouteApi['setRoute']
+  listOptions?: EgressRouteApi['listOptions']
+} = {}) => {
   const onUpdated = vi.fn()
-  const api: EgressRouteApi = { listOptions: () => Promise.resolve(actionOk([...options])), setRoute }
+  const api: EgressRouteApi = { listOptions, setRoute }
   render(
     <EgressRouteApiProvider value={api}>
       <AppManageNetworkPolicySettings
         app={mapAndroidApplicationToAppDefinition(device)}
         canUseInternet
-        egressRoute={{ editable }}
+        egressRoute={{ editable, canManageGateways }}
         onUpdated={onUpdated}
       />
     </EgressRouteApiProvider>
@@ -61,12 +69,9 @@ const routeSection = () => screen.getByRole('region', { name: 'Internet route' }
 
 const chooseGateway = async (name: string) => {
   fireEvent.click(screen.getByRole('radio', { name: /Through an egress gateway/ }))
-  const trigger = await within(routeSection()).findByRole('combobox', { name: 'Gateway' })
-  fireEvent.click(trigger)
-  const item = await screen.findByRole('option', { name: new RegExp(name) })
-  fireEvent.pointerDown(item, { pointerType: 'mouse' })
-  fireEvent.click(item)
-  await waitFor(() => expect(trigger).toHaveTextContent(name))
+  fireEvent.click(await within(routeSection()).findByRole('button', { name: /^(Change|Choose) gateway$/ }))
+  fireEvent.click(await screen.findByRole('menuitemradio', { name: new RegExp(name) }))
+  await waitFor(() => expect(within(routeSection()).getByText(name)).toBeVisible())
 }
 
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -139,6 +144,48 @@ describe('Internet route on the Network tab', () => {
     renderRoute({ device: withRoute({ ...sweden, state: 'tunnel-down' }) })
 
     expect(screen.getByText(/set the internet route to Direct and save/)).toBeVisible()
+  })
+
+  it('shows the chosen gateway with its state and the one it replaces', async () => {
+    renderRoute({ device: withRoute(sweden) })
+    expect(await within(routeSection()).findByText('Sweden VPN')).toBeVisible()
+    expect(routeSection()).toHaveTextContent('Connected')
+
+    await chooseGateway('Netherlands')
+    expect(routeSection()).toHaveTextContent('Tunnel down')
+    expect(routeSection()).toHaveTextContent('was Sweden VPN')
+  })
+
+  it('sends an administrator to add a gateway when there is none', async () => {
+    renderRoute({ canManageGateways: true, listOptions: () => Promise.resolve(actionOk([])) })
+    fireEvent.click(screen.getByRole('radio', { name: /Through an egress gateway/ }))
+
+    expect(await within(routeSection()).findByText('No egress gateways yet')).toBeVisible()
+    expect(within(routeSection()).getByRole('link', { name: 'Add gateway' })).toHaveAttribute(
+      'href',
+      '/security/egress-gateways'
+    )
+  })
+
+  it('tells someone who cannot add gateways who can', async () => {
+    renderRoute({ listOptions: () => Promise.resolve(actionOk([])) })
+    fireEvent.click(screen.getByRole('radio', { name: /Through an egress gateway/ }))
+
+    expect(await within(routeSection()).findByText(/A platform administrator can add one/)).toBeVisible()
+    expect(within(routeSection()).queryByRole('link', { name: 'Add gateway' })).toBeNull()
+  })
+
+  it('offers a retry when the gateways cannot be read', async () => {
+    const listOptions = vi
+      .fn<EgressRouteApi['listOptions']>()
+      .mockResolvedValueOnce(actionError({ message: 'The orchestrator is unavailable.' }))
+      .mockResolvedValue(actionOk([...options]))
+    renderRoute({ listOptions })
+    fireEvent.click(screen.getByRole('radio', { name: /Through an egress gateway/ }))
+
+    expect(await within(routeSection()).findByText('Could not load egress gateways')).toBeVisible()
+    fireEvent.click(within(routeSection()).getByRole('button', { name: 'Retry' }))
+    expect(await within(routeSection()).findByRole('button', { name: /^(Change|Choose) gateway$/ })).toBeVisible()
   })
 
   it('tells someone without permission why the route cannot be changed', () => {

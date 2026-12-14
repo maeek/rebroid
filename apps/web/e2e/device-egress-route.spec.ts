@@ -6,10 +6,11 @@ const networkTab = (page: Page, egress?: string) =>
 const routeSection = (page: Page) => page.getByRole('region', { name: 'Internet route' })
 
 const chooseGateway = async (page: Page, name: string) => {
-  const picker = routeSection(page).getByRole('combobox', { name: 'Gateway' })
-  await picker.click()
-  await page.getByRole('option', { name: new RegExp(name) }).click()
-  await expect(picker).toContainText(name)
+  await routeSection(page)
+    .getByRole('button', { name: /^(Change|Choose) gateway$/ })
+    .click()
+  await page.getByRole('menuitemradio', { name: new RegExp(name) }).click()
+  await expect(routeSection(page).getByText(name, { exact: true })).toBeVisible()
 }
 
 test('a device moves to an egress gateway and back from its Network tab', async ({ page }, testInfo) => {
@@ -20,7 +21,8 @@ test('a device moves to an egress gateway and back from its Network tab', async 
 
   await section.getByRole('radio', { name: /Through an egress gateway/ }).click()
   await chooseGateway(page, 'Netherlands')
-  await expect(page.getByRole('option')).toHaveCount(0)
+  await expect(page.getByRole('menuitemradio')).toHaveCount(0)
+  await expect(section).toContainText('was')
   await expect(section).toContainText('Open connections drop when you switch')
   await page.screenshot({ path: testInfo.outputPath('internet-route-draft.png'), fullPage: true })
 
@@ -51,7 +53,8 @@ test('a device whose gateway is down says it has no internet', async ({ page }, 
   const notice = page.getByText('No internet through Sweden VPN')
   await expect(notice).toBeVisible()
   await expect(page.getByText(/its tunnel is down/i)).toBeVisible()
-  await expect(routeSection(page).getByRole('combobox', { name: 'Gateway' })).toContainText('Sweden VPN')
+  await expect(routeSection(page).getByText('Sweden VPN', { exact: true })).toBeVisible()
+  await expect(routeSection(page)).toContainText('Tunnel down')
   await page.screenshot({ path: testInfo.outputPath('internet-route-unreachable.png'), fullPage: true })
 })
 
@@ -61,7 +64,7 @@ test('someone without permission to use gateways sees the route but cannot chang
   await expect(section).toContainText('Sweden VPN · Connected')
   await expect(section).toContainText('You need permission to use egress gateways')
   await expect(section.getByRole('radio')).toHaveCount(0)
-  await expect(section.getByRole('combobox')).toHaveCount(0)
+  await expect(section.getByRole('button', { name: /gateway$/ })).toHaveCount(0)
 })
 
 test('the Overview names the gateway and links to the Network tab', async ({ page }) => {

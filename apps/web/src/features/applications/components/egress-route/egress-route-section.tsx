@@ -1,19 +1,25 @@
 'use client'
 
+import { useId } from 'react'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { IconRouteAltLeft, IconWorld } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
+import { FieldValidation } from '@/components/ui/field-validation'
+import { DraftFieldLabel } from '@/components/ui/modified-indicator'
 import { Notice } from '@/components/ui/notice'
-import { Skeleton } from '@/components/ui/skeleton'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
 import { egressRouteDown, egressRouteSummary } from '@/shared/model/network/egress-route'
-import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
-import { NetworkOptionCard } from '../app-network-policy-editor-section'
-import { EgressGatewayPicker } from './egress-gateway-picker'
+import { SettingsBlock, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { NetworkOptionCard, NetworkOptionDescription } from '../app-network-policy-editor-section'
+import { EgressGatewayCard } from './egress-gateway-card'
 import type { EgressGatewayOptions } from './egress-route-api'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
 
 type RouteMode = 'direct' | 'gateway'
+
+const routeDescriptions: Record<RouteMode, string> = {
+  direct: 'Through the server’s own internet connection.',
+  gateway: 'Through a VPN container. If the gateway is down, the device has no internet.'
+}
 
 // Only local addresses the server has a specific route to bypass the gateway; others it reaches through its
 // default route go through the gateway too.
@@ -59,6 +65,7 @@ export const EgressRouteSection = ({
   disabled = false,
   changed = false,
   onlyLocalDestinations = false,
+  canManageGateways = false,
   error
 }: {
   /** The saved route. */
@@ -73,8 +80,11 @@ export const EgressRouteSection = ({
   changed?: boolean
   /** Approved destinations only, all of them local: the gateway would carry nothing. */
   onlyLocalDestinations?: boolean
+  /** Platform administrators can add and manage gateways, so the picker links to them. */
+  canManageGateways?: boolean
   error?: string
 }) => {
+  const fieldId = useId()
   if (!editable) {
     return (
       <SettingsSection
@@ -103,63 +113,54 @@ export const EgressRouteSection = ({
     onChange(preferred ?? '')
   }
 
-  let picker = (
-    <SettingsField
-      label='Gateway'
-      description='Devices on the same gateway share its exit IP.'
-      error={error}
-      modified={changed}
-      wide
-    >
-      <EgressGatewayPicker
-        value={value || null}
-        options={listed}
-        disabled={disabled}
-        onValueChange={gatewayId => onChange(gatewayId ?? '')}
-      />
-    </SettingsField>
-  )
-  if (gateways.loading && listed.length === 0) {
-    picker = (
-      <SettingsBlock>
-        <Skeleton className='h-9 w-full max-w-md' />
-      </SettingsBlock>
-    )
-  } else if (gateways.error && listed.length === 0) {
-    picker = (
-      <SettingsBlock>
-        <Notice
-          tone='danger'
-          title='Could not load egress gateways'
-          description={gateways.error}
-          actions={
-            <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              onClick={gateways.retry}
-            >
-              Retry
-            </Button>
-          }
+  const errorId = error ? `${fieldId}-error` : undefined
+  const picker = (
+    <SettingsBlock className='grid gap-3'>
+      <div className='grid gap-1'>
+        <label
+          htmlFor={fieldId}
+          className='text-sm leading-5 font-medium touch:text-base/6'
+        >
+          <DraftFieldLabel modified={changed}>Gateway</DraftFieldLabel>
+        </label>
+        <p
+          id={`${fieldId}-description`}
+          className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'
+        >
+          Devices on the same gateway share its exit IP.
+        </p>
+      </div>
+      <div>
+        <EgressGatewayCard
+          id={fieldId}
+          value={value ?? ''}
+          options={listed}
+          savedGateway={route ? { id: route.gatewayId, name: route.gatewayName } : null}
+          loading={gateways.loading}
+          loadError={gateways.error}
+          onRetry={gateways.retry}
+          canManageGateways={canManageGateways}
+          disabled={disabled}
+          onValueChange={onChange}
+          aria-describedby={[`${fieldId}-description`, errorId].filter(Boolean).join(' ')}
+          aria-invalid={error ? true : undefined}
         />
-      </SettingsBlock>
-    )
-  } else if (listed.length === 0) {
-    picker = (
-      <SettingsItem
-        title='No egress gateways yet'
-        description='Ask a platform administrator to add one under Networking.'
-      />
-    )
-  }
+        {errorId ? (
+          <FieldValidation
+            id={errorId}
+            error={error}
+          />
+        ) : null}
+      </div>
+    </SettingsBlock>
+  )
 
   return (
     <SettingsSection
       title='Internet route'
       description={egressRouteDescription}
     >
-      <SettingsBlock>
+      <SettingsBlock className='grid gap-2'>
         <RadioGroup
           aria-label='Internet route'
           value={mode}
@@ -171,15 +172,16 @@ export const EgressRouteSection = ({
             value='direct'
             icon={<IconWorld aria-hidden />}
             title='Direct'
-            description='Through the server’s own internet connection.'
+            description={routeDescriptions.direct}
           />
           <NetworkOptionCard
             value='gateway'
             icon={<IconRouteAltLeft aria-hidden />}
             title='Through an egress gateway'
-            description='Through a VPN container. If the gateway is down, the device has no internet.'
+            description={routeDescriptions.gateway}
           />
         </RadioGroup>
+        <NetworkOptionDescription>{routeDescriptions[mode]}</NetworkOptionDescription>
       </SettingsBlock>
       {mode === 'gateway' ? picker : null}
       {mode === 'gateway' && onlyLocalDestinations ? (
