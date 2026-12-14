@@ -35,7 +35,7 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
         imageExists,
         buildImage,
         inspectImage: async () => ({
-          Config: { Labels: { 'com.rebroid.gapps-patcher.version': '2' } },
+          Config: { Labels: { 'com.rebroid.gapps-patcher.version': '3' } },
         }),
       } as never,
       { createFilesystemTar: () => Readable.from([]) } as never,
@@ -67,10 +67,14 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
         preset,
         'revision',
         new AbortController().signal,
+        'android-generic',
       ),
     ).resolves.toBe(destination);
     expect(run).toHaveBeenCalledWith(
-      expect.objectContaining({ androidVersion: '16' }),
+      expect.objectContaining({
+        androidVersion: '16',
+        recipe: 'android-generic',
+      }),
     );
     await expect(readFile(destination, 'utf8')).resolves.toBe(
       'package content',
@@ -92,6 +96,7 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
       preset,
       'revision',
       new AbortController().signal,
+      'android-generic',
     );
     await expect(readFile(destination, 'utf8')).resolves.toBe('first');
   });
@@ -114,6 +119,7 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
         preset,
         'revision',
         new AbortController().signal,
+        'android-generic',
       ),
     ).rejects.toBe(error);
     await expect(readFile(destination)).rejects.toHaveProperty(
@@ -133,7 +139,13 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
       return pending;
     });
     await expect(
-      service.buildPackage('job', preset, 'revision', abort.signal),
+      service.buildPackage(
+        'job',
+        preset,
+        'revision',
+        abort.signal,
+        'android-generic',
+      ),
     ).rejects.toThrow('aborted');
     expect(stream.destroyed).toBe(true);
     await expect(readFile(destination)).rejects.toHaveProperty(
@@ -150,9 +162,21 @@ describe('ContainerImageGappsWorkerService package transfer', () => {
     const buildImage = jest.fn();
     const service = setup(async () => {}, imageExists, buildImage);
     const signal = new AbortController().signal;
-    await service.buildPackage('first', preset, 'revision', signal);
+    await service.buildPackage(
+      'first',
+      preset,
+      'revision',
+      signal,
+      'android-generic',
+    );
     expect(buildImage).not.toHaveBeenCalled();
-    await service.buildPackage('second', preset, 'revision', signal);
+    await service.buildPackage(
+      'second',
+      preset,
+      'revision',
+      signal,
+      'android-generic',
+    );
     expect(buildImage).toHaveBeenCalledTimes(1);
   });
 });

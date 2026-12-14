@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ContainerImageGappsCacheService } from './container-image-gapps-cache.service';
@@ -133,40 +133,29 @@ describe('ContainerImageGappsCacheService', () => {
     );
   });
 
-  it.each(['15', '16'] as const)(
-    'rebuilds previously cached Android %s packages with the compatible Framework',
-    async (androidVersion) => {
-      const revision = 'c'.repeat(40);
-      const directory = join(
-        uploadsDir,
-        'image-build-gapps-cache',
-        androidVersion,
-      );
-      const oldPackage = 'package with incompatible Framework';
-      const oldChecksum = sha256(oldPackage);
-      await mkdir(directory, { recursive: true });
-      await writeFile(join(directory, `${revision}.zip`), oldPackage);
-      await writeFile(join(directory, `${revision}.sha256`), oldChecksum);
-
-      await expect(
-        service.findVerified(androidVersion, revision),
-      ).resolves.toBeNull();
-
-      const temporary = await service.createTemporaryPath('job-3');
-      await writeFile(temporary, 'package with compatible Framework');
-      const promoted = await service.promote(
-        temporary,
-        androidVersion,
-        revision,
-        sha256('package with compatible Framework'),
-      );
-      await service.retainOnly(androidVersion, revision);
-      await expect(
-        service.findVerified(androidVersion, revision),
-      ).resolves.toEqual(promoted);
-      await expect(
-        readFile(join(directory, `${revision}.zip`)),
-      ).rejects.toHaveProperty('code', 'ENOENT');
-    },
-  );
+  it('does not reuse the previous Framework override for a new recipe', async () => {
+    const revision = 'c'.repeat(40);
+    const temporary = await service.createTemporaryPath('job-3');
+    await writeFile(temporary, 'legacy');
+    await service.promote(
+      temporary,
+      '16',
+      revision + '-gsf-compat-v1',
+      sha256('legacy'),
+    );
+    const key = revision + '-android-generic-v1';
+    await expect(service.findVerified('16', key)).resolves.toBeNull();
+    await writeFile(temporary, 'current');
+    const promoted = await service.promote(
+      temporary,
+      '16',
+      key,
+      sha256('current'),
+    );
+    await service.retainOnly('16', key);
+    await expect(service.findVerified('16', key)).resolves.toEqual(promoted);
+    await expect(
+      service.findVerified('16', revision + '-gsf-compat-v1'),
+    ).resolves.toBeNull();
+  });
 });

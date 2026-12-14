@@ -215,6 +215,14 @@ export interface VolumeSizeMeasurementRequest {
   volumeCount: number;
 }
 
+/** The outcome of stopping the running measurement. */
+export interface VolumeSizeMeasurementCancellation {
+  /** False when nothing was being measured. */
+  cancelled: boolean;
+  /** Volumes waiting or being measured when it stopped; they keep their last sizes. */
+  volumeCount: number;
+}
+
 export interface PlatformVolumeContainer {
   id: string;
   name: string;

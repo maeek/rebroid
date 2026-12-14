@@ -85,10 +85,12 @@ export class DockerVolumeSizeMeasurementService {
    * Measures at most `volumeSizeBatchLimit` volumes, in the order given. A
    * volume Docker cannot mount fails alone: the others are measured without
    * it. Throws `VolumeSizeHelperUnresponsiveError` when Docker does not start
-   * the helper in time.
+   * the helper in time. Aborting `signal` stops the helper and rejects with
+   * the signal's reason; the batch keeps no results.
    */
   async measure(
     volumeNames: readonly string[],
+    signal?: AbortSignal,
   ): Promise<VolumeSizeMeasurement> {
     const image = await this.helperImages.resolve();
     if (!image) return { helperAvailable: false };
@@ -102,7 +104,7 @@ export class DockerVolumeSizeMeasurementService {
         `Could not remove leftover volume size helpers: ${this.engine.errorMessage(error)}`,
       );
     }
-    await this.measureBatch(image, batch, results);
+    await this.measureBatch(image, batch, results, signal);
     return { helperAvailable: true, results };
   }
 
@@ -110,18 +112,21 @@ export class DockerVolumeSizeMeasurementService {
     image: string,
     batch: string[],
     results: Map<string, VolumeSizeResult>,
+    signal: AbortSignal | undefined,
   ) {
     let run: HelperRun;
     try {
-      run = await this.measureWithHelper(image, batch);
+      signal?.throwIfAborted();
+      run = await this.measureWithHelper(image, batch, signal);
     } catch (error) {
+      if (signal?.aborted) throw signal.reason;
       if (error instanceof VolumeSizeHelperUnresponsiveError) throw error;
       if (error instanceof HelperStartError && batch.length > 1) {
         // One volume Docker cannot mount, such as a bind-backed volume whose
         // host folder is gone, stops the whole helper. Measure each volume
         // alone so only that one fails.
         for (const volumeName of batch) {
-          await this.measureBatch(image, [volumeName], results);
+          await this.measureBatch(image, [volumeName], results, signal);
         }
         return;
       }
@@ -200,13 +205,17 @@ export class DockerVolumeSizeMeasurementService {
    * removals wait for it through the engine's volume holds. The run holds one
    * long-operation slot, and only one measurement runs at a time.
    */
-  private measureWithHelper(image: string, volumeNames: string[]) {
+  private measureWithHelper(
+    image: string,
+    volumeNames: string[],
+    signal: AbortSignal | undefined,
+  ) {
     return this.engine.longOperation(
       'docker_volume_size_helper',
       `Measure ${volumeNames.length} Docker volumes`,
       (docker, signal) => this.runHelper(docker, image, volumeNames, signal),
       helperStartTimeoutMs + helperRunTimeoutMs + 2 * helperCleanupTimeoutMs,
-      { waitForCleanup: true, changesInventory: true },
+      { waitForCleanup: true, changesInventory: true, signal },
     );
   }
 

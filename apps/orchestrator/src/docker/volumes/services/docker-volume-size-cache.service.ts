@@ -14,6 +14,7 @@ import {
 import type { DockerVolumeSizesPort } from '../../contracts/docker-volume-sizes.port';
 import type {
   VolumeSizeEstimate,
+  VolumeSizeMeasurementCancellation,
   VolumeSizeMeasurementRequest,
 } from '../../docker.types';
 
@@ -21,6 +22,16 @@ import type {
 const batchSize = 500;
 /** Failed volumes a scheduled measurement names in its error. */
 const namedFailures = 5;
+
+const cancelledReason = 'An administrator stopped it.';
+
+/** Aborts the helper when an administrator stops the measurement. */
+class MeasurementCancelledError extends Error {
+  constructor() {
+    super('The volume size measurement was stopped.');
+    this.name = 'MeasurementCancelledError';
+  }
+}
 
 const helperUnavailableMessage =
   'Volume sizes cannot be measured: this orchestrator has no helper image. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE and restart it.';
@@ -51,6 +62,8 @@ export class DockerVolumeSizeCacheService
   /** Volumes the helper is measuring now. */
   private readonly inProgress = new Set<string>();
   private running: Promise<void> | null = null;
+  /** Stops the running measurement's helper. */
+  private abort: AbortController | null = null;
   /** Why the last measurement stopped early, so a scheduled run can report it. */
   private interruption: Failure | null = null;
   /** Whether the last check found no helper image. */
@@ -106,6 +119,21 @@ export class DockerVolumeSizeCacheService
     }
     this.start();
     return { queued: true, volumeCount: targets.length };
+  }
+
+  cancelVolumeSizeMeasurement(): VolumeSizeMeasurementCancellation {
+    const volumeCount = this.queue.size + this.inProgress.size;
+    if (volumeCount === 0) return { cancelled: false, volumeCount: 0 };
+    const cancelledAt = new Date();
+    this.queue.clear();
+    // The batch shows its last sizes at once; a new request waits for the helper to stop.
+    this.inProgress.clear();
+    this.interruption = { reason: cancelledReason, failedAt: cancelledAt };
+    this.abort?.abort(new MeasurementCancelledError());
+    this.logger.log(
+      `Stopped measuring Docker volume sizes on request, ${volumeCount} volumes not measured.`,
+    );
+    return { cancelled: true, volumeCount };
   }
 
   async measureAllVolumeSizes() {
@@ -164,7 +192,9 @@ export class DockerVolumeSizeCacheService
 
   private start() {
     if (this.running || this.destroyed || this.queue.size === 0) return;
-    this.running = this.drain()
+    const abort = new AbortController();
+    this.abort = abort;
+    this.running = this.drain(abort.signal)
       .catch((error: unknown) => {
         this.logger.warn(
           `Could not measure Docker volume sizes: ${getErrorMessage(error)}`,
@@ -172,14 +202,15 @@ export class DockerVolumeSizeCacheService
       })
       .finally(() => {
         this.running = null;
+        this.abort = null;
         this.inProgress.clear();
         this.start();
       });
   }
 
   /** Measures queued volumes one batch at a time until none are left. */
-  private async drain() {
-    while (this.queue.size > 0 && !this.destroyed) {
+  private async drain(signal: AbortSignal) {
+    while (this.queue.size > 0 && !this.destroyed && !signal.aborted) {
       const batch = [...this.queue].slice(0, volumeSizeBatchLimit);
       for (const name of batch) {
         this.queue.delete(name);
@@ -189,7 +220,7 @@ export class DockerVolumeSizeCacheService
       const measuredAt = new Date();
       let results: Map<string, VolumeSizeResult>;
       try {
-        const measurement = await this.measurement.measure(batch);
+        const measurement = await this.measurement.measure(batch, signal);
         if (!measurement.helperAvailable) {
           this.helperUnavailable = true;
           this.queue.clear();
@@ -197,6 +228,8 @@ export class DockerVolumeSizeCacheService
         }
         results = measurement.results;
       } catch (error) {
+        // A cancelled batch keeps its last sizes and is not marked failed.
+        if (signal.aborted) return;
         this.stopEarly(batch, error);
         return;
       }

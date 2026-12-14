@@ -1,6 +1,8 @@
 import {
+  Inject,
   Injectable,
   OnApplicationBootstrap,
+  Optional,
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
@@ -26,6 +28,10 @@ import {
 } from '../../../common/bounded-json-response';
 import { ResponseBodyLimitError } from '../../../common/bounded-response-body';
 import type { SidecarFeatureSyncPort } from '../../contracts/sidecar-feature-sync.port';
+import {
+  RUNTIME_LOG_LEVEL,
+  type RuntimeLogLevelPort,
+} from '../../../logging/contracts/runtime-log-level.port';
 
 const describeHealthProbeFailure = (error: unknown) => {
   if (!(error instanceof Error)) return 'Health check failed.';
@@ -68,15 +74,22 @@ export class DockerSidecarApiService
     OnModuleDestroy
 {
   private unsubscribeFeatures?: () => void;
+  private unsubscribeLogLevel?: () => void;
 
   constructor(
     private readonly config: ConfigService,
     private readonly engine: DockerEngineService,
     private readonly features: FeatureFlagsService,
+    @Optional()
+    @Inject(RUNTIME_LOG_LEVEL)
+    private readonly logLevel?: RuntimeLogLevelPort,
   ) {}
 
   onModuleInit() {
     this.unsubscribeFeatures = this.features.subscribe(() => {
+      void this.synchronizeFeatures().catch(() => undefined);
+    });
+    this.unsubscribeLogLevel = this.logLevel?.subscribe(() => {
       void this.synchronizeFeatures().catch(() => undefined);
     });
   }
@@ -87,6 +100,7 @@ export class DockerSidecarApiService
 
   onModuleDestroy() {
     this.unsubscribeFeatures?.();
+    this.unsubscribeLogLevel?.();
   }
 
   /**
@@ -224,6 +238,7 @@ export class DockerSidecarApiService
               key,
               effective: enabled && supported,
             })),
+            ...(this.logLevel && { logLevel: this.logLevel.current() }),
           }),
         },
         options,

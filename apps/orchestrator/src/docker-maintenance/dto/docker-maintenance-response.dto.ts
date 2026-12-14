@@ -317,6 +317,19 @@ export class DockerVolumeSizeRefreshResponseDto {
   volumeCount!: number;
 }
 
+export class DockerVolumeSizeCancelResponseDto {
+  @ApiProperty({
+    description: 'False when no measurement was running.',
+  })
+  cancelled!: boolean;
+
+  @ApiProperty({
+    description:
+      'Volumes waiting or being measured when it stopped. They keep their last sizes.',
+  })
+  volumeCount!: number;
+}
+
 export class DockerPlatformVolumeDetailsDto {
   @ApiProperty({ type: DockerPlatformVolumeDto })
   volume!: DockerPlatformVolumeDto;

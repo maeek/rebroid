@@ -8,6 +8,7 @@ import type {
   ExternalDeviceTrustPolicy,
 } from '@rebroid/core/android/android-device';
 import type { DockerOperationLimits } from '../../docker/contracts/docker-operation-limits';
+import type { LogLevel } from '@rebroid/core/logging/log-level';
 
 interface OptionalServiceSettings {
   endpoint: string | null;
@@ -98,3 +99,13 @@ export interface ContainerImageRegistrySettings {
 export const CONTAINER_IMAGE_REGISTRY_SETTINGS = Symbol(
   'CONTAINER_IMAGE_REGISTRY_SETTINGS',
 );
+
+/** The saved log level. `undefined` means the level the services started with. */
+export interface LogLevelSettings {
+  subscribeLogLevel(
+    listener: (level: LogLevel | undefined) => void,
+  ): Promise<() => void>;
+  updateLogLevel(level: LogLevel): Promise<void>;
+}
+
+export const LOG_LEVEL_SETTINGS = Symbol('LOG_LEVEL_SETTINGS');

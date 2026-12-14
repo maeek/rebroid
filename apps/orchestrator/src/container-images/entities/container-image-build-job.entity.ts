@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { GappsWorkflowDto } from '../dto/gapps-workflow.dto';
 import { Column, Entity } from 'typeorm';
 import {
   containerImageBuildStatuses,
@@ -7,10 +8,8 @@ import {
 import {
   containerImageBuildCacheStates,
   containerImageBuildKinds,
-  containerImageGappsBuildPhases,
   type ContainerImageBuildCacheState,
   type ContainerImageBuildKind,
-  type ContainerImageGappsBuildPhase,
 } from './container-image-gapps-build';
 import { ContainerImageBuildDefinition } from './container-image-build-definition';
 
@@ -28,9 +27,13 @@ export class ContainerImageBuildJob extends ContainerImageBuildDefinition {
   @Column({ default: 'dockerfile_overlay' })
   buildKind!: ContainerImageBuildKind;
 
-  @ApiProperty({ enum: containerImageGappsBuildPhases })
+  @ApiPropertyOptional({ type: GappsWorkflowDto, nullable: true })
+  @Column({ type: 'simple-json', nullable: true })
+  workflow!: GappsWorkflowDto | null;
+
+  @ApiProperty({ type: String })
   @Column({ default: 'queued' })
-  phase!: ContainerImageGappsBuildPhase;
+  phase!: string;
 
   @ApiPropertyOptional({ type: String, nullable: true })
   @Column({ type: 'text', nullable: true })

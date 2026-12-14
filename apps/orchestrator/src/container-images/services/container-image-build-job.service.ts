@@ -19,6 +19,7 @@ type QueuedImageBuildJobInput = Pick<
   | 'signatureSpoofing'
   | 'dockerfile'
 > & {
+  workflow?: ContainerImageBuildJob['workflow'];
   contextFileIds: string[];
   recipeId: string | null;
   buildKind?: ContainerImageBuildKind;
@@ -160,6 +161,7 @@ export class ContainerImageBuildJobService {
       Pick<
         ContainerImageBuildJob,
         | 'phase'
+        | 'workflow'
         | 'resolvedBaseDigest'
         | 'mindTheGappsRevision'
         | 'packageSha256'

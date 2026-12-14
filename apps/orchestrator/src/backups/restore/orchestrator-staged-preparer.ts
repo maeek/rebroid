@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { refuseNewerOrchestratorDatabase } from '../../database/schema-compatibility';
 import { DataSource, type EntityManager } from 'typeorm';
 import {
   parseSavedProfiles,
@@ -312,6 +313,7 @@ export const prepareStagedOrchestratorDatabase = async (
     migrations: orchestratorMigrations,
   }).initialize();
   try {
+    await refuseNewerOrchestratorDatabase(db);
     const applied = await db.runMigrations({ transaction: 'all' });
     const devices = (await db.query(
       `SELECT id, name, ownerUserId, containerImage, profileMode, profileName, savedProfilesJson

@@ -1,5 +1,6 @@
 import type {
   VolumeSizeEstimate,
+  VolumeSizeMeasurementCancellation,
   VolumeSizeMeasurementRequest,
 } from '../docker.types';
 
@@ -23,6 +24,11 @@ export interface DockerVolumeSizesPort {
   requestVolumeSizeMeasurement(
     volumeNames?: readonly string[],
   ): Promise<VolumeSizeMeasurementRequest>;
+  /**
+   * Stops the running measurement and drops the volumes waiting for it. A
+   * volume being measured keeps its last size and is not marked failed.
+   */
+  cancelVolumeSizeMeasurement(): VolumeSizeMeasurementCancellation;
   /**
    * Measures every volume and resolves when the measurement finishes. Throws
    * when it could not measure some of them, naming them.

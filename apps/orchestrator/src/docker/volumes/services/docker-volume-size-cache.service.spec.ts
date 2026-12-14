@@ -13,6 +13,7 @@ const now = new Date('2026-12-13T12:00:00.000Z');
 
 type Measure = (
   volumeNames: readonly string[],
+  signal?: AbortSignal,
 ) => Promise<VolumeSizeMeasurement>;
 
 const measured = (names: readonly string[], bytes = 1_000) =>
@@ -131,7 +132,7 @@ describe('DockerVolumeSizeCacheService', () => {
     await settle();
 
     expect(measure).toHaveBeenCalledTimes(1);
-    expect(measure).toHaveBeenCalledWith(['b']);
+    expect(measure).toHaveBeenCalledWith(['b'], expect.any(AbortSignal));
     const [b] = await service.getCachedVolumeSizes(['b']);
     expect(b).toMatchObject({ bytes: 1_000, state: 'measured' });
     await expect(repository.findOneBy({ volumeName: 'b' })).resolves.toEqual(
@@ -322,6 +323,87 @@ describe('DockerVolumeSizeCacheService', () => {
       'measured',
       'unavailable',
     ]);
+  });
+
+  describe('cancelVolumeSizeMeasurement', () => {
+    /** Runs until the signal aborts, like a helper still walking its volumes. */
+    const untilAborted: Measure = (_names, signal) =>
+      new Promise((_, reject) => {
+        signal?.addEventListener('abort', () => reject(signal.reason), {
+          once: true,
+        });
+      });
+
+    it('stops the helper, drops the queue and keeps last sizes without failing them', async () => {
+      const volumes = Array.from({ length: 10 }, (_, index) => `v${index}`);
+      const { create, measure, repository } = await fixture(volumes);
+      await repository.save({
+        volumeName: 'v0',
+        sizeBytes: 5_000,
+        measuredAt: new Date(now.getTime() - hour),
+      });
+      let signal: AbortSignal | undefined;
+      measure.mockImplementationOnce((names, received) => {
+        signal = received;
+        return untilAborted(names, received);
+      });
+      const service = create();
+
+      await service.requestVolumeSizeMeasurement();
+      await settle();
+      expect(service.cancelVolumeSizeMeasurement()).toEqual({
+        cancelled: true,
+        volumeCount: 10,
+      });
+      expect(signal?.aborted).toBe(true);
+      await settle();
+
+      expect(measure).toHaveBeenCalledTimes(1);
+      const sizes = await service.getCachedVolumeSizes(['v0', 'v9']);
+      expect(sizes).toMatchObject([
+        { state: 'measured', bytes: 5_000, failure: null },
+        { state: 'unknown', bytes: null, failure: null },
+      ]);
+    });
+
+    it('reports nothing to stop when no measurement runs', async () => {
+      const { create } = await fixture(['a']);
+
+      expect(create().cancelVolumeSizeMeasurement()).toEqual({
+        cancelled: false,
+        volumeCount: 0,
+      });
+    });
+
+    it('measures again when asked after stopping', async () => {
+      const { create, measure } = await fixture(['a']);
+      measure.mockImplementationOnce(untilAborted);
+      const service = create();
+
+      await service.requestVolumeSizeMeasurement();
+      await settle();
+      service.cancelVolumeSizeMeasurement();
+      await service.requestVolumeSizeMeasurement(['a']);
+      await settle();
+
+      expect(measure).toHaveBeenCalledTimes(2);
+      const [a] = await service.getCachedVolumeSizes(['a']);
+      expect(a.state).toBe('measured');
+    });
+
+    it('fails a scheduled measurement that an administrator stopped', async () => {
+      const { create, measure } = await fixture(['a']);
+      measure.mockImplementationOnce(untilAborted);
+      const service = create();
+
+      const run = service.measureAllVolumeSizes();
+      await settle();
+      service.cancelVolumeSizeMeasurement();
+
+      await expect(run).rejects.toThrow(
+        'The volume size measurement stopped early: An administrator stopped it.',
+      );
+    });
   });
 
   describe('measureAllVolumeSizes', () => {

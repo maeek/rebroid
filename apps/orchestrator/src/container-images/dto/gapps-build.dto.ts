@@ -3,6 +3,7 @@ import {
   supportedGappsAndroidVersions,
   type SupportedGappsAndroidVersion,
 } from '@rebroid/core/android/redroid-runtime';
+import { GappsWorkflowDto } from './gapps-workflow.dto';
 import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
 
 export class StartGappsBuildDto {
@@ -18,6 +19,9 @@ export class StartGappsBuildDto {
 }
 
 export class GappsBuildPresetDto {
+  @ApiProperty({ type: GappsWorkflowDto })
+  workflow!: GappsWorkflowDto;
+
   @ApiProperty({ enum: supportedGappsAndroidVersions })
   androidVersion!: SupportedGappsAndroidVersion;
 

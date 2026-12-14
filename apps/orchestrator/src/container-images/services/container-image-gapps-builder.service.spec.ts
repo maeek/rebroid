@@ -1,3 +1,4 @@
+import { gappsBuilderFor } from '../gapps/registry';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Readable } from 'node:stream';
 import type { DockerImageBuildRequest } from '../../docker/contracts/docker-image-runtime.port';
@@ -121,6 +122,75 @@ describe('ContainerImageGappsBuilderService', () => {
     );
     expect(build.jobs.markSucceeded).toHaveBeenCalled();
   });
+
+  it.each(['hit', 'miss'])(
+    'rejects unpinned Android 16 bytes on a cache %s',
+    async (state) => {
+      const build = createQueuedBuild('16');
+      build.cache.findVerified.mockResolvedValue(
+        state === 'hit' ? { sha256: 'other', packagePath: '/cached' } : null,
+      );
+      build.packageWorker.buildPackage.mockResolvedValue('/temporary');
+      build.cache.calculateSha256.mockResolvedValue('other');
+      await build.service.onModuleInit();
+      await nextTurn();
+      expect(build.jobs.markFailed).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.stringContaining('verified x86-64 recipe'),
+      );
+      expect(build.cache.promote).not.toHaveBeenCalled();
+      if (state === 'miss')
+        expect(build.cache.removeTemporary).toHaveBeenCalledWith('/temporary');
+      expect(build.images.buildImage).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['13', 'mindthegapps', ''],
+    ['14', 'mindthegapps', ''],
+    ['15', 'mindthegapps-gsf', '-gsf-compat-v1'],
+    ['16', 'android-generic', '-android-generic-v1'],
+  ] as const)(
+    'executes the advertised Android %s steps and isolates its package cache',
+    async (version, recipe, suffix) => {
+      const build = createQueuedBuild(version);
+      const { preset } = gappsBuilderFor(version);
+      build.cache.findVerified.mockResolvedValue(null);
+      build.packageWorker.buildPackage.mockResolvedValue('/temporary');
+      build.cache.calculateSha256.mockResolvedValue(
+        'deed618744e094e6180263f6d33f920fa012750c775d52c272a683c719d3c5b9',
+      );
+      await build.service.onModuleInit();
+      await nextTurn();
+      const revision =
+        version === '16'
+          ? '3cabab37ce0f9d34065e6cf549c72b188a0c3018'
+          : 'fixture-revision';
+      expect(build.packageWorker.buildPackage).toHaveBeenCalledWith(
+        'job-id',
+        preset,
+        revision,
+        expect.any(AbortSignal),
+        recipe,
+      );
+      expect(build.cache.findVerified).toHaveBeenCalledWith(
+        version,
+        revision + suffix,
+        expect.any(AbortSignal),
+      );
+      expect(build.cache.retainOnly).toHaveBeenCalledWith(
+        version,
+        revision + suffix,
+      );
+      const changes = build.jobs.updateBuildDetails.mock.calls.map(
+        ([, change]: [string, Partial<ContainerImageBuildJob>]) => change,
+      );
+      expect(
+        changes.filter((change) => change.phase).map((change) => change.phase),
+      ).toEqual(preset.workflow.steps.slice(1, -1).map((step) => step.id));
+      expect(build.jobs.markSucceeded).toHaveBeenCalled();
+    },
+  );
 
   it.each(supportedGappsAndroidVersions)(
     'keeps ReDroid init and its boot arguments for Android %s',
@@ -485,11 +555,16 @@ const createQueuedBuild = (
   );
   const cache = {
     clear: jest.fn(),
+    removeTemporary: jest.fn(),
     promote: jest.fn(),
     calculateSha256: jest.fn(),
-    findVerified: jest
-      .fn()
-      .mockResolvedValue({ sha256: 'checksum', packagePath: '/tmp/payload' }),
+    findVerified: jest.fn().mockResolvedValue({
+      sha256:
+        androidVersion === '16'
+          ? 'deed618744e094e6180263f6d33f920fa012750c775d52c272a683c719d3c5b9'
+          : 'checksum',
+      packagePath: '/tmp/payload',
+    }),
     retainOnly: jest.fn().mockResolvedValue(undefined),
   };
   const packageWorker = { buildPackage: jest.fn() };
@@ -502,10 +577,8 @@ const createQueuedBuild = (
     jobService,
     {
       list: async () => ({ resources: { canBuild: true } }),
-      getPreset: (androidVersion: string) => ({
-        androidVersion,
-        sourceBranch: 'fixture',
-      }),
+      getPreset: (androidVersion: string) =>
+        gappsBuilderFor(androidVersion).preset,
     } as never,
     { resolveRevision: () => 'fixture-revision' } as never,
     cache as never,

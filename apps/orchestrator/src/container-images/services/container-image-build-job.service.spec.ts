@@ -1,3 +1,4 @@
+import { gappsBuilderFor } from '../gapps/registry';
 import { splitGappsBuildLog } from '@rebroid/core/android/gapps-build-log';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
@@ -271,6 +272,39 @@ describe('ContainerImageBuildJobService', () => {
         resolving_sources: '',
         building_gapps: 'Compiling\nBuild failed: No space',
       });
+    } finally {
+      await database.destroy();
+    }
+  });
+
+  it('retains the queued workflow after validation results and status change', async () => {
+    const database = await openDatabase();
+    try {
+      const jobs = new ContainerImageBuildJobService(
+        database.getRepository(ContainerImageBuildJob),
+      );
+      const { workflow } = gappsBuilderFor('16').preset;
+      const job = await jobs.createQueuedJob({
+        recipeId: null,
+        baseImage: 'test:base',
+        targetImage: 'test:target',
+        dockerfile: 'FROM test:base',
+        contextFileIds: [],
+        buildKind: 'redroid_gapps_patch',
+        runtimeKind: 'redroid',
+        androidVersion: '16',
+        architecture: 'amd64',
+        gmsMode: 'gapps',
+        signatureSpoofing: 'not_applicable',
+        workflow,
+      });
+      await jobs.markRunning(job);
+      await jobs.updateBuildDetails(job.id, {
+        phase: 'verifying_package',
+        validationResults: { payload: { valid: true } },
+      });
+      await jobs.markSucceeded(job, 'sha256:result');
+      expect((await jobs.getJob(job.id)).workflow).toEqual(workflow);
     } finally {
       await database.destroy();
     }

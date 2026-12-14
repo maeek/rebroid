@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
+import type { LogLevel } from '@rebroid/core/logging/log-level';
 import { asRecord } from '../common/object-record';
 import type { AutomationAiProviderModelRole } from '../ai-provider/contracts/ai-provider';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
@@ -83,6 +84,19 @@ export class SettingsService {
   ) {
     return this.store.subscribeWithCurrent((settings) =>
       listener(settings.dockerOperationLimits),
+    );
+  }
+
+  async updateLogLevel(level: LogLevel) {
+    await this.store.updateSettings((current) => ({
+      ...current,
+      logLevel: level,
+    }));
+  }
+
+  subscribeLogLevel(listener: (level: LogLevel | undefined) => void) {
+    return this.store.subscribeWithCurrent((settings) =>
+      listener(settings.logLevel),
     );
   }
 

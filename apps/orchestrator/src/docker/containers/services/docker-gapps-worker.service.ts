@@ -39,7 +39,7 @@ const workerContainerOptions = (
   // Allow an in-flight create to return its ID even after job cancellation.
   abortSignal: createSignal,
   Env: [
-    `GAPPS_ANDROID_VERSION=${request.androidVersion}`,
+    `GAPPS_RECIPE=${request.recipe}`,
     `SOURCE_REPOSITORY=${request.sourceRepository}`,
     `SOURCE_REVISION=${request.sourceRevision}`,
   ],

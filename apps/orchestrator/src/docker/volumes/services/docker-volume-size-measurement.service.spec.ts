@@ -285,6 +285,31 @@ describe('DockerVolumeSizeMeasurementService', () => {
     }
   });
 
+  it('stops and removes the helper when the measurement is cancelled', async () => {
+    const { service, helper } = fixture({ selfImage: 'sha256:app' });
+    let waiting!: () => void;
+    const started = new Promise<void>((resolve) => (waiting = resolve));
+    helper.wait.mockImplementation(
+      (options) =>
+        new Promise((_, reject) => {
+          waiting();
+          options?.abortSignal?.addEventListener('abort', () =>
+            reject(new Error('aborted')),
+          );
+        }),
+    );
+    const controller = new AbortController();
+    const reason = new Error('stopped');
+
+    const measuring = service.measure(['data', 'more'], controller.signal);
+    await started;
+    controller.abort(reason);
+
+    await expect(measuring).rejects.toBe(reason);
+    expect(helper.remove).toHaveBeenCalled();
+    expect(helper.logs).not.toHaveBeenCalled();
+  });
+
   it('gives up when Docker does not start the helper in time, without holding the volumes', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
     try {

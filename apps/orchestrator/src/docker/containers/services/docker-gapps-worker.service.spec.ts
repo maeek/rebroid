@@ -103,6 +103,7 @@ const setup = (timeoutMs = 60_000) => {
     image: 'worker:test',
     jobId: 'job-1',
     androidVersion: '16',
+    recipe: 'android-generic',
     sourceRepository: 'repo',
     sourceRevision: 'revision',
     signal: cancellation.signal,
@@ -128,6 +129,25 @@ const setup = (timeoutMs = 60_000) => {
 describe('DockerGappsWorkerService cancellation and cleanup', () => {
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('passes only the selected recipe and source to an unprivileged worker', async () => {
+    const { worker, request, createContainer } = setup();
+    await worker.run(request);
+    expect(createContainer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        User: '10001:10001',
+        Env: [
+          'GAPPS_RECIPE=android-generic',
+          'SOURCE_REPOSITORY=repo',
+          'SOURCE_REVISION=revision',
+        ],
+        HostConfig: expect.objectContaining({
+          CapDrop: ['ALL'],
+          SecurityOpt: ['no-new-privileges:true'],
+        }),
+      }),
+    );
   });
 
   it('does not create a container after cancellation before admission', async () => {

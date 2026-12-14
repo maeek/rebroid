@@ -9,6 +9,7 @@ import {
   EXTERNAL_DEVICE_SETTINGS,
   FEATURE_FLAG_SETTINGS,
   FIREWALL_SERVICE_SETTINGS,
+  LOG_LEVEL_SETTINGS,
   OCR_SERVICE_SETTINGS,
 } from './contracts/settings-ports';
 import { OrchestratorSettingsStore } from './orchestrator-settings-store';
@@ -30,6 +31,7 @@ import { MetricsModule } from '../metrics/metrics.module';
     { provide: OCR_SERVICE_SETTINGS, useExisting: OrchestratorSettingsStore },
     { provide: EXTERNAL_DEVICE_SETTINGS, useExisting: SettingsService },
     { provide: DOCKER_OPERATION_LIMIT_SETTINGS, useExisting: SettingsService },
+    { provide: LOG_LEVEL_SETTINGS, useExisting: SettingsService },
     {
       provide: CONTAINER_IMAGE_REGISTRY_SETTINGS,
       useExisting: SettingsService,
@@ -46,6 +48,7 @@ import { MetricsModule } from '../metrics/metrics.module';
     EXTERNAL_DEVICE_SETTINGS,
     FEATURE_FLAG_SETTINGS,
     FIREWALL_SERVICE_SETTINGS,
+    LOG_LEVEL_SETTINGS,
     OCR_SERVICE_SETTINGS,
     SettingsService,
   ],

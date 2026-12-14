@@ -7,6 +7,7 @@ interface GitLabBranchResponse {
 @Injectable()
 export class ContainerImageGappsSourceService {
   async resolveRevision(branch: string, signal: AbortSignal) {
+    signal.throwIfAborted();
     const response = await fetch(
       `https://gitlab.com/api/v4/projects/MindTheGapps%2Fvendor_gapps/repository/branches/${encodeURIComponent(branch)}`,
       {

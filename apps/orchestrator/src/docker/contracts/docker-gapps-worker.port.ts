@@ -2,7 +2,11 @@ import type { Readable } from 'node:stream';
 
 export const DOCKER_GAPPS_WORKER = Symbol('DOCKER_GAPPS_WORKER');
 
+export type GappsWorkerRecipe =
+  'mindthegapps' | 'mindthegapps-gsf' | 'android-generic';
+
 export interface DockerGappsWorkerRequest {
+  recipe: GappsWorkerRecipe;
   image: string;
   jobId: string;
   androidVersion: string;

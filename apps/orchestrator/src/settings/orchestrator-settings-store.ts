@@ -19,6 +19,7 @@ import { SettingsSubscribers } from './settings-subscribers';
 import { numberInRange } from './number-range';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
 import { normalizeDockerOperationLimits } from './docker-operation-limits-settings';
+import { isLogLevel, type LogLevel } from '@rebroid/core/logging/log-level';
 import {
   defaultAiProviders,
   normalizeAiProviders,
@@ -43,6 +44,8 @@ export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
   /** Owned and normalised by the feature flags module through its codec. */
   featureFlags?: unknown;
   dockerOperationLimits?: DockerOperationLimits;
+  /** Set from the server settings; absent until an administrator saves one. */
+  logLevel?: LogLevel;
   externalAdbTcpPolicy?: ExternalAdbTcpPolicy;
   externalDeviceTrustPolicy: ExternalDeviceTrustPolicy;
 };
@@ -236,6 +239,7 @@ export class OrchestratorSettingsStore
       dockerOperationLimits: normalizeDockerOperationLimits(
         value.dockerOperationLimits,
       ),
+      logLevel: isLogLevel(value.logLevel) ? value.logLevel : undefined,
       aiProviders: normalizeAiProviders(value.aiProviders),
       externalAdbTcpPolicy: this.normalizeExternalAdbTcpPolicy(
         value.externalAdbTcpPolicy,

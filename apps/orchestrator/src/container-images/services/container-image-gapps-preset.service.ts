@@ -6,10 +6,8 @@ import {
   DOCKER_RESOURCE_RUNTIME,
   type DockerResourceRuntimePort,
 } from '../../docker/contracts/docker-resource-runtime.port';
-import {
-  supportedGappsAndroidVersions,
-  type SupportedGappsAndroidVersion,
-} from '@rebroid/core/android/redroid-runtime';
+import { supportedGappsAndroidVersions } from '@rebroid/core/android/redroid-runtime';
+import { gappsBuilderFor } from '../gapps/registry';
 import type {
   GappsBuildPresetDto,
   GappsBuildPresetsResponseDto,
@@ -20,14 +18,6 @@ const requiredDiskBytes = 10 * gibibyte;
 const requiredMemoryBytes = 3 * gibibyte;
 const recommendedCpuCount = 2;
 
-const sourceUrl = 'https://gitlab.com/MindTheGapps/vendor_gapps';
-const sourceBranches: Record<SupportedGappsAndroidVersion, string> = {
-  '16': 'baklava',
-  '15': 'vic',
-  '14': 'upsilon',
-  '13': 'tau',
-};
-
 @Injectable()
 export class ContainerImageGappsPresetService {
   constructor(
@@ -37,20 +27,7 @@ export class ContainerImageGappsPresetService {
   ) {}
 
   getPreset(version: string | null): GappsBuildPresetDto {
-    const androidVersion = supportedGappsAndroidVersions.find(
-      (supported) => supported === version,
-    );
-    if (!androidVersion)
-      throw new Error(`Unsupported Android version for GApps: ${version}.`);
-    const sourceBranch = sourceBranches[androidVersion];
-    return {
-      androidVersion,
-      baseImage: `redroid/redroid:${androidVersion}.0.0-latest`,
-      sourceRepository: `${sourceUrl}.git`,
-      sourceBranch,
-      sourceLink: `${sourceUrl}/-/tree/${sourceBranch}`,
-      defaultTargetImage: `local/redroid-gapps:${androidVersion}`,
-    };
+    return gappsBuilderFor(version).preset;
   }
 
   async list(): Promise<GappsBuildPresetsResponseDto> {

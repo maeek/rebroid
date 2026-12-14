@@ -21,6 +21,7 @@ import {
 import {
   DockerPlatformVolumeDetailsDto,
   DockerPlatformVolumeDto,
+  DockerVolumeSizeCancelResponseDto,
   DockerVolumeSizeRefreshResponseDto,
 } from '../../dto/docker-maintenance-response.dto';
 import { MeasureVolumeSizesDto } from '../dto/measure-volume-sizes.dto';
@@ -55,6 +56,17 @@ export class DockerMaintenanceVolumesController {
   @ApiAcceptedResponse({ type: DockerVolumeSizeRefreshResponseDto })
   refreshSizes(@Body() body: MeasureVolumeSizesDto = {}) {
     return this.sizes.requestVolumeSizeMeasurement(body.volumeNames);
+  }
+
+  @Post('sizes/cancel')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Stop the running volume size measurement and drop the volumes waiting for it. Measured volumes keep their sizes.',
+  })
+  @ApiOkResponse({ type: DockerVolumeSizeCancelResponseDto })
+  cancelSizes() {
+    return this.sizes.cancelVolumeSizeMeasurement();
   }
 
   @Get(':name')

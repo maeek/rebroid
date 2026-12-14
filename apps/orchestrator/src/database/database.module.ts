@@ -14,6 +14,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { orchestratorMigrations } from './migrations';
 import { SerializedSqliteDataSource } from './serialized-sqlite-data-source';
+import { openOrchestratorDatabase } from './schema-compatibility';
 
 @Module({
   imports: [
@@ -23,7 +24,9 @@ import { SerializedSqliteDataSource } from './serialized-sqlite-data-source';
         if (options?.type !== 'better-sqlite3') {
           throw new Error('Orchestrator database requires better-sqlite3.');
         }
-        return new SerializedSqliteDataSource(options);
+        return openOrchestratorDatabase(
+          new SerializedSqliteDataSource(options),
+        );
       },
       useFactory: (config: ConfigService): TypeOrmModuleOptions => {
         const database = config.getOrThrow<string>('app.databasePath');
@@ -40,7 +43,6 @@ import { SerializedSqliteDataSource } from './serialized-sqlite-data-source';
           },
           autoLoadEntities: true,
           migrations: orchestratorMigrations,
-          migrationsRun: true,
           synchronize: false,
         };
       },

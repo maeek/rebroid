@@ -6,6 +6,7 @@ import { DataSource } from 'typeorm';
 import { knownOrchestratorMigrationNames, orchestratorMigrations } from '.';
 import { AddEgressGateways1800000011000 } from './1800000011000-add-egress-gateways';
 import { AddDockerVolumeSizes1800000012000 } from './1800000012000-add-docker-volume-sizes';
+import { AddGappsWorkflow1800000014000 } from './1800000014000-add-gapps-workflow';
 import { AddBackupJobNotRestartedDevices1800000013000 } from './1800000013000-add-backup-job-not-restarted-devices';
 import { AutomationRunEgressRestore } from '../../automations/entities/automation-run-egress-restore.entity';
 import { EgressGateway } from '../../egress-gateways/persistence/egress-gateway.entity';
@@ -296,6 +297,32 @@ describe('orchestrator migrations', () => {
     try {
       const pending = await db.driver.createSchemaBuilder().log();
       expect(pending.upQueries.map(({ query }) => query)).toEqual([]);
+    } finally {
+      await db.destroy();
+    }
+  });
+
+  it('adds and reverts the optional workflow without changing historical builds', async () => {
+    const path = join(directory, 'gapps.sqlite');
+    const migrations = migrationsThrough(AddGappsWorkflow1800000014000);
+    const previous = await open(path, true, migrations.slice(0, -1));
+    const schema = await schemaOf(previous);
+    await previous.query(`INSERT INTO container_image_build_jobs
+      (id,targetImage,baseImage,dockerfile,buildKind,status,phase,logTail,createdAt,updatedAt)
+      VALUES ('old','test:target','test:base','FROM test:base','redroid_gapps_patch','succeeded','complete','previous log',datetime('now'),datetime('now'))`);
+    await previous.destroy();
+    const db = await open(path, true, migrations);
+    try {
+      expect(
+        await db.query(
+          'SELECT workflow,logTail FROM container_image_build_jobs',
+        ),
+      ).toEqual([{ workflow: null, logTail: 'previous log' }]);
+      await db.undoLastMigration();
+      expect(await schemaOf(db)).toEqual(schema);
+      expect(
+        await db.query('SELECT logTail FROM container_image_build_jobs'),
+      ).toEqual([{ logTail: 'previous log' }]);
     } finally {
       await db.destroy();
     }

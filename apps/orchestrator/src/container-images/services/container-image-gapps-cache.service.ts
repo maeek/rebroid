@@ -130,15 +130,10 @@ export class ContainerImageGappsCacheService {
   ) {
     const directory = this.versionDirectory(androidVersion);
     await mkdir(directory, { recursive: true });
-    // Older Android 15 and 16 archives lack the compatible GSF used by the patch worker.
-    const stem =
-      androidVersion === '15' || androidVersion === '16'
-        ? `${revision}-gsf-compat-v1`
-        : revision;
     return {
       directory,
-      packagePath: join(directory, `${stem}.zip`),
-      checksumPath: join(directory, `${stem}.sha256`),
+      packagePath: join(directory, `${revision}.zip`),
+      checksumPath: join(directory, `${revision}.sha256`),
     };
   }
 

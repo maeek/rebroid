@@ -15,14 +15,11 @@ import {
   DOCKER_IMAGE_RUNTIME,
   type DockerImageRuntimePort,
 } from '../../docker/contracts/docker-image-runtime.port';
-import type { SupportedGappsAndroidVersion } from '@rebroid/core/android/redroid-runtime';
+import { gappsBuilderFor } from '../gapps/registry';
+import { GappsBuildOperations } from '../gapps/operations';
+import { gappsDockerfile, gappsRuntimeMetadata } from '../gapps/image';
 import type { StartGappsBuildDto } from '../dto/gapps-build.dto';
 import type { ContainerImageBuildJob } from '../entities/container-image-build-job.entity';
-import { runtimeImageLabelKeys } from '@rebroid/core/android/redroid-runtime';
-import {
-  dockerfileWithRequiredLabels,
-  requiredRuntimeImageLabels,
-} from '../utils/container-image-dockerfile-labels';
 import { validateContainerImageBuildReference } from '../utils/container-image-reference';
 import { ContainerImageBuildArchiveService } from './container-image-build-archive.service';
 import { ContainerImageBuildJobService } from './container-image-build-job.service';
@@ -39,28 +36,6 @@ import {
   type InstanceAdmissionPort,
 } from '../../instance-admission/contracts/instance-admission.port';
 
-type GappsImageStartup = { entrypoint: string[]; cmd: string[] };
-type GappsStaging = {
-  workDirectory: string | null;
-  temporaryPackage: string | null;
-};
-
-type GappsPreset = ReturnType<ContainerImageGappsPresetService['getPreset']>;
-type GappsPackage = { packagePath: string; sha256: string };
-type PayloadValidation = Awaited<
-  ReturnType<ContainerImageGappsPackageService['validate']>
->;
-
-const gappsRuntimeMetadata = (androidVersion: string) =>
-  ({
-    runtimeKind: 'redroid',
-    androidVersion,
-    architecture: 'amd64',
-    gmsMode: 'gapps',
-    signatureSpoofing: 'not_applicable',
-  }) as const;
-
-const setupWizardProperty = 'ro.setupwizard.mode=';
 const gappsQueueRetryMs = 5_000;
 
 @Injectable()
@@ -122,9 +97,10 @@ export class ContainerImageGappsBuilderService
       dto.targetImage ?? preset.defaultTargetImage,
       'Target image',
     );
-    const dockerfile = this.dockerfile(preset.baseImage, dto.androidVersion);
+    const dockerfile = gappsDockerfile(preset.baseImage, dto.androidVersion);
     const job = await this.jobs.createQueuedJob({
       recipeId: null,
+      workflow: preset.workflow,
       targetImage,
       baseImage: preset.baseImage,
       ...gappsRuntimeMetadata(dto.androidVersion),
@@ -199,323 +175,52 @@ export class ContainerImageGappsBuilderService
   }
 
   private runBuild(job: ContainerImageBuildJob) {
-    const staging: GappsStaging = {
-      workDirectory: null,
-      temporaryPackage: null,
-    };
+    let build: GappsBuildOperations | undefined;
     return this.lifecycle.run(
       job,
       (signal) =>
-        this.cacheOperations.run(job.androidVersion, () => {
+        this.cacheOperations.run(job.androidVersion, async () => {
           signal.throwIfAborted();
-          return this.build(job, signal, staging);
+          const { preset, steps } = gappsBuilderFor(job.androidVersion);
+          if (
+            job.workflow &&
+            job.workflow.builderId !== preset.workflow.builderId
+          ) {
+            throw new Error(
+              'The queued Google Play builder changed. Start a new build.',
+            );
+          }
+          if (!job.workflow)
+            await this.jobs.updateBuildDetails(job.id, {
+              workflow: preset.workflow,
+            });
+          build = new GappsBuildOperations(job, preset, signal, {
+            jobs: this.jobs,
+            sources: this.sources,
+            cache: this.cache,
+            worker: this.worker,
+            packages: this.packages,
+            archive: this.archive,
+            images: this.images,
+            metadata: this.metadata,
+          });
+          for (const step of steps) {
+            signal.throwIfAborted();
+            await this.jobs.updateBuildDetails(job.id, { phase: step.id });
+            signal.throwIfAborted();
+            await step.run(build);
+          }
+          const { imageId, cacheKey } = build.result();
+          await this.cache
+            .retainOnly(preset.androidVersion, cacheKey)
+            .catch((error) => {
+              this.logger.warn(
+                `Could not prune older Android ${preset.androidVersion} GApps caches: ${getErrorMessage(error)}`,
+              );
+            });
+          return imageId;
         }),
-      () => this.cleanupStaging(staging),
-    );
-  }
-
-  private async build(
-    job: ContainerImageBuildJob,
-    signal: AbortSignal,
-    staging: GappsStaging,
-  ) {
-    const preset = this.presets.getPreset(job.androidVersion);
-    const { androidVersion } = preset;
-    const { startup, dockerfile } = await this.pinBaseImage(
-      job,
-      androidVersion,
-      signal,
-    );
-    signal.throwIfAborted();
-    const revision = await this.sources.resolveRevision(
-      preset.sourceBranch,
-      signal,
-    );
-    await this.jobs.updateBuildDetails(job.id, {
-      mindTheGappsRevision: revision,
-    });
-    const archive = await this.obtainPackage(
-      job.id,
-      preset,
-      revision,
-      signal,
-      staging,
-    );
-    const { workDirectory, payloadValidation } = await this.stagePayload(
-      job.id,
-      archive,
-      revision,
-      signal,
-      staging,
-      androidVersion,
-    );
-    signal.throwIfAborted();
-    await this.buildImage(
-      job.id,
-      job.targetImage,
-      dockerfile,
-      workDirectory,
-      signal,
-    );
-    const imageId = await this.recordBuiltImage(
-      job,
-      androidVersion,
-      startup,
-      payloadValidation,
-      signal,
-    );
-    await this.cache.retainOnly(androidVersion, revision).catch((error) => {
-      this.logger.warn(
-        `Could not prune older Android ${androidVersion} GApps caches: ${getErrorMessage(error)}`,
-      );
-    });
-    return imageId;
-  }
-
-  /** Pulls the base image and pins the Dockerfile to its digest and startup. */
-  private async pinBaseImage(
-    job: ContainerImageBuildJob,
-    androidVersion: SupportedGappsAndroidVersion,
-    signal: AbortSignal,
-  ) {
-    const { id } = job;
-    await this.jobs.updateBuildDetails(id, { phase: 'pulling_base' });
-    signal.throwIfAborted();
-    await this.images.pullImage(job.baseImage, (message) => {
-      this.jobs.recordProgress(id, message);
-    });
-    signal.throwIfAborted();
-    const baseInspect = await this.images.inspectImage(job.baseImage);
-    const resolvedBaseDigest = baseInspect.RepoDigests?.[0] ?? baseInspect.Id;
-    const baseEntrypoint = baseInspect.Config?.Entrypoint;
-    if (!Array.isArray(baseEntrypoint) || baseEntrypoint[0] !== '/init') {
-      throw new Error(`Base image ${job.baseImage} must start ReDroid /init.`);
-    }
-    const startup: GappsImageStartup = {
-      entrypoint: [
-        ...baseEntrypoint.filter((arg) => !arg.startsWith(setupWizardProperty)),
-        `${setupWizardProperty}DISABLED`,
-      ],
-      cmd: baseInspect.Config?.Cmd ?? [],
-    };
-    const dockerfile = this.dockerfile(
-      resolvedBaseDigest,
-      androidVersion,
-      startup,
-    );
-    await this.jobs.updateBuildDetails(id, {
-      resolvedBaseDigest,
-      dockerfile,
-      phase: 'resolving_sources',
-    });
-    return { startup, dockerfile };
-  }
-
-  /** Uses a verified cached package or builds one in the worker. */
-  private async obtainPackage(
-    id: string,
-    preset: GappsPreset,
-    revision: string,
-    signal: AbortSignal,
-    staging: GappsStaging,
-  ): Promise<GappsPackage> {
-    const cached = await this.cache.findVerified(
-      preset.androidVersion,
-      revision,
-      signal,
-    );
-    if (cached) {
-      await this.jobs.updateBuildDetails(id, {
-        phase: 'building_gapps',
-        cacheState: 'hit',
-        packageSha256: cached.sha256,
-      });
-      await this.jobs.appendLog(id, 'Using verified cached GApps package.');
-      return cached;
-    }
-
-    await this.jobs.updateBuildDetails(id, {
-      phase: 'building_gapps',
-      cacheState: 'miss',
-    });
-    signal.throwIfAborted();
-    staging.temporaryPackage = await this.worker.buildPackage(
-      id,
-      preset,
-      revision,
-      signal,
-    );
-    signal.throwIfAborted();
-    const built = {
-      packagePath: staging.temporaryPackage,
-      sha256: await this.cache.calculateSha256(
-        staging.temporaryPackage,
-        signal,
-      ),
-    };
-    await this.jobs.updateBuildDetails(id, { packageSha256: built.sha256 });
-    return built;
-  }
-
-  /** Extracts and validates the payload, then caches a newly built package. */
-  private async stagePayload(
-    id: string,
-    archive: GappsPackage,
-    revision: string,
-    signal: AbortSignal,
-    staging: GappsStaging,
-    androidVersion: SupportedGappsAndroidVersion,
-  ) {
-    await this.jobs.updateBuildDetails(id, { phase: 'validating_payload' });
-    signal.throwIfAborted();
-    const workDirectory = await this.packages.extract(
-      archive.packagePath,
-      id,
-      signal,
-    );
-    staging.workDirectory = workDirectory;
-    signal.throwIfAborted();
-    const payloadValidation = await this.packages.validate(
-      workDirectory,
-      signal,
-    );
-    signal.throwIfAborted();
-    if (staging.temporaryPackage) {
-      await this.cache.promote(
-        staging.temporaryPackage,
-        androidVersion,
-        revision,
-        archive.sha256,
-        signal,
-      );
-      staging.temporaryPackage = null;
-      await this.jobs.updateBuildDetails(id, { cacheState: 'built' });
-    }
-    await this.jobs.updateBuildDetails(id, {
-      validationResults: { payload: payloadValidation },
-      phase: 'building_image',
-    });
-    return { workDirectory, payloadValidation };
-  }
-
-  /** Validates the built image and records its runtime metadata. */
-  private async recordBuiltImage(
-    job: ContainerImageBuildJob,
-    androidVersion: SupportedGappsAndroidVersion,
-    startup: GappsImageStartup,
-    payloadValidation: PayloadValidation,
-    signal: AbortSignal,
-  ) {
-    await this.jobs.updateBuildDetails(job.id, { phase: 'validating_image' });
-    signal.throwIfAborted();
-    const inspect = await this.images.inspectImage(job.targetImage);
-    const imageValidation = this.validateImage(
-      job.targetImage,
-      androidVersion,
-      inspect,
-      startup,
-    );
-    await this.jobs.updateBuildDetails(job.id, {
-      validationResults: {
-        payload: payloadValidation,
-        image: imageValidation,
-      },
-    });
-    signal.throwIfAborted();
-    await this.metadata.upsert({
-      imageRef: job.targetImage,
-      imageId: inspect.Id,
-      ...gappsRuntimeMetadata(androidVersion),
-    });
-    return inspect.Id;
-  }
-
-  private async cleanupStaging({
-    temporaryPackage,
-    workDirectory,
-  }: GappsStaging) {
-    try {
-      if (temporaryPackage) await this.cache.removeTemporary(temporaryPackage);
-    } finally {
-      if (workDirectory) await this.packages.cleanup(workDirectory);
-    }
-  }
-
-  private async buildImage(
-    jobId: string,
-    targetImage: string,
-    dockerfile: string,
-    workDirectory: string,
-    signal: AbortSignal,
-  ) {
-    const context = this.archive.createDirectoryTar(dockerfile, workDirectory);
-    await this.images.buildImage({
-      context,
-      targetImage,
-      operationName: 'container_image_gapps_patch',
-      description: `Build GApps image ${targetImage}`,
-      timeoutMs: 60 * 60 * 1000,
-      signal,
-      onProgress: (message) => {
-        this.jobs.recordProgress(jobId, message);
-      },
-    });
-  }
-
-  private validateImage(
-    targetImage: string,
-    androidVersion: SupportedGappsAndroidVersion,
-    inspect: Awaited<ReturnType<DockerImageRuntimePort['inspectImage']>>,
-    startup: GappsImageStartup,
-  ) {
-    if (!inspect.RepoTags?.includes(targetImage)) {
-      throw new Error(`Built image is missing expected tag ${targetImage}.`);
-    }
-    if (
-      JSON.stringify(inspect.Config?.Entrypoint) !==
-        JSON.stringify(startup.entrypoint) ||
-      JSON.stringify(inspect.Config?.Cmd ?? []) !== JSON.stringify(startup.cmd)
-    ) {
-      throw new Error(
-        `Built image ${targetImage} has an unexpected startup command.`,
-      );
-    }
-    const labels = inspect.Config?.Labels ?? {};
-    const expected = requiredRuntimeImageLabels(
-      gappsRuntimeMetadata(androidVersion),
-    );
-    for (const [key, value] of Object.entries(expected)) {
-      if (labels[key] !== value) {
-        throw new Error(`Built image is missing required label ${key}.`);
-      }
-    }
-    return {
-      imageId: inspect.Id,
-      tag: targetImage,
-      managedLabel: labels[runtimeImageLabelKeys.managed],
-    };
-  }
-
-  private dockerfile(
-    baseImage: string,
-    androidVersion: string,
-    startup?: GappsImageStartup,
-  ) {
-    const instructions = [
-      `FROM ${baseImage}`,
-      'USER 0:0',
-      'COPY system/ /system/',
-    ];
-    if (startup) {
-      instructions.push(`ENTRYPOINT ${JSON.stringify(startup.entrypoint)}`);
-      // Setting ENTRYPOINT clears any CMD inherited from the base image.
-      if (startup.cmd.length > 0) {
-        instructions.push(`CMD ${JSON.stringify(startup.cmd)}`);
-      }
-    }
-    return dockerfileWithRequiredLabels(
-      instructions.join('\n'),
-      requiredRuntimeImageLabels(gappsRuntimeMetadata(androidVersion)),
+      async () => build?.cleanup(),
     );
   }
 }

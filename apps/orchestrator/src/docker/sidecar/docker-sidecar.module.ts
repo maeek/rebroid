@@ -13,6 +13,7 @@ import { DOCKER_SIDECAR_NETWORK } from '../contracts/docker-sidecar-network.port
 import { DOCKER_SIDECAR_SHELL } from '../contracts/docker-sidecar-shell.port';
 import { SIDECAR_FEATURE_SYNC } from '../contracts/sidecar-feature-sync.port';
 import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
+import { LoggingModule } from '../../logging/logging.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
     DockerImagesModule,
     DockerNetworksModule,
     FeatureFlagsModule,
+    LoggingModule,
   ],
   controllers: [DockerSidecarController],
   providers: [

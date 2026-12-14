@@ -9,6 +9,7 @@ import tar from 'tar-stream';
 import {
   DOCKER_GAPPS_WORKER,
   type DockerGappsWorkerPort,
+  type GappsWorkerRecipe,
 } from '../../docker/contracts/docker-gapps-worker.port';
 import {
   DOCKER_IMAGE_RUNTIME,
@@ -20,7 +21,7 @@ import { ContainerImageBuildJobService } from './container-image-build-job.servi
 import { ContainerImageGappsCacheService } from './container-image-gapps-cache.service';
 
 const maxPackageBytes = 2 * 1024 ** 3;
-const workerImageVersion = '2';
+const workerImageVersion = '3';
 
 @Injectable()
 export class ContainerImageGappsWorkerService {
@@ -42,6 +43,7 @@ export class ContainerImageGappsWorkerService {
     preset: GappsBuildPresetDto,
     revision: string,
     signal: AbortSignal,
+    recipe: GappsWorkerRecipe,
   ) {
     signal.throwIfAborted();
     await this.ensureWorkerImage(signal);
@@ -53,6 +55,7 @@ export class ContainerImageGappsWorkerService {
         image: this.config.getOrThrow<string>('app.gappsPatcher.image'),
         jobId,
         androidVersion: preset.androidVersion,
+        recipe,
         sourceRepository: preset.sourceRepository,
         sourceRevision: revision,
         signal,
