@@ -59,9 +59,10 @@ import { EgressGatewayDevicesService } from './egress-gateway-devices.service';
 import {
   EgressGatewayContainerMissingError,
   EgressGatewayNotSupervisedError,
-  EgressGatewaySupervisorService,
-  type EgressAttachOutcome,
-} from './egress-gateway-supervisor.service';
+} from '../utils/egress-attach-errors';
+import type { EgressAttachOutcome } from './egress-gateway-attach.service';
+import { EgressGatewaySupervisorService } from './egress-gateway-supervisor.service';
+import { EgressGatewaySweeperService } from './egress-gateway-sweeper.service';
 
 /** Route table slots `0..999` map to tables `52000..52999`. */
 const ROUTE_TABLE_SLOTS = 1000;
@@ -143,6 +144,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
   constructor(
     private readonly gateways: EgressGatewaysRepository,
     private readonly supervisor: EgressGatewaySupervisorService,
+    private readonly sweeper: EgressGatewaySweeperService,
     private readonly availability: EgressGatewayAvailabilityService,
     private readonly devices: EgressGatewayDevicesService,
     private readonly features: FeatureFlagsService,
@@ -284,7 +286,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
     const id = randomUUID();
     const networkName = this.networks.egressNetworkName(id);
     // The stale sweep must not take the network before the record exists.
-    const release = this.supervisor.holdResources(id);
+    const release = this.sweeper.hold(id);
     try {
       return await this.insertGatewayWithNetwork(id, networkName, input);
     } finally {
@@ -560,7 +562,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
 
   /** Removes egress networks and adapters no gateway uses, after the record changes are in. */
   private sweepStale() {
-    return this.supervisor.sweepStale();
+    return this.sweeper.sweep();
   }
 
   /**
@@ -640,7 +642,7 @@ export class EgressGatewaysService implements EgressGatewaysPort {
           this.removeResources(gateway),
         );
       // Leftovers of earlier gateways, such as one deleted while Docker was down.
-      void cleanup.then(() => this.supervisor.sweepStale());
+      void cleanup.then(() => this.sweeper.sweep());
     });
   }
 

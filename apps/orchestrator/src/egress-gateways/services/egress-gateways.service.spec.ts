@@ -25,6 +25,8 @@ import {
   EGRESS_STOP_WAIT_MS,
   EgressGatewaySupervisorService,
 } from './egress-gateway-supervisor.service';
+import { EgressGatewayAttachService } from './egress-gateway-attach.service';
+import { EgressGatewaySweeperService } from './egress-gateway-sweeper.service';
 import { EgressGatewaysService } from './egress-gateways.service';
 import { cidrContains } from '../utils/egress-route-split';
 
@@ -377,6 +379,7 @@ describe('EgressGatewaysService', () => {
   let db: DataSource;
   let engine: FakeEngine;
   let supervisor: EgressGatewaySupervisorService;
+  let sweeper: EgressGatewaySweeperService;
   let service: EgressGatewaysService;
   let repository: EgressGatewaysRepository;
   let pendingRestores: Map<string, string>;
@@ -402,16 +405,28 @@ describe('EgressGatewaysService', () => {
   const build = async () => {
     repository = new EgressGatewaysRepository(db.getRepository(EgressGateway));
     const devices = new EgressGatewayDevicesService();
+    sweeper = new EgressGatewaySweeperService(
+      repository,
+      engine.networksPort,
+      engine.adapterPort,
+    );
     supervisor = new EgressGatewaySupervisorService(
       repository,
       engine.networksPort,
       engine.adapterPort,
       { containerReplaced } as unknown as EgressGatewayEventsService,
       features,
+      new EgressGatewayAttachService(
+        repository,
+        engine.networksPort,
+        engine.adapterPort,
+      ),
+      sweeper,
     );
     service = new EgressGatewaysService(
       repository,
       supervisor,
+      sweeper,
       {
         availability: async () => availability,
       } as EgressGatewayAvailabilityService,
@@ -1781,7 +1796,7 @@ describe('EgressGatewaysService', () => {
         });
       engine.failingNetworkRemovals.add('rebroid-egress-gone1');
 
-      await supervisor.sweepStale();
+      await sweeper.sweep();
 
       expect([...engine.networks.keys()].sort()).toEqual(
         [ownNetwork, 'rebroid-egress-gone1'].sort(),
@@ -1808,7 +1823,7 @@ describe('EgressGatewaysService', () => {
 
     it('removes route helpers an interrupted attach left', async () => {
       engine.staleHelpers.add('crashed');
-      await supervisor.sweepStale();
+      await sweeper.sweep();
       expect(engine.staleHelpers.size).toBe(0);
     });
 
@@ -1820,7 +1835,7 @@ describe('EgressGatewaysService', () => {
         return list();
       };
       // The sweep lists the gateways before the new one is stored...
-      const sweeping = supervisor.sweepStale();
+      const sweeping = sweeper.sweep();
       await advance(0);
       const gateway = await createGateway();
       const network = engine.networks.get(gateway.egressNetworkName)!;
@@ -1832,7 +1847,7 @@ describe('EgressGatewaysService', () => {
     });
 
     it('keeps the network of a gateway that is being created', async () => {
-      const release = supervisor.holdResources('creating');
+      const release = sweeper.hold('creating');
       engine.networks.set('rebroid-egress-creating', {
         id: 'net-x',
         name: 'rebroid-egress-creating',
@@ -1843,11 +1858,11 @@ describe('EgressGatewaysService', () => {
         gatewayId: 'creating',
       });
 
-      await supervisor.sweepStale();
+      await sweeper.sweep();
       expect(engine.networks.has('rebroid-egress-creating')).toBe(true);
 
       release();
-      await supervisor.sweepStale();
+      await sweeper.sweep();
       expect(engine.networks.has('rebroid-egress-creating')).toBe(false);
     });
   });
