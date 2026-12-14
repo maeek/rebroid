@@ -10,10 +10,22 @@ type RouteFailureOptions = {
   failureHeaders?: () => HeadersInit
 }
 
+type RouteHandlerOptions = RouteFailureOptions & {
+  /** Headers for every response, success or failure, such as Cache-Control. */
+  headers?: HeadersInit
+}
+
+const responseHeaders = (requestId: string, ...sources: (HeadersInit | undefined)[]) => {
+  const headers = new Headers()
+  for (const source of sources) new Headers(source).forEach((value, name) => headers.set(name, value))
+  headers.set('x-request-id', requestId)
+  return headers
+}
+
 const failureResponse = (
   error: unknown,
   requestId: string,
-  { fallbackMessage, failureHeaders }: RouteFailureOptions = {}
+  { fallbackMessage, failureHeaders, headers }: RouteHandlerOptions = {}
 ) => {
   const publicError = toActionError(error, requestId, fallbackMessage)
   logger.error('route_handler.failed', {
@@ -22,19 +34,17 @@ const failureResponse = (
     errorCode: publicError.code,
     errorStatus: publicError.status
   })
-  const headers = new Headers(failureHeaders?.())
-  headers.set('x-request-id', requestId)
   return Response.json(actionError(publicError, requestId), {
     status: publicError.status ?? 500,
-    headers
+    headers: responseHeaders(requestId, failureHeaders?.(), headers)
   })
 }
 
-export const runRouteHandler = async <T>(operation: () => Promise<T> | T, options?: RouteFailureOptions) => {
+export const runRouteHandler = async <T>(operation: () => Promise<T> | T, options?: RouteHandlerOptions) => {
   const requestId = await getRequestId()
   try {
     return Response.json(actionOk(await operation(), requestId), {
-      headers: { 'x-request-id': requestId }
+      headers: responseHeaders(requestId, options?.headers)
     })
   } catch (error) {
     return failureResponse(error, requestId, options)

@@ -1,4 +1,5 @@
 import 'server-only'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -18,8 +19,6 @@ import type {
   RuntimeUiSettingsPatch
 } from '@/shared/model/settings/orchestrator-ui-settings'
 
-const adminLabel = (admin: Awaited<ReturnType<typeof requireAdmin>>) => admin.name || admin.username || admin.id
-
 const readOptionalRuntimeSettings = () =>
   orchestratorSettingsClient.getSettings().catch(() => defaultRuntimeSettingsResponse)
 
@@ -33,7 +32,7 @@ const recordUpdate = (
 ) =>
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: adminLabel(admin),
+    actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: `settings.${scope}.update`,
     resourceType: 'ui_settings',
@@ -68,7 +67,7 @@ export const saveRuntimeUiSettings = async (settings: RuntimeUiSettingsPatch) =>
   if (runtimeSettings.androidRendering) {
     recordAuditEvent({
       actorUserId: admin.id,
-      actorLabel: adminLabel(admin),
+      actorLabel: auditActorLabel(admin),
       category: 'settings',
       action: 'settings.android_rendering.update',
       resourceType: 'android_rendering',

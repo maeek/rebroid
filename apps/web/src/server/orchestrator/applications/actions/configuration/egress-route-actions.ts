@@ -13,10 +13,11 @@ import { orchestratorAppCatalogClient } from '../../catalog-client'
 import { orchestratorAppNetworkPolicyClient } from '../../network-policy-client'
 import { sanitizeAndroidApplicationForUser } from '../../safety'
 import { getAccessibleApplication, requireApplicationPermissions } from '../common/action-helpers'
+import { egressGatewayIdInput } from '../common/action-input'
 
 const routeInput = z.strictObject({
   id: actionId,
-  gatewayId: actionId.regex(/^[A-Za-z0-9_-]+$/).nullable()
+  gatewayId: egressGatewayIdInput.nullable()
 })
 
 const missingGatewayMessage = 'This egress gateway no longer exists. Choose another one.'

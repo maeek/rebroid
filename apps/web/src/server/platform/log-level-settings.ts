@@ -1,4 +1,5 @@
 import 'server-only'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -21,7 +22,7 @@ export const saveLogLevel = async (input: unknown) => {
   setLogLevel(result.level)
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
+    actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: 'settings.log_level.update',
     resourceType: 'log_level',

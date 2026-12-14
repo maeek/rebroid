@@ -1,23 +1,17 @@
 import 'server-only'
 import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
+import { forbiddenError } from '@/server/auth/permission-errors'
 import { userService } from '@/server/auth/user'
-import { PublicActionError } from '@/server/errors/public-action-error'
-import { viewerCapabilitiesFor } from '@/server/orchestrator/applications/viewer-capabilities'
 import { assertViewerRevocationComplete } from '@/server/orchestrator/applications/viewer-grant-access'
 import { requireFeature } from '@/server/orchestrator/features'
-import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
+import { canUseExternalDevice } from '@/shared/permissions/external-devices'
+import { hasPermission } from '@/shared/permissions/permissions'
+import { viewerCapabilitiesFor, viewerCapabilitiesLost } from '@/shared/permissions/viewer-capabilities'
 import { externalDeviceClient } from './client'
 import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device'
 
-const forbidden = () =>
-  new PublicActionError('You lack access to this device attachment.', {
-    code: 'forbidden',
-    status: 403
-  })
-
-const canUseExternalDevice = (account: { isPlatformAdmin: boolean; effectivePermissions: PermissionMap }) =>
-  account.isPlatformAdmin || hasPermission(account.effectivePermissions, 'devices:use-external')
+const forbidden = () => forbiddenError('You lack access to this device attachment.')
 
 export async function loadExternalViewer(id: string, attachmentId: string, display: ExternalViewerDisplay = 'phone') {
   await requireFeature('feature.external-devices', 'api')
@@ -41,13 +35,7 @@ export async function loadExternalViewer(id: string, attachmentId: string, displ
     !isCurrentAccountSession(current, identity)
   )
     throw forbidden()
-  const currentCapabilities = viewerCapabilitiesFor(current.effectivePermissions)
-  if (
-    (capabilities.control && !currentCapabilities.control) ||
-    (capabilities.clipboard && !currentCapabilities.clipboard) ||
-    (capabilities.screenshot && !currentCapabilities.screenshot)
-  )
-    throw forbidden()
+  if (viewerCapabilitiesLost(capabilities, viewerCapabilitiesFor(current.effectivePermissions))) throw forbidden()
   assertViewerRevocationComplete(account.id, 'external')
   return {
     session,

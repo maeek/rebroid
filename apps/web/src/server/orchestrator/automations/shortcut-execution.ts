@@ -2,6 +2,7 @@ import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { missingShortcutInputs } from '@/shared/model/shortcut-inputs'
+import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { orchestratorAppCatalogClient } from '../applications/catalog-client'
 import { externalDeviceClient } from '../external-devices/client'
 import { requireFeature } from '../features'
@@ -35,8 +36,7 @@ async function resolveTarget(user: ShortcutUser, target: Target, forRun: boolean
       userId: user.ownerUserId,
       administrator: user.isPlatformAdmin
     })
-    if (device.ownerUserId !== user.ownerUserId || (device.transport === 'usb' && !user.isPlatformAdmin))
-      throw unavailableTarget()
+    if (!canTargetExternalDevice(user, device)) throw unavailableTarget()
     const attachmentId = device.connection.state === 'ready' ? device.connection.attachmentId : null
     if (forRun && !attachmentId) {
       throw new PublicActionError('Connect and verify this device before running its shortcut.', {

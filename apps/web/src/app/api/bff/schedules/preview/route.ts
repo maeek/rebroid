@@ -1,13 +1,13 @@
-import { z } from 'zod'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { runRouteHandler } from '@/server/http/route-handler'
 import { parseRouteInput } from '@/server/http/route-input'
 import { requireFeature } from '@/server/orchestrator/features'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
+import { trimmedCronExpressionSchema } from '@/shared/contracts/input-schemas'
 import { hasPermission } from '@/shared/permissions/permissions'
 
-const expression = z.string().trim().min(5).max(120)
+const expression = trimmedCronExpressionSchema
 
 export const GET = (request: Request) =>
   runRouteHandler(async () => {

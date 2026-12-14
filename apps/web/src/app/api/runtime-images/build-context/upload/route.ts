@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
+import { assertPlatformAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { clientAddressFromHeaders } from '@/server/http/client-address'
 import { rejectCrossOriginRequest } from '@/server/http/csrf'
@@ -24,9 +25,7 @@ export const POST = async (request: NextRequest) => {
   return runResponseRouteHandler(
     async requestId => {
       const user = await getCurrentUserContext('api')
-      if (!user.isPlatformAdmin) {
-        throw new PublicActionError('Administrator access is required.', { code: 'forbidden', status: 403 })
-      }
+      assertPlatformAdmin(user)
 
       const features = await loadFeatureFlags()
       const imageBuilderEnabled = isFeatureEffective(features, 'feature.image-builder')

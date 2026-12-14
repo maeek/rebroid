@@ -104,6 +104,20 @@ describe('parseActionInput', () => {
   })
 })
 
+describe('parseActionInput options', () => {
+  it('uses the requested status and can omit field errors', () => {
+    const idSchema = z.object({ id: z.string().min(1) })
+    let thrown: unknown
+    try {
+      parseActionInput(idSchema, { id: '' }, { message: 'Bad input.', status: 422, reportFields: false })
+    } catch (error) {
+      thrown = error
+    }
+    expect(thrown).toBeInstanceOf(PublicActionError)
+    expect(thrown).toMatchObject({ message: 'Bad input.', code: 'validation', status: 422, fieldErrors: undefined })
+  })
+})
+
 describe('actionId', () => {
   it.each(['', ' ', 'a b', 'tab\there', 'line\nbreak', 'nul\u0000', 'x'.repeat(257)])('rejects %j', value => {
     expect(actionId.safeParse(value).success).toBe(false)

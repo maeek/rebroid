@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { auditEventsToCsv, auditFiltersFromSearchParams, auditSortFromSearchParams } from '@/server/audit/query'
 import { requireAdmin } from '@/server/auth/authorization'
@@ -18,7 +19,7 @@ export const GET = (request: NextRequest) =>
     const events = exportAuditEvents(filters, { sorting })
     recordAuditEvent({
       actorUserId: user.id,
-      actorLabel: user.name || user.username || user.id,
+      actorLabel: auditActorLabel(user),
       category: 'audit',
       action: 'audit.export',
       resourceType: 'audit_log',

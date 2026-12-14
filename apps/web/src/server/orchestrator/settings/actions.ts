@@ -3,10 +3,10 @@
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
-import { PublicActionError } from '@/server/errors/public-action-error'
-import { hasPermission } from '@/shared/permissions/permissions'
+import { assertPermission } from '@/server/auth/permission-errors'
 import { getCurrentUserContext } from '../current-user'
 import { revalidateOrchestratorSettingsPage } from '../shared'
 import { aiModelRole, aiProviderInput, aiProviderModelInput, featureFlagsInput, providerTarget } from './action-input'
@@ -27,9 +27,7 @@ const modelDownloadTarget = providerTarget.extend({ downloadId: actionId })
 
 const requireAutomationAiRunUser = async () => {
   const user = await getCurrentUserContext()
-  if (!hasPermission(user.permissions, 'automations:run-ai')) {
-    throw new PublicActionError('You do not have permission to use automation AI.', { code: 'forbidden', status: 403 })
-  }
+  assertPermission(user.permissions, 'automations:run-ai', 'You do not have permission to use automation AI.')
   return user
 }
 
@@ -53,7 +51,7 @@ export const updateFeatureFlagsAction = async (request: UpdateFeatureFlags) =>
 
       recordAuditEvent({
         actorUserId: admin.id,
-        actorLabel: admin.name || admin.username || admin.id,
+        actorLabel: auditActorLabel(admin),
         category: 'settings',
         action: 'settings.features.update',
         resourceType: 'feature_flags',
@@ -76,7 +74,7 @@ export const createAutomationAiProviderAction = async (request: AutomationAiProv
   const result = await orchestratorSettingsClient.createAiProvider(input)
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
+    actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: 'settings.ai_provider.create',
     resourceType: 'ai_provider',
@@ -104,7 +102,7 @@ export const updateAutomationAiProviderAction = async (
   const result = await orchestratorSettingsClient.updateAiProvider(providerId, input)
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
+    actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: 'settings.ai_provider.update',
     resourceType: 'ai_provider',
@@ -120,7 +118,7 @@ export const deleteAutomationAiProviderAction = async (requestedProviderId: stri
   await orchestratorSettingsClient.deleteAiProvider(providerId)
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
+    actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: 'settings.ai_provider.delete',
     resourceType: 'ai_provider',
@@ -158,7 +156,7 @@ export const createAutomationAiProviderModelAction = async (
   const result = await orchestratorSettingsClient.createAiProviderModel(providerId, input)
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
+    actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: 'settings.ai_provider_model.create',
     resourceType: 'ai_provider',
@@ -181,7 +179,7 @@ export const downloadAutomationAiProviderModelAction = async (
   const result = await orchestratorSettingsClient.downloadAiProviderModel(providerId, input)
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
+    actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: 'settings.ai_provider_model.download',
     resourceType: 'ai_provider',

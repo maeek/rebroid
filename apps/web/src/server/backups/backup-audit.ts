@@ -1,14 +1,9 @@
 import 'server-only'
+import { auditActorLabel, type AuditActor } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { appendAuditEvent } from '@/server/persistence/audit-repository'
 
-export interface BackupActor {
-  id: string
-  name?: string | null
-  username?: string | null
-}
-
-export const backupActorLabel = (actor: BackupActor) => actor.name || actor.username || actor.id
+export type BackupActor = AuditActor
 
 export type BackupAuditAction = 'created' | 'cancelled' | 'deleted' | 'downloaded' | 'uploaded'
 
@@ -21,7 +16,7 @@ export const recordBackupAudit = (
 ) =>
   recordAuditEvent({
     actorUserId: actor.id,
-    actorLabel: backupActorLabel(actor),
+    actorLabel: auditActorLabel(actor),
     category: 'backup',
     action: `backup.${action}`,
     resourceType: resource?.type ?? 'backup_file',
@@ -44,7 +39,7 @@ export const recordRestoreRequestedAudit = (
 ) =>
   appendAuditEvent({
     actorUserId: actor.id,
-    actorLabel: backupActorLabel(actor),
+    actorLabel: auditActorLabel(actor),
     category: 'backup',
     action: 'backup.restore.requested',
     resourceType: 'backup_file',

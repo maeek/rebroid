@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { PublicActionError } from '@/server/errors/public-action-error'
 import { runRouteHandler } from '@/server/http/route-handler'
+import { parseRouteInput } from '@/server/http/route-input'
 import {
   readApplicationRuntimeSnapshot,
   type RuntimeSnapshotRead
@@ -14,11 +14,8 @@ const cacheControl = 'private, no-cache'
 export const GET = async (request: Request, context: RouteContext) => {
   let read: RuntimeSnapshotRead | undefined
   const response = await runRouteHandler(async () => {
-    const id = z.uuid().safeParse((await context.params).id)
-    if (!id.success) {
-      throw new PublicActionError('Invalid application ID.', { code: 'validation', status: 400 })
-    }
-    read = await readApplicationRuntimeSnapshot(id.data, request.signal, request.headers.get('if-none-match'))
+    const id = parseRouteInput(z.uuid(), (await context.params).id, 'Invalid application ID.')
+    read = await readApplicationRuntimeSnapshot(id, request.signal, request.headers.get('if-none-match'))
     return read.snapshot
   })
   if (read?.etag && !read.snapshot) {

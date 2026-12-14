@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { actionInt, parseActionInput } from '@/server/actions/validated-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { purgeAuditEvents } from '@/server/persistence/audit-repository'
@@ -12,14 +13,12 @@ import { webSettingsLimits } from '@/shared/contracts/ui-settings'
 const retentionMessage = 'Retention must be a whole number between 1 and 3,650 days.'
 const retentionInput = z.object({ auditRetentionDays: actionInt(webSettingsLimits.auditRetentionDays) })
 
-const adminLabel = (admin: Awaited<ReturnType<typeof requireAdmin>>) => admin.name || admin.username || admin.id
-
 export const purgeAllAuditEventsAction = async () => {
   const admin = await requireAdmin()
   const purged = purgeAuditEvents()
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: adminLabel(admin),
+    actorLabel: auditActorLabel(admin),
     category: 'audit',
     action: 'audit.purge',
     resourceType: 'audit_log',
@@ -40,7 +39,7 @@ export const saveAuditRetentionAction = async (days: number) => {
   const settings = await saveWebSettings({ auditRetentionDays })
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: adminLabel(admin),
+    actorLabel: auditActorLabel(admin),
     category: 'audit',
     action: 'audit.retention.update',
     resourceType: 'audit_log',

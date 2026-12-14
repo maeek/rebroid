@@ -10,10 +10,21 @@ export const routeResourceId = z
   .max(128)
   .refine(id => id !== '.' && id !== '..')
 
+/** Grid page parameters as they appear in a page URL: up to 20 short string values, read by the grid's own parser. */
+export const routeGridQuery = z
+  .record(z.string().max(64), z.string().max(500))
+  .refine(params => Object.keys(params).length <= 20)
+
 export function parseRouteInput<T>(schema: z.ZodType<T>, value: unknown, message = 'Invalid request parameters.'): T {
   const parsed = schema.safeParse(value)
   if (!parsed.success) throw new PublicActionError(message, { code: 'validation', status: 400 })
   return parsed.data
+}
+
+/** Parses a request's query string, as an object of its last value per name, with `parseRouteInput`. */
+export function parseRouteQuery<T>(source: Request | URL, schema: z.ZodType<T>, message?: string): T {
+  const url = source instanceof URL ? source : new URL(source.url)
+  return parseRouteInput(schema, Object.fromEntries(url.searchParams), message)
 }
 
 export async function readRouteJson(

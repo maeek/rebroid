@@ -1,3 +1,4 @@
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { requireFeature } from '../features'
@@ -26,7 +27,7 @@ export const runAuditedPlatformAction = async <T>({
   const result = await operation()
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
+    actorLabel: auditActorLabel(admin),
     category: 'docker',
     action,
     resourceType,

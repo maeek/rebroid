@@ -1,4 +1,4 @@
-import { ActionResultError, isActionFailure } from '@/shared/actions/action-result'
+import { bffFailureError } from './bff'
 import { createUploadRateMeter, type UploadTransfer } from './upload-transfer'
 
 // Rate text that changes faster than this is hard to read.
@@ -67,11 +67,7 @@ export const uploadFormDataWithProgress = <Response>({
         return
       }
 
-      reject(
-        isActionFailure(request.response)
-          ? new ActionResultError(request.response.error)
-          : new Error(responseErrorMessage(request.response, failureMessage))
-      )
+      reject(bffFailureError(request.response, responseErrorMessage(request.response, failureMessage)))
     }
     request.onerror = () => reject(new Error(failureMessage))
     request.onabort = canceled

@@ -1,4 +1,12 @@
-import { isActionResult, unwrapActionResult } from '@/shared/actions/action-result'
+import { ActionResultError, isActionFailure, isActionResult, unwrapActionResult } from '@/shared/actions/action-result'
+
+/** The error a failed BFF response carries: its ActionResult failure, or a plain error with the fallback message. */
+export const bffFailureError = (payload: unknown, fallbackMessage: string): Error =>
+  isActionFailure(payload) ? new ActionResultError(payload.error) : new Error(fallbackMessage)
+
+/** Reads a failed BFF response's body as `bffFailureError` does; an unreadable body gets the fallback message. */
+export const readBffFailure = async (response: Response, fallbackMessage: string) =>
+  bffFailureError(await response.json().catch(() => null), fallbackMessage)
 
 async function requestBff<T>(url: string, options: RequestInit): Promise<T> {
   const response = await fetch(url, options)

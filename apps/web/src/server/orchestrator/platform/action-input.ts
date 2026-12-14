@@ -6,6 +6,7 @@ import {
 import 'server-only'
 import { z } from 'zod'
 import { actionId } from '@/server/actions/validated-action'
+import { displayNameSchema } from '@/shared/contracts/input-schemas'
 import type {
   ContainerImageBuildKind,
   ContainerImageRecipeInput,
@@ -73,7 +74,7 @@ export const imageBuildKind = z.enum([
 ]) satisfies z.ZodType<ContainerImageBuildKind>
 
 export const imageRecipeInput = z.strictObject({
-  name: z.string().min(2).max(120),
+  name: displayNameSchema,
   targetImage: z.string().min(3).max(256),
   baseImage: z.string().min(3).max(256),
   runtimeKind: z.enum(runtimeImageKinds),

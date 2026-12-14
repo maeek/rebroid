@@ -17,6 +17,7 @@ import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { searchWorkspaceCandidates } from '@/shared/model/workspace-search'
+import { canBrowseApks } from '@/shared/permissions/applications'
 import { hasPermission } from '@/shared/permissions/permissions'
 import type { WorkspaceSearchCandidate, WorkspaceSearchResponse } from '@/shared/contracts/workspace-search'
 
@@ -84,9 +85,6 @@ const workflowCandidates = async (user: User, flags: Promise<FeatureFlags>): Can
   }))
 }
 
-const canBrowseApks = (user: User) =>
-  hasPermission(user.permissions, 'applications:create') || hasPermission(user.permissions, 'applications:update-apk')
-
 /** Keeps fulfilled candidates; forbidden or missing sources are empty, other failures make the result partial. */
 const settleCandidates = async (sources: Candidates[]) => {
   let partial = false
@@ -119,7 +117,7 @@ export async function searchWorkspace(params: URLSearchParams): Promise<Workspac
   const flags = needsFlags ? loadFeatureFlags() : Promise.resolve(null)
   const sources: Candidates[] = []
   if (searchDevices) sources.push(managedDeviceCandidates(user), externalDeviceCandidates(flags))
-  if (exclude !== 'APK library' && canBrowseApks(user)) sources.push(apkCandidates(user))
+  if (exclude !== 'APK library' && canBrowseApks(user.permissions)) sources.push(apkCandidates(user))
   if (searchWorkflows) sources.push(workflowCandidates(user, flags))
 
   const settled = await settleCandidates(sources)

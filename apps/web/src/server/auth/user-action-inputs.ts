@@ -1,6 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
-import { PublicActionError } from '@/server/errors/public-action-error'
+import { parseActionInput as parseValidatedActionInput } from '@/server/actions/validated-action'
 import { isAccentColor, type AccentColor } from '@/shared/model/theme/accent-color'
 import { groupPermissionsSchema, groupQuotaSchema } from './user-model'
 
@@ -48,12 +48,9 @@ export const passwordChangeInputSchema = z.object({
 
 export const mfaCodeSchema = z.string().max(64)
 
+/** Account actions report invalid input as 422 without field errors. */
 export const parseActionInput = <Schema extends z.ZodType>(
   schema: Schema,
   input: unknown,
   message = 'Check the submitted values and try again.'
-): z.output<Schema> => {
-  const parsed = schema.safeParse(input)
-  if (!parsed.success) throw new PublicActionError(message, { code: 'validation', status: 422 })
-  return parsed.data
-}
+): z.output<Schema> => parseValidatedActionInput(schema, input, { message, status: 422, reportFields: false })

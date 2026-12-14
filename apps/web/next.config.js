@@ -68,6 +68,8 @@ const nextConfig = {
       { source: '/apps', destination: '/devices', permanent: false },
       { source: '/apps/new', destination: '/devices/new?kind=managed', permanent: false },
       { source: '/apps/:slug', destination: '/devices/:slug', permanent: false },
+      { source: '/platform/apks', destination: '/admin/apk-review', permanent: false },
+      { source: '/viewer/devices/external/:id', destination: '/devices/external/:id', permanent: false },
       {
         source: '/security/network-policies',
         destination: '/security/firewall',

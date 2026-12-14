@@ -3,25 +3,26 @@ import { z } from 'zod'
 import { isCurrentAccountSession } from '@/server/auth/account-sessions'
 import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
 import { hasExternalViewerSecret, hasInternalSecret } from '@/server/auth/internal-secret'
+import { internalOwnerUserId, internalRouteHeaders, internalStatus } from '@/server/http/internal-route'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
-import { viewerCapabilitiesFor } from '@/server/orchestrator/applications/viewer-capabilities'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
-import { hasPermission } from '@/shared/permissions/permissions'
+import { runtimeIdPattern } from '@/shared/model/input-limits'
+import { canUseExternalDevice } from '@/shared/permissions/external-devices'
+import { viewerCapabilitiesFor } from '@/shared/permissions/viewer-capabilities'
 
 const targetSchema = z.object({
   appId: z.uuid(),
-  runtimeId: z.union([z.string().regex(/^[a-f0-9]{64}$/), z.uuid()]),
-  ownerUserId: z.string().min(1).max(200)
+  runtimeId: z.union([z.string().regex(runtimeIdPattern), z.uuid()]),
+  ownerUserId: internalOwnerUserId
 })
 
 export const GET = async (request: Request) => {
-  const headers = { 'Cache-Control': 'no-store' }
   const kind = request.headers.get(viewerAuthorizationHeaders.kind)
   const external = kind === 'external'
   const viewerKind = external ? 'external' : 'managed'
   if (!(external ? hasExternalViewerSecret : hasInternalSecret)(request.headers) || (kind !== null && !external)) {
-    return new Response(null, { status: 401, headers })
+    return internalStatus(401)
   }
 
   const target = targetSchema.safeParse({
@@ -30,17 +31,17 @@ export const GET = async (request: Request) => {
     ownerUserId: request.headers.get(viewerAuthorizationHeaders.owner)
   })
   if (!target.success || z.uuid().safeParse(target.data.runtimeId).success !== external) {
-    return new Response(null, { status: 403, headers })
+    return internalStatus(403)
   }
   const authorized = await Promise.all([getCurrentUser(), getCurrentSessionIdentity()]).catch(() => null)
-  if (!authorized) return new Response(null, { status: 403, headers })
+  if (!authorized) return internalStatus(403)
   const [account, identity] = authorized
   if (account.id !== target.data.ownerUserId || hasPendingViewerRevocation(account.id, viewerKind)) {
-    return new Response(null, { status: 403, headers })
+    return internalStatus(403)
   }
 
-  if (external && !account.isPlatformAdmin && !hasPermission(account.effectivePermissions, 'devices:use-external')) {
-    return new Response(null, { status: 403, headers })
+  if (external && !canUseExternalDevice(account)) {
+    return internalStatus(403)
   }
   const device = await (
     external
@@ -65,7 +66,7 @@ export const GET = async (request: Request) => {
     hasPendingViewerRevocation(account.id, viewerKind) ||
     !isCurrentAccountSession(account, identity)
   ) {
-    return new Response(null, { status: 403, headers })
+    return internalStatus(403)
   }
   return Response.json(
     {
@@ -73,6 +74,6 @@ export const GET = async (request: Request) => {
       accountSessionId: identity.sessionId,
       capabilities: viewerCapabilitiesFor(account.effectivePermissions)
     },
-    { headers }
+    { headers: internalRouteHeaders }
   )
 }

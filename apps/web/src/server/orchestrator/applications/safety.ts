@@ -108,10 +108,6 @@ export const sanitizeScrcpySessionForUser = (session: ScrcpySession, context: Ap
 
   return {
     ...session,
-    proxyRemote: 'managed',
-    adbHost: 'Managed container',
-    adbPort: 0,
-    udid: 'Managed container',
     viewerMessage: session.viewerMessage ? redactBackendDetails(session.viewerMessage) : null,
     viewerError: session.viewerError
       ? {

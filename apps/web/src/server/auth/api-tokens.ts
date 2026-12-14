@@ -18,16 +18,13 @@ import {
   type CreateApiTokenInput
 } from '@/shared/contracts/api-token'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { forbiddenError } from './permission-errors'
 import { toPublicUser } from './user-model'
 import type { AccountSessionIdentity } from './session-identity'
 
 const invalidCredential = () =>
   new PublicActionError('A valid API token is required.', { code: 'unauthenticated', status: 401 })
-const forbidden = () =>
-  new PublicActionError('This account or token cannot perform the requested operation.', {
-    code: 'forbidden',
-    status: 403
-  })
+const forbidden = () => forbiddenError('This account or token cannot perform the requested operation.')
 const tokenDigest = (token: string) => createHash('sha256').update(token).digest('hex')
 
 const currentTokenOwner = (ownerId: string) => {

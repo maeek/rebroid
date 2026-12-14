@@ -1,15 +1,13 @@
 import 'server-only'
 import { requireAdmin } from '@/server/auth/authorization'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
-import {
-  canInspectActiveWorkflowRuns,
-  listActiveWorkflowRuns
-} from '@/server/orchestrator/automations/active-workflow-runs-query'
+import { listActiveWorkflowRuns } from '@/server/orchestrator/automations/active-workflow-runs-query'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { canInspectWorkflowRuns } from '@/shared/permissions/workflows'
 import type { PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
 
 const overviewItemLimit = 3
@@ -18,7 +16,7 @@ export const getPlatformOperations = async (): Promise<PlatformOperationsSnapsho
   const admin = await requireAdmin('api')
   const [apps, runs, manifest] = await Promise.all([
     orchestratorAppCatalogClient.listApplicationGallery(),
-    canInspectActiveWorkflowRuns(admin.effectivePermissions) ? listActiveWorkflowRuns(admin.id) : null,
+    canInspectWorkflowRuns(admin.effectivePermissions) ? listActiveWorkflowRuns(admin.id) : null,
     hasPermission(admin.effectivePermissions, 'automations:manage') ? loadFeatureFlags() : null
   ])
   return {

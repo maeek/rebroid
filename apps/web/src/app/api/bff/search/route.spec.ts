@@ -10,9 +10,6 @@ const mocks = vi.hoisted(() => ({
   apks: vi.fn(),
   workflows: vi.fn()
 }))
-vi.mock('@/server/http/route-handler', () => ({
-  runRouteHandler: async (operation: () => Promise<unknown>) => Response.json(await operation())
-}))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: mocks.user }))
 vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: mocks.features }))
 vi.mock('@/server/orchestrator/applications/application-gallery-query', () => ({
@@ -37,7 +34,7 @@ const request = (query: string) => GET(new Request('https://localhost/api/bff/se
 
 it('skips the local catalog and returns only authorized matches for refinement', async () => {
   const response = await request('q=app.&exclude=Devices&refine=1')
-  const result = (await response.json()) as WorkspaceSearchResponse
+  const { data: result } = (await response.json()) as { data: WorkspaceSearchResponse }
   expect(mocks.user).toHaveBeenCalledWith('api')
   expect(mocks.apks).toHaveBeenCalledWith('operator')
   expect(mocks.devices).not.toHaveBeenCalled()
@@ -51,7 +48,7 @@ it('skips the local catalog and returns only authorized matches for refinement',
 it('does not present a partial upstream response as a complete set for later queries', async () => {
   mocks.devices.mockRejectedValue(new Error('unavailable'))
   const response = await request('q=maps&refine=1')
-  const result = (await response.json()) as WorkspaceSearchResponse
+  const { data: result } = (await response.json()) as { data: WorkspaceSearchResponse }
   expect(result.partial).toBe(true)
   expect(result.items).toHaveLength(1)
   expect(result.refinement).toBeUndefined()

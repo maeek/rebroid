@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { getBff, sendBff } from './bff'
+import { ActionResultError } from '@/shared/actions/action-result'
+import { bffFailureError, getBff, readBffFailure, sendBff } from './bff'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -25,4 +26,22 @@ it.each([
   controller.abort(reason)
   body.reject(reason)
   await expect(pending).rejects.toBe(reason)
+})
+
+it('reads an ActionResult failure, or falls back to a plain error', async () => {
+  const failure = {
+    ok: false,
+    requestId: 'request-1',
+    error: { message: 'Denied.', code: 'forbidden', requestId: 'request-1' }
+  }
+  const error = bffFailureError(failure, 'Fallback.')
+  expect(error).toBeInstanceOf(ActionResultError)
+  expect(error.message).toBe('Denied.')
+
+  const partial = bffFailureError({ error: { message: 'Partial.' } }, 'Fallback.')
+  expect(partial).not.toBeInstanceOf(ActionResultError)
+  expect(partial.message).toBe('Fallback.')
+
+  const unreadable = await readBffFailure(new Response('not json', { status: 500 }), 'Fallback.')
+  expect(unreadable.message).toBe('Fallback.')
 })

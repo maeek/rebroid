@@ -1,4 +1,5 @@
 import 'server-only'
+import { assertPlatformAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { assertAutomationPermission } from '@/server/orchestrator/automations/action-helpers'
 import { orchestratorAutomationsClient } from '@/server/orchestrator/automations/client'
@@ -23,8 +24,7 @@ type PageParams = Record<string, string>
 type User = Awaited<ReturnType<typeof getCurrentUserContext>>
 
 async function runtimeItems(path: string, params: PageParams, user: User): Promise<WorkspaceSearchItem[]> {
-  if (!user.isPlatformAdmin)
-    throw new PublicActionError('Administrator access is required.', { code: 'forbidden', status: 403 })
+  assertPlatformAdmin(user)
   const query = platformGridQueryFromSearchParams(params)
   if (path === '/runtime/containers') {
     const { items } = await listPlatformContainersGridAction(query)

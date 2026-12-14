@@ -5,8 +5,11 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { authPageHref, requiredPasswordChangePath } from '@/shared/model/auth-return-path'
 import { isCurrentAccountSession } from './account-sessions'
 import { getServerAuthSession } from './auth'
+import { assertPlatformAdmin } from './permission-errors'
 import { readAccountSessionIdentity } from './session-identity'
 import { userService } from './user'
+
+export { assertPlatformAdmin }
 
 type AuthResponse = 'redirect' | 'api'
 
@@ -46,10 +49,7 @@ export const getCurrentSessionIdentity = async () => (await getCurrentAccount())
 
 export const requireAdmin = async (response?: 'api') => {
   const user = await getCurrentUser(response)
-  if (!user.isPlatformAdmin) {
-    if (response === 'api')
-      throw new PublicActionError('Administrator access is required.', { code: 'forbidden', status: 403 })
-    redirect('/devices')
-  }
+  if (response === 'api') assertPlatformAdmin(user)
+  else if (!user.isPlatformAdmin) redirect('/devices')
   return user
 }

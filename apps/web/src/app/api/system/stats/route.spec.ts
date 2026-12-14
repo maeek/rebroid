@@ -4,7 +4,10 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { getSystemStats } from '@/server/system/system-stats'
 import { GET } from './route'
 
-vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
+vi.mock('@/server/auth/authorization', async () => ({
+  getCurrentUser: vi.fn(),
+  assertPlatformAdmin: (await import('@/server/auth/permission-errors')).assertPlatformAdmin
+}))
 vi.mock('@/server/system/system-stats', () => ({ getSystemStats: vi.fn() }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn() } }))
 

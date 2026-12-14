@@ -2,7 +2,7 @@ import { createHash, createHmac } from 'node:crypto'
 import { maxWorkflowInputValueLength, workflowInputKeyPattern } from '@rebroid/core/automation/workflow-inputs'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { parseRouteInput } from '@/server/http/route-input'
+import { parseRouteQuery } from '@/server/http/route-input'
 import {
   assertAutomationPermission,
   requireRunnableWorkflow,
@@ -20,6 +20,7 @@ import {
 import { orchestratorAutomationsClient as client } from '@/server/orchestrator/automations/client'
 import { apiRunReceiptSchema } from '@/server/orchestrator/automations/schemas'
 import { jsonRequest } from '@/server/orchestrator/request'
+import { cronExpressionSchema, displayNameSchema } from '@/shared/contracts/input-schemas'
 import { actionData, scopedMethod, resource } from './operation'
 import type { AutomationRun } from '@/shared/contracts/automation'
 
@@ -69,7 +70,7 @@ const schedule = z.strictObject({
     'Send the current schedule revision when changing or clearing saved credentials, including when switching workflows.'
   ),
   secretChanges,
-  name: z.string().min(2).max(120),
+  name: displayNameSchema,
   automationId: z.uuid(),
   targetDeviceId: z.uuid(),
   enabled: z.boolean().optional(),
@@ -77,7 +78,7 @@ const schedule = z.strictObject({
   profileName: runInput.shape.profileName,
   triggerConfig: z.strictObject({
     inputs: z.record(inputKey, z.string().max(maxWorkflowInputValueLength)).optional(),
-    cronExpression: z.string().min(5).max(120),
+    cronExpression: cronExpressionSchema,
     startPolicy: runInput.shape.startPolicy
   })
 })
@@ -253,7 +254,7 @@ export const workflowOperations = [
     },
     async ({ actor, url }) => {
       assertAutomationPermission(actor, 'automations:manage')
-      const page = parseRouteInput(pageQuery, Object.fromEntries(url.searchParams), 'Invalid schedule pagination.')
+      const page = parseRouteQuery(url, pageQuery, 'Invalid schedule pagination.')
       return client.listTriggersGrid(actor.ownerUserId, page)
     }
   ),

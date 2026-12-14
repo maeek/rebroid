@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { runRouteHandler } from '@/server/http/route-handler'
-import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
+import { parseRouteQuery, routeResourceId } from '@/server/http/route-input'
 import { requireAutomationUser } from '@/server/orchestrator/automations/action-helpers'
 import { searchWorkflowRunHistory } from '@/server/orchestrator/automations/run-history-search'
 import { requireFeature } from '@/server/orchestrator/features'
@@ -22,7 +22,7 @@ const querySchema = z.object({
 /** The next page of run history after the server-rendered first page, by the cursor that page returned. */
 export const GET = (request: Request) =>
   runRouteHandler(async () => {
-    const { workflowId, ...query } = parseRouteInput(querySchema, Object.fromEntries(new URL(request.url).searchParams))
+    const { workflowId, ...query } = parseRouteQuery(request, querySchema)
     if (workflowId === undefined) await requireFeature('feature.workflows', 'api')
     const user = await requireAutomationUser('automations:manage', 'api')
     return searchWorkflowRunHistory(user, workflowId, { ...query, q: query.q || undefined })

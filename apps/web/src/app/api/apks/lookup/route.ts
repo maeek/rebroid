@@ -5,12 +5,13 @@ import { runResponseRouteHandler } from '@/server/http/route-handler'
 import { parseRouteInput } from '@/server/http/route-input'
 import { orchestratorApkUploadsClient } from '@/server/orchestrator/applications/apk-client'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
+import { sha256HexPattern } from '@/shared/model/input-limits'
 import { requireApkUploader } from '../apk-route-auth'
 
 const sha256Schema = z
   .string()
   .trim()
-  .regex(/^[a-fA-F0-9]{64}$/)
+  .regex(sha256HexPattern)
   .transform(value => value.toLowerCase())
 
 // The client treats any failure as "not saved yet" and uploads the file instead.

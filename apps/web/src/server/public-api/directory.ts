@@ -2,6 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
 import { auditFiltersFromSearchParams, auditSortFromSearchParams } from '@/server/audit/query'
+import { assertPlatformAdmin } from '@/server/auth/permission-errors'
 import { userService } from '@/server/auth/user'
 import { groupPermissionsSchema, groupQuotaSchema } from '@/server/auth/user-model'
 import { readUsersFile, type DirectoryMutation } from '@/server/auth/user-store'
@@ -76,10 +77,7 @@ const auditView = z.object({
   outcome: z.enum(['success', 'failure']),
   createdAt: z.string()
 })
-const requireDirectoryAdmin = ({ actor }: DirectoryContext) => {
-  if (!actor.isPlatformAdmin)
-    throw new PublicActionError('Administrator access is required.', { code: 'forbidden', status: 403 })
-}
+const requireDirectoryAdmin = ({ actor }: DirectoryContext) => assertPlatformAdmin(actor)
 const mutationActor = (ctx: DirectoryContext, scope: 'groups:write' | 'users:write'): DirectoryMutation => {
   requireDirectoryAdmin(ctx)
   return {

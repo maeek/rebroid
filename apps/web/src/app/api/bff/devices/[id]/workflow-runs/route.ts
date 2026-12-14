@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { listApplicationWorkflowRuns } from '@/server/automations/application-workflow-history-query'
 import { runRouteHandler } from '@/server/http/route-handler'
-import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
+import { parseRouteInput, parseRouteQuery, routeResourceId } from '@/server/http/route-input'
 
 const querySchema = z.object({
   page: z.coerce.number().int().min(0).max(100000).default(0),
@@ -13,6 +13,6 @@ const querySchema = z.object({
 export const GET = (request: Request, context: { params: Promise<{ id: string }> }) =>
   runRouteHandler(async () => {
     const { id } = await context.params
-    const query = parseRouteInput(querySchema, Object.fromEntries(new URL(request.url).searchParams))
+    const query = parseRouteQuery(request, querySchema)
     return listApplicationWorkflowRuns(parseRouteInput(routeResourceId, id), query)
   })

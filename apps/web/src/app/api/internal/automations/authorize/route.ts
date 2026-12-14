@@ -6,6 +6,7 @@ import { reauthorizeApiToken } from '@/server/auth/api-tokens'
 import { hasInternalSecret } from '@/server/auth/internal-secret'
 import { authorizeAutomationExecution } from '@/server/automations/authorize-execution'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { internalOwnerUserId } from '@/server/http/internal-route'
 import { logger } from '@/server/observability/logger'
 import { getRequestId } from '@/server/observability/request-id'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
@@ -13,7 +14,7 @@ import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
 const inputSchema = z
   .object({
-    ownerUserId: z.string().min(1).max(200),
+    ownerUserId: internalOwnerUserId,
     targetDeviceId: z.string().min(1).max(200),
     webhook: z.literal(true).optional(),
     apiTokenId: z.uuid().optional(),

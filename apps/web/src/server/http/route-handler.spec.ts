@@ -19,6 +19,21 @@ describe('runRouteHandler', () => {
     expect(body).toMatchObject({ ok: false, error: { message: 'Nope.', code: 'forbidden' } })
     expect(body).not.toHaveProperty('message')
   })
+
+  it('adds route headers to successes and failures', async () => {
+    const ok = await runRouteHandler(() => 1, { headers: { 'cache-control': 'private, no-store' } })
+    expect(ok.headers.get('cache-control')).toBe('private, no-store')
+    expect(ok.headers.get('x-request-id')).toBe('request-1')
+
+    const failed = await runRouteHandler(
+      () => {
+        throw new PublicActionError('Nope.', { code: 'forbidden', status: 403 })
+      },
+      { headers: { 'cache-control': 'no-store' } }
+    )
+    expect(failed.headers.get('cache-control')).toBe('no-store')
+    expect(failed.headers.get('x-request-id')).toBe('request-1')
+  })
 })
 
 describe('runResponseRouteHandler', () => {

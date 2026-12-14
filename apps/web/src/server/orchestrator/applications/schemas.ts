@@ -267,16 +267,21 @@ export const displaySessionSchema = contractObject<OrchestratorApiSchemas['Displ
 export const scrcpySessionSchema = contractObject<ScrcpySession>()({
   applicationId: z.string(),
   activityRuntimeKey: z.string().optional(),
-  transport: z.enum(['webrtc', 'websocket']),
-  udid: z.string(),
-  proxyRemote: z.string(),
   player: z.string(),
   viewerServiceConfigured: z.boolean(),
   viewerTargetConnected: z.boolean(),
   viewerMessage: z.string().nullable(),
-  viewerError: jsonObject.nullable(),
-  adbHost: z.string(),
-  adbPort: z.number(),
+  viewerError: z
+    .object({
+      code: z.enum(['sidecar_unavailable', 'adb_missing', 'adb_unreachable', 'unknown']),
+      message: z.string(),
+      retryable: z.boolean(),
+      exitCode: z.number().nullable(),
+      command: z.array(z.string()).nullable(),
+      stdout: z.string().nullable(),
+      stderr: z.string().nullable()
+    })
+    .nullable(),
   displaySession: displaySessionSchema.nullable()
 })
 

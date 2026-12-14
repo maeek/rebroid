@@ -5,6 +5,7 @@ import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
 import { revokeUserViewerSessions } from '@/server/users/revoke-viewer-sessions'
+import { viewerCapabilitiesFor, viewerCapabilitiesLost } from '@/shared/permissions/viewer-capabilities'
 import { assertAutomationPermission } from '../automations/action-helpers'
 import { orchestratorAutomationsClient } from '../automations/client'
 import { requireFeature } from '../features'
@@ -16,7 +17,6 @@ import {
   ownedRuntimeMessage
 } from './actions/common/action-helpers'
 import { sanitizeAndroidApplicationForUser, sanitizeScrcpySessionForUser } from './safety'
-import { viewerCapabilitiesFor } from './viewer-capabilities'
 import { orchestratorAppViewerClient } from './viewer-client'
 import type { CurrentUserContext } from './actions/common/action-helpers'
 import type { ViewerRevocationKind } from '@/server/persistence/web-maintenance-repository'
@@ -104,12 +104,7 @@ const mintViewerGrant = async <Grant>(
     throw staleViewerGrant()
   }
 
-  const current = viewerCapabilitiesFor(account.effectivePermissions)
-  if (
-    (capabilities.control && !current.control) ||
-    (capabilities.clipboard && !current.clipboard) ||
-    (capabilities.screenshot && !current.screenshot)
-  ) {
+  if (viewerCapabilitiesLost(capabilities, viewerCapabilitiesFor(account.effectivePermissions))) {
     await revokeUserViewerSessions(user.ownerUserId)
     throw staleViewerGrant()
   }

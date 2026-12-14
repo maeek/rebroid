@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionInt, parseActionInput } from '@/server/actions/validated-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import {
@@ -24,7 +25,7 @@ export const savePasswordPolicyAction = async (policy: { passwordMinimumLength: 
       const saved = await saveWebSettings(input)
       recordAuditEvent({
         actorUserId: admin.id,
-        actorLabel: admin.name || admin.username || admin.id,
+        actorLabel: auditActorLabel(admin),
         category: 'settings',
         action: 'settings.web.update',
         resourceType: 'web_settings',

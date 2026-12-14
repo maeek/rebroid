@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { requireAdmin } from '@/server/auth/authorization'
 import { logger } from '@/server/observability/logger'
 import { orchestratorBackupsClient } from '@/server/orchestrator/backups/client'
@@ -11,7 +12,7 @@ import {
   type BackupsOverview,
   type CreateBackupInput
 } from '@/shared/contracts/backups'
-import { backupActorLabel, recordBackupAudit } from './backup-audit'
+import { recordBackupAudit } from './backup-audit'
 import { sendWebSnapshot } from './web-snapshot'
 
 export const backupOptionsInput = z.strictObject({
@@ -70,7 +71,7 @@ export const createBackup = async ({ options, passphrase }: CreateBackupInput) =
   const job = await orchestratorBackupsClient.createJob({
     options,
     ...(passphrase ? { passphrase } : {}),
-    requestedBy: { userId: admin.id, label: backupActorLabel(admin) }
+    requestedBy: { userId: admin.id, label: auditActorLabel(admin) }
   })
   try {
     await sendWebSnapshot(job.id)

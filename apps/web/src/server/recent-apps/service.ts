@@ -3,6 +3,7 @@ import { getStoredAppIcon } from '@/server/app-icons/store'
 import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications/catalog-client'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
+import { externalDevicesConfigured } from '@/server/orchestrator/external-devices/configured'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { compareAppNames } from '@/shared/model/applications/app-sort'
@@ -10,6 +11,7 @@ import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { navigationAppsLimit } from '@/shared/model/recent-apps/recent-apps'
+import { canAccessExternalDevices } from '@/shared/permissions/external-devices'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { selectNavigationAppEntries, selectRecentlyOpenedAppEntries } from './navigation'
 import { listDismissedRecentAppIds, listStoredRecentApps } from './store'
@@ -78,12 +80,7 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
   )
   const managedIds = new Set(apps.map(app => app.id))
   const externalVisits = recent.filter(entry => !managedIds.has(entry.id) && !dismissedIds?.has(entry.id))
-  if (
-    !externalVisits.length ||
-    !process.env.EXTERNAL_ADB_BROKER_SECRET ||
-    (!hasPermission(user.permissions, 'devices:use-external') &&
-      !hasPermission(user.permissions, 'devices:enroll-external'))
-  ) {
+  if (!externalVisits.length || !externalDevicesConfigured() || !canAccessExternalDevices(user.permissions)) {
     return entries
   }
   const flags = await loadFeatureFlags()

@@ -51,6 +51,10 @@ export interface ActionInputOptions {
   message?: string
   /** Messages for specific fields, keyed by dotted path such as `name` or `triggerConfig.cronExpression`. */
   fieldMessages?: Readonly<Record<string, string>>
+  /** The HTTP status of the validation failure. Defaults to 400. */
+  status?: number
+  /** Whether the failure lists field errors. Defaults to true. */
+  reportFields?: boolean
 }
 
 /**
@@ -60,14 +64,14 @@ export interface ActionInputOptions {
 export function parseActionInput<Schema extends z.ZodType>(
   schema: Schema,
   input: unknown,
-  { message = invalidActionInputMessage, fieldMessages }: ActionInputOptions = {}
+  { message = invalidActionInputMessage, fieldMessages, status = 400, reportFields = true }: ActionInputOptions = {}
 ): z.output<Schema> {
   const parsed = schema.safeParse(input)
   if (parsed.success) return parsed.data
   throw new PublicActionError(message, {
     code: 'validation',
-    status: 400,
-    fieldErrors: actionInputFieldErrors(parsed.error, fieldMessages)
+    status,
+    ...(reportFields ? { fieldErrors: actionInputFieldErrors(parsed.error, fieldMessages) } : {})
   })
 }
 

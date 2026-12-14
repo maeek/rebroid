@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -12,7 +13,7 @@ import {
   type RestoreEntryPoint,
   type StartRestorePreflightInput
 } from '@/shared/contracts/backups'
-import { backupActorLabel, recordRestoreRequestedAudit, type BackupActor } from './backup-audit'
+import { recordRestoreRequestedAudit, type BackupActor } from './backup-audit'
 import { findSetupAdministrator } from './setup-administrator'
 
 export const startRestorePreflightInput = z.strictObject({
@@ -56,7 +57,7 @@ export const startRestorePreflight = async (entryPoint: RestoreEntryPoint, input
   return orchestratorBackupsClient.startRestorePreflight({
     fileName: input.fileName,
     ...(input.passphrase ? { passphrase: input.passphrase } : {}),
-    requestedBy: { userId: actor.id, label: backupActorLabel(actor) }
+    requestedBy: { userId: actor.id, label: auditActorLabel(actor) }
   })
 }
 
@@ -88,7 +89,7 @@ export const requestRestore = async (entryPoint: RestoreEntryPoint, input: Reque
       preflightId: input.preflightId,
       keepCurrentDeviceData: input.keepCurrentDeviceData,
       entryPoint,
-      requestedBy: { userId: actor.id, label: backupActorLabel(actor) }
+      requestedBy: { userId: actor.id, label: auditActorLabel(actor) }
     })
   } catch (error) {
     recordRestoreRequestedAudit(actor, preflight.fileName, details, 'failure')

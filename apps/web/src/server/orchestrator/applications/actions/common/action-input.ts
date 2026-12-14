@@ -2,6 +2,7 @@ import { androidApplicationResourceLimits } from '@rebroid/core/android/redroid-
 import 'server-only'
 import { z } from 'zod'
 import { actionId, actionInt } from '@/server/actions/validated-action'
+import { displayNameSchema } from '@/shared/contracts/input-schemas'
 import type {
   CreateApplicationActionInput,
   SwitchApplicationProfileInput,
@@ -15,7 +16,7 @@ export const applicationTarget = z.object({ id: actionId })
 const applicationProfileMode = z.enum(['persistent', 'temporary'])
 export const applicationProfileName = z.string().min(1).max(64)
 
-const name = z.string().min(2).max(120)
+const name = displayNameSchema
 const containerImage = z.string().min(1).max(512)
 const inactivityTimeoutSeconds = actionInt({ min: -1, max: 86_400 })
 const memoryLimitMb = actionInt(androidApplicationResourceLimits.memoryLimitMb)
@@ -24,6 +25,9 @@ const cpuLimitCpus = z
   .min(androidApplicationResourceLimits.cpuLimitCpus.min)
   .max(androidApplicationResourceLimits.cpuLimitCpus.max)
 const containerArgs = z.string().max(2048)
+
+/** An egress gateway's ID: an action ID made only of letters, digits, `_` and `-`. */
+export const egressGatewayIdInput = actionId.regex(/^[A-Za-z0-9_-]+$/)
 
 export const networkPolicyInput = z.strictObject({
   networkPolicyEnabled: z.boolean().optional(),
@@ -49,10 +53,7 @@ export const createApplicationInput = z.strictObject({
   containerArgs: containerArgs.optional(),
   uploadedApkId: actionId.optional(),
   ...networkPolicyInput.shape,
-  egressGatewayId: actionId
-    .regex(/^[A-Za-z0-9_-]+$/)
-    .nullable()
-    .optional()
+  egressGatewayId: egressGatewayIdInput.nullable().optional()
 }) satisfies z.ZodType<CreateApplicationActionInput>
 
 export const switchProfileInput = z

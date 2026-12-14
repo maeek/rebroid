@@ -2,6 +2,7 @@
 
 import { z } from 'zod'
 import { runSafeAction, toActionError } from '@/server/actions/safe-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { userService } from '@/server/auth/user'
 import { accountIdListSchema, parseActionInput } from '@/server/auth/user-action-inputs'
@@ -27,7 +28,7 @@ const toItemResults = <Value>(
 
 const auditActor = (admin: Admin) => ({
   actorUserId: admin.id,
-  actorLabel: admin.name || admin.username || admin.id
+  actorLabel: auditActorLabel(admin)
 })
 
 const disabledInputSchema = z.object({ ids: accountIdListSchema, disabled: z.boolean() })

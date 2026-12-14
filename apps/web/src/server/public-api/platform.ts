@@ -1,18 +1,17 @@
 import { z } from 'zod'
 import { reauthorizeApiToken } from '@/server/auth/api-tokens'
+import { assertPlatformAdmin as assertAdmin } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorScheduledTasksClient } from '@/server/orchestrator/scheduled-tasks/client'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
+import { trimmedCronExpressionSchema } from '@/shared/contracts/input-schemas'
 import { runtimeSettingsSchema, webSettingsSchema } from '@/shared/contracts/ui-settings'
+import { displayNameLength } from '@/shared/model/input-limits'
 import { resource } from './operation'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 
-const assertAdmin = (actor: { isPlatformAdmin: boolean }) => {
-  if (!actor.isPlatformAdmin)
-    throw new PublicActionError('Administrator access is required.', { code: 'forbidden', status: 403 })
-}
 const flagChange = z.strictObject({
   revision: z.int().nonnegative(),
   changes: z
@@ -66,9 +65,9 @@ const providerPatch = z.strictObject({
 
 const businessActions = z.enum(['clean_workflow_history', 'clean_orphaned_apk_files', 'clean_runtime_logs'])
 const maintenanceInput = z.strictObject({
-  name: z.string().trim().min(2).max(120),
+  name: z.string().trim().min(displayNameLength.min).max(displayNameLength.max),
   enabled: z.boolean().optional(),
-  cronExpression: z.string().trim().min(5).max(120),
+  cronExpression: trimmedCronExpressionSchema,
   actionType: businessActions,
   payload: z
     .strictObject({ retentionDays: z.int().min(1).max(3650) })

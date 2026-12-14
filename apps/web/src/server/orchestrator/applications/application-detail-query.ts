@@ -1,5 +1,6 @@
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { canReadApplication } from '@/shared/permissions/applications'
 import { getCurrentUserContext } from '../current-user'
 import { orchestratorAppCatalogClient } from './catalog-client'
 import { canViewBackendDetails, sanitizeAndroidApplicationForUser, sanitizeApplicationDetailState } from './safety'
@@ -12,7 +13,7 @@ export const refreshApplicationDetail = async (id: string, revision?: string, si
     visibility === (canViewBackendDetails(user) ? '1' : '0') ? known : undefined,
     signal
   )
-  if (!user.isPlatformAdmin && result.ownerUserId !== user.ownerUserId) {
+  if (!canReadApplication(user, result.ownerUserId)) {
     throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
   }
   return {

@@ -1,4 +1,5 @@
 import 'server-only'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -20,7 +21,7 @@ export const saveDockerOperationLimits = async (input: unknown) => {
   const result = await request(path, { method: 'PUT', body: JSON.stringify(parsed.data) }, dockerOperationLimitsSchema)
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
+    actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: 'settings.docker_limits.update',
     resourceType: 'docker_operation_limits',

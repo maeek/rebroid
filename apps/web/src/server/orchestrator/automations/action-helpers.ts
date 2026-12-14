@@ -2,27 +2,33 @@ import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/a
 import { visitAutomationSteps, type AutomationDefinition } from '@rebroid/core/automation/definition'
 import { externalAutomationCapability, externalDefinitionIssue } from '@rebroid/core/automation/device-capabilities'
 import { recordAuditEvent } from '@/server/audit/events'
+import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { canTargetExternalDevice } from '@/shared/permissions/external-devices'
 import { allPermissionIds, hasPermission, type PermissionId } from '@/shared/permissions/permissions'
 import { requireOwnedRuntimeContext, ownedRuntimeControlMessage } from '../applications/actions/common/action-helpers'
 import { externalDeviceClient } from '../external-devices/client'
+import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { orchestratorAutomationsClient } from './client'
 import type { AutomationCommand, RunAutomationInput } from '@/shared/contracts/automation'
 
 type CurrentAutomationUser = Pick<Awaited<ReturnType<typeof getCurrentUserContext>>, 'permissions' | 'isPlatformAdmin'>
 
-export const assertAutomationPermission = (user: CurrentAutomationUser, permission: PermissionId) => {
-  if (!hasPermission(user.permissions, permission)) {
-    throw new PublicActionError('You do not have permission to use automations.', { code: 'forbidden', status: 403 })
-  }
-}
+export const assertAutomationPermission = (user: CurrentAutomationUser, permission: PermissionId) =>
+  assertPermission(user.permissions, permission, 'You do not have permission to use automations.')
 
 export const requireAutomationUser = async (permission: PermissionId, response?: 'api') => {
   const user = await getCurrentUserContext(response)
   assertAutomationPermission(user, permission)
   return user
+}
+
+/** The workflows feature must be on, then the account must manage automations. */
+export const requireWorkflowManager = async (response?: 'api') => {
+  await requireFeature('feature.workflows', response)
+  return requireAutomationUser('automations:manage', response)
 }
 
 const commandPermissionIsKnown = (permission: string): permission is PermissionId =>
@@ -179,7 +185,7 @@ export const assertTargetApplication = async (targetDeviceId: string) => {
       userId: user.ownerUserId,
       administrator: user.isPlatformAdmin
     })
-    if (device.ownerUserId !== user.ownerUserId || (device.transport === 'usb' && !user.isPlatformAdmin)) {
+    if (!canTargetExternalDevice(user, device)) {
       throw new PublicActionError('Target device was not found.', { code: 'not_found', status: 404 })
     }
     return device

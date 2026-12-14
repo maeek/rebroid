@@ -6,6 +6,7 @@ import {
 } from '@rebroid/core/automation/workflow-inputs'
 import 'server-only'
 import { z } from 'zod'
+import { cronExpressionSchema, displayNameSchema } from '@/shared/contracts/input-schemas'
 import type {
   RunAdHocAiAutomationInput,
   RunAutomationInput,
@@ -44,14 +45,14 @@ const automationTags = z
 
 const scheduleConfig = z.strictObject({
   inputs: workflowInputValues.optional(),
-  cronExpression: z.string().min(5).max(120),
+  cronExpression: cronExpressionSchema,
   startPolicy: startPolicy.optional()
 })
 
 export const createTriggerInput = z.strictObject({
   inputRevision: workflowRevision.optional(),
   secretChanges: workflowSecretChanges.optional(),
-  name: z.string().min(2).max(120),
+  name: displayNameSchema,
   description: z.string().max(2000).nullable().optional(),
   automationId,
   targetDeviceId: automationId,

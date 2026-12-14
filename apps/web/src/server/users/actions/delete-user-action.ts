@@ -1,6 +1,7 @@
 'use server'
 
 import { runSafeAction } from '@/server/actions/safe-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { userService } from '@/server/auth/user'
 import { accountIdSchema, parseActionInput } from '@/server/auth/user-action-inputs'
@@ -17,7 +18,7 @@ export const deleteUserAction = async (id: string) =>
       })
       recordAuditEvent({
         actorUserId: admin.id,
-        actorLabel: admin.name || admin.username || admin.id,
+        actorLabel: auditActorLabel(admin),
         category: 'user',
         action: 'user.delete',
         resourceType: 'user',

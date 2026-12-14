@@ -5,13 +5,13 @@ import { clientAddressFromHeaders } from '@/server/http/client-address'
 import { rejectCrossOriginRequest } from '@/server/http/csrf'
 import { runResponseRouteHandler } from '@/server/http/route-handler'
 import { orchestratorApkUploadsClient } from '@/server/orchestrator/applications/apk-client'
+import { apkUploadLimits } from '@/server/orchestrator/applications/apk-upload-limits'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
 import { prepareStreamingMultipartUpload } from '@/server/upload-proxy/streaming-upload'
 import { requireApkUploader } from '../apk-route-auth'
 
 export const runtime = 'nodejs'
-const maxApkUploadBytes = 512 * 1024 * 1024
 
 const createUploadTimer = () => {
   const startedAt = performance.now()
@@ -68,14 +68,15 @@ export const POST = async (request: NextRequest) => {
       const rateKey = shared
         ? `apk-library-upload:${user.ownerUserId}`
         : `apk-upload:${user.ownerUserId}:${clientAddress}`
-      if (!consumeRateLimit(rateKey, shared ? 100 : 20, 15 * 60 * 1000)) {
+      const uploadsPerWindow = shared ? 100 : apkUploadLimits.personalUploadsPerWindow
+      if (!consumeRateLimit(rateKey, uploadsPerWindow, apkUploadLimits.rateLimitWindowMs)) {
         throw new PublicActionError('Too many APK uploads. Try again later.', { code: 'rate_limited', status: 429 })
       }
 
       const upload = prepareStreamingMultipartUpload(request, {
-        maxBytes: maxApkUploadBytes,
+        maxBytes: apkUploadLimits.maxBytes,
         missingMessage: 'Multipart APK file is required',
-        tooLargeMessage: 'APK upload exceeds the 512 MB limit.',
+        tooLargeMessage: apkUploadLimits.tooLargeMessage,
         onComplete: () => timer.markStreamed()
       })
 

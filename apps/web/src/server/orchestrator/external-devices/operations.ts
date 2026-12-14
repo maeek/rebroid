@@ -8,6 +8,7 @@ import {
 import 'server-only'
 import { z } from 'zod'
 import { recordApplicationAudit } from '@/server/audit/application-event'
+import { forbiddenError } from '@/server/auth/permission-errors'
 import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getRequestId } from '@/server/observability/request-id'
@@ -50,8 +51,7 @@ const command = z.discriminatedUnion('action', [
     display: z.enum(externalViewerDisplays).optional()
   })
 ])
-const forbidden = () =>
-  new PublicActionError('You lack permission for this device action.', { code: 'forbidden', status: 403 })
+const forbidden = () => forbiddenError('You lack permission for this device action.')
 const invalid = (message: string) => new PublicActionError(message, { code: 'validation', status: 400 })
 
 const context = async (response?: 'api') => {

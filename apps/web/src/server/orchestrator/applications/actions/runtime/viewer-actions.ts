@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, parseActionInput } from '@/server/actions/validated-action'
 import { recordApplicationAudit } from '@/server/audit/application-event'
+import { runtimeIdPattern } from '@/shared/model/input-limits'
 import { getCurrentUserContext } from '../../../current-user'
 import { sanitizeScrcpySessionForUser } from '../../safety'
 import { orchestratorAppViewerClient } from '../../viewer-client'
@@ -18,7 +19,7 @@ import {
 import { applicationTarget } from '../common/action-input'
 import type { ApplicationViewerControlCommand, ViewerStreamRequest } from '@/shared/contracts/application'
 
-const activityInput = applicationTarget.extend({ runtimeKey: z.string().regex(/^[a-f0-9]{64}$/) })
+const activityInput = applicationTarget.extend({ runtimeKey: z.string().regex(runtimeIdPattern) })
 const controlInput = applicationTarget.extend({
   command: z.enum(viewerCommands) satisfies z.ZodType<ApplicationViewerControlCommand>
 })

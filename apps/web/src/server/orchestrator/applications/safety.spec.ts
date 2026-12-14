@@ -21,9 +21,6 @@ const userContext = {
 
 const session: ScrcpySession = {
   applicationId: 'app-1',
-  transport: 'websocket',
-  udid: '172.18.0.2:5555',
-  proxyRemote: 'tcp:8886',
   player: 'webcodecs',
   viewerServiceConfigured: true,
   viewerTargetConnected: false,
@@ -37,8 +34,6 @@ const session: ScrcpySession = {
     stdout: 'unable to reach 172.18.0.2',
     stderr: null
   },
-  adbHost: '172.18.0.2',
-  adbPort: 5555,
   displaySession: {
     id: 'display-1',
     surfaceId: 'main',

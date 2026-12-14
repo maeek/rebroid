@@ -2,10 +2,12 @@
 
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { actionId, parseActionInput } from '@/server/actions/validated-action'
+import { parseActionInput } from '@/server/actions/validated-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { egressGatewayIdInput } from '../applications/actions/common/action-input'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { revalidateOrchestratorPages } from '../shared'
@@ -21,7 +23,7 @@ import type {
 
 const egressGatewaysFeature = 'feature.egress-gateways'
 const gatewayName = z.string().trim().min(1).max(64)
-const gatewayTarget = z.strictObject({ id: actionId.regex(/^[A-Za-z0-9_-]+$/) })
+const gatewayTarget = z.strictObject({ id: egressGatewayIdInput })
 const containerName = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/)
 const createInput = z.strictObject({ name: gatewayName, containerName })
 const updateInput = gatewayTarget
@@ -85,7 +87,7 @@ const runAuditedGatewayAction = async <T>(
   const record = (resourceId: string, label: string | undefined, details: Record<string, unknown> | undefined) =>
     recordAuditEvent({
       actorUserId: admin.id,
-      actorLabel: admin.name || admin.username || admin.id,
+      actorLabel: auditActorLabel(admin),
       category: 'network',
       action: `egress_gateway.${action}`,
       resourceType: 'egress_gateway',

@@ -6,6 +6,7 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { canAccessExternalDevices } from '@/shared/permissions/external-devices'
 import { hasPermission } from '@/shared/permissions/permissions'
 
 export async function shortcutUser() {
@@ -27,9 +28,7 @@ function shortcutAccess(
 ) {
   const externalEnabled = isFeatureEffective(manifest, 'feature.external-devices')
   const externalAllowed = externalEnabled && hasPermission(user.permissions, 'devices:use-external')
-  const canBrowseExternal =
-    externalEnabled &&
-    (user.isPlatformAdmin || externalAllowed || hasPermission(user.permissions, 'devices:enroll-external'))
+  const canBrowseExternal = externalEnabled && (user.isPlatformAdmin || canAccessExternalDevices(user.permissions))
   const workflowsEnabled = isFeatureEffective(manifest, 'feature.workflows')
   return {
     externalEnabled,

@@ -9,7 +9,8 @@ import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { isApplicationId } from '@/shared/model/application-id'
-import { hasPermission } from '@/shared/permissions/permissions'
+import { canReadApplication } from '@/shared/permissions/applications'
+import { canAccessExternalDevices } from '@/shared/permissions/external-devices'
 import { listVisibleRecentApps } from './service'
 import { dismissStoredRecentApp, rememberStoredRecentApp } from './store'
 
@@ -24,13 +25,12 @@ const getRecentAppUser = async (appId: string) => {
     if (
       !(error instanceof OrchestratorRequestError) ||
       error.status !== 404 ||
-      (!hasPermission(user.permissions, 'devices:use-external') &&
-        !hasPermission(user.permissions, 'devices:enroll-external'))
+      !canAccessExternalDevices(user.permissions)
     )
       throw error
     return externalDeviceClient.get(appId, { userId: user.ownerUserId, administrator: user.isPlatformAdmin })
   })
-  if (!user.isPlatformAdmin && app.ownerUserId !== user.ownerUserId) {
+  if (!canReadApplication(user, app.ownerUserId)) {
     throw new PublicActionError('Application not found.', { code: 'not_found', status: 404 })
   }
   return user

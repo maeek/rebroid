@@ -1,8 +1,10 @@
 import { externalDeviceTransports, externalDeviceVerificationProofs } from '@rebroid/core/android/android-device'
 import { z } from 'zod'
+import { assertPermission } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { orchestratorApkUploadsClient } from '@/server/orchestrator/applications/apk-client'
 import { loadApkLibrary, mutateApkLibrary, readSelectableApks } from '@/server/orchestrator/applications/apk-library'
+import { apkUploadLimits } from '@/server/orchestrator/applications/apk-upload-limits'
 import {
   loadExternalDeviceInventory,
   registerExternalDevice,
@@ -13,7 +15,6 @@ import {
 import { requireFeature } from '@/server/orchestrator/features'
 import { consumeRateLimit } from '@/server/rate-limit/in-memory'
 import { prepareStreamingMultipartUpload } from '@/server/upload-proxy/streaming-upload'
-import { hasPermission } from '@/shared/permissions/permissions'
 import { resource } from './operation'
 
 const name = z.string().trim().min(2).max(100)
@@ -102,14 +103,14 @@ export const deviceOperations = [
     'Upload an APK for installation',
     { multipart: true, status: 201, response: z.object({ id: z.string(), originalName: z.string() }) },
     async ({ actor, request }) => {
-      if (!hasPermission(actor.permissions, 'applications:upload-apk'))
-        throw new PublicActionError('APK upload permission is required.', { code: 'forbidden', status: 403 })
-      if (!consumeRateLimit('api-apk-upload:' + actor.ownerUserId, 20, 900_000))
+      assertPermission(actor.permissions, 'applications:upload-apk', 'APK upload permission is required.')
+      const { maxBytes, personalUploadsPerWindow, rateLimitWindowMs, tooLargeMessage } = apkUploadLimits
+      if (!consumeRateLimit('api-apk-upload:' + actor.ownerUserId, personalUploadsPerWindow, rateLimitWindowMs))
         throw new PublicActionError('Too many APK uploads.', { code: 'rate_limited', status: 429 })
       const upload = prepareStreamingMultipartUpload(request, {
-        maxBytes: 512 * 1024 * 1024,
+        maxBytes,
         missingMessage: 'Send a multipart APK upload.',
-        tooLargeMessage: 'APK upload exceeds the 512 MB limit.'
+        tooLargeMessage
       })
       return orchestratorApkUploadsClient.uploadApk(upload.body, actor.ownerUserId, upload.contentType, request.signal)
     }

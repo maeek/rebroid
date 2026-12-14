@@ -15,6 +15,7 @@ import {
 import { isApplicationId } from '@/shared/model/application-id'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { mayUseEgressGateways } from '@/shared/permissions/network'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../../current-user'
 import { loadFeatureFlags } from '../../../features'
@@ -132,10 +133,7 @@ const assertCanRouteCreatedDevice = (
   manifest: Awaited<ReturnType<typeof loadFeatureFlags>>
 ) => {
   if (!input.egressGatewayId) return
-  if (
-    !hasPermission(user.permissions, 'applications:configure-egress') ||
-    !hasPermission(user.permissions, 'applications:use-egress-gateways')
-  ) {
+  if (!mayUseEgressGateways(user.permissions)) {
     throw new PublicActionError('You do not have permission to use egress gateways.', {
       code: 'forbidden',
       status: 403

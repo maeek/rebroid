@@ -1,6 +1,7 @@
 'use server'
 
 import { runSafeAction } from '@/server/actions/safe-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { userService } from '@/server/auth/user'
 import { createGroupInputSchema, parseActionInput } from '@/server/auth/user-action-inputs'
@@ -17,7 +18,7 @@ export const createUserGroupAction = async (input: CreateUserGroupInput) =>
       })
       recordAuditEvent({
         actorUserId: admin.id,
-        actorLabel: admin.name || admin.username || admin.id,
+        actorLabel: auditActorLabel(admin),
         category: 'group',
         action: 'group.create',
         resourceType: 'group',

@@ -1,8 +1,9 @@
 import 'server-only'
 import { z } from 'zod'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { isBackupFileName } from '@/shared/contracts/backups'
-import { backupActorLabel, recordBackupAudit, type BackupActor } from './backup-audit'
+import { recordBackupAudit, type BackupActor } from './backup-audit'
 import { findSetupAdministrator } from './setup-administrator'
 
 const transferRequest = z.discriminatedUnion('operation', [
@@ -42,7 +43,7 @@ export const authorizeBackupTransfer = async (request: BackupTransferRequest) =>
   if (!actor) return null
   if (request.operation === 'download' && request.first === '1')
     recordBackupAudit(actor, 'downloaded', { type: 'backup_file', id: request.file })
-  return { userId: actor.id, label: backupActorLabel(actor) }
+  return { userId: actor.id, label: auditActorLabel(actor) }
 }
 
 const storedUpload = z.strictObject({

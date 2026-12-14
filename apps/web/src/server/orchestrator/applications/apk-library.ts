@@ -1,13 +1,15 @@
 import 'server-only'
 import { z } from 'zod'
 import { recordAuditEvent } from '@/server/audit/events'
+import { assertPermission, forbiddenError } from '@/server/auth/permission-errors'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { sha256HexPattern } from '@/shared/model/input-limits'
+import { canBrowseApks } from '@/shared/permissions/applications'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { orchestratorApkUploadsClient } from './apk-client'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
 import type { UploadedApk } from '@/shared/contracts/application'
-import type { PermissionId } from '@/shared/permissions/permissions'
 
 const mutation = z.object({
   action: z.enum(['block', 'unblock', 'delete']),
@@ -16,15 +18,11 @@ const mutation = z.object({
   reason: z.string().trim().max(500).optional()
 })
 
-const forbidden = () =>
-  new PublicActionError('You do not have access to this APK operation.', {
-    code: 'forbidden',
-    status: 403
-  })
+const apkOperationDenied = 'You do not have access to this APK operation.'
 
 export const loadApkLibrary = async () => {
   const { permissions } = await getCurrentUserContext()
-  if (!hasPermission(permissions, 'apks:review')) throw forbidden()
+  assertPermission(permissions, 'apks:review', apkOperationDenied)
   return {
     entries: await orchestratorApkUploadsClient.listLibrary(),
     canDelete: hasPermission(permissions, 'apks:delete'),
@@ -34,14 +32,14 @@ export const loadApkLibrary = async () => {
 
 export const mutateApkLibrary = async (readInput: () => Promise<unknown>) => {
   const { ownerUserId, permissions } = await getCurrentUserContext('api')
-  if (!hasPermission(permissions, 'apks:review')) throw forbidden()
+  assertPermission(permissions, 'apks:review', apkOperationDenied)
   const parsed = mutation.safeParse(await readInput())
   if (!parsed.success) {
     throw new PublicActionError('Choose up to 100 APKs and a valid action.', { code: 'validation', status: 400 })
   }
   const data = parsed.data
   const permission = data.action === 'delete' ? 'apks:delete' : 'apks:block'
-  if (!hasPermission(permissions, permission)) throw forbidden()
+  assertPermission(permissions, permission, apkOperationDenied)
   if (data.action !== 'delete' && (!data.scope || (data.action === 'block' && !data.reason))) {
     throw new PublicActionError('Choose a block scope and enter a reason when blocking.', {
       code: 'validation',
@@ -62,8 +60,7 @@ export const mutateApkLibrary = async (readInput: () => Promise<unknown>) => {
 
 const readApkChooser = async () => {
   const user = await getCurrentUserContext()
-  const allowed: PermissionId[] = ['applications:create', 'applications:update-apk']
-  if (!allowed.some(permission => hasPermission(user.permissions, permission))) throw forbidden()
+  if (!canBrowseApks(user.permissions)) throw forbiddenError(apkOperationDenied)
   return user
 }
 
@@ -84,7 +81,7 @@ export async function readSelectableApks(selectedId: string | null) {
   return orchestratorApkUploadsClient.listChoices(user.ownerUserId)
 }
 
-const sha256Schema = z.string().regex(/^[a-fA-F0-9]{64}$/)
+const sha256Schema = z.string().regex(sha256HexPattern)
 
 /**
  * Selects the APK with this hash among the user's own and shared choices, as `readSelectableApks(id)` would,

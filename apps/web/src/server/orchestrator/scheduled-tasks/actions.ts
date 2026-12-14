@@ -4,9 +4,11 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionId, actionInt, parseActionInput } from '@/server/actions/validated-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { getCurrentUser, requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { cronExpressionSchema, displayNameSchema } from '@/shared/contracts/input-schemas'
 import {
   isWorkflowHistoryRetentionTask,
   type SaveScheduledTaskInput,
@@ -22,9 +24,9 @@ const retentionMessage = 'Enter a whole number between 1 and 3,650 days.'
 const retentionInput = z.object({ retentionDays: retentionDaysInput })
 const taskTarget = z.object({ id: actionId })
 const createTaskInput = z.strictObject({
-  name: z.string().min(2).max(120),
+  name: displayNameSchema,
   enabled: z.boolean().optional(),
-  cronExpression: z.string().min(5).max(120),
+  cronExpression: cronExpressionSchema,
   actionType: z.enum([
     'clean_orphaned_apk_files',
     'prune_images',
@@ -56,7 +58,7 @@ function auditTask(
 ) {
   recordAuditEvent({
     actorUserId: admin.id,
-    actorLabel: admin.name || admin.username || admin.id,
+    actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: `scheduled_task.${action}`,
     resourceType: 'scheduled_task',

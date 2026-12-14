@@ -2,12 +2,13 @@ import 'server-only'
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import { listApplicationNames } from '../applications/application-gallery-query'
 import { externalDeviceClient } from '../external-devices/client'
+import { externalDevicesConfigured } from '../external-devices/configured'
 import type { WorkflowDeviceName } from '@/shared/contracts/automation'
 
 type WorkflowUser = Parameters<typeof listApplicationNames>[0] & { permissions: PermissionMap }
 
 export const listExternalWorkflowDevices = async (user: WorkflowUser, includeDisabled = false) => {
-  if (!process.env.EXTERNAL_ADB_BROKER_SECRET || !hasPermission(user.permissions, 'devices:use-external')) return []
+  if (!externalDevicesConfigured() || !hasPermission(user.permissions, 'devices:use-external')) return []
   if (!includeDisabled && !(await externalDeviceClient.availability()).enabled) return []
   const devices = await externalDeviceClient.list({ userId: user.ownerUserId, administrator: user.isPlatformAdmin })
   return devices.filter(device => device.ownerUserId === user.ownerUserId)

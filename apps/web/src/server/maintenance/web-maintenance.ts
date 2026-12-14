@@ -1,6 +1,7 @@
 import 'server-only'
 import { logger } from '@/server/observability/logger'
 import { cleanDeletedApplicationMetadata } from '@/server/orchestrator/applications/actions/lifecycle/deletion-cleanup'
+import { externalDevicesConfigured } from '@/server/orchestrator/external-devices/configured'
 import {
   deleteWebMaintenance,
   getWebMaintenance,
@@ -27,7 +28,7 @@ const finishJob = async (job: WebMaintenanceJob) => {
   const revoke = async (kind: 'managed' | 'external') => {
     if (job.completed.includes(kind)) return
     if (kind === 'managed') await revokeViewerSessionsForUsers(job.userIds, signal)
-    if (kind === 'external' && process.env.EXTERNAL_ADB_BROKER_SECRET) {
+    if (kind === 'external' && externalDevicesConfigured()) {
       await revokeViewerSessionsForUsers(job.userIds, signal, kind)
     }
     markViewerRevocationComplete(job.id, kind)

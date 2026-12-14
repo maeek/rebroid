@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { getSanitizedAccessibleApplication } from '@/server/orchestrator/applications/actions/common/action-helpers'
+import { networkPolicyInput } from '@/server/orchestrator/applications/actions/common/action-input'
 import {
   submitCreateApplicationAction,
   updateApplicationAction,
@@ -26,11 +27,7 @@ const configuration = {
   cpuLimitCpus: z.number().positive(),
   inactivityTimeoutSeconds: z.number().int().min(-1)
 }
-const network = z.strictObject({
-  networkPolicyEnabled: z.boolean().optional(),
-  networkPolicyAllowInternet: z.boolean().optional(),
-  networkPolicyAllowCidrs: z.array(z.string().max(64)).max(1024).optional()
-})
+const network = networkPolicyInput
 const create = z
   .strictObject(configuration)
   .partial()

@@ -8,6 +8,7 @@ import {
 } from '@rebroid/core/android/android-device'
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -48,7 +49,7 @@ async function saveTcpPolicy(policy: z.infer<typeof tcpPolicy>, admin: Awaited<R
     const saved = await externalDeviceClient.updateTcpPolicy(policy, admin.id)
     recordAuditEvent({
       actorUserId: admin.id,
-      actorLabel: admin.name || admin.username || admin.id,
+      actorLabel: auditActorLabel(admin),
       category: 'settings',
       action: 'settings.external_adb.tcp_policy.update',
       resourceType: 'external_adb_policy',
@@ -78,7 +79,7 @@ export const updateExternalDeviceTrustPolicyAction = async (input: unknown) =>
       const saved = await externalDeviceClient.updateTrustPolicy(input, admin.id)
       recordAuditEvent({
         actorUserId: admin.id,
-        actorLabel: admin.name || admin.username || admin.id,
+        actorLabel: auditActorLabel(admin),
         category: 'settings',
         action: 'settings.external_adb.trust_policy.update',
         resourceType: 'external_adb_policy',
