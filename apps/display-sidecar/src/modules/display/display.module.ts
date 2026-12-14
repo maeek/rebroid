@@ -8,6 +8,7 @@ import { DisplayController } from "./display.controller";
 import { DisplayPublicController } from "./display-public.controller";
 import { DisplayViewerAssetsController } from "./display-viewer-assets.controller";
 import { DisplayGateway } from "./display.gateway";
+import { DisplayPrewarmService } from "./display-prewarm.service";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayWebrtcService } from "./display-webrtc.service";
 import { DisplaySessionLifecycleService } from "./display-session-lifecycle.service";
@@ -28,6 +29,7 @@ import { ExternalAutomationController } from "./external-automation.controller";
     DisplayControlGateway,
     DisplayControlService,
     DisplayGateway,
+    DisplayPrewarmService,
     DisplaySessionService,
     DisplaySessionLifecycleService,
     DisplayViewerAccessService,

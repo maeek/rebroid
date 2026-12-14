@@ -16,7 +16,7 @@ import { isolate } from "../shared/fault-isolation";
 const MAX_CACHED_GOP_SPAN_US = 2_000_000n;
 const MAX_CACHED_GOP_BYTES = 16 * 1024 * 1024;
 const warmBootstrapTimeoutMs = 3_000;
-const coldBootstrapTimeoutMs = 12_000;
+export const coldBootstrapTimeoutMs = 12_000;
 
 type AttachmentOptions = {
   mode?: "bootstrap" | "media";

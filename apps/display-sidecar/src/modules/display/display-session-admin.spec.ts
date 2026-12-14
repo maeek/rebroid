@@ -11,6 +11,7 @@ import { ScrcpyService } from "../scrcpy/scrcpy.service";
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { SidecarFeatureService } from "../shared/sidecar-feature.service";
 import { DisplayControlService } from "./display-control.service";
+import { DisplayPrewarmService } from "./display-prewarm.service";
 import { DisplaySessionService } from "./display-session.service";
 import { DisplayWebrtcService } from "./display-webrtc.service";
 import { DisplayController } from "./display.controller";
@@ -39,6 +40,7 @@ const root = "/rebroid/display/sessions";
       ScrcpyService,
       DisplayWebrtcService,
       DisplayControlService,
+      DisplayPrewarmService,
     ].map((provide) => ({
       provide,
       useValue: {},

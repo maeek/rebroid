@@ -40,13 +40,18 @@ function profileNumber(value: ProfileOption, fallback: number) {
  */
 export function displaySourceOptions(
   session: DisplaySession,
-  profile: ReturnType<typeof resolveDisplayStreamProfile>,
-  audioRequested: boolean,
-  externalAdbEnabled: boolean,
+  request: {
+    profile: ReturnType<typeof resolveDisplayStreamProfile>;
+    /** Whether the viewer asked for audio; the session must also allow it. */
+    audio: boolean;
+    /** The sidecar serves external devices, whose control is per session. */
+    externalAdb: boolean;
+  },
 ): Omit<ScrcpyStreamOptions, "sessionId" | "sink" | "onActivity"> {
+  const { profile, audio, externalAdb } = request;
   return {
     udid: session.udid,
-    ...(externalAdbEnabled && {
+    ...(externalAdb && {
       control:
         session.capabilities.includes("control") ||
         session.capabilities.includes("clipboard"),
@@ -54,7 +59,7 @@ export function displaySourceOptions(
     codec: "h264",
     displayId: session.displayId,
     newDisplay: session.newDisplay,
-    audio: audioRequested && session.capabilities.includes("audio"),
+    audio: audio && session.capabilities.includes("audio"),
     ...profile,
   };
 }

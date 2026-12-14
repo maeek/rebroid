@@ -91,6 +91,33 @@ export class ScrcpyDeviceDiagnostics {
    * Whether Android finished booting: true or false when the device answered,
    * null when it could not be asked.
    */
+  /**
+   * Waits on the device, for about `maxWaitMs` at most, until Android reports
+   * a finished boot. One ADB call polls the property every 250 ms on the
+   * device instead of once per host round trip. Returns null when the device
+   * cannot be asked or the wait was aborted.
+   */
+  async waitForBootCompleted(
+    udid: string,
+    maxWaitMs: number,
+    signal?: AbortSignal,
+  ): Promise<boolean | null> {
+    const polls = Math.max(1, Math.ceil(maxWaitMs / 250));
+    // A shell whose sleep takes whole seconds only falls back to slower polls.
+    const script = `i=0; while [ "$(getprop sys.boot_completed)" != 1 ] && [ $i -lt ${polls} ]; do sleep 0.25 2>/dev/null || sleep 1; i=$((i+1)); done; getprop sys.boot_completed`;
+    try {
+      const { stdout } = await this.adb.shell(
+        udid,
+        ["sh", "-c", scrcpyShellQuote(script)],
+        polls * 1_000 + 3_000,
+        signal,
+      );
+      return stdout.trim() === "1";
+    } catch {
+      return null;
+    }
+  }
+
   async isBootCompleted(udid: string): Promise<boolean | null> {
     try {
       const { stdout } = await this.adb.shell(

@@ -13,9 +13,10 @@ import {
   type ScrcpyCompatibilityProbe,
 } from "./scrcpy-compatibility";
 import type { ScrcpyAttemptResult, ScrcpyStreamOptions } from "./scrcpy.types";
+import { displayBootWaitMs } from "../display/viewer/src/startup-budget";
 
-const bootPollIntervalMs = 250;
-const bootWaitLimitMs = 180_000;
+/** Each on-device boot wait is one ADB call, so a closed client stops it within this. */
+const bootWaitChunkMs = 5_000;
 
 /**
  * Runs capture attempts for one display source until its consumers leave:
@@ -25,6 +26,7 @@ const bootWaitLimitMs = 180_000;
  */
 export class ScrcpySourceRun {
   private clientClosed = false;
+  private readonly clientClose = new AbortController();
   private stopCurrentAttempt: (() => Promise<void>) | null = null;
   private streamedOnce = false;
   private restartAttempt = 0;
@@ -119,14 +121,24 @@ export class ScrcpySourceRun {
    */
   private async waitForBoot() {
     const { host, options } = this;
-    const deadline = Date.now() + bootWaitLimitMs;
+    if ((await host.diagnostics.isBootCompleted(options.udid)) !== false) {
+      return;
+    }
+    host.logger.debug(
+      `${this.logPrefix} waiting for Android to finish booting`,
+    );
+    const deadline = Date.now() + displayBootWaitMs;
     while (
       !this.clientClosed &&
       options.sink.isOpen() &&
-      Date.now() < deadline &&
-      (await host.diagnostics.isBootCompleted(options.udid)) === false
+      Date.now() < deadline
     ) {
-      await host.delay(bootPollIntervalMs);
+      const booted = await host.diagnostics.waitForBootCompleted(
+        options.udid,
+        Math.min(bootWaitChunkMs, deadline - Date.now()),
+        this.clientClose.signal,
+      );
+      if (booted !== false) return;
     }
   }
 
@@ -147,6 +159,7 @@ export class ScrcpySourceRun {
     const { host, options } = this;
     options.sink.onClose((code, reason) => {
       this.clientClosed = true;
+      this.clientClose.abort();
       host.logger.debug(
         `[scrcpy:${options.udid}:${options.sessionId}] stream client closed code=${code ?? "unknown"} reason=${reason?.toString() || ""}`,
       );

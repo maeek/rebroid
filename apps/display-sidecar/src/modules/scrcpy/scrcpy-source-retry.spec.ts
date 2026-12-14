@@ -306,9 +306,16 @@ test("a consumer disconnect during a failing start skips the retry probe", async
 
 test("the first attempt waits for Android to finish booting", async () => {
   const run = createRun();
-  const boot = [false, false, true];
+  const boot = [false, true];
   run.service["diagnostics"].isBootCompleted = async () => {
     run.log.push("boot?");
+    return false;
+  };
+  run.service["diagnostics"].waitForBootCompleted = async (
+    _udid: string,
+    maxWaitMs: number,
+  ) => {
+    run.log.push(`wait-boot(${maxWaitMs})`);
     return boot.shift() ?? true;
   };
   run.script.push(async () => {
@@ -320,10 +327,8 @@ test("the first attempt waits for Android to finish booting", async () => {
     "status.compatibility",
     "sink.onClose",
     "boot?",
-    "delay(250)",
-    "boot?",
-    "delay(250)",
-    "boot?",
+    "wait-boot(5000)",
+    "wait-boot(5000)",
     "attempt(audio=false codec=- control=true mode=normal)",
   ]);
 });

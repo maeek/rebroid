@@ -38,7 +38,10 @@ export interface ScrcpyServerLaunch {
 
 export interface ActiveScrcpySource {
   profileKey: string;
-  /** Started before any viewer attached; see ScrcpyService.prewarmStream. */
+  /**
+   * Opened by ScrcpyService.prewarmStream and not yet joined by a consumer.
+   * Lets its run start without one; the idle timer still closes it.
+   */
   prewarmed?: boolean;
   stream: ScrcpySourceStream;
   compatibility: Promise<ScrcpyCompatibilityProbe | null>;

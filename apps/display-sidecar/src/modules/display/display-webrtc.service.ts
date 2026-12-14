@@ -232,12 +232,11 @@ export class DisplayWebrtcService implements OnModuleDestroy {
     }
     return {
       sessionId: options.sessionId,
-      ...displaySourceOptions(
-        session,
+      ...displaySourceOptions(session, {
         profile,
-        options.audio,
-        this.config.externalAdbEnabled,
-      ),
+        audio: options.audio,
+        externalAdb: this.config.externalAdbEnabled,
+      }),
       onActivity: () => this.sessions.touch(options.sessionId),
     };
   }

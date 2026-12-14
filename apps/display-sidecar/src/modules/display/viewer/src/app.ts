@@ -22,9 +22,9 @@ const setupPointerInput =
   config.params.get("pointer") === "mouse" ? setupMouseInput : setupTouchInput;
 const elements = getViewerElements();
 const ui = createViewerUi(elements);
-const lifecycle = createPageLifecycle(
-  config.params.get("surfaceKind") !== "virtual",
-);
+const lifecycle = createPageLifecycle({
+  suspendWhenHidden: config.params.get("surfaceKind") !== "virtual",
+});
 const presentation = createViewerPresentation(lifecycle);
 const activeTransport = config.transport;
 let latestRelayMetrics: ViewerRelayMetrics | null = null;

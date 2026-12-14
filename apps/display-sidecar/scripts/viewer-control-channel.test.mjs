@@ -171,7 +171,10 @@ test("a hidden viewer closes controls and opens them once on return", async (t) 
     await import("../dist/modules/display/viewer/assets/control-channel.js");
   const { createPageLifecycle } =
     await import("../dist/modules/display/viewer/assets/page-lifecycle.js");
-  const lifecycle = createPageLifecycle(true, 0);
+  const lifecycle = createPageLifecycle({
+    suspendWhenHidden: true,
+    hiddenGraceMs: 0,
+  });
   const channel = createControlChannel({ sessionId: "session", lifecycle });
   const initialSocketCount = FakeWebSocket.instances.length;
   t.after(() => {
@@ -216,15 +219,19 @@ test("a hidden viewer closes controls and opens them once on return", async (t) 
 });
 
 test("a hidden viewer keeps demand through the grace period", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const original = { window: globalThis.window, document: globalThis.document };
-  const window = Object.assign(new EventTarget(), { setTimeout, clearTimeout });
+  const window = new EventTarget();
   const document = Object.assign(new EventTarget(), {
     visibilityState: "visible",
   });
   Object.assign(globalThis, { window, document });
   const { createPageLifecycle } =
     await import("../dist/modules/display/viewer/assets/page-lifecycle.js");
-  const lifecycle = createPageLifecycle(true, 30);
+  const lifecycle = createPageLifecycle({
+    suspendWhenHidden: true,
+    hiddenGraceMs: 30_000,
+  });
   const changes = [];
   lifecycle.onDemandChange((active) => changes.push(active));
   t.after(() => {
@@ -235,21 +242,40 @@ test("a hidden viewer keeps demand through the grace period", async (t) => {
     document.visibilityState = state;
     document.dispatchEvent(new Event("visibilitychange"));
   };
-  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   setVisibility("hidden");
+  t.mock.timers.tick(29_999);
   assert.equal(lifecycle.hasDemand(), true);
-  await wait(10);
   setVisibility("visible");
-  await wait(40);
-  assert.deepEqual(changes, []);
-
   setVisibility("hidden");
-  await wait(60);
+  t.mock.timers.tick(29_999);
+  assert.deepEqual(changes, [], "returning restarts the grace period");
+
+  t.mock.timers.tick(1);
   assert.equal(lifecycle.hasDemand(), false);
-  assert.deepEqual(changes, [false]);
   setVisibility("visible");
   assert.deepEqual(changes, [false, true]);
+});
+
+test("a viewer opened in the background waits until it is shown", async (t) => {
+  const original = { window: globalThis.window, document: globalThis.document };
+  const window = new EventTarget();
+  const document = Object.assign(new EventTarget(), {
+    visibilityState: "hidden",
+  });
+  Object.assign(globalThis, { window, document });
+  const { createPageLifecycle } =
+    await import("../dist/modules/display/viewer/assets/page-lifecycle.js");
+  const lifecycle = createPageLifecycle({ suspendWhenHidden: true });
+  t.after(() => {
+    window.dispatchEvent(new Event("pagehide"));
+    Object.assign(globalThis, original);
+  });
+
+  assert.equal(lifecycle.hasDemand(), false);
+  document.visibilityState = "visible";
+  document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(lifecycle.hasDemand(), true);
 });
 
 test("wheel deltas coalesce over Android content and Ctrl-wheel stays with the browser", async (t) => {

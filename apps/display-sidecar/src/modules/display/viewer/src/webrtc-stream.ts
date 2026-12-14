@@ -26,7 +26,9 @@ import {
   emitViewerSessionReady,
   emitViewerStreamStatus,
   emitViewerSize,
+  hasViewerPresented,
 } from "./stream-status.js";
+import { viewerStartupBudgetMs } from "./startup-budget.js";
 
 type WebrtcStreamOptions = {
   config: ViewerConfig;
@@ -40,9 +42,8 @@ type WebrtcStreamOptions = {
 
 const webrtcRetryDelaysMs = [100, 750, 1_500] as const;
 // Before the first frame the device may still be booting or starting its
-// encoder, so the viewer keeps trying quietly for this long.
+// encoder, so the viewer keeps trying quietly within its start-up budget.
 const webrtcStartupRetryDelaysMs = [250, 500, 1_000] as const;
-const webrtcStartupBudgetMs = 120_000;
 const iceDisconnectedGraceMs = 5_000;
 function waitForFirstVideoFrame(
   video: HTMLVideoElement,
@@ -225,7 +226,6 @@ class WebrtcStream {
   private retriesUsed = 0;
   private startupRetriesUsed = 0;
   private startupDeadline = 0;
-  private presentedOnce = false;
   private reconnectCount = 0;
   private peerGeneration = 0;
   private attemptAbort: AbortController | null = null;
@@ -270,7 +270,7 @@ class WebrtcStream {
   async connect(): Promise<void> {
     if (this.started) return;
     this.started = true;
-    this.startupDeadline = performance.now() + webrtcStartupBudgetMs;
+    this.restartStartupBudget();
     await this.connectAttempt();
   }
 
@@ -309,6 +309,8 @@ class WebrtcStream {
     if (!this.started || this.terminalFailure || this.lifecycle.isClosing())
       return;
     if (active) {
+      // Time hidden before the first frame does not count against start-up.
+      if (!hasViewerPresented()) this.restartStartupBudget();
       this.displaySizePresentation.beginRecovery(performance.now());
       void this.connectAttempt().catch(() =>
         this.retryOrFail("WebRTC resume failed."),
@@ -321,6 +323,18 @@ class WebrtcStream {
     if (this.peer && !this.heldPicture)
       this.heldPicture = this.ui.preserveVideoFrame(this.video);
     closePeer(this.retireAttempt("viewer_suspended"), this.video);
+  }
+
+  private restartStartupBudget(): void {
+    this.startupDeadline = performance.now() + viewerStartupBudgetMs;
+    this.startupRetriesUsed = 0;
+  }
+
+  private scheduleAttempt(delayMs: number): void {
+    this.retryTimer = window.setTimeout(() => {
+      this.retryTimer = 0;
+      runInBackground("WebRTC connection attempt", this.connectAttempt());
+    }, delayMs);
   }
 
   private clearRetry(): void {
@@ -400,7 +414,7 @@ class WebrtcStream {
     this.retireAttempt(
       retirementReasons[failureStage] ?? "viewer_connection_recovery",
     )?.close();
-    if (!this.presentedOnce) {
+    if (!hasViewerPresented()) {
       this.retryStartup(reason, failureStage);
       return;
     }
@@ -425,10 +439,7 @@ class WebrtcStream {
       failureStage,
       transport: "webrtc",
     });
-    this.retryTimer = window.setTimeout(() => {
-      this.retryTimer = 0;
-      runInBackground("WebRTC connection attempt", this.connectAttempt());
-    }, delayMs);
+    this.scheduleAttempt(delayMs);
   }
 
   /** Retries a viewer that has not shown video yet, without reporting a lost connection. */
@@ -448,10 +459,7 @@ class WebrtcStream {
       ]!;
     this.startupRetriesUsed += 1;
     console.debug("WebRTC startup retry.", reason);
-    this.retryTimer = window.setTimeout(() => {
-      this.retryTimer = 0;
-      runInBackground("WebRTC connection attempt", this.connectAttempt());
-    }, delayMs);
+    this.scheduleAttempt(delayMs);
   }
 
   private monitorConnection(
@@ -534,7 +542,7 @@ class WebrtcStream {
   private beginAttempt(): WebrtcAttempt {
     if (!this.heldPicture) {
       const title =
-        this.presentedOnce && this.retriesUsed
+        hasViewerPresented() && this.retriesUsed
           ? "Reconnecting live display"
           : "Connecting to live display";
       this.ui.showStatus(
@@ -700,7 +708,6 @@ class WebrtcStream {
     attempt.failureStage = "playback";
     this.ui.showVideo();
     emitViewerSessionReady("webrtc", this.config.sessionId, offerAt);
-    this.presentedOnce = true;
     this.retriesUsed = 0;
   }
 

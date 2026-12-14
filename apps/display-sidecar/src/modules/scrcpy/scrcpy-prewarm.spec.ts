@@ -71,6 +71,7 @@ test("a pre-warmed source captures before its viewer and serves the viewer's fir
   assert.ok(bootstrap.width && bootstrap.height);
   assert.equal(attempts, 1);
   assert.equal(service["sources"].get("display")?.idleTimer, null);
+  assert.equal(service["sources"].get("display")?.prewarmed, false);
 });
 
 test("a viewer that asks for another profile replaces an unattached pre-warm", (t) => {

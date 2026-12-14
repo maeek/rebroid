@@ -27,6 +27,7 @@ test("external session audio requires Android 12 or newer", async () => {
       {} as never,
       {} as never,
       { isExternalAdbEnabled: () => external } as never,
+      { start: () => undefined } as never,
     );
     const { session } = await controller.createSession(request);
     assert.equal(session.capabilities.includes("audio"), canCapture);

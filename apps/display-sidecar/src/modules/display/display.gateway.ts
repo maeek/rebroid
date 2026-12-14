@@ -86,12 +86,11 @@ export class DisplayGateway implements OnGatewayConnection {
         });
         stream.attachment = this.scrcpy.attachStream({
           sessionId,
-          ...displaySourceOptions(
-            session,
+          ...displaySourceOptions(session, {
             profile,
-            url.searchParams.get("audio") === "1",
-            Boolean(this.config?.externalAdbEnabled),
-          ),
+            audio: url.searchParams.get("audio") === "1",
+            externalAdb: Boolean(this.config?.externalAdbEnabled),
+          }),
           sink: stream.sink,
           onActivity: () => {
             this.sessions.touch(sessionId);

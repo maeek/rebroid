@@ -120,6 +120,11 @@ export class ScrcpyService implements OnModuleDestroy {
           message: "This display is already streaming with different settings.",
         });
       }
+      if (source.prewarmed) {
+        this.logger.debug(
+          `[scrcpy:${options.udid}:${options.sessionId}] pre-warmed capture replaced: the viewer asked for different settings`,
+        );
+      }
       this.closeSource(
         options.sessionId,
         1012,
@@ -129,6 +134,12 @@ export class ScrcpyService implements OnModuleDestroy {
     }
 
     source ??= this.openSource(options, profileKey);
+    if (source.prewarmed) {
+      source.prewarmed = false;
+      this.logger.debug(
+        `[scrcpy:${options.udid}:${options.sessionId}] viewer joined pre-warmed capture`,
+      );
+    }
 
     const { stream, compatibility } = source;
     const attachment = stream.attach(options.sink, { mode });

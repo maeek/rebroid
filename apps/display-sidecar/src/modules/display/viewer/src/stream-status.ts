@@ -54,10 +54,21 @@ export function statusFromCompatibility({
 
 let viewerPresented = false;
 
+/**
+ * Whether this page has shown video, on any transport. It is the one record
+ * of that: transports read it to choose between start-up and recovery retries.
+ */
+export function hasViewerPresented(): boolean {
+  return viewerPresented;
+}
+
+/**
+ * Posts a stream status to the embedding page. Before the first frame a
+ * "reconnecting" status is dropped: start-up retries are part of connecting,
+ * so the page keeps its connecting placeholder instead of reporting a lost
+ * connection.
+ */
 export function emitViewerStreamStatus(status: ViewerStreamStatus): void {
-  // Startup retries are part of connecting. Only a viewer that has shown
-  // video can lose its connection, so earlier "reconnecting" stays silent and
-  // the page keeps its connecting placeholder.
   if (status.code === "reconnecting" && !viewerPresented) return;
   if (status.code === "session-ready") viewerPresented = true;
   window.parent.postMessage(

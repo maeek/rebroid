@@ -162,6 +162,7 @@ test("authenticated Home action returns the same acknowledgment shape for either
       {} as never,
       service(stream),
       {} as never,
+      {} as never,
     );
     assert.deepEqual(await controller.action("session", { command: "home" }), {
       ok: true,
