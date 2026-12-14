@@ -92,7 +92,7 @@ test('app header keeps Start and runtime actions compact', async ({ page }) => {
   const primary = await start.boundingBox()
   expect(primary!.width).toBe(reference!.width)
   expect(primary!.height).toBe(reference!.height)
-  await expect(page.getByRole('button', { name: 'Runtime actions', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Device actions', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   await page.screenshot({ path: `/tmp/rebroid-power-sizing-${test.info().project.name}.png`, fullPage: true })
 })

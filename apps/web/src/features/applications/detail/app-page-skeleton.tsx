@@ -13,10 +13,10 @@ import { DeviceApkRow } from '@/features/applications/components/device-form/dev
 import { DeviceDisplayRows } from '@/features/applications/components/device-form/device-display-rows'
 import { DeviceNameRow } from '@/features/applications/components/device-form/device-name-row'
 import { getInitialCreateAppFormValues } from '@/features/applications/create/create-app-form-model'
-import { AppConfigurationMenu } from '@/features/applications/manage/app-configuration-menu'
 import { AppNetworkPolicySettingsLoading } from '@/features/applications/manage/app-manage-network-policy-settings'
 import { AppProfilesSection } from '@/features/applications/manage/app-manage-profiles'
 import { AppManageTechnicalDetails } from '@/features/applications/manage/app-manage-technical-details'
+import { AppActionsMenu } from '@/features/applications/viewer/actions/app-actions-menu'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
 import { AppStartupTimingsSection } from '@/features/applications/viewer/diagnostics/app-startup-timings'
 import { AppLogsLoading } from '@/features/applications/viewer/logs/app-logs-content'
@@ -91,7 +91,6 @@ const DeviceSkeleton = () => {
 }
 
 const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children: React.ReactNode }) => {
-  const configuration = view === 'configuration'
   return (
     <AppDeviceLayout
       view={view ?? 'overview'}
@@ -107,13 +106,13 @@ const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children
               loading
               showStatusBadge
             >
-              {configuration ? <AppConfigurationMenu /> : null}
-              {configuration || view === 'network' ? null : (
+              <div className='flex flex-row flex-wrap items-center justify-end gap-1.5'>
                 <Button disabled>
                   <IconPlayerPlay className='size-4' />
                   Start
                 </Button>
-              )}
+                <AppActionsMenu />
+              </div>
             </AppViewerHeading>
           }
           navigation={

@@ -27,8 +27,8 @@ vi.mock('@/features/applications/detail/application-viewer-context', () => ({ us
 vi.mock('@/features/applications/detail/app-resource-navigation', () => ({
   AppResourceNavigation: () => <a href='/devices/preview-app'>Overview</a>
 }))
-vi.mock('@/features/applications/viewer/actions/app-viewer-delete-action', () => ({
-  AppViewerDeleteAction: () => null
+vi.mock('@/features/applications/viewer/actions/app-viewer-actions', () => ({
+  AppViewerActions: () => null
 }))
 vi.mock('@/features/applications/domain/app-mapper', () => ({ mapAndroidApplicationToAppDefinition: vi.fn() }))
 vi.mock('@/server/app-icons/actions/set-app-icon-action', () => ({ setAppIconAction: vi.fn() }))

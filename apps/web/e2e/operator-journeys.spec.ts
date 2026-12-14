@@ -32,7 +32,7 @@ test('long app names ellipsize without shifting Start or the configuration menu'
     expect(await start.boundingBox()).toEqual(startPosition)
 
     await page.goto(`${path}&view=configuration`)
-    const menu = page.getByRole('button', { name: 'More configuration actions' })
+    const menu = page.getByRole('button', { name: 'Device actions' })
     const menuPosition = await menu.boundingBox()
     expect(menuPosition).not.toBeNull()
     await page.goto(`${path}&view=configuration&app-name=${encodeURIComponent(name)}`)

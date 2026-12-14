@@ -565,7 +565,7 @@ test('viewer layout shortcut is discoverable and yields to editors and menus', a
   await expect(pane).toHaveAttribute('data-viewer-placement', 'top')
   await expect(name).toBeFocused()
 
-  const configurationActions = page.getByRole('button', { name: 'More configuration actions' })
+  const configurationActions = page.getByRole('button', { name: 'Device actions' })
   await configurationActions.click()
   const menu = page.getByRole('menu')
   await expect(menu).toBeVisible()

@@ -75,12 +75,17 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
     })
   }, [])
 
+  // Pins a registered viewer as the mini player on any screen size, for pages that ask for one explicitly.
+  const pin = useCallback((id: string) => {
+    setState(current => (current.viewers[id] ? { ...closePlayer(current), pinned: id } : current))
+  }, [])
+  const closePinned = useCallback(() => setState(closePlayer), [])
+
   const minimize = useCallback(
     (id: string) => {
-      if (!isDesktop) return
-      setState(current => (current.viewers[id] ? { ...closePlayer(current), pinned: id } : current))
+      if (isDesktop) pin(id)
     },
-    [isDesktop]
+    [isDesktop, pin]
   )
 
   const restore = useCallback((id: string) => {
@@ -116,9 +121,9 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
     <PinnedViewerContext.Provider value={context}>
       {children}
       <MiniPlayerLauncher
-        isDesktop={isDesktop}
         pinnedAppId={activePin}
-        minimize={minimize}
+        pin={pin}
+        closePinned={closePinned}
       />
       {Object.entries(state.viewers).map(([id, entry]) => {
         const floating = activePin === id

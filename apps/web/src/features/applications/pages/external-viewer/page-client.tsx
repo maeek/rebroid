@@ -1,6 +1,6 @@
 'use client'
 
-import { useContext, useEffect, useState, type ReactNode } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import {
   IconDeviceDesktop,
   IconDeviceMobile,
@@ -18,23 +18,14 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
-import {
-  externalDeviceBffPath,
-  type ExternalDevice,
-  type ExternalViewerGrant
-} from '@/shared/contracts/external-device'
-import {
-  externalDeviceHref,
-  externalDeviceStatusLabel,
-  externalDeviceViewerHref
-} from '@/shared/model/applications/external-device-links'
+import { externalDeviceBffPath, type ExternalDevice } from '@/shared/contracts/external-device'
+import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { ViewerStreamingSettings } from '../../detail/app-viewer-streaming-settings'
 import { createViewerStreamMetrics } from '../../detail/viewer-stream-metrics'
 import { DisplayViewerProvider } from '../../viewer/display/display-viewer-shell/display-viewer-context'
 import { DisplayViewerShellContent } from '../../viewer/display/display-viewer-shell/display-viewer-shell'
-import { getProtectedDisplaySidecarSurfaceUrl } from '../../viewer/display/display-viewer-url'
 import { DisplayViewerVisibility } from '../../viewer/display/display-viewer-visibility'
 import {
   getViewerFrameClassName,
@@ -44,6 +35,7 @@ import {
 import { ViewerPlaceholderScreen } from '../../viewer/player/viewer-placeholder-screen'
 import { loadViewerSettings } from '../../viewer/settings/viewer-settings'
 import { setExternalViewerDisplay, useExternalViewerDisplay } from './external-viewer-display'
+import { externalViewerDisplayNames, externalViewerSurface, useExternalViewerGrant } from './external-viewer-stream'
 import { ExternalViewerControls } from './viewer-controls'
 import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device'
 import type { DisplayFrameSize } from '@rebroid/core/android/viewer-stream'
@@ -368,12 +360,6 @@ function ExternalDisplaySwitch({
   )
 }
 
-const externalViewerDisplayNames: Record<ExternalViewerDisplay, string> = {
-  phone: 'Phone screen',
-  dex: 'DeX desktop',
-  second: 'Second display'
-}
-
 function ExternalLiveStream({
   deviceId,
   attachmentId,
@@ -391,43 +377,10 @@ function ExternalLiveStream({
 }) {
   // Extra displays are landscape; keep the frame steady while the grant loads.
   const size = display === 'phone' ? phoneSize : { width: 16, height: 9 }
-  const [grant, setGrant] = useState<ExternalViewerGrant>()
-  const [grantRevision, setGrantRevision] = useState(0)
-  const [generation, setGeneration] = useState(0)
-  const [failure, setFailure] = useState('')
+  const { grant, grantRevision, failure, retry } = useExternalViewerGrant(deviceId, attachmentId, display)
   const [settings, setSettings] = useState(() => ({ ...loadViewerSettings(), soundEnabled: false }))
   const [metrics] = useState(createViewerStreamMetrics)
   const { isFeatureEnabled } = useFeatureFlags()
-  useEffect(() => {
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      void sendBff<ExternalViewerGrant>(
-        `${externalDeviceBffPath}/${encodeURIComponent(deviceId)}`,
-        { action: 'viewer', attachmentId, display },
-        'POST',
-        controller.signal
-      )
-        .then(value => {
-          if (controller.signal.aborted) return
-          setGrant(value)
-          setGrantRevision(generation)
-        })
-        .catch(() => {
-          if (controller.signal.aborted) return
-          setGrant(undefined)
-          setFailure('Check the device connection, then try again.')
-        })
-    }, 0)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [deviceId, attachmentId, display, generation])
-
-  const retry = () => {
-    setFailure('')
-    setGeneration(current => current + 1)
-  }
   if (failure)
     return (
       <ExternalViewerPlaceholder
@@ -446,27 +399,15 @@ function ExternalLiveStream({
       />
     )
   const session = grant.session
-  const surface = {
-    id: 'main',
-    surfaceId: 'main',
-    kind: 'main' as const,
-    name: display === 'phone' ? 'Device screen' : externalViewerDisplayNames[display],
-    sessionId: session.id,
-    clipboardPrefix: '/external-display' as const,
-    displaySize: session.displaySize ?? size,
-    popoutUrl: externalDeviceViewerHref(deviceId, attachmentId),
-    src: getProtectedDisplaySidecarSurfaceUrl({
-      surface: { viewerPath: session.viewerPath, surfaceKind: 'main' },
-      baseUrl: window.location.origin,
-      player: settings.player,
-      settings: {
-        ...settings,
-        transport: isFeatureEnabled('feature.display-webrtc') ? settings.transport : 'websocket'
-      },
-      soundEnabled: session.audioSupported && settings.soundEnabled,
-      pointer: display === 'dex' ? 'mouse' : undefined
-    })
-  }
+  const surface = externalViewerSurface({
+    deviceId,
+    attachmentId,
+    display,
+    grant,
+    size,
+    settings,
+    webrtcEnabled: isFeatureEnabled('feature.display-webrtc')
+  })
   return (
     <DisplayViewerProvider
       value={{

@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Notice } from '@/components/ui/notice'
 import { AppManageNetworkPolicySettings } from '@/features/applications/manage/app-manage-network-policy-settings'
 import { mergeAppConfiguration } from '@/features/applications/manage/use-app-manage-draft'
+import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { hasPermission } from '@/shared/permissions/permissions'
@@ -53,7 +54,9 @@ export const AppNetworkPage = () => {
           <AppViewerHeading
             app={app}
             showStatusBadge
-          />
+          >
+            <AppViewerActions mode='resource' />
+          </AppViewerHeading>
         }
         navigation={
           <AppResourceNavigation

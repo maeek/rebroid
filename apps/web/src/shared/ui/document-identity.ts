@@ -25,7 +25,7 @@ export const useFaviconOverride = () =>
   )
 
 /** Shows a page's own title and icon in the browser tab while it is mounted. */
-export const useDocumentIdentity = ({ title, icon }: { title: string; icon?: string | null }) => {
+const useDocumentIdentity = ({ title, icon }: { title: string; icon?: string | null }) => {
   useEffect(() => {
     const previous = document.title
     document.title = title

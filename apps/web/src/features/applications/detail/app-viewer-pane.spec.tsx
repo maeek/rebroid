@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
-import { RuntimePowerControls } from '@/features/applications/viewer/actions/app-viewer-power-action/controls/runtime-power-controls'
+import { RuntimePowerButton } from '@/features/applications/viewer/actions/app-viewer-power-action/controls/runtime-power-button'
 import { viewerSettingsFromDefaults } from '@/features/applications/viewer/settings/viewer-settings'
 import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { actionOk } from '@/shared/actions/action-result'
@@ -41,7 +41,7 @@ const renderStopped = ({ switchProfile = true, canAttach = true, canStart = true
       }}
     >
       <AppViewerPowerProvider>
-        <RuntimePowerControls />
+        <RuntimePowerButton />
         <AppViewerPane />
       </AppViewerPowerProvider>
     </ApplicationViewerContext.Provider>

@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { isRedroidRuntime } from '@rebroid/core/android/redroid-runtime'
-import { IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
-import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { Visible } from '@/components/ui/visible'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
@@ -25,7 +23,7 @@ import { AppViewerStatusSection } from '@/features/applications/detail/app-viewe
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
 import { mapAndroidApplicationToAppDefinition } from '@/features/applications/domain/app-mapper'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
-import { AppViewerDeleteAction } from '@/features/applications/viewer/actions/app-viewer-delete-action'
+import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
@@ -57,7 +55,6 @@ import { SettingsBlock, SettingsSection, SettingsSections } from '@/shared/ui/se
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { appRuntimeFields, type AppRuntimeFieldErrors } from '../model/app-runtime-settings'
-import { AppConfigurationMenu } from './app-configuration-menu'
 import { AppManageEnvironmentSection } from './app-manage-environment-section'
 import { useAppManageApk } from './use-app-manage-apk'
 import {
@@ -115,7 +112,6 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
   const canChangeBaseImage = hasPermission(permissions, 'applications:change-base-image')
   const canViewBackendDetails = hasPermission(permissions, 'applications:view-backend-details')
   const canViewLogs = hasPermission(permissions, 'applications:view-logs')
-  const canDelete = hasPermission(permissions, 'applications:delete')
   const {
     discardChanges,
     displayApp,
@@ -140,7 +136,6 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
     canUpload: hasPermission(permissions, 'applications:upload-apk')
   })
   const saveFeedback = useSaveFeedback(JSON.stringify(draft))
-  const profilesHref = appResourceHref(currentApp.id, 'profiles')
   const resourceLimits = useResourceLimitBounds(canChangeResources)
   const runtimeValidation = useAppRuntimeValidation(
     configurationFields,
@@ -317,33 +312,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                   app={displayApp}
                   showStatusBadge
                 >
-                  {canDelete ? (
-                    <AppViewerDeleteAction
-                      app={displayApp}
-                      initialSettings={initialSettings}
-                      renderTrigger={({ disabled, label, onClick }) => (
-                        <AppConfigurationMenu
-                          deviceId={currentApp.id}
-                          profilesHref={profilesHref}
-                        >
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            disabled={disabled}
-                            onSelect={onClick}
-                            className='text-danger'
-                          >
-                            <IconTrash className='size-4' />
-                            {label}
-                          </DropdownMenuItem>
-                        </AppConfigurationMenu>
-                      )}
-                    />
-                  ) : (
-                    <AppConfigurationMenu
-                      deviceId={currentApp.id}
-                      profilesHref={profilesHref}
-                    />
-                  )}
+                  <AppViewerActions mode='resource' />
                 </AppViewerHeading>
               }
               navigation={

@@ -194,7 +194,7 @@ test('app headings leave workflow actions to the Workflows view', async ({ page 
 test('configuration keeps the secondary actions menu beside the title on phones', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('/skeleton-contract-test?editor=app-resource&view=configuration')
-  const actions = page.getByRole('button', { name: 'More configuration actions' })
+  const actions = page.getByRole('button', { name: 'Device actions' })
   const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!
   const menu = (await actions.boundingBox())!
   expect(menu.x).toBeGreaterThanOrEqual(title.x + title.width)

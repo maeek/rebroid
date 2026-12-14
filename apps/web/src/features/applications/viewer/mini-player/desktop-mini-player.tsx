@@ -142,7 +142,7 @@ export const DesktopMiniPlayer = ({
           compact && 'order-first bg-surface-floating-control shadow-floating-control',
           compact &&
             !dragging &&
-            'pointer-events-none opacity-0 group-hover/mini:pointer-events-auto group-hover/mini:opacity-100 group-has-[:focus-visible]/mini:pointer-events-auto group-has-[:focus-visible]/mini:opacity-100',
+            'pointer-events-none opacity-0 group-hover/mini:pointer-events-auto group-hover/mini:opacity-100 group-has-[:focus-visible]/mini:pointer-events-auto group-has-[:focus-visible]/mini:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100',
           inlineStyle ? 'hidden' : 'flex'
         )}
         style={{ height: size.headerHeight }}

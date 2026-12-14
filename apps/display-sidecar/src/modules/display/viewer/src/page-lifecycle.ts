@@ -1,7 +1,7 @@
 import type { PageLifecycle } from "./types.js";
 
 /** How long a hidden page keeps streaming, so a quick tab switch does not drop the display. */
-export const hiddenDemandGraceMs = 30_000;
+const hiddenDemandGraceMs = 30_000;
 
 export function createPageLifecycle(
   suspendWhenHidden: boolean,

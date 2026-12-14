@@ -54,11 +54,6 @@ export function statusFromCompatibility({
 
 let viewerPresented = false;
 
-/** Whether this page has shown video since it loaded. */
-export function hasViewerPresented(): boolean {
-  return viewerPresented;
-}
-
 export function emitViewerStreamStatus(status: ViewerStreamStatus): void {
   // Startup retries are part of connecting. Only a viewer that has shown
   // video can lose its connection, so earlier "reconnecting" stays silent and
