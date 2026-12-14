@@ -101,47 +101,6 @@ export const cidrComplement = (outer: string, inner: string): string[] => {
   return result;
 };
 
-/**
- * Merges CIDRs into the fewest that cover exactly the same addresses, for
- * putting back covering routes from the split routes a run left behind.
- */
-export const aggregateCidrs = (values: readonly string[]): string[] => {
-  const contains = (outer: Cidr, inner: Cidr) =>
-    outer.length <= inner.length &&
-    (inner.address & mask(outer.length)) >>> 0 === outer.address;
-  const unique = [
-    ...new Map(
-      values.map(parseCidr).map((cidr) => [formatCidr(cidr), cidr]),
-    ).values(),
-  ];
-  let cidrs = unique.filter(
-    (cidr) => !unique.some((other) => other !== cidr && contains(other, cidr)),
-  );
-  for (let changed = true; changed;) {
-    changed = false;
-    cidrs.sort(
-      (left, right) =>
-        left.address - right.address || left.length - right.length,
-    );
-    for (let index = 0; index + 1 < cidrs.length; index += 1) {
-      const left = cidrs[index];
-      const right = cidrs[index + 1];
-      if (left.length !== right.length || left.length === 0) continue;
-      const parent = (left.address & mask(left.length - 1)) >>> 0;
-      if (parent !== left.address) continue;
-      if (right.address !== left.address + 2 ** (32 - left.length)) continue;
-      cidrs = [
-        ...cidrs.slice(0, index),
-        { address: parent, length: left.length - 1 },
-        ...cidrs.slice(index + 2),
-      ];
-      changed = true;
-      break;
-    }
-  }
-  return cidrs.map(formatCidr);
-};
-
 /** Reads `ip -4 -j route show table main` output; skips entries it cannot use. */
 export const parseMainRoutes = (output: string): MainRoute[] => {
   let value: unknown;
@@ -242,9 +201,17 @@ export const planRouteSplit = (
     throw new Error(
       `More than one route covers ${egressSubnet}, including ${nested.dst}; Rebroid cannot attach the network without a restart.`,
     );
-  const taken = new Set(routes.map(({ dst }) => dst));
-  const split = covering.flatMap((route) =>
-    cidrComplement(route.dst, egressSubnet)
+  const taken = new Set(
+    routes.filter((route) => !isSplitRoute(route)).map(({ dst }) => dst),
+  );
+  const split = covering.flatMap((route) => {
+    const pieces = cidrComplement(route.dst, egressSubnet);
+    // The first split route is what tells a later run which route to put back.
+    if (pieces.length && taken.has(pieces[0]))
+      throw new Error(
+        `Route ${pieces[0]} next to the tunnel's route ${route.dst} has a route of its own; Rebroid cannot attach the network without a restart.`,
+      );
+    return pieces
       .filter((dst) => !taken.has(dst))
       .map((dst): MainRoute => ({
         dst,
@@ -254,8 +221,8 @@ export const planRouteSplit = (
         ...(route.scope ? { scope: route.scope } : {}),
         ...(route.metric !== undefined ? { metric: route.metric } : {}),
         ...(route.prefsrc ? { prefsrc: route.prefsrc } : {}),
-      })),
-  );
+      }));
+  });
   return { covering, split };
 };
 
@@ -285,37 +252,75 @@ export const restoreChange = (
   ),
 });
 
+/** The interrupted run's split routes do not show which route they replaced. */
+export class EgressLeftoverRoutesError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'EgressLeftoverRoutesError';
+  }
+}
+
 /**
- * Split routes an interrupted run left behind, and the covering routes to put
- * back first when the run had already removed them: each group of split
- * routes with one next hop, plus the egress subnet, merges back into the
- * route it replaced. Null when nothing was left behind.
+ * Split routes an interrupted run left behind, and the covering route to put
+ * back first when the run had already removed it. The covering route is read
+ * from the split routes alone, never from the gateway's current subnet, which
+ * may have changed since: they are the siblings along the path from the
+ * covering route down to the subnet that was split, added shallowest first,
+ * so the shallowest one's parent is the covering route. A range the plan left
+ * out must still have its own route. Throws `EgressLeftoverRoutesError` when
+ * the split routes do not fit one such path, rather than guess. The route
+ * comes back without its original `proto`, which the split routes do not
+ * keep. Null when nothing was left behind.
  */
 export const leftoverRestore = (
   routes: readonly MainRoute[],
-  egressSubnet: string,
 ): { restore: MainRoute[]; leftovers: MainRoute[] } | null => {
   const leftovers = routes.filter(isSplitRoute);
   if (!leftovers.length) return null;
-  const present = routes.filter(
-    (route) => !isSplitRoute(route) && cidrContains(route.dst, egressSubnet),
+  const unclear = (why: string) =>
+    new EgressLeftoverRoutesError(
+      `Rebroid found ${leftovers.length} temporary route${leftovers.length === 1 ? '' : 's'} of an interrupted attach but cannot tell which route ${leftovers.length === 1 ? 'it' : 'they'} replaced: ${why}`,
+    );
+  if (new Set(leftovers.map(hopKey)).size > 1)
+    throw unclear('they have different next hops.');
+  const pieces = leftovers
+    .map(({ dst }) => parseCidr(dst))
+    .sort((left, right) => left.length - right.length);
+  const shallowest = pieces[0];
+  const deepest = pieces[pieces.length - 1];
+  if (shallowest.length === 0)
+    throw unclear('one of them is the default route.');
+  const covering = formatCidr({
+    address: (shallowest.address & mask(shallowest.length - 1)) >>> 0,
+    length: shallowest.length - 1,
+  });
+  const hole = formatCidr({
+    address: (deepest.address ^ (2 ** (32 - deepest.length))) >>> 0,
+    length: deepest.length,
+  });
+  const path = cidrComplement(covering, hole);
+  const left = new Set(leftovers.map(({ dst }) => dst));
+  const own = new Set(
+    routes.filter((route) => !isSplitRoute(route)).map(({ dst }) => dst),
   );
-  if (present.length) return { restore: [], leftovers };
-  const groups = new Map<string, MainRoute[]>();
-  for (const route of leftovers)
-    groups.set(hopKey(route), [...(groups.get(hopKey(route)) ?? []), route]);
-  const restore = [...groups.values()].flatMap((group) => {
-    const [first] = group;
-    return aggregateCidrs([...group.map(({ dst }) => dst), egressSubnet])
-      .filter((dst) => cidrContains(dst, egressSubnet))
-      .map((dst): MainRoute => ({
-        dst,
+  if (
+    leftovers.some(({ dst }) => !path.includes(dst)) ||
+    path.some((dst) => !left.has(dst) && !own.has(dst))
+  )
+    throw unclear('they do not split one route.');
+  if (own.has(covering)) return { restore: [], leftovers };
+  const [first] = leftovers;
+  return {
+    restore: [
+      {
+        dst: covering,
         ...(first.gateway ? { gateway: first.gateway } : {}),
         ...(first.dev ? { dev: first.dev } : {}),
         ...(first.scope ? { scope: first.scope } : {}),
         ...(first.metric !== undefined ? { metric: first.metric } : {}),
         ...(first.prefsrc ? { prefsrc: first.prefsrc } : {}),
-      }));
-  });
-  return { restore, leftovers };
+      },
+    ],
+    leftovers,
+  };
 };

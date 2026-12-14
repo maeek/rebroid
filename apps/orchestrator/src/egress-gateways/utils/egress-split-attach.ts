@@ -33,7 +33,11 @@ export class EgressRouteSplitError extends Error {
   }
 }
 
-/** The tunnel's covering routes could not be put back: traffic may leave outside the tunnel. */
+/**
+ * The tunnel's covering routes could not be put back, or (with no `missing`
+ * routes) leftovers of an interrupted run did not show which route to put
+ * back: traffic may leave outside the tunnel until the container restarts.
+ */
 export class EgressRouteRestoreError extends Error {
   constructor(
     readonly containerName: string,
@@ -41,7 +45,9 @@ export class EgressRouteRestoreError extends Error {
     options?: ErrorOptions,
   ) {
     super(
-      `Rebroid could not put back the tunnel's route${missing.length === 1 ? '' : 's'} ${missing.join(', ')} in ${containerName}, so traffic of containers that share its network may leave outside the tunnel. ` +
+      (missing.length
+        ? `Rebroid could not put back the tunnel's route${missing.length === 1 ? '' : 's'} ${missing.join(', ')} in ${containerName}, so traffic of containers that share its network may leave outside the tunnel. `
+        : `Rebroid found temporary routes of an interrupted attach in ${containerName} and cannot tell which tunnel route they replaced, so it left them as they are; traffic of containers that share its network may leave outside the tunnel. `) +
         `Restart ${containerName} to restore its routes, then use Attach for me again.`,
       options,
     );
@@ -68,7 +74,15 @@ export const splitAttach = async (
   input: { containerName: string; networkName: string; egressSubnet: string },
 ): Promise<SplitAttachResult> => {
   let routes = await steps.readRoutes();
-  const leftovers = leftoverRestore(routes, input.egressSubnet);
+  let leftovers: ReturnType<typeof leftoverRestore>;
+  try {
+    leftovers = leftoverRestore(routes);
+  } catch (error) {
+    // Fail closed: putting back a guessed route could leave part of the tunnel's range outside it.
+    throw new EgressRouteRestoreError(input.containerName, [], {
+      cause: error,
+    });
+  }
   if (leftovers) {
     try {
       await steps.applyRoutes({

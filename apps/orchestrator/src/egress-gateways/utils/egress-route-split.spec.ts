@@ -1,8 +1,8 @@
 import {
-  aggregateCidrs,
   cidrComplement,
   cidrContains,
   EGRESS_SPLIT_ROUTE_PROTO,
+  EgressLeftoverRoutesError,
   leftoverRestore,
   parseCidr,
   parseMainRoutes,
@@ -72,7 +72,7 @@ describe('CIDR arithmetic', () => {
     );
     // Together with the subnet they cover the /1 exactly once.
     expect(size(rest) + 2 ** 16).toBe(2 ** 31);
-    expect(aggregateCidrs([...rest, '172.23.0.0/16'])).toEqual(['128.0.0.0/1']);
+    expect(rest.every((cidr) => cidrContains('128.0.0.0/1', cidr))).toBe(true);
   });
 
   it('covers every split width without gaps or overlap', () => {
@@ -90,24 +90,10 @@ describe('CIDR arithmetic', () => {
       expect(size(rest) + 2 ** (32 - parseCidr(inner).length)).toBe(
         2 ** (32 - parseCidr(outer).length),
       );
-      expect(aggregateCidrs([...rest, inner])).toEqual([outer]);
+      expect(rest.every((cidr) => cidrContains(outer, cidr))).toBe(true);
     }
     expect(() => cidrComplement('0.0.0.0/1', '172.23.0.0/16')).toThrow(
       'does not contain',
-    );
-  });
-
-  it('aggregates only adjacent aligned halves and drops contained CIDRs', () => {
-    expect(aggregateCidrs(['10.0.0.0/9', '10.128.0.0/9'])).toEqual([
-      '10.0.0.0/8',
-    ]);
-    // Adjacent but not halves of one parent.
-    expect(aggregateCidrs(['10.128.0.0/9', '11.0.0.0/9'])).toEqual([
-      '10.128.0.0/9',
-      '11.0.0.0/9',
-    ]);
-    expect(aggregateCidrs(['10.0.0.0/8', '10.1.0.0/16', '10.0.0.0/8'])).toEqual(
-      ['10.0.0.0/8'],
     );
   });
 });
@@ -191,6 +177,15 @@ describe('route split plan', () => {
     ).toBe(2 ** 31);
   });
 
+  it('refuses when the first split range already has a route of its own', () => {
+    expect(() =>
+      planRouteSplit(
+        [...def1(), { dst: '192.0.0.0/2', dev: 'eth3' }],
+        '172.23.0.0/16',
+      ),
+    ).toThrow('192.0.0.0/2');
+  });
+
   it('has nothing to do when no route covers the subnet', () => {
     expect(planRouteSplit(routes.slice(2), '172.23.0.0/16')).toEqual({
       covering: [],
@@ -219,13 +214,11 @@ describe('leftovers of an interrupted run', () => {
   const plan = planRouteSplit(def1(), '172.23.0.0/16');
 
   it('is nothing when no split route is left', () => {
-    expect(leftoverRestore(def1(), '172.23.0.0/16')).toBeNull();
+    expect(leftoverRestore(def1())).toBeNull();
   });
 
   it('only removes the split routes when the covering route is back', () => {
-    expect(
-      leftoverRestore([...def1(), ...plan.split], '172.23.0.0/16'),
-    ).toEqual({
+    expect(leftoverRestore([...def1(), ...plan.split])).toEqual({
       restore: [],
       leftovers: plan.split,
     });
@@ -233,10 +226,43 @@ describe('leftovers of an interrupted run', () => {
 
   it('rebuilds the covering route from the split routes when the run removed it', () => {
     const routes = [def1()[0], ...plan.split];
-    expect(leftoverRestore(routes, '172.23.0.0/16')).toEqual({
+    expect(leftoverRestore(routes)).toEqual({
       restore: [{ dst: '128.0.0.0/1', gateway: '10.7.7.1', dev: 'tun0' }],
       leftovers: plan.split,
     });
+  });
+
+  it('rebuilds it when the plan left out a range that has a route of its own', () => {
+    const lan: MainRoute = { dst: '172.18.0.0/16', dev: 'eth0', scope: 'link' };
+    const split = planRouteSplit([...def1(), lan], '172.19.0.0/16').split;
+    expect(leftoverRestore([def1()[0], lan, ...split])).toEqual({
+      restore: [{ dst: '128.0.0.0/1', gateway: '10.7.7.1', dev: 'tun0' }],
+      leftovers: split,
+    });
+  });
+
+  it('rebuilds it when only the first split routes were added before the run stopped', () => {
+    const added = plan.split.slice(0, 4);
+    expect(leftoverRestore([...def1(), ...added])).toEqual({
+      restore: [],
+      leftovers: added,
+    });
+  });
+
+  it('refuses to guess when the split routes do not split one route', () => {
+    // A split route is missing and nothing else routes its range.
+    const gap = plan.split.filter((_, index) => index !== 5);
+    expect(() => leftoverRestore([def1()[0], ...gap])).toThrow(
+      EgressLeftoverRoutesError,
+    );
+    // Two next hops.
+    expect(() =>
+      leftoverRestore([
+        def1()[0],
+        ...plan.split.slice(0, 3),
+        { ...plan.split[3], gateway: '10.9.9.1' },
+      ]),
+    ).toThrow(EgressLeftoverRoutesError);
   });
 });
 

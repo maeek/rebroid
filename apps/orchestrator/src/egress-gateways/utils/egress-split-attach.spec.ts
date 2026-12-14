@@ -1,4 +1,5 @@
 import {
+  cidrContains,
   EGRESS_SPLIT_ROUTE_PROTO,
   sameRouteSlot,
   type MainRoute,
@@ -23,7 +24,10 @@ const def1: MainRoute[] = [
 ];
 
 /** A main table the steps change, with a Docker that refuses while a route covers the subnet. */
-const fakeNamespace = (initial: MainRoute[] = def1) => {
+const fakeNamespace = (
+  initial: MainRoute[] = def1,
+  subnet = input.egressSubnet,
+) => {
   let routes = [...initial];
   const log: string[] = [];
   const failures = { apply: [] as number[], connect: false };
@@ -56,7 +60,13 @@ const fakeNamespace = (initial: MainRoute[] = def1) => {
       log.push('connect');
       if (failures.connect)
         throw new Error('(HTTP code 500) server error - no such network');
-      if (routes.some(({ dst }) => dst === '128.0.0.0/1'))
+      if (
+        routes.some(
+          ({ dst, protocol }) =>
+            protocol !== String(EGRESS_SPLIT_ROUTE_PROTO) &&
+            cidrContains(dst, subnet),
+        )
+      )
         throw new Error('conflicts with existing route');
     }),
   };
@@ -175,6 +185,48 @@ describe('splitAttach', () => {
     });
     expect(again.routes()).toEqual(expect.arrayContaining(def1));
     expect(again.routes()).toHaveLength(def1.length);
+  });
+
+  it('puts back the route an interrupted run split even when the egress subnet changed since', async () => {
+    const interrupted = fakeNamespace(def1);
+    interrupted.failures.connect = true;
+    interrupted.failures.apply = [2, 3];
+    await splitAttach(interrupted.steps, input).catch(() => undefined);
+
+    // The gateway's network was recreated with a subnet in the other half.
+    const again = fakeNamespace(interrupted.routes(), '10.200.0.0/24');
+    await splitAttach(again.steps, {
+      ...input,
+      egressSubnet: '10.200.0.0/24',
+    });
+
+    expect(again.steps.applyRoutes.mock.calls[0][0].add).toEqual([
+      { dst: '128.0.0.0/1', gateway: '10.7.7.1', dev: 'tun0' },
+    ]);
+    expect(again.routes()).toEqual(expect.arrayContaining(def1));
+    expect(again.routes()).toHaveLength(def1.length);
+  });
+
+  it('leaves leftovers it cannot match to a route alone and reports the tunnel as incomplete', async () => {
+    const interrupted = fakeNamespace(def1);
+    interrupted.failures.connect = true;
+    interrupted.failures.apply = [2, 3];
+    await splitAttach(interrupted.steps, input).catch(() => undefined);
+    const left = interrupted
+      .routes()
+      .filter(({ dst }) => dst !== '160.0.0.0/5');
+
+    const again = fakeNamespace(left);
+    const error = await splitAttach(again.steps, input).catch(
+      (failure: unknown) => failure,
+    );
+
+    expect(error).toBeInstanceOf(EgressRouteRestoreError);
+    expect((error as Error).message).toMatch(
+      /cannot tell which tunnel route they replaced.*Restart surfshark/,
+    );
+    expect(again.steps.applyRoutes).not.toHaveBeenCalled();
+    expect(again.steps.connect).not.toHaveBeenCalled();
   });
 
   it('only connects when no route covers the subnet', async () => {
