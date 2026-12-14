@@ -266,7 +266,7 @@ test('deleting a gateway that devices use is refused with those devices listed',
 
 test('an unsupported host says why gateways are unavailable', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=egress-gateways-unavailable')
-  await expect(page.getByText('Egress gateways are unavailable')).toBeVisible()
+  await expect(page.getByText('Egress gateways are unavailable', { exact: true })).toBeVisible()
   await expect(page.getByText(/cannot route through egress gateways on this host/)).toBeVisible()
   // Instead of a dead Add button, the notice says what to do next.
   await expect(page.getByRole('button', { name: 'Add gateway' })).toHaveCount(0)
@@ -276,9 +276,6 @@ test('an unsupported host says why gateways are unavailable', async ({ page }) =
     path: `/tmp/rebroid-egress-gateways-unavailable-${test.info().project.name}.png`,
     animations: 'disabled'
   })
-  await openRowActions(page, 'Sweden VPN')
-  await expect(rowAction(page, 'Test connection')).toBeDisabled()
-  await page.keyboard.press('Escape')
 
   // Rebroid cannot attach here, so the compose change shows instead of Attach for me.
   await expect(page.getByText(/Rebroid cannot attach it while egress gateways are unavailable/)).toBeVisible()
@@ -288,6 +285,11 @@ test('an unsupported host says why gateways are unavailable', async ({ page }) =
   await expect(steps.getByRole('button', { name: 'Attach for me…' })).toHaveCount(0)
   await expect(steps).toContainText('external: true')
   await expect(steps.getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
+  await details.getByRole('button', { name: 'Close' }).first().click()
+  await expect(details).toBeHidden()
+
+  await openRowActions(page, 'Sweden VPN')
+  await expect(rowAction(page, 'Test connection')).toBeDisabled()
 })
 
 test('feature management shows Egress gateways needing the firewall', async ({ page }) => {
