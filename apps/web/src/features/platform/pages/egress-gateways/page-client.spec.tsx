@@ -437,12 +437,7 @@ describe('EgressGatewaysPageClient', () => {
   it('offers a restart that lists every container sharing the network only when attaching without one fails', async () => {
     const api = fakeApi()
     vi.mocked(api.attach)
-      .mockResolvedValueOnce(
-        actionOk({
-          status: 'restart-needed',
-          message: 'Rebroid could not attach torrents-surfshark-1 without a restart: the tunnel added a route back.'
-        })
-      )
+      .mockResolvedValueOnce(actionOk({ status: 'restart-needed' }))
       .mockResolvedValueOnce(
         actionOk({
           status: 'done',
@@ -465,9 +460,11 @@ describe('EgressGatewaysPageClient', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Attach network' }))
 
     const restart = await screen.findByRole('dialog', { name: 'Restart torrents-surfshark-1 to attach the network?' })
-    expect(within(restart).getByText(/the tunnel added a route back/)).toBeVisible()
+    expect(within(restart).getByText(/Choose Restart and attach to let Rebroid restart/)).toBeVisible()
     expect(within(restart).getByText(/The VPN drops for a moment/)).toBeVisible()
-    const shared = within(restart).getByRole('list', { name: 'Containers that share its network' })
+    // The prompt reads the containers again, as they may have changed since the dialog opened.
+    const shared = await within(restart).findByRole('list', { name: 'Containers that share its network' })
+    expect(api.attachPlan).toHaveBeenCalledTimes(2)
     expect(
       within(shared)
         .getAllByRole('listitem')
@@ -480,19 +477,124 @@ describe('EgressGatewaysPageClient', () => {
     ])
     fireEvent.click(within(restart).getByRole('button', { name: 'Restart and attach' }))
 
-    await waitFor(() =>
-      expect(api.attach).toHaveBeenLastCalledWith('gw-surfshark', { keepAttached: false, restart: true })
-    )
+    await waitFor(() => expect(api.attach).toHaveBeenLastCalledWith('gw-surfshark', { restart: true }))
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({
           variant: 'warning',
           description: expect.stringContaining(
-            'Restarted torrents-transmission-1, torrents-sonarr-1. Could not restart torrents-radarr-1 (Container is paused)'
+            'Restarted torrents-transmission-1, torrents-sonarr-1. Could not restart torrents-radarr-1: restart it yourself.'
           )
         })
       )
     )
+    // The reason comes from Docker, so it stays out of the page.
+    expect(vi.mocked(toast).mock.calls.at(-1)?.[0].description).not.toContain('paused')
+  })
+
+  it('saves nothing when the restart is declined, Keep attached included', async () => {
+    const api = fakeApi()
+    vi.mocked(api.attach).mockResolvedValue(actionOk({ status: 'restart-needed' }))
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
+        api={api}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
+    expect(within(dialog).getByText(/saves this only once torrents-surfshark-1 is attached/)).toBeVisible()
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Keep attached' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Attach network' }))
+
+    const restart = await screen.findByRole('dialog', { name: 'Restart torrents-surfshark-1 to attach the network?' })
+    fireEvent.click(within(restart).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    expect(api.attach).toHaveBeenCalledTimes(1)
+    expect(api.attach).toHaveBeenCalledWith('gw-surfshark', { keepAttached: true })
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'torrents-surfshark-1 was not restarted',
+        description: 'The network is not attached and Keep attached stays off.'
+      })
+    )
+    expect(within(row('Surfshark')).getByText('Setup required')).toBeVisible()
+  })
+
+  it('says when the containers sharing the network cannot be listed and reads them again on request', async () => {
+    const api = fakeApi()
+    vi.mocked(api.attach).mockResolvedValue(actionOk({ status: 'restart-needed' }))
+    vi.mocked(api.attachPlan)
+      .mockResolvedValueOnce(actionOk(surfsharkPlan))
+      .mockResolvedValueOnce(
+        actionError({ code: 'upstream_unavailable', message: 'Could not check the VPN container.' })
+      )
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
+        api={api}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Attach network' }))
+
+    const restart = await screen.findByRole('dialog', { name: 'Restart torrents-surfshark-1 to attach the network?' })
+    expect(await within(restart).findByText('Could not list the containers that share its network')).toBeVisible()
+    expect(within(restart).queryByText(/Looking for containers/)).toBeNull()
+    expect(within(restart).getByRole('button', { name: 'Restart and attach' })).toBeDisabled()
+
+    fireEvent.click(within(restart).getByRole('button', { name: 'Try again' }))
+    expect(await within(restart).findByRole('list', { name: 'Containers that share its network' })).toBeVisible()
+    expect(within(restart).getByRole('button', { name: 'Restart and attach' })).toBeEnabled()
+    expect(api.attachPlan).toHaveBeenCalledTimes(3)
+  })
+
+  it('refreshes the gateway after an attach that timed out before it allows another try', async () => {
+    const api = fakeApi()
+    let finishRefresh = () => {}
+    vi.mocked(api.list).mockImplementation(
+      () =>
+        new Promise(resolve => {
+          finishRefresh = () =>
+            resolve(
+              actionOk({
+                ...list,
+                gateways: [...list.gateways, { ...surfshark, state: 'reconnecting', problem: null }]
+              })
+            )
+        })
+    )
+    vi.mocked(api.attach).mockResolvedValue(
+      actionError({
+        code: 'upstream_unavailable',
+        status: 503,
+        message: 'Docker did not finish attaching torrents-surfshark-1 in time.'
+      })
+    )
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
+        api={api}
+      />
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
+    const confirm = within(dialog).getByRole('button', { name: 'Attach network' })
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+
+    expect(await within(dialog).findByText('The attach may still be finishing')).toBeVisible()
+    expect(within(dialog).getByText(/Checking the gateway/)).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Attach network' })).toBeDisabled()
+    expect(api.list).toHaveBeenCalled()
+
+    finishRefresh()
+    expect(await within(dialog).findByText(/Surfshark now shows Reconnecting/)).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Attach network' })).toBeEnabled()
+    expect(api.attach).toHaveBeenCalledTimes(1)
+    expect(within(dialog).queryByRole('alert')).toBeNull()
   })
 
   it('rebuilds a gateway from its row menu after saying what Rebroid recreates', async () => {
@@ -687,7 +789,7 @@ describe('EgressGatewaysPageClient bulk actions', () => {
     vi.mocked(api.rebuild).mockImplementation(id =>
       Promise.resolve(
         id === 'gw-nl'
-          ? actionOk({ status: 'restart-needed' as const, message: 'The tunnel refuses the network.' })
+          ? actionOk({ status: 'restart-needed' as const })
           : actionOk({
               status: 'done' as const,
               result: {

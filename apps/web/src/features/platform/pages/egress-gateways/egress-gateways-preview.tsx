@@ -164,17 +164,8 @@ export const EgressGatewaysPreview = ({
         )
       },
       attach: (id, input) => {
-        const gateway = gateways.find(item => item.id === id)!
         if (variant === 'attach-restart' && !input.restart)
-          return settle(
-            actionOk({
-              status: 'restart-needed' as const,
-              message:
-                `Rebroid could not attach ${gateway.containerName} without a restart: Docker still refused network ` +
-                `${gateway.egressNetworkName}: the tunnel added a route back. Its tunnel routes are as they were. ` +
-                'Attach with a restart instead.'
-            })
-          )
+          return settle(actionOk({ status: 'restart-needed' as const }))
         const updated = connected(id, input.keepAttached === undefined ? {} : { keepAttached: input.keepAttached })
         return settle(
           actionOk({
@@ -193,14 +184,7 @@ export const EgressGatewaysPreview = ({
       rebuild: (id, input) => {
         const gateway = gateways.find(item => item.id === id)!
         if (variant === 'attach-restart' && gateway.problem === 'route-conflict' && !input.allowRestart)
-          return settle(
-            actionOk({
-              status: 'restart-needed' as const,
-              message:
-                `Rebroid could not attach ${gateway.containerName} without a restart: the tunnel added a route back. ` +
-                `Its tunnel routes are as they were. Rebuild again and let Rebroid restart ${gateway.containerName}.`
-            })
-          )
+          return settle(actionOk({ status: 'restart-needed' as const }))
         const method = gateway.problem === 'route-conflict' ? ('route-split' as const) : ('none' as const)
         return settle(
           actionOk({

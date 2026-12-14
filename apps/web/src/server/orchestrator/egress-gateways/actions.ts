@@ -206,11 +206,12 @@ export const getEgressGatewayAttachPlanAction = async (requestedId: string) =>
     }
   )
 
-/** A refusal that only a restart of the VPN container can get past, as an outcome the dialog offers to act on. */
+/**
+ * A refusal that only a restart of the VPN container can get past, as an outcome the dialog offers to act on.
+ * The dialog words the reason itself, so the refusal's message, which can quote Docker, stays on the server.
+ */
 const restartNeeded = (error: unknown): EgressGatewayAttachOutcome | null =>
-  error instanceof OrchestratorRequestError && error.details?.restartNeeded && error.message.trim()
-    ? { status: 'restart-needed', message: error.message.trim() }
-    : null
+  error instanceof OrchestratorRequestError && error.details?.restartNeeded ? { status: 'restart-needed' } : null
 
 const runAttach = async (
   action: 'attach' | 'rebuild',

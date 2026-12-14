@@ -16,10 +16,11 @@ export type RebuildEgressGatewayInput = OrchestratorApiSchemas['RebuildEgressGat
 
 /**
  * How an attach or rebuild ended: `done` with what Rebroid did, or `restart-needed` when only a restart of the
- * VPN container can finish it; `message` then says why, and the tunnel's routes are as they were.
+ * VPN container can finish it; the tunnel's routes are then as they were. The orchestrator's refusal can quote
+ * Docker, so it does not reach the browser.
  */
 export type EgressGatewayAttachOutcome =
-  { status: 'done'; result: EgressGatewayAttachResult } | { status: 'restart-needed'; message: string }
+  { status: 'done'; result: EgressGatewayAttachResult } | { status: 'restart-needed' }
 
 /** A device the orchestrator names when it refuses a change because the device uses a gateway. */
 export type EgressRoutedDevice = { id: string; name: string }

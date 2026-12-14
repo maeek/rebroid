@@ -187,7 +187,7 @@ test('only when attaching without a restart fails does Rebroid offer a restart o
 
   const restart = page.getByRole('dialog', { name: 'Restart torrents-surfshark-1 to attach the network?' })
   await expect(restart).toContainText('Attaching without a restart did not work')
-  await expect(restart).toContainText('the tunnel added a route back')
+  await expect(restart).toContainText('Choose Restart and attach to let Rebroid restart torrents-surfshark-1.')
   await expect(restart).toContainText('The VPN drops for a moment.')
   const shared = restart.getByRole('list', { name: 'Containers that share its network' })
   await expect(shared.getByRole('listitem')).toHaveCount(4)
@@ -205,7 +205,8 @@ test('only when attaching without a restart fails does Rebroid offer a restart o
   await expect(restart).toBeHidden()
   const result = page.getByTestId('toast-warning')
   await expect(result).toContainText('Restarted torrents-transmission-1, torrents-sonarr-1.')
-  await expect(result).toContainText('Could not restart torrents-radarr-1 (Container is paused)')
+  await expect(result).toContainText('Could not restart torrents-radarr-1: restart it yourself.')
+  await expect(result).not.toContainText('paused')
   await expect(gatewayRow(page, 'Surfshark')).toContainText('Reconnecting')
 })
 

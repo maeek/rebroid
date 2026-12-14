@@ -286,9 +286,11 @@ describe('egress gateway actions', () => {
         })
       )
 
-      expect(await attachEgressGatewayAction('gw-1')).toMatchObject({
+      // The refusal quotes Docker, so only the outcome reaches the browser.
+      expect(await attachEgressGatewayAction('gw-1')).toEqual({
         ok: true,
-        data: { status: 'restart-needed', message: expect.stringContaining('Attach with a restart instead.') }
+        data: { status: 'restart-needed' },
+        requestId: 'request-1'
       })
       expect(await rebuildEgressGatewayAction('gw-1', {})).toMatchObject({
         ok: true,

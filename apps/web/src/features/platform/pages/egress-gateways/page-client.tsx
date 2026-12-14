@@ -32,6 +32,15 @@ const refreshIntervalMs = 10_000
 
 const emptyList: EgressGatewayList = { availability: { available: true, reason: null }, gateways: [] }
 
+/** Closing the restart prompt leaves the gateway as it was, including a Keep attached choice made in it. */
+const declinedRestartToast = (gateway: EgressGateway, keepAttachedChanged: boolean) => {
+  const keepAttached = gateway.keepAttached ? 'on' : 'off'
+  const unchanged = keepAttachedChanged
+    ? `The network is not attached and Keep attached stays ${keepAttached}.`
+    : 'The network is not attached.'
+  return { title: `${gateway.containerName} was not restarted`, description: unchanged, variant: 'neutral' as const }
+}
+
 const hostRequirementsHref = 'https://github.com/maeek/rebroid/blob/main/docs/egress-gateways.md#host-requirements'
 
 // The orchestrator's reasons when a feature is off; those are fixed under Feature management, not on the host.
@@ -176,13 +185,15 @@ export const EgressGatewaysPageClient = ({
     onTested: (gateway, test) => setList(current => withExitIpTest(current, gateway.id, test))
   })
 
+  const refreshList = async () => {
+    const result = await api.list()
+    if (result.ok) setList(result.data)
+  }
+
   useVisibilityAwareInterval({
     enabled: !loading && !failed,
     intervalMs: refreshIntervalMs,
-    task: async () => {
-      const result = await api.list()
-      if (result.ok) setList(result.data)
-    }
+    task: refreshList
   })
 
   return (
@@ -296,6 +307,8 @@ export const EgressGatewaysPageClient = ({
             setList(current => updateListedGateway(current, result.gateway))
             toast(attachOutcomeToast(repairing.mode, result))
           }}
+          onRefresh={refreshList}
+          onDeclined={keepAttachedChanged => toast(declinedRestartToast(repaired, keepAttachedChanged))}
           onClosed={() => setRepairing(null)}
         />
       ) : null}
