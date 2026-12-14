@@ -1,7 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { measurePlatformVolumeSizesAction } from '@/server/orchestrator/platform/volume-actions'
-import { actionOk } from '@/shared/actions/action-result'
+import { toast } from '@/hooks/use-toast'
+import {
+  measurePlatformVolumeSizesAction,
+  removePlatformVolumeAction
+} from '@/server/orchestrator/platform/volume-actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { readVolumeInspect, RuntimeVolumePageContent } from './runtime-volume-detail'
 import type { PlatformVolumeDetails, PlatformVolumeSize } from '@/shared/contracts/platform'
 
@@ -19,7 +23,10 @@ const statusWith = (text: string) => {
   return status
 }
 
-const details = (size: Partial<PlatformVolumeSize> = {}): PlatformVolumeDetails => ({
+const details = (
+  size: Partial<PlatformVolumeSize> = {},
+  volume: Partial<PlatformVolumeDetails['volume']> = {}
+): PlatformVolumeDetails => ({
   volume: {
     name: 'rebroid-app-1-data',
     driver: 'local',
@@ -31,6 +38,7 @@ const details = (size: Partial<PlatformVolumeSize> = {}): PlatformVolumeDetails 
     applicationName: 'Pixel',
     profile: 'work',
     orphaned: false,
+    ...volume,
     containers: [],
     size: {
       volumeName: 'rebroid-app-1-data',
@@ -50,7 +58,12 @@ const details = (size: Partial<PlatformVolumeSize> = {}): PlatformVolumeDetails 
 })
 
 describe('RuntimeVolumePageContent', () => {
-  afterEach(() => vi.mocked(measurePlatformVolumeSizesAction).mockReset())
+  afterEach(() => {
+    vi.mocked(measurePlatformVolumeSizesAction).mockReset()
+    vi.mocked(removePlatformVolumeAction).mockReset()
+    vi.mocked(toast).mockReset()
+    router.push.mockReset()
+  })
 
   it('shows where the volume lives, who owns it and how to measure it when it was never measured', () => {
     render(<RuntimeVolumePageContent details={details()} />)
@@ -94,6 +107,34 @@ describe('RuntimeVolumePageContent', () => {
     expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['rebroid-app-1-data'])
     await waitFor(() => expect(statusWith('Measuring this volume')).toBeVisible())
     await waitFor(() => expect(router.refresh).toHaveBeenCalled())
+  })
+
+  it('closes the dialog after removing the volume and stays disabled while the page navigates away', async () => {
+    vi.mocked(removePlatformVolumeAction).mockResolvedValue(actionOk({ id: 'rebroid-app-1-data', removed: true }))
+    render(<RuntimeVolumePageContent details={details({}, { orphaned: true })} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove volume' }))
+
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/runtime/volumes'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled()
+    expect(removePlatformVolumeAction).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the dialog open and lets the user try again when removal fails', async () => {
+    vi.mocked(removePlatformVolumeAction).mockResolvedValue(
+      actionError({ code: 'conflict', message: 'This volume is being measured.' })
+    )
+    render(<RuntimeVolumePageContent details={details({}, { orphaned: true })} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove volume' }))
+
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })))
+    expect(within(dialog).getByRole('button', { name: 'Remove volume' })).toBeEnabled()
+    expect(router.push).not.toHaveBeenCalled()
   })
 
   it('shows the raw inspect output on the Inspect tab', () => {

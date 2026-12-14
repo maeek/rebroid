@@ -175,16 +175,19 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
   const blocker = volumeRemovalBlocker(volume)
 
   const remove = async () => {
+    if (removing) return
     setRemoving(true)
     try {
       unwrapActionResult(await removePlatformVolumeAction(volume.name))
-      toast({ title: 'Volume removed', variant: 'success' })
-      router.push('/runtime/volumes')
     } catch (error) {
       toast({ title: 'Could not remove volume', ...failureToastFields(error), variant: 'danger' })
-    } finally {
       setRemoving(false)
+      return
     }
+    // Stays removing while the page navigates away, so the volume can't be removed twice.
+    setOpen(false)
+    toast({ title: 'Volume removed', variant: 'success' })
+    router.push('/runtime/volumes')
   }
 
   return (

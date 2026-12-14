@@ -11,7 +11,11 @@
    tablet on a keyboard dock): those get desktop sizes. Keep in step with use-coarse-pointer.ts. */
 @custom-variant touch (@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))));
 /* Hover-revealed controls: a precise hovering pointer, or a wide screen that also has one. */
-@custom-variant precise-pointer (@media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem));
+@custom-variant precise-pointer {
+  @media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
+    @slot;
+  }
+}
 
 :root {
   --shape-control: 0.875rem;
@@ -58,7 +62,7 @@
   }
 }
 
-@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))) {
+@variant touch {
   :root {
     --page-header-control-size: var(--touch-target-size);
     --viewer-rail-width: var(--touch-target-size);
@@ -102,7 +106,7 @@
 }
 
 @utility touch-control {
-  @media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))) {
+  @variant touch {
     min-height: var(--touch-target-size);
     min-width: var(--touch-target-size);
   }

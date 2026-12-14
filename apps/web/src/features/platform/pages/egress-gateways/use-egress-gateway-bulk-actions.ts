@@ -1,7 +1,9 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { toast } from '@/hooks/use-toast'
 import { type ActionResult } from '@/shared/actions/action-result'
+import { exitCountryName } from '@/shared/model/network/egress-gateway-state'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { canDeleteGateway, canTestGateway, type EgressGatewayBulkConfirmation } from './egress-gateway-bulk-actions'
 import type { EgressGatewaysApi } from './egress-gateways-api'
@@ -11,9 +13,16 @@ export type EgressGatewayBulkPending = 'delete' | 'rebuild' | 'test'
 
 const noIds: ReadonlySet<string> = new Set()
 
+const withId = (ids: ReadonlySet<string>, id: string): ReadonlySet<string> => new Set([...ids, id])
+
+const withoutId = (ids: ReadonlySet<string>, id: string): ReadonlySet<string> =>
+  ids.has(id) ? new Set([...ids].filter(item => item !== id)) : ids
+
 /**
- * Test, Rebuild and Delete for the selected gateways, one summary toast each. Each includes only the gateways its
- * single-row action would allow; failed gateways stay selected.
+ * Test, Rebuild and Delete for the selected gateways, one summary toast each, and the test of a single gateway. Each
+ * bulk action includes only the gateways its single-row action would allow; failed gateways stay selected. It is the
+ * one place that knows which gateways are being tested or touched by a bulk action, so the rows, the details dialog
+ * and the single-row actions agree.
  */
 export const useEgressGatewayBulkActions = ({
   api,
@@ -33,11 +42,21 @@ export const useEgressGatewayBulkActions = ({
   onRebuilt: (gateway: EgressGateway) => void
   onTested: (gateway: EgressGateway, test: EgressGatewayExitIpTest) => void
 }) => {
-  const [pending, setPending] = useState<EgressGatewayBulkPending | null>(null)
-  const [testingIds, setTestingIds] = useState(noIds)
+  const [active, setActive] = useState<{ kind: EgressGatewayBulkPending; ids: ReadonlySet<string> } | null>(null)
+  const [singleTestIds, setSingleTestIds] = useState(noIds)
   const [confirmation, setConfirmation] = useState<EgressGatewayBulkConfirmation | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const pendingRef = useRef(false)
+  // Read before the state above re-renders, so a double click cannot start the same work twice.
+  const activeRef = useRef<ReadonlySet<string> | null>(null)
+  const singleTestRef = useRef(new Set<string>())
+
+  const pending = active?.kind ?? null
+  /** Gateways a running bulk action acts on; their own Test, Rebuild and Delete wait for it. */
+  const touchedIds = active?.ids ?? noIds
+  const testingIds = useMemo(
+    () => (active?.kind === 'test' ? new Set([...active.ids, ...singleTestIds]) : singleTestIds),
+    [active, singleTestIds]
+  )
 
   const deletable = selected.filter(canDeleteGateway)
   const rebuildable = available ? [...selected] : []
@@ -49,21 +68,22 @@ export const useEgressGatewayBulkActions = ({
     perform: (gateway: EgressGateway) => Promise<ActionResult<T>>,
     titles: { successTitle: string; failureTitle: string }
   ) => {
-    if (pendingRef.current || gateways.length === 0) return noIds
-    pendingRef.current = true
-    setPending(kind)
+    if (activeRef.current || gateways.length === 0) return noIds
+    const ids = new Set(gateways.map(gateway => gateway.id))
+    activeRef.current = ids
+    setActive({ kind, ids })
     try {
       const { succeededIds } = await runBulkAction(gateways, perform, titles)
       deselect(succeededIds)
       return succeededIds
     } finally {
-      pendingRef.current = false
-      setPending(null)
+      activeRef.current = null
+      setActive(null)
     }
   }
 
   const ask = (kind: EgressGatewayBulkConfirmation['kind'], gateways: EgressGateway[]) => {
-    if (pendingRef.current || gateways.length === 0) return
+    if (activeRef.current || gateways.length === 0) return
     setConfirmation({ kind, gateways, skipped: selected.length - gateways.length })
     setConfirmOpen(true)
   }
@@ -95,21 +115,47 @@ export const useEgressGatewayBulkActions = ({
     )
 
   const testSelected = async () => {
-    if (pendingRef.current || testable.length === 0) return
-    setTestingIds(new Set(testable.map(gateway => gateway.id)))
+    if (singleTestRef.current.size) return
+    await run(
+      'test',
+      testable,
+      async gateway => {
+        const result = await api.test(gateway.id)
+        if (result.ok) onTested(gateway, result.data)
+        return result
+      },
+      { successTitle: 'Selected gateways reach the internet', failureTitle: 'Some gateways could not be tested' }
+    )
+  }
+
+  /** Tests one gateway unless it is already being tested or a bulk action is acting on it. */
+  const testGateway = async (gateway: EgressGateway) => {
+    if (singleTestRef.current.has(gateway.id) || activeRef.current?.has(gateway.id)) return
+    singleTestRef.current.add(gateway.id)
+    setSingleTestIds(current => withId(current, gateway.id))
     try {
-      await run(
-        'test',
-        testable,
-        async gateway => {
-          const result = await api.test(gateway.id)
-          if (result.ok) onTested(gateway, result.data)
-          return result
-        },
-        { successTitle: 'Selected gateways reach the internet', failureTitle: 'Some gateways could not be tested' }
-      )
+      const result = await api.test(gateway.id)
+      if (!result.ok) {
+        toast({
+          title: `Could not test ${gateway.name}`,
+          description: result.error.message,
+          requestId: result.error.requestId,
+          errorCode: result.error.code,
+          variant: 'danger'
+        })
+        return
+      }
+      const { exitIp, country } = result.data
+      onTested(gateway, result.data)
+      const countryName = exitCountryName(country)
+      toast({
+        title: `${gateway.name} reaches the internet`,
+        description: countryName ? `Exit IP ${exitIp} in ${countryName}.` : `Exit IP ${exitIp}.`,
+        variant: 'success'
+      })
     } finally {
-      setTestingIds(noIds)
+      singleTestRef.current.delete(gateway.id)
+      setSingleTestIds(current => withoutId(current, gateway.id))
     }
   }
 
@@ -123,6 +169,11 @@ export const useEgressGatewayBulkActions = ({
   return {
     pending,
     testingIds,
+    isTesting: (id: string) => testingIds.has(id),
+    /** Whether a bulk action acts on the gateway now; its own Test, Rebuild and Delete wait until it ends. */
+    isTouched: (id: string) => touchedIds.has(id),
+    /** Bulk Test waits for every other test and bulk action, so no gateway is tested twice at once. */
+    testSelectedBlocked: pending !== null || testingIds.size > 0,
     deletable,
     rebuildable,
     testable,
@@ -131,10 +182,13 @@ export const useEgressGatewayBulkActions = ({
     askDelete: () => ask('delete', deletable),
     askRebuild: () => ask('rebuild', rebuildable),
     testSelected,
+    testGateway,
     confirm,
     cancel: () => {
-      if (!pendingRef.current) setConfirmOpen(false)
+      if (!activeRef.current) setConfirmOpen(false)
     },
     closed: () => setConfirmation(null)
   }
 }
+
+export type EgressGatewayBulkActions = ReturnType<typeof useEgressGatewayBulkActions>

@@ -7,13 +7,10 @@ import { AppManage } from '@/features/applications/manage/app-manage'
 import { AppManageProfiles } from '@/features/applications/manage/app-manage-profiles'
 import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
 import { resolveAppResourceView } from '@/shared/model/applications/app-resource-links'
-import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { DocumentIdentity } from '@/shared/ui/document-identity'
-import { StandardPageSplit } from '@/shared/ui/page/page-layout'
 import { AppDeviceLayout } from './app-device-layout'
 import { AppNetworkPage } from './app-network-page'
 import { AppResourceHome } from './app-resource-home'
-import { AppViewerContent } from './app-viewer-content'
 import { AppViewerPane } from './app-viewer-pane'
 import { AppWorkspaceContent } from './app-workspace-content'
 import { ApplicationViewerProvider, useApplicationViewerContext } from './application-viewer-context'
@@ -27,7 +24,6 @@ export const AppViewerPage = ({
   initialSettings,
   currentOwnerUserId,
   isAdmin,
-  viewMode = 'workspace',
   activity,
   inspectedCommand
 }: {
@@ -36,7 +32,6 @@ export const AppViewerPage = ({
   initialSettings: OrchestratorUiSettings
   currentOwnerUserId: string
   isAdmin: boolean
-  viewMode?: 'workspace' | 'details'
   activity?: ReactNode
   inspectedCommand?: InspectedContainerCommand | null
 }) => {
@@ -48,9 +43,9 @@ export const AppViewerPage = ({
       isAdmin={isAdmin}
       permissions={permissions}
     >
+      <AppTabIdentity />
       <AppViewerPowerProvider>
         <AppViewerPageContent
-          viewMode={viewMode}
           activity={activity}
           inspectedCommand={inspectedCommand}
         />
@@ -59,58 +54,46 @@ export const AppViewerPage = ({
   )
 }
 
+/** Follows the context app, so a rename or icon change on this page also changes the tab. */
+const AppTabIdentity = () => {
+  const { app } = useApplicationViewerContext()
+  return app ? (
+    <DocumentIdentity
+      title={app.name}
+      icon={app.icon}
+    />
+  ) : null
+}
+
 const AppViewerPageContent = ({
-  viewMode = 'workspace',
   activity,
   inspectedCommand
 }: {
-  viewMode?: 'workspace' | 'details'
   activity?: ReactNode
   inspectedCommand?: InspectedContainerCommand | null
 }) => {
   const { app, canAttach } = useApplicationViewerContext()
   const search = useSearchParams()
   const view = resolveAppResourceView(search.get('view'))
-  const isDetailsView = viewMode === 'details'
 
   if (!app) {
     return <AppPageFailure />
   }
 
-  const identity = (
-    <DocumentIdentity
-      title={app.name}
-      icon={app.icon ? resolveAppIconUrl(app.icon) : null}
-    />
-  )
-
-  if (!isDetailsView) {
-    return (
-      <>
-        {identity}
-        <AppDeviceLayout
-          view={view}
-          app={app}
-          liveScreenAvailable={canAttach && app.status === 'running'}
-          viewer={<AppViewerPane placement='top' />}
-          contained={view === 'ai-agent'}
-        >
-          <AppResourceBody
-            view={view}
-            activity={activity}
-            inspectedCommand={inspectedCommand}
-          />
-        </AppDeviceLayout>
-      </>
-    )
-  }
-
   return (
-    <StandardPageSplit className='h-auto items-start'>
-      {identity}
-      <AppViewerContent />
-      <AppViewerPane />
-    </StandardPageSplit>
+    <AppDeviceLayout
+      view={view}
+      app={app}
+      liveScreenAvailable={canAttach && app.status === 'running'}
+      viewer={<AppViewerPane placement='top' />}
+      contained={view === 'ai-agent'}
+    >
+      <AppResourceBody
+        view={view}
+        activity={activity}
+        inspectedCommand={inspectedCommand}
+      />
+    </AppDeviceLayout>
   )
 }
 

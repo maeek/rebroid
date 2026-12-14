@@ -29,22 +29,25 @@ const configurationLinks: Record<Exclude<ApplicationFailureAction, 'start'>, str
   open_configuration: 'Open configuration'
 }
 
-const StartAgainButton = ({ app }: { app: AppDefinition }) => {
+const StartAgainButton = ({ app, startBlocked }: { app: AppDefinition; startBlocked: boolean }) => {
   const { canStartCurrentApp, setApp } = useApplicationViewerApp()
   return canStartCurrentApp ? (
     <StartAppButton
       app={app}
       setApp={setApp}
+      disabled={startBlocked}
     />
   ) : null
 }
 
 const StartAppButton = ({
   app,
-  setApp
+  setApp,
+  disabled = false
 }: {
   app: AppDefinition
   setApp: ReturnType<typeof useApplicationViewerApp>['setApp']
+  disabled?: boolean
 }) => {
   const { isRunningAction, runAction } = useApplicationActionRunner()
   const start = () =>
@@ -58,6 +61,7 @@ const StartAppButton = ({
       size='sm'
       pending={isRunningAction}
       pendingLabel='Starting…'
+      disabled={disabled}
       onClick={() => void start()}
     >
       <IconPlayerPlay
@@ -176,10 +180,24 @@ export const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: 
   )
 }
 
-export const ApplicationFailureNotice = ({ app, canDiagnose }: { app: AppDefinition; canDiagnose: boolean }) => (
+export const ApplicationFailureNotice = ({
+  app,
+  canDiagnose,
+  startBlocked = false
+}: {
+  app: AppDefinition
+  canDiagnose: boolean
+  /** Disables Start app, such as while the configuration page has unsaved edits. */
+  startBlocked?: boolean
+}) => (
   <ApplicationFailureNoticeView
     app={app}
     canDiagnose={canDiagnose}
-    startAction={<StartAgainButton app={app} />}
+    startAction={
+      <StartAgainButton
+        app={app}
+        startBlocked={startBlocked}
+      />
+    }
   />
 )

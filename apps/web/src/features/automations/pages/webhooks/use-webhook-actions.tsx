@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import {
@@ -11,8 +10,7 @@ import {
   deleteWebhookAction,
   setWebhookEnabledAction
 } from '@/server/orchestrator/automations/webhook-actions'
-import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-result'
-import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import {
   RenameWebhookDialog,
   WebhookChangeDialog,
@@ -20,7 +18,7 @@ import {
   type FinalFocus,
   type WebhookChange
 } from './webhook-action-dialogs'
-import type { WebhookEndpoint, WebhookEndpointSummary } from '@/shared/contracts/webhooks'
+import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 
 type ActionTarget = Pick<WebhookEndpoint, 'id' | 'name' | 'enabled' | 'affectedWorkflows'>
 export type WebhookMenuAction = {
@@ -140,98 +138,4 @@ export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEd
     </>
   )
   return { actionsFor, copy, dialogs }
-}
-
-type WebhookBulkPending = 'enable' | 'disable' | 'delete'
-
-const webhookCount = (count: number) => `${count} ${count === 1 ? 'webhook' : 'webhooks'}`
-
-/** Bulk enable, disable and delete for the selected webhooks, with one summary toast per action. */
-export function useWebhookBulkActions(endpoints: readonly WebhookEndpointSummary[], enabled: boolean) {
-  const router = useRouter()
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
-  const [pending, setPending] = useState<WebhookBulkPending | null>(null)
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const pendingRef = useRef(false)
-  // Webhooks deleted elsewhere drop out of the selection.
-  const selected = endpoints.filter(endpoint => selectedIds.has(endpoint.id))
-  // Rows offer Enable only while workflows are enabled, and only for disabled webhooks; Disable only for enabled ones.
-  const canEnable = enabled && selected.some(endpoint => !endpoint.enabled)
-  const canDisable = selected.some(endpoint => endpoint.enabled)
-
-  async function bulk<T>(
-    kind: WebhookBulkPending,
-    targets: readonly WebhookEndpointSummary[],
-    action: (endpoint: WebhookEndpointSummary) => Promise<ActionResult<T>>,
-    titles: { successTitle: string; failureTitle: string }
-  ) {
-    if (pendingRef.current || targets.length === 0) return
-    pendingRef.current = true
-    setPending(kind)
-    try {
-      const { succeededIds } = await runBulkAction(targets, action, titles)
-      // Keep only the webhooks that failed selected; the rest already have the requested state.
-      const failed = new Set(targets.filter(endpoint => !succeededIds.has(endpoint.id)).map(endpoint => endpoint.id))
-      const settled = new Set(selected.map(endpoint => endpoint.id).filter(id => !failed.has(id)))
-      setSelectedIds(current => new Set([...current].filter(id => !settled.has(id))))
-      if (kind === 'delete') setDeleteOpen(false)
-      router.refresh()
-    } finally {
-      pendingRef.current = false
-      setPending(null)
-    }
-  }
-
-  const setSelectedEnabled = (value: boolean) => {
-    if (value && !enabled) return
-    return bulk(
-      value ? 'enable' : 'disable',
-      selected.filter(endpoint => endpoint.enabled !== value),
-      endpoint => setWebhookEnabledAction(endpoint.id, value),
-      {
-        successTitle: value ? 'Selected webhooks enabled' : 'Selected webhooks disabled',
-        failureTitle: 'Some webhooks could not be updated'
-      }
-    )
-  }
-
-  const deleteSelected = () =>
-    bulk('delete', selected, endpoint => deleteWebhookAction(endpoint.id), {
-      successTitle: 'Selected webhooks deleted',
-      failureTitle: 'Some webhooks could not be deleted'
-    })
-
-  const affectedWorkflows = [...new Set(selected.flatMap(endpoint => endpoint.affectedWorkflows ?? []))]
-  const deleteDialog = (
-    <ConfirmMutationDialog
-      open={deleteOpen}
-      title={`Delete ${webhookCount(selected.length)}?`}
-      description={
-        'Delete the selected webhooks and their listeners and revoke their URLs.' +
-        (affectedWorkflows.length ? ` Affected workflows: ${affectedWorkflows.join(', ')}.` : '')
-      }
-      confirmLabel={`Delete ${webhookCount(selected.length)}`}
-      pendingLabel='Deleting…'
-      pending={pending === 'delete'}
-      onOpenChange={open => {
-        if (!open) setDeleteOpen(false)
-      }}
-      onConfirm={() => void deleteSelected()}
-    />
-  )
-
-  return {
-    selectedIds,
-    setSelectedIds,
-    selected,
-    pending,
-    canEnable,
-    canDisable,
-    enableSelected: () => void setSelectedEnabled(true),
-    disableSelected: () => void setSelectedEnabled(false),
-    requestDeleteSelected: () => {
-      if (selected.length > 0) setDeleteOpen(true)
-    },
-    deleteDialog
-  }
 }

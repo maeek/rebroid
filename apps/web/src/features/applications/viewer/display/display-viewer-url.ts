@@ -1,5 +1,5 @@
 import { defaultViewerSettings, type ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
-import type { ScrcpySession, ViewerStreamPrewarm } from '@/shared/contracts/application'
+import type { ScrcpySession, ViewerStreamRequest } from '@/shared/contracts/application'
 
 export type DisplaySurfaceRef = {
   id: string
@@ -21,11 +21,11 @@ export type DisplaySessionWithSurfaces = NonNullable<ScrcpySession['displaySessi
 
 const trimTrailingSlash = (value: string) => value.replace(/\/$/, '')
 
-/** The stream a viewer opened with these settings requests; session creation pre-warms the same one. */
-export const viewerStreamPrewarm = (
+/** The stream a viewer with these settings requests. Session creation pre-warms the same stream. */
+export const viewerStreamRequest = (
   settings?: Pick<ViewerSettings, 'bitrateMbps'>,
   soundEnabled?: boolean
-): ViewerStreamPrewarm => ({
+): ViewerStreamRequest => ({
   bitrate: Math.round((settings?.bitrateMbps ?? defaultViewerSettings.bitrateMbps) * 1_000_000),
   audio: soundEnabled !== false
 })
@@ -122,7 +122,7 @@ export const getProtectedDisplaySidecarSurfaceUrl = ({
   viewerUrl.searchParams.set('surfaceKind', ('kind' in surface ? surface.kind : surface.surfaceKind) ?? 'main')
   viewerUrl.searchParams.set('player', settings?.player ?? player)
   viewerUrl.searchParams.set('transport', settings?.transport ?? 'webrtc')
-  const stream = viewerStreamPrewarm(settings, soundEnabled)
+  const stream = viewerStreamRequest(settings, soundEnabled)
   viewerUrl.searchParams.set('audio', stream.audio ? '1' : '0')
   viewerUrl.searchParams.set('bitrate', String(stream.bitrate))
   viewerUrl.searchParams.set('maxFps', String(settings?.maxFps ?? defaultViewerSettings.maxFps))

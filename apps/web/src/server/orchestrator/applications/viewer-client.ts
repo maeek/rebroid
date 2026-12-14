@@ -10,7 +10,7 @@ import {
 import type {
   ApplicationViewerControlCommand,
   ScrcpySessionAccess,
-  ViewerStreamPrewarm
+  ViewerStreamRequest
 } from '@/shared/contracts/application'
 
 export const orchestratorAppViewerClient = {
@@ -23,7 +23,7 @@ export const orchestratorAppViewerClient = {
     )
   },
 
-  getScrcpySession(id: string, access: ScrcpySessionAccess = {}, prewarm?: ViewerStreamPrewarm) {
+  getScrcpySession(id: string, access: ScrcpySessionAccess = {}, prewarm?: ViewerStreamRequest) {
     const query = new URLSearchParams()
     if (access.control) query.set('control', 'true')
     if (access.clipboard) query.set('clipboard', 'true')

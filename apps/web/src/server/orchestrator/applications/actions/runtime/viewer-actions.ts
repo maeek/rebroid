@@ -16,7 +16,7 @@ import {
   ownedRuntimeControlMessage
 } from '../common/action-helpers'
 import { applicationTarget } from '../common/action-input'
-import type { ApplicationViewerControlCommand, ViewerStreamPrewarm } from '@/shared/contracts/application'
+import type { ApplicationViewerControlCommand, ViewerStreamRequest } from '@/shared/contracts/application'
 
 const activityInput = applicationTarget.extend({ runtimeKey: z.string().regex(/^[a-f0-9]{64}$/) })
 const controlInput = applicationTarget.extend({
@@ -25,13 +25,14 @@ const controlInput = applicationTarget.extend({
 const surfaceInput = applicationTarget.extend({ surfaceId: actionId })
 const sessionInput = applicationTarget.extend({
   prewarm: z
-    .object({ bitrate: z.number().int().min(100_000).max(100_000_000), audio: z.boolean() })
+    // The display sidecar enforces the bitrate's range.
+    .object({ bitrate: z.number().int().positive(), audio: z.boolean() })
     .strict()
-    .optional() satisfies z.ZodType<ViewerStreamPrewarm | undefined>
+    .optional() satisfies z.ZodType<ViewerStreamRequest | undefined>
 })
 
 /** `prewarm` names the stream the viewer will open, so the display starts capturing it during page load. */
-export const getScrcpySessionAction = async (applicationId: string, requestedPrewarm?: ViewerStreamPrewarm) =>
+export const getScrcpySessionAction = async (applicationId: string, requestedPrewarm?: ViewerStreamRequest) =>
   runSafeAction(
     async () => {
       const { id, prewarm } = parseActionInput(sessionInput, { id: applicationId, prewarm: requestedPrewarm })

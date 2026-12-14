@@ -70,7 +70,7 @@ export const AppsListItem = ({
             }
           : undefined
       }
-      onSelect={canStop || canDelete ? () => startManaging(app.id) : undefined}
+      onSelect={canStart || canStop || canDelete ? () => startManaging(app.id) : undefined}
       quickAction={
         (app.running ? canStop : canStart) && !busy ? (
           <Button

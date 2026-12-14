@@ -46,6 +46,13 @@ type RemovableVolume = { id: string }
 
 const sizePollIntervalMs = 5_000
 
+const measuringTitle = (count: number) => (count === 1 ? 'Measuring 1 volume' : `Measuring ${count} volumes`)
+
+const measureFailureTitle = (accepted: number) => {
+  if (accepted === 0) return 'Could not measure sizes'
+  return `${measuringTitle(accepted)}, but could not queue the rest`
+}
+
 /** Keeps the server-rendered grid, replaced by polled sizes until the page renders new data. */
 const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: PlatformVolumesGridQuery) => {
   const [live, setLive] = useState({ source: volumesGrid, grid: volumesGrid })
@@ -74,8 +81,9 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
   const measureSizes = async (volumeNames: string[]) => {
     if (volumeNames.length === 0) return
     setRequesting(true)
+    // Volumes the orchestrator already accepted, so a later failed batch doesn't hide their progress.
+    let volumeCount = 0
     try {
-      let volumeCount = 0
       for (const batch of volumeNameBatches(volumeNames)) {
         volumeCount += unwrapActionResult(await measurePlatformVolumeSizesAction(batch)).volumeCount
       }
@@ -85,11 +93,12 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
       }
       setRefreshQueued(true)
       toast({
-        title: volumeCount === 1 ? 'Measuring 1 volume' : `Measuring ${volumeCount} volumes`,
+        title: measuringTitle(volumeCount),
         description: 'Sizes fill in here as each batch finishes. You can leave this page.'
       })
     } catch (error) {
-      toast({ title: 'Could not measure sizes', ...failureToastFields(error), variant: 'danger' })
+      if (volumeCount > 0) setRefreshQueued(true)
+      toast({ title: measureFailureTitle(volumeCount), ...failureToastFields(error), variant: 'danger' })
     } finally {
       setRequesting(false)
     }
@@ -469,11 +478,13 @@ export const RuntimeVolumesSection = ({
 const removeDialogTitle = (volumes: RemovableVolume[] | null) =>
   volumes?.length === 1 ? `Remove “${volumes[0].id}”?` : `Remove ${volumes?.length ?? 0} volumes?`
 
+const keptVolumesNote = (kept: number) => {
+  if (kept === 0) return ''
+  const volumes = kept === 1 ? '1 selected volume is' : `${kept} selected volumes are`
+  return ` ${volumes} in use or hold data of existing devices, and stay.`
+}
+
 const removeDialogDescription = (count: number, kept: number) => {
   const data = count === 1 ? 'Its data is deleted' : 'Their data is deleted'
-  const skipped =
-    kept > 0
-      ? ` ${kept === 1 ? '1 selected volume is' : `${kept} selected volumes are`} in use or hold data of existing devices, and stay.`
-      : ''
-  return `${data} from Docker and can't be recovered, except from a backup.${skipped}`
+  return `${data} from Docker and can't be recovered, except from a backup.${keptVolumesNote(kept)}`
 }

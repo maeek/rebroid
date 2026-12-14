@@ -130,15 +130,25 @@ it('renames from the inventory menu, preserves the draft on failure, and restore
   await waitFor(() => expect(trigger).toHaveFocus())
 })
 
+const summary = (id: string, name: string, enabled: boolean) => ({
+  id,
+  name,
+  enabled,
+  expiresAt: null,
+  lastTriggeredAt: null,
+  listenerCount: 0
+})
+const selectRow = (name: string) =>
+  fireEvent.click(
+    within(screen.getByRole('row', { name: `Open ${name}` })).getByRole('checkbox', { name: 'Select row' })
+  )
+const isRowSelected = (name: string) =>
+  within(screen.getByRole('row', { name: `Open ${name}` }))
+    .getByRole('checkbox', { name: 'Select row' })
+    .getAttribute('aria-checked') === 'true'
+const selectionBar = () => screen.getByRole('group', { name: 'Selection actions' })
+
 it('disables and deletes the selected webhooks together and keeps the failures selected', async () => {
-  const summary = (id: string, name: string, enabled: boolean) => ({
-    id,
-    name,
-    enabled,
-    expiresAt: null,
-    lastTriggeredAt: null,
-    listenerCount: 0
-  })
   vi.mocked(setWebhookEnabledAction).mockImplementation(async id =>
     id === 'deploy'
       ? actionError({ message: 'Webhook is busy' })
@@ -151,14 +161,8 @@ it('disables and deletes the selected webhooks together and keeps the failures s
       endpoints={[summary('release', 'Release', true), summary('deploy', 'Deploy', true), summary('old', 'Old', false)]}
     />
   )
-  const select = (name: string) =>
-    fireEvent.click(
-      within(screen.getByRole('row', { name: `Open ${name}` })).getByRole('checkbox', { name: 'Select row' })
-    )
-  const isSelected = (name: string) =>
-    within(screen.getByRole('row', { name: `Open ${name}` }))
-      .getByRole('checkbox', { name: 'Select row' })
-      .getAttribute('aria-checked') === 'true'
+  const select = selectRow
+  const isSelected = isRowSelected
   select('Release')
   select('Deploy')
   const bar = screen.getByRole('group', { name: 'Selection actions' })
@@ -169,6 +173,10 @@ it('disables and deletes the selected webhooks together and keeps the failures s
   expect(await screen.findByRole('menuitem', { name: 'Delete selected (2)' })).toBeVisible()
   expect(screen.getByRole('menuitem', { name: 'Enable selected (2)' })).toHaveAttribute('data-disabled')
   fireEvent.click(screen.getByRole('menuitem', { name: 'Disable selected (2)' }))
+  const disableDialog = await screen.findByRole('dialog', { name: 'Disable 2 webhooks?' })
+  expect(disableDialog).toHaveTextContent('The selected webhooks will stop accepting deliveries for all listeners.')
+  expect(setWebhookEnabledAction).not.toHaveBeenCalled()
+  fireEvent.click(within(disableDialog).getByRole('button', { name: 'Disable 2 webhooks' }))
 
   await waitFor(() => expect(isSelected('Release')).toBe(false))
   expect(setWebhookEnabledAction).toHaveBeenCalledTimes(2)
@@ -194,4 +202,96 @@ it('disables and deletes the selected webhooks together and keeps the failures s
   expect(isSelected('Deploy')).toBe(false)
   expect(isSelected('Old')).toBe(false)
   expect(refresh).toHaveBeenCalled()
+})
+
+it('acts only on the selected webhooks that the search still shows', async () => {
+  vi.mocked(deleteWebhookAction).mockImplementation(async id => actionOk({ id }))
+  render(
+    <WebhooksPage
+      enabled
+      endpoints={[summary('release', 'Release', true), summary('deploy', 'Deploy', true)]}
+    />
+  )
+  selectRow('Release')
+  selectRow('Deploy')
+  expect(selectionBar()).toHaveTextContent('2 selected')
+
+  await filterGridByText('release')
+  expect(screen.queryByRole('row', { name: 'Open Deploy' })).toBeNull()
+  expect(selectionBar()).toHaveTextContent('1 selected')
+  fireEvent.click(within(selectionBar()).getByRole('button', { name: 'Delete' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Delete 1 webhook?' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete 1 webhook' }))
+
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+  expect(deleteWebhookAction).toHaveBeenCalledTimes(1)
+  expect(deleteWebhookAction).toHaveBeenCalledWith('release')
+
+  // The hidden row left the selection and does not come back selected when the search clears.
+  await filterGridByText('')
+  expect(isRowSelected('Deploy')).toBe(false)
+})
+
+it('confirms bulk Disable, keeps bulk Enable immediate and locks row actions while a bulk action runs', async () => {
+  let finishEnable: () => void = () => undefined
+  vi.mocked(setWebhookEnabledAction).mockImplementation(
+    id =>
+      new Promise(resolve => {
+        finishEnable = () =>
+          resolve(actionOk({ ...summary(id, 'Old', true), allowedMethods: ['POST' as const], listeners: [] }))
+      })
+  )
+  render(
+    <WebhooksPage
+      enabled
+      endpoints={[summary('release', 'Release', true), summary('old', 'Old', false)]}
+    />
+  )
+  selectRow('Release')
+  fireEvent.click(within(selectionBar()).getByRole('button', { name: 'Disable' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Disable 1 webhook?' })
+  expect(setWebhookEnabledAction).not.toHaveBeenCalled()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  selectRow('Release')
+  selectRow('Old')
+  fireEvent.click(within(selectionBar()).getByRole('button', { name: 'Enable' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  await waitFor(() => expect(setWebhookEnabledAction).toHaveBeenCalledWith('old', true))
+  expect(setWebhookEnabledAction).toHaveBeenCalledTimes(1)
+
+  fireEvent.contextMenu(screen.getByRole('row', { name: 'Open Release' }))
+  expect(await screen.findByRole('menuitem', { name: 'Disable webhook' })).toHaveAttribute('data-disabled')
+  expect(screen.getByRole('menuitem', { name: 'Delete webhook' })).toHaveAttribute('data-disabled')
+  finishEnable()
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+})
+
+it('closes the bulk confirmation when every selected webhook disappears', async () => {
+  const endpoints = [summary('release', 'Release', true), summary('deploy', 'Deploy', true)]
+  const { rerender } = render(
+    <WebhooksPage
+      enabled
+      endpoints={endpoints}
+    />
+  )
+  selectRow('Release')
+  fireEvent.click(within(selectionBar()).getByRole('button', { name: 'Delete' }))
+  expect(await screen.findByRole('dialog', { name: 'Delete 1 webhook?' })).toBeVisible()
+
+  rerender(
+    <WebhooksPage
+      enabled
+      endpoints={[endpoints[1]]}
+    />
+  )
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(selectionBar()).not.toHaveTextContent('selected')
+  expect(isRowSelected('Deploy')).toBe(false)
+
+  // The dialog does not return when a new selection appears.
+  selectRow('Deploy')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(deleteWebhookAction).not.toHaveBeenCalled()
 })

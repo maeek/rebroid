@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { AccountSessionsSection } from './account-sessions-section'
 import type { AccountSession } from '@/shared/contracts/account-session'
 
@@ -60,5 +61,28 @@ describe('account sessions selection', () => {
     expect(revokeAccountSessionsAction).toHaveBeenCalledWith({ userId: undefined, sessionId: 'other-b' })
     expect(within(rowFor('Chrome')).getByRole('checkbox', { name: 'Select row' })).not.toBeChecked()
     expect(within(rowFor('Safari')).getByRole('checkbox', { name: 'Select row' })).toBeChecked()
+  })
+
+  it('signs out only the selected sessions that the search still shows', async () => {
+    vi.mocked(revokeAccountSessionsAction).mockResolvedValue(actionOk(1))
+    render(<AccountSessionsSection sessions={sessions} />)
+    fireEvent.click(within(rowFor('Chrome')).getByRole('checkbox', { name: 'Select row' }))
+    fireEvent.click(within(rowFor('Safari')).getByRole('checkbox', { name: 'Select row' }))
+    expect(screen.getByRole('button', { name: 'Sign out selected (2)' })).toBeVisible()
+
+    await filterGridByText('chrome')
+    expect(screen.queryByText('Safari on Linux')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out selected (1)' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Sign out Chrome on Linux?')).toBeVisible()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Sign out session' }))
+
+    await waitFor(() => expect(refresh).toHaveBeenCalled())
+    expect(revokeAccountSessionsAction).toHaveBeenCalledTimes(1)
+    expect(revokeAccountSessionsAction).toHaveBeenCalledWith({ userId: undefined, sessionId: 'other-a' })
+
+    // The hidden row left the selection and does not come back selected when the search clears.
+    await filterGridByText('')
+    expect(within(rowFor('Safari')).getByRole('checkbox', { name: 'Select row' })).not.toBeChecked()
   })
 })

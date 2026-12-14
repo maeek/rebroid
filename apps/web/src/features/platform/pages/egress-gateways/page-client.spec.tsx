@@ -4,9 +4,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
 import { actionError, actionOk } from '@/shared/actions/action-result'
+import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
 import { EgressGatewaysPageClient } from './page-client'
 import type { EgressGatewaysApi } from './egress-gateways-api'
-import type { EgressGateway, EgressGatewayList } from '@/shared/contracts/egress-gateways'
+import type { ActionResult } from '@/shared/actions/action-result'
+import type { EgressGateway, EgressGatewayExitIpTest, EgressGatewayList } from '@/shared/contracts/egress-gateways'
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/egress-gateways/actions', () => ({
@@ -170,6 +172,15 @@ const row = (name: string) =>
 const openRowAction = async (name: string, action: string) => {
   fireEvent.click(within(row(name)).getByRole('button', { name: 'Open row actions' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: action }))
+}
+
+/** A test the caller finishes, to act while it is still running. */
+const pendingTest = () => {
+  let finish!: () => void
+  const result = new Promise<ActionResult<EgressGatewayExitIpTest>>(resolve => {
+    finish = () => resolve(actionOk({ exitIp: '45.83.220.10', country: 'NL', testedAt: '2026-12-13T10:10:00.000Z' }))
+  })
+  return { result, finish }
 }
 
 beforeEach(() => vi.clearAllMocks())
@@ -545,6 +556,33 @@ describe('EgressGatewaysPageClient', () => {
     expect(within(details).queryByRole('region', { name: 'Setup steps' })).toBeNull()
   })
 
+  it('does not bring back a gateway deleted while its test was running', async () => {
+    const api = fakeApi()
+    const test = pendingTest()
+    vi.mocked(api.test).mockReturnValue(test.result)
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        api={api}
+      />
+    )
+    await openRowAction('Netherlands', 'Test connection')
+    expect(await within(row('Netherlands')).findByText('Testing…')).toBeVisible()
+    await openRowAction('Netherlands', 'Delete…')
+    fireEvent.click(
+      within(await screen.findByRole('dialog', { name: 'Delete Netherlands?' })).getByRole('button', {
+        name: 'Delete gateway'
+      })
+    )
+    await waitFor(() => expect(screen.queryByText('Netherlands')).toBeNull())
+
+    test.finish()
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Netherlands reaches the internet' }))
+    )
+    expect(screen.queryByText('Netherlands')).toBeNull()
+  })
+
   it('shows the error code and reference of a failed test in the toast details', async () => {
     const api = fakeApi()
     vi.mocked(api.test).mockResolvedValue(
@@ -622,6 +660,28 @@ describe('EgressGatewaysPageClient bulk actions', () => {
     expect(isSelected('Sweden VPN')).toBeChecked()
   })
 
+  it('deletes only the selected gateways the search still shows', async () => {
+    const api = fakeApi()
+    vi.mocked(api.remove).mockResolvedValue(actionOk(undefined))
+    render(
+      <EgressGatewaysPageClient
+        initialList={{ ...list, gateways: [...list.gateways, germany] }}
+        api={api}
+      />
+    )
+    selectRows('Netherlands', 'Germany')
+    await filterGridByText('Germany')
+    expect(screen.queryByText('Netherlands')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Delete Germany?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete gateway' }))
+    await waitFor(() => expect(api.remove).toHaveBeenCalledExactlyOnceWith('gw-de'))
+
+    await filterGridByText('')
+    expect(isSelected('Netherlands')).not.toBeChecked()
+  })
+
   it('rebuilds the selected gateways from the row menu without restarting a VPN container', async () => {
     const api = fakeApi()
     vi.mocked(api.rebuild).mockImplementation(id =>
@@ -690,5 +750,35 @@ describe('EgressGatewaysPageClient bulk actions', () => {
     expect(within(row('Netherlands')).getByText('45.83.220.10 · Netherlands')).toBeVisible()
     expect(isSelected('Netherlands')).not.toBeChecked()
     expect(isSelected('Germany')).toBeChecked()
+  })
+
+  it('keeps the single-row actions and details of a gateway a bulk test is testing from starting more work', async () => {
+    const api = fakeApi()
+    const test = pendingTest()
+    vi.mocked(api.test).mockReturnValue(test.result)
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        api={api}
+      />
+    )
+    selectRows('Netherlands')
+    fireEvent.click(screen.getByRole('button', { name: 'Test' }))
+    expect(await within(row('Netherlands')).findByText('Testing…')).toBeVisible()
+    expect(within(row('Netherlands')).getByRole('button', { name: 'Test Netherlands' })).toBeDisabled()
+    expect(within(row('Sweden VPN')).getByRole('button', { name: 'Test Sweden VPN' })).toBeEnabled()
+
+    fireEvent.click(within(row('Netherlands')).getByRole('button', { name: 'Open row actions' }))
+    for (const action of ['Test connection', 'Rebuild…', 'Delete…'])
+      expect(await screen.findByRole('menuitem', { name: action })).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Details…' }))
+
+    const details = await screen.findByRole('dialog', { name: 'Netherlands' })
+    expect(within(details).getByRole('button', { name: 'Testing…' })).toBeDisabled()
+    expect(within(details).getByRole('button', { name: 'Rebuild…' })).toBeDisabled()
+
+    test.finish()
+    await waitFor(() => expect(within(details).getByRole('button', { name: 'Test connection' })).toBeEnabled())
+    expect(api.test).toHaveBeenCalledTimes(1)
   })
 })

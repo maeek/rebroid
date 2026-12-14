@@ -84,7 +84,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   })
 }
 
-test('app header keeps Start and runtime actions compact', async ({ page }) => {
+test('app header keeps Start and device actions compact', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=action-feedback')
   const reference = await page.getByTestId('button-sizing-md').getByRole('button').first().boundingBox()
   await page.goto('/skeleton-contract-test?editor=app-resource')

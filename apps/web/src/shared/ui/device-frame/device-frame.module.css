@@ -1,3 +1,5 @@
+@reference '../../../app/globals.css';
+
 /* A phone silhouette whose screen follows the device: lit while running, dimmed when idle, dark when off.
    The bezel and screen stay dark in every theme, like real hardware. */
 /* The stage is as tall as a portrait phone at the gallery's frame width. Every frame fills that height at its own screen
@@ -230,7 +232,7 @@
   background-color: hsl(var(--primary) / 5%);
 }
 
-@media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
+@variant precise-pointer {
   :where(a:hover, button:hover) .add {
     border-color: hsl(var(--primary) / 60%);
     color: hsl(var(--primary));
@@ -245,11 +247,12 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine),
-  (prefers-reduced-motion: no-preference) and (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
-  :where(a:hover) .frame,
-  :where(a:hover, button:hover) .add {
-    transform: translateY(-2px);
+@media (prefers-reduced-motion: no-preference) {
+  @variant precise-pointer {
+    :where(a:hover) .frame,
+    :where(a:hover, button:hover) .add {
+      transform: translateY(-2px);
+    }
   }
 }
 

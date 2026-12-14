@@ -39,13 +39,13 @@ it('keeps a single tab icon in sync with the document accent', async () => {
   await waitFor(() => expect(icons()[0]).toHaveAttribute('href', '/favicon/blue'))
 })
 
-it('shows an open app as the tab title and icon until it closes', () => {
+it('shows an open app in the tab until it closes', async () => {
   document.title = 'Rebroid'
   const favicon = render(<AccentFavicon initialAccentColor={null} />)
   const app = render(
     <DocumentIdentity
       title='Maps'
-      icon='/api/device-icons/app-1?v=1'
+      icon='api/device-icons/app-1?v=1'
     />
   )
 
@@ -53,6 +53,10 @@ it('shows an open app as the tab title and icon until it closes', () => {
   expect(icons()).toHaveLength(1)
   expect(icons()[0]).toHaveAttribute('href', '/api/device-icons/app-1?v=1')
   expect(icons()[0]).not.toHaveAttribute('type')
+
+  // A client navigation can put the route's default title back.
+  document.title = 'Rebroid'
+  await waitFor(() => expect(document.title).toBe('Maps'))
 
   app.unmount()
   expect(document.title).toBe('Rebroid')

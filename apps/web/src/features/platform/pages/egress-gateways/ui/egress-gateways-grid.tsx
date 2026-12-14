@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { IconInfoCircle, IconLink, IconPencil, IconPlugConnected, IconRefresh, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -12,12 +12,10 @@ import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-ce
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
-import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { skippedDeleteTitle, skippedTestTitle } from '../egress-gateway-bulk-actions'
-import { useEgressGatewayBulkActions } from '../use-egress-gateway-bulk-actions'
 import { BulkEgressGatewaysDialog } from './bulk-egress-gateways-dialog'
-import type { EgressGatewaysApi } from '../egress-gateways-api'
-import type { EgressGateway, EgressGatewayExitIpTest } from '@/shared/contracts/egress-gateways'
+import type { EgressGatewayBulkActions } from '../use-egress-gateway-bulk-actions'
+import type { EgressGateway } from '@/shared/contracts/egress-gateways'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 
@@ -86,32 +84,37 @@ const ExitLocation = ({ gateway }: { gateway: EgressGateway }) => {
   )
 }
 
+/** The page's row selection; the page runs the bulk actions on it. */
+export type EgressGatewaySelection = {
+  selectedIds: Set<string>
+  setSelectedIds: Dispatch<SetStateAction<Set<string>>>
+  deselect: (ids: ReadonlySet<string>) => void
+}
+
 export const EgressGatewaysGrid = ({
   gateways,
   loading = false,
-  testingId,
-  canTest,
+  available,
   canAdd = false,
+  selection,
+  bulk,
   onAdd,
-  onTest,
   onOpen,
   onEdit,
   onAttach,
   onRebuild,
-  onDelete,
-  api,
-  onDeleted,
-  onRebuilt,
-  onTested
+  onDelete
 }: {
   gateways: EgressGateway[]
   loading?: boolean
-  testingId: string | null
-  canTest: boolean
+  /** Whether the host can route egress traffic; Test, Rebuild and Attach need it. */
+  available: boolean
   /** Whether the host can route, so the empty state offers to add the first gateway. */
   canAdd?: boolean
+  selection: EgressGatewaySelection
+  /** Bulk actions and every running test, single or bulk. */
+  bulk: EgressGatewayBulkActions
   onAdd?: () => void
-  onTest: (gateway: EgressGateway) => void
   /** Opens the gateway's details: its state, why, and what to do next. */
   onOpen: (gateway: EgressGateway) => void
   onEdit: (gateway: EgressGateway) => void
@@ -119,11 +122,6 @@ export const EgressGatewaysGrid = ({
   onAttach: (gateway: EgressGateway) => void
   onRebuild: (gateway: EgressGateway) => void
   onDelete: (gateway: EgressGateway) => void
-  /** Runs the bulk actions for selected gateways. */
-  api: Pick<EgressGatewaysApi, 'remove' | 'rebuild' | 'test'>
-  onDeleted: (ids: ReadonlySet<string>) => void
-  onRebuilt: (gateway: EgressGateway) => void
-  onTested: (gateway: EgressGateway, test: EgressGatewayExitIpTest) => void
 }) => {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
@@ -138,20 +136,18 @@ export const EgressGatewaysGrid = ({
     }
   )
   const sorted = useMemo(() => sortGateways(rows, sorting), [rows, sorting])
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
+  const { selectedIds, setSelectedIds, deselect } = selection
   const selected = sorted.filter(gateway => selectedIds.has(gateway.id))
-  const bulk = useEgressGatewayBulkActions({
-    api,
-    selected,
-    available: canTest,
-    deselect,
-    onDeleted,
-    onRebuilt,
-    onTested
-  })
   const bulkBusy = bulk.pending !== null
-  const testBusy = testingId !== null || bulkBusy
-  const bulkTestingIds = bulk.testingIds
+  const { testingIds } = bulk
+  const canTestRow = (gateway: EgressGateway) => available && !bulk.isTesting(gateway.id) && !bulk.isTouched(gateway.id)
+  // Selection belongs to the page, so drop every selected row the search hides, including one renamed out of it:
+  // bulk actions never reach a row you cannot see.
+  useEffect(() => {
+    const listed = new Set(rows.map(gateway => gateway.id))
+    const hidden = [...selectedIds].filter(id => !listed.has(id))
+    if (hidden.length > 0) deselect(new Set(hidden))
+  }, [rows, selectedIds, deselect])
   const testSkipped = skippedTestTitle(selected.length - bulk.testable.length)
   const deleteSkipped = skippedDeleteTitle(selected.length - bulk.deletable.length)
 
@@ -189,7 +185,7 @@ export const EgressGatewaysGrid = ({
         cell: ({ row }) => (
           <GatewayState
             gateway={row.original}
-            testing={testingId === row.original.id || bulkTestingIds.has(row.original.id)}
+            testing={testingIds.has(row.original.id)}
           />
         )
       },
@@ -220,7 +216,7 @@ export const EgressGatewaysGrid = ({
         cell: ({ row }) => row.original.deviceCount
       }
     ],
-    [testingId, bulkTestingIds]
+    [testingIds]
   )
 
   return (
@@ -246,7 +242,7 @@ export const EgressGatewaysGrid = ({
                 type='button'
                 size='sm'
                 variant='ghost'
-                disabled={testBusy || bulk.testable.length === 0}
+                disabled={bulk.testSelectedBlocked || bulk.testable.length === 0}
                 title={testSkipped}
                 onClick={() => void bulk.testSelected()}
               >
@@ -309,8 +305,8 @@ export const EgressGatewaysGrid = ({
           rowQuickAction={({ original: gateway }) => (
             <RowActionButton
               label={`Test ${gateway.name}`}
-              disabled={!canTest || testBusy}
-              onClick={() => onTest(gateway)}
+              disabled={!canTestRow(gateway)}
+              onClick={() => void bulk.testGateway(gateway)}
             >
               <IconPlugConnected className='size-4' />
             </RowActionButton>
@@ -320,7 +316,7 @@ export const EgressGatewaysGrid = ({
               {selectedIds.has(gateway.id) && selected.length > 1 ? (
                 <>
                   <ContextMenuItem
-                    disabled={testBusy || bulk.testable.length === 0}
+                    disabled={bulk.testSelectedBlocked || bulk.testable.length === 0}
                     onSelect={() => void bulk.testSelected()}
                   >
                     <IconPlugConnected className='size-4' />
@@ -344,8 +340,8 @@ export const EgressGatewaysGrid = ({
                 </>
               ) : null}
               <ContextMenuItem
-                disabled={!canTest || testBusy}
-                onSelect={() => onTest(gateway)}
+                disabled={!canTestRow(gateway)}
+                onSelect={() => void bulk.testGateway(gateway)}
               >
                 <IconPlugConnected className='size-4' />
                 Test connection
@@ -356,7 +352,7 @@ export const EgressGatewaysGrid = ({
               </ContextMenuItem>
               {gateway.problem === 'route-conflict' ? (
                 <ContextMenuItem
-                  disabled={!canTest}
+                  disabled={!available || bulk.isTouched(gateway.id)}
                   onSelect={() => onAttach(gateway)}
                 >
                   <IconLink className='size-4' />
@@ -364,7 +360,7 @@ export const EgressGatewaysGrid = ({
                 </ContextMenuItem>
               ) : null}
               <ContextMenuItem
-                disabled={!canTest}
+                disabled={!available || bulk.isTouched(gateway.id)}
                 onSelect={() => onRebuild(gateway)}
               >
                 <IconRefresh className='size-4' />
@@ -376,6 +372,7 @@ export const EgressGatewaysGrid = ({
               </ContextMenuItem>
               <ContextMenuItem
                 variant='danger'
+                disabled={bulk.isTouched(gateway.id)}
                 onSelect={() => onDelete(gateway)}
               >
                 <IconTrash className='size-4' />

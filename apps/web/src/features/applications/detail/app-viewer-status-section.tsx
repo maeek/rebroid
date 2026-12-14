@@ -39,7 +39,16 @@ const hasProgressExplanation = (app: AppDefinition) => {
   )
 }
 
-export const AppViewerStatusSection = ({ app, canDiagnose = false }: { app: AppDefinition; canDiagnose?: boolean }) => {
+export const AppViewerStatusSection = ({
+  app,
+  canDiagnose = false,
+  startBlocked = false
+}: {
+  app: AppDefinition
+  canDiagnose?: boolean
+  /** Disables the failure notice's Start app, such as while the configuration page has unsaved edits. */
+  startBlocked?: boolean
+}) => {
   const failed = hasApplicationFailed(app)
   const inProgress = !failed && isAppInProgress(app.status, app.lifecycleStage) && hasProgressExplanation(app)
   let tone: 'danger' | 'info' | null = null
@@ -57,6 +66,7 @@ export const AppViewerStatusSection = ({ app, canDiagnose = false }: { app: AppD
             <ApplicationFailureNotice
               app={app}
               canDiagnose={canDiagnose}
+              startBlocked={startBlocked}
             />
           ) : null}
           {inProgress ? <ProgressNotice app={app} /> : null}

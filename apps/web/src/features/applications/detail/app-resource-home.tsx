@@ -55,7 +55,7 @@ export const AppResourceHome = ({
           app={app}
           showStatusBadge
         >
-          <AppViewerActions mode='resource' />
+          <AppViewerActions />
         </AppViewerHeading>
       }
       navigation={

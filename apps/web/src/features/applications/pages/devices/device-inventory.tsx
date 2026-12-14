@@ -387,7 +387,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
       </PageContent>
     </StandardPage>
   )
-  const canSelect = managedRows.length > 0 && (managed.canStop || managed.canDelete)
+  const canSelect = managedRows.length > 0 && (managed.canStart || managed.canStop || managed.canDelete)
   const selectionBar = (heading: ReactNode) => (
     <DataGridSelectionBar
       active={c.isManaging}

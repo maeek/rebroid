@@ -7,11 +7,12 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { exitCountryName } from '@/shared/model/network/egress-gateway-state'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { canTestGateway } from './egress-gateway-bulk-actions'
+import { addGateway, updateListedGateway, withExitIpTest, withoutGateways } from './egress-gateway-list'
 import { egressGatewaysServerApi, type EgressGatewaysApi } from './egress-gateways-api'
 import { AddEgressGatewayDialog } from './ui/add-egress-gateway-dialog'
 import {
@@ -23,31 +24,13 @@ import { DeleteEgressGatewayDialog } from './ui/delete-egress-gateway-dialog'
 import { EditEgressGatewayDialog } from './ui/edit-egress-gateway-dialog'
 import { EgressGatewayDetailsDialog } from './ui/egress-gateway-details-dialog'
 import { EgressGatewaysGrid } from './ui/egress-gateways-grid'
-import type { EgressGateway, EgressGatewayExitIpTest, EgressGatewayList } from '@/shared/contracts/egress-gateways'
+import { useEgressGatewayBulkActions } from './use-egress-gateway-bulk-actions'
+import type { EgressGateway, EgressGatewayList } from '@/shared/contracts/egress-gateways'
 
 // Gateway states change as VPN containers restart and tunnels reconnect.
 const refreshIntervalMs = 10_000
 
 const emptyList: EgressGatewayList = { availability: { available: true, reason: null }, gateways: [] }
-
-const replaceGateway = (list: EgressGatewayList, gateway: EgressGateway): EgressGatewayList => ({
-  ...list,
-  gateways: list.gateways.some(item => item.id === gateway.id)
-    ? list.gateways.map(item => (item.id === gateway.id ? gateway : item))
-    : [...list.gateways, gateway]
-})
-
-const withExitIpTest = (
-  list: EgressGatewayList,
-  gateway: EgressGateway,
-  { exitIp, country, testedAt }: EgressGatewayExitIpTest
-) =>
-  replaceGateway(list, {
-    ...(list.gateways.find(item => item.id === gateway.id) ?? gateway),
-    lastExitIp: exitIp,
-    lastExitCountry: country,
-    lastTestedAt: testedAt
-  })
 
 const hostRequirementsHref = 'https://github.com/maeek/rebroid/blob/main/docs/egress-gateways.md#host-requirements'
 
@@ -175,7 +158,6 @@ export const EgressGatewaysPageClient = ({
   const [editingId, setEditingId] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<EgressGateway | null>(null)
-  const [testingId, setTestingId] = useState<string | null>(null)
   const [repairing, setRepairing] = useState<{ id: string; mode: EgressGatewayAttachMode } | null>(null)
   const failed = !loading && !initialList
   const available = list.availability.available
@@ -183,6 +165,16 @@ export const EgressGatewaysPageClient = ({
   const opened = list.gateways.find(gateway => gateway.id === openId) ?? null
   const editing = list.gateways.find(gateway => gateway.id === editingId) ?? null
   const repaired = list.gateways.find(gateway => gateway.id === repairing?.id) ?? null
+  const selection = useRowSelection(list.gateways)
+  const bulk = useEgressGatewayBulkActions({
+    api,
+    selected: list.gateways.filter(gateway => selection.selectedIds.has(gateway.id)),
+    available,
+    deselect: selection.deselect,
+    onDeleted: ids => setList(current => withoutGateways(current, ids)),
+    onRebuilt: gateway => setList(current => updateListedGateway(current, gateway)),
+    onTested: (gateway, test) => setList(current => withExitIpTest(current, gateway.id, test))
+  })
 
   useVisibilityAwareInterval({
     enabled: !loading && !failed,
@@ -192,33 +184,6 @@ export const EgressGatewaysPageClient = ({
       if (result.ok) setList(result.data)
     }
   })
-
-  const testGateway = async (gateway: EgressGateway) => {
-    setTestingId(gateway.id)
-    try {
-      const result = await api.test(gateway.id)
-      if (!result.ok) {
-        toast({
-          title: `Could not test ${gateway.name}`,
-          description: result.error.message,
-          requestId: result.error.requestId,
-          errorCode: result.error.code,
-          variant: 'danger'
-        })
-        return
-      }
-      const { exitIp, country } = result.data
-      setList(current => withExitIpTest(current, gateway, result.data))
-      const countryName = exitCountryName(country)
-      toast({
-        title: `${gateway.name} reaches the internet`,
-        description: countryName ? `Exit IP ${exitIp} in ${countryName}.` : `Exit IP ${exitIp}.`,
-        variant: 'success'
-      })
-    } finally {
-      setTestingId(null)
-    }
-  }
 
   return (
     <StandardPage
@@ -262,22 +227,16 @@ export const EgressGatewaysPageClient = ({
             <EgressGatewaysGrid
               gateways={list.gateways}
               loading={loading}
-              testingId={testingId}
-              canTest={available}
+              available={available}
               canAdd={available}
+              selection={selection}
+              bulk={bulk}
               onAdd={() => setAdding(true)}
-              onTest={gateway => void testGateway(gateway)}
               onOpen={gateway => setOpenId(gateway.id)}
               onEdit={gateway => setEditingId(gateway.id)}
               onAttach={gateway => setRepairing({ id: gateway.id, mode: 'attach' })}
               onRebuild={gateway => setRepairing({ id: gateway.id, mode: 'rebuild' })}
               onDelete={setDeleting}
-              api={api}
-              onDeleted={ids =>
-                setList(current => ({ ...current, gateways: current.gateways.filter(item => !ids.has(item.id)) }))
-              }
-              onRebuilt={gateway => setList(current => replaceGateway(current, gateway))}
-              onTested={(gateway, test) => setList(current => withExitIpTest(current, gateway, test))}
             />
           </>
         )}
@@ -287,7 +246,7 @@ export const EgressGatewaysPageClient = ({
         api={api}
         onOpenChange={setAdding}
         onCreated={gateway => {
-          setList(current => replaceGateway(current, gateway))
+          setList(current => addGateway(current, gateway))
           toast({
             title: `${gateway.name} added`,
             description: 'Rebroid is connecting to the container. Test the gateway once it shows Connected.',
@@ -299,10 +258,10 @@ export const EgressGatewaysPageClient = ({
         <EgressGatewayDetailsDialog
           key={opened.id}
           gateway={opened}
-          canTest={available && canTestGateway(opened)}
-          canRepair={available}
-          testing={testingId === opened.id}
-          onTest={() => void testGateway(opened)}
+          canTest={available && canTestGateway(opened) && !bulk.isTouched(opened.id)}
+          canRepair={available && !bulk.isTouched(opened.id)}
+          testing={bulk.isTesting(opened.id)}
+          onTest={() => void bulk.testGateway(opened)}
           onEdit={() => setEditingId(opened.id)}
           onAttach={() => setRepairing({ id: opened.id, mode: 'attach' })}
           onRebuild={() => setRepairing({ id: opened.id, mode: 'rebuild' })}
@@ -316,7 +275,7 @@ export const EgressGatewaysPageClient = ({
           api={api}
           canMove={available}
           onSaved={gateway => {
-            setList(current => replaceGateway(current, gateway))
+            setList(current => updateListedGateway(current, gateway))
             if (gateway.containerName !== editing.containerName)
               toast({
                 title: `${gateway.name} now uses ${gateway.containerName}`,
@@ -334,7 +293,7 @@ export const EgressGatewaysPageClient = ({
           mode={repairing.mode}
           api={api}
           onDone={result => {
-            setList(current => replaceGateway(current, result.gateway))
+            setList(current => updateListedGateway(current, result.gateway))
             toast(attachOutcomeToast(repairing.mode, result))
           }}
           onClosed={() => setRepairing(null)}
@@ -345,9 +304,7 @@ export const EgressGatewaysPageClient = ({
           key={deleting.id}
           gateway={deleting}
           api={api}
-          onDeleted={gateway =>
-            setList(current => ({ ...current, gateways: current.gateways.filter(item => item.id !== gateway.id) }))
-          }
+          onDeleted={gateway => setList(current => withoutGateways(current, new Set([gateway.id])))}
           onClosed={() => setDeleting(null)}
         />
       ) : null}

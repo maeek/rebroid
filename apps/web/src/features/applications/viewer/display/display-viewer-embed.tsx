@@ -18,7 +18,7 @@ import {
   buildDisplayViewerSurfaces,
   type DisplayViewerSurface
 } from '@/features/applications/viewer/display/display-viewer-surfaces'
-import { viewerStreamPrewarm } from '@/features/applications/viewer/display/display-viewer-url'
+import { viewerStreamRequest } from '@/features/applications/viewer/display/display-viewer-url'
 import { usePinnedViewer } from '@/features/applications/viewer/mini-player/pinned-viewer-context'
 import {
   getViewerFrameClassName,
@@ -33,7 +33,7 @@ import { ViewerActivityKeepalive } from './viewer-activity-keepalive'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { ViewerOrientation } from '@/features/applications/viewer/player/android-viewer'
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
-import type { ScrcpySession, ViewerStreamPrewarm } from '@/shared/contracts/application'
+import type { ScrcpySession, ViewerStreamRequest } from '@/shared/contracts/application'
 import type {
   ViewerStreamMetricsV4,
   ViewerStreamStatus,
@@ -96,7 +96,7 @@ const readViewerSession = async ({
   previous: ViewerSessionRead | undefined
   deadline: Date | null
   startupRetries: boolean
-  prewarm: ViewerStreamPrewarm
+  prewarm: ViewerStreamRequest
 }): Promise<ViewerSessionRead> => {
   const session = previous?.session
   // A retry that comes due after the deadline, for example when a hidden tab resumes, gives up without a request.
@@ -254,7 +254,7 @@ export const DisplayViewerEmbed = ({
         previous: queryClient.getQueryData<ViewerSessionRead>(sessionKey),
         deadline: getViewerStartupDeadline(startedAt, provisionedAt),
         startupRetries: reloadCount === 0,
-        prewarm: viewerStreamPrewarm(viewerSettings, viewerSettings.soundEnabled)
+        prewarm: viewerStreamRequest(viewerSettings, viewerSettings.soundEnabled)
       }),
     enabled: running && !restored && documentVisible,
     placeholderData: previous => (keepSession ? previous : undefined),

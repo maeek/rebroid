@@ -13,6 +13,7 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { getApplicationOwnerDisplayName } from '@/server/users/owner-display-names'
 import { isApplicationId } from '@/shared/model/application-id'
 import type { AppPageFailureState } from '@/features/applications/components/app-page-failure'
+import type { Metadata } from 'next'
 
 const loadApplication = cache(async (id: string) => {
   try {
@@ -44,6 +45,13 @@ export const getApplicationLoadingDisplaySize = async (id: string) => {
   if (!app) return null
   const { width, height } = getRedroidDisplayDimensionsFromArgs(app.containerArgs)
   return { width, height }
+}
+
+/** Names the browser tab after the app; the request shares its app read with the page. */
+export const getApplicationPageMetadata = async (id: string): Promise<Metadata> => {
+  if (!isApplicationId(id)) return {}
+  const { app } = await loadApplication(id)
+  return app ? { title: app.name } : {}
 }
 
 export const getApplicationPageData = async (id: string) => {

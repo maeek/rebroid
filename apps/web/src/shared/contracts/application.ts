@@ -85,7 +85,7 @@ export interface ScrcpySessionAccess {
 }
 
 /** The stream the viewer will request, so the display can start capturing it while the viewer loads. */
-export interface ViewerStreamPrewarm {
+export interface ViewerStreamRequest {
   /** Bits per second. */
   bitrate: number
   audio: boolean

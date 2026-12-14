@@ -55,7 +55,7 @@ export const AppNetworkPage = () => {
             app={app}
             showStatusBadge
           >
-            <AppViewerActions mode='resource' />
+            <AppViewerActions />
           </AppViewerHeading>
         }
         navigation={

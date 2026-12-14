@@ -28,7 +28,8 @@ vi.mock('@/features/applications/detail/app-resource-navigation', () => ({
   AppResourceNavigation: () => <a href='/devices/preview-app'>Overview</a>
 }))
 vi.mock('@/features/applications/viewer/actions/app-viewer-actions', () => ({
-  AppViewerActions: () => null
+  AppViewerActions: ({ startBlockedReason }: { startBlockedReason?: string }) =>
+    startBlockedReason ? <p data-testid='start-blocked'>{startBlockedReason}</p> : null
 }))
 vi.mock('@/features/applications/domain/app-mapper', () => ({ mapAndroidApplicationToAppDefinition: vi.fn() }))
 vi.mock('@/server/app-icons/actions/set-app-icon-action', () => ({ setAppIconAction: vi.fn() }))
@@ -89,6 +90,15 @@ it('has no Save until something changes', () => {
   fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Renamed' } })
   expect(saveButton()).toBeEnabled()
   expect(screen.getByRole('region', { name: 'Unsaved changes' })).toHaveTextContent('1 unsaved change')
+})
+
+it('blocks starting the device until unsaved changes are saved or discarded', () => {
+  renderConfiguration(originalUrl)
+  expect(screen.queryByTestId('start-blocked')).toBeNull()
+  fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Renamed' } })
+  expect(screen.getByTestId('start-blocked')).toHaveTextContent('Save or discard your changes')
+  fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: previewApp.name } })
+  expect(screen.queryByTestId('start-blocked')).toBeNull()
 })
 
 it.each([null, originalUrl])('stages an icon upload or replacement and publishes it on Save (%s)', async savedIcon => {

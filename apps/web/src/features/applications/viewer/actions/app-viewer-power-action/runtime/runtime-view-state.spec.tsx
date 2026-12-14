@@ -68,7 +68,6 @@ describe('runtime power controls', () => {
       canRunPrimary: true,
       dialogDisabled: true,
       isBusy: true,
-      menuDisabled: true,
       primaryLabel: 'Restarting...',
       primaryVariant: 'secondary'
     })

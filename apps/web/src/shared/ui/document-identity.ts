@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
+import { defaultDocumentTitle } from '@/shared/model/document-title'
+import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 
 let faviconOverride: string | null = null
 const listeners = new Set<() => void>()
@@ -24,28 +26,40 @@ export const useFaviconOverride = () =>
     () => null
   )
 
-/** Shows a page's own title and icon in the browser tab while it is mounted. */
-const useDocumentIdentity = ({ title, icon }: { title: string; icon?: string | null }) => {
+/**
+ * Keeps the tab named after an open app while mounted. Route metadata sets the first title, but a client
+ * navigation can put the default title back, so this re-applies the app's name whenever the head changes.
+ */
+const useDocumentTitle = (title: string) => {
   useEffect(() => {
-    const previous = document.title
-    document.title = title
+    const apply = () => {
+      if (document.title !== title) document.title = title
+    }
+    apply()
+    const observer = new MutationObserver(apply)
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true })
     return () => {
-      // Leave a title that a newer route already set.
-      if (document.title === title) document.title = previous
+      observer.disconnect()
+      if (document.title === title) document.title = defaultDocumentTitle
     }
   }, [title])
-
-  useEffect(() => {
-    if (!icon) return
-    setFaviconOverride(icon)
-    return () => {
-      if (faviconOverride === icon) setFaviconOverride(null)
-    }
-  }, [icon])
 }
 
-/** Server pages render this to name the browser tab after what they show. */
-export const DocumentIdentity = (props: { title: string; icon?: string | null }) => {
-  useDocumentIdentity(props)
+const useDocumentFavicon = (icon: string | null) => {
+  const href = icon ? resolveAppIconUrl(icon) : null
+
+  useEffect(() => {
+    if (!href) return
+    setFaviconOverride(href)
+    return () => {
+      if (faviconOverride === href) setFaviconOverride(null)
+    }
+  }, [href])
+}
+
+/** Shows an open app's name and icon in the browser tab while mounted. */
+export const DocumentIdentity = ({ title, icon }: { title: string; icon: string | null }) => {
+  useDocumentTitle(title)
+  useDocumentFavicon(icon)
   return null
 }

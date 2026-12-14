@@ -1,9 +1,7 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
-import { IconTrash, IconX } from '@tabler/icons-react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
@@ -14,15 +12,13 @@ import { useOrchestratorUiSettings } from '@/shared/model/settings/use-orchestra
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
-export const AppViewerDeleteAction = ({
-  app,
-  initialSettings,
-  renderTrigger
-}: {
-  app?: AppDefinition
-  initialSettings: OrchestratorUiSettings
-  renderTrigger?: (trigger: { disabled: boolean; label: string; onClick: () => void }) => ReactNode
-}) => {
+export type AppDeletionTrigger = { disabled: boolean; label: string; onSelect: () => void }
+
+/**
+ * Deletes the app, or cancels its provisioning, after confirmation. Render `dialog` once and give `trigger` to the
+ * control that asks for it; the dialog stays mounted when the trigger lives in a menu that closes.
+ */
+export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: OrchestratorUiSettings) => {
   const [open, setOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const router = useRouter()
@@ -34,16 +30,9 @@ export const AppViewerDeleteAction = ({
   const profileImpact = settings.removeDataOnDelete
     ? 'This also deletes saved profile data.'
     : 'Rebroid keeps saved profile data where possible.'
-  const trigger = {
-    disabled: !app || app.status === 'removing' || isDeleting,
-    label: isProvisioning ? 'Cancel provisioning' : 'Delete app',
-    onClick: () => setOpen(true)
-  }
 
   const handleDelete = async () => {
-    if (!app) {
-      return
-    }
+    if (!app) return
 
     setIsDeleting(true)
     try {
@@ -61,30 +50,23 @@ export const AppViewerDeleteAction = ({
     }
   }
 
-  return (
-    <>
-      {renderTrigger ? (
-        renderTrigger(trigger)
-      ) : (
-        <Button
-          variant='danger'
-          disabled={trigger.disabled}
-          onClick={trigger.onClick}
-        >
-          {isProvisioning ? <IconX className='size-4' /> : <IconTrash className='size-4' />}
-          {trigger.label}
-        </Button>
-      )}
-      <ConfirmMutationDialog
-        open={open}
-        title={isProvisioning ? `Cancel provisioning for ${app?.name}?` : `Delete ${app?.name ?? 'app'}?`}
-        description={`${deleteImpact} ${profileImpact}`}
-        confirmLabel={isProvisioning ? 'Cancel and delete' : 'Delete app'}
-        pendingLabel={isProvisioning ? 'Cancelling…' : 'Deleting…'}
-        pending={isDeleting}
-        onOpenChange={setOpen}
-        onConfirm={() => void handleDelete()}
-      />
-    </>
+  const trigger: AppDeletionTrigger = {
+    disabled: !app || app.status === 'removing' || isDeleting,
+    label: isProvisioning ? 'Cancel provisioning' : 'Delete app',
+    onSelect: () => setOpen(true)
+  }
+  const dialog = (
+    <ConfirmMutationDialog
+      open={open}
+      title={isProvisioning ? `Cancel provisioning for ${app?.name}?` : `Delete ${app?.name ?? 'app'}?`}
+      description={`${deleteImpact} ${profileImpact}`}
+      confirmLabel={isProvisioning ? 'Cancel and delete' : 'Delete app'}
+      pendingLabel={isProvisioning ? 'Cancelling…' : 'Deleting…'}
+      pending={isDeleting}
+      onOpenChange={setOpen}
+      onConfirm={() => void handleDelete()}
+    />
   )
+
+  return { trigger, dialog }
 }

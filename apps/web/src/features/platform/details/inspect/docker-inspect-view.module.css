@@ -1,5 +1,7 @@
+@reference '../../../../app/globals.css';
+
 /* An open group's toggle carries aria-expanded, which row actions read as an open popup. Groups show copy on hover only. */
-@media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
+@variant precise-pointer {
   .groupRow:not(:hover, :focus-within) [data-row-actions]:not(:has([data-feedback-active='true'])) {
     opacity: 0;
     pointer-events: none;

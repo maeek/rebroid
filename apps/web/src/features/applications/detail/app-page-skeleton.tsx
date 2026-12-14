@@ -16,7 +16,7 @@ import { getInitialCreateAppFormValues } from '@/features/applications/create/cr
 import { AppNetworkPolicySettingsLoading } from '@/features/applications/manage/app-manage-network-policy-settings'
 import { AppProfilesSection } from '@/features/applications/manage/app-manage-profiles'
 import { AppManageTechnicalDetails } from '@/features/applications/manage/app-manage-technical-details'
-import { AppActionsMenu } from '@/features/applications/viewer/actions/app-actions-menu'
+import { AppActionsMenu, AppHeaderActionsRow } from '@/features/applications/viewer/actions/app-actions-menu'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
 import { AppStartupTimingsSection } from '@/features/applications/viewer/diagnostics/app-startup-timings'
 import { AppLogsLoading } from '@/features/applications/viewer/logs/app-logs-content'
@@ -106,13 +106,13 @@ const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children
               loading
               showStatusBadge
             >
-              <div className='flex flex-row flex-wrap items-center justify-end gap-1.5'>
+              <AppHeaderActionsRow>
                 <Button disabled>
                   <IconPlayerPlay className='size-4' />
                   Start
                 </Button>
                 <AppActionsMenu />
-              </div>
+              </AppHeaderActionsRow>
             </AppViewerHeading>
           }
           navigation={

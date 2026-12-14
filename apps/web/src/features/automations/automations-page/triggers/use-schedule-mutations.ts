@@ -122,13 +122,14 @@ export function useScheduleMutations({
   const bulk = async <T>(
     pending: BulkSchedulePending,
     action: (trigger: AutomationTrigger) => Promise<ActionResult<T>>,
-    titles: { successTitle: string; failureTitle: string }
+    titles: { successTitle: string; failureTitle: string },
+    targets: readonly AutomationTrigger[] = selectedTriggers
   ) => {
-    if (mutationPendingRef.current || selectedTriggers.length === 0) return
+    if (mutationPendingRef.current || targets.length === 0) return
     mutationPendingRef.current = true
     setBulkPending(pending)
     try {
-      const { succeededIds } = await runBulkAction(selectedTriggers, action, titles)
+      const { succeededIds } = await runBulkAction(targets, action, titles)
       deselectItems(succeededIds)
       if (pending === 'delete') setBulkDeleteOpen(false)
       router.refresh()
@@ -144,16 +145,25 @@ export function useScheduleMutations({
       failureTitle: 'Some schedules could not be updated'
     })
 
-  /** Starts one run of each selected schedule now, with one summary for all. */
+  /**
+   * Starts one run of each selected schedule now, with one summary for all. A schedule whose own Run now is still
+   * starting is left out, so it is not queued twice.
+   */
   const runSelected = () =>
     bulk(
       'run',
       async trigger => {
-        const result = await runAutomationTriggerAction(trigger.id)
-        if (result.ok) setTriggerRuns(current => new Map(current).set(trigger.id, result.data))
-        return result
+        enqueuingTriggers.current.add(trigger.id)
+        try {
+          const result = await runAutomationTriggerAction(trigger.id)
+          if (result.ok) setTriggerRuns(current => new Map(current).set(trigger.id, result.data))
+          return result
+        } finally {
+          enqueuingTriggers.current.delete(trigger.id)
+        }
       },
-      { successTitle: 'Selected schedules started', failureTitle: 'Some schedules could not start' }
+      { successTitle: 'Selected schedules started', failureTitle: 'Some schedules could not start' },
+      selectedTriggers.filter(trigger => !enqueuingTriggers.current.has(trigger.id))
     )
 
   const deleteSelected = () =>

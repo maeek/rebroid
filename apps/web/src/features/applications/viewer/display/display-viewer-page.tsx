@@ -9,7 +9,6 @@ import { ViewerSplash } from '@/features/applications/viewer/display/display-vie
 import { redroidViewerRefreshIntervalMs } from '@/features/applications/viewer/display/display-viewer-startup'
 import { buildDisplayViewerSurfaces } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import { getStoredAppIcon } from '@/server/app-icons/store'
-import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { DocumentIdentity } from '@/shared/ui/document-identity'
 import { ViewerActivityKeepalive, ViewerStartupRefresh } from './viewer-activity-keepalive'
 
@@ -52,7 +51,7 @@ export async function DisplayViewerPage({
   const displaySession = session.displaySession
   if (!displaySession) return null
 
-  const [baseUrl, icon] = await Promise.all([getBaseUrl(), getStoredAppIcon(app.id).catch(() => null)])
+  const [baseUrl, icon] = await Promise.all([getBaseUrl(), getStoredAppIcon(app.id)])
   const mainDisplaySize = getRedroidDisplayDimensionsFromArgs(app.runtime.containerArgs)
   const surfaces = buildDisplayViewerSurfaces({
     session,
@@ -68,7 +67,7 @@ export async function DisplayViewerPage({
     <main className='relative h-dvh overflow-hidden bg-background'>
       <DocumentIdentity
         title={app.name}
-        icon={icon ? resolveAppIconUrl(icon) : null}
+        icon={icon}
       />
       <ViewerActivityKeepalive
         applicationId={session.applicationId}

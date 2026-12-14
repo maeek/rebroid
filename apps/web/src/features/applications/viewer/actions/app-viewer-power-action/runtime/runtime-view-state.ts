@@ -37,7 +37,6 @@ export const getPowerActionViewState = ({
     canRunPrimary: app?.running ? canStop : canStart,
     dialogDisabled,
     isBusy,
-    menuDisabled: dialogDisabled || (!canStart && !canStop),
     primaryLabel: runtimeActionLabels[actionPhase ?? labelKey],
     primaryVariant: app?.running ? ('secondary' as const) : ('primary' as const)
   }

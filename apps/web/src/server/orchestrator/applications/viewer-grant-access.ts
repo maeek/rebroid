@@ -20,7 +20,7 @@ import { viewerCapabilitiesFor } from './viewer-capabilities'
 import { orchestratorAppViewerClient } from './viewer-client'
 import type { CurrentUserContext } from './actions/common/action-helpers'
 import type { ViewerRevocationKind } from '@/server/persistence/web-maintenance-repository'
-import type { ViewerStreamPrewarm } from '@/shared/contracts/application'
+import type { ViewerStreamRequest } from '@/shared/contracts/application'
 
 export const assertViewerRevocationComplete = (userId: string, kind?: ViewerRevocationKind) => {
   if (hasPendingViewerRevocation(userId, kind)) {
@@ -60,7 +60,7 @@ export const loadViewerPageApplication = async (id: string) => {
   return {
     app: sanitizeAndroidApplicationForUser(app, user),
     isForeignOwnedApp: app.ownerUserId !== user.ownerUserId,
-    openSession: async (shortcutRunId?: string, prewarm?: ViewerStreamPrewarm) => {
+    openSession: async (shortcutRunId?: string, prewarm?: ViewerStreamRequest) => {
       if (app.ownerUserId !== user.ownerUserId) {
         throw new PublicActionError(ownedRuntimeMessage, { code: 'forbidden', status: 403 })
       }

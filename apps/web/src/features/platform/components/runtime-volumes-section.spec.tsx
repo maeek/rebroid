@@ -1,16 +1,18 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { toast } from '@/hooks/use-toast'
 import {
   cancelPlatformVolumeSizeMeasurementAction,
   measurePlatformVolumeSizesAction,
   removePlatformVolumeAction
 } from '@/server/orchestrator/platform/volume-actions'
-import { actionOk } from '@/shared/actions/action-result'
+import { actionError, actionOk } from '@/shared/actions/action-result'
 import { RuntimeVolumesSection } from './runtime-volumes-section'
 import type { PlatformVolume, PlatformVolumesGridResult } from '@/shared/contracts/platform'
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => router }))
+vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 vi.mock('@/server/orchestrator/platform/volume-actions', () => ({
   cancelPlatformVolumeSizeMeasurementAction: vi.fn(),
   measurePlatformVolumeSizesAction: vi.fn(),
@@ -292,6 +294,50 @@ describe('RuntimeVolumesSection', () => {
     expect(measurePlatformVolumeSizesAction).toHaveBeenCalledWith(['scratch'])
     await waitFor(() => expect(statusWith('Measuring volume sizes')).toHaveTextContent('Starting the measurement'))
     expect(screen.getByRole('button', { name: 'Measure sizes' })).toBeDisabled()
+    expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
+  })
+
+  it('keeps progress for an accepted batch when a later batch fails, and says the rest were not queued', async () => {
+    const fetch = vi.fn(() => new Promise(() => undefined))
+    vi.stubGlobal('fetch', fetch)
+    vi.mocked(measurePlatformVolumeSizesAction)
+      .mockResolvedValueOnce(actionOk({ queued: true, volumeCount: 1000 }))
+      .mockResolvedValueOnce(
+        actionError({ code: 'upstream_unavailable', message: 'The orchestrator is not reachable.' })
+      )
+    const volumes = Array.from({ length: 1001 }, (_, index) =>
+      volume({
+        name: `volume-${index}`,
+        size: {
+          volumeName: `volume-${index}`,
+          bytes: 1024,
+          measuredAt: '2026-12-13T11:00:00Z',
+          state: 'measured',
+          failure: null
+        }
+      })
+    )
+    render(
+      <RuntimeVolumesSection
+        volumesGrid={grid(volumes)}
+        gridQuery={{ ownership: 'all' }}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Measure sizes' }))
+
+    await waitFor(() => expect(measurePlatformVolumeSizesAction).toHaveBeenCalledTimes(2))
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Measuring 1000 volumes, but could not queue the rest',
+          description: 'The orchestrator is not reachable.',
+          variant: 'danger'
+        })
+      )
+    )
+    expect(statusWith('Measuring volume sizes')).toHaveTextContent('Starting the measurement')
+    expect(within(statusWith('Measuring volume sizes')).getByRole('button', { name: 'Stop' })).toBeVisible()
     expect(fetch).toHaveBeenCalledWith('/api/bff/platform/volumes?ownership=all', expect.anything())
   })
 

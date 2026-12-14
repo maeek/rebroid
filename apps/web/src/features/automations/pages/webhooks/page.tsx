@@ -16,7 +16,8 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import { TriggerTypeNavigation } from '../../automations-page/shared/trigger-type-navigation'
 import { WorkflowListRefresh } from '../../automations-page/shared/workflow-list-refresh'
 import { CreateWebhookDialog } from './endpoint-actions'
-import { useWebhookActions, useWebhookBulkActions } from './use-webhook-actions'
+import { useWebhookActions } from './use-webhook-actions'
+import { useWebhookBulkActions } from './use-webhook-bulk-actions'
 import { webhookHref } from './webhook-href'
 import { useWebhookStatusTime, webhookStatus } from './webhook-status'
 import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
@@ -102,8 +103,6 @@ export function WebhooksPage({
           ?.closest('main')
           ?.querySelector<HTMLButtonElement>('[data-workspace-search-trigger], [data-slot="data-grid-toolbar"] button')
   )
-  const bulk = useWebhookBulkActions(endpoints, enabled)
-  const bulkDisabled = loading || bulk.pending !== null
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
   const query = appliedSearch.trim().toLowerCase()
@@ -116,6 +115,8 @@ export function WebhooksPage({
         webhookStatus(endpoint, now).toLowerCase().includes(query)
     )
   }, [endpoints, now, query])
+  const bulk = useWebhookBulkActions(visible, enabled)
+  const bulkDisabled = loading || bulk.pending !== null
 
   const empty = !loading && endpoints.length === 0 && !query
   return (
@@ -137,7 +138,7 @@ export function WebhooksPage({
             <TriggerTypeNavigation page='webhooks' />
             {content}
             {dialogs}
-            {bulk.deleteDialog}
+            {bulk.confirmDialog}
           </PageContent>
         </StandardPage>
       )}
@@ -176,7 +177,7 @@ export function WebhooksPage({
               disabled={bulkDisabled || !bulk.canDisable}
               pending={bulk.pending === 'disable'}
               pendingLabel='Disabling…'
-              onClick={bulk.disableSelected}
+              onClick={bulk.requestDisableSelected}
             >
               Disable
             </MutationButton>
@@ -244,7 +245,7 @@ export function WebhooksPage({
                     </ContextMenuItem>
                     <ContextMenuItem
                       disabled={bulkDisabled || !bulk.canDisable}
-                      onSelect={bulk.disableSelected}
+                      onSelect={bulk.requestDisableSelected}
                     >
                       Disable selected ({bulk.selected.length})
                     </ContextMenuItem>
@@ -262,7 +263,7 @@ export function WebhooksPage({
                 {actionsFor(original).map(action => (
                   <ContextMenuItem
                     key={action.label}
-                    disabled={action.disabled}
+                    disabled={action.disabled || bulkDisabled}
                     variant={action.danger ? 'danger' : 'default'}
                     onSelect={action.select}
                   >

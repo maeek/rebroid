@@ -27,7 +27,7 @@ export const AppWorkspaceLayout = ({ toolId, children }: { toolId: RuntimeToolId
           app={app}
           showStatusBadge
         >
-          <AppViewerActions mode='resource' />
+          <AppViewerActions />
         </AppViewerHeading>
       }
       navigation={

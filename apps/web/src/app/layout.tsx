@@ -9,6 +9,7 @@ import { ThemeProvider } from 'next-themes'
 import NextTopLoader from 'nextjs-toploader'
 import { Toaster } from '@/components/ui/toaster'
 import { getServerAuthSession } from '@/server/auth/auth'
+import { defaultDocumentTitle } from '@/shared/model/document-title'
 import { isViewerPlacement, viewerPlacementCookie } from '@/shared/model/settings/viewer-placement'
 import { ViewerPlacementProvider } from '@/shared/model/settings/viewer-placement-context'
 import { defaultAccentColor, getAccentColorDataAttribute } from '@/shared/model/theme/accent-color'
@@ -39,7 +40,7 @@ const ubuntu = localFont({
 })
 
 export const metadata: Metadata = {
-  title: 'Rebroid',
+  title: defaultDocumentTitle,
   description: 'Stop making me install your dumb apps on my phone!',
   manifest: '/manifest.webmanifest',
   icons: {

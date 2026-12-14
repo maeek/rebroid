@@ -9,6 +9,8 @@ export type RuntimeMenuAction = {
   label: string
   icon: ReactNode
   disabled: boolean
+  /** Starts the runtime from the saved configuration, so unsaved configuration edits would not apply. */
+  startsRuntime: boolean
   onSelect: () => void
 }
 

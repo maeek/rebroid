@@ -1,8 +1,10 @@
+@reference '../../app/globals.css';
+
 .actions {
   transition: opacity 140ms ease-out;
 }
 
-@media (hover: hover) and (pointer: fine), (any-hover: hover) and (any-pointer: fine) and (width >= 64rem) {
+@variant precise-pointer {
   .actions {
     opacity: 0;
     pointer-events: none;
@@ -20,6 +22,7 @@
   }
 }
 
+/* Any touchscreen keeps row actions visible, including touch laptops and Samsung DeX with a mouse. */
 @media (any-pointer: coarse) {
   .actions {
     opacity: 1;

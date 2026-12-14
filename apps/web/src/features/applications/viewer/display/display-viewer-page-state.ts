@@ -8,7 +8,7 @@ import {
   type ViewerSearchParams
 } from '@/features/applications/viewer/display/display-viewer-page-utils'
 import { getViewerStartupDeadline } from '@/features/applications/viewer/display/display-viewer-startup'
-import { viewerStreamPrewarm } from '@/features/applications/viewer/display/display-viewer-url'
+import { viewerStreamRequest } from '@/features/applications/viewer/display/display-viewer-url'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { loadViewerPageApplication } from '@/server/orchestrator/applications/viewer-grant-access'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
@@ -145,7 +145,7 @@ export const resolveDisplayViewerPageState = async ({
   try {
     session = await opening.openSession(
       searchParams?.run,
-      viewerStreamPrewarm(viewerSettings, viewerSettings.soundEnabled)
+      viewerStreamRequest(viewerSettings, viewerSettings.soundEnabled)
     )
   } catch (error) {
     unstable_rethrow(error)

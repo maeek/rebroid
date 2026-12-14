@@ -159,6 +159,9 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
   const isDisplayInvalid = Object.keys(displayErrors).length > 0
   const displayModified = isDisplayInvalid || !sameDisplay(display, savedDisplay)
   const isDirty = isDraftDirty || apk.selected !== null
+  const hasUnsavedChanges = isDirty || isRuntimeInvalid || isPreparingIcon || apk.uploading
+  // Starting uses the saved configuration, so unsaved edits would silently not apply.
+  const startBlockedReason = hasUnsavedChanges ? 'Save or discard your changes before starting the device.' : undefined
   const changeCount = Object.values(modified).filter(Boolean).length + (isIconDirty ? 1 : 0) + (apk.selected ? 1 : 0)
   const isRunning = currentApp.status === 'running'
   const restartsRuntime =
@@ -312,7 +315,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                   app={displayApp}
                   showStatusBadge
                 >
-                  <AppViewerActions mode='resource' />
+                  <AppViewerActions startBlockedReason={startBlockedReason} />
                 </AppViewerHeading>
               }
               navigation={
@@ -337,6 +340,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
           <AppViewerStatusSection
             app={currentApp}
             canDiagnose={canViewBackendDetails || (canViewLogs && !isForeignOwnedApp)}
+            startBlocked={hasUnsavedChanges}
           />
         </div>
         <EditorFormContext.Provider value={false}>
@@ -457,7 +461,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
         />
       </PageContent>
       <UnsavedChangesGuard
-        dirty={isDirty || isRuntimeInvalid || isPreparingIcon || apk.uploading}
+        dirty={hasUnsavedChanges}
         onDiscard={discard}
       />
     </EditorPage>

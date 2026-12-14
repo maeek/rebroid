@@ -27,7 +27,6 @@ type RuntimePowerActionContextValue = {
   isRunningAction: boolean
   isStoppingAction: boolean
   menuActions: RuntimeMenuAction[]
-  menuDisabled: boolean
   open: boolean
   primaryLabel: string
   primaryVariant: 'primary' | 'secondary'
@@ -127,7 +126,6 @@ export const RuntimePowerActionProvider = ({ children }: { children: ReactNode }
         isRunningAction,
         isStoppingAction: runtimeHandlers.actionPhase === 'stopping',
         menuActions,
-        menuDisabled: viewState.menuDisabled,
         open: startDialogOpen && canStart && canSwitchProfile && !app?.running,
         primaryLabel: viewState.primaryLabel,
         primaryVariant: viewState.primaryVariant,

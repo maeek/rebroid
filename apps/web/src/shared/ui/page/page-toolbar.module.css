@@ -1,4 +1,4 @@
-@reference 'tailwindcss';
+@reference '../../../app/globals.css';
 
 /* Header and list controls share one size. They stay 2.25rem to the eye; on touch screens an invisible hit area
    reaches the 44px target, so the row keeps its touch height without bloating the pills. */
@@ -14,7 +14,7 @@
   min-inline-size: var(--page-header-control-visual-size);
 }
 
-@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))) {
+@variant touch {
   :is(.headingActions, .secondaryHeadingActions, .breadcrumbRefresh, .toolbar)
     :is([data-slot='button'], [data-slot$='-trigger']),
   .compactPageAction {

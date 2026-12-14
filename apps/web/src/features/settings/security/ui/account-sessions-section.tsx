@@ -101,14 +101,6 @@ export const AccountSessionsSection = ({
   const bulkLabel = isAdminView ? 'Sign out all sessions' : 'Sign out other sessions'
   const bulkTarget = isAdminView ? 'All browsers signed in to this account' : 'Your other browsers'
   const dialogCopy = signOutCopy(target, bulkLabel, bulkTarget)
-  const { selectedIds, setSelectedIds, deselect } = useRowSelection(sessions)
-  const selectedSessions = sessions.filter(session => !session.current && selectedIds.has(session.id))
-  const confirmSelected = () =>
-    setTarget(
-      selectedSessions.length === 1
-        ? { kind: 'one', session: selectedSessions[0] }
-        : { kind: 'selected', sessions: selectedSessions }
-    )
   const {
     rows: visibleSessions,
     searchItems,
@@ -127,6 +119,15 @@ export const AccountSessionsSection = ({
       setSearchDraft('')
     }
   )
+  // Select from the rows on screen: a session hidden by search leaves the selection and is never signed out with it.
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(visibleSessions)
+  const selectedSessions = visibleSessions.filter(session => !session.current && selectedIds.has(session.id))
+  const confirmSelected = () =>
+    setTarget(
+      selectedSessions.length === 1
+        ? { kind: 'one', session: selectedSessions[0] }
+        : { kind: 'selected', sessions: selectedSessions }
+    )
 
   const revokeSelected = async (targets: AccountSession[]) => {
     setPending(true)

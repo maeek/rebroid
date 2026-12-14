@@ -116,6 +116,19 @@ describe('Triggers editor workflow', () => {
     )
   })
 
+  it('does not queue a schedule again while its own Run now is still starting', async () => {
+    const request = Promise.withResolvers<AutomationRun>()
+    vi.mocked(runAutomationTriggerAction).mockReturnValue(request.promise.then(run => actionOk(run)))
+    render(<AutomationTriggersPreview />)
+    const row = screen.getByRole('row', { name: /Morning inventory/ })
+    fireEvent.click(within(row).getByRole('checkbox'))
+    fireEvent.click(within(row).getByRole('button', { name: 'Open row actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Run now' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Run now' }))
+
+    expect(runAutomationTriggerAction).toHaveBeenCalledExactlyOnceWith(previewTrigger.id)
+  })
+
   it.each([
     [true, inventoryLabels.create, '/devices/new?kind=managed'],
     [false, 'View devices', '/devices']

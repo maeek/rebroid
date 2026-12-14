@@ -19,17 +19,6 @@ export const StandardPage = ({
   </div>
 )
 
-export const StandardPageSplit = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div
-    className={cn(
-      'flex min-h-(--console-content-height) w-full justify-between gap-8 max-lg:flex-col max-lg:items-center',
-      className
-    )}
-  >
-    {children}
-  </div>
-)
-
 export const PageContent = ({ children, className }: { children: ReactNode; className?: string }) => (
   <div className={cn('flex w-full flex-col items-stretch gap-6 px-(--page-inline-gutter) pb-16', className)}>
     {children}
