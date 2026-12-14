@@ -66,13 +66,16 @@ const runAuditedGatewayAction = async <T>(
     action,
     feature = false,
     resource,
-    attemptedId
+    attemptedId,
+    attemptDetails
   }: {
     action: 'create' | 'update' | 'delete' | 'test' | 'attach' | 'rebuild'
     feature?: boolean
     resource: (result: T) => { id: string; label?: string; details?: Record<string, unknown> }
     /** Also records a refused or failed attempt against this gateway, with the failure code only. */
     attemptedId?: string
+    /** What the refused or failed attempt asked for, recorded with its failure code. */
+    attemptDetails?: Record<string, unknown>
   },
   operation: () => Promise<T>
 ) => {
@@ -92,7 +95,7 @@ const runAuditedGatewayAction = async <T>(
   const result = await operation().catch((error: unknown) => {
     if (attemptedId) {
       const code = error instanceof OrchestratorRequestError ? (error.details?.code ?? 'request_failed') : 'failed'
-      record(attemptedId, undefined, { succeeded: false, failure: code })
+      record(attemptedId, undefined, { ...attemptDetails, succeeded: false, failure: code })
     }
     throw explainedGatewayFailure(error)
   })
@@ -151,9 +154,11 @@ export const updateEgressGatewayAction = async (requestedId: string, request: Up
       return runAuditedGatewayAction(
         {
           action: 'update',
-          // Moving starts the adapter in another container, which needs the feature.
-          feature: input.containerName !== undefined,
+          // Moving starts the adapter in another container, and Keep attached lets Rebroid restart containers
+          // later; both need the feature. Turning Keep attached off only stops that, so it does not.
+          feature: input.containerName !== undefined || input.keepAttached === true,
           attemptedId: id,
+          attemptDetails: input,
           resource: gateway => ({ id: gateway.id, label: gateway.name, details: input })
         },
         () => orchestratorEgressGatewaysClient.update(id, input)

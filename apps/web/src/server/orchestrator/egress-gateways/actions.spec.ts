@@ -210,6 +210,45 @@ describe('egress gateway actions', () => {
     expect(client.update).toHaveBeenCalledTimes(1)
   })
 
+  it('turns Keep attached on only while the feature is on, and audits the change', async () => {
+    client.update.mockResolvedValue({ ...gateway, keepAttached: true })
+
+    expect(await updateEgressGatewayAction('gw-1', { keepAttached: true })).toMatchObject({ ok: true })
+    expect(requireFeature).toHaveBeenCalledWith('feature.egress-gateways')
+    expect(vi.mocked(requireAdmin)).toHaveBeenCalled()
+    expect(vi.mocked(recordAuditEvent).mock.calls[0][0]).toMatchObject({
+      action: 'egress_gateway.update',
+      resourceId: 'gw-1',
+      details: { keepAttached: true }
+    })
+
+    vi.mocked(requireFeature).mockRejectedValueOnce(
+      new PublicActionError('Feature unavailable.', { code: 'not_found' })
+    )
+    expect(await updateEgressGatewayAction('gw-1', { name: 'Stockholm', keepAttached: true })).toMatchObject({
+      ok: false,
+      error: { code: 'not_found' }
+    })
+    expect(client.update).toHaveBeenCalledTimes(1)
+  })
+
+  it('turns Keep attached off without the feature and audits a failed change with what it asked for', async () => {
+    client.update.mockResolvedValueOnce({ ...gateway, keepAttached: false })
+    expect(await updateEgressGatewayAction('gw-1', { keepAttached: false })).toMatchObject({ ok: true })
+    expect(requireFeature).not.toHaveBeenCalled()
+    expect(vi.mocked(recordAuditEvent).mock.calls[0][0].details).toEqual({ keepAttached: false })
+
+    client.update.mockRejectedValueOnce(
+      new OrchestratorRequestError('Busy.', 409, 'request-1', { code: 'egress_gateway_busy' })
+    )
+    expect(await updateEgressGatewayAction('gw-1', { keepAttached: true })).toMatchObject({ ok: false })
+    expect(vi.mocked(recordAuditEvent).mock.calls[1][0]).toMatchObject({
+      action: 'egress_gateway.update',
+      resourceId: 'gw-1',
+      details: { keepAttached: true, succeeded: false, failure: 'egress_gateway_busy' }
+    })
+  })
+
   it('tests only while the feature is on and rejects malformed gateway IDs', async () => {
     vi.mocked(requireFeature).mockRejectedValue(new PublicActionError('Feature unavailable.', { code: 'not_found' }))
     expect(await testEgressGatewayAction('gw-1')).toMatchObject({ ok: false, error: { code: 'not_found' } })

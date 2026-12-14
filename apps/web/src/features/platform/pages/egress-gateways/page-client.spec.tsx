@@ -665,7 +665,7 @@ describe('EgressGatewaysPageClient', () => {
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sweden VPN rebuilt' }))
   })
 
-  it('turns on Keep attached from the edit dialog and says it attaches a waiting container now', async () => {
+  it('turns on Keep attached from the edit dialog and says saving restarts and attaches nothing now', async () => {
     const api = fakeApi()
     render(
       <EgressGatewaysPageClient
@@ -676,7 +676,9 @@ describe('EgressGatewaysPageClient', () => {
     await openRowAction('Surfshark', 'Edit…')
     const edit = await screen.findByRole('dialog', { name: 'Edit Surfshark' })
     fireEvent.click(within(edit).getByRole('checkbox'))
-    expect(within(edit).getByText('Rebroid attaches torrents-surfshark-1 when you save')).toBeVisible()
+    expect(within(edit).getByText('Saving does not attach torrents-surfshark-1')).toBeVisible()
+    expect(within(edit).getByText(/Saving restarts nothing/)).toBeVisible()
+    expect(within(edit).getByText(/Rebroid restarts torrents-surfshark-1 and the containers that share/)).toBeVisible()
     fireEvent.click(within(edit).getByRole('button', { name: 'Save' }))
     await waitFor(() => expect(api.update).toHaveBeenCalledWith('gw-surfshark', { keepAttached: true }))
   })

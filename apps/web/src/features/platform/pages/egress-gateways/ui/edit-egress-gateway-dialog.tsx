@@ -61,7 +61,7 @@ export const EditEgressGatewayDialog = ({
     ...(containerName !== gateway.containerName ? { containerName } : {}),
     ...(keepAttached !== gateway.keepAttached ? { keepAttached } : {})
   }
-  const attachingNow = changes.keepAttached === true && gateway.problem === 'route-conflict'
+  const stillDetached = changes.keepAttached === true && gateway.problem === 'route-conflict'
   const moving = changes.containerName !== undefined
   const changed = Object.keys(changes).length > 0
 
@@ -146,11 +146,14 @@ export const EditEgressGatewayDialog = ({
             disabled={pending}
             onCheckedChange={setKeepAttached}
           />
-          {attachingNow ? (
+          {stillDetached ? (
             <Notice
               tone='info'
-              title={`Rebroid attaches ${gateway.containerName} when you save`}
-              description="It adjusts the tunnel's routes for a moment and restarts nothing. If that does not work, it restarts the VPN container and the containers that share its network."
+              title={`Saving does not attach ${gateway.containerName}`}
+              description={
+                'Saving restarts nothing. Keep attached applies the next time the container is recreated. ' +
+                'To attach it now, choose Attach for me instead.'
+              }
             />
           ) : null}
           {moving ? (
