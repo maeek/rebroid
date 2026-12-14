@@ -751,6 +751,8 @@ export class EgressGatewaySupervisorService
     runtime.timer = undefined;
     // The admin acts now: nothing re-attaches automatically after this attempt.
     this.disarmAutoAttach(runtime);
+    // A slow attach or rebuild is measured from its own start, not the last bring-up's.
+    runtime.reconcileStartedAt = Date.now();
     let result!: T;
     let failure: unknown = null;
     let failed = false;

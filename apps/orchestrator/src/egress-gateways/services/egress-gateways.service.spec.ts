@@ -1673,6 +1673,33 @@ describe('EgressGatewaysService', () => {
     });
   });
 
+  it('reports a slow rebuild by how long the rebuild itself has waited', async () => {
+    // The adapter has not passed a health check yet: the gateway is reconnecting.
+    engine.adapterHealth = () => ({ health: 'starting', status: null });
+    const gateway = await createGateway();
+    await advance(20_000);
+    const remove = engine.adapterPort.removeAdapter;
+    const stuck = hang();
+    engine.adapterPort.removeAdapter = async (gatewayId) => {
+      await stuck.answered;
+      return remove(gatewayId);
+    };
+
+    const rebuilding = service.rebuild(gateway.id, {});
+    await advance(10_000);
+    await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+      state: 'reconnecting',
+      stateReason: 'Rebuilding: removing the egress adapter.',
+    });
+    await advance(25_000);
+    await expect(service.getGateway(gateway.id)).resolves.toMatchObject({
+      stateReason: expect.stringMatching(/no answer after 3\d s/),
+    });
+
+    stuck.release();
+    await rebuilding;
+  });
+
   it('rebuilds a healthy gateway without restarting its container', async () => {
     const gateway = await createGateway();
     engine.lifecycle = [];
