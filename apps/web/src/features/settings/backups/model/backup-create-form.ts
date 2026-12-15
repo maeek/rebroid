@@ -4,6 +4,7 @@ import {
   type BackupEstimate,
   type BackupOptions
 } from '@/shared/contracts/backups'
+import type { BackupsTranslator } from './restore-presentation'
 
 export interface BackupCreateForm {
   includeDeviceData: boolean
@@ -49,39 +50,38 @@ export const backupOptionsFromForm = (form: BackupCreateForm): BackupOptions => 
 
 /** Problems that stop the backup from starting. An estimate still loading is not a problem. */
 export const backupCreateFormErrors = (
+  t: BackupsTranslator,
   form: BackupCreateForm,
   estimate: BackupEstimate | null
 ): BackupCreateFormErrors => {
   const errors: BackupCreateFormErrors = {}
   // The passphrase is optional; without one the keys are stored unprotected.
   if (isTooShortBackupPassphrase(form.passphrase))
-    errors.passphrase = `Use at least ${backupPassphraseMinLength} characters.`
+    errors.passphrase = t('createForm.errors.passphraseTooShort', { minimum: backupPassphraseMinLength })
   else if (form.passphraseConfirmation !== form.passphrase)
-    errors.passphraseConfirmation = 'The passphrases do not match.'
-  if (choosesDevices(form) && form.deviceIds.length === 0) errors.devices = 'Choose at least one device.'
-  if (estimate && !estimate.fits)
-    errors.space = 'This backup will not fit in the backups directory. Free some space or include less.'
+    errors.passphraseConfirmation = t('createForm.errors.passphraseMismatch')
+  if (choosesDevices(form) && form.deviceIds.length === 0) errors.devices = t('createForm.errors.noDevices')
+  if (estimate && !estimate.fits) errors.space = t('createForm.errors.space')
   return errors
 }
 
-const nameList = (names: string[]) => {
+const nameList = (t: BackupsTranslator, names: string[]) => {
   const shown = names.length > 4 ? names.slice(0, 3) : names
   const rest = names.length - shown.length
-  if (rest > 0) return `${shown.join(', ')} and ${rest} more`
-  return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : (shown[0] ?? '')
+  if (rest > 0) return t('createForm.names.andMore', { names: shown.join(', '), count: rest })
+  return shown.length > 1
+    ? t('createForm.names.and', { names: shown.slice(0, -1).join(', '), last: shown.at(-1) ?? '' })
+    : (shown[0] ?? '')
 }
 
 /** What happens to the devices in the backup that run now, by name. Null until the estimate lists the devices. */
-export const runningDevicesNote = (form: BackupCreateForm, estimate: BackupEstimate | null) => {
+export const runningDevicesNote = (t: BackupsTranslator, form: BackupCreateForm, estimate: BackupEstimate | null) => {
   if (!estimate) return null
   const running = estimate.devices
     .filter(device => device.status === 'running')
     .filter(device => !choosesDevices(form) || form.deviceIds.includes(device.id))
     .map(device => device.name)
-  if (running.length === 0) return 'No device in this backup is running.'
-  const one = running.length === 1
-  const names = nameList(running)
-  if (form.runningDevices === 'stop')
-    return `${names} ${one ? 'stops' : 'stop'} once ${one ? 'its' : 'their'} running work finishes, and ${one ? 'starts' : 'start'} again when ${one ? 'its' : 'their'} data is copied.`
-  return `${names} ${one ? 'is' : 'are'} running, so ${one ? 'its' : 'their'} data is left out. Stop ${one ? 'it' : 'them'} first to include it.`
+  if (running.length === 0) return t('createForm.running.none')
+  const values = { names: nameList(t, running), count: running.length }
+  return form.runningDevices === 'stop' ? t('createForm.running.stop', values) : t('createForm.running.skip', values)
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { IconCheck, IconRefresh } from '@tabler/icons-react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -49,6 +50,7 @@ export const ProviderModelAddDialog = ({
   ) => boolean | Promise<boolean>
   onDownload: (modelId: string, label?: string) => Promise<void>
 }) => {
+  const t = useTranslations('settingsOrchestrator.ai.addModel')
   const [source, setSource] = useState<ModelSource>('available')
   const [modelId, setModelId] = useState('')
   const [label, setLabel] = useState('')
@@ -88,8 +90,8 @@ export const ProviderModelAddDialog = ({
     <div className='grid gap-5'>
       <FormField
         controlId='provider-model-label'
-        label='Display name'
-        description='Optional name shown in model pickers.'
+        label={t('displayName')}
+        description={t('displayNameDescription')}
         layout='vertical'
       >
         <Input
@@ -118,12 +120,8 @@ export const ProviderModelAddDialog = ({
         className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl'
       >
         <DialogHeader>
-          <DialogTitle>Add model</DialogTitle>
-          <DialogDescription>
-            {openAi
-              ? 'Choose a model from your OpenAI project. Adding saves immediately.'
-              : 'Register a model with this provider. Adding saves immediately.'}
-          </DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{openAi ? t('descriptionOpenAi') : t('description')}</DialogDescription>
         </DialogHeader>
         <fieldset
           disabled={busy}
@@ -131,7 +129,7 @@ export const ProviderModelAddDialog = ({
         >
           <FormField
             controlId='provider-model-source'
-            label='Model source'
+            label={t('source')}
             layout='vertical'
           >
             <Select
@@ -147,9 +145,9 @@ export const ProviderModelAddDialog = ({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='available'>Available on provider</SelectItem>
-                <SelectItem value='manual'>Enter model ID</SelectItem>
-                {providerKind === 'ollama' ? <SelectItem value='download'>Download with Ollama</SelectItem> : null}
+                <SelectItem value='available'>{t('sources.available')}</SelectItem>
+                <SelectItem value='manual'>{t('sources.manual')}</SelectItem>
+                {providerKind === 'ollama' ? <SelectItem value='download'>{t('sources.download')}</SelectItem> : null}
               </SelectContent>
             </Select>
           </FormField>
@@ -157,15 +155,15 @@ export const ProviderModelAddDialog = ({
             <div className='grid gap-3'>
               <FormField
                 controlId='provider-model-available'
-                label='Available model'
+                label={t('available')}
                 layout='vertical'
-                description='Search models reported by the saved provider connection. Configured models are excluded.'
+                description={t('availableDescription')}
                 error={remoteModelsError ?? undefined}
               >
                 <SingleSelectCombobox
                   value={modelId}
                   disabled={busy || isLoadingRemoteModels}
-                  placeholder={isLoadingRemoteModels ? 'Loading available models…' : 'Search available models'}
+                  placeholder={isLoadingRemoteModels ? t('loadingAvailable') : t('searchAvailable')}
                   options={availableModels.map(model => ({
                     value: model.id,
                     label: model.label || model.id,
@@ -184,30 +182,25 @@ export const ProviderModelAddDialog = ({
                 disabled={busy || isLoadingRemoteModels}
                 onClick={() => void onLoadRemoteModels()}
               >
-                <IconRefresh className='size-4' /> Refresh available models
+                <IconRefresh className='size-4' /> {t('refresh')}
               </Button>
               {!isLoadingRemoteModels && !remoteModelsError && availableModels.length === 0 ? (
                 <p className='text-sm text-foreground-muted'>
-                  No unconfigured models found. Enter an exact model ID
-                  {providerKind === 'ollama' ? ' or download a model' : ''} instead.
+                  {providerKind === 'ollama' ? t('noneFoundOllama') : t('noneFound')}
                 </p>
               ) : null}
             </div>
           ) : (
             <FormField
               controlId='provider-model-id'
-              label='Model ID'
+              label={t('modelId')}
               layout='vertical'
-              error={duplicate ? 'This model is already configured.' : undefined}
-              description={
-                source === 'download'
-                  ? 'Exact Ollama model name and tag. The download runs in the background.'
-                  : 'Use the exact identifier accepted by the provider. This does not download a model.'
-              }
+              error={duplicate ? t('duplicate') : undefined}
+              description={source === 'download' ? t('modelIdDownload') : t('modelIdManual')}
             >
               <Input
                 value={modelId}
-                placeholder='Model ID, including any tag'
+                placeholder={t('modelIdPlaceholder')}
                 onChange={event => setModelId(event.target.value)}
               />
             </FormField>
@@ -216,7 +209,7 @@ export const ProviderModelAddDialog = ({
             <>
               <FormField
                 controlId='provider-model-label'
-                label='Display name (optional)'
+                label={t('displayNameOptional')}
                 layout='vertical'
               >
                 <Input
@@ -225,14 +218,14 @@ export const ProviderModelAddDialog = ({
                   placeholder={modelId || undefined}
                 />
               </FormField>
-              <Notice description='Ollama adds this model for planning and device control. Download progress appears in the model list.' />
+              <Notice description={t('downloadNotice')} />
             </>
           ) : null}
           {source !== 'download' && openAi ? (
             <Section
               surface='plain'
-              title='Model options'
-              description='Available for planning and device control by default.'
+              title={t('options')}
+              description={t('optionsDescription')}
               collapsible
               headingSpacing='compact'
             >
@@ -245,7 +238,7 @@ export const ProviderModelAddDialog = ({
           cancelVariant='ghost'
           onCancel={() => onOpenChange(false)}
           pending={busy}
-          pendingLabel={source === 'download' ? 'Starting download…' : 'Adding model…'}
+          pendingLabel={source === 'download' ? t('startingDownload') : t('adding')}
           disabled={
             !modelId.trim() ||
             duplicate ||
@@ -253,7 +246,7 @@ export const ProviderModelAddDialog = ({
             (source === 'available' && isLoadingRemoteModels)
           }
           onSubmit={() => void submit()}
-          submitLabel={source === 'download' ? 'Download and add' : 'Add model'}
+          submitLabel={source === 'download' ? t('downloadAndAdd') : t('submit')}
         />
       </DialogContent>
     </Dialog>
@@ -261,17 +254,19 @@ export const ProviderModelAddDialog = ({
 }
 
 export const ProviderModelDownloadStatus = ({ download }: { download: AutomationAiProviderModelDownload }) => {
+  const t = useTranslations('settingsOrchestrator.ai.download')
+  const format = useFormatter()
   const isActive = isModelDownloadActive(download)
   const percent = typeof download.percent === 'number' ? download.percent : null
   let variant: 'success' | 'danger' | 'neutral' = 'neutral'
-  let label = download.status === 'queued' ? 'Queued' : 'Downloading'
+  let label = download.status === 'queued' ? t('queued') : t('downloading')
   if (download.status === 'completed') {
     variant = 'success'
-    label = 'Downloaded'
+    label = t('downloaded')
   }
   if (download.status === 'failed') {
     variant = 'danger'
-    label = 'Failed'
+    label = t('failed')
   }
   return (
     <div className='grid min-w-40 gap-1'>
@@ -290,11 +285,13 @@ export const ProviderModelDownloadStatus = ({ download }: { download: Automation
             {label}
           </StateTransition>
         </Badge>
-        {percent !== null ? <span className='text-xs text-foreground-muted'>{percent}%</span> : null}
+        {percent !== null ? (
+          <span className='text-xs text-foreground-muted'>{format.number(percent / 100, 'percent')}</span>
+        ) : null}
       </div>
       <p className='line-clamp-2 text-xs text-foreground-muted'>{download.message}</p>
       <OperationProgress
-        label={`Download progress for ${download.modelId}`}
+        label={t('progress', { model: download.modelId })}
         value={percent}
         active={isActive}
       />

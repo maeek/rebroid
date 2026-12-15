@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useRefreshResult } from '@/hooks/use-refresh-action'
@@ -25,38 +26,19 @@ import type {
   ExternalTcpPolicy
 } from '@/shared/contracts/external-device'
 
-const brokerStatus = {
-  available: {
-    label: 'Available',
-    detail: 'The broker is ready to verify external devices and serve their viewer sessions.'
-  },
-  feature_disabled: {
-    label: 'External devices are off',
-    detail: 'Turn on External devices in Feature management to allow enrollment and attachments.'
-  },
-  not_configured: {
-    label: 'Broker not configured',
-    detail: 'Configure the external ADB broker in the deployment to allow device connections.'
-  },
-  broker_unavailable: {
-    label: 'Broker unavailable',
-    detail: 'Rebroid could not reach or authenticate with the external ADB broker.'
-  }
-} satisfies Record<ExternalDeviceAvailability['status'], { label: string; detail: string }>
+type CastingTranslator = ReturnType<typeof useTranslations<'settingsCasting.externalAdb'>>
 
-const usbStatus = { configured: 'Available', not_configured: 'Not configured', unavailable: 'USB mount unavailable' }
-
-const asHealth = (availability?: ExternalDeviceAvailability): ServiceHealth => ({
+/** The broker's availability as service health, with its status and USB state as display text. */
+const asHealth = (t: CastingTranslator, availability?: ExternalDeviceAvailability): ServiceHealth => ({
   ok: availability?.enabled === true,
   status: availability?.enabled ? 'healthy' : 'offline',
-  message: availability ? brokerStatus[availability.status].detail : '',
+  message: availability ? t(`brokerStatus.${availability.status}Detail`) : '',
   details: {
-    usb: availability?.usb ? usbStatus[availability.usb] : 'Unknown',
-    statusLabel: availability ? brokerStatus[availability.status].label : ''
+    usb: availability?.usb ? t(`usb.${availability.usb}`) : t('usb.unknown'),
+    statusLabel: availability ? t(`brokerStatus.${availability.status}`) : ''
   }
 })
 
-const readHealth = async () => asHealth(await readExternalBrokerAvailabilityAction())
 const noApplications: CastingApplication[] = []
 
 export const ExternalAdbPageClient = ({
@@ -79,11 +61,14 @@ export const ExternalAdbPageClient = ({
   sessions: DisplaySidecarSession[] | null
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsCasting.externalAdb')
+  const tShell = useTranslations('shell.navigation.sections')
   const [refreshKey, setRefreshKey] = useState(0)
+  const readHealth = useCallback(async () => asHealth(t, await readExternalBrokerAvailabilityAction()), [t])
   const { isRefreshing: refreshingPage, refresh: refreshPage } = useRouterRefresh()
   const { refreshResult, complete: onRefreshComplete } = useRefreshResult()
   const controller = useCastingSidecarController({
-    initialHealth: asHealth(availability),
+    initialHealth: asHealth(t, availability),
     initialSessions: sessions ?? [],
     applications: noApplications,
     provider: 'external',
@@ -96,8 +81,8 @@ export const ExternalAdbPageClient = ({
 
   return (
     <ServiceDetailLayout
-      title='External devices (ADB)'
-      navigation={{ section: { label: 'Administration', href: '/admin' } }}
+      title={t('title')}
+      navigation={{ section: { label: tShell('administration'), href: '/admin' } }}
       health={controller.health}
       healthNotice={{
         title: brokerLabel,
@@ -119,15 +104,15 @@ export const ExternalAdbPageClient = ({
     >
       <Section
         surface='panel'
-        title='External device broker'
-        description='Handles device verification and viewer sessions for phones and Android VMs.'
+        title={t('broker.title')}
+        description={t('broker.description')}
         actions={
           !loading && controller.health.ok ? (
             <ResourceLink
               href='/devices'
               className='text-xs'
             >
-              Devices
+              {t('broker.devicesLink')}
             </ResourceLink>
           ) : undefined
         }
@@ -135,15 +120,15 @@ export const ExternalAdbPageClient = ({
         <DetailFields
           loading={loading}
           fields={[
-            { label: 'Broker status', value: brokerLabel },
-            { label: 'USB enrollment', value: typeof usb === 'string' ? usb : 'Unknown' },
+            { label: t('broker.status'), value: brokerLabel },
+            { label: t('broker.usbEnrollment'), value: typeof usb === 'string' ? usb : t('usb.unknown') },
             ...(container && !refreshingPage ? [serviceContainerField(container)] : [])
           ]}
         />
         {container && !refreshingPage && (
           <ServiceConnectionLinks
             containerId={container.id}
-            serviceName='external device broker'
+            serviceName={t('broker.serviceName')}
             showContainerLink={false}
           />
         )}
@@ -162,8 +147,8 @@ export const ExternalAdbPageClient = ({
       {!loading && sessions === null && !controller.sessions.length ? (
         <Notice
           tone='warning'
-          title='Viewer sessions unavailable'
-          description='Refresh to retry reading sessions from the broker.'
+          title={t('sessionsUnavailableTitle')}
+          description={t('sessionsUnavailableDescription')}
         />
       ) : null}
       {loading || controller.health.ok || controller.sessions.length ? (
@@ -172,7 +157,7 @@ export const ExternalAdbPageClient = ({
           controller={controller}
           applications={noApplications}
           owners={owners}
-          emptyDescription='Open a verified external device in the viewer to start a session.'
+          emptyDescription={t('sessionsEmptyDescription')}
         />
       ) : null}
     </ServiceDetailLayout>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ChangeEvent } from 'react'
+import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { FileUploadField } from '@/components/ui/file-upload-field'
@@ -24,6 +25,7 @@ export const UserAvatarInput = ({
   onChange: (avatar: string | null) => void
   onPendingChange?: (pending: boolean) => void
 }) => {
+  const t = useTranslations('settingsGeneral')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
   const [selection, setSelection] = useState<{ filename: string; avatar: string }>()
@@ -33,7 +35,7 @@ export const UserAvatarInput = ({
     if (!file) return
     setError(undefined)
     if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setError('Choose a PNG, JPEG, or WebP image up to 5 MB.')
+      setError(t('avatar.unsupportedFile'))
       return
     }
     setPending(true)
@@ -43,7 +45,7 @@ export const UserAvatarInput = ({
       onChange(prepared)
       setSelection({ filename: file.name, avatar: prepared })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not prepare the photo. Try another image.')
+      setError(cause instanceof Error ? cause.message : t('avatar.prepareFailed'))
     } finally {
       setPending(false)
       onPendingChange?.(false)
@@ -53,9 +55,9 @@ export const UserAvatarInput = ({
   return (
     <FormField
       field={field}
-      label='Profile photo'
+      label={t('avatar.label')}
       layout='vertical'
-      description='PNG, JPEG, or WebP, up to 5 MB. Cropped to a square. Changes apply when you save.'
+      description={t('avatar.description')}
       error={error}
     >
       <AvatarUploadControl
@@ -97,46 +99,50 @@ const AvatarUploadControl = ({
   id?: string
   'aria-describedby'?: string
   'aria-invalid'?: boolean
-}) => (
-  <div className='flex w-full min-w-0 items-center gap-4'>
-    <Avatar className='size-16 shrink-0'>
-      <AvatarImage
-        src={avatar ?? ''}
-        alt={`${name || 'User'} profile photo`}
-      />
-      <AvatarFallback
-        className='text-base'
-        style={{ backgroundColor: getHslColorFromCharCode(name), color: getHslColorFromCharCodeForeground(name) }}
-      >
-        {name.slice(0, 2).toUpperCase() || '?'}
-      </AvatarFallback>
-    </Avatar>
-    <div className='grid min-w-0 gap-2'>
-      <FileUploadField
-        id={id}
-        aria-describedby={describedBy}
-        aria-invalid={invalid}
-        accept='image/png,image/jpeg,image/webp'
-        buttonLabel='Choose photo'
-        pendingLabel='Preparing…'
-        pending={pending}
-        disabled={disabled}
-        filenameLabel={pending ? undefined : (filename ?? (avatar ? 'Current photo' : 'Using initials'))}
-        emptyLabel={avatar ? 'Current photo' : 'Using initials'}
-        onChange={onFileChange}
-      />
-      <Button
-        type='button'
-        className={avatar ? 'justify-self-start' : 'invisible justify-self-start'}
-        aria-hidden={!avatar}
-        tabIndex={avatar ? undefined : -1}
-        variant='ghost'
-        size='sm'
-        disabled={disabled || pending || !avatar}
-        onClick={onRemove}
-      >
-        Remove photo
-      </Button>
+}) => {
+  const t = useTranslations('settingsGeneral')
+  const emptyLabel = avatar ? t('avatar.current') : t('avatar.initials')
+  return (
+    <div className='flex w-full min-w-0 items-center gap-4'>
+      <Avatar className='size-16 shrink-0'>
+        <AvatarImage
+          src={avatar ?? ''}
+          alt={name ? t('avatar.alt', { name }) : t('avatar.altUnnamed')}
+        />
+        <AvatarFallback
+          className='text-base'
+          style={{ backgroundColor: getHslColorFromCharCode(name), color: getHslColorFromCharCodeForeground(name) }}
+        >
+          {name.slice(0, 2).toUpperCase() || '?'}
+        </AvatarFallback>
+      </Avatar>
+      <div className='grid min-w-0 gap-2'>
+        <FileUploadField
+          id={id}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          accept='image/png,image/jpeg,image/webp'
+          buttonLabel={t('avatar.choose')}
+          pendingLabel={t('avatar.preparing')}
+          pending={pending}
+          disabled={disabled}
+          filenameLabel={pending ? undefined : (filename ?? emptyLabel)}
+          emptyLabel={emptyLabel}
+          onChange={onFileChange}
+        />
+        <Button
+          type='button'
+          className={avatar ? 'justify-self-start' : 'invisible justify-self-start'}
+          aria-hidden={!avatar}
+          tabIndex={avatar ? undefined : -1}
+          variant='ghost'
+          size='sm'
+          disabled={disabled || pending || !avatar}
+          onClick={onRemove}
+        >
+          {t('avatar.remove')}
+        </Button>
+      </div>
     </div>
-  </div>
-)
+  )
+}

@@ -1,6 +1,7 @@
 'use client'
 
 import { IconDeviceFloppy } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { DiscardChangesButton } from '@/shared/ui/actions/discard-changes-button'
@@ -30,6 +31,7 @@ export const OrchestratorAiProviderEditPageClient = ({
   containerId?: string
   view?: ProviderEditorView
 }) => {
+  const t = useTranslations('settingsOrchestrator')
   const controller = useAiProviderEditController(initialProvider)
   const { provider, savedProvider, isDirty, isSaving, isDownloadingModel } = controller
   const { issues: billingIssues, resetIssues } = useAiProviderBillingIssues(
@@ -55,7 +57,7 @@ export const OrchestratorAiProviderEditPageClient = ({
                 className='self-center text-xs text-foreground-muted max-sm:sr-only'
                 role='status'
               >
-                Unsaved changes
+                {t('ai.editor.unsaved')}
               </span>
             ) : null}
             <DiscardChangesButton
@@ -65,12 +67,12 @@ export const OrchestratorAiProviderEditPageClient = ({
             <MutationButton
               type='button'
               pending={isSaving}
-              pendingLabel='Saving…'
+              pendingLabel={t('saving')}
               success={controller.saveSucceeded}
               disabled={!isDirty || isDownloadingModel}
               onClick={() => void saveProvider()}
             >
-              <IconDeviceFloppy className='size-4' /> Save
+              <IconDeviceFloppy className='size-4' /> {t('save')}
             </MutationButton>
           </>
         }

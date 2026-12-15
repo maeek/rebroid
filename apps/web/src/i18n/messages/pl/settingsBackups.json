@@ -1,0 +1,328 @@
+{
+  "page": {
+    "title": "Kopie zapasowe",
+    "section": "Administracja",
+    "description": "Twórz kopie zapasowe kont, urządzeń, przepływów pracy i ustawień w pliku na hoście. Aby przywrócić kopię, wybierz Przywróć w menu jej wiersza.",
+    "unavailableDescription": "Twórz kopie zapasowe kont, urządzeń, przepływów pracy i ustawień w pliku na hoście i pobieraj je.",
+    "upload": "Prześlij",
+    "createBackup": "Utwórz kopię zapasową",
+    "uploadingTitle": "Przesyłanie {fileName}",
+    "uploadingDescription": "Wysłano {percent}%. Nie zamykaj tej strony, dopóki przesyłanie się nie zakończy.",
+    "cancelUpload": "Anuluj przesyłanie",
+    "uploadProgress": "Postęp przesyłania"
+  },
+  "toasts": {
+    "cancelled": "Anulowano tworzenie kopii zapasowej",
+    "cancelFailed": "Nie udało się anulować tworzenia kopii zapasowej",
+    "deleted": "Usunięto kopię zapasową",
+    "deletedMany": "Usunięto wybrane kopie zapasowe",
+    "deleteManyFailed": "Nie udało się usunąć niektórych kopii zapasowych",
+    "uploaded": "Przesłano kopię zapasową",
+    "uploadedDescription": "Plik {fileName} jest na liście. Aby go przywrócić, wybierz Przywróć w menu jego wiersza.",
+    "uploadFailed": "Nie udało się przesłać kopii zapasowej",
+    "dismissRestoreFailed": "Nie udało się ukryć wyniku przywracania"
+  },
+  "upload": {
+    "failed": "Nie udało się przesłać kopii zapasowej.",
+    "forbidden": "Nie możesz przesyłać kopii zapasowych. Zaloguj się ponownie jako administrator platformy."
+  },
+  "grid": {
+    "columns": {
+      "backup": "Kopia zapasowa",
+      "created": "Utworzono",
+      "size": "Rozmiar",
+      "version": "Wersja",
+      "skipped": "Pominięte",
+      "skippedDevices": "Pominięte urządzenia"
+    },
+    "download": "Pobierz {fileName}",
+    "downloadAction": "Pobierz",
+    "new": "Nowa",
+    "newBackup": "Nowa kopia zapasowa",
+    "notReadable": "To nie jest czytelna kopia zapasowa Rebroid",
+    "noPassphrase": " · Bez hasła",
+    "skippedNone": "Brak",
+    "skippedCount": "{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}",
+    "stoppedDevices": "{count, plural, one {# urządzenie zatrzymane do końca tworzenia kopii} few {# urządzenia zatrzymane do końca tworzenia kopii} many {# urządzeń zatrzymanych do końca tworzenia kopii} other {# urządzenia zatrzymane do końca tworzenia kopii}}",
+    "queued": "Kopia zapasowa w kolejce",
+    "creating": "Tworzenie kopii zapasowej",
+    "progress": "Postęp tworzenia kopii zapasowej",
+    "failed": "Nie udało się utworzyć kopii zapasowej",
+    "writeFailed": "Nie udało się zapisać kopii zapasowej.",
+    "noPartialFile": "{reason} Niepełny plik nie został zachowany.",
+    "sizeSoFar": "Dotąd {size}",
+    "dismissFailed": "Ukryj nieudaną kopię zapasową",
+    "cancelBackup": "Anuluj tworzenie kopii",
+    "dismiss": "Ukryj",
+    "restore": "Przywróć",
+    "deleteSelectedCount": "Usuń wybrane ({count})",
+    "deleteSelected": "Usuń wybrane",
+    "delete": "Usuń",
+    "emptyTitle": "Nie ma jeszcze kopii zapasowych",
+    "emptyDescription": "Utwórz kopię zapasową albo prześlij kopię utworzoną na innym hoście.",
+    "deleteFailed": "Nie udało się usunąć kopii zapasowej.",
+    "deleteTitle": "{count, plural, one {Usunąć tę kopię zapasową?} few {Usunąć # kopie zapasowe?} many {Usunąć # kopii zapasowych?} other {Usunąć # kopii zapasowej?}}",
+    "deleteConfirm": "{count, plural, one {Usuń kopię zapasową} other {Usuń kopie zapasowe}}",
+    "deleting": "Usuwanie…",
+    "deleteOneDescription": "Plik {fileName} zostanie usunięty z katalogu kopii zapasowych. Tej operacji nie można cofnąć.",
+    "deleteManyDescription": "Zostaną usunięte z katalogu kopii zapasowych. Tej operacji nie można cofnąć.",
+    "deleteDescription": "Kopia zapasowa zostanie usunięta z katalogu kopii zapasowych. Tej operacji nie można cofnąć.",
+    "percent": "{percent}%"
+  },
+  "jobNotice": {
+    "dismiss": "Ukryj",
+    "notRestarted": "{count, plural, one {# urządzenie nie zostało ponownie uruchomione} few {# urządzenia nie zostały ponownie uruchomione} many {# urządzeń nie zostało ponownie uruchomionych} other {# urządzenia nie zostało ponownie uruchomione}}",
+    "cancelledNotRestarted": "Anulowano tworzenie kopii zapasowej; {devices}",
+    "createdNotRestarted": "Utworzono kopię zapasową; {devices}",
+    "failed": "Nie udało się utworzyć kopii zapasowej",
+    "notRestartedList": "{devices}:",
+    "deviceMessage": "<strong>{name}</strong>: {message}"
+  },
+  "restoreResult": {
+    "dismiss": "Ukryj",
+    "dismissing": "Ukrywanie…",
+    "restoredFrom": "{fileName}, utworzona {createdAt} przez Rebroid {version}.",
+    "failedRolledBack": "Przywracanie nie powiodło się i zostało wycofane",
+    "failed": "Przywracanie nie powiodło się",
+    "didNotFinish": "Przywracanie nie zostało ukończone.",
+    "rolledBackDescription": "{error} Rebroid uruchomił się w stanie sprzed przywracania.",
+    "failedDescription": "{error} Sprawdź logi orkiestratora.",
+    "triedToRestore": "Próbowano przywrócić {source}",
+    "restoredWithWarnings": "Przywrócono kopię zapasową z ostrzeżeniami",
+    "restored": "Przywrócono kopię zapasową",
+    "restoredDescription": "Przywrócono {source}",
+    "restoredKeptDescription": "Przywrócono {source} Zastąpiony stan jest zachowany w folderze {folder} w katalogu kopii zapasowych.",
+    "warnings": {
+      "apiTokens": "{count, plural, one {# token API z kopii zapasowej znów działa, także jeśli unieważniono go po jej utworzeniu. Unieważnij go, jeśli już go nie używasz.} few {# tokeny API z kopii zapasowej znów działają, także te unieważnione po jej utworzeniu. Unieważnij te, których już nie używasz.} many {# tokenów API z kopii zapasowej znów działa, także te unieważnione po jej utworzeniu. Unieważnij te, których już nie używasz.} other {# tokenu API z kopii zapasowej znów działa, także te unieważnione po jej utworzeniu. Unieważnij te, których już nie używasz.}}",
+      "imageRebuild": "Urządzenie {name} wymaga przebudowania obrazu środowiska ({image}).",
+      "skippedDevice": "Urządzenia {name} nie było w kopii zapasowej: {message}",
+      "reattach": "Urządzenie {name} trzeba ponownie podłączyć.",
+      "untrackedVolume": "Rebroid nie śledzi już woluminu {volume}. Pozostawiono go bez zmian.",
+      "noRollback": "Dane urządzeń zastąpiono bez kopii, więc nie można ich wycofać."
+    },
+    "egressRoute": {
+      "before": "Urządzenie {name} pozostanie przy bramie wyjściowej {gateway} i nie będzie mieć internetu, dopóki kontener {container} nie zostanie uruchomiony na tym hoście.",
+      "after": "Urządzenie {name} pozostaje przy bramie wyjściowej {gateway} i nie ma internetu, dopóki kontener {container} nie zostanie uruchomiony na tym hoście."
+    }
+  },
+  "restoring": {
+    "title": "Przywracanie kopii zapasowej",
+    "description": "Nie zamykaj tej strony. Po zastosowaniu przywracania wszyscy zostaną wylogowani.",
+    "stopped": "Przywracanie zatrzymane",
+    "blockedBy": "{name}: {message}",
+    "blockedDescription": "{reason} Rebroid nie uruchomił się ponownie, nic nie przywrócono, a zatrzymane urządzenia uruchomiono ponownie.",
+    "blockedOthersDescription": "{reason} Rebroid nie uruchomił się ponownie, nic nie przywrócono, a pozostałe zatrzymane urządzenia uruchomiono ponownie.",
+    "notRestarted": "Nie udało się ponownie uruchomić niektórych zatrzymanych urządzeń:",
+    "backToBackups": "Wróć do kopii zapasowych",
+    "backToSetup": "Wróć do konfiguracji",
+    "stoppingDevices": "Zatrzymywanie urządzeń",
+    "restarting": "Ponowne uruchamianie Rebroid",
+    "progress": "Postęp przywracania",
+    "phase": {
+      "quiescing": "Oczekiwanie na zakończenie trwającej pracy i zatrzymywanie urządzeń.",
+      "restarting": "Rebroid uruchamia się ponownie i stosuje kopię zapasową. Gdy wróci, ta strona otworzy logowanie.",
+      "back": "Rebroid znów działa. Otwieranie logowania…"
+    },
+    "deviceMessage": "<strong>{name}</strong>: {message}"
+  },
+  "createForm": {
+    "errors": {
+      "passphraseTooShort": "{minimum, plural, one {Użyj co najmniej # znaku.} other {Użyj co najmniej # znaków.}}",
+      "passphraseMismatch": "Hasła nie są zgodne.",
+      "noDevices": "Wybierz co najmniej jedno urządzenie.",
+      "space": "Ta kopia zapasowa nie zmieści się w katalogu kopii zapasowych. Zwolnij miejsce albo uwzględnij mniej danych."
+    },
+    "names": {
+      "andMore": "{names} i {count} więcej",
+      "and": "{names} i {last}"
+    },
+    "running": {
+      "none": "Żadne urządzenie w tej kopii zapasowej nie jest uruchomione.",
+      "stop": "{count, plural, one {{names} zatrzyma się po zakończeniu trwającej pracy i uruchomi ponownie po skopiowaniu danych.} other {{names} zatrzymają się po zakończeniu trwającej pracy i uruchomią ponownie po skopiowaniu danych.}}",
+      "skip": "{count, plural, one {{names} jest uruchomione, więc jego dane zostaną pominięte. Zatrzymaj je wcześniej, aby je uwzględnić.} other {{names} są uruchomione, więc ich dane zostaną pominięte. Zatrzymaj je wcześniej, aby je uwzględnić.}}"
+    }
+  },
+  "createDialog": {
+    "title": "Utwórz kopię zapasową",
+    "description": "Konta, urządzenia, przepływy pracy i ustawienia są zawsze uwzględniane. Kopia zapasowa tworzy się w tle i zostaje zapisana w katalogu kopii zapasowych na hoście, gotowa do pobrania.",
+    "estimateFailed": "Nie udało się oszacować rozmiaru kopii zapasowej.",
+    "startFailed": "Nie udało się rozpocząć tworzenia kopii zapasowej.",
+    "contents": "Zawartość",
+    "deviceData": "Dane urządzeń",
+    "deviceDataDescription": "Kopiuje dane Androida każdego urządzenia. Bez nich urządzenia po przywróceniu będą puste.",
+    "skipUserFiles": "Pomiń pliki użytkownika",
+    "skipUserFilesDescription": "Pomija pobrane pliki, zdjęcia, filmy i muzykę. Dane aplikacji, w tym Android/data, obb i media, są zachowywane.",
+    "profiles": "Profile",
+    "profilesAll": "Wszystkie zapisane profile",
+    "profilesActive": "Tylko aktywny profil",
+    "runningDevices": "Uruchomione urządzenia",
+    "runningDevicesDescription": "Urządzeń z kopii zapasowej nie można uruchomić podczas kopiowania ich danych.",
+    "runningSkip": "Pomiń je",
+    "runningStop": "Zatrzymaj, potem uruchom ponownie",
+    "devices": "Urządzenia",
+    "everyDevice": "Wszystkie urządzenia",
+    "chosenDevices": "Wybrane urządzenia",
+    "devicesToInclude": "Urządzenia do uwzględnienia",
+    "noDevices": "Nie ma żadnych urządzeń.",
+    "loadingDevices": "Wczytywanie urządzeń…",
+    "deviceRunning": "Uruchomione · ",
+    "sizeUnknown": "rozmiar nieznany",
+    "apks": "Przesłane pliki APK",
+    "apksDescription": "Zachowuje bibliotekę APK, dzięki czemu ponowne instalacje działają po przywróceniu.",
+    "adbKey": "Klucz zewnętrznego ADB",
+    "adbKeyDescription": "Telefony, które już autoryzowano, nie poproszą ponownie o zgodę po przywróceniu.",
+    "passphraseSection": "Hasło",
+    "passphraseSectionDescription": "Opcjonalne. Chroni klucze w kopii zapasowej. Jeśli je ustawisz, będzie potrzebne do przywrócenia; nie da się go odzyskać.",
+    "passphrase": "Hasło",
+    "confirmPassphrase": "Potwierdź hasło",
+    "estimating": "Szacowanie rozmiaru kopii zapasowej…",
+    "freeUnknown": "wolne miejsce nieznane",
+    "free": "{size} wolnego miejsca",
+    "estimate": "Szacowany rozmiar {size} · {free} w katalogu kopii zapasowych",
+    "estimateUpdating": "Szacowany rozmiar (aktualizacja) {size} · {free} w katalogu kopii zapasowych",
+    "estimateFailedTitle": "Nie udało się oszacować rozmiaru kopii zapasowej",
+    "estimateFailedDescription": "{error} Rebroid ponownie sprawdzi wolne miejsce przy rozpoczęciu tworzenia kopii i odrzuci kopię, która się nie zmieści.",
+    "notEnoughSpace": "Za mało miejsca",
+    "keepPrivate": "Zachowaj plik kopii zapasowej w tajemnicy",
+    "keepPrivateDescription": "Hasło chroni tylko klucze. Każdy, kto ma plik, może odczytać konta, przepływy pracy, ustawienia i dane urządzeń.",
+    "noPassphraseTitle": "Brak hasła: zachowaj plik kopii zapasowej w tajemnicy",
+    "noPassphraseDescription": "Bez hasła klucze są przechowywane bez ochrony. Każdy, kto ma plik, uzyska też klucze, a także konta, przepływy pracy, ustawienia i dane urządzeń.",
+    "startFailedTitle": "Nie udało się rozpocząć tworzenia kopii zapasowej",
+    "starting": "Rozpoczynanie…"
+  },
+  "check": {
+    "failed": {
+      "generic": {
+        "title": "Nie udało się sprawdzić kopii zapasowej",
+        "description": "Rebroid nie mógł sprawdzić tej kopii zapasowej. Nic nie zmieniono. Sprawdź logi orkiestratora i spróbuj ponownie."
+      },
+      "archiveInvalid": {
+        "title": "Kopia zapasowa jest uszkodzona",
+        "description": "Ten plik nie jest czytelną kopią zapasową Rebroid."
+      },
+      "unknownFormat": {
+        "title": "Nieznany format kopii zapasowej",
+        "description": "Ta wersja Rebroid nie potrafi odczytać formatu tej kopii zapasowej. Zaktualizuj Rebroid i spróbuj ponownie."
+      },
+      "checksumMismatch": {
+        "title": "Kopia zapasowa jest uszkodzona",
+        "description": "Jeden z plików w kopii zapasowej nie zgadza się ze swoją sumą kontrolną. Skopiuj kopię zapasową ponownie i spróbuj jeszcze raz."
+      },
+      "insufficientSpace": {
+        "title": "Za mało miejsca",
+        "description": "W katalogu kopii zapasowych jest za mało wolnego miejsca, aby sprawdzić tę kopię."
+      },
+      "preparerFailed": {
+        "title": "Nie można przygotować kopii zapasowej",
+        "description": "Nie udało się zaktualizować baz danych kopii zapasowej dla tej wersji Rebroid. Sprawdź logi orkiestratora."
+      },
+      "passphraseRequired": {
+        "title": "Wymagane hasło",
+        "description": "Ta kopia zapasowa jest chroniona hasłem. Wpisz je i sprawdź ponownie."
+      },
+      "wrongPassphrase": {
+        "title": "Nieprawidłowe hasło",
+        "description": "To hasło nie otwiera tej kopii zapasowej. Sprawdź je i spróbuj ponownie."
+      },
+      "backupNewer": {
+        "title": "Kopia zapasowa jest nowsza niż ten Rebroid",
+        "description": "Tę kopię zapasową utworzyła nowsza wersja Rebroid. Zaktualizuj tę instancję do wersji {version} lub nowszej, a następnie ją przywróć.",
+        "descriptionUnknown": "Tę kopię zapasową utworzyła nowsza wersja Rebroid. Zaktualizuj tę instancję do wersji, która ją utworzyła, lub nowszej, a następnie ją przywróć."
+      },
+      "environmentKeys": {
+        "title": "Klucze są ustawione w środowisku"
+      }
+    },
+    "phase": {
+      "starting": "Rozpoczynanie sprawdzania",
+      "opening_secrets": "Otwieranie kopii zapasowej za pomocą hasła",
+      "checking_compatibility": "Sprawdzanie, czy ten Rebroid może ją przywrócić",
+      "verifying": "Sprawdzanie każdego pliku w kopii zapasowej",
+      "preparing_web": "Przygotowywanie kopii bazy danych kont",
+      "preparing_orchestrator": "Przygotowywanie kopii bazy danych urządzeń i przepływów pracy",
+      "recording": "Zapisywanie sprawdzonych plików",
+      "reporting": "Porównywanie kopii zapasowej z tą instancją"
+    },
+    "detail": "Sprawdzono {verified} z {total}"
+  },
+  "restoreDialog": {
+    "title": "Przywróć kopię zapasową",
+    "confirmTitle": "Potwierdź przywracanie",
+    "cancel": "Anuluj",
+    "stoppedAnswering": "Sprawdzanie kopii zapasowej przestało odpowiadać.",
+    "checkFailed": "Nie udało się sprawdzić kopii zapasowej.",
+    "checkFailedTitle": "Nie udało się sprawdzić kopii zapasowej",
+    "restoreFailed": "Nie udało się rozpocząć przywracania.",
+    "restoreFailedTitle": "Nie udało się rozpocząć przywracania",
+    "intro": "Rebroid sprawdza kopię zapasową, a wszystko działa dalej. Nic się nie zmieni, dopóki nie potwierdzisz.",
+    "passphrase": "Hasło",
+    "passphraseRequired": "Hasło ustawione przy tworzeniu kopii zapasowej.",
+    "passphraseOptional": "Hasło ustawione przy tworzeniu kopii zapasowej. Zostaw puste, jeśli kopia nie ma hasła.",
+    "noPassphrase": "Ta kopia zapasowa nie ma hasła, więc do jej przywrócenia nie jest ono potrzebne.",
+    "checking": "Sprawdzanie…",
+    "checkBackup": "Sprawdź kopię zapasową",
+    "nothingChanged": "{description} Nic nie zmieniono.",
+    "checkAgain": "Sprawdź ponownie",
+    "continue": "Dalej",
+    "confirmIntro": "Rebroid zatrzyma wszystkie urządzenia, uruchomi się ponownie i zastosuje kopię zapasową. Konsola będzie niedostępna do czasu jego powrotu, a wszyscy zostaną wylogowani.",
+    "keepDeviceData": "Zachowaj obecne dane urządzeń",
+    "keepDeviceDataDescription": "Najpierw kopiuje dane urządzeń zastępowane przez przywracanie, aby można je było wycofać. {spaceNeed}",
+    "spaceNeed": "Przy tym wyborze przywracanie potrzebuje co najmniej {needed} z {free} na dane urządzeń.",
+    "noRollbackTitle": "Danych urządzeń nie będzie można wycofać",
+    "noRollbackDescription": "Obecne dane urządzeń zostaną zastąpione bez kopii. Jeśli przywracanie się nie powiedzie albo zmienisz zdanie, nie będzie można ich wycofać.",
+    "notEnoughSpace": "Za mało miejsca",
+    "notEnoughFiles": "W katalogu kopii zapasowych lub przesłanych plików nie ma miejsca na zastępowane pliki ({replaced}) i przesłane pliki APK ({apks}). Zwolnij miejsce na hoście, a następnie ponownie sprawdź kopię zapasową.",
+    "notEnoughKeeping": "Przywracane dane urządzeń i kopia obecnych danych nie zmieszczą się. Wyłącz Zachowaj obecne dane urządzeń albo zwolnij miejsce na hoście.",
+    "notEnoughDeviceData": "Przywracane dane urządzeń nie zmieszczą się. Zwolnij miejsce na hoście, a następnie ponownie sprawdź kopię zapasową.",
+    "password": "Twoje hasło do konta",
+    "confirmationText": "Tekst potwierdzenia",
+    "confirmationDescription": "Wpisz <code>{text}</code>, aby potwierdzić.",
+    "back": "Wstecz",
+    "starting": "Rozpoczynanie…",
+    "restoreBackup": "Przywróć kopię zapasową",
+    "checkingTitle": "Sprawdzanie kopii zapasowej",
+    "checkingDescription": "Rebroid odczytuje każdy plik w kopii zapasowej i aktualizuje kopię jej baz danych, a wszystko działa dalej. Nic się nie zmieni, dopóki nie potwierdzisz.",
+    "checkingPercent": "{label} · {percent}%",
+    "checkingPending": "{label}…",
+    "checkProgress": "Postęp sprawdzania",
+    "report": {
+      "created": "Utworzono",
+      "madeBy": "Utworzona przez",
+      "contents": "Zawartość",
+      "passphrase": "Hasło",
+      "passphraseProtected": "Chroni klucze",
+      "passphraseNone": "Brak, klucze nie są chronione",
+      "devicesTitle": "Urządzenia w kopii zapasowej ({count})",
+      "devicesDescription": "Zastąpią urządzenia na tej instancji i będą zatrzymane.",
+      "devicesList": "Urządzenia w kopii zapasowej",
+      "withoutData": " · bez danych urządzenia",
+      "external": " · zewnętrzne, podłącz ponownie po przywróceniu",
+      "onlyHereTitle": "Tylko na tej instancji ({count})",
+      "onlyHereDescription": "Rebroid przestanie śledzić te urządzenia. Ich woluminy danych pozostaną na hoście.",
+      "onlyHereList": "Urządzenia tylko na tej instancji",
+      "runningTitle": "Uruchomione urządzenia do zatrzymania ({count})",
+      "runningDescription": "Najpierw zakończy się trwająca praca, potem urządzenia się zatrzymają. Niezapisana praca w nich zostanie utracona.",
+      "runningList": "Uruchomione urządzenia do zatrzymania",
+      "space": "Dane urządzeń w kopii zapasowej zajmują co najmniej {size} · {free} na dane urządzeń",
+      "freeUnknown": "wolne miejsce nieznane",
+      "free": "{size} wolnego miejsca",
+      "warningsTitle": "Sprawdź po przywróceniu",
+      "apiTokens": "{count, plural, one {# token API z kopii zapasowej znów zadziała, także jeśli unieważniono go po jej utworzeniu.} few {# tokeny API z kopii zapasowej znów zadziałają, także te unieważnione po jej utworzeniu.} many {# tokenów API z kopii zapasowej znów zadziała, także te unieważnione po jej utworzeniu.} other {# tokenu API z kopii zapasowej znów zadziała, także te unieważnione po jej utworzeniu.}}",
+      "imageRebuild": "Urządzenie {name} wymaga przebudowania obrazu środowiska ({image}).",
+      "skippedDevice": "Urządzenia {name} nie ma w kopii zapasowej: {message}",
+      "reattach": "Urządzenie {name} trzeba ponownie podłączyć."
+    }
+  },
+  "setup": {
+    "uploadFailed": "Nie udało się przesłać kopii zapasowej.",
+    "heading": "Przenosisz się z innego hosta?",
+    "description": "Przywróć kopię zapasową, aby odzyskać jej konta, urządzenia, przepływy pracy i ustawienia. Jej konta zastąpią to konto.",
+    "uploadingTitle": "Przesyłanie {fileName}",
+    "uploadingDescription": "Wysłano {percent}%. Nie zamykaj tej strony.",
+    "cancelUpload": "Anuluj przesyłanie",
+    "uploadProgress": "Postęp przesyłania",
+    "restoreFromBackup": "Przywróć z kopii zapasowej",
+    "checkAgain": "Sprawdź ponownie {fileName}",
+    "uploadFailedTitle": "Nie udało się przesłać kopii zapasowej"
+  }
+}

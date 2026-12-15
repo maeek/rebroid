@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { IconDownload, IconPlus, IconSettings, IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
@@ -71,6 +72,14 @@ export const ProviderModelsGrid = ({
   hasUnsavedChanges = false,
   loading = false
 }: ProviderModelsGridProps) => {
+  const t = useTranslations('settingsOrchestrator.ai')
+  const purposeLabels = useMemo(
+    () => ({
+      purpose: (role: AutomationAiProviderModelRole) => t(`purposes.${role}.label`),
+      none: t('purposes.none')
+    }),
+    [t]
+  )
   const selectableRows = useMemo(() => modelRows.map(row => ({ id: row.rowId })), [modelRows])
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(selectableRows)
   const [settingsRowId, setSettingsRowId] = useState<string | null>(null)
@@ -91,10 +100,10 @@ export const ProviderModelsGrid = ({
     () => [
       {
         accessorKey: 'label',
-        header: 'Model',
+        header: t('models.columns.model'),
         size: 320,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: 'Model', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('models.columns.model'), skeleton: { kind: 'stacked' } },
         cell: ({ row: { original: model } }) => (
           <div className={`grid min-w-0 gap-1 ${styles.settingsStack}`}>
             <Button
@@ -126,30 +135,36 @@ export const ProviderModelsGrid = ({
       },
       {
         id: 'purposes',
-        header: 'Used for',
+        header: t('models.columns.purposes'),
         size: 260,
-        meta: { compactSlot: 'details', label: 'Used for', skeleton: { kind: 'text', width: 'w-44' } },
-        cell: ({ row }) => <span className='text-sm'>{modelPurposeText(row.original.roles)}</span>
+        meta: {
+          compactSlot: 'details',
+          label: t('models.columns.purposes'),
+          skeleton: { kind: 'text', width: 'w-44' }
+        },
+        cell: ({ row }) => <span className='text-sm'>{modelPurposeText(row.original.roles, purposeLabels)}</span>
       },
       {
         accessorKey: 'enabled',
-        header: 'Enabled',
+        header: t('models.columns.enabled'),
         size: 88,
-        meta: { compactSlot: 'control', label: 'Enabled', skeleton: { kind: 'text', width: 'w-10' } },
+        meta: { compactSlot: 'control', label: t('models.columns.enabled'), skeleton: { kind: 'text', width: 'w-10' } },
         cell: ({ row }) => (
           <Switch
             checked={row.original.enabled}
             disabled={disabled}
-            aria-label={`${row.original.enabled ? 'Disable' : 'Enable'} ${row.original.label || row.original.id}`}
+            aria-label={t(row.original.enabled ? 'models.disable' : 'models.enable', {
+              name: row.original.label || row.original.id
+            })}
             onCheckedChange={enabled => onUpdateModel(row.original.index, { enabled })}
           />
         )
       },
       {
         id: 'health',
-        header: 'Health',
+        header: t('models.columns.health'),
         size: 180,
-        meta: { compactSlot: 'details', label: 'Health', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'details', label: t('models.columns.health'), skeleton: { kind: 'badge' } },
         cell: ({ row }) =>
           modelDownloads[row.original.id] ? (
             <ProviderModelDownloadStatus download={modelDownloads[row.original.id]} />
@@ -162,7 +177,7 @@ export const ProviderModelsGrid = ({
           )
       }
     ],
-    [disabled, hasUnsavedChanges, initialProvider, modelDownloads, onUpdateModel]
+    [disabled, hasUnsavedChanges, initialProvider, modelDownloads, onUpdateModel, purposeLabels, t]
   )
   const {
     rows: visibleRows,
@@ -174,8 +189,8 @@ export const ProviderModelsGrid = ({
     model => ({
       key: model.rowId,
       title: model.label || model.id,
-      detail: [model.id, modelPurposeText(model.roles)].filter(Boolean).join(' · '),
-      keywords: `${model.id} ${model.label} ${modelPurposeText(model.roles)}`
+      detail: [model.id, modelPurposeText(model.roles, purposeLabels)].filter(Boolean).join(' · '),
+      keywords: `${model.id} ${model.label} ${modelPurposeText(model.roles, purposeLabels)}`
     }),
     () => {
       setSearch('')
@@ -190,8 +205,8 @@ export const ProviderModelsGrid = ({
   const section = (
     <Section
       surface='plain'
-      title='Models'
-      description='Choose a model to edit its name or purposes.'
+      title={t('models.title')}
+      description={t('models.description')}
       contentClassName='gap-4'
       actions={
         <Button
@@ -200,33 +215,29 @@ export const ProviderModelsGrid = ({
           disabled={disabled || hasUnsavedChanges || loading}
           onClick={() => setAddOpen(true)}
         >
-          <IconPlus className='size-4' /> Add model
+          <IconPlus className='size-4' /> {t('models.add')}
         </Button>
       }
     >
-      {hasUnsavedChanges ? (
-        <p className='text-sm text-foreground-muted'>
-          Save or discard changes before adding a model or checking health.
-        </p>
-      ) : null}
+      {hasUnsavedChanges ? <p className='text-sm text-foreground-muted'>{t('models.saveFirst')}</p> : null}
       {downloadLookup === 'loading' ? (
         <p
           role='status'
           className='text-sm text-foreground-muted'
         >
-          Checking model downloads…
+          {t('models.checkingDownloads')}
         </p>
       ) : null}
       {downloadLookup === 'failed' ? (
         <Notice
           tone='warning'
-          title='Could not check for active downloads'
+          title={t('models.downloadsFailed')}
           retry={{ onRetry: () => onRetryDownloadLookup?.() }}
         />
       ) : null}
       {unconfiguredDownloads.length ? (
         <ul
-          aria-label='Model downloads'
+          aria-label={t('models.downloads')}
           className='grid gap-2'
         >
           {unconfiguredDownloads.map(download => (
@@ -244,7 +255,7 @@ export const ProviderModelsGrid = ({
         search={{
           value: searchDraft,
           applied: search,
-          placeholder: 'Search models or purposes',
+          placeholder: t('models.search'),
           items: searchItems,
           onChange: setSearchDraft,
           onSubmit: setSearch
@@ -259,7 +270,7 @@ export const ProviderModelsGrid = ({
                 disabled={disabled}
                 onClick={() => setSelectedEnabled(true)}
               >
-                Enable selected
+                {t('models.enableSelected')}
               </Button>
               <Button
                 type='button'
@@ -267,7 +278,7 @@ export const ProviderModelsGrid = ({
                 disabled={disabled}
                 onClick={() => setSelectedEnabled(false)}
               >
-                Disable selected
+                {t('models.disableSelected')}
               </Button>
               <Button
                 type='button'
@@ -275,7 +286,7 @@ export const ProviderModelsGrid = ({
                 disabled={disabled}
                 onClick={removeSelected}
               >
-                Remove selected
+                {t('models.removeSelected')}
               </Button>
             </>
           )
@@ -285,7 +296,7 @@ export const ProviderModelsGrid = ({
         <DataGrid
           columns={columns}
           data={visibleRows}
-          virtualized={{ label: 'Provider models', resetKey: search }}
+          virtualized={{ label: t('models.gridLabel'), resetKey: search }}
           focusRow={focusRow}
           getRowId={model => model.rowId}
           selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}
@@ -294,8 +305,8 @@ export const ProviderModelsGrid = ({
           emptyState={
             <DataGridEmptyState
               artwork='models'
-              title='No models added'
-              description='Add a model from this provider to make it available for automation.'
+              title={t('models.emptyTitle')}
+              description={t('models.emptyDescription')}
             />
           }
           rowContextMenu={row => (
@@ -306,13 +317,13 @@ export const ProviderModelsGrid = ({
                     disabled={disabled}
                     onSelect={() => setSelectedEnabled(true)}
                   >
-                    Enable selected ({selectedIndexes.length})
+                    {t('models.enableSelectedCount', { count: selectedIndexes.length })}
                   </ContextMenuItem>
                   <ContextMenuItem
                     disabled={disabled}
                     onSelect={() => setSelectedEnabled(false)}
                   >
-                    Disable selected ({selectedIndexes.length})
+                    {t('models.disableSelectedCount', { count: selectedIndexes.length })}
                   </ContextMenuItem>
                   <ContextMenuItem
                     className='text-danger focus:text-danger'
@@ -320,7 +331,7 @@ export const ProviderModelsGrid = ({
                     onSelect={removeSelected}
                   >
                     <IconTrash className='size-4' />
-                    Remove selected ({selectedIndexes.length})
+                    {t('models.removeSelectedCount', { count: selectedIndexes.length })}
                   </ContextMenuItem>
                 </>
               ) : null}
@@ -328,7 +339,7 @@ export const ProviderModelsGrid = ({
                 disabled={disabled}
                 onSelect={() => setSettingsRowId(row.original.rowId)}
               >
-                <IconSettings className='size-4' /> Edit model
+                <IconSettings className='size-4' /> {t('models.edit')}
               </ContextMenuItem>
               {initialProvider.kind === 'ollama' ? (
                 <ContextMenuItem
@@ -343,14 +354,16 @@ export const ProviderModelsGrid = ({
                   }}
                 >
                   <IconDownload className='size-4' />
-                  {modelDownloads[row.original.id]?.status === 'failed' ? 'Retry download' : 'Download or update model'}
+                  {modelDownloads[row.original.id]?.status === 'failed'
+                    ? t('models.retryDownload')
+                    : t('models.download')}
                 </ContextMenuItem>
               ) : null}
               <ContextMenuItem
                 disabled={disabled}
                 onSelect={() => onRemoveModel(row.original.index)}
               >
-                <IconTrash className='size-4' /> Remove from provider
+                <IconTrash className='size-4' /> {t('models.remove')}
               </ContextMenuItem>
             </>
           )}

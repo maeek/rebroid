@@ -1,6 +1,7 @@
 'use client'
 
 import { IconDeviceFloppy, IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
@@ -14,7 +15,7 @@ import { Visible } from '@/components/ui/visible'
 import {
   actionNeedsDanglingOnly,
   defaultRetentionDaysFor,
-  retentionLabelFor
+  retentionActionFor
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/schedule-utils'
 import {
   useScheduledTasksContext,
@@ -23,12 +24,13 @@ import {
 import { ScheduleEditor } from '@/shared/ui/schedule/schedule-editor'
 
 export const ScheduledTaskFormDialog = () => {
+  const t = useTranslations('settingsScheduledTasks.form')
   const { initialActions } = useScheduledTasksContext()
   const { actionByType, closeForm, form, baselineForm, isFormOpen, isSaving, setForm, submitForm, updateSchedule } =
     useScheduledTasksControllerContext()
   const isEditing = Boolean(form.id)
   const isEditingPredefined = form.kind === 'predefined'
-  const retentionLabel = retentionLabelFor(form.actionType)
+  const retentionAction = retentionActionFor(form.actionType)
 
   return (
     <FieldChangesProvider
@@ -44,12 +46,8 @@ export const ScheduledTaskFormDialog = () => {
           className='sm:max-w-2xl'
         >
           <DialogHeader>
-            <DialogTitle>{isEditing ? 'Edit scheduled task' : 'New scheduled task'}</DialogTitle>
-            <DialogDescription>
-              {isEditing
-                ? 'Update the schedule and availability for this maintenance job.'
-                : 'Create a recurring maintenance job with a simple schedule.'}
-            </DialogDescription>
+            <DialogTitle>{isEditing ? t('editTitle') : t('newTitle')}</DialogTitle>
+            <DialogDescription>{isEditing ? t('editDescription') : t('newDescription')}</DialogDescription>
           </DialogHeader>
           <form
             className='grid gap-6'
@@ -59,13 +57,13 @@ export const ScheduledTaskFormDialog = () => {
             }}
           >
             <Section
-              title='Task details'
+              title={t('detailsTitle')}
               surface='plain'
               headingSpacing='compact'
             >
               <div className='grid gap-4'>
                 <FormField
-                  label='Name'
+                  label={t('name')}
                   field='name'
                   layout='vertical'
                   controlId='scheduled-task-name'
@@ -74,12 +72,12 @@ export const ScheduledTaskFormDialog = () => {
                   <Input
                     value={form.name}
                     disabled={isEditingPredefined}
-                    placeholder='Nightly cleanup'
+                    placeholder={t('namePlaceholder')}
                     onChange={event => setForm(current => ({ ...current, name: event.target.value }))}
                   />
                 </FormField>
                 <FormField
-                  label='Action'
+                  label={t('action')}
                   field='actionType'
                   layout='vertical'
                   controlId='scheduled-task-action'
@@ -107,10 +105,10 @@ export const ScheduledTaskFormDialog = () => {
                 </FormField>
                 <FormField
                   layout='vertical'
-                  label='Enabled'
+                  label={t('enabled')}
                   field='enabled'
                   controlId='scheduled-task-enabled'
-                  description='Run automatically on this schedule.'
+                  description={t('enabledDescription')}
                 >
                   <Switch
                     checked={form.enabled ?? true}
@@ -127,7 +125,7 @@ export const ScheduledTaskFormDialog = () => {
             <Visible when={actionNeedsDanglingOnly(form.actionType)}>
               <FormField
                 layout='vertical'
-                label='Dangling images only'
+                label={t('danglingOnly')}
                 modified={
                   Boolean(form.id) &&
                   (form.payload?.danglingOnly ?? true) !== (baselineForm.payload?.danglingOnly ?? true)
@@ -145,24 +143,20 @@ export const ScheduledTaskFormDialog = () => {
                 />
               </FormField>
             </Visible>
-            {retentionLabel ? (
+            {retentionAction ? (
               <FormField
-                label={retentionLabel}
+                label={t(`retention.${retentionAction}`)}
                 modified={
                   Boolean(form.id) &&
                   (form.payload?.retentionDays ?? defaultRetentionDaysFor(form.actionType)) !==
                     (baselineForm.payload?.retentionDays ?? defaultRetentionDaysFor(baselineForm.actionType))
                 }
-                description={
-                  form.actionType === 'clean_workflow_history'
-                    ? 'The task removes expired runs, step results, and events on its schedule.'
-                    : undefined
-                }
+                description={form.actionType === 'clean_workflow_history' ? t('workflowHistoryDescription') : undefined}
                 layout='vertical'
                 controlId='scheduled-task-retention-days'
               >
                 <NumericUnitInput
-                  unit='days'
+                  unit={t('days')}
                   type='number'
                   min={1}
                   max={3650}
@@ -180,11 +174,11 @@ export const ScheduledTaskFormDialog = () => {
               onCancel={() => closeForm(false)}
               disabled={form.name.trim().length < 2}
               pending={isSaving}
-              pendingLabel={isEditing ? 'Saving changes…' : 'Creating task…'}
+              pendingLabel={isEditing ? t('saving') : t('creating')}
               submitLabel={
                 <>
                   {isEditing ? <IconDeviceFloppy className='size-4' /> : <IconPlus className='size-4' />}
-                  {isEditing ? 'Save changes' : 'Create task'}
+                  {isEditing ? t('save') : t('create')}
                 </>
               }
             />

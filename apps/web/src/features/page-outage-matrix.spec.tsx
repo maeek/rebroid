@@ -25,6 +25,15 @@ const { health, load, currentUser } = vi.hoisted(() => ({
   load: vi.fn()
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }), unstable_rethrow: vi.fn() }))
+// Server Component entries translate on the server; the client test project has no request config.
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl')
+  const { loadMessages } = await import('@/i18n/load-messages')
+  return {
+    getTranslations: (namespace?: string) =>
+      Promise.resolve(createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: namespace as never }))
+  }
+})
 vi.mock('@/server/auth/authorization', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/auth/authorization')>()),
   getCurrentUser: currentUser,
