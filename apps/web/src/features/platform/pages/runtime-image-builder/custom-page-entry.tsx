@@ -1,21 +1,26 @@
+import { useTranslations } from 'next-intl'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { RuntimeImageBuilderPageClient } from './page-client'
 import { loadRuntimeImageBuilderPageData } from './page-data.server'
 
-export const CustomRuntimeImageBuilderPageEntry = () => (
-  <OrchestratorPageBoundary
-    load={loadRuntimeImageBuilderPageData}
-    fallback={requestId => (
-      <PlatformRouteUnavailable
-        requestId={requestId}
-        title='Build custom image'
-        description='Build a runtime image from a Dockerfile and uploaded context.'
-        section={{ label: 'Docker' }}
-        trail={[{ label: 'Images', href: '/runtime/images' }]}
-      />
-    )}
-  >
-    {data => <RuntimeImageBuilderPageClient {...data} />}
-  </OrchestratorPageBoundary>
-)
+export const CustomRuntimeImageBuilderPageEntry = () => {
+  const t = useTranslations('platformImageBuilder.page')
+  const pages = useTranslations('shell.navigation.pages')
+  return (
+    <OrchestratorPageBoundary
+      load={loadRuntimeImageBuilderPageData}
+      fallback={requestId => (
+        <PlatformRouteUnavailable
+          requestId={requestId}
+          title={t('customTitle')}
+          description={t('customUnavailableDescription')}
+          section={{ label: pages('docker') }}
+          trail={[{ label: pages('images'), href: '/runtime/images' }]}
+        />
+      )}
+    >
+      {data => <RuntimeImageBuilderPageClient {...data} />}
+    </OrchestratorPageBoundary>
+  )
+}

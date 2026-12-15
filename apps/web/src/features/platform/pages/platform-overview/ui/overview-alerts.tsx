@@ -4,7 +4,9 @@ import { createContext, useContext, useEffect, useMemo, type ComponentType } fro
 import { IconAlertTriangle, IconChevronRight, IconCircleX, IconInfoCircle } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
+import { isSupportedLocale, sourceLocale } from '@/i18n/locales'
 import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
 import { activeBackupJob } from '@/shared/model/backups/backup-presentation'
@@ -38,9 +40,8 @@ const iconTones: Record<OverviewAlertTone, string> = {
   warning: 'text-warning',
   info: 'text-primary'
 }
-const toneNames: Record<OverviewAlertTone, string> = { danger: 'Problem', warning: 'Warning', info: 'In progress' }
-
 const AlertRow = ({ alert }: { alert: OverviewAlert }) => {
+  const t = useTranslations('platformPages.overview.alerts')
   const Icon = icons[alert.tone]
   return (
     <li>
@@ -53,7 +54,7 @@ const AlertRow = ({ alert }: { alert: OverviewAlert }) => {
           className={cn('mt-0.5 size-4 shrink-0', iconTones[alert.tone])}
         />
         <span className='grid min-w-0 flex-1 gap-0.5'>
-          <span className='sr-only'>{toneNames[alert.tone]}: </span>
+          <span className='sr-only'>{t('tonePrefix', { tone: alert.tone })}</span>
           <span className='text-sm font-medium wrap-anywhere'>{alert.title}</span>
           {alert.detail ? (
             <span className='line-clamp-2 text-xs leading-5 wrap-anywhere text-foreground-muted'>{alert.detail}</span>
@@ -79,25 +80,28 @@ const AlertRow = ({ alert }: { alert: OverviewAlert }) => {
   )
 }
 
-const OverviewAlertsList = ({ alerts }: { alerts: readonly OverviewAlert[] }) => (
-  <Section
-    surface='panel'
-    title={alerts.some(alert => alert.tone !== 'info') ? 'Needs attention' : 'In progress'}
-    className='min-w-0 scroll-mt-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300'
-    contentClassName='gap-0'
-    titleClassName='items-center'
-    headingSpacing='compact'
-  >
-    <ul className='grid gap-1'>
-      {alerts.map(alert => (
-        <AlertRow
-          key={alert.id}
-          alert={alert}
-        />
-      ))}
-    </ul>
-  </Section>
-)
+const OverviewAlertsList = ({ alerts }: { alerts: readonly OverviewAlert[] }) => {
+  const t = useTranslations('platformPages.overview.alerts')
+  return (
+    <Section
+      surface='panel'
+      title={alerts.some(alert => alert.tone !== 'info') ? t('needsAttention') : t('inProgress')}
+      className='min-w-0 scroll-mt-4 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300'
+      contentClassName='gap-0'
+      titleClassName='items-center'
+      headingSpacing='compact'
+    >
+      <ul className='grid gap-1'>
+        {alerts.map(alert => (
+          <AlertRow
+            key={alert.id}
+            alert={alert}
+          />
+        ))}
+      </ul>
+    </Section>
+  )
+}
 
 /**
  * Platform alerts for administrators. The server streams the first read in, so the rest of Overview never waits
@@ -105,6 +109,9 @@ const OverviewAlertsList = ({ alerts }: { alerts: readonly OverviewAlert[] }) =>
  */
 export const OverviewAlerts = ({ initialInputs }: { initialInputs: OverviewAlertInputs | null }) => {
   const reportSummary = useContext(OverviewAlertSummaryContext)
+  const t = useTranslations('platformPages.overview.alerts')
+  const activeLocale = useLocale()
+  const locale = isSupportedLocale(activeLocale) ? activeLocale : sourceLocale
   const { data } = useQuery({
     queryKey: overviewAlertsQueryKey,
     queryFn: ({ signal }) => getBff<OverviewAlertInputs>('/api/bff/platform/alerts', signal),
@@ -115,7 +122,10 @@ export const OverviewAlerts = ({ initialInputs }: { initialInputs: OverviewAlert
       query.state.data?.backupJobs && activeBackupJob(query.state.data.backupJobs) ? 5000 : 30_000
   })
   // Measured against when the inputs were read, so the server and the browser render the same list.
-  const alerts = useMemo(() => (data ? buildOverviewAlerts(data, Date.parse(data.collectedAt)) : []), [data])
+  const alerts = useMemo(
+    () => (data ? buildOverviewAlerts(data, Date.parse(data.collectedAt), { t, locale }) : []),
+    [data, t, locale]
+  )
   const summary = summarize(alerts)
 
   useEffect(() => {

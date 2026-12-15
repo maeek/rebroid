@@ -1,13 +1,18 @@
 import { useMemo, useState } from 'react'
 import { splitGappsBuildLog } from '@rebroid/core/android/gapps-build-log'
 import { IconCheck, IconChevronDown, IconLoader2, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { legacyGappsSteps } from '../model/gapps-build'
+import { isLegacyGappsStepId, legacyGappsSteps } from '../model/gapps-build'
 import { BuildLogs } from '../ui/build-logs'
 import type { ContainerImageBuildJob } from '@/shared/contracts/platform'
 
 export const GappsBuildSteps = ({ job, running }: { job: ContainerImageBuildJob; running: boolean }) => {
-  const steps = job.workflow?.steps ?? legacyGappsSteps
+  const t = useTranslations('platformImageBuilder.steps')
+  // Jobs without a workflow snapshot use the built-in step names, worded here; snapshot labels come from the server.
+  const steps =
+    job.workflow?.steps ??
+    legacyGappsSteps.map(step => (isLegacyGappsStepId(step.id) ? { ...step, label: t(`legacy.${step.id}`) } : step))
   const phaseIndex = steps.findIndex(step => step.id === job.phase)
   const output = useMemo(() => splitGappsBuildLog(job.logTail), [job.logTail])
   // Follow phase changes until the reader chooses an earlier step.
@@ -32,7 +37,7 @@ export const GappsBuildSteps = ({ job, running }: { job: ContainerImageBuildJob;
         className='mb-2 text-sm text-foreground-muted'
         role='status'
       >
-        Step {phaseIndex + 1} of {steps.length}
+        {t('progress', { current: phaseIndex + 1, total: steps.length })}
       </p>
       <ol className='min-w-0 divide-y divide-surface-border/50'>
         {steps.map(({ id, label, cacheable }, index) => {
@@ -42,13 +47,13 @@ export const GappsBuildSteps = ({ job, running }: { job: ContainerImageBuildJob;
           const failed = current && job.status === 'failed'
           const available = index <= phaseIndex && (output.has(id) || current)
           const open = available && expanded === index
-          let state = 'Pending'
+          let state = t('state.pending')
           let icon: React.ReactNode = index + 1
           if (complete) {
-            state = cacheable && job.cacheState === 'hit' ? 'Cached' : 'Done'
+            state = cacheable && job.cacheState === 'hit' ? t('state.cached') : t('state.done')
             icon = <IconCheck className='size-4' />
           } else if (active) {
-            state = job.status === 'queued' ? 'Queued' : 'Running'
+            state = job.status === 'queued' ? t('state.queued') : t('state.running')
             icon = (
               <IconLoader2
                 data-testid='active-phase-spinner'
@@ -56,7 +61,7 @@ export const GappsBuildSteps = ({ job, running }: { job: ContainerImageBuildJob;
               />
             )
           } else if (current) {
-            state = failed ? 'Failed' : 'Cancelled'
+            state = failed ? t('state.failed') : t('state.cancelled')
             icon = <IconX className='size-4' />
           }
           return (
@@ -68,7 +73,7 @@ export const GappsBuildSteps = ({ job, running }: { job: ContainerImageBuildJob;
             >
               <button
                 type='button'
-                aria-label={`${label} ${state}`}
+                aria-label={t('stepState', { label, state })}
                 disabled={!available}
                 aria-expanded={available ? open : undefined}
                 onClick={() => {
@@ -101,7 +106,7 @@ export const GappsBuildSteps = ({ job, running }: { job: ContainerImageBuildJob;
               </button>
               {open ? (
                 <div className='min-w-0 py-2'>
-                  {legacy ? <p className='mb-2 text-xs text-foreground-muted'>Combined build output</p> : null}
+                  {legacy ? <p className='mb-2 text-xs text-foreground-muted'>{t('combinedOutput')}</p> : null}
                   <BuildLogs
                     job={job}
                     running={active}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -29,6 +30,7 @@ import { indexBuildContextFiles, resolveDockerfileContextReferences } from '../m
 import { uploadResolvedContextReferences } from '../model/dockerfile-context-upload-planner'
 import { uploadRuntimeImageContextFile } from '../upload-runtime-image-context-file'
 import { useActiveImageBuild } from './use-active-image-build'
+import { useBuildIssueText } from './use-build-issue-text'
 import type { LocalBuildContextFile } from '../model/dockerfile-context-types'
 import type {
   ContainerImageBuildContextFile,
@@ -49,6 +51,8 @@ export const useRuntimeImageBuilderController = ({
   recipes: ContainerImageBuildRecipe[]
 }) => {
   const failureText = useFailureText()
+  const t = useTranslations('platformImageBuilder')
+  const issueText = useBuildIssueText()
   const folderInputRef = useRef<HTMLInputElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [values, setValues] = useState<BuilderValues>(defaultBuilderValues)
@@ -100,16 +104,20 @@ export const useRuntimeImageBuilderController = ({
     () => availableContextFiles.filter(file => selectedContextFileIds.has(file.id)),
     [availableContextFiles, selectedContextFileIds]
   )
-  const validation = useMemo(
+  const issues = useMemo(
     () => buildValidation(values, selectedContextFiles, resolvedContextReferences),
     [resolvedContextReferences, selectedContextFiles, values]
+  )
+  const validation = useMemo(
+    () => ({ errors: issues.errors.map(issueText), warnings: issues.warnings.map(issueText) }),
+    [issueText, issues]
   )
   const detectedUploadableCount = useMemo(
     () => resolvedContextReferences.filter(reference => reference.status === 'uploadable').length,
     [resolvedContextReferences]
   )
   const canStart =
-    validation.errors.length === 0 &&
+    issues.errors.length === 0 &&
     !isStarting &&
     !isCancelling &&
     !isUploading &&
@@ -141,16 +149,17 @@ export const useRuntimeImageBuilderController = ({
       const uploaded = await uploadRuntimeImageContextFile({
         contextPath: uploadPath,
         file: uploadFile,
+        failureMessage: t('toasts.contextUploadFailure'),
         onProgress: setUploadProgress
       })
       setAvailableContextFiles(current => [uploaded, ...current])
       setSelectedContextFileIds(current => new Set(current).add(uploaded.id))
       setUploadFile(null)
       setUploadProgress(null)
-      toast({ title: 'Context file uploaded', variant: 'success' })
+      toast({ title: t('toasts.contextUploaded'), variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not upload context file',
+        title: t('toasts.contextUploadFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -163,8 +172,8 @@ export const useRuntimeImageBuilderController = ({
     setLocalContextFiles(selection.files)
     setLocalContextLabel(selection.label)
     toast({
-      title: 'Local context connected',
-      description: `${selection.files.length} files available from ${selection.label}.`,
+      title: t('toasts.localConnected'),
+      description: t('toasts.localConnectedDescription', { count: selection.files.length, label: selection.label }),
       variant: 'success'
     })
   }
@@ -177,12 +186,12 @@ export const useRuntimeImageBuilderController = ({
 
     setIsConnectingContext(true)
     try {
-      applyLocalContextSelection(await readDirectoryWithPicker())
+      applyLocalContextSelection(await readDirectoryWithPicker(t('context.localFolder')))
     } catch (error) {
       const name = error instanceof DOMException ? error.name : null
       if (name !== 'AbortError') {
         toast({
-          title: 'Could not connect folder',
+          title: t('toasts.connectFailed'),
           ...failureText.toastFields(error),
           variant: 'danger'
         })
@@ -198,7 +207,7 @@ export const useRuntimeImageBuilderController = ({
 
     applyLocalContextSelection(
       localBuildContextFilesFromFileList(files, {
-        fallbackRootLabel: useRelativePath ? 'Selected folder' : 'Selected files',
+        fallbackRootLabel: useRelativePath ? t('context.selectedFolder') : t('context.selectedFiles'),
         useRelativePath
       })
     )
@@ -217,7 +226,8 @@ export const useRuntimeImageBuilderController = ({
         upload: file =>
           uploadRuntimeImageContextFile({
             contextPath: file.contextPath,
-            file: file.file
+            file: file.file,
+            failureMessage: t('toasts.contextUploadFailure')
           })
       })
       setAvailableContextFiles(current => mergeContextFiles(current, result.uploadedFiles))
@@ -233,13 +243,13 @@ export const useRuntimeImageBuilderController = ({
     try {
       const nextSelectedIds = await uploadDetectedContext()
       toast({
-        title: 'Context files ready',
-        description: `${nextSelectedIds.size} context files selected.`,
+        title: t('toasts.contextReady'),
+        description: t('toasts.contextReadyDescription', { count: nextSelectedIds.size }),
         variant: 'success'
       })
     } catch (error) {
       toast({
-        title: 'Could not upload detected context',
+        title: t('toasts.detectedUploadFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -259,7 +269,7 @@ export const useRuntimeImageBuilderController = ({
       })
     } catch (error) {
       toast({
-        title: 'Could not remove context file',
+        title: t('toasts.removeFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -280,10 +290,10 @@ export const useRuntimeImageBuilderController = ({
         })
       )
       setSavedRecipes(current => [recipe, ...current])
-      toast({ title: 'Recipe saved', variant: 'success' })
+      toast({ title: t('toasts.recipeSaved'), variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not save recipe',
+        title: t('toasts.recipeSaveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -305,7 +315,7 @@ export const useRuntimeImageBuilderController = ({
           contextFileIds: [...resolvedContextFileIds]
         })
       )
-    }, 'Build started')
+    }, t('toasts.buildStarted'))
   }
 
   const selectRecipe = (id: string) => {
@@ -326,7 +336,8 @@ export const useRuntimeImageBuilderController = ({
   return {
     canStart,
     isStarting,
-    startingLabel: isStarting && isUploadingDetectedContext ? 'Uploading context…' : 'Starting build…',
+    startingLabel:
+      isStarting && isUploadingDetectedContext ? t('actions.uploadingContext') : t('actions.startingBuild'),
     isActiveJobRunning,
     startBuild,
     dockerfile: values.dockerfile,
@@ -357,8 +368,8 @@ export const useRuntimeImageBuilderController = ({
         references: resolvedContextReferences,
         uploadableCount: detectedUploadableCount,
         uploadLabel: detectedContextUploadProgress
-          ? `Upload ${detectedContextUploadProgress.completed}/${detectedContextUploadProgress.total}`
-          : 'Prepare matching files',
+          ? t('context.uploadProgress', detectedContextUploadProgress)
+          : t('context.prepareMatching'),
         uploading: isUploadingDetectedContext,
         onUpload: () => void handleUploadDetectedContext()
       },

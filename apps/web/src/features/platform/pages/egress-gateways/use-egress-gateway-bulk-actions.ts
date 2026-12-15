@@ -1,9 +1,10 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { type ActionResult } from '@/shared/actions/action-result'
+import { ActionResultError, type ActionResult } from '@/shared/actions/action-result'
 import { exitCountryName } from '@/shared/model/network/egress-gateway-state'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { canDeleteGateway, canTestGateway, type EgressGatewayBulkConfirmation } from './egress-gateway-bulk-actions'
@@ -43,6 +44,7 @@ export const useEgressGatewayBulkActions = ({
   onRebuilt: (gateway: EgressGateway) => void
   onTested: (gateway: EgressGateway, test: EgressGatewayExitIpTest) => void
 }) => {
+  const t = useTranslations('platformEgressGateways')
   const failureText = useFailureText()
   const [active, setActive] = useState<{ kind: EgressGatewayBulkPending; ids: ReadonlySet<string> } | null>(null)
   const [singleTestIds, setSingleTestIds] = useState(noIds)
@@ -92,8 +94,8 @@ export const useEgressGatewayBulkActions = ({
 
   const deleteGateways = async (gateways: readonly EgressGateway[]) => {
     const deleted = await run('delete', gateways, gateway => api.remove(gateway.id), {
-      successTitle: 'Selected gateways deleted',
-      failureTitle: 'Some gateways could not be deleted'
+      successTitle: t('bulk.deletedTitle'),
+      failureTitle: t('bulk.deleteFailedTitle')
     })
     if (deleted.size) onDeleted(deleted)
   }
@@ -107,13 +109,11 @@ export const useEgressGatewayBulkActions = ({
         const result = await api.rebuild(gateway.id, {})
         if (!result.ok) return result
         if (result.data.status === 'restart-needed')
-          throw new Error(
-            `${gateway.name} needs a restart of ${gateway.containerName}. Rebuild it on its own to allow that.`
-          )
+          throw new Error(t('bulk.needsRestart', { name: gateway.name, container: gateway.containerName }))
         onRebuilt(result.data.result.gateway)
         return result
       },
-      { successTitle: 'Selected gateways rebuilt', failureTitle: 'Some gateways could not be rebuilt' }
+      { successTitle: t('bulk.rebuiltTitle'), failureTitle: t('bulk.rebuildFailedTitle') }
     )
 
   const testSelected = async () => {
@@ -126,7 +126,7 @@ export const useEgressGatewayBulkActions = ({
         if (result.ok) onTested(gateway, result.data)
         return result
       },
-      { successTitle: 'Selected gateways reach the internet', failureTitle: 'Some gateways could not be tested' }
+      { successTitle: t('bulk.testedTitle'), failureTitle: t('bulk.testFailedTitle') }
     )
   }
 
@@ -139,10 +139,8 @@ export const useEgressGatewayBulkActions = ({
       const result = await api.test(gateway.id)
       if (!result.ok) {
         toast({
-          title: `Could not test ${gateway.name}`,
-          description: result.error.message,
-          requestId: result.error.requestId,
-          errorCode: result.error.code,
+          title: t('toasts.testFailedTitle', { name: gateway.name }),
+          ...failureText.toastFields(new ActionResultError(result.error)),
           variant: 'danger'
         })
         return
@@ -151,8 +149,10 @@ export const useEgressGatewayBulkActions = ({
       onTested(gateway, result.data)
       const countryName = exitCountryName(country)
       toast({
-        title: `${gateway.name} reaches the internet`,
-        description: countryName ? `Exit IP ${exitIp} in ${countryName}.` : `Exit IP ${exitIp}.`,
+        title: t('toasts.testedTitle', { name: gateway.name }),
+        description: countryName
+          ? t('toasts.exitIpInCountry', { ip: exitIp, country: countryName })
+          : t('toasts.exitIp', { ip: exitIp }),
         variant: 'success'
       })
     } finally {

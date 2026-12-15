@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
 import { buildTargetImageError } from '../model/build-validation'
 import { useActiveImageBuild } from './use-active-image-build'
+import { useBuildIssueText } from './use-build-issue-text'
 import type {
   ContainerImageBuildJob,
   GappsBuildPresetsResponse,
@@ -18,6 +20,8 @@ interface GappsBuildControllerInput {
 
 export const useGappsBuildController = ({ presetResponse, initialJob, uploadedApkId }: GappsBuildControllerInput) => {
   const failureText = useFailureText()
+  const t = useTranslations('platformImageBuilder.toasts')
+  const issueText = useBuildIssueText()
   const [selection, setSelection] = useState<{ version: SupportedGappsAndroidVersion; targetImage?: string }>({
     version: presetResponse.presets[0]?.androidVersion ?? '16'
   })
@@ -39,13 +43,14 @@ export const useGappsBuildController = ({ presetResponse, initialJob, uploadedAp
   } = useActiveImageBuild(initialJob)
   const [isClearing, setIsClearing] = useState(false)
   const clearing = useRef(false)
-  const targetImageError = buildTargetImageError(targetImage)
+  const targetImageIssue = buildTargetImageError(targetImage)
+  const targetImageError = targetImageIssue ? issueText(targetImageIssue) : undefined
 
   const startBuild = async () => {
     if (clearing.current || !presetResponse.resources.canBuild || !preset || targetImageError) return
     await startActiveBuild(
       () => sendBff<ContainerImageBuildJob>('/api/bff/platform/image-builds/gapps', { androidVersion, targetImage }),
-      'Google Play image queued'
+      t('gappsQueued')
     )
   }
 
@@ -55,9 +60,9 @@ export const useGappsBuildController = ({ presetResponse, initialJob, uploadedAp
     setIsClearing(true)
     try {
       await sendBff<unknown>('/api/bff/platform/image-builds/gapps/cache', { androidVersion }, 'DELETE')
-      toast({ title: `Android ${androidVersion} GApps cache cleared`, variant: 'success' })
+      toast({ title: t('cacheCleared', { version: androidVersion }), variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not clear cache', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('cacheClearFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       clearing.current = false
       setIsClearing(false)

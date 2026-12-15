@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, useTransition } from 'react'
 import { IconShieldCheck } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -12,13 +13,7 @@ import {
 } from '@/server/orchestrator/applications/actions/configuration/network-policy-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import {
-  approvedDestinationsLabel,
-  internetOnlyLabel,
-  outboundAccessMode,
-  unrestrictedAccessLabel,
-  type OutboundAccessMode
-} from '@/shared/model/network/outbound-policy'
+import { outboundAccessMode, type OutboundAccessMode } from '@/shared/model/network/outbound-policy'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import {
@@ -37,15 +32,13 @@ import {
   selectedFirewallApplicationsFromIds,
   sortFirewallApplications
 } from '../model/firewall-settings-model'
-import { firewallPolicyColumns } from '../ui/firewall-policy-columns'
+import { useFirewallPolicyColumns } from '../ui/firewall-policy-columns'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { SortingState } from '@tanstack/react-table'
 
-const accessFilterLabels: Record<OutboundAccessMode, string> = {
-  approved: approvedDestinationsLabel,
-  internet: internetOnlyLabel,
-  unrestricted: unrestrictedAccessLabel
-}
+const accessModes = ['approved', 'internet', 'unrestricted'] as const satisfies readonly OutboundAccessMode[]
+
+const isAccessMode = (value: string): value is OutboundAccessMode => accessModes.some(mode => mode === value)
 
 const matchesAccess = (application: FirewallPolicyApplication, filter: string) =>
   filter === 'all' || outboundAccessMode(application.network.policy) === filter
@@ -57,6 +50,8 @@ export const FirewallSettings = ({
   initialApplications: FirewallPolicyApplication[]
   loading?: boolean
 }) => {
+  const t = useTranslations('platformFirewall')
+  const columns = useFirewallPolicyColumns()
   const failureText = useFailureText()
   const router = useRouter()
   const [refreshing, startRefresh] = useTransition()
@@ -111,8 +106,8 @@ export const FirewallSettings = ({
         await reconcileNetworkPoliciesAction()
         startRefresh(() => router.refresh())
         toast({
-          title: 'Firewall rules synced',
-          description: 'The firewall refreshed rules from saved policies and removed stale rules.',
+          title: t('sync.allSynced'),
+          description: t('sync.allSyncedDescription'),
           variant: 'success'
         })
         return
@@ -161,16 +156,16 @@ export const FirewallSettings = ({
       toast(
         failedIds.size > 0
           ? {
-              title: 'Some firewall rules could not be confirmed',
-              description: `${syncedCount} synced. ${failedIds.size} remain selected for retry.`,
+              title: t('sync.partialTitle'),
+              description: t('sync.partialDescription', { synced: syncedCount, failed: failedIds.size }),
               variant: 'danger'
             }
-          : { title: 'Selected firewall rules synced', variant: 'success' }
+          : { title: t('sync.selectedSynced'), variant: 'success' }
       )
     } catch (error) {
       toast({
-        title: 'Could not sync firewall rules',
-        ...failureText.toastFields(error, 'Check the firewall service and try again.'),
+        title: t('sync.failed'),
+        ...failureText.toastFields(error, t('sync.failedFallback')),
         variant: 'danger'
       })
     } finally {
@@ -181,11 +176,11 @@ export const FirewallSettings = ({
 
   return (
     <DataGridWorkspace
-      sectionTitle='Network policies'
+      sectionTitle={t('grid.sectionTitle')}
       search={{
         value: search,
         applied: submittedSearch,
-        placeholder: 'Search policies',
+        placeholder: t('grid.search'),
         items: searchItems,
         onChange: setSearch,
         onSubmit: value => setSubmittedSearch(value.trim())
@@ -194,26 +189,26 @@ export const FirewallSettings = ({
         content: (
           <>
             <DataGridFilterSelect
-              label='Outbound access'
+              label={t('grid.accessFilter')}
               value={accessFilter}
               onChange={setAccessFilter}
-              allLabel='Any access mode'
-              options={Object.entries(accessFilterLabels).map(([value, label]) => ({ value, label }))}
+              allLabel={t('grid.anyAccess')}
+              options={accessModes.map(value => ({ value, label: t(`access.${value}`) }))}
             />
             <DataGridFilterSelect
-              label='Runtime'
+              label={t('grid.runtimeFilter')}
               value={runtimeFilter}
               onChange={setRuntimeFilter}
-              allLabel='Any runtime state'
+              allLabel={t('grid.anyRuntime')}
               options={dataGridFilterValueOptions(
                 new Set(applications.map(application => application.status.currentStatus))
               )}
             />
             <DataGridFilterSelect
-              label='Firewall enforcement'
+              label={t('grid.enforcementFilter')}
               value={enforcementFilter}
               onChange={setEnforcementFilter}
-              allLabel='Any enforcement state'
+              allLabel={t('grid.anyEnforcement')}
               options={dataGridFilterValueOptions(
                 new Set(applications.map(application => firewallPolicyEnforcement(application).label))
               )}
@@ -223,15 +218,15 @@ export const FirewallSettings = ({
         active: dataGridFilterChips([
           {
             id: 'access',
-            label: 'Access',
+            label: t('grid.accessChip'),
             value: accessFilter,
-            valueLabel: accessFilterLabels[accessFilter as OutboundAccessMode],
+            valueLabel: isAccessMode(accessFilter) ? t(`access.${accessFilter}`) : undefined,
             onClear: () => setAccessFilter('all')
           },
-          { id: 'runtime', label: 'Runtime', value: runtimeFilter, onClear: () => setRuntimeFilter('all') },
+          { id: 'runtime', label: t('grid.runtimeChip'), value: runtimeFilter, onClear: () => setRuntimeFilter('all') },
           {
             id: 'enforcement',
-            label: 'Enforcement',
+            label: t('grid.enforcementChip'),
             value: enforcementFilter,
             onClear: () => setEnforcementFilter('all')
           }
@@ -250,21 +245,21 @@ export const FirewallSettings = ({
           variant='secondary'
           disabled={loading || syncDisabled}
           pending={reconciling}
-          pendingLabel='Syncing…'
+          pendingLabel={t('sync.pending')}
           onClick={() => void syncRules(selectedApplications.length ? selectedApplications : 'all')}
         >
           <IconShieldCheck className='size-4' />
-          {selectedApplications.length ? `Sync ${selectedApplications.length} selected` : 'Sync all rules'}
+          {selectedApplications.length ? t('sync.selected', { count: selectedApplications.length }) : t('sync.all')}
         </MutationButton>
       }
     >
       <DataGrid
         fillPage
-        columns={firewallPolicyColumns}
+        columns={columns}
         loading={loading ? { rowCount: 4, selectable: true, rowMenu: false } : false}
         data={sortedApplications}
         virtualized={{
-          label: 'Firewall applications',
+          label: t('grid.rowsLabel'),
           resetKey: JSON.stringify([submittedSearch, accessFilter, runtimeFilter, enforcementFilter])
         }}
         getRowId={application => application.id}
@@ -280,8 +275,8 @@ export const FirewallSettings = ({
         emptyState={
           <DataGridEmptyState
             artwork='network'
-            title='No app policies'
-            description='Network policies will appear here when application containers are configured.'
+            title={t('grid.emptyTitle')}
+            description={t('grid.emptyDescription')}
           />
         }
       />

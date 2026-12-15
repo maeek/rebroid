@@ -1,3 +1,4 @@
+import type { EgressGatewayTranslator } from './egress-gateway-translator'
 import type { EgressGateway } from '@/shared/contracts/egress-gateways'
 
 /** States the orchestrator refuses to test; their reason already says what to do instead. */
@@ -15,48 +16,36 @@ export type EgressGatewayBulkConfirmation = {
   skipped: number
 }
 
-const selectedGateways = (count: number) => (count === 1 ? '1 selected gateway is' : `${count} selected gateways are`)
-
-const itIsOrTheyAre = (count: number) => (count === 1 ? 'it is' : 'they are')
-
-export const bulkConfirmationText = ({ kind, gateways, skipped }: EgressGatewayBulkConfirmation) => {
+export const bulkConfirmationText = (
+  t: EgressGatewayTranslator,
+  { kind, gateways, skipped }: EgressGatewayBulkConfirmation
+) => {
   const count = gateways.length
-  const target = count === 1 ? gateways[0].name : `${count} gateways`
+  const name = gateways[0]?.name ?? ''
   if (kind === 'delete')
     return {
-      title: `Delete ${target}?`,
+      title: t('bulk.deleteTitle', { count, name }),
       description:
-        "Rebroid removes each gateway's egress network and the router it added to the container. " +
-        'The containers themselves keep running.' +
-        (skipped > 0
-          ? ` ${selectedGateways(skipped)} still used by devices, so ${itIsOrTheyAre(skipped)} not deleted. ` +
-            'Set those devices to Direct or another gateway first.'
-          : ''),
-      confirmLabel: count === 1 ? 'Delete gateway' : 'Delete gateways',
-      pendingLabel: 'Deleting…',
-      listLabel: 'Gateways to delete'
+        skipped > 0
+          ? `${t('bulk.deleteDescription')} ${t('bulk.deleteSkipped', { count: skipped })}`
+          : t('bulk.deleteDescription'),
+      confirmLabel: t('bulk.deleteConfirm', { count }),
+      pendingLabel: t('bulk.deleting'),
+      listLabel: t('bulk.deleteList')
     }
   return {
-    title: `Rebuild ${target}?`,
-    description:
-      'For each gateway, Rebroid removes the egress adapter, recreates its network if its settings are wrong, ' +
-      'attaches the VPN container again and starts a new adapter. Devices on these gateways lose internet for a ' +
-      'moment. Rebroid does not restart a VPN container here: a gateway that needs a restart stays selected, so you ' +
-      'can rebuild it on its own.',
-    confirmLabel: count === 1 ? 'Rebuild gateway' : 'Rebuild gateways',
-    pendingLabel: 'Rebuilding…',
-    listLabel: 'Gateways to rebuild'
+    title: t('bulk.rebuildTitle', { count, name }),
+    description: t('bulk.rebuildDescription'),
+    confirmLabel: t('bulk.rebuildConfirm', { count }),
+    pendingLabel: t('bulk.rebuilding'),
+    listLabel: t('bulk.rebuildList')
   }
 }
 
 /** Why bulk Test leaves some selected gateways out, for the action's tooltip. */
-export const skippedTestTitle = (skipped: number) =>
-  skipped > 0
-    ? `${selectedGateways(skipped)} stopped, failed or waiting on setup, so ${itIsOrTheyAre(skipped)} not tested`
-    : undefined
+export const skippedTestTitle = (t: EgressGatewayTranslator, skipped: number) =>
+  skipped > 0 ? t('bulk.testSkipped', { count: skipped }) : undefined
 
 /** Why bulk Delete leaves some selected gateways out, for the action's tooltip. */
-export const skippedDeleteTitle = (skipped: number) =>
-  skipped > 0
-    ? `${selectedGateways(skipped)} still used by devices, so ${itIsOrTheyAre(skipped)} not deleted`
-    : undefined
+export const skippedDeleteTitle = (t: EgressGatewayTranslator, skipped: number) =>
+  skipped > 0 ? t('bulk.deleteSkippedTitle', { count: skipped }) : undefined

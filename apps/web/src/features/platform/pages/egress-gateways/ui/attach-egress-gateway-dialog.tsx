@@ -1,10 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
 import { KeepAttachedField } from './keep-attached-field'
+import type { EgressGatewayTranslator } from '../egress-gateway-translator'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
 import type {
   AttachEgressGatewayInput,
@@ -48,31 +50,29 @@ const useAttachPlan = (api: Pick<EgressGatewaysApi, 'attachPlan'>, gatewayId: st
 
 /** The containers a restart of the VPN container takes down, which Rebroid restarts after it. */
 const SharedNetworkContainers = ({ planState, onRetry }: { planState: PlanState; onRetry: () => void }) => {
-  if (planState.status === 'loading')
-    return <p className='text-sm text-foreground-muted'>Looking for containers that share its network…</p>
+  const t = useTranslations('platformEgressGateways.attach')
+  if (planState.status === 'loading') return <p className='text-sm text-foreground-muted'>{t('sharedLoading')}</p>
   if (planState.status === 'failed')
     return (
       <Notice
         tone='danger'
-        title='Could not list the containers that share its network'
+        title={t('sharedFailed')}
         description={planState.message}
         retry={{ onRetry, variant: 'outline', size: 'sm' }}
       />
     )
   const { plan } = planState
-  if (!plan.dependents.length)
-    return <p className='text-sm text-foreground-muted'>No other container shares its network.</p>
+  if (!plan.dependents.length) return <p className='text-sm text-foreground-muted'>{t('sharedNone')}</p>
   const running = plan.dependents.filter(dependent => dependent.running)
   const stopped = plan.dependents.filter(dependent => !dependent.running)
   const intro = running.length
-    ? `These containers share ${plan.containerName}'s network and lose it while it restarts. ` +
-      'Rebroid restarts them after it:'
-    : `These containers share ${plan.containerName}'s network. They are stopped, so Rebroid leaves them alone:`
+    ? t('sharedRunning', { container: plan.containerName })
+    : t('sharedStopped', { container: plan.containerName })
   return (
     <div className='grid gap-2 text-sm'>
       <p>{intro}</p>
       <ul
-        aria-label='Containers that share its network'
+        aria-label={t('sharedLabel')}
         className='scrollbar-thin grid max-h-48 gap-1 overflow-y-auto rounded-control border border-surface-border/60 p-2'
       >
         {[...running, ...stopped].map(dependent => (
@@ -82,7 +82,7 @@ const SharedNetworkContainers = ({ planState, onRetry }: { planState: PlanState;
           >
             <span className='truncate font-mono text-xs'>{dependent.name}</span>
             <span className='shrink-0 text-xs text-foreground-muted'>
-              {dependent.running ? 'Restarts' : 'Stopped, left alone'}
+              {dependent.running ? t('restarts') : t('leftAlone')}
             </span>
           </li>
         ))}
@@ -91,60 +91,60 @@ const SharedNetworkContainers = ({ planState, onRetry }: { planState: PlanState;
   )
 }
 
-const restartConfirmLabel = (mode: EgressGatewayAttachMode) =>
-  mode === 'attach' ? 'Restart and attach' : 'Restart and rebuild'
-
-/** How a short outage of the gateway reaches its devices. */
-const gatewayOutageText = (gateway: Pick<EgressGateway, 'deviceCount'>) => {
-  if (gateway.deviceCount === 0) return 'No device uses this gateway now.'
-  if (gateway.deviceCount === 1) return 'Its device loses internet for a moment.'
-  return `Its ${gateway.deviceCount} devices lose internet for a moment.`
-}
+const restartConfirmLabel = (t: EgressGatewayTranslator, mode: EgressGatewayAttachMode) =>
+  mode === 'attach' ? t('attach.restartAndAttach') : t('attach.restartAndRebuild')
 
 /** The dialog's title, description and button labels for the mode and phase. */
-const attachDialogText = (gateway: EgressGateway, mode: EgressGatewayAttachMode, phase: Phase) => {
+const attachDialogText = (
+  t: EgressGatewayTranslator,
+  gateway: EgressGateway,
+  mode: EgressGatewayAttachMode,
+  phase: Phase
+) => {
   const container = gateway.containerName
   const network = gateway.egressNetworkName
   if (phase === 'restart')
     return {
-      title: `Restart ${container} to attach the network?`,
-      description:
-        `Rebroid stops ${container}, attaches network ${network} and starts it again. ` + 'The VPN drops for a moment.',
-      confirmLabel: restartConfirmLabel(mode),
-      pendingLabel: 'Restarting…'
+      title: t('attach.restartTitle', { container }),
+      description: t('attach.restartDescription', { container, network }),
+      confirmLabel: restartConfirmLabel(t, mode),
+      pendingLabel: t('attach.restarting')
     }
   if (mode === 'rebuild')
     return {
-      title: `Rebuild ${gateway.name}?`,
-      description:
-        `Rebroid removes the egress adapter, reattaches ${container} and starts a new adapter. ` +
-        `${gatewayOutageText(gateway)} Rebroid asks before it restarts the VPN container.`,
-      confirmLabel: 'Rebuild gateway',
-      pendingLabel: 'Rebuilding…'
+      title: t('attach.rebuildTitle', { name: gateway.name }),
+      description: t('attach.rebuildDescription', { container, count: gateway.deviceCount }),
+      confirmLabel: t('actions.rebuildGateway'),
+      pendingLabel: t('attach.rebuilding')
     }
   return {
-    title: `Attach ${container} to its egress network?`,
-    description:
-      `Rebroid adjusts ${container}'s tunnel routes for a moment so Docker can attach network ${network}, then puts ` +
-      'them back. Nothing restarts and the VPN stays connected.',
-    confirmLabel: 'Attach network',
-    pendingLabel: 'Attaching…'
+    title: t('attach.attachTitle', { container }),
+    description: t('attach.attachDescription', { container, network }),
+    confirmLabel: t('attach.attachConfirm'),
+    pendingLabel: t('attach.attaching')
   }
 }
 
 /** Says why a restart is needed in Rebroid's own words; the orchestrator's refusal can quote Docker. */
-const restartReason = (gateway: EgressGateway, mode: EgressGatewayAttachMode) =>
-  `Docker still refused network ${gateway.egressNetworkName} while ${gateway.containerName}'s VPN tunnel is up. ` +
-  `Its tunnel routes are as they were. Choose ${restartConfirmLabel(mode)} ` +
-  `to let Rebroid restart ${gateway.containerName}.`
+const restartReason = (t: EgressGatewayTranslator, gateway: EgressGateway, mode: EgressGatewayAttachMode) =>
+  t('attach.restartReason', {
+    network: gateway.egressNetworkName,
+    container: gateway.containerName,
+    action: restartConfirmLabel(t, mode)
+  })
 
-const unsettledDescription = (gateway: EgressGateway, mode: EgressGatewayAttachMode, unsettled: Unsettled) => {
-  const work = mode === 'attach' ? 'attaching' : 'rebuilding'
+const unsettledDescription = (
+  t: EgressGatewayTranslator,
+  stateLabel: string,
+  gateway: EgressGateway,
+  mode: EgressGatewayAttachMode,
+  unsettled: Unsettled
+) => {
   const next = unsettled.refreshing
-    ? 'Checking the gateway…'
-    : `${gateway.name} now shows ${egressGatewayStatePresentation(gateway.state).label}. ` +
-      'Try again only if it still needs it.'
-  return `${unsettled.message} Rebroid may still be ${work} ${gateway.containerName}. ${next}`
+    ? t('attach.unsettledChecking')
+    : t('attach.unsettledNowShows', { name: gateway.name, state: stateLabel })
+  const values = { message: unsettled.message, container: gateway.containerName, next }
+  return mode === 'attach' ? t('attach.unsettledAttach', values) : t('attach.unsettledRebuild', values)
 }
 
 /**
@@ -171,6 +171,7 @@ export const AttachEgressGatewayDialog = ({
   onDeclined: (keepAttachedChanged: boolean) => void
   onClosed: () => void
 }) => {
+  const t = useTranslations('platformEgressGateways')
   const [open, setOpen] = useState(true)
   const { state: planState, reload: reloadPlan } = useAttachPlan(api, gateway.id)
   const [phase, setPhase] = useState<Phase>('routes')
@@ -229,7 +230,7 @@ export const AttachEgressGatewayDialog = ({
 
   const missingContainer = plan?.containerFound === false
   const waitingForPlan = phase === 'restart' && !plan
-  const text = attachDialogText(gateway, mode, phase)
+  const text = attachDialogText(t, gateway, mode, phase)
   return (
     <ConfirmMutationDialog
       open={open}
@@ -251,8 +252,8 @@ export const AttachEgressGatewayDialog = ({
         <>
           <Notice
             tone='warning'
-            title='Attaching without a restart did not work'
-            description={restartReason(gateway, mode)}
+            title={t('attach.restartFailedTitle')}
+            description={restartReason(t, gateway, mode)}
           />
           <SharedNetworkContainers
             planState={planState}
@@ -263,7 +264,7 @@ export const AttachEgressGatewayDialog = ({
       {phase === 'routes' && planState.status === 'failed' ? (
         <Notice
           tone='warning'
-          title={`Could not check ${gateway.containerName}`}
+          title={t('attach.checkFailedTitle', { container: gateway.containerName })}
           description={planState.message}
           retry={{ onRetry: reloadPlan, variant: 'outline', size: 'sm' }}
         />
@@ -271,23 +272,29 @@ export const AttachEgressGatewayDialog = ({
       {mode === 'rebuild' && plan?.networkProblem ? (
         <Notice
           tone='info'
-          title={`Network ${plan.egressNetworkName} is recreated`}
+          title={t('attach.networkRecreatedTitle', { network: plan.egressNetworkName })}
           description={plan.networkProblem}
         />
       ) : null}
       {missingContainer ? (
         <Notice
           tone='warning'
-          title={`No container named ${gateway.containerName}`}
-          description='Start it, or edit this gateway to choose another container.'
+          title={t('attach.noContainerTitle', { container: gateway.containerName })}
+          description={t('attach.noContainerDescription')}
         />
       ) : null}
       {unsettled ? (
         <Notice
           tone='warning'
           loading={unsettled.refreshing}
-          title={mode === 'attach' ? 'The attach may still be finishing' : 'The rebuild may still be finishing'}
-          description={unsettledDescription(gateway, mode, unsettled)}
+          title={mode === 'attach' ? t('attach.attachFinishingTitle') : t('attach.rebuildFinishingTitle')}
+          description={unsettledDescription(
+            t,
+            egressGatewayStatePresentation(gateway.state).label,
+            gateway,
+            mode,
+            unsettled
+          )}
         />
       ) : null}
       {mode === 'attach' ? (
@@ -295,7 +302,7 @@ export const AttachEgressGatewayDialog = ({
           gateway={gateway}
           checked={keepAttached}
           disabled={pending}
-          note={`Rebroid saves this only once ${gateway.containerName} is attached.`}
+          note={t('attach.keepAttachedNote', { container: gateway.containerName })}
           onCheckedChange={setKeepAttached}
         />
       ) : null}
@@ -303,46 +310,40 @@ export const AttachEgressGatewayDialog = ({
   )
 }
 
-const notRestartedText = (result: EgressGatewayAttachResult) => {
-  const names = result.notRestarted.map(({ name }) => name)
-  if (!names.length) return ''
-  const pronoun = names.length === 1 ? 'it' : 'them'
-  return ` Could not restart ${names.join(', ')}: restart ${pronoun} yourself.`
-}
-
-const restartedText = (result: EgressGatewayAttachResult) =>
-  result.restarted.length ? ` Restarted ${result.restarted.join(', ')}.` : ''
-
 /** What a finished attach or rebuild tells the admin. */
 export const attachOutcomeToast = (
+  t: EgressGatewayTranslator,
   mode: EgressGatewayAttachMode,
   result: EgressGatewayAttachResult
 ): { title: string; description: string; variant: 'success' | 'warning' } => {
   const { gateway } = result
-  const next = ' Rebroid is starting the egress adapter; test the gateway once it shows Connected.'
-  const title = mode === 'rebuild' ? `${gateway.name} rebuilt` : `${gateway.containerName} attached`
+  const container = gateway.containerName
+  const network = gateway.egressNetworkName
+  const next = t('outcome.next')
+  const title =
+    mode === 'rebuild' ? t('outcome.rebuiltTitle', { name: gateway.name }) : t('outcome.attachedTitle', { container })
   if (result.method === 'restart') {
-    const failed = notRestartedText(result)
+    const notRestarted = result.notRestarted.map(({ name }) => name)
+    const parts = [
+      t('outcome.restarted', { container, network }),
+      result.restarted.length ? t('outcome.restartedOthers', { names: result.restarted.join(', ') }) : null,
+      notRestarted.length
+        ? t('outcome.notRestarted', { count: notRestarted.length, names: notRestarted.join(', ') })
+        : null,
+      next
+    ]
     return {
       title,
-      description:
-        `Rebroid restarted ${gateway.containerName} to attach network ${gateway.egressNetworkName}.` +
-        `${restartedText(result)}${failed}${next}`,
-      variant: failed ? 'warning' : 'success'
+      description: parts.filter(Boolean).join(' '),
+      variant: notRestarted.length ? 'warning' : 'success'
     }
   }
   if (result.method === 'route-split')
-    return {
-      title,
-      description: `Network ${gateway.egressNetworkName} is attached; nothing was restarted.${next}`,
-      variant: 'success'
-    }
+    return { title, description: `${t('outcome.routeSplit', { network })} ${next}`, variant: 'success' }
   return {
     title,
     description:
-      mode === 'rebuild'
-        ? `Rebroid started a new egress adapter.${next}`
-        : `${gateway.containerName} was already attached to network ${gateway.egressNetworkName}.`,
+      mode === 'rebuild' ? `${t('outcome.newAdapter')} ${next}` : t('outcome.alreadyAttached', { container, network }),
     variant: 'success'
   }
 }
