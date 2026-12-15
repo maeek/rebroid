@@ -15,7 +15,8 @@ export const unconfirmedImagePull: ActionError = {
 export const RuntimeImagePullNotice = ({ failure }: { failure: ActionError }) => {
   const t = useTranslations('platform.imagePull')
   const tAll: ErrorTranslator = useTranslations()
-  const unconfirmed = failure.code === 'upstream_unavailable'
+  // Only the local sentinel means the pull is unconfirmed; a real upstream failure shows its own message.
+  const unconfirmed = failure.messageKey === unconfirmedImagePull.messageKey
   let description = failure.message
   if (unconfirmed) description = t('unconfirmedMessage')
   else if (failure.messageKey && tAll.has(failure.messageKey))
