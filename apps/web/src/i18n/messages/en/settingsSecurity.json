@@ -1,0 +1,101 @@
+{
+  "page": {
+    "section": "Preferences",
+    "title": "Security",
+    "description": "Manage your password, multi-factor authentication, and active sessions."
+  },
+  "password": {
+    "title": "Change password",
+    "description": "Confirm your current password before setting a new one.",
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password",
+    "mismatch": "Enter the same new password in both fields.",
+    "submit": "Change password",
+    "pending": "Changing password…",
+    "changedTitle": "Password changed",
+    "changedDescription": "Log in again with your new password.",
+    "failed": "Could not change password"
+  },
+  "mfa": {
+    "title": "Multi-factor authentication",
+    "description": "Use an authenticator app. Each recovery code works once.",
+    "requiredNotice": "On. Your administrator requires multi-factor authentication.",
+    "currentPassword": "Current password",
+    "code": "Authentication or recovery code",
+    "disable": "Disable MFA",
+    "disabling": "Disabling…",
+    "disabledTitle": "Multi-factor authentication disabled",
+    "disabledDescription": "Log in again to continue.",
+    "disableFailed": "Could not disable MFA",
+    "setUp": "Set up MFA"
+  },
+  "apiTokens": {
+    "title": "API tokens",
+    "reference": "API reference",
+    "empty": "You have no API tokens.",
+    "created": "Created <time></time>",
+    "expires": "Expires <time></time>",
+    "lastUsed": "Last used <time></time>",
+    "neverUsed": "Last used never",
+    "revoke": "Revoke",
+    "revokeLabel": "Revoke {name}",
+    "revokeTitle": "Revoke {name}?",
+    "revokeTokenTitle": "Revoke token?",
+    "revokeDescription": "This integration will lose API access immediately.",
+    "revokeConfirm": "Revoke token",
+    "revoking": "Revoking…",
+    "generate": {
+      "trigger": "Generate token",
+      "title": "Generate API token",
+      "description": "Choose the operations your integration needs.",
+      "credentialTitle": "Copy your API token",
+      "credentialDescription": "Save this token in your integration now. Closing this dialog hides the token permanently.",
+      "copy": "Copy token",
+      "done": "Done",
+      "name": "Name",
+      "scopes": "Scopes",
+      "manageAdminsHint": "Pair with users:write to manage Administrators membership and reset administrator passwords.",
+      "expiry": "Expires after",
+      "expiryDays": "{days, plural, one {# day} other {# days}}",
+      "pending": "Generating…",
+      "submit": "Generate token"
+    }
+  },
+  "sessions": {
+    "title": "Active sessions",
+    "label": "{browser} on {os}",
+    "current": "This session",
+    "signedInAt": "Signed in {time}",
+    "searchPlaceholder": "Search sessions",
+    "gridLabel": "Account sessions",
+    "columns": {
+      "browser": "Browser",
+      "signedIn": "Signed in",
+      "lastActive": "Last active"
+    },
+    "empty": {
+      "title": "No active sessions",
+      "description": "New sign-ins will appear here."
+    },
+    "signOutSelected": "Sign out selected ({count})",
+    "signOutSession": "Sign out session",
+    "signOutAll": "Sign out all sessions",
+    "signOutOthers": "Sign out other sessions",
+    "signingOut": "Signing out…",
+    "confirm": {
+      "allTitle": "Sign out all sessions?",
+      "othersTitle": "Sign out other sessions?",
+      "allDescription": "All browsers signed in to this account will return to sign-in and their Android viewers will disconnect.",
+      "othersDescription": "Your other browsers will return to sign-in and their Android viewers will disconnect.",
+      "selectedTitle": "Sign out {count, plural, one {# session} other {# sessions}}?",
+      "selectedDescription": "These browsers will return to sign-in and their Android viewers will disconnect.",
+      "selectedConfirm": "Sign out sessions",
+      "oneTitle": "Sign out {session}?",
+      "thisSessionTitle": "Sign out this session?",
+      "oneDescription": "This browser will return to sign-in and its Android viewers will disconnect."
+    },
+    "signedOut": "{count, plural, one {Session signed out} other {# sessions signed out}}",
+    "someFailed": "Some sessions could not be signed out"
+  }
+}

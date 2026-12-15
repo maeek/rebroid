@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -29,6 +30,13 @@ import { apiTokenExpiryDays, type ApiTokenSummary, type ApiTokenScope } from '@/
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
 
+const TokenTime = ({ value }: { value: number }) => (
+  <DateTimeValue
+    compact
+    value={new Date(value).toISOString()}
+  />
+)
+
 const tokenExpiryChoices = (maxExpiryDays: number) => apiTokenExpiryDays.filter(days => days <= maxExpiryDays)
 
 /** 30 days when the policy allows it, otherwise the longest lifetime it allows. */
@@ -43,6 +51,7 @@ function GenerateTokenDialog({
   maxExpiryDays: number
   onGenerated: () => void
 }) {
+  const t = useTranslations('settingsSecurity.apiTokens.generate')
   const failureText = useFailureText()
   const expiryChoices = tokenExpiryChoices(maxExpiryDays)
   const [open, setOpen] = useState(false)
@@ -93,17 +102,13 @@ function GenerateTokenDialog({
           type='button'
           variant='secondary'
         >
-          Generate token
+          {t('trigger')}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{credential ? 'Copy your API token' : 'Generate API token'}</DialogTitle>
-          <DialogDescription>
-            {credential
-              ? 'Save this token in your integration now. Closing this dialog hides the token permanently.'
-              : 'Choose the operations your integration needs.'}
-          </DialogDescription>
+          <DialogTitle>{credential ? t('credentialTitle') : t('title')}</DialogTitle>
+          <DialogDescription>{credential ? t('credentialDescription') : t('description')}</DialogDescription>
         </DialogHeader>
         {credential ? (
           <>
@@ -111,13 +116,13 @@ function GenerateTokenDialog({
             <DialogFooter>
               <CopyButton
                 value={credential}
-                label='Copy token'
+                label={t('copy')}
               />
               <Button
                 type='button'
                 onClick={() => changeOpen(false)}
               >
-                Done
+                {t('done')}
               </Button>
             </DialogFooter>
           </>
@@ -130,7 +135,7 @@ function GenerateTokenDialog({
             }}
           >
             <FormField
-              label='Name'
+              label={t('name')}
               layout='vertical'
             >
               <Input
@@ -143,7 +148,7 @@ function GenerateTokenDialog({
               />
             </FormField>
             <fieldset className='min-w-0'>
-              <legend className='mb-2 text-sm font-medium touch:text-base/6'>Scopes</legend>
+              <legend className='mb-2 text-sm font-medium touch:text-base/6'>{t('scopes')}</legend>
               <div className='scrollbar-thin grid max-h-56 grid-cols-1 xs:grid-cols-2 gap-x-2 overflow-y-auto overscroll-contain rounded-control border border-surface-border p-1'>
                 {scopes.map(scope => (
                   <label
@@ -168,13 +173,11 @@ function GenerateTokenDialog({
                 ))}
               </div>
               {selected.includes('users:manage-admins') && (
-                <p className='mt-2 text-sm text-foreground-muted'>
-                  Pair with users:write to manage Administrators membership and reset administrator passwords.
-                </p>
+                <p className='mt-2 text-sm text-foreground-muted'>{t('manageAdminsHint')}</p>
               )}
             </fieldset>
             <FormField
-              label='Expires after'
+              label={t('expiry')}
               layout='vertical'
             >
               <Select
@@ -191,7 +194,7 @@ function GenerateTokenDialog({
                       key={days}
                       value={String(days)}
                     >
-                      {days} days
+                      {t('expiryDays', { days })}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -207,8 +210,8 @@ function GenerateTokenDialog({
               onCancel={() => changeOpen(false)}
               disabled={!name.trim() || !selected.length}
               pending={pending}
-              pendingLabel='Generating…'
-              submitLabel='Generate token'
+              pendingLabel={t('pending')}
+              submitLabel={t('submit')}
             />
           </form>
         )}
@@ -226,6 +229,7 @@ export function AccountApiTokens({
   scopes: ApiTokenScope[]
   maxExpiryDays?: number
 }) {
+  const t = useTranslations('settingsSecurity.apiTokens')
   const failureText = useFailureText()
   const router = useRouter()
   const [selected, setSelected] = useState<ApiTokenSummary | null>(null)
@@ -248,14 +252,14 @@ export function AccountApiTokens({
   }
   return (
     <Section
-      title='API tokens'
+      title={t('title')}
       surface='plain'
       description={
         <Link
           href='/help/api'
           className='underline'
         >
-          API reference
+          {t('reference')}
         </Link>
       }
       actions={
@@ -269,7 +273,7 @@ export function AccountApiTokens({
       }
     >
       {tokens.length === 0 ? (
-        <p className='text-sm text-foreground-muted'>You have no API tokens.</p>
+        <p className='text-sm text-foreground-muted'>{t('empty')}</p>
       ) : (
         <ul className='divide-y divide-surface-border'>
           {tokens.map(token => (
@@ -281,43 +285,25 @@ export function AccountApiTokens({
                 <strong className='break-words'>{token.name}</strong>
                 <span className='break-words font-mono text-xs'>{token.scopes.join(', ')}</span>
                 <div className='flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-muted'>
+                  <span>{t.rich('created', { time: () => <TokenTime value={token.createdAt} /> })}</span>
+                  <span>{t.rich('expires', { time: () => <TokenTime value={token.expiresAt} /> })}</span>
                   <span>
-                    Created{' '}
-                    <DateTimeValue
-                      compact
-                      value={new Date(token.createdAt).toISOString()}
-                    />
-                  </span>
-                  <span>
-                    Expires{' '}
-                    <DateTimeValue
-                      compact
-                      value={new Date(token.expiresAt).toISOString()}
-                    />
-                  </span>
-                  <span>
-                    Last used{' '}
-                    {token.lastUsedAt ? (
-                      <DateTimeValue
-                        compact
-                        value={new Date(token.lastUsedAt).toISOString()}
-                      />
-                    ) : (
-                      'never'
-                    )}
+                    {token.lastUsedAt === null
+                      ? t('neverUsed')
+                      : t.rich('lastUsed', { time: () => <TokenTime value={token.lastUsedAt ?? 0} /> })}
                   </span>
                 </div>
               </div>
               <Button
                 type='button'
                 variant='danger-ghost'
-                aria-label={`Revoke ${token.name}`}
+                aria-label={t('revokeLabel', { name: token.name })}
                 onClick={() => {
                   setSelected(token)
                   setError('')
                 }}
               >
-                Revoke
+                {t('revoke')}
               </Button>
             </li>
           ))}
@@ -325,10 +311,10 @@ export function AccountApiTokens({
       )}
       <ConfirmMutationDialog
         open={selected !== null}
-        title={`Revoke ${selected?.name ?? 'token'}?`}
-        description='This integration will lose API access immediately.'
-        confirmLabel='Revoke token'
-        pendingLabel='Revoking…'
+        title={selected ? t('revokeTitle', { name: selected.name }) : t('revokeTokenTitle')}
+        description={t('revokeDescription')}
+        confirmLabel={t('revokeConfirm')}
+        pendingLabel={t('revoking')}
         pending={pending}
         error={error}
         onConfirm={() => void revoke()}
