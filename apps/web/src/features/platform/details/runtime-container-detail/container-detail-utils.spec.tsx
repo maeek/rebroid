@@ -1,5 +1,13 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import { canRestartThroughDevice, formatContainerPort, getActionButtonLabel } from './container-detail-utils'
+
+const t = createTranslator({
+  locale: 'en',
+  messages: loadMessages('en'),
+  namespace: 'platformDetails.container.actions'
+})
 
 describe('orchestrator container detail utilities', () => {
   it('formats published and unpublished ports', () => {
@@ -8,10 +16,10 @@ describe('orchestrator container detail utilities', () => {
   })
 
   it('labels remove actions with force state', () => {
-    expect(getActionButtonLabel('stop', false)).toBe('Stop container')
-    expect(getActionButtonLabel('restart', false)).toBe('Restart device')
-    expect(getActionButtonLabel('remove', false)).toBe('Remove container')
-    expect(getActionButtonLabel('remove', true)).toBe('Force remove container')
+    expect(t(getActionButtonLabel('stop', false))).toBe('Stop container')
+    expect(t(getActionButtonLabel('restart', false))).toBe('Restart device')
+    expect(t(getActionButtonLabel('remove', false))).toBe('Remove container')
+    expect(t(getActionButtonLabel('remove', true))).toBe('Force remove container')
   })
 
   it('restarts only running device runtimes', () => {

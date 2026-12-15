@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { pullPlatformImageAction } from '@/server/orchestrator/platform/image-actions'
@@ -8,22 +9,15 @@ import { ActionResultError, type ActionError } from '@/shared/actions/action-res
 import { unconfirmedImagePull } from './runtime-image-pull-notice'
 import type { PlatformImagePull } from '@/shared/contracts/platform'
 
-const phaseLabels = {
-  queued: 'Waiting for Docker…',
-  'contacting-registry': 'Contacting registry…',
-  'transferring-layers': 'Downloading and extracting layers…',
-  registering: 'Registering image locally…',
-  pulled: 'Image pulled',
-  failed: 'Image pull failed'
-} satisfies Record<PlatformImagePull['phase'], string>
-
 const failedPull: ActionError = {
   code: 'upstream_error',
   message: 'Check the image reference and registry access, then try again.',
+  messageKey: 'platform.imagePull.failedMessage',
   requestId: ''
 }
 
 export const useRuntimeImagePull = (onPulled: () => void) => {
+  const t = useTranslations('platform.imagePull')
   const [job, setJob] = useState<PlatformImagePull | null>(null)
   const [starting, setStarting] = useState(false)
   const [stale, setStale] = useState(false)
@@ -37,7 +31,7 @@ export const useRuntimeImagePull = (onPulled: () => void) => {
       setFailure(failedPull)
       return
     }
-    toast({ title: 'Image pulled', description: result.image, variant: 'success' })
+    toast({ title: t('pulled'), description: result.image, variant: 'success' })
     onPulled()
   })
 
@@ -107,7 +101,7 @@ export const useRuntimeImagePull = (onPulled: () => void) => {
     failure,
     clearFailure: () => setFailure(null),
     pending: starting || job !== null,
-    status: job ? phaseLabels[job.phase] : 'Submitting pull request…',
+    status: job ? t(`phase.${job.phase}`) : t('submitting'),
     stale
   }
 }

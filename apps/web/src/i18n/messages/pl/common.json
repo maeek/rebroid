@@ -10,5 +10,25 @@
   },
   "language": {
     "label": "Język"
+  },
+  "actions": {
+    "cancel": "Anuluj",
+    "close": "Zamknij",
+    "save": "Zapisz",
+    "delete": "Usuń",
+    "remove": "Usuń",
+    "retry": "Ponów",
+    "refresh": "Odśwież",
+    "start": "Uruchom",
+    "stop": "Zatrzymaj",
+    "restart": "Uruchom ponownie",
+    "back": "Wstecz"
+  },
+  "values": {
+    "unknown": "Nieznane",
+    "none": "Brak",
+    "yes": "Tak",
+    "no": "Nie",
+    "notAvailable": "Niedostępne"
   }
 }

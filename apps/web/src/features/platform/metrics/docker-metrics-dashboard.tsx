@@ -1,16 +1,18 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
+import { useFormatters } from '@/lib/use-formatters'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { MetricsChart } from './docker-metrics-chart'
-import { formatDuration } from './docker-metrics-format'
+import { metricsDurationOptions } from './docker-metrics-format'
 import { LoadGauge, TotalsStrip } from './docker-metrics-gauges'
 import { appendDockerMetricsHistory, type HistorySample } from './docker-metrics-history'
 import { OperationsTable, RecentDockerOperations } from './docker-metrics-tables'
@@ -27,6 +29,7 @@ export function DockerMetricsDashboard({
   onRefreshComplete?: (succeeded: boolean) => void
   limits?: ReactNode
 } = {}) {
+  const t = useTranslations('platformMetrics.refresh')
   const lastRefreshKey = useRef(refreshKey)
   const { data, error, isLoading, isValidating, mutate } = usePollingQuery<DockerMetricsSnapshot>(
     'orchestrator:docker-metrics',
@@ -61,10 +64,8 @@ export function DockerMetricsDashboard({
     error || !data ? (
       <Notice
         tone={data ? 'warning' : 'danger'}
-        title={data ? 'Docker metrics could not be refreshed' : 'Docker metrics unavailable'}
-        description={
-          data ? 'Showing the last successful snapshot.' : 'The orchestrator metrics snapshot could not be loaded.'
-        }
+        title={data ? t('staleTitle') : t('unavailableTitle')}
+        description={data ? t('staleDescription') : t('unavailableDescription')}
         retry={{ pending: isValidating, onRetry: () => void mutate() }}
       />
     ) : null
@@ -98,55 +99,60 @@ export const DockerMetricsContent = ({
   /** The operation limits panel, shown beside the connection details. */
   limits?: ReactNode
 }) => {
+  const t = useTranslations('platformMetrics')
+  const formatters = useFormatters()
   const queued = data ? data.queued.read + data.queued.mutation + data.queued.long : undefined
   return (
     <section
-      aria-label='Docker activity'
+      aria-label={t('activityLabel')}
       className='flex w-full min-w-0 flex-col gap-4'
       aria-busy={loading}
     >
       {data ? (
         <p className='flex flex-wrap items-center gap-x-1 text-xs text-foreground-muted'>
-          Updated{' '}
-          <DateTimeValue
-            value={data.collectedAt}
-            compact
-            showSeconds
-          />
-          <span aria-hidden='true'>·</span> refreshes every 5 seconds
+          {t.rich('updated', {
+            time: () => (
+              <DateTimeValue
+                value={data.collectedAt}
+                compact
+                showSeconds
+              />
+            ),
+            separator: chunks => <span aria-hidden='true'>{chunks}</span>
+          })}
         </p>
       ) : (
         <Skeleton className='h-4 w-48' />
       )}
       <div
         role='region'
-        aria-label='Right now'
+        aria-label={t('gauges.regionLabel')}
         className='grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4'
       >
         <LoadGauge
-          label='Reads'
+          label={t('chart.series.read')}
           value={data?.inFlight.read}
           limit={data?.limits.maxConcurrentReads}
-          hint='In flight, of the concurrent limit'
+          hint={t('gauges.readsHint')}
           loading={loading}
         />
         <LoadGauge
-          label='Long operations'
+          label={t('chart.series.long')}
           value={data?.inFlight.long}
           limit={data?.limits.maxConcurrentLongOperations}
-          hint='Image pulls, builds and similar'
+          hint={t('gauges.longHint')}
           loading={loading}
         />
         <LoadGauge
-          label='Changes'
+          label={t('chart.series.mutation')}
           value={data?.inFlight.mutation}
-          hint='Creates, starts, stops in flight'
+          hint={t('gauges.mutationHint')}
           loading={loading}
         />
         <LoadGauge
-          label='Queued'
+          label={t('chart.series.queued')}
           value={queued}
-          hint={queued ? 'Waiting for a free slot' : 'Nothing waiting'}
+          hint={queued ? t('gauges.queuedHint') : t('gauges.nothingQueued')}
           loading={loading}
           warn={Boolean(queued)}
         />
@@ -158,19 +164,19 @@ export const DockerMetricsContent = ({
       <div className='grid grid-cols-1 gap-4 xl:grid-cols-2'>
         <MetricsChart
           loading={loading}
-          title='Load'
-          description='Docker calls in flight and waiting, sampled every 5 seconds.'
+          title={t('load.title')}
+          description={t('load.description')}
           data={history}
           keys={['read', 'mutation', 'long', 'queued']}
-          idleLabel='Idle'
+          idleLabel={t('load.idle')}
         />
         <MetricsChart
           loading={loading}
-          title='Problems'
-          description='Errors, timeouts, retries and slow calls in each 5-second sample.'
+          title={t('problemsChart.title')}
+          description={t('problemsChart.description')}
           data={history}
           keys={['errors', 'timeouts', 'retries', 'slow']}
-          idleLabel='No problems'
+          idleLabel={t('problemsChart.idle')}
           intervalCounts
         />
       </div>
@@ -185,21 +191,21 @@ export const DockerMetricsContent = ({
       <div className='grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2'>
         <Section
           surface='panel'
-          title='Connection'
-          description='How the orchestrator reaches Docker. Set by your deployment.'
+          title={t('connection.title')}
+          description={t('connection.description')}
         >
           <DetailFields
             loading={loading}
             fields={[
-              { label: 'Transport', value: data?.transport },
+              { label: t('connection.transport'), value: data?.transport },
               {
-                label: 'Request timeout',
-                value: data ? formatDuration(data.limits.remoteRequestTimeoutMs) : null
+                label: t('connection.requestTimeout'),
+                value: data ? formatters.duration(data.limits.remoteRequestTimeoutMs, metricsDurationOptions) : null
               },
               ...(loading || data?.transport === 'local-socket'
                 ? [
                     {
-                      label: 'Socket path',
+                      label: t('connection.socketPath'),
                       value: data?.socketPath,
                       code: true,
                       fullWidth: true,

@@ -1,15 +1,11 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
 import type { ServiceContainer } from '@/shared/contracts/diagnostics'
-
-const orchestratorRelatedLinks = [
-  { href: '/runtime/docker', label: 'Docker diagnostics and limits' },
-  { href: '/platform/runtime', label: 'Android defaults' }
-]
 
 export const InfrastructureServiceLayout = ({
   serviceId,
@@ -33,38 +29,49 @@ export const InfrastructureServiceLayout = ({
   container?: ServiceContainer
   connectionStatus?: ReactNode
   loading?: boolean
-}) => (
-  <ServiceDetailLayout
-    title={serviceId === 'docker' ? 'Docker' : 'Orchestrator'}
-    navigation={serviceId === 'docker' ? { section: { label: 'Docker' }, breadcrumbLabel: 'Overview' } : undefined}
-    refresh={actions}
-    health={health}
-    healthNotice={healthNotice}
-    loading={loading}
-  >
-    {serviceId === 'docker' ? (
-      (diagnostics ?? limits)
-    ) : (
-      <Section
-        surface='panel'
-        title='Connection'
-        description='Managed by your deployment configuration.'
-        contentClassName='gap-6'
-      >
-        <DetailFields
-          loading={loading}
-          fields={[
-            { label: 'API URL', value: apiUrl, code: true, copyValue: apiUrl, fullWidth: !container },
-            ...(container ? [serviceContainerField(container)] : [])
-          ]}
-        />
-        <ServiceConnectionLinks
-          containerId={loading ? undefined : container?.id}
-          showContainerLink={false}
-          relatedLinks={orchestratorRelatedLinks}
-        />
-        {connectionStatus}
-      </Section>
-    )}
-  </ServiceDetailLayout>
-)
+}) => {
+  const t = useTranslations('platformServices')
+  const orchestratorRelatedLinks = [
+    { href: '/runtime/docker', label: t('orchestrator.relatedDocker') },
+    { href: '/platform/runtime', label: t('orchestrator.relatedAndroid') }
+  ]
+  return (
+    <ServiceDetailLayout
+      title={serviceId === 'docker' ? t('docker.title') : t('orchestrator.title')}
+      navigation={
+        serviceId === 'docker'
+          ? { section: { label: t('docker.title') }, breadcrumbLabel: t('docker.breadcrumb') }
+          : undefined
+      }
+      refresh={actions}
+      health={health}
+      healthNotice={healthNotice}
+      loading={loading}
+    >
+      {serviceId === 'docker' ? (
+        (diagnostics ?? limits)
+      ) : (
+        <Section
+          surface='panel'
+          title={t('connection.title')}
+          description={t('orchestrator.connectionDescription')}
+          contentClassName='gap-6'
+        >
+          <DetailFields
+            loading={loading}
+            fields={[
+              { label: t('orchestrator.apiUrl'), value: apiUrl, code: true, copyValue: apiUrl, fullWidth: !container },
+              ...(container ? [serviceContainerField(container)] : [])
+            ]}
+          />
+          <ServiceConnectionLinks
+            containerId={loading ? undefined : container?.id}
+            showContainerLink={false}
+            relatedLinks={orchestratorRelatedLinks}
+          />
+          {connectionStatus}
+        </Section>
+      )}
+    </ServiceDetailLayout>
+  )
+}

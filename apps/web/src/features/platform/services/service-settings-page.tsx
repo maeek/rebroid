@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { z } from 'zod'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -45,6 +46,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   loading?: boolean
   children?: ReactNode
 }) => {
+  const t = useTranslations('platformServices')
   const failureText = useFailureText()
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
   const [saving, setSaving] = useState(false)
@@ -52,7 +54,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   const snapshot = useRef(JSON.stringify(initialSettings))
   const { isFeatureEnabled } = useFeatureFlags()
   const meta = serviceMeta[serviceId]
-  const serviceName = serviceId === 'ocr' ? 'OCR' : 'Firewall'
+  const messageId: ServiceId = serviceId
   const enabled = isFeatureEnabled(meta.featureKey)
   const unavailable = !initialSettings
   const disabled = loading || saving || unavailable || !enabled
@@ -97,7 +99,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
       refresh()
     } catch (error) {
       toast({
-        title: `Could not save ${serviceName} settings`,
+        title: t(`settingsPage.${messageId}.saveFailed`),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -112,17 +114,19 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
       baseline={loading ? undefined : saved}
     >
       <ServiceDetailLayout
-        title={serviceId === 'firewall' ? 'Firewall' : meta.title}
-        navigation={{ section: { label: 'Administration', href: '/admin' } }}
+        title={t(`settingsPage.${messageId}.title`)}
+        navigation={{ section: { label: t('page.section'), href: '/admin' } }}
         loading={loading}
         health={unavailable ? undefined : initialHealth}
         healthNotice={{
-          title: unavailable ? `${serviceName} settings unavailable` : undefined,
-          description: unavailable ? 'Refresh to reconnect and load the service configuration.' : undefined,
+          title: unavailable ? t(`settingsPage.${messageId}.unavailable`) : undefined,
+          description: unavailable ? t('settingsPage.unavailableDescription') : undefined,
           requestId,
           actions:
             !unavailable && !enabled ? (
-              <ResourceLink href={`/platform/features#${meta.featureKey}`}>Manage feature</ResourceLink>
+              <ResourceLink href={`/platform/features#${meta.featureKey}`}>
+                {t('settingsPage.manageFeature')}
+              </ResourceLink>
             ) : undefined
         }}
         refresh={

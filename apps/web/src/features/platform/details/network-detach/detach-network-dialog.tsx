@@ -3,13 +3,19 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { detachPlatformNetworkContainerAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { planNetworkDetach, type NetworkDetachContainer, type NetworkDetachNetwork } from './network-detach-plan'
+import {
+  planNetworkDetach,
+  type NetworkDetachContainer,
+  type NetworkDetachNetwork,
+  type NetworkDetachTranslator
+} from './network-detach-plan'
 
 export type NetworkDetachTarget = {
   network: NetworkDetachNetwork
@@ -18,10 +24,15 @@ export type NetworkDetachTarget = {
   remainingOnNetwork: number
 }
 
-const dialogTitle = (target: NetworkDetachTarget | null, containerName: string, blocked: boolean) => {
-  if (!target) return 'Detach container'
-  if (blocked) return `“${containerName}” stays on “${target.network.name}”`
-  return `Detach “${containerName}” from “${target.network.name}”?`
+const dialogTitle = (
+  t: NetworkDetachTranslator,
+  target: NetworkDetachTarget | null,
+  containerName: string,
+  blocked: boolean
+) => {
+  if (!target) return t('title.empty')
+  const values = { container: containerName, network: target.network.name }
+  return blocked ? t('title.blocked', values) : t('title.confirm', values)
 }
 
 export const DetachNetworkDialog = ({
@@ -31,11 +42,13 @@ export const DetachNetworkDialog = ({
   target: NetworkDetachTarget | null
   onOpenChange: (open: boolean) => void
 }) => {
+  const t = useTranslations('platformDetails.networkDetach')
+  const tCommon = useTranslations('common.actions')
   const failureText = useFailureText()
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const containerName = target ? (target.container.names[0] ?? target.container.shortId) : ''
-  const plan = target ? planNetworkDetach(target.network, target.container, target.remainingOnNetwork) : null
+  const plan = target ? planNetworkDetach(t, target.network, target.container, target.remainingOnNetwork) : null
   const blocked = plan?.kind === 'blocked'
 
   const detach = async () => {
@@ -43,11 +56,11 @@ export const DetachNetworkDialog = ({
     setPending(true)
     try {
       unwrapActionResult(await detachPlatformNetworkContainerAction(target.network.id, target.container.id))
-      toast({ title: `Detached ${containerName} from ${target.network.name}` })
+      toast({ title: t('done', { container: containerName, network: target.network.name }) })
       onOpenChange(false)
       router.refresh()
     } catch (error) {
-      toast({ title: 'Could not detach the container', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('errorTitle'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setPending(false)
     }
@@ -57,17 +70,13 @@ export const DetachNetworkDialog = ({
     <ConfirmMutationDialog
       open={Boolean(target)}
       tone='warning'
-      title={dialogTitle(target, containerName, blocked)}
-      description={
-        plan?.kind === 'blocked'
-          ? plan.reason
-          : 'Docker removes the container from this network. The container itself keeps running.'
-      }
-      cancelLabel={blocked ? 'Close' : 'Cancel'}
-      confirmLabel='Detach'
+      title={dialogTitle(t, target, containerName, blocked)}
+      description={plan?.kind === 'blocked' ? plan.reason : t('description')}
+      cancelLabel={blocked ? tCommon('close') : tCommon('cancel')}
+      confirmLabel={t('confirm')}
       confirmDisabled={blocked}
       pending={pending}
-      pendingLabel='Detaching…'
+      pendingLabel={t('pending')}
       onConfirm={() => void detach()}
       onOpenChange={onOpenChange}
     >

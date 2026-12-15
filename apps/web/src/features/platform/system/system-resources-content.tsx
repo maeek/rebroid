@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { StateView } from '@/shared/ui/state-view'
 import { SystemDetails } from './system-details'
@@ -35,74 +36,71 @@ export const SystemResourcesContent = ({
   resourcesLoading?: boolean
   /** Rendered between the vitals and the reference details, such as the service list. */
   children?: ReactNode
-}) => (
-  <div className='grid min-w-0 gap-4'>
-    {!systemLoading && !resourcesLoading && systemError && resourcesError && !systemUtilization && !resources ? (
-      <StateView
-        scope='section'
-        headingLevel={2}
-        kind='unavailable'
-        title='Resources unavailable'
-        description='Host and container resources could not be loaded. Try again in a moment.'
-        actions={[
-          {
-            label: 'Try again',
-            pending: isRefreshingSystem || isRefreshingResources,
-            pendingLabel: 'Retrying…',
-            onClick: () => {
-              void Promise.all([refreshSystem(), refreshResources()])
+}) => {
+  const t = useTranslations('platformSystem.resources')
+  return (
+    <div className='grid min-w-0 gap-4'>
+      {!systemLoading && !resourcesLoading && systemError && resourcesError && !systemUtilization && !resources ? (
+        <StateView
+          scope='section'
+          headingLevel={2}
+          kind='unavailable'
+          title={t('unavailableTitle')}
+          description={t('unavailableDescription')}
+          actions={[
+            {
+              label: t('retry'),
+              pending: isRefreshingSystem || isRefreshingResources,
+              pendingLabel: t('retrying'),
+              onClick: () => {
+                void Promise.all([refreshSystem(), refreshResources()])
+              }
             }
-          }
-        ]}
-      />
-    ) : (
-      <div className='grid min-w-0 gap-4'>
-        <HostSummary
-          stats={systemUtilization}
-          loading={systemLoading}
+          ]}
         />
-        {systemError && (
-          <Notice
-            tone='warning'
-            title='Host resources unavailable'
-            description={
-              systemUtilization ? 'Showing the last available sample.' : 'Host statistics could not be loaded.'
-            }
-            retry={{ pending: isRefreshingSystem, onRetry: () => void refreshSystem() }}
+      ) : (
+        <div className='grid min-w-0 gap-4'>
+          <HostSummary
+            stats={systemUtilization}
+            loading={systemLoading}
           />
-        )}
-        {resourcesError && (
-          <Notice
-            tone='warning'
-            title={resources ? 'Could not refresh container resources' : 'Container resources unavailable'}
-            description={
-              resources
-                ? 'Showing the last available sample.'
-                : 'Docker storage and container counts could not be loaded from the orchestrator.'
-            }
-            retry={{ pending: isRefreshingResources, onRetry: () => void refreshResources() }}
-          />
-        )}
-        <SystemVitals
-          stats={systemUtilization}
-          resources={resources}
-          statsLoading={systemLoading}
-          resourcesLoading={resourcesLoading}
-        />
-        {(resourcesLoading || resources) && (
-          <ContainersSummary
+          {systemError && (
+            <Notice
+              tone='warning'
+              title={t('hostUnavailableTitle')}
+              description={systemUtilization ? t('lastSample') : t('hostUnavailableDescription')}
+              retry={{ pending: isRefreshingSystem, onRetry: () => void refreshSystem() }}
+            />
+          )}
+          {resourcesError && (
+            <Notice
+              tone='warning'
+              title={resources ? t('containersStaleTitle') : t('containersUnavailableTitle')}
+              description={resources ? t('lastSample') : t('containersUnavailableDescription')}
+              retry={{ pending: isRefreshingResources, onRetry: () => void refreshResources() }}
+            />
+          )}
+          <SystemVitals
+            stats={systemUtilization}
             resources={resources}
-            loading={resourcesLoading}
+            statsLoading={systemLoading}
+            resourcesLoading={resourcesLoading}
           />
-        )}
-      </div>
-    )}
-    {children}
-    <SystemDetails
-      stats={systemUtilization}
-      resources={resources}
-      statsLoading={systemLoading}
-      resourcesLoading={resourcesLoading}
-    />
-  </div>
-)
+          {(resourcesLoading || resources) && (
+            <ContainersSummary
+              resources={resources}
+              loading={resourcesLoading}
+            />
+          )}
+        </div>
+      )}
+      {children}
+      <SystemDetails
+        stats={systemUtilization}
+        resources={resources}
+        statsLoading={systemLoading}
+        resourcesLoading={resourcesLoading}
+      />
+    </div>
+  )
+}

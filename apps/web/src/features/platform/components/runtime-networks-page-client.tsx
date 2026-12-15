@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { RuntimeInventoryLoadingSection } from './runtime-inventory-loading-section'
 import { RuntimeInventoryPage } from './runtime-inventory-page'
@@ -31,13 +32,14 @@ export const RuntimeNetworksPageClient = ({
 }
 
 export const RuntimeNetworksPageLoading = () => {
-  const columns = useMemo(() => createNetworkColumns(), [])
+  const t = useTranslations('platform')
+  const columns = useMemo(() => createNetworkColumns(t), [t])
   return (
     <RuntimeInventoryPage resource='networks'>
       <RuntimeInventoryLoadingSection
-        actionLabels={['Remove selected']}
+        actionLabels={[t('inventory.removeSelected')]}
         columns={columns}
-        searchPlaceholder='Search networks'
+        searchPlaceholder={t('inventory.search.networks')}
       />
     </RuntimeInventoryPage>
   )

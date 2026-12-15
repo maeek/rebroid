@@ -12,6 +12,8 @@ export type ServiceRow = {
   timeoutMs: number | null
   settingsSummary: string
   state: {
+    /** The health status, or `unknown` when it could not be checked. */
+    status: string
     label: string
     tone: BadgeTone
     description?: string

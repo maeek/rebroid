@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -40,6 +41,7 @@ const RuntimeImagesPage = ({
   refresh?: ReturnType<typeof useInventoryRefresh>
   children: ReactNode
 }) => {
+  const t = useTranslations('platform.images')
   const { isFeatureEnabled } = useFeatureFlags()
   return (
     <RuntimeInventoryPage
@@ -50,7 +52,7 @@ const RuntimeImagesPage = ({
           <Button asChild>
             <Link href='/runtime/images/build'>
               <IconPlus className='size-4' />
-              Build image
+              {t('buildImage')}
             </Link>
           </Button>
         )
@@ -62,14 +64,15 @@ const RuntimeImagesPage = ({
 }
 
 export const RuntimeImagesPageLoading = () => {
-  const columns = useMemo(() => createImageColumns(), [])
+  const t = useTranslations('platform')
+  const columns = useMemo(() => createImageColumns(t), [t])
   return (
     <RuntimeImagesPage>
       <RuntimeImagePullForm loading />
       <RuntimeInventoryLoadingSection
-        actionLabels={['Remove selected']}
+        actionLabels={[t('inventory.removeSelected')]}
         columns={columns}
-        searchPlaceholder='Search images'
+        searchPlaceholder={t('inventory.search.images')}
       />
     </RuntimeImagesPage>
   )

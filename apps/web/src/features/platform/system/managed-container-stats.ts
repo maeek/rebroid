@@ -1,22 +1,24 @@
-import { formatBytes } from '@/lib/format-bytes'
+import type { Formatters } from '@/lib/formatters'
 import type { SystemResources } from '@/shared/contracts/system-resources'
+import type { useTranslations } from 'next-intl'
 
-export const managedContainerStats = (resources?: SystemResources) => {
+export type ManagedStatsTranslator = ReturnType<typeof useTranslations<'platformSystem.managedStats'>>
+
+/** The managed containers' CPU and memory, or a placeholder while loading or when no sample was collected. */
+export const managedContainerStats = (
+  resources: SystemResources | undefined,
+  t: ManagedStatsTranslator,
+  formatters: Formatters
+) => {
   const running = resources?.containersRunning ?? 0
   const sampled = resources?.containerStatsSampled ?? running
-  const coverage = sampled < running ? `Sampled ${sampled} of ${running} running containers` : null
+  const coverage = sampled < running ? t('coverage', { sampled, running }) : null
   const missing = running > 0 && sampled === 0
   const usable = resources && !missing
-  const placeholder = resources ? 'Unavailable' : 'Loading...'
-  let hint: string | undefined
-  if (!resources) hint = 'Collecting live Docker stats'
-  else if (missing) hint = 'No samples were collected'
-  else if (sampled === 0) hint = 'No running managed containers'
+  const placeholder = resources ? t('unavailable') : t('loading')
   return {
     coverage,
-    cpu: usable ? `${resources.managedContainersCpuUsagePercent.toFixed(1)}%` : placeholder,
-    memory: usable ? formatBytes(resources.managedContainersMemoryUsageBytes) : placeholder,
-    cpuHint: hint ?? `Usage across ${sampled} sampled containers`,
-    memoryHint: hint ?? 'Working-set memory from sampled containers'
+    cpu: usable ? t('cpuPercent', { percent: resources.managedContainersCpuUsagePercent }) : placeholder,
+    memory: usable ? formatters.bytes(resources.managedContainersMemoryUsageBytes) : placeholder
   }
 }

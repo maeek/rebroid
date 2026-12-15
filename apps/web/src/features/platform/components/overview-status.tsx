@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/ui/status-dot'
 import {
   overviewAlertsId,
   type OverviewAlertSummary
 } from '@/features/platform/pages/platform-overview/ui/overview-alerts'
-import { formatClockTime } from '@/lib/format'
-import { countLabel } from '@/lib/plural'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { appsInProgressHref, appsNeedingAttentionHref } from '@/shared/model/applications/app-gallery-status'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -37,11 +37,13 @@ export const OverviewStatus = ({
   loading?: boolean
   error?: boolean
 }) => {
+  const t = useTranslations('platform.overview.status')
+  const format = useFormatters()
   if (error && administrator && !snapshot) {
     return (
       <span className='flex min-w-0 flex-wrap items-center gap-2 text-sm text-foreground-muted'>
         <StatusDot tone='warning' />
-        Status unavailable · Refresh Overview to try again
+        {t('unavailable')}
       </span>
     )
   }
@@ -49,7 +51,7 @@ export const OverviewStatus = ({
     return (
       <span
         role='status'
-        aria-label='Loading status'
+        aria-label={t('loading')}
         className='flex h-5 items-center'
       >
         <Skeleton className='h-3.5 w-64 max-w-full' />
@@ -67,7 +69,7 @@ export const OverviewStatus = ({
           href={appsNeedingAttentionHref}
           className='font-medium text-danger'
         >
-          {countLabel(snapshot.failedCount, 'device needs', 'devices need')} attention
+          {t('needAttention', { count: snapshot.failedCount })}
         </ResourceLink>
       )
     } else if (alerts?.issues) {
@@ -78,11 +80,11 @@ export const OverviewStatus = ({
           href={`#${overviewAlertsId}`}
           className={cn('font-medium underline-offset-4 hover:underline', toneText[tone])}
         >
-          {countLabel(alerts.issues, 'alert')}
+          {t('alerts', { count: alerts.issues })}
         </a>
       )
     } else {
-      parts.push(<span key='clear'>All clear</span>)
+      parts.push(<span key='clear'>{t('allClear')}</span>)
     }
     if (snapshot.pendingCount > 0) {
       if (tone === 'success') tone = 'warning'
@@ -91,20 +93,20 @@ export const OverviewStatus = ({
           key='pending'
           href={appsInProgressHref}
         >
-          {snapshot.pendingCount} in progress
+          {t('inProgress', { count: format.number(snapshot.pendingCount) })}
         </ResourceLink>
       )
     }
     if (snapshot.deviceCount > 0) {
       parts.push(
         <span key='running'>
-          {snapshot.runningCount} of {countLabel(snapshot.deviceCount, 'virtual device', 'virtual devices')} running
+          {t('running', { running: format.number(snapshot.runningCount), count: snapshot.deviceCount })}
         </span>
       )
     }
   } else if (apps?.length) {
     const running = apps.filter(app => app.status === 'running').length
-    parts.push(<span key='running'>{running > 0 ? `${running} running now` : 'Nothing running'}</span>)
+    parts.push(<span key='running'>{t('runningNow', { count: running })}</span>)
   }
   if (error) {
     parts.push(
@@ -112,13 +114,16 @@ export const OverviewStatus = ({
         key='stale'
         className='text-warning'
       >
-        Couldn’t refresh
+        {t('couldNotRefresh')}
       </span>
     )
   } else if (updatedAt) {
     parts.push(
       <span key='updated'>
-        Updated <time dateTime={new Date(updatedAt).toISOString()}>{formatClockTime(updatedAt)}</time>
+        {t.rich('updated', {
+          stamp: chunks => <time dateTime={new Date(updatedAt).toISOString()}>{chunks}</time>,
+          time: format.clockTime(updatedAt)
+        })}
       </span>
     )
   }

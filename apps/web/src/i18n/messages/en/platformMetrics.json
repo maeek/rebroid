@@ -1,0 +1,104 @@
+{
+  "activityLabel": "Docker activity",
+  "updated": "Updated <time></time> <separator>·</separator> refreshes every 5 seconds",
+  "refresh": {
+    "staleTitle": "Docker metrics could not be refreshed",
+    "staleDescription": "Showing the last successful snapshot.",
+    "unavailableTitle": "Docker metrics unavailable",
+    "unavailableDescription": "The orchestrator metrics snapshot could not be loaded."
+  },
+  "gauges": {
+    "regionLabel": "Right now",
+    "ofLimit": "of {limit}",
+    "readsHint": "In flight, of the concurrent limit",
+    "longHint": "Image pulls, builds and similar",
+    "mutationHint": "Creates, starts, stops in flight",
+    "queuedHint": "Waiting for a free slot",
+    "nothingQueued": "Nothing waiting"
+  },
+  "totals": {
+    "regionLabel": "Totals since the orchestrator started",
+    "title": "Since the orchestrator started",
+    "success": "Completed",
+    "errors": "Errors",
+    "timeouts": "Timeouts",
+    "retries": "Retries",
+    "slow": "Slow"
+  },
+  "chart": {
+    "series": {
+      "read": "Reads",
+      "mutation": "Changes",
+      "long": "Long operations",
+      "queued": "Queued",
+      "errors": "Errors",
+      "timeouts": "Timeouts",
+      "retries": "Retries",
+      "slow": "Slow"
+    },
+    "seriesValue": "{series} {value}",
+    "sampleDescription": "{time}: {values}",
+    "unknownValue": "unknown",
+    "total": "Total",
+    "collecting": "Collecting samples…",
+    "summary": "Peak {peak} over the last {minutes, plural, one {# minute} other {# minutes}}.",
+    "summaryIdle": "Peak {peak} over the last {minutes, plural, one {# minute} other {# minutes}}, {idle}.",
+    "minutesAgo": "{minutes} min ago",
+    "now": "now"
+  },
+  "load": {
+    "title": "Load",
+    "description": "Docker calls in flight and waiting, sampled every 5 seconds.",
+    "idle": "Idle"
+  },
+  "problemsChart": {
+    "title": "Problems",
+    "description": "Errors, timeouts, retries and slow calls in each 5-second sample.",
+    "idle": "No problems"
+  },
+  "problems": {
+    "errors": "{count, plural, one {# error} other {# errors}}",
+    "timeouts": "{count, plural, one {# timeout} other {# timeouts}}",
+    "retries": "{count, plural, one {# retry} other {# retries}}",
+    "slow": "{count, number} slow"
+  },
+  "class": {
+    "read": "Read",
+    "mutation": "Change",
+    "long": "Long"
+  },
+  "outcome": {
+    "error": "Error",
+    "timeout": "Timeout",
+    "slow": "Slow"
+  },
+  "columns": {
+    "operation": "Operation",
+    "calls": "Calls",
+    "average": "Average",
+    "max": "Max",
+    "problems": "Problems",
+    "time": "Time",
+    "outcome": "Outcome",
+    "duration": "Duration",
+    "error": "Error"
+  },
+  "operations": {
+    "title": "Operations",
+    "description": "Every Docker call the orchestrator made, busiest first.",
+    "empty": "No Docker operations recorded yet.",
+    "noProblems": "None"
+  },
+  "recent": {
+    "title": "Recent problems",
+    "description": "Failed, timed-out and slow Docker calls, newest first.",
+    "empty": "No slow or failed Docker operations recorded."
+  },
+  "connection": {
+    "title": "Connection",
+    "description": "How the orchestrator reaches Docker. Set by your deployment.",
+    "transport": "Transport",
+    "requestTimeout": "Request timeout",
+    "socketPath": "Socket path"
+  }
+}

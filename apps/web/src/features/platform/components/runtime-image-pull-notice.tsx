@@ -1,23 +1,31 @@
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
+import type { ErrorTranslator } from '@/lib/error-utils'
 import type { ActionError } from '@/shared/actions/action-result'
 
-const unconfirmedPullMessage = 'Refresh the image list before retrying. The pull may still be running.'
-
+/** A pull the page could not follow to the end; the notice explains it in the active language. */
 export const unconfirmedImagePull: ActionError = {
-  message: unconfirmedPullMessage,
+  message: 'Refresh the image list before retrying. The pull may still be running.',
+  messageKey: 'platform.imagePull.unconfirmedMessage',
   code: 'upstream_unavailable',
   requestId: ''
 }
 
 export const RuntimeImagePullNotice = ({ failure }: { failure: ActionError }) => {
+  const t = useTranslations('platform.imagePull')
+  const tAll: ErrorTranslator = useTranslations()
   const unconfirmed = failure.code === 'upstream_unavailable'
+  let description = failure.message
+  if (unconfirmed) description = t('unconfirmedMessage')
+  else if (failure.messageKey && tAll.has(failure.messageKey))
+    description = tAll(failure.messageKey, failure.messageValues)
   return (
     <Notice
-      title={unconfirmed ? 'Image pull could not be confirmed' : 'Could not pull image'}
+      title={unconfirmed ? t('unconfirmedTitle') : t('failedTitle')}
       tone='danger'
-      description={unconfirmed ? unconfirmedPullMessage : failure.message}
+      description={description}
     >
-      {failure.requestId ? <p>Request ID {failure.requestId}</p> : null}
+      {failure.requestId ? <p>{t('requestId', { id: failure.requestId })}</p> : null}
     </Notice>
   )
 }
@@ -30,13 +38,16 @@ export const RuntimeImagePullStatus = ({
   pending: boolean
   status: string
   stale: boolean
-}) => (
-  <div
-    role='status'
-    aria-atomic='true'
-    className={stale ? 'text-sm text-foreground-muted' : 'sr-only'}
-  >
-    {pending ? status : null}
-    {stale ? ' Progress could not be refreshed. Retrying…' : null}
-  </div>
-)
+}) => {
+  const t = useTranslations('platform.imagePull')
+  return (
+    <div
+      role='status'
+      aria-atomic='true'
+      className={stale ? 'text-sm text-foreground-muted' : 'sr-only'}
+    >
+      {pending ? status : null}
+      {stale ? ` ${t('stale')}` : null}
+    </div>
+  )
+}

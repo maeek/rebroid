@@ -1,6 +1,7 @@
 'use client'
 
 import { useDeferredValue, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { DisclosureChevron } from '@/components/ui/disclosure'
@@ -26,11 +27,6 @@ import {
 
 type InspectView = 'fields' | 'json'
 type Expansion = { base: 'default' | 'all' | 'none'; overrides: Record<string, boolean> }
-
-const viewOptions = [
-  { value: 'fields', label: 'Fields' },
-  { value: 'json', label: 'JSON' }
-] as const
 
 const rowClassName = 'rounded-control px-3 py-1.5 transition-colors duration-75 hover:bg-control-hover/60'
 const rowCopyClassName = 'size-6 text-foreground-muted [&_svg]:size-3.5'
@@ -63,43 +59,47 @@ const Highlight = ({ text, query }: { text: string; query: string }) => {
   return parts
 }
 
-const ValueRow = ({ item, depth, query }: { item: InspectValueNode; depth: number; query: string }) => (
-  <div
-    data-row-actions-scope
-    style={keyColumnStyle(depth)}
-    className={cn(rowClassName, styles.valueRow, 'grid min-w-0 items-start gap-x-4')}
-  >
-    <dt className='min-w-0 text-sm leading-6 text-foreground-muted [overflow-wrap:anywhere]'>
-      <Highlight
-        text={item.key}
-        query={query}
-      />
-    </dt>
-    <dd
-      className={cn(
-        'col-start-1 min-w-0 font-mono text-sm leading-6 whitespace-pre-wrap tabular-nums [overflow-wrap:anywhere] sm:col-start-2 sm:row-start-1',
-        item.muted ? 'text-foreground-muted' : 'text-foreground'
-      )}
+const ValueRow = ({ item, depth, query }: { item: InspectValueNode; depth: number; query: string }) => {
+  const t = useTranslations('platformDetails.inspect')
+
+  return (
+    <div
+      data-row-actions-scope
+      style={keyColumnStyle(depth)}
+      className={cn(rowClassName, styles.valueRow, 'grid min-w-0 items-start gap-x-4')}
     >
-      <Highlight
-        text={item.text}
-        query={query}
-      />
-    </dd>
-    <div className='col-start-2 row-span-2 row-start-1 flex h-6 items-center sm:col-start-3 sm:row-span-1'>
-      {item.copyValue ? (
-        <RowActions>
-          <CopyButton
-            iconOnly
-            aria-label={`Copy ${item.key}`}
-            value={item.copyValue}
-            className={rowCopyClassName}
-          />
-        </RowActions>
-      ) : null}
+      <dt className='min-w-0 text-sm leading-6 text-foreground-muted [overflow-wrap:anywhere]'>
+        <Highlight
+          text={item.key}
+          query={query}
+        />
+      </dt>
+      <dd
+        className={cn(
+          'col-start-1 min-w-0 font-mono text-sm leading-6 whitespace-pre-wrap tabular-nums [overflow-wrap:anywhere] sm:col-start-2 sm:row-start-1',
+          item.muted ? 'text-foreground-muted' : 'text-foreground'
+        )}
+      >
+        <Highlight
+          text={item.text}
+          query={query}
+        />
+      </dd>
+      <div className='col-start-2 row-span-2 row-start-1 flex h-6 items-center sm:col-start-3 sm:row-span-1'>
+        {item.copyValue ? (
+          <RowActions>
+            <CopyButton
+              iconOnly
+              aria-label={t('copyValue', { key: item.key })}
+              value={item.copyValue}
+              className={rowCopyClassName}
+            />
+          </RowActions>
+        ) : null}
+      </div>
     </div>
-  </div>
-)
+  )
+}
 
 const GroupRow = ({
   item,
@@ -114,6 +114,7 @@ const GroupRow = ({
   isOpen: (path: string, depth: number) => boolean
   onToggle: (path: string, open: boolean) => void
 }) => {
+  const t = useTranslations('platformDetails.inspect')
   const open = isOpen(item.path, depth)
   return (
     <div className='min-w-0'>
@@ -146,7 +147,7 @@ const GroupRow = ({
         <RowActions>
           <CopyButton
             iconOnly
-            aria-label={`Copy ${item.key} as JSON`}
+            aria-label={t('copyGroup', { key: item.key })}
             value={item.copyValue}
             className={rowCopyClassName}
           />
@@ -204,7 +205,9 @@ const InspectRows = ({
 )
 
 const InspectFields = ({ value }: { value: unknown }) => {
-  const tree = useMemo(() => buildInspectTree(value), [value])
+  const t = useTranslations('platformDetails.inspect')
+  const tTree = useTranslations('platformDetails.inspect.tree')
+  const tree = useMemo(() => buildInspectTree(tTree, value), [tTree, value])
   const groups = useMemo(() => inspectGroups(tree), [tree])
   const [query, setQuery] = useState('')
   const appliedQuery = useDeferredValue(query)
@@ -225,14 +228,14 @@ const InspectFields = ({ value }: { value: unknown }) => {
         <SearchField
           className='min-w-0 basis-full sm:max-w-sm sm:flex-1 sm:basis-auto'
           value={query}
-          placeholder='Filter keys and values'
+          placeholder={t('filterPlaceholder')}
           onValueChange={setQuery}
         />
         <span
           aria-live='polite'
           className='text-xs text-foreground-muted'
         >
-          {filtering ? `${matches} ${matches === 1 ? 'match' : 'matches'}` : null}
+          {filtering ? t('matches', { count: matches }) : null}
         </span>
         {groups.length ? (
           <Button
@@ -243,7 +246,7 @@ const InspectFields = ({ value }: { value: unknown }) => {
             disabled={filtering}
             onClick={() => setExpansion({ base: allOpen ? 'none' : 'all', overrides: {} })}
           >
-            {allOpen ? 'Collapse all' : 'Expand all'}
+            {allOpen ? t('collapseAll') : t('expandAll')}
           </Button>
         ) : null}
       </div>
@@ -260,34 +263,38 @@ const InspectFields = ({ value }: { value: unknown }) => {
       ) : (
         <StateView
           kind='no-results'
-          title={filtering ? 'No keys or values match' : 'Docker returned no inspect data'}
-          description={filtering ? 'Try a shorter or different term.' : undefined}
-          actions={filtering ? [{ label: 'Clear filter', onClick: () => setQuery('') }] : undefined}
+          title={filtering ? t('noMatches') : t('empty')}
+          description={filtering ? t('noMatchesHint') : undefined}
+          actions={filtering ? [{ label: t('clearFilter'), onClick: () => setQuery('') }] : undefined}
         />
       )}
     </div>
   )
 }
 
-const InspectFieldsLoading = () => (
-  <div
-    className='grid gap-3'
-    aria-label='Loading inspect data'
-  >
-    <Skeleton className='h-9 w-full rounded-control sm:max-w-sm' />
-    <div className='grid gap-3 px-3 py-1.5'>
-      {Array.from({ length: 10 }, (_, index) => (
-        <div
-          key={index}
-          className='grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)] gap-4'
-        >
-          <Skeleton className='h-4 w-28' />
-          <Skeleton className={cn('h-4', index % 3 === 0 ? 'w-1/2' : 'w-3/4')} />
-        </div>
-      ))}
+const InspectFieldsLoading = () => {
+  const t = useTranslations('platformDetails.inspect')
+
+  return (
+    <div
+      className='grid gap-3'
+      aria-label={t('loading')}
+    >
+      <Skeleton className='h-9 w-full rounded-control sm:max-w-sm' />
+      <div className='grid gap-3 px-3 py-1.5'>
+        {Array.from({ length: 10 }, (_, index) => (
+          <div
+            key={index}
+            className='grid grid-cols-[minmax(0,14rem)_minmax(0,1fr)] gap-4'
+          >
+            <Skeleton className='h-4 w-28' />
+            <Skeleton className={cn('h-4', index % 3 === 0 ? 'w-1/2' : 'w-3/4')} />
+          </div>
+        ))}
+      </div>
     </div>
-  </div>
-)
+  )
+}
 
 /**
  * Docker's inspect document for a container, image or network: a filterable tree of its fields,
@@ -302,12 +309,17 @@ export const DockerInspectView = ({
   resource: 'container' | 'image' | 'network' | 'volume'
   loading?: boolean
 }) => {
+  const t = useTranslations('platformDetails.inspect')
   const [view, setView] = useState<InspectView>('fields')
-  const title = 'Inspect'
-  const description = `Everything Docker reports about this ${resource}.`
+  const title = t('title')
+  const description = t('description', { resource })
+  const viewOptions = [
+    { value: 'fields', label: t('views.fields') },
+    { value: 'json', label: t('views.json') }
+  ] as const
   const viewSwitch = (
     <SegmentedControl
-      aria-label='Inspect view'
+      aria-label={t('viewLabel')}
       value={view}
       disabled={loading}
       options={viewOptions}

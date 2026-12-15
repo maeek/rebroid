@@ -1,4 +1,6 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import { buildInspectTree, countInspectValues, filterInspectTree, inspectGroups } from './inspect-tree'
 
 const inspect = {
@@ -15,9 +17,11 @@ const inspect = {
   Parent: null
 }
 
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'platformDetails.inspect.tree' })
+
 describe('inspect tree', () => {
   it('lists plain values before groups and describes each group', () => {
-    const tree = buildInspectTree(inspect)
+    const tree = buildInspectTree(t, inspect)
     expect(tree.map(item => [item.kind, item.key])).toEqual([
       ['value', 'Id'],
       ['value', 'RepoDigests'],
@@ -32,7 +36,7 @@ describe('inspect tree', () => {
   })
 
   it('marks placeholders as muted and leaves them uncopyable', () => {
-    const tree = buildInspectTree(inspect)
+    const tree = buildInspectTree(t, inspect)
     expect(tree.find(item => item.key === 'RepoDigests')).toMatchObject({ text: 'None', muted: true })
     expect(tree.find(item => item.key === 'Comment')).toMatchObject({ text: 'Empty', muted: true })
     expect(tree.find(item => item.key === 'Parent')).toMatchObject({ text: 'null', muted: true })
@@ -41,7 +45,7 @@ describe('inspect tree', () => {
   })
 
   it('reads env lists as keys and values and names list items', () => {
-    const [config, mounts] = buildInspectTree(inspect).filter(item => item.kind === 'group')
+    const [config, mounts] = buildInspectTree(t, inspect).filter(item => item.kind === 'group')
     if (config?.kind !== 'group' || mounts?.kind !== 'group') throw new Error('Expected groups')
     const env = config.children.find(item => item.key === 'Env')
     expect(env?.kind === 'group' && env.children.map(item => [item.key, item.kind === 'value' && item.text])).toEqual([
@@ -54,7 +58,7 @@ describe('inspect tree', () => {
   })
 
   it('keeps matches by key or value along with the groups leading to them', () => {
-    const tree = buildInspectTree(inspect)
+    const tree = buildInspectTree(t, inspect)
     const byValue = filterInspectTree(tree, 'USR/BIN')
     expect(byValue.map(item => item.key)).toEqual(['Config'])
     expect(countInspectValues(byValue)).toBe(1)
@@ -64,7 +68,7 @@ describe('inspect tree', () => {
   })
 
   it('lists every group with its depth', () => {
-    expect(inspectGroups(buildInspectTree(inspect)).map(group => [group.path, group.depth])).toEqual([
+    expect(inspectGroups(buildInspectTree(t, inspect)).map(group => [group.path, group.depth])).toEqual([
       ['$.Config', 0],
       ['$.Config.Env', 1],
       ['$.Config.ExposedPorts', 1],

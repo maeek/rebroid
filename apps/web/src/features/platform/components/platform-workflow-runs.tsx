@@ -1,4 +1,5 @@
 import { IconArrowRight } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -19,11 +20,12 @@ export const PlatformWorkflowRunsContent = ({
   requestId?: string
   loading?: boolean
 }) => {
+  const t = useTranslations('platform.overview')
   const count = snapshot?.activeRunCount ?? 0
   let body = (
     <div
       role='status'
-      aria-label='Loading workflow runs'
+      aria-label={t('runs.loading')}
       className='grid gap-2'
     >
       <Skeleton className='h-8 w-24' />
@@ -34,8 +36,8 @@ export const PlatformWorkflowRunsContent = ({
     body = (
       <Notice
         tone='warning'
-        title='Workflow runs unavailable'
-        description='Refresh Overview to try again.'
+        title={t('runs.unavailable')}
+        description={t('refreshHint')}
         requestId={requestId}
       />
     )
@@ -44,7 +46,7 @@ export const PlatformWorkflowRunsContent = ({
       <>
         <p className='flex items-baseline gap-2'>
           <span className='text-3xl leading-none font-medium tabular-nums'>{count}</span>
-          <span className='text-sm text-foreground-muted'>{count === 1 ? 'run active' : 'runs active'}</span>
+          <span className='text-sm text-foreground-muted'>{t('runs.active', { count })}</span>
         </p>
         {snapshot.activeRuns.length ? (
           <ul className='-my-1'>
@@ -64,7 +66,7 @@ export const PlatformWorkflowRunsContent = ({
             ))}
           </ul>
         ) : (
-          <p className='text-sm text-foreground-muted'>No workflows are queued or running.</p>
+          <p className='text-sm text-foreground-muted'>{t('runs.none')}</p>
         )}
       </>
     )
@@ -72,7 +74,7 @@ export const PlatformWorkflowRunsContent = ({
   return (
     <Section
       surface='panel'
-      title='Workflow runs'
+      title={t('runs.title')}
       className='min-w-0'
       contentClassName='gap-3'
       titleClassName='items-center'
@@ -82,7 +84,7 @@ export const PlatformWorkflowRunsContent = ({
           href={workflowRunHistoryHref}
           className='-my-2.5 inline-flex min-h-11 items-center gap-1 text-sm'
         >
-          Run history
+          {t('runs.history')}
           <IconArrowRight
             aria-hidden
             className='size-4'

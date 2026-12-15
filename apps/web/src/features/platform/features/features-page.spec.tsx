@@ -1,11 +1,16 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createTranslator } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
+import { renderWithLocale } from '@/test/i18n'
 import { getEffectiveFeatureStatus } from './feature-status'
 import { FeaturesPage, FeaturesPageLoading } from './features-page'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'platformFeatures' })
 
 const refresh = vi.fn()
 
@@ -161,6 +166,23 @@ describe('FeaturesPage', () => {
     expect(screen.getByRole('link', { name: 'Open display service' })).toHaveAttribute('href', '/platform/casting')
   })
 
+  it('counts pending display changes with Polish plural forms', () => {
+    const pending = (key: FeatureRow['key']) =>
+      createFeature({ key, owner: 'display', enabled: false, effective: true, syncStatus: 'pending' })
+    renderWithLocale(
+      <FeaturesPage
+        initialManifest={{
+          ...manifest,
+          features: [pending('feature.display-webrtc'), pending('feature.display-virtual')]
+        }}
+      />,
+      'pl'
+    )
+    expect(screen.getByText('2 zmiany czekają na zarządzaną usługę wyświetlania')).toBeVisible()
+    expect(screen.getAllByText('Wyłączanie…')).toHaveLength(2)
+    expect(screen.getByRole('region', { name: 'Urządzenia i strumieniowanie' })).toBeVisible()
+  })
+
   it.each([
     [{ supported: false }, 'Unavailable'],
     [{ syncStatus: 'failed' }, 'Sync failed'],
@@ -171,7 +193,7 @@ describe('FeaturesPage', () => {
     [{ effective: true }, 'Active'],
     [{ effective: false, syncStatus: 'pending' }, 'Applying']
   ] as Array<[Partial<FeatureRow>, string]>)('maps effective status %o to %s', (overrides, label) => {
-    expect(getEffectiveFeatureStatus(createFeature({ key: 'feature.ocr', ...overrides })).label).toBe(label)
+    expect(getEffectiveFeatureStatus(createFeature({ key: 'feature.ocr', ...overrides }), t).label).toBe(label)
   })
 
   it('updates a mutable feature from its switch', async () => {
@@ -360,7 +382,7 @@ describe('FeaturesPage', () => {
     })
 
     it('reports that its service is missing when the firewall agent is not installed', () => {
-      expect(getEffectiveFeatureStatus({ ...egress, supported: false }).description).toBe(
+      expect(getEffectiveFeatureStatus({ ...egress, supported: false }, t).description).toBe(
         'Its service is not installed in this deployment.'
       )
     })

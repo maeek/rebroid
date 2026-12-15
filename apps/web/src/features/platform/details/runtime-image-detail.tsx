@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { IconDownload, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -13,15 +14,12 @@ import {
   RuntimeImagePullNotice,
   RuntimeImagePullStatus
 } from '@/features/platform/components/runtime-image-pull-notice'
-import { removeResourceCopy } from '@/features/platform/components/runtime-remove-copy'
 import { useRuntimeImagePull } from '@/features/platform/components/use-runtime-image-pull'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { formatDateLocale } from '@/lib/format'
-import { formatBytes } from '@/lib/format-bytes'
-import { countLabel } from '@/lib/plural'
+import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformImageAction } from '@/server/orchestrator/platform/image-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
@@ -41,12 +39,13 @@ import { PlatformResourceViewNavigation } from './platform-resource-view-navigat
 import type { PlatformImageDetails, PlatformInventoryImage } from '@/shared/contracts/platform'
 
 /** Removing an image a device runs is allowed; the device pulls it again on its next start. */
-const removeImageDescription = (image: PlatformInventoryImage) => {
-  const base = 'Permanently remove this image from Docker. Images used by containers may require additional cleanup.'
-  if (!image.applications.length) return base
-  const devices = image.applications.length === 1 ? '1 device is' : `${image.applications.length} devices are`
-  return `${base} ${devices} configured to run it and must pull it again before starting.`
-}
+const removeImageDescription = (
+  t: ReturnType<typeof useTranslations<'platformDetails.image'>>,
+  image: PlatformInventoryImage
+) =>
+  image.applications.length
+    ? t('removeDescriptionWithDevices', { count: image.applications.length })
+    : t('removeDescription')
 
 const RuntimeImageActions = ({
   onPull,
@@ -60,31 +59,35 @@ const RuntimeImageActions = ({
   isPulling?: boolean
   isRemoving?: boolean
   pullStatus?: string
-}) => (
-  <>
-    <MutationButton
-      type='button'
-      variant='secondary'
-      disabled={!onPull || isRemoving}
-      pending={isPulling}
-      pendingLabel={pullStatus}
-      animate
-      onClick={onPull}
-    >
-      <IconDownload className='size-4' />
-      Pull again
-    </MutationButton>
-    <Button
-      type='button'
-      variant='danger'
-      disabled={!onRemove || isRemoving || isPulling}
-      onClick={onRemove}
-    >
-      <IconTrash className='size-4' />
-      Remove
-    </Button>
-  </>
-)
+}) => {
+  const t = useTranslations('platformDetails')
+
+  return (
+    <>
+      <MutationButton
+        type='button'
+        variant='secondary'
+        disabled={!onPull || isRemoving}
+        pending={isPulling}
+        pendingLabel={pullStatus}
+        animate
+        onClick={onPull}
+      >
+        <IconDownload className='size-4' />
+        {t('image.pullAgain')}
+      </MutationButton>
+      <Button
+        type='button'
+        variant='danger'
+        disabled={!onRemove || isRemoving || isPulling}
+        onClick={onRemove}
+      >
+        <IconTrash className='size-4' />
+        {t('resource.remove')}
+      </Button>
+    </>
+  )
+}
 
 export const RuntimeImageDetail = ({
   details,
@@ -93,6 +96,8 @@ export const RuntimeImageDetail = ({
   details: PlatformImageDetails
   view?: PlatformResourceView
 }) => {
+  const t = useTranslations('platformDetails')
+  const tImage = useTranslations('platformDetails.image')
   const failureText = useFailureText()
   const router = useRouter()
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
@@ -116,11 +121,11 @@ export const RuntimeImageDetail = ({
     setIsRemoving(true)
     try {
       unwrapActionResult(await removePlatformImageAction(image.id))
-      toast({ title: 'Image removed' })
+      toast({ title: t('image.removed') })
       router.push('/runtime/images')
     } catch (error) {
       toast({
-        title: 'Could not remove image',
+        title: t('image.removeError'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -134,7 +139,7 @@ export const RuntimeImageDetail = ({
       <RuntimeImagePageContent
         details={details}
         view={view}
-        description={pullReference ? undefined : 'This image has no registry tag or digest.'}
+        description={pullReference ? undefined : t('image.noReferenceDescription')}
         actions={
           <RuntimeImageActions
             onPull={pullReference ? pullImage : undefined}
@@ -158,10 +163,11 @@ export const RuntimeImageDetail = ({
 
       <ConfirmMutationDialog
         open={removeDialogOpen}
-        {...removeResourceCopy('image', [imageDisplayName(image)])}
-        description={removeImageDescription(image)}
+        title={t('resource.removeTitle', { name: imageDisplayName(image) })}
+        confirmLabel={t('image.removeConfirm')}
+        description={removeImageDescription(tImage, image)}
         pending={isRemoving}
-        pendingLabel='Removing…'
+        pendingLabel={t('resource.removing')}
         onConfirm={() => void removeImage()}
         onOpenChange={setRemoveDialogOpen}
       />
@@ -169,42 +175,42 @@ export const RuntimeImageDetail = ({
   )
 }
 
-const runtimeKindLabel = { redroid: 'ReDroid', generic: 'Generic Android' } as const
-const gmsModeLabel = { none: 'None', microg: 'microG', gapps: 'Google apps' } as const
-const spoofingLabel = {
-  not_applicable: 'Not applicable',
-  external_required: 'Needs an external module',
-  present_unverified: 'Present, not verified',
-  verified: 'Verified'
-} as const
-const metadataSourceLabel = {
-  stored: 'Set in Rebroid',
-  labels: 'Read from the image labels',
-  name: 'Detected from the image name'
-} as const
-
 const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
+  const t = useTranslations('platformDetails')
+  const tImage = useTranslations('platformDetails.image')
+  const tCommon = useTranslations('common.values')
+  const formatters = useFormatters()
   const { image, relatedContainers } = details
   const inspect = readImageInspect(details.inspect)
   const runtime = resolvePlatformImageRuntimeMetadata(image)
   const reference = image.repoTags[0] ?? image.repoDigests[0]
   const imagePath = `/runtime/images/${encodeURIComponent(image.id)}`
   const config: DetailField[] = [
-    ...(inspect.entrypoint ? [{ label: 'Entrypoint', value: inspect.entrypoint, code: true }] : []),
-    ...(inspect.workingDir ? [{ label: 'Working directory', value: inspect.workingDir, code: true }] : []),
-    ...(inspect.user ? [{ label: 'User', value: inspect.user, code: true }] : []),
+    ...(inspect.entrypoint ? [{ label: tImage('config.entrypoint'), value: inspect.entrypoint, code: true }] : []),
+    ...(inspect.workingDir ? [{ label: tImage('config.workingDir'), value: inspect.workingDir, code: true }] : []),
+    ...(inspect.user ? [{ label: tImage('config.user'), value: inspect.user, code: true }] : []),
     ...(inspect.command
-      ? [{ label: 'Command', value: inspect.command, copyValue: inspect.command, code: true, fullWidth: true }]
+      ? [
+          {
+            label: tImage('config.command'),
+            value: inspect.command,
+            copyValue: inspect.command,
+            code: true,
+            fullWidth: true
+          }
+        ]
       : []),
     {
-      label: 'Exposed ports',
-      value: inspect.exposedPorts.length ? inspect.exposedPorts.join(', ') : 'None',
+      label: tImage('config.exposedPorts'),
+      value: inspect.exposedPorts.length ? inspect.exposedPorts.join(', ') : tCommon('none'),
       code: inspect.exposedPorts.length > 0
     },
-    ...(inspect.volumes.length ? [{ label: 'Volumes', value: inspect.volumes.join(', '), code: true }] : []),
+    ...(inspect.volumes.length
+      ? [{ label: tImage('config.volumes'), value: inspect.volumes.join(', '), code: true }]
+      : []),
     ...inspect.env.map(variable => ({
       label: variable.name,
-      value: variable.value || 'Empty',
+      value: variable.value || t('labels.emptyValue'),
       copyValue: variable.value || undefined,
       code: true,
       fullWidth: variable.value.length > 40
@@ -214,48 +220,45 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
   return (
     <>
       <PlatformDetailPanel
-        title='Image'
-        summary={formatBytes(image.sizeBytes)}
+        title={tImage('panel')}
+        summary={formatters.bytes(image.sizeBytes)}
       >
         <DetailFields
           fields={[
             {
-              label: 'Reference',
-              value: reference ?? 'No registry tag or digest',
+              label: tImage('reference'),
+              value: reference ?? tImage('noReference'),
               copyValue: reference,
               code: Boolean(reference),
               fullWidth: true
             },
             {
-              label: 'Size',
-              value: [
-                formatBytes(image.sizeBytes),
-                `virtual ${formatBytes(image.virtualSizeBytes)}`,
-                `${formatBytes(image.sharedSizeBytes)} shared`
-              ].join(' · ')
+              label: tImage('size'),
+              value: tImage('sizeValue', {
+                size: formatters.bytes(image.sizeBytes),
+                virtual: formatters.bytes(image.virtualSizeBytes),
+                shared: formatters.bytes(image.sharedSizeBytes)
+              })
             },
-            { label: 'Created', value: formatDateLocale(image.createdAt) },
+            { label: t('fields.created'), value: formatters.dateTime(image.createdAt) },
             {
-              label: 'Platform',
-              value: [inspect.os, inspect.architecture].filter(Boolean).join('/') || 'unknown'
+              label: tImage('platform'),
+              value: [inspect.os, inspect.architecture].filter(Boolean).join('/') || tCommon('unknown')
             },
-            { label: 'Layers', value: inspect.layers ?? 'unknown' },
-            { label: 'Image ID', value: image.id, copyValue: image.id, code: true, fullWidth: true }
+            { label: tImage('layers'), value: inspect.layers ?? tCommon('unknown') },
+            { label: tImage('id'), value: image.id, copyValue: image.id, code: true, fullWidth: true }
           ]}
         />
       </PlatformDetailPanel>
 
       <PlatformDetailPanel
-        title='Used by'
+        title={tImage('usedBy')}
         summary={imageUsageSummary(image)}
       >
         {image.applications.length ? (
           <section className='grid gap-2'>
-            <h3 className='text-sm font-medium text-foreground'>Devices</h3>
-            <p className='text-sm text-foreground-muted'>
-              Configured to run this image. A device creates its container from it when it starts, even after its
-              container was removed.
-            </p>
+            <h3 className='text-sm font-medium text-foreground'>{tImage('devices')}</h3>
+            <p className='text-sm text-foreground-muted'>{tImage('devicesDescription')}</p>
             <ul className='grid gap-2 sm:grid-cols-2'>
               {image.applications.map(application => (
                 <li key={application.id}>
@@ -270,8 +273,10 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
         ) : null}
         {relatedContainers.length ? (
           <section className='grid gap-2'>
-            {image.applications.length ? <h3 className='text-sm font-medium text-foreground'>Containers</h3> : null}
-            <p className='text-sm text-foreground-muted'>Remove is blocked until these containers are removed.</p>
+            {image.applications.length ? (
+              <h3 className='text-sm font-medium text-foreground'>{t('header.containers')}</h3>
+            ) : null}
+            <p className='text-sm text-foreground-muted'>{tImage('removeBlocked')}</p>
             <RelatedContainersGrid
               containers={relatedContainers}
               relation='application'
@@ -282,52 +287,57 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
           <StateView
             kind='empty'
             artwork='inventory'
-            title='No device or local container uses this image.'
+            title={tImage('unused')}
           />
         )}
       </PlatformDetailPanel>
 
       {runtime.metadata.runtimeKind === 'redroid' || image.runtimeMetadata ? (
         <PlatformDetailPanel
-          title='Android runtime'
+          title={tImage('runtime.title')}
           phoneOpen={false}
           summary={[
-            runtimeKindLabel[runtime.metadata.runtimeKind],
-            runtime.metadata.androidVersion ? `Android ${runtime.metadata.androidVersion}` : null
+            tImage(`runtime.kinds.${runtime.metadata.runtimeKind}`),
+            runtime.metadata.androidVersion
+              ? tImage('runtime.androidVersionValue', { version: runtime.metadata.androidVersion })
+              : null
           ]
             .filter(Boolean)
             .join(' · ')}
         >
           <DetailFields
             fields={[
-              { label: 'Runtime', value: runtimeKindLabel[runtime.metadata.runtimeKind] },
-              { label: 'Android version', value: runtime.metadata.androidVersion ?? 'Unknown' },
-              { label: 'Architecture', value: runtime.metadata.architecture ?? 'Unknown' },
-              { label: 'Google services', value: gmsModeLabel[runtime.metadata.gmsMode] },
-              { label: 'Signature spoofing', value: spoofingLabel[runtime.metadata.signatureSpoofing] },
-              { label: 'Source', value: metadataSourceLabel[runtime.source] }
+              { label: tImage('runtime.runtime'), value: tImage(`runtime.kinds.${runtime.metadata.runtimeKind}`) },
+              { label: tImage('runtime.androidVersion'), value: runtime.metadata.androidVersion ?? tCommon('unknown') },
+              { label: tImage('runtime.architecture'), value: runtime.metadata.architecture ?? tCommon('unknown') },
+              { label: tImage('runtime.gms'), value: tImage(`runtime.gmsModes.${runtime.metadata.gmsMode}`) },
+              {
+                label: tImage('runtime.spoofing'),
+                value: tImage(`runtime.spoofingStates.${runtime.metadata.signatureSpoofing}`)
+              },
+              { label: tImage('runtime.source'), value: tImage(`runtime.sources.${runtime.source}`) }
             ]}
           />
         </PlatformDetailPanel>
       ) : null}
 
       <PlatformDetailPanel
-        title='References'
+        title={tImage('references')}
         phoneOpen={false}
-        summary={`${countLabel(image.repoTags.length, 'tag')} · ${countLabel(image.repoDigests.length, 'digest')}`}
+        summary={tImage('referencesSummary', { tags: image.repoTags.length, digests: image.repoDigests.length })}
       >
         <DetailFields
           fields={[
             {
-              label: `Tags · ${image.repoTags.length}`,
-              value: image.repoTags.length ? image.repoTags.join('\n') : 'None',
+              label: tImage('tags', { count: image.repoTags.length }),
+              value: image.repoTags.length ? image.repoTags.join('\n') : tCommon('none'),
               copyValue: image.repoTags.join('\n') || undefined,
               code: image.repoTags.length > 0,
               fullWidth: true
             },
             {
-              label: `Digests · ${image.repoDigests.length}`,
-              value: image.repoDigests.length ? image.repoDigests.join('\n') : 'None',
+              label: tImage('digests', { count: image.repoDigests.length }),
+              value: image.repoDigests.length ? image.repoDigests.join('\n') : tCommon('none'),
               copyValue: image.repoDigests.join('\n') || undefined,
               code: image.repoDigests.length > 0,
               fullWidth: true
@@ -337,11 +347,11 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
       </PlatformDetailPanel>
 
       <PlatformDetailPanel
-        title='Default container config'
+        title={tImage('config.title')}
         phoneOpen={false}
-        summary='What a new container starts with'
+        summary={tImage('config.summary')}
       >
-        <p className='text-sm text-foreground-muted'>What a new container starts with unless it overrides these.</p>
+        <p className='text-sm text-foreground-muted'>{tImage('config.description')}</p>
         <DetailFields fields={config} />
       </PlatformDetailPanel>
 
@@ -354,7 +364,10 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
   )
 }
 
-const ImageOverviewLoading = () => <PlatformDetailPanelsLoading titles={['Image', 'Used by']} />
+const ImageOverviewLoading = () => {
+  const t = useTranslations('platformDetails.image')
+  return <PlatformDetailPanelsLoading titles={[t('panel'), t('usedBy')]} />
+}
 
 export const RuntimeImagePageContent = ({
   details,
@@ -371,13 +384,14 @@ export const RuntimeImagePageContent = ({
   view?: PlatformResourceView
   loading?: boolean
 }) => {
+  const t = useTranslations('platformDetails')
   const image = details?.image
   return (
     <>
       <PageHeader
-        section={{ label: 'Docker' }}
-        breadcrumbLabel={image ? undefined : 'Image'}
-        trail={[{ label: 'Images', href: '/runtime/images' }]}
+        section={{ label: t('header.docker') }}
+        breadcrumbLabel={image ? undefined : t('image.panel')}
+        trail={[{ label: t('header.images'), href: '/runtime/images' }]}
         title={image ? imageDisplayName(image) : <PageTitleSkeleton />}
         badges={image ? <RuntimeImageBadges image={image} /> : <Skeleton className='h-5 w-24' />}
         meta={
@@ -385,7 +399,10 @@ export const RuntimeImagePageContent = ({
             <span className='font-mono'>{image?.shortId}</span>
             {image ? (
               <span>
-                · {imageUsage(image) === 'in-use' ? `In use · ${imageUsageSummary(image)}` : imageUsageSummary(image)}
+                {'· '}
+                {imageUsage(image) === 'in-use'
+                  ? t('image.inUse', { summary: imageUsageSummary(image) })
+                  : imageUsageSummary(image)}
               </span>
             ) : null}
           </span>
@@ -395,7 +412,7 @@ export const RuntimeImagePageContent = ({
       />
       <PageContent>
         <PlatformResourceViewNavigation
-          label='Image sections'
+          label={t('navigation.imageSections')}
           path={image ? `/runtime/images/${encodeURIComponent(image.id)}` : undefined}
           view={view}
         />

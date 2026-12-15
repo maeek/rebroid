@@ -330,7 +330,7 @@ describe('RuntimeVolumesSection', () => {
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'Measuring 1000 volumes, but could not queue the rest',
+          title: 'Measuring 1,000 volumes, but could not queue the rest',
           description: 'A service Rebroid needs is unavailable.',
           detail: 'The orchestrator is not reachable.',
           variant: 'danger'

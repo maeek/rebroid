@@ -1,24 +1,27 @@
-import { formatDuration as formatMilliseconds } from '@/lib/format-duration'
-import { countLabel } from '@/lib/plural'
+import type { FormatDurationOptions } from '@/lib/format-duration'
 import type { DockerMetricsSnapshot } from '@/shared/contracts/diagnostics'
+import type { useTranslations } from 'next-intl'
 
 export type Snapshot = DockerMetricsSnapshot
 export type Operation = Snapshot['operations'][number]
 export type Outcome = Snapshot['events'][number]['outcome']
+export type MetricsTranslator = ReturnType<typeof useTranslations<'platformMetrics'>>
 
-export const classLabels: Record<Operation['class'], string> = { read: 'Read', mutation: 'Change', long: 'Long' }
-export const outcomeLabels: Record<Outcome, string> = { error: 'Error', timeout: 'Timeout', slow: 'Slow' }
 export const outcomeTones = { error: 'danger', timeout: 'warning', slow: 'neutral' } as const
 
-export const formatDuration = (ms: number) => formatMilliseconds(ms, { wholeSecondsFrom: 10_000, minutesFrom: 60_000 })
+/** Duration display for Docker call timings: whole seconds from 10 s, minutes from 1 min. */
+export const metricsDurationOptions = {
+  wholeSecondsFrom: 10_000,
+  minutesFrom: 60_000
+} as const satisfies Omit<FormatDurationOptions, 'locale'>
 
 /** Plain-language problem summary for one operation, or undefined when it never misbehaved. */
-export const operationProblems = (operation: Operation) => {
+export const operationProblems = (operation: Operation, t: MetricsTranslator) => {
   const parts = [
-    operation.errors && countLabel(operation.errors, 'error', undefined, { locale: 'en' }),
-    operation.timeouts && countLabel(operation.timeouts, 'timeout', undefined, { locale: 'en' }),
-    operation.retries && countLabel(operation.retries, 'retry', 'retries', { locale: 'en' }),
-    operation.slow && `${operation.slow.toLocaleString()} slow`
+    operation.errors && t('problems.errors', { count: operation.errors }),
+    operation.timeouts && t('problems.timeouts', { count: operation.timeouts }),
+    operation.retries && t('problems.retries', { count: operation.retries }),
+    operation.slow && t('problems.slow', { count: operation.slow })
   ].filter(Boolean)
   return parts.length ? parts.join(' · ') : undefined
 }

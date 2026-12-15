@@ -1,0 +1,530 @@
+{
+  "inspect": {
+    "tabLink": "Full Docker JSON in the Inspect tab →",
+    "title": "Inspect",
+    "description": "Everything Docker reports about this {resource, select, container {container} image {image} network {network} other {volume}}.",
+    "viewLabel": "Inspect view",
+    "views": {
+      "fields": "Fields",
+      "json": "JSON"
+    },
+    "copyValue": "Copy {key}",
+    "copyGroup": "Copy {key} as JSON",
+    "filterPlaceholder": "Filter keys and values",
+    "matches": "{count, plural, one {# match} other {# matches}}",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "noMatches": "No keys or values match",
+    "noMatchesHint": "Try a shorter or different term.",
+    "clearFilter": "Clear filter",
+    "empty": "Docker returned no inspect data",
+    "loading": "Loading inspect data",
+    "tree": {
+      "item": "Item {number}",
+      "empty": "Empty",
+      "none": "None",
+      "value": "Value",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "fieldCount": "{count, plural, one {# field} other {# fields}}"
+    }
+  },
+  "navigation": {
+    "containerSections": "Container sections",
+    "views": {
+      "overview": "Overview",
+      "logs": "Logs",
+      "terminal": "Terminal",
+      "inspect": "Inspect"
+    },
+    "networkSections": "Network sections",
+    "imageSections": "Image sections",
+    "volumeSections": "Volume sections"
+  },
+  "container": {
+    "actions": {
+      "start": {
+        "done": "Container started",
+        "errorTitle": "Could not start container"
+      },
+      "stop": {
+        "title": "Stop “{name}”?",
+        "description": "The Docker container stops and remains available to start again.",
+        "confirm": "Stop container",
+        "pending": "Stopping…",
+        "done": "Container stopped",
+        "errorTitle": "Could not stop container"
+      },
+      "restart": {
+        "title": "Restart “{name}”?",
+        "description": "The device stops and starts again through its own lifecycle, with its active profile. Viewers briefly disconnect.",
+        "confirm": "Restart device",
+        "pending": "Restarting…",
+        "done": "Device restarted",
+        "errorTitle": "Could not restart device"
+      },
+      "remove": {
+        "title": "Remove “{name}”?",
+        "description": "Permanently delete the Docker container and its writable data. Persistent volumes are kept.",
+        "confirm": "Remove container",
+        "pending": "Removing…",
+        "done": "Container removed",
+        "errorTitle": "Could not remove container"
+      },
+      "forceRemove": {
+        "label": "Force removal",
+        "description": "Use if normal removal fails or Docker is stuck removing the container.",
+        "confirm": "Force remove container",
+        "done": "Container force-removed"
+      }
+    },
+    "notRunning": {
+      "neverStarted": "Created but never started",
+      "stateTitle": "Container is {state}",
+      "deviceDescription": "Start it from its device to see live resources and open a terminal.",
+      "description": "Live resources and the terminal are available while it runs.",
+      "viewLogs": "View logs",
+      "openDevice": "Open device"
+    },
+    "header": {
+      "startFromDevice": "Start from device",
+      "moreActions": "More container actions",
+      "breadcrumb": "Container",
+      "managed": "managed",
+      "uptime": "up {uptime}"
+    },
+    "overview": {
+      "state": {
+        "exited": "Exited with code {code}",
+        "neverStarted": "Created, never started"
+      },
+      "restartPolicy": {
+        "notSet": "Not set",
+        "no": "No restart",
+        "withRetries": "{name} ({count, plural, one {# retry} other {# retries}})"
+      },
+      "container": {
+        "title": "Container",
+        "name": "Container name",
+        "state": "State",
+        "restartPolicy": "Restart policy",
+        "restartCount": "{count, plural, one {# restart} other {# restarts}}",
+        "created": "Created",
+        "finished": "Finished",
+        "started": "Started",
+        "never": "Never",
+        "lastError": "Last error",
+        "id": "Container ID"
+      },
+      "runtime": {
+        "title": "Runtime",
+        "cpuLimit": "{cpus} CPUs",
+        "memoryLimit": "{memory} memory",
+        "device": "Device",
+        "component": "Component",
+        "image": "Image",
+        "imageMissing": "{image} (no longer present locally)",
+        "user": "User",
+        "workingDir": "Working directory",
+        "imageDefault": "Image default",
+        "privileged": "Privileged",
+        "privilegedValue": "Yes, full host device access",
+        "limits": "Limits",
+        "entrypoint": "Entrypoint",
+        "command": "Container command",
+        "argumentCount": "{count, plural, one {# argument} other {# arguments}}"
+      },
+      "network": {
+        "title": "Network",
+        "noNetworks": "No networks",
+        "noneAttached": "No networks attached.",
+        "connectionsLabel": "Network connections of {name}",
+        "network": "Network",
+        "detachFrom": "Detach from {network}",
+        "detach": "Detach",
+        "ipAddress": "IP address",
+        "notAssigned": "Not assigned",
+        "assignedWhenRunning": "Assigned when running",
+        "gateway": "Gateway",
+        "macAddress": "MAC address",
+        "ports": "Ports",
+        "notPublished": "Not published to the host",
+        "noneExposed": "None exposed"
+      },
+      "storage": {
+        "title": "Storage",
+        "mountCount": "{count, plural, =0 {No mounts} one {# mount} other {# mounts}}",
+        "empty": "No volumes or mounts.",
+        "types": {
+          "volume": "Volume",
+          "bind": "Bind mount",
+          "tmpfs": "tmpfs"
+        },
+        "anonymous": "Anonymous",
+        "mountedAt": "Mounted at",
+        "readWrite": "{destination} · read-write",
+        "readOnly": "{destination} · read-only"
+      },
+      "environment": {
+        "title": "Environment",
+        "count": "{count, plural, one {# variable} other {# variables}}",
+        "empty": "No environment variables."
+      }
+    },
+    "logs": {
+      "label": "Logs",
+      "follow": "Follow",
+      "following": "Following",
+      "paused": "Paused",
+      "detail": "{window} · last {lines} lines",
+      "windows": {
+        "all": "All time",
+        "last15Minutes": "Last 15 minutes",
+        "lastHour": "Last hour",
+        "last24Hours": "Last 24 hours"
+      },
+      "since": "Since",
+      "windowLabel": "Log time window",
+      "tail": "Tail",
+      "linesLabel": "Log lines",
+      "lines": "{count, plural, one {{lines} line} other {{lines} lines}}",
+      "newestAge": "newest {age} ago",
+      "tooLarge": "Container log tail exceeds the read limit",
+      "loadError": "Could not load container logs",
+      "showingLastTail": "Showing the last collected log tail. Use Refresh to try again.",
+      "retryHint": "Use Refresh to try again.",
+      "requestId": "Request ID {id}",
+      "collected": "Collected {time}",
+      "unavailable": "Log output is unavailable.",
+      "empty": "No logs returned for this container."
+    }
+  },
+  "labels": {
+    "title": "Labels",
+    "count": "{count, plural, one {# label} other {# labels}}",
+    "empty": "No labels assigned.",
+    "emptyValue": "Empty",
+    "rebroidLabels": "{count, plural, one {# label} other {# labels}} Rebroid uses to track this {resource, select, container {container} image {image} network {network} volume {volume} other {resource}}"
+  },
+  "codeBlock": {
+    "showAll": "Show all",
+    "showLess": "Show less",
+    "copy": "Copy {label}"
+  },
+  "networkDetach": {
+    "title": {
+      "empty": "Detach container",
+      "blocked": "“{container}” stays on “{network}”",
+      "confirm": "Detach “{container}” from “{network}”?"
+    },
+    "description": "Docker removes the container from this network. The container itself keeps running.",
+    "confirm": "Detach",
+    "pending": "Detaching…",
+    "done": "Detached {container} from {network}",
+    "errorTitle": "Could not detach the container",
+    "openEgressGateways": "Open egress gateways",
+    "openDevice": "Open device",
+    "blocked": {
+      "networkMode": "Containers on the {network} network use it as their network mode, so Docker cannot detach them. Recreate the container with another network instead.",
+      "egressNetwork": "This network belongs to an egress gateway, and Rebroid routes device traffic through it. To take it down, delete the egress gateway.",
+      "managedNetwork": "Rebroid manages this network and removes it together with its containers when they are no longer needed.",
+      "device": "Rebroid connects {device} to its networks and enforces its firewall policy on them. Change the device's network settings, or remove the device, instead.",
+      "unnamedDevice": "Rebroid connects this device to its networks and enforces its firewall policy on them. Change the device's network settings, or remove the device, instead.",
+      "managedContainer": "Rebroid manages this container and its networks, so it cannot be detached here.",
+      "rebroidService": "This is one of Rebroid's own service containers, and detaching it would break Rebroid. Change its networks in the deployment's Compose file instead."
+    },
+    "warnings": {
+      "running": "Its connections through this network drop now. Processes inside keep running.",
+      "stopped": "It will not rejoin this network when it starts again.",
+      "onlyNetwork": "This is its only network, so it will have no network access until it is attached to one again.",
+      "compose": "Docker Compose attaches it again the next time its project recreates the container.",
+      "networkEmpty": "No containers will be left on this network, so you can remove it afterwards."
+    }
+  },
+  "topology": {
+    "network": {
+      "hostDriver": "host · shares the host stack",
+      "noneDriver": "none · no networking"
+    },
+    "outbound": {
+      "title": "Outbound",
+      "none": "No outbound",
+      "noInterface": "No network interface",
+      "internal": "Internal network",
+      "allowed": "{count, plural, =0 {nothing allowed} other {# allowed}}",
+      "through": "Through {route}",
+      "viaHost": "the host",
+      "viaDriver": "the {driver} driver",
+      "or": " or "
+    },
+    "members": {
+      "title": "Also on this network",
+      "moreAttached": "{count, plural, other {# more attached}}",
+      "moreOnNetwork": "{count, plural, other {# more on this network}}"
+    },
+    "address": {
+      "none": "No address",
+      "whenRunning": "Assigned when running"
+    },
+    "deviceNetworkSettings": "Device network settings",
+    "running": "Running:",
+    "notRunning": "Not running:",
+    "gateway": "Gateway",
+    "publishedOnHost": "Published on the host",
+    "zoom": {
+      "in": "Zoom in",
+      "out": "Zoom out",
+      "fit": "Fit to view"
+    }
+  },
+  "containerCount": "{count, plural, one {# container} other {# containers}}",
+  "header": {
+    "docker": "Docker",
+    "networks": "Networks",
+    "images": "Images",
+    "volumes": "Volumes",
+    "containers": "Containers"
+  },
+  "badges": {
+    "managed": "managed",
+    "internal": "internal",
+    "attachable": "attachable",
+    "ingress": "ingress"
+  },
+  "values": {
+    "on": "On",
+    "off": "Off",
+    "blocked": "Blocked",
+    "allowed": "Allowed"
+  },
+  "fields": {
+    "device": "Device",
+    "created": "Created"
+  },
+  "resource": {
+    "remove": "Remove",
+    "removing": "Removing…",
+    "removeTitle": "Remove “{name}”?"
+  },
+  "network": {
+    "removed": "Network removed",
+    "removeError": "Could not remove network",
+    "removeBlocked": "{count, plural, one {Detach # container to remove this network} other {Detach # containers to remove this network}}",
+    "removeConfirm": "Remove network",
+    "removeDescription": "Permanently remove this network from Docker. Docker requires you to detach any containers first.",
+    "panel": "Network",
+    "name": "Network name",
+    "driver": "Driver",
+    "scope": "Scope",
+    "id": "Network ID",
+    "connections": "Connections",
+    "noOutbound": "No outbound traffic",
+    "connectionsLabel": "Network connections of {name}",
+    "attachedContainers": "Attached containers",
+    "detach": "Detach from network",
+    "noContainers": "No local containers are attached to this network.",
+    "addressing": "Addressing",
+    "noSubnet": "No subnet",
+    "subnet": "Subnet",
+    "subnetNumbered": "Subnet {number}",
+    "subnetUsable": "{subnet} · {usable} usable",
+    "gateway": "Gateway",
+    "ipRange": "IP range",
+    "wholeSubnet": "Whole subnet",
+    "ipv6": "IPv6",
+    "ipamDriver": "IPAM driver",
+    "isolation": "Isolation",
+    "internalSummary": "Internal, no outbound traffic",
+    "outboundAllowed": "Outbound allowed",
+    "outboundTraffic": "Outbound traffic",
+    "outboundBlocked": "Blocked · internal network",
+    "outboundNotInternal": "Allowed · not an internal network",
+    "attachable": "Attachable",
+    "ingress": "Ingress",
+    "interContainer": "Inter-container traffic",
+    "driverOptions": "Driver options",
+    "optionCount": "{count, plural, one {# option} other {# options}}",
+    "attachedCount": "{count, plural, one {# container attached} other {# containers attached}}"
+  },
+  "image": {
+    "pullAgain": "Pull again",
+    "removed": "Image removed",
+    "removeError": "Could not remove image",
+    "noReferenceDescription": "This image has no registry tag or digest.",
+    "removeConfirm": "Remove image",
+    "removeDescription": "Permanently remove this image from Docker. Images used by containers may require additional cleanup.",
+    "removeDescriptionWithDevices": "Permanently remove this image from Docker. Images used by containers may require additional cleanup. {count, plural, one {# device is} other {# devices are}} configured to run it and must pull it again before starting.",
+    "panel": "Image",
+    "reference": "Reference",
+    "noReference": "No registry tag or digest",
+    "size": "Size",
+    "sizeValue": "{size} · virtual {virtual} · {shared} shared",
+    "platform": "Platform",
+    "layers": "Layers",
+    "id": "Image ID",
+    "usedBy": "Used by",
+    "devices": "Devices",
+    "devicesDescription": "Configured to run this image. A device creates its container from it when it starts, even after its container was removed.",
+    "removeBlocked": "Remove is blocked until these containers are removed.",
+    "unused": "No device or local container uses this image.",
+    "inUse": "In use · {summary}",
+    "references": "References",
+    "referencesSummary": "{tags, plural, one {# tag} other {# tags}} · {digests, plural, one {# digest} other {# digests}}",
+    "tags": "Tags · {count}",
+    "digests": "Digests · {count}",
+    "config": {
+      "title": "Default container config",
+      "summary": "What a new container starts with",
+      "description": "What a new container starts with unless it overrides these.",
+      "entrypoint": "Entrypoint",
+      "workingDir": "Working directory",
+      "user": "User",
+      "command": "Command",
+      "exposedPorts": "Exposed ports",
+      "volumes": "Volumes"
+    },
+    "runtime": {
+      "title": "Android runtime",
+      "androidVersionValue": "Android {version}",
+      "runtime": "Runtime",
+      "androidVersion": "Android version",
+      "architecture": "Architecture",
+      "gms": "Google services",
+      "spoofing": "Signature spoofing",
+      "source": "Source",
+      "kinds": {
+        "redroid": "ReDroid",
+        "generic": "Generic Android"
+      },
+      "gmsModes": {
+        "none": "None",
+        "microg": "microG",
+        "gapps": "Google apps"
+      },
+      "spoofingStates": {
+        "not_applicable": "Not applicable",
+        "external_required": "Needs an external module",
+        "present_unverified": "Present, not verified",
+        "verified": "Verified"
+      },
+      "sources": {
+        "stored": "Set in Rebroid",
+        "labels": "Read from the image labels",
+        "name": "Detected from the image name"
+      }
+    }
+  },
+  "volume": {
+    "badges": {
+      "managed": "managed",
+      "removedDevice": "removed device"
+    },
+    "removeError": "Could not remove volume",
+    "removed": "Volume removed",
+    "removeBlocked": "Can't remove: {reason}",
+    "removeConfirm": "Remove volume",
+    "removeDescription": "Its data is deleted from Docker and can't be recovered, except from a backup.",
+    "removedDevice": "Removed device · data kept",
+    "profile": "Profile",
+    "defaultProfile": "Default profile",
+    "panel": "Volume",
+    "name": "Volume name",
+    "mountpoint": "Mountpoint",
+    "notReported": "Not reported",
+    "mountedBy": "Mounted by",
+    "noContainers": "No container mounts this volume.",
+    "deviceRemounts": "Its device mounts it again when the device starts.",
+    "sizeNotMeasured": "Size not measured",
+    "mountingCount": "{count, plural, one {# container mounting it} other {# containers mounting it}}",
+    "size": {
+      "title": "Size",
+      "notFound": "Volume not found",
+      "notFoundDescription": "Docker no longer has this volume.",
+      "measureError": "Could not measure the size",
+      "notMeasured": "Not measured",
+      "measuring": "Measuring…",
+      "failedSummary": "Couldn't measure",
+      "measure": "Measure",
+      "measureAgain": "Measure again",
+      "measuringTitle": "Measuring this volume",
+      "measuringDescription": "The size fills in here when the measurement finishes. A volume with many files can take minutes, and you can leave this page.",
+      "failedTitle": "Couldn't measure this volume",
+      "failedDescription": "{reason} Check that its storage is available, then choose Measure again.",
+      "failedReasonFallback": "The size helper could not read this volume.",
+      "unavailableTitle": "Volume sizes are unavailable",
+      "unavailableDescription": "Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.",
+      "unmeasured": "Not measured yet. Measuring reads every file in the volume, so Rebroid does it only when you ask. Choose Measure, or schedule <task>Measure Docker volume sizes</task> in <link>Maintenance tasks</link>.",
+      "lastMeasured": "Last measured size",
+      "measured": "Measured"
+    }
+  },
+  "relatedContainers": {
+    "columns": {
+      "container": "Container",
+      "state": "State",
+      "application": "Application",
+      "image": "Image",
+      "address": "Address"
+    },
+    "unmanaged": "Unmanaged",
+    "noAddress": "No address",
+    "searchPlaceholder": "Search related containers",
+    "label": "Related containers",
+    "emptyTitle": "No related containers",
+    "emptyDescription": "No containers currently use this resource.",
+    "details": "Details"
+  },
+  "terminal": {
+    "messages": {
+      "inputOverflow": "Terminal input exceeded the connection buffer.",
+      "exited": "Shell exited.",
+      "exitedWithCode": "Shell exited with code {code}.",
+      "ended": "Terminal connection ended.",
+      "connectFailed": "Could not connect to the terminal.",
+      "initFailed": "Could not initialize the terminal.",
+      "disconnected": "Disconnected."
+    },
+    "unavailable": {
+      "title": "Terminal unavailable",
+      "notRuntime": "Terminal access is available for managed Android runtimes.",
+      "notRunning": "Container must be running to open a terminal."
+    },
+    "status": {
+      "idle": "Not connected",
+      "connecting": "Connecting…",
+      "connected": "Connected",
+      "disconnected": "Disconnected",
+      "error": "Connection failed"
+    },
+    "users": {
+      "root": "Full access",
+      "shell": "Same as adb shell",
+      "system": "Android system services"
+    },
+    "label": "Terminal",
+    "copied": "Copied selection",
+    "copyFailed": "Could not copy the selection",
+    "startFromDevice": "Start from device",
+    "selectFirst": "Select text in the terminal first",
+    "phoneHint": "The terminal works best with a hardware keyboard. Quick commands below type common checks for you.",
+    "session": "Terminal session",
+    "as": "as",
+    "changeUser": "Run as {user}. Change user",
+    "runAs": "Run as",
+    "clear": "Clear",
+    "copySelection": "Copy selection",
+    "fontSize": "Font size",
+    "smallerText": "Smaller text",
+    "largerText": "Larger text",
+    "exitFullScreen": "Exit full screen",
+    "fullScreen": "Full screen",
+    "reconnect": "Reconnect",
+    "disconnect": "Disconnect",
+    "terminalFor": "Terminal for {name}",
+    "containerTerminal": "Container terminal",
+    "connectPrompt": "Open a shell in this device as <user></user>. The session ends when the container stops.",
+    "connect": "Connect",
+    "quickCommands": "Quick commands",
+    "shortcutsApple": "⌘C copy · ⌘V paste",
+    "shortcuts": "Ctrl+Shift+C copy · Ctrl+Shift+V paste"
+  }
+}

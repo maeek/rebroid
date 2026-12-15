@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -29,12 +30,13 @@ export const PlatformOverviewLayout = ({
   runs?: ReactNode
   capacity?: ReactNode
 }) => {
+  const t = useTranslations('platform.overview')
   const side = runs || capacity
   return (
     <StandardPage className='gap-3 [&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-solid [&_:focus-visible]:outline-ring'>
       {/* Overview is the top of the console: no breadcrumbs, so the title takes their row. */}
       <PageHeader
-        title='Overview'
+        title={t('title')}
         subtitle={status}
         actions={refresh}
       />
@@ -58,7 +60,7 @@ export const PlatformOverviewLayout = ({
                   {capacity ? (
                     <Section
                       surface='panel'
-                      title='Capacity'
+                      title={t('capacity.title')}
                       className='min-w-0'
                       contentClassName='gap-4'
                       actions={
@@ -66,7 +68,7 @@ export const PlatformOverviewLayout = ({
                           href='/runtime/docker'
                           className='-my-2.5 inline-flex min-h-11 items-center gap-1 text-sm'
                         >
-                          Diagnostics
+                          {t('capacity.diagnostics')}
                           <IconArrowRight
                             aria-hidden
                             className='size-4'

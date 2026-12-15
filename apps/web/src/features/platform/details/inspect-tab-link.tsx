@@ -1,13 +1,18 @@
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 
 /** Points from an overview to the full Docker JSON on the Inspect tab. */
-export const InspectTabLink = ({ href }: { href: string }) => (
-  <p className='text-sm text-foreground-muted'>
-    <Link
-      href={href}
-      className='text-primary hover:underline'
-    >
-      Full Docker JSON in the Inspect tab →
-    </Link>
-  </p>
-)
+export const InspectTabLink = ({ href }: { href: string }) => {
+  const t = useTranslations('platformDetails.inspect')
+
+  return (
+    <p className='text-sm text-foreground-muted'>
+      <Link
+        href={href}
+        className='text-primary hover:underline'
+      >
+        {t('tabLink')}
+      </Link>
+    </p>
+  )
+}

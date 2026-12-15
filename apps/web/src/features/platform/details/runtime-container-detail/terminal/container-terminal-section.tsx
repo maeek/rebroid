@@ -9,6 +9,7 @@ import {
   IconPlugConnected,
   IconRefresh
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -26,7 +27,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useCopyAction } from '@/hooks/use-copy-action'
 import { usePhoneViewport } from '@/hooks/use-phone-viewport'
 import { toast } from '@/hooks/use-toast'
-import { formatUptime } from '@/lib/format-duration'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
@@ -37,9 +38,9 @@ import '@xterm/xterm/css/xterm.css'
 
 /** Android has no passwd file, so users are sent as numeric IDs the engine needs no lookup for. */
 const terminalUsers = [
-  { value: '0', label: 'root', description: 'Full access' },
-  { value: '2000', label: 'shell', description: 'Same as adb shell' },
-  { value: '1000', label: 'system', description: 'Android system services' }
+  { value: '0', label: 'root' },
+  { value: '2000', label: 'shell' },
+  { value: '1000', label: 'system' }
 ] as const
 
 type TerminalUser = (typeof terminalUsers)[number]['value']
@@ -56,20 +57,21 @@ const quickCommands = [
   'wm size'
 ]
 
-const statusCopy: Record<TerminalStatus, { label: string; dot: string }> = {
-  idle: { label: 'Not connected', dot: 'bg-terminal-subtle' },
-  connecting: { label: 'Connecting…', dot: 'bg-warning motion-safe:animate-pulse' },
-  connected: { label: 'Connected', dot: 'bg-terminal-prompt' },
-  disconnected: { label: 'Disconnected', dot: 'bg-terminal-subtle' },
-  error: { label: 'Connection failed', dot: 'bg-danger' }
+const statusDot: Record<TerminalStatus, string> = {
+  idle: 'bg-terminal-subtle',
+  connecting: 'bg-warning motion-safe:animate-pulse',
+  connected: 'bg-terminal-prompt',
+  disconnected: 'bg-terminal-subtle',
+  error: 'bg-danger'
 }
 
 export const ContainerTerminalSection = ({ container, startedAt }: PlatformContainerSummary) => {
+  const t = useTranslations('platformDetails.terminal')
   let unavailable: string | undefined
   if (!container.managed || container.component !== 'runtime' || container.orphaned) {
-    unavailable = 'Terminal access is available for managed Android runtimes.'
+    unavailable = t('unavailable.notRuntime')
   } else if (!isContainerRunning(container) || !startedAt) {
-    unavailable = 'Container must be running to open a terminal.'
+    unavailable = t('unavailable.notRunning')
   }
   return (
     <ContainerTerminalContent
@@ -126,12 +128,13 @@ const BarButton = ({
 }
 
 const SessionTime = ({ since }: { since: number }) => {
+  const formatters = useFormatters()
   const [now, setNow] = useState(since)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
-  return <span className='tabular-nums'>{formatUptime(now - since)}</span>
+  return <span className='tabular-nums'>{formatters.uptime(now - since)}</span>
 }
 
 const useFullscreen = () => {
@@ -172,6 +175,8 @@ export const ContainerTerminalContent = ({
   deviceHref?: string
   loading?: boolean
 }) => {
+  const t = useTranslations('platformDetails.terminal')
+  const tCommon = useTranslations('common.actions')
   const [user, setUser] = useState<TerminalUser>('0')
   const phone = usePhoneViewport()
   const apple = useApplePlatform()
@@ -190,7 +195,7 @@ export const ContainerTerminalContent = ({
     selection
   } = useContainerTerminal(containerId, startedAt)
   const { target: fullscreenTarget, fullscreen, toggle: toggleFullscreen } = useFullscreen()
-  const copy = useCopyAction({ success: 'Copied selection', failure: 'Could not copy the selection' })
+  const copy = useCopyAction({ success: t('copied'), failure: t('copyFailed') })
   const pending = status === 'connecting'
   const connected = status === 'connected'
   const ended = status === 'disconnected' || status === 'error'
@@ -199,15 +204,15 @@ export const ContainerTerminalContent = ({
   if (unavailable && !loading) {
     return (
       <PlatformResourceSection
-        aria-label='Terminal'
+        aria-label={t('label')}
         surface='plain'
       >
         <StateView
           kind='not-applicable'
-          title='Terminal unavailable'
+          title={t('unavailable.title')}
           icon={<IconTerminal2 />}
           description={unavailable}
-          actions={deviceHref ? [{ label: 'Start from device', href: deviceHref, variant: 'primary' }] : undefined}
+          actions={deviceHref ? [{ label: t('startFromDevice'), href: deviceHref, variant: 'primary' }] : undefined}
         />
       </PlatformResourceSection>
     )
@@ -216,7 +221,7 @@ export const ContainerTerminalContent = ({
   const copySelection = async () => {
     const text = selection()
     if (!text) {
-      toast({ title: 'Select text in the terminal first' })
+      toast({ title: t('selectFirst') })
       return
     }
     await copy(text)
@@ -229,7 +234,7 @@ export const ContainerTerminalContent = ({
 
   return (
     <Section
-      aria-label='Terminal'
+      aria-label={t('label')}
       surface='plain'
       className='lg:flex-1'
       contentClassName='gap-3 lg:min-h-0 lg:flex-1'
@@ -237,7 +242,7 @@ export const ContainerTerminalContent = ({
       {phone ? (
         <Notice
           tone='info'
-          description='The terminal works best with a hardware keyboard. Quick commands below type common checks for you.'
+          description={t('phoneHint')}
         />
       ) : null}
       <div
@@ -246,7 +251,7 @@ export const ContainerTerminalContent = ({
       >
         <div
           role='toolbar'
-          aria-label='Terminal session'
+          aria-label={t('session')}
           className='flex flex-wrap items-center gap-1.5 border-b border-terminal-border bg-terminal-bar py-2 pr-2.5 pl-3.5'
         >
           <span className='flex min-w-0 flex-wrap items-center gap-2 text-sm'>
@@ -254,17 +259,17 @@ export const ContainerTerminalContent = ({
               role='status'
               className='inline-flex items-center gap-2 font-medium'
             >
-              <StatusDot className={statusCopy[status].dot} />
-              {statusCopy[status].label}
+              <StatusDot className={statusDot[status]} />
+              {t(`status.${status}`)}
             </span>
-            <span className='text-terminal-muted'>as</span>
+            <span className='text-terminal-muted'>{t('as')}</span>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   type='button'
                   variant='bare'
                   disabled={loading || pending || connected}
-                  aria-label={`Run as ${userLabel}. Change user`}
+                  aria-label={t('changeUser', { user: userLabel })}
                   className='h-7 gap-1 rounded-control px-1.5 text-sm font-medium text-terminal-foreground hover:bg-terminal-control hover:text-terminal-foreground disabled:opacity-100'
                 >
                   {userLabel}
@@ -281,14 +286,14 @@ export const ContainerTerminalContent = ({
                 className='min-w-56'
               >
                 <DropdownMenuRadioGroup
-                  aria-label='Run as'
+                  aria-label={t('runAs')}
                   value={user}
                   onValueChange={value => {
                     const picked = terminalUsers.find(option => option.value === value)
                     if (picked) setUser(picked.value)
                   }}
                 >
-                  <DropdownMenuLabel>Run as</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t('runAs')}</DropdownMenuLabel>
                   {terminalUsers.map(option => (
                     <DropdownMenuRadioItem
                       key={option.value}
@@ -297,7 +302,7 @@ export const ContainerTerminalContent = ({
                     >
                       <span className='flex flex-col'>
                         <span className='font-mono'>{option.label}</span>
-                        <span className='text-xs text-foreground-muted'>{option.description}</span>
+                        <span className='text-xs text-foreground-muted'>{t(`users.${option.label}`)}</span>
                       </span>
                     </DropdownMenuRadioItem>
                   ))}
@@ -322,38 +327,38 @@ export const ContainerTerminalContent = ({
             disabled={!connected}
             onClick={clear}
           >
-            Clear
+            {t('clear')}
           </BarButton>
           <BarButton
             disabled={status === 'idle'}
             onClick={() => void copySelection()}
           >
-            Copy selection
+            {t('copySelection')}
           </BarButton>
           <span
             role='group'
-            aria-label='Font size'
+            aria-label={t('fontSize')}
             className='flex'
           >
             <BarButton
-              label='Smaller text'
+              label={t('smallerText')}
               disabled={fontSize <= terminalFontSizes.min}
               className='w-8 px-0'
               onClick={() => setFontSize(fontSize - 1)}
             >
-              A−
+              {'A−'}
             </BarButton>
             <BarButton
-              label='Larger text'
+              label={t('largerText')}
               disabled={fontSize >= terminalFontSizes.max}
               className='w-8 px-0'
               onClick={() => setFontSize(fontSize + 1)}
             >
-              A+
+              {'A+'}
             </BarButton>
           </span>
           <BarButton
-            label={fullscreen ? 'Exit full screen' : 'Full screen'}
+            label={fullscreen ? t('exitFullScreen') : t('fullScreen')}
             className='w-8 px-0'
             onClick={toggleFullscreen}
           >
@@ -382,7 +387,7 @@ export const ContainerTerminalContent = ({
                 aria-hidden
                 className='size-4'
               />
-              Reconnect
+              {t('reconnect')}
             </Button>
           ) : null}
           {connected || pending ? (
@@ -393,7 +398,7 @@ export const ContainerTerminalContent = ({
               onClick={disconnect}
               className='h-8 rounded-control border border-danger/40 px-3 text-sm font-medium text-terminal-danger hover:bg-danger/10 hover:text-terminal-danger'
             >
-              {pending ? 'Cancel' : 'Disconnect'}
+              {pending ? tCommon('cancel') : t('disconnect')}
             </Button>
           ) : null}
         </div>
@@ -415,14 +420,15 @@ export const ContainerTerminalContent = ({
             <div
               ref={host}
               className='absolute inset-0 bg-terminal px-4.5 py-3.5 font-mono text-terminal-foreground'
-              aria-label={containerName ? `Terminal for ${containerName}` : 'Container terminal'}
+              aria-label={containerName ? t('terminalFor', { name: containerName }) : t('containerTerminal')}
             />
           )}
           {!loading && !hasScreen && !pending ? (
             <div className='absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center'>
               <p className='max-w-sm text-sm text-terminal-muted'>
-                Open a shell in this device as <span className='font-mono text-terminal-foreground'>{userLabel}</span>.
-                The session ends when the container stops.
+                {t.rich('connectPrompt', {
+                  user: () => <span className='font-mono text-terminal-foreground'>{userLabel}</span>
+                })}
               </p>
               <Button
                 type='button'
@@ -432,13 +438,13 @@ export const ContainerTerminalContent = ({
                   aria-hidden
                   className='size-4'
                 />
-                Connect
+                {t('connect')}
               </Button>
             </div>
           ) : null}
         </div>
         <div className='flex flex-wrap items-center gap-1.5 border-t border-terminal-border bg-terminal-bar px-3.5 py-2'>
-          <span className='mr-1 text-xs text-terminal-muted'>Quick commands</span>
+          <span className='mr-1 text-xs text-terminal-muted'>{t('quickCommands')}</span>
           {quickCommands.map(command => (
             <button
               key={command}
@@ -455,7 +461,7 @@ export const ContainerTerminalContent = ({
             className='flex-1'
           />
           <span className='text-xs text-terminal-muted max-md:hidden'>
-            {apple ? '⌘C copy · ⌘V paste' : 'Ctrl+Shift+C copy · Ctrl+Shift+V paste'}
+            {apple ? t('shortcutsApple') : t('shortcuts')}
           </span>
         </div>
       </div>

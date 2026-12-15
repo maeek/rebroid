@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
@@ -26,66 +27,65 @@ export const DockerOperationLimitsDialog = ({
   onChange: (key: keyof DockerOperationLimits, value: string) => void
   onSave: () => void
   onCancel: () => void
-}) => (
-  <DialogContent
-    data-editor-dialog=''
-    className='sm:max-w-lg'
-  >
-    <DialogHeader>
-      <DialogTitle>Edit operation limits</DialogTitle>
-      <DialogDescription>
-        Changes take effect after saving. Running operations keep their current deadlines.
-      </DialogDescription>
-    </DialogHeader>
-    <form
-      onSubmit={event => {
-        event.preventDefault()
-        onSave()
-      }}
-      className='grid gap-6'
+}) => {
+  const t = useTranslations('platformServices.limits')
+  return (
+    <DialogContent
+      data-editor-dialog=''
+      className='sm:max-w-lg'
     >
-      <div className='grid gap-6'>
-        {dockerOperationLimitFields.map(field => (
-          <FormField
-            key={field.key}
-            controlId={`docker-limit-${field.key}`}
-            layout='vertical'
-            label={field.label}
-            field={field.key}
-            description={field.description}
-          >
-            <NumericUnitInput
-              type='number'
-              unit={field.unit}
-              className='w-[calc(100%-6rem)]'
-              min={field.min}
-              max={field.max}
-              step={1}
-              required
-              disabled={pending}
-              value={draft[field.key]}
-              onChange={event => onChange(field.key, event.target.value)}
-            />
-          </FormField>
-        ))}
-      </div>
-      <p className='text-sm text-foreground-muted'>
-        Docker mutations run one at a time, independently of these limits.
-      </p>
-      {error ? (
-        <Notice
-          tone='danger'
-          title='Could not save Docker limits'
-          description={error}
+      <DialogHeader>
+        <DialogTitle>{t('dialog.title')}</DialogTitle>
+        <DialogDescription>{t('dialog.description')}</DialogDescription>
+      </DialogHeader>
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          onSave()
+        }}
+        className='grid gap-6'
+      >
+        <div className='grid gap-6'>
+          {dockerOperationLimitFields.map(field => (
+            <FormField
+              key={field.key}
+              controlId={`docker-limit-${field.key}`}
+              layout='vertical'
+              label={t(`fields.${field.key}.label`)}
+              field={field.key}
+              description={t(`fields.${field.key}.description`)}
+            >
+              <NumericUnitInput
+                type='number'
+                unit={t(`fields.${field.key}.unit`)}
+                className='w-[calc(100%-6rem)]'
+                min={field.min}
+                max={field.max}
+                step={1}
+                required
+                disabled={pending}
+                value={draft[field.key]}
+                onChange={event => onChange(field.key, event.target.value)}
+              />
+            </FormField>
+          ))}
+        </div>
+        <p className='text-sm text-foreground-muted'>{t('dialog.mutationsNote')}</p>
+        {error ? (
+          <Notice
+            tone='danger'
+            title={t('dialog.saveFailed')}
+            description={error}
+          />
+        ) : null}
+        <DialogActions
+          onCancel={onCancel}
+          pending={pending}
+          pendingLabel={t('dialog.saving')}
+          disabled={!canSave}
+          submitLabel={t('dialog.save')}
         />
-      ) : null}
-      <DialogActions
-        onCancel={onCancel}
-        pending={pending}
-        pendingLabel='Saving…'
-        disabled={!canSave}
-        submitLabel='Save limits'
-      />
-    </form>
-  </DialogContent>
-)
+      </form>
+    </DialogContent>
+  )
+}

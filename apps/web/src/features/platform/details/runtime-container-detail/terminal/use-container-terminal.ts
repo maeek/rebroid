@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import type { FitAddon } from '@xterm/addon-fit'
 import type { Terminal } from '@xterm/xterm'
 
@@ -10,6 +11,7 @@ const inputLimit = 64 * 1024
 export const terminalFontSizes = { min: 10, max: 20, initial: 14 } as const
 
 export const useContainerTerminal = (id?: string, startedAt?: string) => {
+  const t = useTranslations('platformDetails.terminal.messages')
   const host = useRef<HTMLDivElement>(null)
   const attempt = useRef<AbortController | null>(null)
   const terminalRef = useRef<{ terminal: Terminal; fit: FitAddon } | null>(null)
@@ -102,7 +104,7 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
         if (!ready || connection.readyState !== WebSocket.OPEN) return
         if (connection.bufferedAmount + bytes.length > inputLimit) {
           failed = true
-          setMessage('Terminal input exceeded the connection buffer.')
+          setMessage(t('inputOverflow'))
           connection.close()
           return
         }
@@ -140,7 +142,7 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
           setConnectedAt(Date.now())
         } else if (event.type === 'exit') {
           exited = true
-          setMessage(event.code === null ? 'Shell exited.' : `Shell exited with code ${event.code}.`)
+          setMessage(event.code === null ? t('exited') : t('exitedWithCode', { code: event.code }))
         }
       }
       connection.onclose = event => {
@@ -151,21 +153,21 @@ export const useContainerTerminal = (id?: string, startedAt?: string) => {
         const error = failed || !ready || (event.code !== 1000 && !exited)
         setStatus(error ? 'error' : 'disconnected')
         if (!failed && !exited) {
-          setMessage(event.reason || (ready ? 'Terminal connection ended.' : 'Could not connect to the terminal.'))
+          setMessage(event.reason || (ready ? t('ended') : t('connectFailed')))
         }
       }
     } catch {
       if (signal.aborted) return
       controller.abort()
       setStatus('error')
-      setMessage('Could not initialize the terminal.')
+      setMessage(t('initFailed'))
     }
   }
 
   const disconnect = () => {
     attempt.current?.abort()
     setStatus('disconnected')
-    setMessage('Disconnected.')
+    setMessage(t('disconnected'))
     setConnectedAt(null)
   }
 

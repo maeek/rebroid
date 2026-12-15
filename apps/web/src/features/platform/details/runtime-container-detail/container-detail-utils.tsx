@@ -3,32 +3,6 @@ import type { PlatformContainerDetails } from '@/shared/contracts/platform'
 
 export type ContainerPendingAction = 'stop' | 'restart' | 'remove'
 
-export const actionDialogCopy: Record<
-  ContainerPendingAction,
-  {
-    verb: string
-    description: string
-    errorTitle: string
-  }
-> = {
-  stop: {
-    verb: 'Stop',
-    description: 'The Docker container stops and remains available to start again.',
-    errorTitle: 'Could not stop container'
-  },
-  restart: {
-    verb: 'Restart',
-    description:
-      'The device stops and starts again through its own lifecycle, with its active profile. Viewers briefly disconnect.',
-    errorTitle: 'Could not restart device'
-  },
-  remove: {
-    verb: 'Remove',
-    description: 'Permanently delete the Docker container and its writable data. Persistent volumes are kept.',
-    errorTitle: 'Could not remove container'
-  }
-}
-
 type ContainerPort = PlatformContainerDetails['container']['ports'][number]
 
 export const formatContainerPort = (port: ContainerPort) =>
@@ -43,13 +17,11 @@ export const canRestartThroughDevice = (container: {
   applicationId: string | null
 }) => isContainerRunning(container) && container.component === 'runtime' && Boolean(container.applicationId)
 
+/** The confirm button's message key under `platformDetails.container.actions`. */
 export const getActionButtonLabel = (pendingAction: ContainerPendingAction, forceRemove: boolean) => {
-  if (pendingAction === 'stop') {
-    return 'Stop container'
-  }
-  if (pendingAction === 'restart') {
-    return 'Restart device'
+  if (pendingAction === 'remove' && forceRemove) {
+    return 'forceRemove.confirm' as const
   }
 
-  return forceRemove ? 'Force remove container' : 'Remove container'
+  return `${pendingAction}.confirm` as const
 }

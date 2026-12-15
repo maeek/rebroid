@@ -1,0 +1,530 @@
+{
+  "inspect": {
+    "tabLink": "Pełny JSON Dockera na karcie Inspekcja →",
+    "title": "Inspekcja",
+    "description": "Wszystko, co Docker zgłasza o {resource, select, container {tym kontenerze} image {tym obrazie} network {tej sieci} other {tym woluminie}}.",
+    "viewLabel": "Widok inspekcji",
+    "views": {
+      "fields": "Pola",
+      "json": "JSON"
+    },
+    "copyValue": "Kopiuj {key}",
+    "copyGroup": "Kopiuj {key} jako JSON",
+    "filterPlaceholder": "Filtruj klucze i wartości",
+    "matches": "{count, plural, one {# dopasowanie} few {# dopasowania} many {# dopasowań} other {# dopasowania}}",
+    "expandAll": "Rozwiń wszystko",
+    "collapseAll": "Zwiń wszystko",
+    "noMatches": "Żaden klucz ani wartość nie pasuje",
+    "noMatchesHint": "Spróbuj krótszej lub innej frazy.",
+    "clearFilter": "Wyczyść filtr",
+    "empty": "Docker nie zwrócił danych inspekcji",
+    "loading": "Wczytywanie danych inspekcji",
+    "tree": {
+      "item": "Element {number}",
+      "empty": "Puste",
+      "none": "Brak",
+      "value": "Wartość",
+      "itemCount": "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}",
+      "fieldCount": "{count, plural, one {# pole} few {# pola} many {# pól} other {# pola}}"
+    }
+  },
+  "navigation": {
+    "containerSections": "Sekcje kontenera",
+    "views": {
+      "overview": "Przegląd",
+      "logs": "Logi",
+      "terminal": "Terminal",
+      "inspect": "Inspekcja"
+    },
+    "networkSections": "Sekcje sieci",
+    "imageSections": "Sekcje obrazu",
+    "volumeSections": "Sekcje woluminu"
+  },
+  "container": {
+    "actions": {
+      "start": {
+        "done": "Kontener uruchomiony",
+        "errorTitle": "Nie udało się uruchomić kontenera"
+      },
+      "stop": {
+        "title": "Zatrzymać „{name}”?",
+        "description": "Kontener Dockera zostanie zatrzymany i będzie można go ponownie uruchomić.",
+        "confirm": "Zatrzymaj kontener",
+        "pending": "Zatrzymywanie…",
+        "done": "Kontener zatrzymany",
+        "errorTitle": "Nie udało się zatrzymać kontenera"
+      },
+      "restart": {
+        "title": "Uruchomić ponownie „{name}”?",
+        "description": "Urządzenie zatrzyma się i uruchomi ponownie w ramach własnego cyklu życia, z aktywnym profilem. Widzowie zostaną na chwilę rozłączeni.",
+        "confirm": "Uruchom ponownie urządzenie",
+        "pending": "Ponowne uruchamianie…",
+        "done": "Urządzenie uruchomione ponownie",
+        "errorTitle": "Nie udało się ponownie uruchomić urządzenia"
+      },
+      "remove": {
+        "title": "Usunąć „{name}”?",
+        "description": "Kontener Dockera i jego zapisywalne dane zostaną trwale usunięte. Trwałe woluminy zostaną zachowane.",
+        "confirm": "Usuń kontener",
+        "pending": "Usuwanie…",
+        "done": "Kontener usunięty",
+        "errorTitle": "Nie udało się usunąć kontenera"
+      },
+      "forceRemove": {
+        "label": "Wymuś usunięcie",
+        "description": "Użyj, jeśli zwykłe usuwanie się nie powiedzie lub Docker utknął przy usuwaniu kontenera.",
+        "confirm": "Wymuś usunięcie kontenera",
+        "done": "Kontener usunięty siłowo"
+      }
+    },
+    "notRunning": {
+      "neverStarted": "Utworzony, ale nigdy nie uruchomiony",
+      "stateTitle": "Stan kontenera: {state}",
+      "deviceDescription": "Uruchom go z jego urządzenia, aby zobaczyć zasoby na żywo i otworzyć terminal.",
+      "description": "Zasoby na żywo i terminal są dostępne, gdy kontener działa.",
+      "viewLogs": "Pokaż logi",
+      "openDevice": "Otwórz urządzenie"
+    },
+    "header": {
+      "startFromDevice": "Uruchom z urządzenia",
+      "moreActions": "Więcej akcji kontenera",
+      "breadcrumb": "Kontener",
+      "managed": "zarządzany",
+      "uptime": "działa od {uptime}"
+    },
+    "overview": {
+      "state": {
+        "exited": "Zakończony z kodem {code}",
+        "neverStarted": "Utworzony, nigdy nie uruchomiony"
+      },
+      "restartPolicy": {
+        "notSet": "Nie ustawiono",
+        "no": "Bez ponownego uruchamiania",
+        "withRetries": "{name} ({count, plural, one {# próba} few {# próby} many {# prób} other {# próby}})"
+      },
+      "container": {
+        "title": "Kontener",
+        "name": "Nazwa kontenera",
+        "state": "Stan",
+        "restartPolicy": "Zasada ponownego uruchamiania",
+        "restartCount": "{count, plural, one {# ponowne uruchomienie} few {# ponowne uruchomienia} many {# ponownych uruchomień} other {# ponownego uruchomienia}}",
+        "created": "Utworzono",
+        "finished": "Zakończono",
+        "started": "Uruchomiono",
+        "never": "Nigdy",
+        "lastError": "Ostatni błąd",
+        "id": "ID kontenera"
+      },
+      "runtime": {
+        "title": "Środowisko uruchomieniowe",
+        "cpuLimit": "CPU: {cpus}",
+        "memoryLimit": "pamięć: {memory}",
+        "device": "Urządzenie",
+        "component": "Komponent",
+        "image": "Obraz",
+        "imageMissing": "{image} (nie ma go już lokalnie)",
+        "user": "Użytkownik",
+        "workingDir": "Katalog roboczy",
+        "imageDefault": "Domyślny z obrazu",
+        "privileged": "Uprzywilejowany",
+        "privilegedValue": "Tak, pełny dostęp do urządzeń hosta",
+        "limits": "Limity",
+        "entrypoint": "Punkt wejścia",
+        "command": "Polecenie kontenera",
+        "argumentCount": "{count, plural, one {# argument} few {# argumenty} many {# argumentów} other {# argumentu}}"
+      },
+      "network": {
+        "title": "Sieć",
+        "noNetworks": "Brak sieci",
+        "noneAttached": "Brak podłączonych sieci.",
+        "connectionsLabel": "Połączenia sieciowe {name}",
+        "network": "Sieć",
+        "detachFrom": "Odłącz od {network}",
+        "detach": "Odłącz",
+        "ipAddress": "Adres IP",
+        "notAssigned": "Nieprzydzielony",
+        "assignedWhenRunning": "Przydzielany po uruchomieniu",
+        "gateway": "Brama",
+        "macAddress": "Adres MAC",
+        "ports": "Porty",
+        "notPublished": "Nieopublikowane na hoście",
+        "noneExposed": "Brak udostępnionych"
+      },
+      "storage": {
+        "title": "Magazyn",
+        "mountCount": "{count, plural, =0 {Brak montowań} one {# montowanie} few {# montowania} many {# montowań} other {# montowania}}",
+        "empty": "Brak woluminów i montowań.",
+        "types": {
+          "volume": "Wolumin",
+          "bind": "Montowanie bind",
+          "tmpfs": "tmpfs"
+        },
+        "anonymous": "Anonimowy",
+        "mountedAt": "Zamontowano w",
+        "readWrite": "{destination} · odczyt i zapis",
+        "readOnly": "{destination} · tylko odczyt"
+      },
+      "environment": {
+        "title": "Środowisko",
+        "count": "{count, plural, one {# zmienna} few {# zmienne} many {# zmiennych} other {# zmiennej}}",
+        "empty": "Brak zmiennych środowiskowych."
+      }
+    },
+    "logs": {
+      "label": "Logi",
+      "follow": "Śledź",
+      "following": "Śledzenie",
+      "paused": "Wstrzymano",
+      "detail": "{window} · ostatnie wiersze: {lines}",
+      "windows": {
+        "all": "Cały czas",
+        "last15Minutes": "Ostatnie 15 minut",
+        "lastHour": "Ostatnia godzina",
+        "last24Hours": "Ostatnie 24 godziny"
+      },
+      "since": "Od",
+      "windowLabel": "Okno czasowe logów",
+      "tail": "Końcówka",
+      "linesLabel": "Wiersze logów",
+      "lines": "{count, plural, one {{lines} wiersz} few {{lines} wiersze} many {{lines} wierszy} other {{lines} wiersza}}",
+      "newestAge": "najnowszy {age} temu",
+      "tooLarge": "Końcówka logów kontenera przekracza limit odczytu",
+      "loadError": "Nie udało się wczytać logów kontenera",
+      "showingLastTail": "Wyświetlana jest ostatnio pobrana końcówka logów. Użyj Odśwież, aby spróbować ponownie.",
+      "retryHint": "Użyj Odśwież, aby spróbować ponownie.",
+      "requestId": "ID żądania {id}",
+      "collected": "Pobrano {time}",
+      "unavailable": "Wyjście logów jest niedostępne.",
+      "empty": "Ten kontener nie zwrócił logów."
+    }
+  },
+  "labels": {
+    "title": "Etykiety",
+    "count": "{count, plural, one {# etykieta} few {# etykiety} many {# etykiet} other {# etykiety}}",
+    "empty": "Brak przypisanych etykiet.",
+    "emptyValue": "Pusta",
+    "rebroidLabels": "{count, plural, one {# etykieta, której} few {# etykiety, których} many {# etykiet, których} other {# etykiety, których}} Rebroid używa do śledzenia {resource, select, container {tego kontenera} image {tego obrazu} network {tej sieci} volume {tego woluminu} other {tego zasobu}}"
+  },
+  "codeBlock": {
+    "showAll": "Pokaż wszystko",
+    "showLess": "Pokaż mniej",
+    "copy": "Kopiuj: {label}"
+  },
+  "networkDetach": {
+    "title": {
+      "empty": "Odłącz kontener",
+      "blocked": "„{container}” pozostaje w sieci „{network}”",
+      "confirm": "Odłączyć „{container}” od sieci „{network}”?"
+    },
+    "description": "Docker usunie kontener z tej sieci. Sam kontener będzie nadal działać.",
+    "confirm": "Odłącz",
+    "pending": "Odłączanie…",
+    "done": "Odłączono {container} od sieci {network}",
+    "errorTitle": "Nie udało się odłączyć kontenera",
+    "openEgressGateways": "Otwórz bramy wyjściowe",
+    "openDevice": "Otwórz urządzenie",
+    "blocked": {
+      "networkMode": "Kontenery w sieci {network} używają jej jako trybu sieci, więc Docker nie może ich odłączyć. Zamiast tego utwórz kontener ponownie z inną siecią.",
+      "egressNetwork": "Ta sieć należy do bramy wyjściowej, a Rebroid kieruje przez nią ruch urządzeń. Aby ją wyłączyć, usuń bramę wyjściową.",
+      "managedNetwork": "Rebroid zarządza tą siecią i usuwa ją razem z jej kontenerami, gdy nie są już potrzebne.",
+      "device": "Rebroid podłącza urządzenie {device} do jego sieci i egzekwuje w nich jego zasady zapory. Zamiast tego zmień ustawienia sieci urządzenia lub usuń urządzenie.",
+      "unnamedDevice": "Rebroid podłącza to urządzenie do jego sieci i egzekwuje w nich jego zasady zapory. Zamiast tego zmień ustawienia sieci urządzenia lub usuń urządzenie.",
+      "managedContainer": "Rebroid zarządza tym kontenerem i jego sieciami, więc nie można go tutaj odłączyć.",
+      "rebroidService": "To jeden z kontenerów usług Rebroid, a jego odłączenie zepsułoby Rebroid. Zamiast tego zmień jego sieci w pliku Compose wdrożenia."
+    },
+    "warnings": {
+      "running": "Jego połączenia przez tę sieć zostaną natychmiast zerwane. Procesy wewnątrz będą nadal działać.",
+      "stopped": "Po ponownym uruchomieniu nie dołączy z powrotem do tej sieci.",
+      "onlyNetwork": "To jego jedyna sieć, więc nie będzie miał dostępu do sieci, dopóki nie zostanie podłączony do innej.",
+      "compose": "Docker Compose podłączy go ponownie, gdy projekt następnym razem odtworzy kontener.",
+      "networkEmpty": "W tej sieci nie pozostanie żaden kontener, więc możesz ją potem usunąć."
+    }
+  },
+  "topology": {
+    "network": {
+      "hostDriver": "host · współdzieli stos sieciowy hosta",
+      "noneDriver": "none · bez sieci"
+    },
+    "outbound": {
+      "title": "Ruch wychodzący",
+      "none": "Brak ruchu wychodzącego",
+      "noInterface": "Brak interfejsu sieciowego",
+      "internal": "Sieć wewnętrzna",
+      "allowed": "{count, plural, =0 {nic nie jest dozwolone} one {# dozwolony} few {# dozwolone} many {# dozwolonych} other {# dozwolonego}}",
+      "through": "Przez {route}",
+      "viaHost": "hosta",
+      "viaDriver": "sterownik {driver}",
+      "or": " lub "
+    },
+    "members": {
+      "title": "Również w tej sieci",
+      "moreAttached": "{count, plural, one {jeszcze # podłączony} few {jeszcze # podłączone} many {jeszcze # podłączonych} other {jeszcze # podłączonego}}",
+      "moreOnNetwork": "{count, plural, one {jeszcze # w tej sieci} few {jeszcze # w tej sieci} many {jeszcze # w tej sieci} other {jeszcze # w tej sieci}}"
+    },
+    "address": {
+      "none": "Brak adresu",
+      "whenRunning": "Przydzielany po uruchomieniu"
+    },
+    "deviceNetworkSettings": "Ustawienia sieci urządzenia",
+    "running": "Działa:",
+    "notRunning": "Nie działa:",
+    "gateway": "Brama",
+    "publishedOnHost": "Opublikowane na hoście",
+    "zoom": {
+      "in": "Powiększ",
+      "out": "Pomniejsz",
+      "fit": "Dopasuj do widoku"
+    }
+  },
+  "containerCount": "{count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}",
+  "header": {
+    "docker": "Docker",
+    "networks": "Sieci",
+    "images": "Obrazy",
+    "volumes": "Woluminy",
+    "containers": "Kontenery"
+  },
+  "badges": {
+    "managed": "zarządzana",
+    "internal": "wewnętrzna",
+    "attachable": "dołączalna",
+    "ingress": "ingress"
+  },
+  "values": {
+    "on": "Włączone",
+    "off": "Wyłączone",
+    "blocked": "Zablokowany",
+    "allowed": "Dozwolony"
+  },
+  "fields": {
+    "device": "Urządzenie",
+    "created": "Utworzono"
+  },
+  "resource": {
+    "remove": "Usuń",
+    "removing": "Usuwanie…",
+    "removeTitle": "Usunąć „{name}”?"
+  },
+  "network": {
+    "removed": "Sieć usunięta",
+    "removeError": "Nie udało się usunąć sieci",
+    "removeBlocked": "{count, plural, one {Odłącz # kontener, aby usunąć tę sieć} few {Odłącz # kontenery, aby usunąć tę sieć} many {Odłącz # kontenerów, aby usunąć tę sieć} other {Odłącz # kontenera, aby usunąć tę sieć}}",
+    "removeConfirm": "Usuń sieć",
+    "removeDescription": "Trwale usuń tę sieć z Dockera. Docker wymaga wcześniejszego odłączenia wszystkich kontenerów.",
+    "panel": "Sieć",
+    "name": "Nazwa sieci",
+    "driver": "Sterownik",
+    "scope": "Zakres",
+    "id": "ID sieci",
+    "connections": "Połączenia",
+    "noOutbound": "Brak ruchu wychodzącego",
+    "connectionsLabel": "Połączenia sieciowe {name}",
+    "attachedContainers": "Podłączone kontenery",
+    "detach": "Odłącz od sieci",
+    "noContainers": "Do tej sieci nie jest podłączony żaden lokalny kontener.",
+    "addressing": "Adresowanie",
+    "noSubnet": "Brak podsieci",
+    "subnet": "Podsieć",
+    "subnetNumbered": "Podsieć {number}",
+    "subnetUsable": "{subnet} · dostępne adresy: {usable}",
+    "gateway": "Brama",
+    "ipRange": "Zakres IP",
+    "wholeSubnet": "Cała podsieć",
+    "ipv6": "IPv6",
+    "ipamDriver": "Sterownik IPAM",
+    "isolation": "Izolacja",
+    "internalSummary": "Wewnętrzna, bez ruchu wychodzącego",
+    "outboundAllowed": "Ruch wychodzący dozwolony",
+    "outboundTraffic": "Ruch wychodzący",
+    "outboundBlocked": "Zablokowany · sieć wewnętrzna",
+    "outboundNotInternal": "Dozwolony · sieć nie jest wewnętrzna",
+    "attachable": "Dołączalna",
+    "ingress": "Ingress",
+    "interContainer": "Ruch między kontenerami",
+    "driverOptions": "Opcje sterownika",
+    "optionCount": "{count, plural, one {# opcja} few {# opcje} many {# opcji} other {# opcji}}",
+    "attachedCount": "{count, plural, one {# podłączony kontener} few {# podłączone kontenery} many {# podłączonych kontenerów} other {# podłączonego kontenera}}"
+  },
+  "image": {
+    "pullAgain": "Pobierz ponownie",
+    "removed": "Obraz usunięty",
+    "removeError": "Nie udało się usunąć obrazu",
+    "noReferenceDescription": "Ten obraz nie ma tagu ani skrótu (digest) z rejestru.",
+    "removeConfirm": "Usuń obraz",
+    "removeDescription": "Trwale usuń ten obraz z Dockera. Obrazy używane przez kontenery mogą wymagać dodatkowego sprzątania.",
+    "removeDescriptionWithDevices": "Trwale usuń ten obraz z Dockera. Obrazy używane przez kontenery mogą wymagać dodatkowego sprzątania. {count, plural, one {# urządzenie jest skonfigurowane} few {# urządzenia są skonfigurowane} many {# urządzeń jest skonfigurowanych} other {# urządzenia jest skonfigurowane}} do jego uruchamiania i przed startem musi pobrać go ponownie.",
+    "panel": "Obraz",
+    "reference": "Odwołanie",
+    "noReference": "Brak tagu i skrótu z rejestru",
+    "size": "Rozmiar",
+    "sizeValue": "{size} · wirtualnie {virtual} · współdzielone {shared}",
+    "platform": "Platforma",
+    "layers": "Warstwy",
+    "id": "ID obrazu",
+    "usedBy": "Używany przez",
+    "devices": "Urządzenia",
+    "devicesDescription": "Skonfigurowane do uruchamiania tego obrazu. Urządzenie tworzy z niego kontener przy starcie, nawet jeśli wcześniejszy kontener został usunięty.",
+    "removeBlocked": "Usunięcie jest zablokowane, dopóki te kontenery nie zostaną usunięte.",
+    "unused": "Żadne urządzenie ani lokalny kontener nie używa tego obrazu.",
+    "inUse": "W użyciu · {summary}",
+    "references": "Odwołania",
+    "referencesSummary": "{tags, plural, one {# tag} few {# tagi} many {# tagów} other {# tagu}} · {digests, plural, one {# skrót} few {# skróty} many {# skrótów} other {# skrótu}}",
+    "tags": "Tagi · {count}",
+    "digests": "Skróty · {count}",
+    "config": {
+      "title": "Domyślna konfiguracja kontenera",
+      "summary": "Z czym startuje nowy kontener",
+      "description": "Z czym startuje nowy kontener, jeśli ich nie nadpisze.",
+      "entrypoint": "Punkt wejścia",
+      "workingDir": "Katalog roboczy",
+      "user": "Użytkownik",
+      "command": "Polecenie",
+      "exposedPorts": "Udostępnione porty",
+      "volumes": "Woluminy"
+    },
+    "runtime": {
+      "title": "Środowisko Androida",
+      "androidVersionValue": "Android {version}",
+      "runtime": "Środowisko",
+      "androidVersion": "Wersja Androida",
+      "architecture": "Architektura",
+      "gms": "Usługi Google",
+      "spoofing": "Podszywanie podpisu",
+      "source": "Źródło",
+      "kinds": {
+        "redroid": "ReDroid",
+        "generic": "Ogólny Android"
+      },
+      "gmsModes": {
+        "none": "Brak",
+        "microg": "microG",
+        "gapps": "Aplikacje Google"
+      },
+      "spoofingStates": {
+        "not_applicable": "Nie dotyczy",
+        "external_required": "Wymaga zewnętrznego modułu",
+        "present_unverified": "Obecne, niezweryfikowane",
+        "verified": "Zweryfikowane"
+      },
+      "sources": {
+        "stored": "Ustawione w Rebroid",
+        "labels": "Odczytane z etykiet obrazu",
+        "name": "Wykryte z nazwy obrazu"
+      }
+    }
+  },
+  "volume": {
+    "badges": {
+      "managed": "zarządzany",
+      "removedDevice": "usunięte urządzenie"
+    },
+    "removeError": "Nie udało się usunąć woluminu",
+    "removed": "Wolumin usunięty",
+    "removeBlocked": "Nie można usunąć: {reason}",
+    "removeConfirm": "Usuń wolumin",
+    "removeDescription": "Jego dane zostaną usunięte z Dockera i nie da się ich odzyskać, chyba że z kopii zapasowej.",
+    "removedDevice": "Usunięte urządzenie · dane zachowane",
+    "profile": "Profil",
+    "defaultProfile": "Profil domyślny",
+    "panel": "Wolumin",
+    "name": "Nazwa woluminu",
+    "mountpoint": "Punkt montowania",
+    "notReported": "Nie zgłoszono",
+    "mountedBy": "Montowany przez",
+    "noContainers": "Żaden kontener nie montuje tego woluminu.",
+    "deviceRemounts": "Jego urządzenie zamontuje go ponownie przy starcie.",
+    "sizeNotMeasured": "Rozmiar niezmierzony",
+    "mountingCount": "{count, plural, one {montuje go # kontener} few {montują go # kontenery} many {montuje go # kontenerów} other {montuje go # kontenera}}",
+    "size": {
+      "title": "Rozmiar",
+      "notFound": "Nie znaleziono woluminu",
+      "notFoundDescription": "Docker nie ma już tego woluminu.",
+      "measureError": "Nie udało się zmierzyć rozmiaru",
+      "notMeasured": "Niezmierzony",
+      "measuring": "Mierzenie…",
+      "failedSummary": "Pomiar nieudany",
+      "measure": "Zmierz",
+      "measureAgain": "Zmierz ponownie",
+      "measuringTitle": "Mierzenie tego woluminu",
+      "measuringDescription": "Rozmiar pojawi się tutaj po zakończeniu pomiaru. Wolumin z wieloma plikami może wymagać kilku minut; możesz opuścić tę stronę.",
+      "failedTitle": "Nie udało się zmierzyć tego woluminu",
+      "failedDescription": "{reason} Sprawdź, czy jego magazyn jest dostępny, a potem wybierz Zmierz ponownie.",
+      "failedReasonFallback": "Pomocnik pomiaru rozmiaru nie mógł odczytać tego woluminu.",
+      "unavailableTitle": "Rozmiary woluminów są niedostępne",
+      "unavailableDescription": "Rozmiary mierzy kontener pomocniczy, a ten orkiestrator nie ma dla niego obrazu. Uruchom orkiestrator w jego kontenerze albo ustaw BACKUP_HELPER_IMAGE na obraz z du i uruchom go ponownie.",
+      "unmeasured": "Jeszcze niezmierzony. Pomiar odczytuje każdy plik w woluminie, więc Rebroid wykonuje go tylko na żądanie. Wybierz Zmierz albo zaplanuj <task>Pomiar rozmiarów woluminów Dockera</task> w <link>Zadaniach konserwacyjnych</link>.",
+      "lastMeasured": "Ostatnio zmierzony rozmiar",
+      "measured": "Zmierzono"
+    }
+  },
+  "relatedContainers": {
+    "columns": {
+      "container": "Kontener",
+      "state": "Stan",
+      "application": "Aplikacja",
+      "image": "Obraz",
+      "address": "Adres"
+    },
+    "unmanaged": "Niezarządzany",
+    "noAddress": "Brak adresu",
+    "searchPlaceholder": "Szukaj powiązanych kontenerów",
+    "label": "Powiązane kontenery",
+    "emptyTitle": "Brak powiązanych kontenerów",
+    "emptyDescription": "Żaden kontener nie używa obecnie tego zasobu.",
+    "details": "Szczegóły"
+  },
+  "terminal": {
+    "messages": {
+      "inputOverflow": "Dane wejściowe terminala przekroczyły bufor połączenia.",
+      "exited": "Powłoka zakończyła działanie.",
+      "exitedWithCode": "Powłoka zakończyła działanie z kodem {code}.",
+      "ended": "Połączenie z terminalem zakończone.",
+      "connectFailed": "Nie udało się połączyć z terminalem.",
+      "initFailed": "Nie udało się zainicjować terminala.",
+      "disconnected": "Rozłączono."
+    },
+    "unavailable": {
+      "title": "Terminal niedostępny",
+      "notRuntime": "Dostęp do terminala jest dostępny dla zarządzanych środowisk Androida.",
+      "notRunning": "Aby otworzyć terminal, kontener musi działać."
+    },
+    "status": {
+      "idle": "Niepołączony",
+      "connecting": "Łączenie…",
+      "connected": "Połączono",
+      "disconnected": "Rozłączono",
+      "error": "Połączenie nieudane"
+    },
+    "users": {
+      "root": "Pełny dostęp",
+      "shell": "Jak adb shell",
+      "system": "Usługi systemowe Androida"
+    },
+    "label": "Terminal",
+    "copied": "Skopiowano zaznaczenie",
+    "copyFailed": "Nie udało się skopiować zaznaczenia",
+    "startFromDevice": "Uruchom z urządzenia",
+    "selectFirst": "Najpierw zaznacz tekst w terminalu",
+    "phoneHint": "Terminal działa najlepiej z fizyczną klawiaturą. Szybkie polecenia poniżej wpisują za ciebie typowe sprawdzenia.",
+    "session": "Sesja terminala",
+    "as": "jako",
+    "changeUser": "Uruchom jako {user}. Zmień użytkownika",
+    "runAs": "Uruchom jako",
+    "clear": "Wyczyść",
+    "copySelection": "Kopiuj zaznaczenie",
+    "fontSize": "Rozmiar czcionki",
+    "smallerText": "Mniejszy tekst",
+    "largerText": "Większy tekst",
+    "exitFullScreen": "Zamknij pełny ekran",
+    "fullScreen": "Pełny ekran",
+    "reconnect": "Połącz ponownie",
+    "disconnect": "Rozłącz",
+    "terminalFor": "Terminal kontenera {name}",
+    "containerTerminal": "Terminal kontenera",
+    "connectPrompt": "Otwórz powłokę na tym urządzeniu jako <user></user>. Sesja kończy się, gdy kontener się zatrzyma.",
+    "connect": "Połącz",
+    "quickCommands": "Szybkie polecenia",
+    "shortcutsApple": "⌘C kopiuj · ⌘V wklej",
+    "shortcuts": "Ctrl+Shift+C kopiuj · Ctrl+Shift+V wklej"
+  }
+}

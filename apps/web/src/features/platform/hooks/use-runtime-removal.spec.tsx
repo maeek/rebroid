@@ -41,3 +41,20 @@ it.each(['image', 'network'] as const)('preserves selection for each failed %s r
     }
   }
 })
+
+it('titles the bulk removal toast after the resource', async () => {
+  const items = [{ id: 'a' }, { id: 'b' }]
+  const { result } = renderHook(() =>
+    useRuntimeRemoval({
+      resource: 'network',
+      remove: id => Promise.resolve(id === 'a' ? actionOk(id) : actionError({ message: 'In use' })),
+      refresh: vi.fn(),
+      deselectItems: vi.fn()
+    })
+  )
+  act(() => result.current.setPendingRemove(items))
+  await act(() => result.current.confirmRemoval())
+  expect(toast).toHaveBeenCalledWith(
+    expect.objectContaining({ title: 'Some networks could not be removed', variant: 'danger' })
+  )
+})

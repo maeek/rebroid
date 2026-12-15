@@ -1,0 +1,170 @@
+{
+  "page": {
+    "section": "Administracja",
+    "title": "Stan systemu",
+    "description": "Zasoby hosta, pojemność kontenerów i usługi, od których zależy Rebroid."
+  },
+  "section": {
+    "title": "Usługi",
+    "lastChecked": "Ostatnie sprawdzenie: <time></time>"
+  },
+  "health": {
+    "healthy": "Sprawna",
+    "unhealthy": "Niesprawna",
+    "degraded": "Ograniczona",
+    "offline": "Offline",
+    "disabled": "Wyłączona",
+    "unknown": "Nieznany",
+    "unchecked": "Nie udało się sprawdzić stanu usługi."
+  },
+  "optional": {
+    "ocr": {
+      "title": "Rozpoznawanie OCR",
+      "description": "Rozpoznawanie tekstu na zrzutach ekranu na potrzeby percepcji AI.",
+      "summary": "{language} · kaskada z kontrolą jakości · min. {minConfidence}"
+    },
+    "firewall": {
+      "title": "Agent zapory",
+      "description": "Egzekwowanie zasad dostępu do sieci.",
+      "summary": "Uzgadnianie zasad sieciowych"
+    }
+  },
+  "orchestrator": {
+    "title": "Orkiestrator",
+    "description": "Cykl życia aplikacji i API platformy.",
+    "summary": "API platformy",
+    "connectionDescription": "Zarządzane przez konfigurację wdrożenia.",
+    "apiUrl": "Adres URL API",
+    "relatedDocker": "Diagnostyka i limity Dockera",
+    "relatedAndroid": "Domyślne ustawienia Androida"
+  },
+  "docker": {
+    "title": "Docker",
+    "breadcrumb": "Przegląd",
+    "description": "Silnik kontenerów, środowisko uruchomieniowe i diagnostyka operacji.",
+    "endpoint": "Zarządzane przez wdrożenie",
+    "summary": "Diagnostyka infrastruktury i limity operacji"
+  },
+  "display": {
+    "title": "Usługa wyświetlania",
+    "description": "Strumieniowanie na żywo i sesje podglądu.",
+    "endpoint": "Zarządzane wewnętrznie",
+    "summary": "Zarządzanie sesjami podglądu"
+  },
+  "unavailable": {
+    "title": "Usługi są niedostępne",
+    "description": "Nie udało się wczytać połączeń i stanu usług z orkiestratora.",
+    "back": "Przejdź do przeglądu"
+  },
+  "stale": {
+    "title": "Nie udało się odświeżyć usług",
+    "description": "Odśwież, aby ponownie połączyć się i wczytać stan usług."
+  },
+  "grid": {
+    "columns": {
+      "service": "Usługa",
+      "status": "Stan",
+      "connection": "Połączenie",
+      "actions": "Akcje"
+    },
+    "viewDetails": "Pokaż szczegóły",
+    "viewDetailsFor": "Pokaż szczegóły: {service}",
+    "notConfigured": "Nie skonfigurowano",
+    "connectionPrefix": "Połączenie · ",
+    "timeout": "limit czasu {timeout} ms",
+    "searchPlaceholder": "Szukaj usług",
+    "emptyTitle": "Brak dostępnych usług",
+    "emptyDescription": "Usługi pojawią się tutaj, gdy będą dostępne."
+  },
+  "containerLinks": {
+    "loading": "Wyszukiwanie linków do logów Dockera…",
+    "failedTitle": "Nie udało się wczytać linków do logów Dockera",
+    "previousShown": "Nadal wyświetlane są wcześniej dopasowane kontenery."
+  },
+  "connection": {
+    "title": "Połączenie",
+    "endpoint": "Punkt końcowy",
+    "endpointDescription": {
+      "ocr": "Bazowy adres URL HTTP usługi pomocniczej OCR.",
+      "firewall": "Ścieżka gniazda Unix lub bazowy adres URL HTTP(S) agenta zapory."
+    },
+    "timeout": "Limit czasu",
+    "timeoutDescription": "Maksymalny czas żądania, po którym usługa jest uznawana za niedostępną.",
+    "timeoutError": "Wpisz liczbę całkowitą od {min, number} do {max, number} ms."
+  },
+  "ocr": {
+    "title": "Ustawienia",
+    "description": "Steruj wstępnym przetwarzaniem obrazu i rozpoznawaniem tekstu.",
+    "maxImageDimension": "Maks. rozmiar obrazu",
+    "maxImageDimensionDescription": "Największy wymiar obrazu po przeskalowaniu.",
+    "maxImageDimensionError": "Wpisz liczbę całkowitą od {min, number} do {max, number} px.",
+    "minConfidence": "Min. pewność",
+    "minConfidenceDescription": "Odrzucaj ramki OCR z wynikiem poniżej tej wartości.",
+    "minConfidenceError": "Wpisz liczbę od 0 do 1.",
+    "language": "Język",
+    "languageDescription": "Użyj języka skonfigurowanego we wdrożonej usłudze pomocniczej OCR.",
+    "languageError": "Wpisz kod języka o długości do {max} znaków."
+  },
+  "settingsPage": {
+    "ocr": {
+      "title": "Rozpoznawanie OCR",
+      "saveFailed": "Nie udało się zapisać ustawień OCR",
+      "unavailable": "Ustawienia OCR są niedostępne"
+    },
+    "firewall": {
+      "title": "Zapora",
+      "saveFailed": "Nie udało się zapisać ustawień zapory",
+      "unavailable": "Ustawienia zapory są niedostępne"
+    },
+    "unavailableDescription": "Odśwież, aby ponownie połączyć się i wczytać konfigurację usługi.",
+    "manageFeature": "Zarządzaj funkcją"
+  },
+  "limits": {
+    "title": "Limity operacji",
+    "description": "Steruj współbieżnością i czasem operacji Dockera.",
+    "edit": "Edytuj limity",
+    "saved": "Zapisano limity operacji Dockera",
+    "saveFallback": "Spróbuj ponownie.",
+    "unavailableTitle": "Limity operacji są niedostępne",
+    "unavailableDescription": "Nie udało się wczytać bieżących ustawień.",
+    "fields": {
+      "maxConcurrentReads": {
+        "label": "Współbieżne odczyty",
+        "description": "Maksymalna liczba operacji odczytu Dockera w toku.",
+        "unit": "odczyty",
+        "count": "{count, plural, one {# odczyt} few {# odczyty} many {# odczytów} other {# odczytu}}"
+      },
+      "maxConcurrentLongOperations": {
+        "label": "Współbieżne długie operacje",
+        "description": "Maksymalna liczba jednoczesnych budowań, pobrań i operacji na archiwach.",
+        "unit": "operacje",
+        "count": "{count, plural, one {# operacja} few {# operacje} many {# operacji} other {# operacji}}"
+      },
+      "slowRequestWarningMs": {
+        "label": "Ostrzeżenie o wolnej operacji",
+        "description": "Zapisz ostrzeżenie, gdy operacja trwa dłużej niż ten czas.",
+        "unit": "ms",
+        "count": "{count, number} ms"
+      },
+      "longOperationTimeoutMs": {
+        "label": "Limit czasu długiej operacji",
+        "description": "Termin dla nowych długich operacji, o ile nie ustawiają własnego limitu czasu.",
+        "unit": "ms",
+        "count": "{count, number} ms"
+      }
+    },
+    "duration": {
+      "minutes": "{count, plural, one {# minuta} few {# minuty} many {# minut} other {# minuty}}",
+      "seconds": "{count, plural, one {# sekunda} few {# sekundy} many {# sekund} other {# sekundy}}",
+      "milliseconds": "{count, number} ms"
+    },
+    "dialog": {
+      "title": "Edytuj limity operacji",
+      "description": "Zmiany zaczną obowiązywać po zapisaniu. Trwające operacje zachowują obecne terminy.",
+      "mutationsNote": "Zmiany w Dockerze są wykonywane pojedynczo, niezależnie od tych limitów.",
+      "saveFailed": "Nie udało się zapisać limitów Dockera",
+      "saving": "Zapisywanie…",
+      "save": "Zapisz limity"
+    }
+  }
+}

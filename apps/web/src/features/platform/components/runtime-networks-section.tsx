@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { IconEye, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -22,7 +23,7 @@ import {
   networkHasAttachedContainers
 } from './runtime-networks-section-model'
 import { createNetworkColumns } from './runtime-networks-table-parts'
-import { removeResourceCopy } from './runtime-remove-copy'
+import { useRemoveResourceCopy } from './runtime-remove-copy'
 import type {
   PlatformNetwork,
   PlatformNetworksGridResult,
@@ -36,6 +37,9 @@ export const RuntimeNetworksSection = ({
   networksGrid: PlatformNetworksGridResult
   gridQuery: PlatformNetworksGridQuery
 }) => {
+  const t = useTranslations('platform')
+  const tCommon = useTranslations('common.actions')
+  const removeResourceCopy = useRemoveResourceCopy()
   const {
     search,
     setSearch,
@@ -64,12 +68,28 @@ export const RuntimeNetworksSection = ({
   })
 
   const ownership = query.ownership ?? 'managed'
-  const columns = useMemo(() => createNetworkColumns({ showManaged: ownership !== 'managed' }), [ownership])
+  const columns = useMemo(() => createNetworkColumns(t, { showManaged: ownership !== 'managed' }), [t, ownership])
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformNetworksGridQuery>(pushGridParams)
-  add('driver', 'Driver', gridQuery.driver || undefined, undefined)
-  add('dockerScope', 'Scope', gridQuery.dockerScope || undefined, undefined)
-  add('trait', 'Characteristic', gridQuery.trait === 'all' ? undefined : gridQuery.trait, 'all')
-  add('attachment', 'Containers', gridQuery.attachment === 'all' ? undefined : gridQuery.attachment, 'all')
+  const traitLabels = {
+    internal: t('filters.networks.internal'),
+    attachable: t('filters.networks.attachable'),
+    ingress: t('filters.networks.ingress')
+  }
+  const attachmentLabels = { attached: t('filters.networks.attached'), unattached: t('filters.networks.unattached') }
+  add('driver', t('filters.networks.driver'), gridQuery.driver || undefined, undefined)
+  add('dockerScope', t('filters.networks.scopeChip'), gridQuery.dockerScope || undefined, undefined)
+  add(
+    'trait',
+    t('filters.networks.characteristic'),
+    gridQuery.trait && gridQuery.trait !== 'all' ? traitLabels[gridQuery.trait] : undefined,
+    'all'
+  )
+  add(
+    'attachment',
+    t('filters.networks.containers'),
+    gridQuery.attachment && gridQuery.attachment !== 'all' ? attachmentLabels[gridQuery.attachment] : undefined,
+    'all'
+  )
   const removeCopy = removeResourceCopy('network', pendingRemove?.map(network => network.name) ?? [])
 
   return (
@@ -82,7 +102,7 @@ export const RuntimeNetworksSection = ({
           search={{
             value: search,
             applied: gridQuery.q ?? '',
-            placeholder: 'Search networks',
+            placeholder: t('inventory.search.networks'),
             items: () =>
               networksGrid.items.map(network => ({
                 key: network.id,
@@ -102,8 +122,8 @@ export const RuntimeNetworksSection = ({
                 onUpdate={pushGridParams}
               />
             ),
-            title: 'Filter networks',
-            description: 'Narrow networks by Docker properties and attached resources.',
+            title: t('filters.networks.title'),
+            description: t('filters.networks.description'),
             active: activeFilters,
             onReset: resetFilters
           }}
@@ -116,7 +136,7 @@ export const RuntimeNetworksSection = ({
                 disabled={busyId === 'bulk' || !canRemoveSelectedNetworks(selectedNetworks)}
                 onClick={() => setPendingRemove(selectedNetworks)}
               >
-                Remove selected
+                {t('inventory.removeSelected')}
               </Button>
             )
           }}
@@ -131,7 +151,11 @@ export const RuntimeNetworksSection = ({
           <DataGrid
             columns={columns}
             data={networksGrid.items}
-            virtualized={{ fillPage: true, label: 'Docker networks', resetKey: JSON.stringify(gridQuery) }}
+            virtualized={{
+              fillPage: true,
+              label: t('inventory.gridLabel.networks'),
+              resetKey: JSON.stringify(gridQuery)
+            }}
             getRowId={network => network.id}
             sorting={sorting}
             onSortingChange={onSortingChange}
@@ -158,13 +182,13 @@ export const RuntimeNetworksSection = ({
                       onSelect={() => setPendingRemove(selectedNetworks)}
                     >
                       <IconTrash className='size-4' />
-                      Remove selected ({selectedNetworks.length})
+                      {t('inventory.removeSelectedCount', { count: selectedNetworks.length })}
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem asChild>
                     <Link href={`/runtime/networks/${row.original.id}`}>
                       <IconEye className='size-4' />
-                      Details
+                      {t('inventory.details')}
                     </Link>
                   </ContextMenuItem>
                   <ContextMenuItem
@@ -173,7 +197,7 @@ export const RuntimeNetworksSection = ({
                     onSelect={() => setPendingRemove([row.original])}
                   >
                     <IconTrash className='size-4' />
-                    Remove
+                    {tCommon('remove')}
                   </ContextMenuItem>
                 </>
               )
@@ -185,9 +209,9 @@ export const RuntimeNetworksSection = ({
       <ConfirmMutationDialog
         open={Boolean(pendingRemove)}
         title={removeCopy.title}
-        description='Permanently remove these network settings from Docker. Docker requires you to detach any containers first.'
+        description={t('networks.removeDescription')}
         confirmLabel={removeCopy.confirmLabel}
-        pendingLabel='Removing…'
+        pendingLabel={t('inventory.removing')}
         pending={busyId !== null}
         onOpenChange={open => {
           if (!open) setPendingRemove(null)

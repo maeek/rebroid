@@ -3,12 +3,12 @@
 import { useState, type ReactNode } from 'react'
 import { IconLoader2, IconRuler2, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
-import { removeResourceCopy } from '@/features/platform/components/runtime-remove-copy'
 import {
   volumeDeviceHref,
   volumeRemovalBlocker,
@@ -19,8 +19,7 @@ import { RelatedContainersGrid } from '@/features/platform/details/related-conta
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { formatDateLocale } from '@/lib/format'
-import { countLabel } from '@/lib/plural'
+import { useFormatters } from '@/lib/use-formatters'
 import {
   measurePlatformVolumeSizesAction,
   removePlatformVolumeAction
@@ -59,6 +58,7 @@ export const readVolumeInspect = (inspect: unknown) => {
 
 /** Starts a measurement of this volume and refreshes the page until it finishes. */
 const useVolumeMeasurement = (volume: PlatformVolume) => {
+  const t = useTranslations('platformDetails.volume.size')
   const failureText = useFailureText()
   const router = useRouter()
   const [requesting, setRequesting] = useState(false)
@@ -80,12 +80,12 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
     try {
       const { volumeCount } = unwrapActionResult(await measurePlatformVolumeSizesAction([volume.name]))
       if (volumeCount === 0) {
-        toast({ title: 'Volume not found', description: 'Docker no longer has this volume.', variant: 'danger' })
+        toast({ title: t('notFound'), description: t('notFoundDescription'), variant: 'danger' })
         return
       }
       setRequested(true)
     } catch (error) {
-      toast({ title: 'Could not measure the size', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('measureError'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setRequesting(false)
     }
@@ -95,16 +95,18 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
 }
 
 const VolumeSizePanel = ({ volume }: { volume: PlatformVolume }) => {
+  const t = useTranslations('platformDetails.volume.size')
+  const { locale } = useFormatters()
   const { measure, busy, measuring } = useVolumeMeasurement(volume)
-  const { value, status, measuredAt, failureReason } = volumeSizeSummary(volume.size)
+  const { value, status, measuredAt, failureReason } = volumeSizeSummary(volume.size, locale)
   const failed = status === 'failed'
-  let summary = value ?? 'Not measured'
-  if (measuring) summary = 'Measuring…'
-  else if (failed) summary = "Couldn't measure"
+  let summary = value ?? t('notMeasured')
+  if (measuring) summary = t('measuring')
+  else if (failed) summary = t('failedSummary')
 
   return (
     <PlatformDetailPanel
-      title='Size'
+      title={t('title')}
       summary={summary}
       actions={
         <Button
@@ -115,50 +117,51 @@ const VolumeSizePanel = ({ volume }: { volume: PlatformVolume }) => {
           onClick={() => void measure()}
         >
           {busy ? <IconLoader2 className='size-4 motion-safe:animate-spin' /> : <IconRuler2 className='size-4' />}
-          {value === null ? 'Measure' : 'Measure again'}
+          {value === null ? t('measure') : t('measureAgain')}
         </Button>
       }
     >
       {measuring ? (
         <Notice
           icon={<IconLoader2 className='size-5 motion-safe:animate-spin' />}
-          title='Measuring this volume'
-          description='The size fills in here when the measurement finishes. A volume with many files can take minutes, and you can leave this page.'
+          title={t('measuringTitle')}
+          description={t('measuringDescription')}
           live='polite'
         />
       ) : null}
       {!measuring && failed ? (
         <Notice
           tone='warning'
-          title="Couldn't measure this volume"
-          description={`${failureReason ?? 'The size helper could not read this volume.'} Check that its storage is available, then choose Measure again.`}
+          title={t('failedTitle')}
+          description={t('failedDescription', { reason: failureReason ?? t('failedReasonFallback') })}
           live='polite'
         />
       ) : null}
       {!measuring && status === 'unavailable' ? (
         <Notice
           tone='warning'
-          title='Volume sizes are unavailable'
-          description='Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.'
+          title={t('unavailableTitle')}
+          description={t('unavailableDescription')}
         />
       ) : null}
       {!measuring && status === 'unmeasured' ? (
         <p className='text-sm text-foreground-muted'>
-          Not measured yet. Measuring reads every file in the volume, so Rebroid does it only when you ask. Choose
-          Measure, or schedule <strong className='font-medium'>Measure Docker volume sizes</strong> in{' '}
-          <ResourceLink href='/platform/scheduler'>Maintenance tasks</ResourceLink>.
+          {t.rich('unmeasured', {
+            task: chunks => <strong className='font-medium'>{chunks}</strong>,
+            link: chunks => <ResourceLink href='/platform/scheduler'>{chunks}</ResourceLink>
+          })}
         </p>
       ) : null}
       {value === null ? null : (
         <DetailFields
           fields={[
-            { label: failed ? 'Last measured size' : 'Size', value },
+            { label: failed ? t('lastMeasured') : t('title'), value },
             {
-              label: 'Measured',
+              label: t('measured'),
               value: (
                 <DataGridTime
                   value={measuredAt}
-                  emptyLabel='Not measured'
+                  emptyLabel={t('notMeasured')}
                 />
               )
             }
@@ -171,11 +174,13 @@ const VolumeSizePanel = ({ volume }: { volume: PlatformVolume }) => {
 
 /** Removes the volume after confirmation, or says why it can't be removed. */
 const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
+  const t = useTranslations('platformDetails')
   const failureText = useFailureText()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const blocker = volumeRemovalBlocker(volume)
+  const tPlatform = useTranslations('platform')
+  const blocker = volumeRemovalBlocker(tPlatform, volume)
 
   const remove = async () => {
     if (removing) return
@@ -183,13 +188,13 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
     try {
       unwrapActionResult(await removePlatformVolumeAction(volume.name))
     } catch (error) {
-      toast({ title: 'Could not remove volume', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('volume.removeError'), ...failureText.toastFields(error), variant: 'danger' })
       setRemoving(false)
       return
     }
     // Stays removing while the page navigates away, so the volume can't be removed twice.
     setOpen(false)
-    toast({ title: 'Volume removed', variant: 'success' })
+    toast({ title: t('volume.removed'), variant: 'success' })
     router.push('/runtime/volumes')
   }
 
@@ -200,7 +205,7 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
           id='volume-remove-blocked'
           className='text-xs text-foreground-muted'
         >
-          Can&apos;t remove: {blocker}
+          {t('volume.removeBlocked', { reason: blocker })}
         </span>
       ) : null}
       <Button
@@ -211,14 +216,15 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
         onClick={() => setOpen(true)}
       >
         <IconTrash className='size-4' />
-        Remove
+        {t('resource.remove')}
       </Button>
       <ConfirmMutationDialog
         open={open}
-        {...removeResourceCopy('volume', [volume.name])}
-        description="Its data is deleted from Docker and can't be recovered, except from a backup."
+        title={t('resource.removeTitle', { name: volume.name })}
+        confirmLabel={t('volume.removeConfirm')}
+        description={t('volume.removeDescription')}
         pending={removing}
-        pendingLabel='Removing…'
+        pendingLabel={t('resource.removing')}
         onConfirm={() => void remove()}
         onOpenChange={setOpen}
       />
@@ -226,24 +232,29 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
   )
 }
 
-const deviceField = (volume: PlatformVolume): { label: string; value: ReactNode }[] => {
+const deviceField = (
+  t: ReturnType<typeof useTranslations<'platformDetails'>>,
+  volume: PlatformVolume
+): { label: string; value: ReactNode }[] => {
   if (!volume.applicationId) return []
   const href = volumeDeviceHref(volume)
   const name = volume.applicationName || volume.applicationId
   return [
     {
-      label: 'Device',
+      label: t('fields.device'),
       value: href ? (
         <ResourceLink href={href}>{name}</ResourceLink>
       ) : (
-        <span className='text-warning'>Removed device · data kept</span>
+        <span className='text-warning'>{t('volume.removedDevice')}</span>
       )
     },
-    { label: 'Profile', value: volume.profile ? volume.profile : 'Default profile' }
+    { label: t('volume.profile'), value: volume.profile ? volume.profile : t('volume.defaultProfile') }
   ]
 }
 
 const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
+  const t = useTranslations('platformDetails')
+  const formatters = useFormatters()
   const { volume, relatedContainers } = details
   const inspect = readVolumeInspect(details.inspect)
   const optionCount = Object.keys(inspect.options).length
@@ -251,19 +262,19 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
   return (
     <>
       <PlatformDetailPanel
-        title='Volume'
+        title={t('volume.panel')}
         summary={`${volume.driver} · ${volume.scope}`}
       >
         <DetailFields
           fields={[
-            { label: 'Volume name', value: volume.name, copyValue: volume.name, fullWidth: true },
-            { label: 'Driver', value: volume.driver },
-            { label: 'Scope', value: volume.scope },
-            ...deviceField(volume),
-            { label: 'Created', value: formatDateLocale(volume.createdAt) },
+            { label: t('volume.name'), value: volume.name, copyValue: volume.name, fullWidth: true },
+            { label: t('network.driver'), value: volume.driver },
+            { label: t('network.scope'), value: volume.scope },
+            ...deviceField(t, volume),
+            { label: t('fields.created'), value: formatters.dateTime(volume.createdAt) },
             {
-              label: 'Mountpoint',
-              value: inspect.mountpoint ?? 'Not reported',
+              label: t('volume.mountpoint'),
+              value: inspect.mountpoint ?? t('volume.notReported'),
               copyValue: inspect.mountpoint ?? undefined,
               code: inspect.mountpoint !== null,
               fullWidth: true
@@ -275,8 +286,8 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
       <VolumeSizePanel volume={volume} />
 
       <PlatformDetailPanel
-        title='Mounted by'
-        summary={countLabel(relatedContainers.length, 'container')}
+        title={t('volume.mountedBy')}
+        summary={t('containerCount', { count: relatedContainers.length })}
       >
         {relatedContainers.length ? (
           <RelatedContainersGrid
@@ -287,17 +298,17 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
           <StateView
             kind='empty'
             artwork='inventory'
-            title='No container mounts this volume.'
-            description={volumeDeviceHref(volume) ? 'Its device mounts it again when the device starts.' : undefined}
+            title={t('volume.noContainers')}
+            description={volumeDeviceHref(volume) ? t('volume.deviceRemounts') : undefined}
           />
         )}
       </PlatformDetailPanel>
 
       {optionCount ? (
         <PlatformDetailPanel
-          title='Driver options'
+          title={t('network.driverOptions')}
           phoneOpen={false}
-          summary={countLabel(optionCount, 'option')}
+          summary={t('network.optionCount', { count: optionCount })}
         >
           <DetailFields
             fields={Object.entries(inspect.options).map(([label, value]) => ({
@@ -321,7 +332,10 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
 
 const volumePath = (name: string) => `/runtime/volumes/${encodeURIComponent(name)}`
 
-const VolumeOverviewLoading = () => <PlatformDetailPanelsLoading titles={['Volume', 'Size', 'Mounted by']} />
+const VolumeOverviewLoading = () => {
+  const t = useTranslations('platformDetails.volume')
+  return <PlatformDetailPanelsLoading titles={[t('panel'), t('size.title'), t('mountedBy')]} />
+}
 
 export const RuntimeVolumePageContent = ({
   details,
@@ -332,35 +346,37 @@ export const RuntimeVolumePageContent = ({
   view?: PlatformResourceView
   loading?: boolean
 }) => {
+  const t = useTranslations('platformDetails')
+  const { locale } = useFormatters()
   const volume = details?.volume
   return (
     <>
       <PageHeader
-        section={{ label: 'Docker' }}
-        breadcrumbLabel={volume ? undefined : 'Volume'}
-        trail={[{ label: 'Volumes', href: '/runtime/volumes' }]}
+        section={{ label: t('header.docker') }}
+        breadcrumbLabel={volume ? undefined : t('volume.panel')}
+        trail={[{ label: t('header.volumes'), href: '/runtime/volumes' }]}
         title={volume?.name ?? <PageTitleSkeleton />}
         actions={volume && !loading ? <RemoveVolumeAction volume={volume} /> : undefined}
         badges={
           <>
             {loading ? <Skeleton className='h-5 w-16' /> : null}
-            {volume?.managed ? <Badge variant='success'>managed</Badge> : null}
-            {volume?.orphaned ? <Badge variant='warning'>removed device</Badge> : null}
+            {volume?.managed ? <Badge variant='success'>{t('volume.badges.managed')}</Badge> : null}
+            {volume?.orphaned ? <Badge variant='warning'>{t('volume.badges.removedDevice')}</Badge> : null}
             {volume ? <Badge variant='neutral'>{volume.driver}</Badge> : null}
           </>
         }
         meta={
           volume ? (
             <span className='inline-flex flex-wrap gap-x-2'>
-              <span>{volumeSizeSummary(volume.size).value ?? 'Size not measured'}</span>
-              <span>· {countLabel(volume.containers.length, 'container')} mounting it</span>
+              <span>{volumeSizeSummary(volume.size, locale).value ?? t('volume.sizeNotMeasured')}</span>
+              <span>{`· ${t('volume.mountingCount', { count: volume.containers.length })}`}</span>
             </span>
           ) : undefined
         }
       />
       <PageContent>
         <PlatformResourceViewNavigation
-          label='Volume sections'
+          label={t('navigation.volumeSections')}
           path={volume ? volumePath(volume.name) : undefined}
           view={view}
         />
