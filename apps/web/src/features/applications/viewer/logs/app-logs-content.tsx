@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { cn } from '@/lib/utils'
 import { LogsConsole } from '@/shared/ui/logs/logs-console'
@@ -82,13 +83,14 @@ const AppLogsLayout = ({
   refreshResult?: RefreshResult
   onRefresh?: () => void
 }) => {
+  const t = useTranslations('viewer.logs')
   return (
     <LogsConsole
       refresh={{ refreshing: isLoading, disabled: refreshDisabled, result: refreshResult, onRefresh }}
       output={{ follow: followOutput, className: cn('h-[40dvh] min-h-80 max-h-[32rem]', outputClassName) }}
       loading={loading}
       log={log}
-      emptyMessage='No log output yet.'
+      emptyMessage={t('empty')}
       className={className}
       controls={controls}
     />

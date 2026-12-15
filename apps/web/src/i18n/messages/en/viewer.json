@@ -288,5 +288,99 @@
       "firstFrame": "First frame <value></value>",
       "slowest": "Slowest: <phase></phase> <value></value>"
     }
+  },
+  "miniPlayer": {
+    "openViewer": "Open viewer",
+    "restoreViewer": "Restore viewer",
+    "expand": "Expand mini-player",
+    "move": "Move mini-player",
+    "displayLabel": "{name} display",
+    "playerLabel": "{name} mini-player",
+    "controls": "Mini-player controls",
+    "moveInstructions": "Use the arrow keys to move the mini-player.",
+    "collapse": "Collapse mini-player",
+    "close": "Close mini-player",
+    "resizeInstructions": "Drag to resize. Use arrow keys to grow or shrink the player.",
+    "resize": "Resize mini-player",
+    "toolbar": "Viewer toolbar",
+    "actionFailed": "Device action failed",
+    "actionFailedDescription": "Check the device connection and try again."
+  },
+  "player": {
+    "start": "Start {name}",
+    "stepOf": "Step {step} of {total}",
+    "setupProgress": "Setup progress",
+    "next": "Next · {label}",
+    "stepState": {
+      "done": "{label} (done)",
+      "current": "{label} (in progress)",
+      "pending": "{label}"
+    },
+    "steps": {
+      "image": {
+        "label": "Prepare the Android image",
+        "active": "Preparing the Android image"
+      },
+      "resources": {
+        "label": "Create storage and network",
+        "active": "Creating storage and network"
+      },
+      "container": {
+        "label": "Start the container",
+        "active": "Starting the container"
+      },
+      "boot": {
+        "label": "Boot Android",
+        "active": "Booting Android"
+      },
+      "apk": {
+        "label": "Install the APK",
+        "active": "Installing the APK"
+      }
+    },
+    "placeholder": {
+      "loading": {
+        "title": "Loading app",
+        "description": "App details are still loading."
+      },
+      "fallback": {
+        "title": "Viewer unavailable",
+        "description": "The live viewer is not available for this environment."
+      },
+      "error": {
+        "title": "App failed to start",
+        "description": "Rebroid reported an error while preparing the viewer."
+      },
+      "provisioning": {
+        "title": "Preparing app",
+        "description": "Preparing the Android environment and viewer connection."
+      },
+      "removing": {
+        "title": "Removing app",
+        "description": "The display closes while the app is being removed."
+      },
+      "stopped": {
+        "title": "App is stopped",
+        "description": "The live display is available once the app is running."
+      }
+    }
+  },
+  "logs": {
+    "source": "Source",
+    "sourceLabel": "Log source",
+    "sources": {
+      "orchestrator": "Orchestrator events",
+      "container": "Container logs",
+      "adb": "ADB logcat"
+    },
+    "live": "Live",
+    "empty": "No log output yet.",
+    "loadFailed": "Could not load logs",
+    "unavailable": {
+      "noApp": "Select an application to inspect logs.",
+      "adb": "ADB logs are available after the Android container is running.",
+      "container": "Container logs are unavailable because no runtime container exists yet.",
+      "orchestrator": "Refresh logs to inspect orchestrator lifecycle events."
+    }
   }
 }

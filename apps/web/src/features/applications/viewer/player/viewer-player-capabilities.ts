@@ -1,9 +1,10 @@
 import { viewerPlayerDefinitions } from '@/features/applications/viewer/settings/viewer-settings'
 import type { ViewerPlayer } from '@/features/applications/viewer/settings/viewer-settings'
 
+/** `reason` names why the player is unavailable, as `viewer.streaming.playerUnavailable.<reason>`. */
 type ViewerPlayerCapability = {
   supported: boolean
-  reason: string | null
+  reason: 'notReady' | 'unsupported' | null
 }
 
 type ViewerPlayerCapabilities = Record<ViewerPlayer, ViewerPlayerCapability>
@@ -11,7 +12,7 @@ type ViewerPlayerCapabilities = Record<ViewerPlayer, ViewerPlayerCapability>
 export const getViewerPlayerCapabilities = (): ViewerPlayerCapabilities => {
   const unavailable: ViewerPlayerCapability = {
     supported: false,
-    reason: 'Browser APIs are not available yet.'
+    reason: 'notReady'
   }
 
   if (typeof window === 'undefined') {
@@ -30,7 +31,7 @@ export const getViewerPlayerCapabilities = (): ViewerPlayerCapabilities => {
   return {
     webcodecs: {
       supported,
-      reason: supported ? null : 'WebRTC and worker-owned WebSocket media APIs are unavailable in this browser.'
+      reason: supported ? null : 'unsupported'
     }
   }
 }

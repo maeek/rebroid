@@ -288,5 +288,99 @@
       "firstFrame": "Pierwsza klatka <value></value>",
       "slowest": "Najwolniejszy: <phase></phase> <value></value>"
     }
+  },
+  "miniPlayer": {
+    "openViewer": "Otwórz podgląd",
+    "restoreViewer": "Przywróć podgląd",
+    "expand": "Rozwiń miniodtwarzacz",
+    "move": "Przesuń miniodtwarzacz",
+    "displayLabel": "Ekran: {name}",
+    "playerLabel": "Miniodtwarzacz: {name}",
+    "controls": "Sterowanie miniodtwarzaczem",
+    "moveInstructions": "Użyj klawiszy strzałek, aby przesunąć miniodtwarzacz.",
+    "collapse": "Zwiń miniodtwarzacz",
+    "close": "Zamknij miniodtwarzacz",
+    "resizeInstructions": "Przeciągnij, aby zmienić rozmiar. Użyj klawiszy strzałek, aby powiększyć lub pomniejszyć odtwarzacz.",
+    "resize": "Zmień rozmiar miniodtwarzacza",
+    "toolbar": "Pasek narzędzi podglądu",
+    "actionFailed": "Akcja urządzenia nie powiodła się",
+    "actionFailedDescription": "Sprawdź połączenie z urządzeniem i spróbuj ponownie."
+  },
+  "player": {
+    "start": "Uruchom {name}",
+    "stepOf": "Krok {step} z {total}",
+    "setupProgress": "Postęp konfiguracji",
+    "next": "Dalej · {label}",
+    "stepState": {
+      "done": "{label} (gotowe)",
+      "current": "{label} (w toku)",
+      "pending": "{label}"
+    },
+    "steps": {
+      "image": {
+        "label": "Przygotowanie obrazu Androida",
+        "active": "Przygotowywanie obrazu Androida"
+      },
+      "resources": {
+        "label": "Utworzenie magazynu i sieci",
+        "active": "Tworzenie magazynu i sieci"
+      },
+      "container": {
+        "label": "Start kontenera",
+        "active": "Uruchamianie kontenera"
+      },
+      "boot": {
+        "label": "Rozruch Androida",
+        "active": "Uruchamianie Androida"
+      },
+      "apk": {
+        "label": "Instalacja APK",
+        "active": "Instalowanie APK"
+      }
+    },
+    "placeholder": {
+      "loading": {
+        "title": "Wczytywanie aplikacji",
+        "description": "Szczegóły aplikacji są jeszcze wczytywane."
+      },
+      "fallback": {
+        "title": "Podgląd niedostępny",
+        "description": "Podgląd na żywo nie jest dostępny dla tego środowiska."
+      },
+      "error": {
+        "title": "Nie udało się uruchomić aplikacji",
+        "description": "Rebroid zgłosił błąd podczas przygotowywania podglądu."
+      },
+      "provisioning": {
+        "title": "Przygotowywanie aplikacji",
+        "description": "Przygotowywanie środowiska Androida i połączenia z podglądem."
+      },
+      "removing": {
+        "title": "Usuwanie aplikacji",
+        "description": "Ekran zostanie zamknięty podczas usuwania aplikacji."
+      },
+      "stopped": {
+        "title": "Aplikacja jest zatrzymana",
+        "description": "Ekran na żywo będzie dostępny, gdy aplikacja zostanie uruchomiona."
+      }
+    }
+  },
+  "logs": {
+    "source": "Źródło",
+    "sourceLabel": "Źródło logów",
+    "sources": {
+      "orchestrator": "Zdarzenia orkiestratora",
+      "container": "Logi kontenera",
+      "adb": "ADB logcat"
+    },
+    "live": "Na żywo",
+    "empty": "Brak wyjścia logów.",
+    "loadFailed": "Nie udało się wczytać logów",
+    "unavailable": {
+      "noApp": "Wybierz aplikację, aby przejrzeć logi.",
+      "adb": "Logi ADB są dostępne, gdy kontener Androida działa.",
+      "container": "Logi kontenera są niedostępne, ponieważ nie istnieje jeszcze kontener środowiska.",
+      "orchestrator": "Odśwież logi, aby przejrzeć zdarzenia cyklu życia orkiestratora."
+    }
   }
 }

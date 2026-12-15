@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useId, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { DisplayViewerFrame } from '@/features/applications/viewer/display/display-viewer-frame'
 import { StreamStatusIndicator } from '@/features/applications/viewer/display/display-viewer-shell/surface/surface-chrome'
 import { ViewerClipboard } from '@/features/applications/viewer/display/display-viewer-shell/surface/viewer-clipboard'
@@ -34,6 +35,8 @@ export const MiniPlayerDisplay = ({
   onMinimize?: () => void
   hostElements: Map<string, HTMLDivElement>
 }) => {
+  const t = useTranslations('viewer.miniPlayer')
+  const tSurface = useTranslations('viewer.surface')
   const controlRoute = useId()
   const frameKey = `${viewer.surface.sessionId}:${viewer.frameGeneration}:${viewer.surface.src}`
   const [stream, setStream] = useState<{
@@ -116,7 +119,7 @@ export const MiniPlayerDisplay = ({
       canExpand={viewer.canControl}
       aspectRatio={size.width / size.height}
       viewerHref={appResourceHref(viewer.appId)}
-      restoreLabel='Restore viewer'
+      restoreLabel={t('restoreViewer')}
       onRestoreInline={attached ? onRestore : undefined}
       onOpenViewer={onRestore}
       onClose={onClose}
@@ -177,12 +180,12 @@ export const MiniPlayerDisplay = ({
         retryAction={
           viewer.element.isConnected
             ? {
-                label: 'Retry display',
+                label: tSurface('retryDisplay'),
                 onClick: viewer.onRetry,
                 pending: viewer.retrying,
-                pendingLabel: 'Reopening display…'
+                pendingLabel: tSurface('reopening')
               }
-            : { label: 'Open viewer', href: appResourceHref(viewer.appId) }
+            : { label: t('openViewer'), href: appResourceHref(viewer.appId) }
         }
       />
       {floating && !blocked && status?.code === 'reconnecting' ? (

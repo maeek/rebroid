@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { IconAlertTriangle, IconLoader2, IconPlayerPlay } from '@tabler/icons-react'
 import { presentApplicationFailure } from '@/features/applications/model/application-failure'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 export type ViewerPlaceholder = {
@@ -12,9 +13,13 @@ export type ViewerPlaceholder = {
   showProgress: boolean
 }
 
+type PlaceholderTranslator = ViewerTranslator<'viewer.player.placeholder'>
+
+type PlaceholderKey = 'fallback' | 'error' | 'provisioning' | 'removing' | 'stopped'
+
+/** Copy comes from `viewer.player.placeholder.<key>`. */
 type ViewerPlaceholderRule = {
-  title: string
-  description: string
+  key: PlaceholderKey
   toneClassName: string
   Icon: ViewerPlaceholder['Icon']
   showSpinner?: boolean
@@ -22,61 +27,52 @@ type ViewerPlaceholderRule = {
 }
 
 const fallbackPlaceholder: ViewerPlaceholderRule = {
-  title: 'Viewer unavailable',
-  description: 'The live viewer is not available for this environment.',
+  key: 'fallback',
   toneClassName: 'text-foreground-muted',
   Icon: IconAlertTriangle
 }
 
 const statusPlaceholders: Partial<Record<AppDefinition['status'], ViewerPlaceholderRule>> = {
   error: {
-    title: 'App failed to start',
-    description: 'Rebroid reported an error while preparing the viewer.',
+    key: 'error',
     toneClassName: 'text-danger',
     Icon: IconAlertTriangle
   },
   provisioning: {
-    title: 'Preparing app',
-    description: 'Preparing the Android environment and viewer connection.',
+    key: 'provisioning',
     toneClassName: 'text-primary',
     Icon: IconLoader2,
     showSpinner: true,
     showProgress: app => app.lifecycleStage === 'image_pulling'
   },
   removing: {
-    title: 'Removing app',
-    description: 'The display closes while the app is being removed.',
+    key: 'removing',
     toneClassName: 'text-primary',
     Icon: IconLoader2,
     showSpinner: true
   },
   stopped: {
-    title: 'App is stopped',
-    description: 'The live display is available once the app is running.',
+    key: 'stopped',
     toneClassName: 'text-foreground-muted',
     Icon: IconPlayerPlay
   }
 }
 
-const unloadedPlaceholder: ViewerPlaceholder = {
-  title: 'Loading app',
-  description: 'App details are still loading.',
+const unloadedPlaceholder = (t: PlaceholderTranslator): ViewerPlaceholder => ({
+  title: t('loading.title'),
+  description: t('loading.description'),
   toneClassName: 'text-foreground-muted',
   Icon: IconPlayerPlay,
   showSpinner: false,
   showProgress: false
-}
-
-const getPlaceholderTitle = (app: AppDefinition, rule: ViewerPlaceholderRule) => app.statusDetail?.title ?? rule.title
-
-const getPlaceholderDescription = (app: AppDefinition, rule: ViewerPlaceholderRule) =>
-  app.statusDetail?.description ?? app.statusMessage ?? rule.description
+})
 
 const getPlaceholderProgress = (app: AppDefinition, rule: ViewerPlaceholderRule) => rule.showProgress?.(app) ?? false
 
-export const getViewerPlaceholder = (app?: AppDefinition): ViewerPlaceholder => {
+/** What the viewer shows instead of a live display; `t` is the `viewer.player.placeholder` translator. */
+export const getViewerPlaceholder = (t: PlaceholderTranslator, app?: AppDefinition): ViewerPlaceholder => {
   if (!app) {
-    return unloadedPlaceholder
+    return unloadedPlaceholder(t)
   }
 
   const rule = statusPlaceholders[app.status] ?? fallbackPlaceholder
@@ -93,8 +89,9 @@ export const getViewerPlaceholder = (app?: AppDefinition): ViewerPlaceholder => 
   }
 
   return {
-    title: getPlaceholderTitle(app, rule),
-    description: getPlaceholderDescription(app, rule),
+    // The orchestrator's own status copy, when it sent some, is shown as received.
+    title: app.statusDetail?.title ?? t(`${rule.key}.title`),
+    description: app.statusDetail?.description ?? app.statusMessage ?? t(`${rule.key}.description`),
     toneClassName: rule.toneClassName,
     Icon: rule.Icon,
     showSpinner: rule.showSpinner ?? false,

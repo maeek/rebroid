@@ -1,13 +1,8 @@
+import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { StatusDot } from '@/components/ui/status-dot'
 import { LogsToggleButton } from '@/shared/ui/logs/logs-console'
 import type { LogSource } from './app-logs-utils'
-
-const sourceLabels: Record<LogSource, string> = {
-  orchestrator: 'Orchestrator events',
-  container: 'Container logs',
-  adb: 'ADB logcat'
-}
 
 type AppLogsControlsProps = {
   source: LogSource
@@ -24,24 +19,26 @@ export const AppLogsControls = ({
   sourceUnavailable,
   onSourceChange,
   onLiveChange
-}: AppLogsControlsProps) => (
+}: AppLogsControlsProps) => {
+  const t = useTranslations('viewer.logs')
+  return (
   <>
     <span className='flex items-center gap-1.5 text-xs text-foreground-muted'>
-      <span aria-hidden>Source</span>
+      <span aria-hidden>{t('source')}</span>
       <Select
         value={source}
         onValueChange={onSourceChange}
       >
         <SelectTrigger
-          aria-label='Log source'
+          aria-label={t('sourceLabel')}
           className='h-8 w-fit min-w-44'
         >
-          <SelectValue>{sourceLabels[source]}</SelectValue>
+          <SelectValue>{t(`sources.${source}`)}</SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value='orchestrator'>Orchestrator events</SelectItem>
-          <SelectItem value='container'>Container logs</SelectItem>
-          <SelectItem value='adb'>ADB logcat</SelectItem>
+          <SelectItem value='orchestrator'>{t('sources.orchestrator')}</SelectItem>
+          <SelectItem value='container'>{t('sources.container')}</SelectItem>
+          <SelectItem value='adb'>{t('sources.adb')}</SelectItem>
         </SelectContent>
       </Select>
     </span>
@@ -55,7 +52,8 @@ export const AppLogsControls = ({
         size='sm'
         pulse={isLive}
       />
-      Live
+      {t('live')}
     </LogsToggleButton>
   </>
-)
+  )
+}
