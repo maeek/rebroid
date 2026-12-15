@@ -12,6 +12,8 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
@@ -82,6 +84,7 @@ export const DeleteEgressGatewayDialog = ({
   onClosed: () => void
 }) => {
   const t = useTranslations('platformEgressGateways')
+  const failureText = useFailureText()
   const [open, setOpen] = useState(true)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -103,7 +106,7 @@ export const DeleteEgressGatewayDialog = ({
         setOpen(false)
         return
       }
-      setError(result.error.message)
+      setError(failureText.message(new ActionResultError(result.error)))
     } finally {
       setPending(false)
     }

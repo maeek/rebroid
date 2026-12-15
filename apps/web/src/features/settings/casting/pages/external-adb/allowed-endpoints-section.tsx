@@ -13,10 +13,12 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useFailureText } from '@/hooks/use-failure-text'
 import {
   readExternalTcpPolicyAction,
   updateExternalTcpPolicyAction
 } from '@/server/orchestrator/external-devices/broker-actions'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { IpRangeBulkEditDialog } from '@/shared/ui/network/ip-range-bulk-edit-dialog'
 import { IpRangeAddField, IpRangeList, IpRangeListItem } from '@/shared/ui/network/ip-range-list'
 import { StateView } from '@/shared/ui/state-view'
@@ -27,6 +29,7 @@ type SaveKind = 'add' | 'remove' | 'text'
 export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: ExternalTcpPolicy }) => {
   const t = useTranslations('settingsCasting.allowlist')
   const tCasting = useTranslations('settingsCasting')
+  const failureText = useFailureText()
   const deploymentListNote = t('deploymentListNote')
   const networkError = t('networkError')
   const [policy, setPolicy] = useState(initialPolicy)
@@ -57,7 +60,11 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
       const result = await updateExternalTcpPolicyAction({ revision: policy.revision, endpoints })
       if (!result.ok) {
         if (result.error.code === 'conflict' && (await reloadPolicy())) return t(`conflict.${kind}`)
-        return tCasting('failureWithReference', { message: result.error.message, requestId: result.requestId })
+        const failure = failureText.describe(new ActionResultError(result.error))
+        return tCasting('failureWithReference', {
+          message: failure.detail ?? failure.title ?? '',
+          requestId: result.requestId
+        })
       }
       setPolicy(result.data)
       setFeedback(success)

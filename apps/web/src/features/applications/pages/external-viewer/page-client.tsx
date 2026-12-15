@@ -18,7 +18,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
-import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath, type ExternalDevice } from '@/shared/contracts/external-device'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -132,9 +131,7 @@ function ExternalConnectPlaceholder({ device, size }: { device: ExternalDevice; 
       if (changed.connection.state === 'ready') router.refresh()
       else router.push(connectionHref)
     } catch (cause) {
-      setError(
-        cause instanceof ActionResultError ? cause.failure.message : failureText.message(cause, t('serviceFallback'))
-      )
+      setError(failureText.message(cause, t('serviceFallback')))
       setPending(false)
     }
   }

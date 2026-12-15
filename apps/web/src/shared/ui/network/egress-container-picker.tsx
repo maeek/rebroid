@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import type { ActionResult } from '@/shared/actions/action-result'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { ActionResultError, type ActionResult } from '@/shared/actions/action-result'
 import type { EgressGatewayCandidate, EgressGatewayCandidates } from '@/shared/contracts/egress-gateways'
 
 /** Reads the running containers a gateway can use. */
@@ -18,6 +19,7 @@ type Candidates =
 
 /** Lists the running containers a gateway can use while `open`, and again each time it opens. */
 export const useEgressCandidates = (api: EgressCandidatesApi, open: boolean) => {
+  const failureText = useFailureText()
   const [candidates, setCandidates] = useState<Candidates>({ status: 'loading' })
   useEffect(() => {
     if (!open) return
@@ -27,14 +29,14 @@ export const useEgressCandidates = (api: EgressCandidatesApi, open: boolean) => 
       setCandidates(
         result.ok
           ? { status: 'ready', containers: result.data.containers }
-          : { status: 'failed', message: result.error.message }
+          : { status: 'failed', message: failureText.message(new ActionResultError(result.error)) }
       )
     })
     return () => {
       current = false
       setCandidates({ status: 'loading' })
     }
-  }, [api, open])
+  }, [api, failureText, open])
   return candidates
 }
 

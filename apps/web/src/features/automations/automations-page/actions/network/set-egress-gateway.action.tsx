@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { AutomationActionField } from '../../steps/value-ref/automation-input-bindings'
 import { SelectField } from '../shared/action-fields'
 import { booleanInputValue } from '../shared/input-values'
@@ -34,6 +36,7 @@ type GatewayOptions =
   | { status: 'failed'; message: string | null }
 
 const useGatewayOptions = () => {
+  const failureText = useFailureText()
   const [state, setState] = useState<GatewayOptions>({ status: 'loading' })
   useEffect(() => {
     let active = true
@@ -42,7 +45,9 @@ const useGatewayOptions = () => {
       .then(result => {
         if (!active) return
         setState(
-          result.ok ? { status: 'loaded', options: result.data } : { status: 'failed', message: result.error.message }
+          result.ok
+            ? { status: 'loaded', options: result.data }
+            : { status: 'failed', message: failureText.message(new ActionResultError(result.error)) }
         )
       })
       .catch(() => {
@@ -51,7 +56,7 @@ const useGatewayOptions = () => {
     return () => {
       active = false
     }
-  }, [])
+  }, [failureText])
   return state
 }
 

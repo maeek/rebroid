@@ -181,8 +181,9 @@ export function ExternalDeviceConnection({
     } catch (cause) {
       if (signal.aborted) return
       const conflict = cause instanceof ActionResultError && cause.failure.status === 409
-      let message =
-        cause instanceof ActionResultError ? cause.failure.message : failureText.message(cause, t('serviceFallback'))
+      // The reference is sent on its own below, so the text keeps only the kind of failure and its message.
+      const summary = failureText.describe(cause, t('serviceFallback'))
+      let message = summary.detail ?? summary.title ?? t('serviceFallback')
       const uncertainDelivery = operation === 'send-code' && (conflict || !(cause instanceof ActionResultError))
       if (phoneCode && conflict) {
         message = tc('codeMismatch')

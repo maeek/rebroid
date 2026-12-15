@@ -9,7 +9,6 @@ import { Notice } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
-import { ActionResultError } from '@/shared/actions/action-result'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 
 /**
@@ -50,11 +49,8 @@ export function RememberDeviceDialog({
       onRemembered(remembered)
       onOpenChange(false)
     } catch (cause) {
-      setFailure(
-        cause instanceof ActionResultError
-          ? { message: cause.failure.message, requestId: cause.failure.requestId }
-          : { message: failureText.message(cause, t('serviceFallback')) }
-      )
+      const summary = failureText.describe(cause, t('serviceFallback'))
+      setFailure({ message: summary.detail ?? summary.title ?? t('serviceFallback'), requestId: summary.requestId })
     } finally {
       setPending(false)
     }

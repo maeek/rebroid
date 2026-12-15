@@ -10,7 +10,9 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { updateExternalDeviceTrustPolicyAction } from '@/server/orchestrator/external-devices/broker-actions'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { RememberedDevicesGrid } from './remembered-devices-grid'
 import type { ExternalDevice, ExternalDeviceTrustPolicy } from '@/shared/contracts/external-device'
 
@@ -31,6 +33,7 @@ export const RememberedDevicesSection = ({
 }) => {
   const t = useTranslations('settingsCasting.rememberedPolicy')
   const tCasting = useTranslations('settingsCasting')
+  const failureText = useFailureText()
   const durationLabel = (days: ExternalDeviceTrustDuration) => (days === 365 ? t('oneYear') : t('duration', { days }))
   const [policy, setPolicy] = useState(initialPolicy)
   const [pending, setPending] = useState<'enabled' | 'days'>()
@@ -46,7 +49,13 @@ export const RememberedDevicesSection = ({
     try {
       const result = await updateExternalDeviceTrustPolicyAction(next)
       if (!result.ok) {
-        setError(tCasting('failureWithReference', { message: result.error.message, requestId: result.requestId }))
+        const failure = failureText.describe(new ActionResultError(result.error))
+        setError(
+          tCasting('failureWithReference', {
+            message: failure.detail ?? failure.title ?? '',
+            requestId: result.requestId
+          })
+        )
         return
       }
       setPolicy(result.data)

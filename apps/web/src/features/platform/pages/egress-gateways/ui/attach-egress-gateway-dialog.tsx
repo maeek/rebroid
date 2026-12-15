@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { egressStatePresentation } from '../egress-gateway-text'
 import { KeepAttachedField } from './keep-attached-field'
 import type { EgressGatewayTranslator } from '../egress-gateway-translator'
@@ -30,14 +32,19 @@ type Unsettled = { message: string; refreshing: boolean }
 
 /** Reads the attach plan on mount; `reload` reads it again, and only the latest answer counts. */
 const useAttachPlan = (api: Pick<EgressGatewaysApi, 'attachPlan'>, gatewayId: string) => {
+  const failureText = useFailureText()
   const [state, setState] = useState<PlanState>({ status: 'loading' })
   const latestRequest = useRef(0)
   const fetchPlan = useCallback(async () => {
     const request = ++latestRequest.current
     const result = await api.attachPlan(gatewayId)
     if (request !== latestRequest.current) return
-    setState(result.ok ? { status: 'ready', plan: result.data } : { status: 'failed', message: result.error.message })
-  }, [api, gatewayId])
+    setState(
+      result.ok
+        ? { status: 'ready', plan: result.data }
+        : { status: 'failed', message: failureText.message(new ActionResultError(result.error)) }
+    )
+  }, [api, failureText, gatewayId])
   useEffect(() => {
     void fetchPlan()
   }, [fetchPlan])
@@ -172,6 +179,7 @@ export const AttachEgressGatewayDialog = ({
   onClosed: () => void
 }) => {
   const t = useTranslations('platformEgressGateways')
+  const failureText = useFailureText()
   const [open, setOpen] = useState(true)
   const { state: planState, reload: reloadPlan } = useAttachPlan(api, gateway.id)
   const [phase, setPhase] = useState<Phase>('routes')
@@ -201,7 +209,7 @@ export const AttachEgressGatewayDialog = ({
       const result = await request()
       if (!result.ok) {
         if (result.error.code !== 'upstream_unavailable') {
-          setError(result.error.message)
+          setError(failureText.message(new ActionResultError(result.error)))
           return
         }
         const { message } = result.error

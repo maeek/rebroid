@@ -8,9 +8,11 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { forgetRememberedExternalDevicesAction } from '@/server/orchestrator/external-devices/broker-actions'
+import { ActionResultError } from '@/shared/actions/action-result'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -64,6 +66,7 @@ export const RememberedDevicesGrid = ({
 }) => {
   const t = useTranslations('settingsCasting.remembered')
   const tCasting = useTranslations('settingsCasting')
+  const failureText = useFailureText()
   const [devices, setDevices] = useState(initialDevices ?? [])
   useValueChange([initialDevices], () => setDevices(initialDevices ?? []))
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
@@ -179,7 +182,13 @@ export const RememberedDevicesGrid = ({
     try {
       const result = await forgetRememberedExternalDevicesAction({ ids: target.map(device => device.id) })
       if (!result.ok) {
-        setError(tCasting('failureWithReference', { message: result.error.message, requestId: result.requestId }))
+        const failure = failureText.describe(new ActionResultError(result.error))
+        setError(
+          tCasting('failureWithReference', {
+            message: failure.detail ?? failure.title ?? '',
+            requestId: result.requestId
+          })
+        )
         return
       }
       // A device missing from the result was removed meanwhile, so it is not remembered either.
