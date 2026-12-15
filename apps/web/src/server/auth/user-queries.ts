@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import 'server-only'
 import { consumePersistentRateLimit } from '@/server/persistence/auth-security-repository'
+import { disableInactiveAccounts, isAccountInactive } from './account-inactivity'
 import { decryptMfaSecret, hashRecoveryCode, verifyTotp } from './mfa-crypto'
 import { hashPassword, passwordHashNeedsUpgrade, verifyPassword } from './password-hashing'
 import { toPublicUser } from './user-model'
@@ -24,7 +25,13 @@ const verifyAccountPassword = async (username: string, password: string) => {
   const normalizedUsername = username.trim().toLocaleLowerCase('en-US')
   const user = file.users.find(item => item.username.toLocaleLowerCase('en-US') === normalizedUsername)
   const passwordMatches = await verifyPassword(password, user?.passwordHash ?? (await dummyPasswordHash))
-  return user && !user.disabled && passwordMatches ? user : null
+  if (!user || user.disabled || !passwordMatches) return null
+  // An account past the inactivity limit is disabled now rather than at the next hourly check.
+  if (isAccountInactive(user)) {
+    await disableInactiveAccounts(Date.now(), user.id)
+    return null
+  }
+  return user
 }
 
 /** Re-verifies a signed-in account's password before a sensitive action. */

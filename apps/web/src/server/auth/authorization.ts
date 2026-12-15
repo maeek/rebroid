@@ -2,7 +2,8 @@ import { cache } from 'react'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { authPageHref, requiredPasswordChangePath } from '@/shared/model/auth-return-path'
+import { authPageHref, mfaSetupPath, requiredPasswordChangePath } from '@/shared/model/auth-return-path'
+import { mfaSetupRequired } from './account-policy'
 import { isCurrentAccountSession } from './account-sessions'
 import { getServerAuthSession } from './auth'
 import { assertPlatformAdmin } from './permission-errors'
@@ -15,11 +16,13 @@ type AuthResponse = 'redirect' | 'api'
 
 const accountUnavailable = async (
   response: AuthResponse,
-  path: '/login' | typeof requiredPasswordChangePath
+  path: '/login' | typeof requiredPasswordChangePath | typeof mfaSetupPath
 ): Promise<never> => {
   if (response === 'api') {
     throw new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
   }
+  // Finishing MFA setup signs the account out, so the setup page never returns anywhere.
+  if (path === mfaSetupPath) redirect(mfaSetupPath)
   redirect(authPageHref(path, (await headers()).get('x-console-return-to')))
 }
 
@@ -38,7 +41,15 @@ export const getAuthenticatedAccount = async (response: AuthResponse = 'redirect
 const getCurrentAccount = cache(async (response: AuthResponse = 'redirect') => {
   const account = await getAuthenticatedAccount(response)
   if (account.user.passwordChangeRequired) return accountUnavailable(response, requiredPasswordChangePath)
+  if (mfaSetupRequired(account.user)) return accountUnavailable(response, mfaSetupPath)
   return account
+})
+
+/** The account for setting up MFA: signed in and past any required password change, even if MFA is overdue. */
+export const getMfaSetupUser = cache(async (response?: AuthResponse) => {
+  const { user } = await getAuthenticatedAccount(response)
+  if (user.passwordChangeRequired) return accountUnavailable(response ?? 'redirect', requiredPasswordChangePath)
+  return user
 })
 
 export const getAuthenticatedUser = cache(async () => (await getAuthenticatedAccount()).user)

@@ -1,21 +1,31 @@
 import { randomUUID } from 'node:crypto'
 import 'server-only'
 import { administratorsGroupId } from '@/shared/permissions/effective-access'
+import { readAccountPolicy, recordAccountActivity } from './account-policy-repository'
 import { getDatabase } from './database'
+import { enqueueWebMaintenance, type ViewerRevocationJob } from './web-maintenance-repository'
 import type { AccountSessionIdentity } from '@/server/auth/session-identity'
 import type { AccountSession } from '@/shared/contracts/account-session'
 
+// Bind `now` and then `liveSessionActiveSince(now)`.
 const liveSession = `
   FROM account_sessions AS session
   JOIN users AS account ON account.id = session.user_id AND account.session_version = session.session_version
-  WHERE session.expires_at > ? AND account.disabled = 0
+  WHERE session.expires_at > ? AND session.last_active_at > ? AND account.disabled = 0
 `
+
+/** Sessions idle since before this time have ended. Activity is recorded at most every few minutes. */
+const liveSessionActiveSince = (now: number) => {
+  const idleHours = readAccountPolicy().sessionIdleTimeoutHours
+  return idleHours > 0 ? now - idleHours * 3_600_000 : 0
+}
 
 export const insertAccountSession = (
   userId: string,
   sessionVersion: number,
   device: { browser: string; operatingSystem: string },
-  lifetimeMs: number
+  lifetimeMs: number,
+  maxSessions: number
 ) => {
   const client = getDatabase()
   const now = Date.now()
@@ -34,7 +44,20 @@ export const insertAccountSession = (
       `
         )
         .run(id, device.browser, device.operatingSystem, now, now, now + lifetimeMs, userId, sessionVersion)
-      return changes === 1 ? id : null
+      if (changes !== 1) return null
+      recordAccountActivity(userId, now)
+      // Past the limit, the sessions used least recently end. The new session is the most recent.
+      if (maxSessions > 0) {
+        client
+          .prepare(
+            `DELETE FROM account_sessions WHERE user_id = ? AND id NOT IN (
+               SELECT id FROM account_sessions WHERE user_id = ?
+               ORDER BY id = ? DESC, last_active_at DESC, signed_in_at DESC LIMIT ?
+             )`
+          )
+          .run(userId, userId, id, maxSessions)
+      }
+      return id
     })
     .immediate()
 }
@@ -49,16 +72,30 @@ export const findActiveAccountSession = (identity: AccountSessionIdentity, now =
         AND EXISTS (SELECT 1 FROM auth_state WHERE id = 1 AND epoch = ?)
     `
     )
-    .get(now, identity.sessionId, identity.userId, identity.sessionVersion, identity.authEpoch) as
-    { lastActiveAt: number; passwordChangeRequired: number } | undefined
+    .get(
+      now,
+      liveSessionActiveSince(now),
+      identity.sessionId,
+      identity.userId,
+      identity.sessionVersion,
+      identity.authEpoch
+    ) as { lastActiveAt: number; passwordChangeRequired: number } | undefined
 
 const activityIntervalMs = 5 * 60_000
 
-export const recordAccountSessionActivity = (sessionId: string, lastActiveAt: number, now = Date.now()) => {
+export const recordAccountSessionActivity = (
+  identity: Pick<AccountSessionIdentity, 'sessionId' | 'userId'>,
+  lastActiveAt: number,
+  now = Date.now()
+) => {
   if (now - lastActiveAt < activityIntervalMs) return
-  getDatabase()
-    .prepare('UPDATE account_sessions SET last_active_at = ? WHERE id = ? AND last_active_at <= ? AND expires_at > ?')
-    .run(now, sessionId, now - activityIntervalMs, now)
+  const client = getDatabase()
+  client.transaction(() => {
+    const { changes } = client
+      .prepare('UPDATE account_sessions SET last_active_at = ? WHERE id = ? AND last_active_at <= ? AND expires_at > ?')
+      .run(now, identity.sessionId, now - activityIntervalMs, now)
+    if (changes) recordAccountActivity(identity.userId, now)
+  })()
 }
 
 export const extendAccountSession = (identity: AccountSessionIdentity, expiresAt: number) => {
@@ -74,6 +111,7 @@ type SessionRow = Omit<AccountSession, 'current' | 'signedInAt' | 'lastActiveAt'
 }
 
 export const listActiveAccountSessions = (userId: string, currentSessionId?: string): AccountSession[] => {
+  const now = Date.now()
   const rows = getDatabase()
     .prepare(
       `
@@ -83,7 +121,7 @@ export const listActiveAccountSessions = (userId: string, currentSessionId?: str
       ORDER BY session.id IS ? DESC, session.last_active_at DESC, session.signed_in_at DESC, session.id
     `
     )
-    .all(Date.now(), userId, currentSessionId ?? null) as SessionRow[]
+    .all(now, liveSessionActiveSince(now), userId, currentSessionId ?? null) as SessionRow[]
   return rows.map(row => ({
     ...row,
     signedInAt: new Date(row.signedInAt).toISOString(),
@@ -123,7 +161,24 @@ export const revokeActiveAccountSessions = (
         )
       `
         )
-        .run(now, userId, actor.sessionId, sessionId, sessionId).changes
+        .run(now, liveSessionActiveSince(now), userId, actor.sessionId, sessionId, sessionId).changes
+    })
+    .immediate()
+}
+
+/**
+ * Ends every account session by replacing the authentication epoch, which also refuses cookies for sessions this
+ * database never stored. The viewer revocation for every account commits in the same transaction.
+ */
+export const revokeAllAccountSessions = (revocation: ViewerRevocationJob) => {
+  const client = getDatabase()
+  return client
+    .transaction(() => {
+      client.prepare('INSERT OR IGNORE INTO auth_state (id, epoch) VALUES (1, ?)').run(randomUUID())
+      client.prepare('UPDATE auth_state SET epoch = ? WHERE id = 1').run(randomUUID())
+      const { changes } = client.prepare('DELETE FROM account_sessions').run()
+      enqueueWebMaintenance(revocation)
+      return changes
     })
     .immediate()
 }

@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { findActiveAccountSession } from '@/server/persistence/account-sessions-repository'
 import {
   deletePersonalApiToken,
@@ -52,6 +53,10 @@ export const issueApiToken = (identity: AccountSessionIdentity, input: CreateApi
   if (!parsed.success)
     throw new PublicActionError('Choose a token name, scopes, and expiration.', { code: 'validation', status: 422 })
   const { name, scopes, expiryDays } = parsed.data
+  const maxExpiryDays = readAccountPolicy().apiTokenMaxExpiryDays
+  if (expiryDays > maxExpiryDays) {
+    throw new PublicActionError(`Tokens can last at most ${maxExpiryDays} days.`, { code: 'validation', status: 422 })
+  }
   const createdAt = Date.now()
   const credential = 'rba_' + randomBytes(32).toString('base64url')
   const token: ApiTokenSummary = {

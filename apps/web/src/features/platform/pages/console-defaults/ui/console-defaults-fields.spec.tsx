@@ -24,7 +24,7 @@ describe('Console defaults fields', () => {
     expect(bitrate).toHaveValue(12)
     expect(bitrate).toHaveAccessibleDescription(/Custom\. The preset uses 16 Mbps\./)
     expect(screen.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveAccessibleDescription(
-      'Shorter intervals add load on the orchestrator.'
+      'Shorter intervals add load on the orchestrator. seconds'
     )
   })
 

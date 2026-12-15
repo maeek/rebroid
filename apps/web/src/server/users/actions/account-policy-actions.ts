@@ -1,0 +1,92 @@
+'use server'
+
+import { runSafeAction } from '@/server/actions/safe-action'
+import { actionInt, parseActionInput } from '@/server/actions/validated-action'
+import { auditActorLabel } from '@/server/audit/actor-label'
+import { recordAuditEvent } from '@/server/audit/events'
+import { requireAdmin } from '@/server/auth/authorization'
+import { readUsersFile } from '@/server/auth/user-store'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { updateAccountPolicy } from '@/server/persistence/account-policy-repository'
+import { revokeAllAccountSessions } from '@/server/persistence/account-sessions-repository'
+import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
+import { saveWebSettings } from '@/server/web-settings/store'
+import {
+  accountPolicyInputOf,
+  accountPolicyInputSchema,
+  defaultAccountPolicy,
+  nextMfaRequiredSince
+} from '@/shared/model/settings/account-policy'
+import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
+import type { AccountPolicy } from '@/shared/model/settings/account-policy'
+
+const policyInputSchema = accountPolicyInputSchema.extend({
+  passwordMinimumLength: actionInt(passwordMinimumLengthLimits)
+})
+
+const savePolicy = async (input: AccountPolicy, action: 'update' | 'reset'): Promise<AccountPolicy> => {
+  const admin = await requireAdmin('api')
+  const { passwordMinimumLength, ...policy } = parseActionInput(policyInputSchema, input, {
+    message: 'Check the account policy values.'
+  })
+  const { groups } = await readUsersFile()
+  const unknownGroup = policy.defaultGroupIds.find(id => !groups.some(group => group.id === id))
+  if (unknownGroup) {
+    throw new PublicActionError('A default group no longer exists. Reload and try again.', {
+      code: 'validation',
+      status: 422
+    })
+  }
+  const now = Date.now()
+  const saved = updateAccountPolicy(current => ({
+    ...policy,
+    defaultGroupIds: [...new Set(policy.defaultGroupIds)],
+    mfaRequiredSince: nextMfaRequiredSince(current, policy.mfaRequirement, now)
+  }))
+  const settings = await saveWebSettings({ passwordMinimumLength })
+  const savedPolicy = accountPolicyInputOf(saved)
+  recordAuditEvent({
+    actorUserId: admin.id,
+    actorLabel: auditActorLabel(admin),
+    category: 'settings',
+    action: `settings.account_policy.${action}`,
+    resourceType: 'account_policy',
+    details: { ...savedPolicy, passwordMinimumLength: settings.passwordMinimumLength }
+  })
+  return { ...savedPolicy, passwordMinimumLength: settings.passwordMinimumLength }
+}
+
+export const saveAccountPolicyAction = async (input: AccountPolicy) =>
+  runSafeAction(() => savePolicy(input, 'update'), {
+    fallbackMessage: 'Could not save the account policy.',
+    logLabel: 'saveAccountPolicyAction failed'
+  })
+
+export const restoreAccountPolicyDefaultsAction = async () =>
+  runSafeAction(
+    () => savePolicy({ ...defaultAccountPolicy, passwordMinimumLength: passwordMinimumLengthLimits.default }, 'reset'),
+    { fallbackMessage: 'Could not restore the account policy.', logLabel: 'restoreAccountPolicyDefaultsAction failed' }
+  )
+
+export const signOutEveryoneAction = async () =>
+  runSafeAction(
+    async requestId => {
+      const admin = await requireAdmin('api')
+      const { users } = await readUsersFile()
+      const revocation = createViewerRevocationJob(
+        users.map(user => user.id),
+        requestId
+      )
+      const count = revokeAllAccountSessions(revocation)
+      const viewerRevocation = (await finishViewerRevocation(revocation)) ? 'complete' : 'pending'
+      recordAuditEvent({
+        actorUserId: admin.id,
+        actorLabel: auditActorLabel(admin),
+        category: 'auth',
+        action: 'auth.sessions.revoke_all',
+        details: { count, viewerRevocation }
+      })
+      return { count }
+    },
+    { fallbackMessage: 'Could not sign everyone out.', logLabel: 'signOutEveryoneAction failed' }
+  )

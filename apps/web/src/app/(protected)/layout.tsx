@@ -6,10 +6,12 @@ import { ConnectDeviceProvider } from '@/features/applications/connect-device/co
 import { SessionStatusMonitor } from '@/features/auth/session-status-monitor'
 import { WorkspaceSearchProvider } from '@/features/shell/search/workspace-search-provider'
 import { firstPaintBudgetMs, settleWithin } from '@/lib/async/settle-within'
+import { mfaSetupRequired } from '@/server/auth/account-policy'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
 import { passwordChangeRedirectPath } from '@/server/auth/password-change-routing'
 import { toShellUser } from '@/server/auth/shell-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { mfaSetupPath } from '@/shared/model/auth-return-path'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 
 export default async function ProtectedLayout({ children }: { children: ReactNode }) {
@@ -24,6 +26,9 @@ export default async function ProtectedLayout({ children }: { children: ReactNod
 
   if (redirectPath) {
     redirect(redirectPath)
+  }
+  if (!user.passwordChangeRequired && mfaSetupRequired(user)) {
+    redirect(mfaSetupPath)
   }
 
   // Flag-gated navigation and controls belong in the first paint, or they push the layout around when the flags

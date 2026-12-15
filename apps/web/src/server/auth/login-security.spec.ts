@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { clearPersistentRateLimits, consumePersistentRateLimit } from '@/server/persistence/auth-security-repository'
+import { normalizeStoredAccountPolicy } from '@/shared/model/settings/account-policy'
 import { clearLoginAccountAttempts, consumeLoginAttempt } from './login-security'
+
+vi.mock('@/server/persistence/account-policy-repository', () => ({ readAccountPolicy: vi.fn() }))
 
 vi.mock('@/server/persistence/auth-security-repository', () => ({
   clearPersistentRateLimits: vi.fn(),
@@ -10,6 +14,17 @@ vi.mock('@/server/persistence/auth-security-repository', () => ({
 describe('login throttling', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    vi.mocked(readAccountPolicy).mockReturnValue(normalizeStoredAccountPolicy(null))
+  })
+
+  it('uses the account policy limits and window', () => {
+    vi.mocked(readAccountPolicy).mockReturnValue(
+      normalizeStoredAccountPolicy({ lockoutAttempts: 5, lockoutWindowMinutes: 30, sourceAttemptLimit: 200 })
+    )
+    vi.mocked(consumePersistentRateLimit).mockReturnValue(true)
+    const { accountKey } = consumeLoginAttempt('account', 'source')
+    expect(consumePersistentRateLimit).toHaveBeenNthCalledWith(1, expect.any(String), 200, 1_800_000)
+    expect(consumePersistentRateLimit).toHaveBeenNthCalledWith(2, accountKey, 5, 1_800_000)
   })
 
   it('leaves the account budget untouched when the source is exhausted', () => {

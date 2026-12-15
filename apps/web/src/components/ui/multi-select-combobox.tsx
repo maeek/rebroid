@@ -51,6 +51,8 @@ export const MultiSelectCombobox = ({
 }: MultiSelectComboboxProps) => {
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState('')
+  // The list opens under the whole field; the search box moves and narrows as chips are added.
+  const chipsRef = React.useRef<HTMLDivElement>(null)
   const customOption = React.useMemo(() => {
     const candidate = createOption?.(query.trim())
     if (!candidate || value.includes(candidate.value)) return null
@@ -104,6 +106,7 @@ export const MultiSelectCombobox = ({
       }}
     >
       <Combobox.Chips
+        ref={chipsRef}
         data-slot='multi-select-combobox'
         className={cn(
           'flex min-h-10 w-full touch:min-h-[var(--touch-target-size)] flex-wrap items-center gap-1.5 rounded-control px-3 py-1.5',
@@ -150,6 +153,7 @@ export const MultiSelectCombobox = ({
 
       <Combobox.Portal>
         <Combobox.Positioner
+          anchor={chipsRef}
           align='start'
           sideOffset={4}
           className={floatingLayerClassName}

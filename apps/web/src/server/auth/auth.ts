@@ -7,7 +7,12 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { clientAddressFromHeaders } from '@/server/http/client-address'
 import { deleteAccountSession, extendAccountSession } from '@/server/persistence/account-sessions-repository'
 import { isAccentColor } from '@/shared/model/theme/accent-color'
-import { accountSessionMaxAgeSeconds, checkAccountSession, startAccountSession } from './account-sessions'
+import {
+  accountSessionCookieMaxAgeSeconds,
+  accountSessionLifetimeMs,
+  checkAccountSession,
+  startAccountSession
+} from './account-sessions'
 import { clearLoginAccountAttempts, consumeLoginAttempt } from './login-security'
 import { readAccountSessionIdentity } from './session-identity'
 import { userService } from './user'
@@ -52,7 +57,7 @@ const serverAuthOptions: NextAuthOptions = {
   },
   session: {
     strategy: 'jwt',
-    maxAge: accountSessionMaxAgeSeconds
+    maxAge: accountSessionCookieMaxAgeSeconds
   },
   callbacks: {
     async jwt({ token, account, profile: _profile, user }) {
@@ -130,7 +135,7 @@ export const authOptions: NextAuthOptions = {
       const encoded = await encode(params)
       const identity = readAccountSessionIdentity(params.token)
       // Only the NextAuth HTTP handler writes the renewed cookie back to the browser.
-      if (identity) extendAccountSession(identity, Date.now() + accountSessionMaxAgeSeconds * 1000)
+      if (identity) extendAccountSession(identity, Date.now() + accountSessionLifetimeMs())
       return encoded
     }
   }

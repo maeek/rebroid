@@ -10,6 +10,13 @@ export async function register() {
     startWebMaintenance()
     const { startLogLevelSync } = await import('@/server/observability/log-level-sync')
     startLogLevelSync()
+    const { startInactiveAccountSweep } = await import('@/server/auth/account-inactivity')
+    const { logger } = await import('@/server/observability/logger')
+    startInactiveAccountSweep(error =>
+      logger.error('accounts.inactive_sweep_failed', {
+        errorName: error instanceof Error ? error.name : 'UnknownError'
+      })
+    )
   }
 }
 

@@ -13,6 +13,9 @@ vi.mock('@/server/auth/authorization', () => ({
 vi.mock('@/server/persistence/account-sessions-repository', () => ({ listActiveAccountSessions: vi.fn() }))
 vi.mock('@/server/persistence/api-tokens-repository', () => ({ listPersonalApiTokens: () => [] }))
 vi.mock('@/server/web-settings/store', () => ({ getWebSettings: vi.fn() }))
+vi.mock('@/server/persistence/account-policy-repository', () => ({
+  readAccountPolicy: () => ({ usersEditAvatar: true, apiTokenMaxExpiryDays: 365, mfaRequirement: 'optional' })
+}))
 
 describe('preferences and console settings scope', () => {
   beforeEach(() => vi.resetAllMocks())
@@ -34,10 +37,12 @@ describe('preferences and console settings scope', () => {
     })
     vi.mocked(listActiveAccountSessions).mockReturnValue([])
     expect(await getPreferencesGeneralPageData()).toEqual({
-      user: { name: 'Operator', avatarDataUrl: null, accentColor: 'blue' }
+      user: { name: 'Operator', avatarDataUrl: null, accentColor: 'blue', canEditAvatar: true }
     })
     expect(await getPreferencesSecurityPageData()).toEqual({
       mfaEnabled: true,
+      mfaRequired: false,
+      tokenMaxExpiryDays: 365,
       sessions: [],
       apiTokens: [],
       tokenScopes: []

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import 'server-only'
+import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { clearPersistentRateLimits, consumePersistentRateLimit } from '@/server/persistence/auth-security-repository'
 
 const rateLimitKey = (kind: 'account-source' | 'source', ...values: string[]) =>
@@ -10,8 +11,10 @@ const rateLimitKey = (kind: 'account-source' | 'source', ...values: string[]) =>
 export const consumeLoginAttempt = (username: string, source: string) => {
   const accountKey = rateLimitKey('account-source', username, source)
   const sourceKey = rateLimitKey('source', source)
-  const sourceAllowed = consumePersistentRateLimit(sourceKey, 50, 15 * 60 * 1000)
-  const allowed = sourceAllowed && consumePersistentRateLimit(accountKey, 10, 15 * 60 * 1000)
+  const { sourceAttemptLimit, lockoutAttempts, lockoutWindowMinutes } = readAccountPolicy()
+  const windowMs = lockoutWindowMinutes * 60_000
+  const sourceAllowed = consumePersistentRateLimit(sourceKey, sourceAttemptLimit, windowMs)
+  const allowed = sourceAllowed && consumePersistentRateLimit(accountKey, lockoutAttempts, windowMs)
   return { allowed, accountKey }
 }
 

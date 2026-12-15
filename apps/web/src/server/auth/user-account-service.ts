@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { defaultAccentColor, isAccentColor } from '@/shared/model/theme/accent-color'
-import { administratorsGroupId, defaultUserGroupId } from '@/shared/permissions/effective-access'
+import { administratorsGroupId } from '@/shared/permissions/effective-access'
 import { hashPassword } from './password-hashing'
 import { assertPasswordMeetsPolicy } from './password-policy'
 import { assertCanChangeAdministrator } from './user-admin-guard'
@@ -17,12 +18,7 @@ import type { StoredUser, UsersFile } from './user-model'
 import type { UserEditorInput } from '@/shared/contracts/auth-user'
 
 const createUser = async (
-  {
-    username,
-    password,
-    groupIds = [defaultUserGroupId],
-    ...input
-  }: UserEditorInput & { username: string; password: string },
+  { username, password, groupIds, ...input }: UserEditorInput & { username: string; password: string },
   administrator: DirectoryMutation
 ) => {
   const { value } = await mutateAdministratorUsersFile(administrator, async (file, requireAdminManagement) => {
@@ -43,7 +39,12 @@ const createUser = async (
       throw new PublicActionError('Username already exists.', { code: 'conflict', status: 409 })
     }
 
-    const memberships = validateGroupIds(file.groups, groupIds)
+    const policy = readAccountPolicy()
+    // Without a choice, new accounts join the policy's default groups that still exist.
+    const memberships = validateGroupIds(
+      file.groups,
+      groupIds ?? policy.defaultGroupIds.filter(id => file.groups.some(group => group.id === id))
+    )
     if (memberships.includes(administratorsGroupId)) requireAdminManagement()
     const now = nowIso()
     const user: StoredUser = {
@@ -52,7 +53,7 @@ const createUser = async (
       name: input.name?.trim() || normalizedUsername,
       groupIds: memberships,
       disabled: input.disabled ?? false,
-      passwordChangeRequired: true,
+      passwordChangeRequired: policy.newUsersChangePassword,
       sessionVersion: 1,
       avatarDataUrl: input.avatarDataUrl ?? null,
       accentColor: input.accentColor ?? defaultAccentColor,
@@ -180,8 +181,13 @@ export const userAccountService = {
   setUserDisabled: (id: string, disabled: boolean, administrator: DirectoryMutation) =>
     updateUser(id, { disabled }, administrator),
   updateUser,
-  updateOwnProfile: (
+  updateOwnProfile: async (
     id: string,
     { avatarDataUrl, accentColor }: Pick<UserEditorInput, 'avatarDataUrl' | 'accentColor'>
-  ) => mutateUsersFile(file => applyUserUpdate(file, findUser(file, id), { avatarDataUrl, accentColor }))
+  ) => {
+    if (avatarDataUrl !== undefined && !readAccountPolicy().usersEditAvatar) {
+      throw new PublicActionError('Your administrator manages profile photos.', { code: 'forbidden', status: 403 })
+    }
+    return mutateUsersFile(file => applyUserUpdate(file, findUser(file, id), { avatarDataUrl, accentColor }))
+  }
 }

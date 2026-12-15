@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { FormField } from '@/components/ui/form-field'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Input } from '@/components/ui/input'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
 import { Section } from '@/components/ui/section'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
@@ -59,9 +59,8 @@ export const ServiceConnectionSection = ({
             description='Maximum request time before the service is treated as unavailable.'
             error={errors?.timeoutMs && 'Enter a whole number from 100 to 120,000 ms.'}
           >
-            <NumericUnitInput
+            <InlineUnitInput
               unit='ms'
-              type='number'
               min={100}
               max={120000}
               disabled={disabled}

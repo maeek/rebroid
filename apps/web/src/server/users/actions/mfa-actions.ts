@@ -2,9 +2,11 @@
 
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
-import { getCurrentUser } from '@/server/auth/authorization'
+import { mfaLocked } from '@/server/auth/account-policy'
+import { getCurrentUser, getMfaSetupUser } from '@/server/auth/authorization'
 import { userService } from '@/server/auth/user'
 import { mfaCodeSchema, parseActionInput, passwordChangeInputSchema } from '@/server/auth/user-action-inputs'
+import { PublicActionError } from '@/server/errors/public-action-error'
 
 const passwordSchema = passwordChangeInputSchema.shape.currentPassword
 const disableInputSchema = z.object({ currentPassword: passwordSchema, code: mfaCodeSchema })
@@ -12,7 +14,7 @@ const disableInputSchema = z.object({ currentPassword: passwordSchema, code: mfa
 export const beginMfaSetupAction = async (currentPassword: string) =>
   runSafeAction(
     async () => {
-      const user = await getCurrentUser()
+      const user = await getMfaSetupUser('api')
       return userService.beginMfaSetup(user.id, parseActionInput(passwordSchema, currentPassword))
     },
     {
@@ -24,7 +26,7 @@ export const beginMfaSetupAction = async (currentPassword: string) =>
 export const confirmMfaSetupAction = async (code: string) =>
   runSafeAction(
     async () => {
-      const user = await getCurrentUser()
+      const user = await getMfaSetupUser('api')
       return userService.confirmMfaSetup(user.id, parseActionInput(mfaCodeSchema, code))
     },
     {
@@ -38,6 +40,12 @@ export const disableMfaAction = async (input: { currentPassword: string; code: s
     async () => {
       const user = await getCurrentUser()
       const { currentPassword, code } = parseActionInput(disableInputSchema, input)
+      if (mfaLocked(user)) {
+        throw new PublicActionError('Your administrator requires multi-factor authentication.', {
+          code: 'forbidden',
+          status: 403
+        })
+      }
       return userService.disableMfa(user.id, currentPassword, code)
     },
     {

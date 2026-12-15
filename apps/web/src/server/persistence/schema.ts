@@ -1,4 +1,4 @@
-export const webSchemaVersion = 9
+export const webSchemaVersion = 10
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -118,6 +118,17 @@ export const freshWebSchema = `
     user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     encrypted_secret TEXT NOT NULL,
     expires_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE account_policy (
+    id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+    policy_json TEXT NOT NULL CHECK (json_valid(policy_json)),
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE account_activity (
+    user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    last_active_at INTEGER NOT NULL
   );
 
   CREATE TABLE web_maintenance_jobs (

@@ -83,6 +83,8 @@ describe('fresh web database', () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
       .all() as Array<{ name: string }>
     expect(tables.map(table => table.name)).toEqual([
+      'account_activity',
+      'account_policy',
       'account_sessions',
       'api_tokens',
       'audit_events',

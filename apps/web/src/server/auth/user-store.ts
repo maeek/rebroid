@@ -82,9 +82,10 @@ const enqueueUsersMutation = <Result>(mutation: (file: UsersFile, base: UsersFil
 
 export const mutateUsersFile = async <Result>(
   mutation: (file: UsersFile) => Promise<Result> | Result,
-  revokeViewerFor?: string
+  revokeViewerFor?: string | readonly string[]
 ) => {
-  const revocation = revokeViewerFor ? createViewerRevocationJob([revokeViewerFor]) : undefined
+  const revokedOwners = typeof revokeViewerFor === 'string' ? [revokeViewerFor] : (revokeViewerFor ?? [])
+  const revocation = revokedOwners.length ? createViewerRevocationJob(revokedOwners) : undefined
   const result = await enqueueUsersMutation(async (file, base) => {
     const value = await mutation(file)
     writeUsersFileToDatabase(file, revocation, base)

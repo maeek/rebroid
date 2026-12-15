@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { FormField } from '@/components/ui/form-field'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Input } from '@/components/ui/input'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
 import { Section } from '@/components/ui/section'
 import type { OcrServiceUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
@@ -35,9 +35,8 @@ export const OcrServiceFields = ({
             description='Largest image dimension after resizing.'
             error={errors?.maxImageDimension && 'Enter a whole number from 320 to 4,096 px.'}
           >
-            <NumericUnitInput
+            <InlineUnitInput
               unit='px'
-              type='number'
               min={320}
               max={4096}
               disabled={disabled}
@@ -52,9 +51,8 @@ export const OcrServiceFields = ({
             description='Discard OCR boxes below this score.'
             error={errors?.minConfidence && 'Enter a number from 0 to 1.'}
           >
-            <NumericUnitInput
+            <InlineUnitInput
               unit='/ 1'
-              type='number'
               min={0}
               max={1}
               step='any'

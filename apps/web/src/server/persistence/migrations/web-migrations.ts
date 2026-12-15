@@ -7,7 +7,27 @@ import { runWebMigrations, type WebDatabaseDriver, type WebMigration } from './r
  * with a committed fixture. To change the schema, bump `webSchemaVersion`, update `freshWebSchema`, and add a step
  * here that brings a database at the previous version to the same shape.
  */
-const webMigrations: readonly WebMigration[] = []
+const webMigrations: readonly WebMigration[] = [
+  {
+    // Account policy and per-account activity. Existing accounts count as active from the upgrade, so turning on
+    // inactive-account disabling never disables an account that the upgrade could not see being used.
+    version: 10,
+    up: db => {
+      db.exec(`
+        CREATE TABLE account_policy (
+          id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+          policy_json TEXT NOT NULL CHECK (json_valid(policy_json)),
+          updated_at INTEGER NOT NULL
+        );
+        CREATE TABLE account_activity (
+          user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          last_active_at INTEGER NOT NULL
+        );
+      `)
+      db.prepare('INSERT INTO account_activity (user_id, last_active_at) SELECT id, ? FROM users').run(Date.now())
+    }
+  }
+]
 
 /** Creates, upgrades or refuses a web database so that it matches `webSchemaVersion`. */
 export const migrateWebDatabase = (db: WebDatabaseDriver) =>

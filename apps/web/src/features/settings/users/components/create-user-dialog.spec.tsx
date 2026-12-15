@@ -17,7 +17,7 @@ it('generates a masked temporary password that meets the policy and submits the 
     <CreateUserDialog
       groups={[{ id: defaultUserGroupId, name: 'Users', description: '' }]}
       onCreated={onCreated}
-      passwordMinimumLength={128}
+      policy={{ passwordMinimumLength: 128, defaultGroupIds: [defaultUserGroupId], passwordChangeRequired: true }}
     />
   )
 

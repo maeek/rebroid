@@ -22,6 +22,13 @@ vi.mock('@/server/auth/user', () => ({
 vi.mock('@/server/auth/user-store', () => ({ readUsersFile: vi.fn() }))
 vi.mock('@/server/persistence/users-repository', () => ({ readGroupById: vi.fn() }))
 vi.mock('@/server/web-settings/store', () => ({ getWebSettings: vi.fn() }))
+vi.mock('@/server/persistence/account-policy-repository', async () => {
+  const { normalizeStoredAccountPolicy } = await import('@/shared/model/settings/account-policy')
+  return {
+    readAccountPolicy: () =>
+      normalizeStoredAccountPolicy({ defaultGroupIds: ['group-1', 'deleted-group'], newUsersChangePassword: false })
+  }
+})
 
 const timestamp = '2026-01-01T00:00:00Z'
 const account: PublicUser = {
@@ -74,7 +81,7 @@ const loaders = [
     {
       users: [listEntry],
       groups: [{ id: group.id, name: group.name, description: group.description }],
-      passwordMinimumLength: 12
+      newUserPolicy: { passwordMinimumLength: 12, defaultGroupIds: [group.id], passwordChangeRequired: false }
     }
   ],
   ['groups list', getGroupsListPageData, { groups: [group] }],

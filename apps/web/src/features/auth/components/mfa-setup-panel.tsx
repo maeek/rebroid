@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { signOut } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { FormField } from '@/components/ui/form-field'
@@ -12,7 +13,8 @@ import { beginMfaSetupAction, confirmMfaSetupAction } from '@/server/users/actio
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { AuthPanel } from './auth-panel'
 
-export function MfaSetupPanel() {
+/** `required` explains that the account policy requires setup before the console opens. */
+export function MfaSetupPanel({ required = false }: { required?: boolean }) {
   const [mfaPassword, setMfaPassword] = useState('')
   const [mfaCode, setMfaCode] = useState('')
   const [mfaSecret, setMfaSecret] = useState<string | null>(null)
@@ -67,9 +69,12 @@ export function MfaSetupPanel() {
     <AuthPanel
       title='Set up multi-factor authentication'
       description={
-        mfaSecret
-          ? 'Add this key to your authenticator app, then enter its six-digit code.'
-          : 'Enter your current password to connect an authenticator app.'
+        <>
+          {required ? 'Your administrator requires multi-factor authentication before you continue. ' : null}
+          {mfaSecret
+            ? 'Add this key to your authenticator app, then enter its six-digit code.'
+            : 'Enter your current password to connect an authenticator app.'}
+        </>
       }
     >
       <form
@@ -117,6 +122,16 @@ export function MfaSetupPanel() {
         >
           {mfaSecret ? 'Verify and enable' : 'Continue'}
         </MutationButton>
+        {required ? (
+          <Button
+            type='button'
+            variant='ghost'
+            disabled={isUpdatingMfa}
+            onClick={() => void signOut({ callbackUrl: '/login', redirect: true })}
+          >
+            Sign out
+          </Button>
+        ) : null}
       </form>
     </AuthPanel>
   )

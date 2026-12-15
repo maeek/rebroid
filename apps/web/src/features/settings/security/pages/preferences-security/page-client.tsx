@@ -12,12 +12,16 @@ import type { ApiTokenSummary, ApiTokenScope } from '@/shared/contracts/api-toke
 
 export const PreferencesSecurityPageClient = ({
   mfaEnabled,
+  mfaRequired = false,
+  tokenMaxExpiryDays,
   sessions,
   apiTokens = [],
   tokenScopes = [],
   loading = false
 }: {
   mfaEnabled: boolean
+  mfaRequired?: boolean
+  tokenMaxExpiryDays?: number
   apiTokens?: ApiTokenSummary[]
   tokenScopes?: ApiTokenScope[]
   sessions?: AccountSession[]
@@ -34,12 +38,14 @@ export const PreferencesSecurityPageClient = ({
         <AccountPasswordSettings loading={loading} />
         <AccountMfaSettings
           initialEnabled={mfaEnabled}
+          required={mfaRequired}
           loading={loading}
         />
       </div>
       <AccountApiTokens
         tokens={apiTokens}
         scopes={tokenScopes}
+        maxExpiryDays={tokenMaxExpiryDays}
       />
       <AccountSessionsSection
         sessions={sessions}

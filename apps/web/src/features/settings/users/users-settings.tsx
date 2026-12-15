@@ -11,25 +11,24 @@ import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { StandardPage } from '@/shared/ui/page/page-layout'
 import { CreateUserDialog } from './components/create-user-dialog'
-import { PasswordPolicyDialog } from './components/password-policy-dialog'
 import { UsersGrid } from './components/users-grid'
 import { runAccountBulkAction } from './model/run-account-bulk-action'
 import type { UserListEntry, UserGroupOption } from '@/shared/contracts/auth-user'
+import type { NewUserPolicy } from '@/shared/model/settings/account-policy'
 
 export const UsersSettings = ({
   initialUsers,
   initialGroups: groups,
-  initialPasswordMinimumLength,
+  newUserPolicy,
   loading = false
 }: {
   loading?: boolean
   initialUsers: UserListEntry[]
   initialGroups: UserGroupOption[]
-  initialPasswordMinimumLength: number
+  newUserPolicy: NewUserPolicy
 }) => {
   const [users, setUsers] = useState(initialUsers)
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(users)
-  const [passwordMinimumLength, setPasswordMinimumLength] = useState(initialPasswordMinimumLength)
   const [busyUserId, setBusyUserId] = useState<string | null>(null)
   const [pendingDisableUsers, setPendingDisableUsers] = useState<UserListEntry[]>([])
   const lastUserActionRef = useRef<HTMLElement | null>(null)
@@ -115,19 +114,12 @@ export const UsersSettings = ({
         section={{ label: 'Users & groups' }}
         title='Users'
         actions={
-          <>
-            <PasswordPolicyDialog
-              initialPasswordMinimumLength={initialPasswordMinimumLength}
-              onSaved={setPasswordMinimumLength}
-              disabled={loading}
-            />
-            <CreateUserDialog
-              disabled={loading}
-              groups={groups}
-              onCreated={upsertUser}
-              passwordMinimumLength={passwordMinimumLength}
-            />
-          </>
+          <CreateUserDialog
+            disabled={loading}
+            groups={groups}
+            onCreated={upsertUser}
+            policy={newUserPolicy}
+          />
         }
       />
       <section

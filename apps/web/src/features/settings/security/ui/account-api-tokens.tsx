@@ -29,12 +29,26 @@ import { apiTokenExpiryDays, type ApiTokenSummary, type ApiTokenScope } from '@/
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
 
-function GenerateTokenDialog({ scopes, onGenerated }: { scopes: ApiTokenScope[]; onGenerated: () => void }) {
+const tokenExpiryChoices = (maxExpiryDays: number) => apiTokenExpiryDays.filter(days => days <= maxExpiryDays)
+
+/** 30 days when the policy allows it, otherwise the longest lifetime it allows. */
+const defaultTokenExpiry = (choices: readonly number[]) => String(choices.includes(30) ? 30 : (choices.at(-1) ?? 7))
+
+function GenerateTokenDialog({
+  scopes,
+  maxExpiryDays,
+  onGenerated
+}: {
+  scopes: ApiTokenScope[]
+  maxExpiryDays: number
+  onGenerated: () => void
+}) {
+  const expiryChoices = tokenExpiryChoices(maxExpiryDays)
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const scopeId = useId()
   const [selected, setSelected] = useState<ApiTokenScope[]>([])
-  const [expiry, setExpiry] = useState('30')
+  const [expiry, setExpiry] = useState(() => defaultTokenExpiry(expiryChoices))
   const [credential, setCredential] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -43,7 +57,7 @@ function GenerateTokenDialog({ scopes, onGenerated }: { scopes: ApiTokenScope[];
     if (!next) {
       setCredential('')
       setName('')
-      setExpiry('30')
+      setExpiry(defaultTokenExpiry(expiryChoices))
       setSelected([])
       setError('')
     }
@@ -171,7 +185,7 @@ function GenerateTokenDialog({ scopes, onGenerated }: { scopes: ApiTokenScope[];
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {apiTokenExpiryDays.map(days => (
+                  {expiryChoices.map(days => (
                     <SelectItem
                       key={days}
                       value={String(days)}
@@ -202,7 +216,15 @@ function GenerateTokenDialog({ scopes, onGenerated }: { scopes: ApiTokenScope[];
   )
 }
 
-export function AccountApiTokens({ tokens, scopes }: { tokens: ApiTokenSummary[]; scopes: ApiTokenScope[] }) {
+export function AccountApiTokens({
+  tokens,
+  scopes,
+  maxExpiryDays = apiTokenExpiryDays.at(-1) ?? 365
+}: {
+  tokens: ApiTokenSummary[]
+  scopes: ApiTokenScope[]
+  maxExpiryDays?: number
+}) {
   const router = useRouter()
   const [selected, setSelected] = useState<ApiTokenSummary | null>(null)
   const [pending, setPending] = useState(false)
@@ -238,6 +260,7 @@ export function AccountApiTokens({ tokens, scopes }: { tokens: ApiTokenSummary[]
         scopes.length > 0 && (
           <GenerateTokenDialog
             scopes={scopes}
+            maxExpiryDays={maxExpiryDays}
             onGenerated={() => router.refresh()}
           />
         )

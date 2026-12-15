@@ -2,7 +2,7 @@ import type { FormEventHandler } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { runtimeSettingsLimits } from '@/shared/contracts/ui-settings'
@@ -157,10 +157,9 @@ export const PlatformRuntimeFieldsSection = ({
           }
         >
           {loading ? (
-            <Skeleton className='touch-control h-9 w-28' />
+            <Skeleton className='touch-control h-9 w-44' />
           ) : (
-            <NumericUnitInput
-              className='w-28'
+            <InlineUnitInput
               unit='minutes'
               value={
                 keepRunning(settings)
@@ -170,7 +169,6 @@ export const PlatformRuntimeFieldsSection = ({
               disabled={disabled || keepRunning(settings)}
               min={1}
               max={1440}
-              type='number'
               onChange={event =>
                 onSettingsChange({
                   defaultInactivityTimeoutSeconds: Math.round(
@@ -210,16 +208,14 @@ export const PlatformRuntimeFieldsSection = ({
           description='Applies to every APK upload.'
         >
           {loading ? (
-            <Skeleton className='touch-control h-9 w-28' />
+            <Skeleton className='touch-control h-9 w-44' />
           ) : (
-            <NumericUnitInput
-              className='w-28'
+            <InlineUnitInput
               unit='MB'
               value={settings.maxApkUploadSizeMb}
               disabled={disabled}
               min={1}
               max={runtimeSettingsLimits.maxApkUploadSizeMb.max}
-              type='number'
               onChange={event =>
                 onSettingsChange({
                   maxApkUploadSizeMb: numberValue(Number(event.target.value), settings.maxApkUploadSizeMb)

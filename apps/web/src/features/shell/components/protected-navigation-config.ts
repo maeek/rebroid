@@ -22,6 +22,7 @@ import {
   IconServerSpark,
   IconSettings,
   IconShield,
+  IconShieldLock,
   IconStack2,
   IconTextRecognition,
   IconToggleLeft,
@@ -160,7 +161,8 @@ const adminSections: NavigationGroup[] = [
     Icon: IconUsers,
     items: [
       { name: 'Users', href: '/security/users', Icon: IconUser },
-      { name: 'Groups', href: '/security/groups', Icon: IconUsers }
+      { name: 'Groups', href: '/security/groups', Icon: IconUsers },
+      { name: 'Account policy', href: '/security/account-policy', Icon: IconShieldLock }
     ]
   }
 ]

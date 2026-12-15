@@ -5,7 +5,7 @@ import { GeneralSettingsContent } from '../../general-settings-form'
 
 export const PreferencesGeneralPageSkeleton = () => (
   <GeneralSettingsContent
-    user={{ name: '', avatarDataUrl: null }}
+    user={{ name: '', avatarDataUrl: null, canEditAvatar: true }}
     accentColor={defaultAccentColor}
     onAccentColorChange={() => {}}
     onAvatarSaved={() => {}}

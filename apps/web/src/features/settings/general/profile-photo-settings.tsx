@@ -17,11 +17,14 @@ export const ProfilePhotoSettings = ({
   name,
   avatar,
   onSaved,
+  editable = true,
   loading = false
 }: {
   name: string
   avatar: string | null
   onSaved: () => void
+  /** False when the account policy leaves profile photos to administrators. */
+  editable?: boolean
   loading?: boolean
 }) => {
   const [savedAvatar, setSavedAvatar] = useState(avatar)
@@ -62,11 +65,15 @@ export const ProfilePhotoSettings = ({
           field='avatarDataUrl'
           name={name}
           avatar={draftAvatar}
-          disabled={busy}
+          disabled={busy || !editable}
           onChange={setDraftAvatar}
           onPendingChange={setPreparing}
         />
-        <div className='flex flex-wrap gap-2'>
+        {editable ? null : <p className='text-sm text-foreground-muted'>Your administrator manages profile photos.</p>}
+        <div
+          hidden={!editable}
+          className='flex flex-wrap gap-2'
+        >
           <Button
             type='button'
             variant='ghost'

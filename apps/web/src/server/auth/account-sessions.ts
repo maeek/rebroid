@@ -1,5 +1,6 @@
 import 'server-only'
 import { PublicActionError } from '@/server/errors/public-action-error'
+import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
 import {
   findActiveAccountSession,
   insertAccountSession,
@@ -7,18 +8,24 @@ import {
   revokeActiveAccountSessions
 } from '@/server/persistence/account-sessions-repository'
 import { getAuthEpoch } from '@/server/persistence/auth-security-repository'
+import { accountPolicyLimits } from '@/shared/model/settings/account-policy'
 import { describeAccountSessionDevice } from './account-session-device'
 import type { AccountSessionIdentity } from './session-identity'
 
-export const accountSessionMaxAgeSeconds = 30 * 24 * 60 * 60
+/** The cookie outlives every allowed session lifetime: the stored session decides when it ends. */
+export const accountSessionCookieMaxAgeSeconds = accountPolicyLimits.sessionLifetimeDays.max * 24 * 60 * 60
+
+export const accountSessionLifetimeMs = () => readAccountPolicy().sessionLifetimeDays * 86_400_000
 
 export const startAccountSession = (user: { id: string; sessionVersion: number }, userAgent: unknown) => {
   const authEpoch = getAuthEpoch()
+  const policy = readAccountPolicy()
   const sessionId = insertAccountSession(
     user.id,
     user.sessionVersion,
     describeAccountSessionDevice(userAgent),
-    accountSessionMaxAgeSeconds * 1000
+    policy.sessionLifetimeDays * 86_400_000,
+    policy.maxSessionsPerUser
   )
   return sessionId ? { userId: user.id, sessionVersion: user.sessionVersion, sessionId, authEpoch } : null
 }
@@ -26,7 +33,7 @@ export const startAccountSession = (user: { id: string; sessionVersion: number }
 export const checkAccountSession = (identity: AccountSessionIdentity, { recordActivity = false } = {}) => {
   const active = findActiveAccountSession(identity)
   if (!active) return null
-  if (recordActivity) recordAccountSessionActivity(identity.sessionId, active.lastActiveAt)
+  if (recordActivity) recordAccountSessionActivity(identity, active.lastActiveAt)
   return { passwordChangeRequired: Boolean(active.passwordChangeRequired) }
 }
 

@@ -1,4 +1,5 @@
 export const requiredPasswordChangePath = '/account/required-password-change'
+export const mfaSetupPath = '/account/mfa-setup'
 
 // Only console pages are valid sign-in destinations. Public hooks, API routes and auth
 // callbacks can carry credentials or have side effects when visited.
@@ -8,7 +9,7 @@ export function safeReturnPath(value: string | null | undefined) {
   if (!value?.startsWith('/') || value.startsWith('//') || /[\\\p{Cc}]/u.test(value)) return undefined
   const url = new URL(value, 'https://console.invalid')
   if (url.origin !== 'https://console.invalid') return undefined
-  if (!consolePage.test(url.pathname) && url.pathname !== '/account/mfa-setup') return undefined
+  if (!consolePage.test(url.pathname) && url.pathname !== mfaSetupPath) return undefined
   if (url.searchParams.has('_rsc')) url.searchParams.delete('_rsc')
   return url.pathname + url.search + url.hash
 }

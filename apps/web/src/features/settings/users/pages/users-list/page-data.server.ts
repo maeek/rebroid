@@ -1,7 +1,9 @@
 import { requireAdmin } from '@/server/auth/authorization'
 import { readUsersFile } from '@/server/auth/user-store'
+import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { getWebSettings } from '@/server/web-settings/store'
 import type { UserListEntry } from '@/shared/contracts/auth-user'
+import type { NewUserPolicy } from '@/shared/model/settings/account-policy'
 
 export const getUsersListPageData = async () => {
   await requireAdmin()
@@ -18,5 +20,11 @@ export const getUsersListPageData = async () => {
     passwordChangeRequired: user.passwordChangeRequired,
     mfaEnabled: Boolean(user.mfaSecretEncrypted)
   }))
-  return { users, groups, passwordMinimumLength }
+  const policy = readAccountPolicy()
+  const newUserPolicy: NewUserPolicy = {
+    passwordMinimumLength,
+    defaultGroupIds: policy.defaultGroupIds.filter(id => knownGroups.has(id)),
+    passwordChangeRequired: policy.newUsersChangePassword
+  }
+  return { users, groups, newUserPolicy }
 }

@@ -21,31 +21,31 @@ import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import { createUserAction } from '@/server/users/actions/create-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
-import { defaultUserGroupId } from '@/shared/permissions/effective-access'
 import { GroupMembershipPicker } from './group-membership-picker'
 import { useCreateDialog } from './use-create-dialog'
 import type { PublicUser, UserGroupOption } from '@/shared/contracts/auth-user'
+import type { NewUserPolicy } from '@/shared/model/settings/account-policy'
 
 const passwordAlphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
 
 export const CreateUserDialog = ({
   groups,
   onCreated,
-  passwordMinimumLength,
+  policy,
   disabled = false
 }: {
   disabled?: boolean
   groups: UserGroupOption[]
   onCreated: (user: PublicUser) => void
-  passwordMinimumLength: number
+  policy: NewUserPolicy
 }) => {
+  const { passwordMinimumLength, passwordChangeRequired } = policy
+  const defaultGroupIds = policy.defaultGroupIds.filter(id => groups.some(group => group.id === id))
   const { open, setOpen } = useCreateDialog(disabled)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [passwordVisible, setPasswordVisible] = useState(false)
-  const [groupIds, setGroupIds] = useState(() =>
-    groups.some(group => group.id === defaultUserGroupId) ? [defaultUserGroupId] : []
-  )
+  const [groupIds, setGroupIds] = useState(defaultGroupIds)
   const [isSaving, setIsSaving] = useState(false)
   const minimumLength = Math.max(1, passwordMinimumLength)
   const PasswordVisibilityIcon = passwordVisible ? IconEyeOff : IconEye
@@ -67,7 +67,7 @@ export const CreateUserDialog = ({
       onCreated(user)
       setUsername('')
       setPassword('')
-      setGroupIds([defaultUserGroupId])
+      setGroupIds(defaultGroupIds)
       setDialogOpen(false)
       toast({ title: 'User created', variant: 'success' })
     } catch (error) {
@@ -122,14 +122,18 @@ export const CreateUserDialog = ({
           </FormField>
           <FormField
             controlId='create-user-password'
-            label='Temporary Password'
+            label={passwordChangeRequired ? 'Temporary Password' : 'Password'}
             layout='vertical'
             contentClassName='flex-row flex-wrap items-center gap-2'
             description={
-              <span className='flex flex-wrap items-center gap-2'>
-                <Badge variant='warning'>Change required</Badge>
-                The user must set a new password on first login.
-              </span>
+              passwordChangeRequired ? (
+                <span className='flex flex-wrap items-center gap-2'>
+                  <Badge variant='warning'>Change required</Badge>
+                  The user must set a new password on first login.
+                </span>
+              ) : (
+                'The user signs in with this password. They can change it later in their security settings.'
+              )
             }
             required
           >

@@ -2,7 +2,7 @@
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
+import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -95,11 +95,9 @@ export const ConsoleDefaultsFields = ({
           }
         >
           {loading ? (
-            <Skeleton className='touch-control h-9 w-28' />
+            <Skeleton className='touch-control h-9 w-44' />
           ) : (
-            <NumericUnitInput
-              className='w-28'
-              type='number'
+            <InlineUnitInput
               unit='Mbps'
               min={1}
               max={32}
@@ -173,11 +171,9 @@ export const ConsoleDefaultsFields = ({
           description='Shorter intervals add load on the orchestrator.'
         >
           {loading ? (
-            <Skeleton className='touch-control h-9 w-28' />
+            <Skeleton className='touch-control h-9 w-44' />
           ) : (
-            <NumericUnitInput
-              className='w-28'
-              type='number'
+            <InlineUnitInput
               unit='seconds'
               min={2}
               max={120}

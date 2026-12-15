@@ -6,7 +6,7 @@ import { listActiveAccountSessions } from '@/server/persistence/account-sessions
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { completeTestAdministratorSetup, createTestSessionIdentity } from '@/test/test-administrator'
 import {
-  accountSessionMaxAgeSeconds,
+  accountSessionLifetimeMs,
   checkAccountSession,
   revokeAccountSessions,
   startAccountSession
@@ -89,7 +89,7 @@ describe('account sessions', () => {
     const user = await createMember('member')
     vi.useFakeTimers({ toFake: ['Date'] })
     const now = Date.now()
-    const lifetimeMs = accountSessionMaxAgeSeconds * 1000
+    const lifetimeMs = accountSessionLifetimeMs()
     const original = createTestSessionIdentity(user)
     const refreshed = createTestSessionIdentity(user)
     vi.setSystemTime(now + lifetimeMs - 60_000)

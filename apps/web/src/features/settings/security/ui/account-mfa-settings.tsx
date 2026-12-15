@@ -14,9 +14,12 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 
 export const AccountMfaSettings = ({
   initialEnabled,
+  required = false,
   loading = false
 }: {
   initialEnabled: boolean
+  /** The account policy requires MFA, so it cannot be turned off. */
+  required?: boolean
   loading?: boolean
 }) => {
   const [mfaPassword, setMfaPassword] = useState('')
@@ -46,7 +49,10 @@ export const AccountMfaSettings = ({
       title='Multi-factor authentication'
       description='Use an authenticator app. Each recovery code works once.'
     >
-      {initialEnabled ? (
+      {initialEnabled && required ? (
+        <p className='text-sm text-foreground-muted'>On. Your administrator requires multi-factor authentication.</p>
+      ) : null}
+      {initialEnabled && !required ? (
         <>
           <FormField
             label='Current password'
@@ -82,7 +88,8 @@ export const AccountMfaSettings = ({
             Disable MFA
           </MutationButton>
         </>
-      ) : (
+      ) : null}
+      {initialEnabled ? null : (
         <Button
           className='self-start'
           variant='secondary'

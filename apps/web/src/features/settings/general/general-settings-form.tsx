@@ -16,6 +16,7 @@ type PersonalSettings = {
   name: string
   avatarDataUrl: string | null
   accentColor: AccentColor
+  canEditAvatar: boolean
 }
 
 export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
@@ -70,6 +71,7 @@ export const GeneralSettingsContent = ({
       <ProfilePhotoSettings
         name={user.name}
         avatar={user.avatarDataUrl}
+        editable={user.canEditAvatar}
         onSaved={onAvatarSaved}
         loading={loading}
       />

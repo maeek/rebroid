@@ -15,14 +15,13 @@ vi.mock('@/server/users/actions/bulk-account-actions', () => ({
 }))
 vi.mock('@/server/users/actions/delete-user-action', () => ({ deleteUserAction: vi.fn() }))
 vi.mock('./components/create-user-dialog', () => ({ CreateUserDialog: () => null }))
-vi.mock('./components/password-policy-dialog', () => ({ PasswordPolicyDialog: () => null }))
 
 const renderUsers = (users = previewUsers) =>
   render(
     <UsersSettings
       initialUsers={users}
       initialGroups={[]}
-      initialPasswordMinimumLength={8}
+      newUserPolicy={{ passwordMinimumLength: 8, defaultGroupIds: ['users'], passwordChangeRequired: true }}
     />
   )
 const openActions = (name: string) => {
@@ -56,7 +55,7 @@ it('sorts ordered group labels, falls back to missing IDs and keeps user-ID ties
     <UsersSettings
       initialUsers={users}
       initialGroups={[group('left', 'Alpha'), group('right', right)]}
-      initialPasswordMinimumLength={8}
+      newUserPolicy={{ passwordMinimumLength: 8, defaultGroupIds: ['users'], passwordChangeRequired: true }}
     />
   )
   const order = () =>
