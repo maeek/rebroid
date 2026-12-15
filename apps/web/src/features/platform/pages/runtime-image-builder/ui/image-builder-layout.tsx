@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { IconBrandGooglePlay, IconHammer } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
@@ -12,45 +13,45 @@ export const ImageBuilderLayout = ({
   mode: 'gapps' | 'custom'
   actions: ReactNode
   children: ReactNode
-}) => (
-  <StandardPage className='min-w-0'>
-    <CompactPageHeader
-      inlineActions
-      section={{ label: 'Docker' }}
-      trail={[{ label: 'Images', href: '/runtime/images' }]}
-      breadcrumbLabel='Image builder'
-      title={mode === 'gapps' ? 'Build Google Play image' : 'Build custom image'}
-      description={
-        mode === 'gapps'
-          ? 'Add Google Play services to an official ReDroid image.'
-          : 'Configure an image recipe, provide its files, and build with a Dockerfile.'
-      }
-      actions={actions}
-    />
-    <PageContent>
-      <ResourceNavigation
-        label='Image builder'
-        items={[
-          {
-            id: 'gapps',
-            label: 'Google Play builder',
-            icon: <IconBrandGooglePlay className='size-3.5' />,
-            href: '/runtime/images/build',
-            current: mode === 'gapps'
-          },
-          {
-            id: 'custom',
-            label: 'Custom builder',
-            icon: <IconHammer className='size-3.5' />,
-            href: '/runtime/images/build/custom',
-            current: mode === 'custom'
-          }
-        ]}
+}) => {
+  const t = useTranslations('platformImageBuilder.page')
+  const pages = useTranslations('shell.navigation.pages')
+  return (
+    <StandardPage className='min-w-0'>
+      <CompactPageHeader
+        inlineActions
+        section={{ label: pages('docker') }}
+        trail={[{ label: pages('images'), href: '/runtime/images' }]}
+        breadcrumbLabel={t('breadcrumb')}
+        title={mode === 'gapps' ? t('gappsTitle') : t('customTitle')}
+        description={mode === 'gapps' ? t('gappsDescription') : t('customDescription')}
+        actions={actions}
       />
-      {children}
-    </PageContent>
-  </StandardPage>
-)
+      <PageContent>
+        <ResourceNavigation
+          label={t('builders')}
+          items={[
+            {
+              id: 'gapps',
+              label: t('gappsBuilder'),
+              icon: <IconBrandGooglePlay className='size-3.5' />,
+              href: '/runtime/images/build',
+              current: mode === 'gapps'
+            },
+            {
+              id: 'custom',
+              label: t('customBuilder'),
+              icon: <IconHammer className='size-3.5' />,
+              href: '/runtime/images/build/custom',
+              current: mode === 'custom'
+            }
+          ]}
+        />
+        {children}
+      </PageContent>
+    </StandardPage>
+  )
+}
 
 export const ImageBuilderColumns = ({
   configuration,

@@ -1,11 +1,11 @@
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import {
   RuntimeContainersPageClient,
   RuntimeContainersPageLoading
 } from '../../components/runtime-containers-page-client'
-import { runtimeInventoryPageHeaders } from '../runtime-inventory-page-headers'
 import { loadRuntimeContainersPageData } from './page-data.server'
 import type { PlatformGridSearchParams } from '@/shared/model/platform/platform-grid-search'
 
@@ -14,11 +14,16 @@ const RuntimeContainersPageContent = async ({ searchParams }: { searchParams?: P
   const result = await readOrchestratorPage(() => loadRuntimeContainersPageData(query))
 
   if (!result.ok) {
+    const [t, pages] = await Promise.all([
+      getTranslations('platformPages.runtimeInventory.containers'),
+      getTranslations('shell.navigation.pages')
+    ])
     return (
       <PlatformRouteUnavailable
-        {...runtimeInventoryPageHeaders.containers}
+        title={t('title')}
+        description={t('description')}
         requestId={result.failure.requestId}
-        section={{ label: 'Docker' }}
+        section={{ label: pages('docker') }}
       />
     )
   }

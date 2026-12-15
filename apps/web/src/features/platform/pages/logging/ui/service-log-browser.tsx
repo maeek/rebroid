@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react'
 import { IconDownload } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Notice } from '@/components/ui/notice'
@@ -10,21 +11,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { formatDateLocale } from '@/lib/format'
+import { useFormatters } from '@/lib/use-formatters'
 import {
   containerLogTailOptions,
   containerLogWindowOptions,
   readContainerLogTail,
-  readContainerLogWindow,
-  type ContainerLogWindow
+  readContainerLogWindow
 } from '@/shared/model/platform/container-log-tail'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { downloadText, LogsConsole, LogsToggleButton } from '@/shared/ui/logs/logs-console'
 import { SearchField } from '@/shared/ui/search-field'
 import {
   filterLogEntries,
-  logLevelFilterOptions,
-  logServiceInfo,
+  logLevelFilters,
   logServices,
   toLogEntryViews,
   type LogEntryFilters,
@@ -33,6 +32,7 @@ import {
   type LogService
 } from '../model/log-services'
 import { ServiceLogEntryRow } from './service-log-entry'
+import { logWindowKey, useLogLabels } from './use-log-labels'
 import type { ServiceLogsController } from '../model/use-service-logs'
 
 /** The most rows drawn at once; narrowing the filters reaches the rest. */
@@ -40,19 +40,13 @@ const maxRenderedLogEntries = 500
 
 type LogView = 'entries' | 'text'
 
-const logViewOptions = [
-  { value: 'entries', label: 'Entries' },
-  { value: 'text', label: 'Text' }
-] as const satisfies readonly { value: LogView; label: string }[]
+const logViews = ['entries', 'text'] as const satisfies readonly LogView[]
 
 /** Lines oldest first, as the services wrote them, for copying, saving and the text view. */
 const chronological = (entries: readonly LogEntryView[]) => [...entries].reverse()
 
 const downloadName = (collectedAt?: string) =>
   `rebroid-service-logs-${(collectedAt ?? new Date().toISOString()).replace(/[:.]/g, '-')}.log`
-
-const windowLabel = (logWindow: ContainerLogWindow) =>
-  containerLogWindowOptions.find(option => option.seconds === logWindow)?.label ?? 'All time'
 
 const FilterSelect = ({
   label,
@@ -114,6 +108,10 @@ export const ServiceLogBrowser = ({
   disabled?: boolean
 }) => {
   const { logs, failure, pending, loading, live, setLive, tail, setTail, since, setSince, refresh } = controller
+  const t = useTranslations('platformLogging')
+  const labels = useLogLabels()
+  const formatters = useFormatters()
+  const logViewOptions = logViews.map(value => ({ value, label: t(`entries.views.${value}`) }))
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [view, setView] = useState<LogView>('entries')
   const entries = useMemo(() => (logs ? toLogEntryViews(logs) : []), [logs])
@@ -149,9 +147,14 @@ export const ServiceLogBrowser = ({
     })
 
   const status = [
-    live ? 'Live' : 'Paused',
-    logs ? `${visible.length.toLocaleString()} of ${entries.length.toLocaleString()} entries` : undefined,
-    logs ? `read ${formatDateLocale(logs.collectedAt)}` : undefined
+    live ? t('entries.live') : t('entries.paused'),
+    logs
+      ? t('entries.count', {
+          visible: formatters.number(visible.length),
+          total: formatters.number(entries.length)
+        })
+      : undefined,
+    logs ? t('entries.readAt', { time: formatters.dateTime(logs.collectedAt) }) : undefined
   ]
     .filter(Boolean)
     .join(' · ')
@@ -159,11 +162,11 @@ export const ServiceLogBrowser = ({
   let body: ReactNode
   if (loading) body = <LoadingRows />
   else if (logs && logs.sources.length === 0)
-    body = <p className='px-4 py-6 text-sm text-foreground-muted'>No logs to show.</p>
+    body = <p className='px-4 py-6 text-sm text-foreground-muted'>{t('entries.noLogs')}</p>
   else if (logs && visible.length === 0)
     body = (
       <div className='flex flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-foreground-muted'>
-        <p>{filtered ? 'No entries match these filters.' : `No entries in ${windowLabel(since).toLowerCase()}.`}</p>
+        <p>{filtered ? t('entries.noMatches') : t('entries.noEntriesInWindow', { window: logWindowKey(since) })}</p>
         {filtered ? (
           <Button
             type='button'
@@ -171,14 +174,14 @@ export const ServiceLogBrowser = ({
             size='sm'
             onClick={() => onFiltersChange({ service: 'all', level: 'all', search: '' })}
           >
-            Clear filters
+            {t('entries.clearFilters')}
           </Button>
         ) : null}
       </div>
     )
   else if (logs)
     body = (
-      <ul aria-label='Log entries'>
+      <ul aria-label={t('entries.list')}>
         {rendered.map(entry => (
           <ServiceLogEntryRow
             key={entry.id}
@@ -195,42 +198,42 @@ export const ServiceLogBrowser = ({
     <>
       <FilterSelect
         className={selectClassName}
-        label='Service'
+        label={t('entries.serviceFilter')}
         value={filters.service}
-        display={filters.service === 'all' ? 'All services' : logServiceInfo(filters.service)?.label}
+        display={filters.service === 'all' ? t('entries.allServices') : labels.service(filters.service)}
         onChange={value => onFiltersChange({ ...filters, service: value as LogService | 'all' })}
       >
-        <SelectItem value='all'>All services</SelectItem>
+        <SelectItem value='all'>{t('entries.allServices')}</SelectItem>
         {logServices.map(info => (
           <SelectItem
             key={info.service}
             value={info.service}
           >
-            {info.label}
+            {labels.service(info.service)}
           </SelectItem>
         ))}
       </FilterSelect>
       <FilterSelect
         className={selectClassName}
-        label='Level'
+        label={t('entries.levelFilter')}
         value={filters.level}
-        display={logLevelFilterOptions.find(option => option.value === filters.level)?.label}
+        display={t(`levelFilters.${filters.level}`)}
         onChange={value => onFiltersChange({ ...filters, level: value as LogLevelFilter })}
       >
-        {logLevelFilterOptions.map(option => (
+        {logLevelFilters.map(level => (
           <SelectItem
-            key={option.value}
-            value={option.value}
+            key={level}
+            value={level}
           >
-            {option.label}
+            {t(`levelFilters.${level}`)}
           </SelectItem>
         ))}
       </FilterSelect>
       <FilterSelect
         className={selectClassName}
-        label='Time window'
+        label={t('entries.windowFilter')}
         value={String(since)}
-        display={windowLabel(since)}
+        display={labels.window(since)}
         onChange={value => setSince(readContainerLogWindow(value === 'null' ? null : Number(value)))}
       >
         {containerLogWindowOptions.map(option => (
@@ -238,15 +241,15 @@ export const ServiceLogBrowser = ({
             key={String(option.seconds)}
             value={String(option.seconds)}
           >
-            {option.label}
+            {labels.window(option.seconds)}
           </SelectItem>
         ))}
       </FilterSelect>
       <FilterSelect
         className={selectClassName}
-        label='Lines to read'
+        label={t('entries.tailFilter')}
         value={String(tail)}
-        display={`${tail.toLocaleString()} lines`}
+        display={t('entries.lineCount', { count: tail })}
         onChange={value => setTail(readContainerLogTail(Number(value)))}
       >
         {containerLogTailOptions.map(option => (
@@ -254,7 +257,7 @@ export const ServiceLogBrowser = ({
             key={option}
             value={String(option)}
           >
-            {option.toLocaleString()} lines
+            {t('entries.lineCount', { count: option })}
           </SelectItem>
         ))}
       </FilterSelect>
@@ -272,9 +275,9 @@ export const ServiceLogBrowser = ({
             id='service-log-entries-heading'
             className='text-sm font-medium touch:text-base'
           >
-            Entries
+            {t('entries.title')}
           </h2>
-          <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>Newest first.</p>
+          <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>{t('entries.description')}</p>
         </div>
         <div className='flex shrink-0 flex-wrap items-center gap-2'>
           <LogsToggleButton
@@ -287,14 +290,14 @@ export const ServiceLogBrowser = ({
               size='sm'
               pulse={live}
             />
-            {live ? 'Live' : 'Go live'}
+            {live ? t('entries.live') : t('entries.goLive')}
           </LogsToggleButton>
           {view === 'entries' ? (
             <>
               <CopyButton
                 iconOnly
                 variant='outline'
-                label='Copy entries'
+                label={t('entries.copy')}
                 value={visibleText}
                 disabled={disabled || visible.length === 0}
               />
@@ -304,28 +307,28 @@ export const ServiceLogBrowser = ({
                     type='button'
                     variant='outline'
                     size='icon-sm'
-                    aria-label='Download entries'
+                    aria-label={t('entries.download')}
                     disabled={disabled || visible.length === 0}
                     onClick={() => downloadText(visibleText, downloadName(logs?.collectedAt))}
                   >
                     <IconDownload />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Download entries</TooltipContent>
+                <TooltipContent>{t('entries.download')}</TooltipContent>
               </Tooltip>
             </>
           ) : null}
           <PlatformPageRefreshButton
             variant='outline'
             className='size-8'
-            label='Refresh entries'
+            label={t('entries.refresh')}
             disabled={disabled}
             isRefreshing={pending}
             refreshResult={{ version: logs, succeeded: !failure }}
             onRefresh={refresh}
           />
           <SegmentedControl
-            aria-label='Log view'
+            aria-label={t('entries.viewLabel')}
             size='sm'
             value={view}
             options={logViewOptions}
@@ -337,15 +340,15 @@ export const ServiceLogBrowser = ({
       {failure ? (
         <Notice
           tone='warning'
-          title='Could not read the service logs'
-          description={logs ? 'Showing the entries read before. Refresh to try again.' : 'Refresh to try again.'}
+          title={t('entries.readFailed')}
+          description={logs ? t('entries.readFailedWithEntries') : t('entries.readFailedRetry')}
           requestId={failure.requestId}
         />
       ) : null}
       {unreadable.length > 0 ? (
         <Notice
           tone='warning'
-          title='Some services could not be read'
+          title={t('entries.unreadable')}
           description={unreadable.map(source => source.containerName).join(', ')}
         />
       ) : null}
@@ -354,14 +357,14 @@ export const ServiceLogBrowser = ({
         <LogsConsole
           loading={loading}
           log={logs ? { collectedAt: logs.collectedAt, entries: textLines } : undefined}
-          emptyMessage={logs && logs.sources.length === 0 ? 'No logs to show.' : 'No entries match these filters.'}
+          emptyMessage={logs && logs.sources.length === 0 ? t('entries.noLogs') : t('entries.noMatches')}
           filters={filterSelects('h-8 w-fit min-w-32')}
           output={{
             downloadName: downloadName(logs?.collectedAt),
             follow: live,
             className: 'h-[max(20rem,calc(100dvh-16rem))]'
           }}
-          statusBar={{ live, status: live ? 'Live' : 'Paused' }}
+          statusBar={{ live, status: live ? t('entries.live') : t('entries.paused') }}
         />
       ) : (
         <div className='min-w-0 overflow-hidden rounded-panel bg-surface-editor'>
@@ -369,8 +372,8 @@ export const ServiceLogBrowser = ({
             <SearchField
               className='min-w-48 flex-1 max-sm:basis-full'
               value={filters.search}
-              placeholder='Search entries'
-              ariaLabel='Search entries'
+              placeholder={t('entries.search')}
+              ariaLabel={t('entries.search')}
               disabled={disabled}
               onValueChange={search => onFiltersChange({ ...filters, search })}
             />
@@ -385,7 +388,7 @@ export const ServiceLogBrowser = ({
           <p className='border-t border-surface-border/45 px-4 py-2 text-xs text-foreground-muted'>
             {status}
             {visible.length > rendered.length
-              ? ` · showing the newest ${maxRenderedLogEntries.toLocaleString()}; narrow the filters for older ones`
+              ? t('entries.truncated', { count: formatters.number(maxRenderedLogEntries) })
               : null}
           </p>
         </div>

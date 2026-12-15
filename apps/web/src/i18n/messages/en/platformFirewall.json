@@ -1,0 +1,53 @@
+{
+  "policyFailure": {
+    "title": "Network policies unavailable",
+    "description": "Refresh to load the application policies."
+  },
+  "access": {
+    "approved": "Approved destinations only",
+    "internet": "Internet only",
+    "unrestricted": "Unrestricted"
+  },
+  "columns": {
+    "application": "Application",
+    "runtime": "Runtime",
+    "access": "Outbound access",
+    "destinations": "Destinations",
+    "enforcement": "Firewall enforcement"
+  },
+  "destinations": {
+    "all": "All destinations",
+    "internetOnly": "Internet, no local networks",
+    "defaultsOnly": "Rebroid defaults only",
+    "internetPlus": "Internet, plus",
+    "moreRanges": "{count, plural, one {# more allowed range} other {# more allowed ranges}}"
+  },
+  "grid": {
+    "sectionTitle": "Network policies",
+    "search": "Search policies",
+    "accessFilter": "Outbound access",
+    "anyAccess": "Any access mode",
+    "runtimeFilter": "Runtime",
+    "anyRuntime": "Any runtime state",
+    "enforcementFilter": "Firewall enforcement",
+    "anyEnforcement": "Any enforcement state",
+    "accessChip": "Access",
+    "runtimeChip": "Runtime",
+    "enforcementChip": "Enforcement",
+    "rowsLabel": "Firewall applications",
+    "emptyTitle": "No app policies",
+    "emptyDescription": "Network policies will appear here when application containers are configured."
+  },
+  "sync": {
+    "pending": "Syncing…",
+    "selected": "Sync {count} selected",
+    "all": "Sync all rules",
+    "allSynced": "Firewall rules synced",
+    "allSyncedDescription": "The firewall refreshed rules from saved policies and removed stale rules.",
+    "partialTitle": "Some firewall rules could not be confirmed",
+    "partialDescription": "{synced} synced. {failed} remain selected for retry.",
+    "selectedSynced": "Selected firewall rules synced",
+    "failed": "Could not sync firewall rules",
+    "failedFallback": "Check the firewall service and try again."
+  }
+}

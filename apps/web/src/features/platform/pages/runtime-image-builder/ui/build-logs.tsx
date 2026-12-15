@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Switch } from '@/components/ui/switch'
 import { LogsConsole } from '@/shared/ui/logs/logs-console'
 import type { ContainerImageBuildJob } from '@/shared/contracts/platform'
@@ -14,6 +15,7 @@ export const BuildLogs = ({
 }) => {
   const short = !running && output.length < 180 && output.split('\n').length <= 3
   const [follow, setFollow] = useState(true)
+  const t = useTranslations('platformImageBuilder.logs')
   return (
     <LogsConsole
       className={
@@ -22,14 +24,14 @@ export const BuildLogs = ({
           : 'h-[clamp(22rem,42dvh,34rem)] w-full max-w-full [contain:inline-size] max-sm:h-[clamp(19rem,50dvh,27rem)]'
       }
       output={{
-        label: 'Build logs',
+        label: t('title'),
         follow: follow && (running || job.status === 'failed'),
         defaultWrap: true,
         className: 'max-w-full min-w-0 overscroll-contain'
       }}
       statusBar={{ showCollectedAt: false }}
       log={{ output, collectedAt: job.updatedAt }}
-      emptyMessage={running ? 'Waiting for build output…' : 'No output recorded for this step.'}
+      emptyMessage={running ? t('waiting') : t('empty')}
       filters={
         running ? (
           <label
@@ -41,9 +43,7 @@ export const BuildLogs = ({
               checked={follow}
               onCheckedChange={setFollow}
             />
-            <span>
-              Follow <span className='max-sm:sr-only'>latest output</span>
-            </span>
+            <span>{t.rich('follow', { hint: chunks => <span className='max-sm:sr-only'>{chunks}</span> })}</span>
           </label>
         ) : undefined
       }

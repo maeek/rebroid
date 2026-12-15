@@ -1,6 +1,7 @@
 'use client'
 
 import { IconHammer } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { DockerfileMonacoEditor } from './dockerfile-monaco-editor'
@@ -30,6 +31,7 @@ export const CustomBuilderContent = ({
   builder: ReturnType<typeof useRuntimeImageBuilderController>
   loading?: boolean
 }) => {
+  const t = useTranslations('platformImageBuilder')
   const disabled = loading || builder.isStarting || builder.isActiveJobRunning
   return (
     <ImageBuilderLayout
@@ -38,12 +40,12 @@ export const CustomBuilderContent = ({
         <MutationButton
           type='button'
           pending={builder.isStarting || builder.isActiveJobRunning}
-          pendingLabel={builder.isActiveJobRunning ? 'Build in progress' : builder.startingLabel}
+          pendingLabel={builder.isActiveJobRunning ? t('actions.buildInProgress') : builder.startingLabel}
           disabled={loading || !builder.canStart}
           onClick={() => void builder.startBuild()}
         >
           <IconHammer className='size-4' />
-          Build image
+          {t('actions.buildImage')}
         </MutationButton>
       }
     >
@@ -67,8 +69,8 @@ export const CustomBuilderContent = ({
           <>
             <PlatformResourceSection
               surface='plain'
-              title='Dockerfile'
-              description='Define image layers and reference files from the build context.'
+              title={t('dockerfile.title')}
+              description={t('dockerfile.description')}
             >
               <DockerfileMonacoEditor
                 value={builder.dockerfile}

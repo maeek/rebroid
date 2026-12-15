@@ -1,6 +1,7 @@
 'use client'
 
 import { IconChevronDown, IconHammer } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useGappsBuildController } from './hooks/use-gapps-build-controller'
 import { GappsBuildConfiguration } from './sections/gapps-build-configuration'
@@ -23,83 +24,88 @@ export const GappsBuilderContent = ({
   controller: GappsBuildController
   resources: GappsBuildPresetsResponse['resources']
   loading?: boolean
-}) => (
-  <ImageBuilderLayout
-    mode='gapps'
-    actions={
-      controller.isRunning ? (
-        <MutationButton
-          type='button'
-          variant='outline'
-          pending={controller.isCancelling}
-          pendingLabel='Cancelling…'
-          onClick={() => void controller.cancelBuild()}
-        >
-          Cancel build
-        </MutationButton>
-      ) : (
-        <MutationButton
-          type='button'
-          pending={controller.isStarting}
-          pendingLabel='Starting build…'
-          disabled={
-            loading ||
-            !resources.canBuild ||
-            !controller.preset ||
-            Boolean(controller.targetImageError) ||
-            controller.isClearing ||
-            controller.isCancelling
-          }
-          onClick={() => void controller.startBuild()}
-        >
-          <IconHammer className='size-4' /> Build image
-        </MutationButton>
-      )
-    }
-  >
-    {controller.activeJob && !controller.isStarting ? (
-      <>
-        {controller.isRunning ? (
-          <details className='group min-w-0 border-y border-surface-border/50'>
-            <summary className='flex min-h-12 cursor-pointer flex-wrap items-center gap-2 py-2 text-sm'>
-              <span className='mr-auto break-all font-mono'>{controller.activeJob.targetImage}</span>
-              Configuration <IconChevronDown className='size-4 group-open:rotate-180' />
-            </summary>
-            <div className='grid gap-2 pb-4 text-sm text-foreground-muted [overflow-wrap:anywhere]'>
-              <p>Base image · {controller.activeJob.baseImage}</p>
-              {controller.activeJob.workflow && <p>Source · {controller.activeJob.workflow.sourceName}</p>}
-              {controller.activeJob.mindTheGappsRevision && (
-                <p>Revision · {controller.activeJob.mindTheGappsRevision}</p>
-              )}
-            </div>
-          </details>
+}) => {
+  const t = useTranslations('platformImageBuilder')
+  return (
+    <ImageBuilderLayout
+      mode='gapps'
+      actions={
+        controller.isRunning ? (
+          <MutationButton
+            type='button'
+            variant='outline'
+            pending={controller.isCancelling}
+            pendingLabel={t('actions.cancelling')}
+            onClick={() => void controller.cancelBuild()}
+          >
+            {t('actions.cancelBuild')}
+          </MutationButton>
         ) : (
-          <GappsBuildConfiguration
-            controller={controller}
-            resources={resources}
-          />
-        )}
-        <GappsBuildProgress controller={controller} />
-      </>
-    ) : (
-      <ImageBuilderColumns
-        configuration={
-          <GappsBuildConfiguration
-            controller={controller}
-            resources={resources}
-            loading={loading}
-          />
-        }
-        workspace={
-          <GappsBuildProgress
-            controller={controller}
-            loading={loading}
-          />
-        }
-      />
-    )}
-  </ImageBuilderLayout>
-)
+          <MutationButton
+            type='button'
+            pending={controller.isStarting}
+            pendingLabel={t('actions.startingBuild')}
+            disabled={
+              loading ||
+              !resources.canBuild ||
+              !controller.preset ||
+              Boolean(controller.targetImageError) ||
+              controller.isClearing ||
+              controller.isCancelling
+            }
+            onClick={() => void controller.startBuild()}
+          >
+            <IconHammer className='size-4' /> {t('actions.buildImage')}
+          </MutationButton>
+        )
+      }
+    >
+      {controller.activeJob && !controller.isStarting ? (
+        <>
+          {controller.isRunning ? (
+            <details className='group min-w-0 border-y border-surface-border/50'>
+              <summary className='flex min-h-12 cursor-pointer flex-wrap items-center gap-2 py-2 text-sm'>
+                <span className='mr-auto break-all font-mono'>{controller.activeJob.targetImage}</span>
+                {t('activeGapps.configuration')} <IconChevronDown className='size-4 group-open:rotate-180' />
+              </summary>
+              <div className='grid gap-2 pb-4 text-sm text-foreground-muted [overflow-wrap:anywhere]'>
+                <p>{t('activeGapps.baseImage', { image: controller.activeJob.baseImage })}</p>
+                {controller.activeJob.workflow && (
+                  <p>{t('activeGapps.source', { name: controller.activeJob.workflow.sourceName })}</p>
+                )}
+                {controller.activeJob.mindTheGappsRevision && (
+                  <p>{t('activeGapps.revision', { revision: controller.activeJob.mindTheGappsRevision })}</p>
+                )}
+              </div>
+            </details>
+          ) : (
+            <GappsBuildConfiguration
+              controller={controller}
+              resources={resources}
+            />
+          )}
+          <GappsBuildProgress controller={controller} />
+        </>
+      ) : (
+        <ImageBuilderColumns
+          configuration={
+            <GappsBuildConfiguration
+              controller={controller}
+              resources={resources}
+              loading={loading}
+            />
+          }
+          workspace={
+            <GappsBuildProgress
+              controller={controller}
+              loading={loading}
+            />
+          }
+        />
+      )}
+    </ImageBuilderLayout>
+  )
+}
 
 export const RuntimeGappsImageBuilderPageClient = (props: GappsBuilderProps) => {
   const controller = useGappsBuildController(props)

@@ -1,11 +1,13 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { useFormatters } from '@/lib/use-formatters'
 import {
   viewerStreamingPresetBitrates,
   type ViewerStreamingPreset
@@ -13,14 +15,14 @@ import {
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import type { GeneralUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
-const presetOptions = [
-  { value: 'low-latency', label: 'Low latency' },
-  { value: 'balanced', label: 'Balanced' },
-  { value: 'high-quality', label: 'High quality' },
-  { value: 'bandwidth-saver', label: 'Bandwidth saver' }
-] as const satisfies readonly { value: ViewerStreamingPreset; label: string }[]
+const presets = [
+  'low-latency',
+  'balanced',
+  'high-quality',
+  'bandwidth-saver'
+] as const satisfies readonly ViewerStreamingPreset[]
 
-const fixedStreamFacts = ['Native resolution', '60 fps', 'Keyframe every second'] as const
+const fixedStreamFacts = ['nativeResolution', 'frameRate', 'keyframeInterval'] as const
 
 const presetBitrate = (preset: ViewerStreamingPreset) => viewerStreamingPresetBitrates[preset]
 
@@ -39,18 +41,21 @@ export const ConsoleDefaultsFields = ({
   onRestore?: () => void
   loading?: boolean
 }) => {
+  const t = useTranslations('platformPages.consoleDefaults.fields')
+  const format = useFormatters()
+  const presetOptions = presets.map(value => ({ value, label: t(`presets.${value}`) }))
   const recommendedBitrate = presetBitrate(settings.defaultViewerPreset)
   const customBitrate = settings.defaultViewerBitrateMbps !== recommendedBitrate
   return (
     <SettingsSections>
       <SettingsSection
-        title='Stream quality'
-        description='Starting quality for new viewer sessions. Users can change it in their viewer.'
+        title={t('streamQuality.title')}
+        description={t('streamQuality.description')}
       >
         <SettingsField
-          label='Preset'
+          label={t('preset.label')}
           field='defaultViewerPreset'
-          description='Choosing a preset also sets its bitrate.'
+          description={t('preset.description')}
         >
           {loading ? (
             <SegmentedControlPlaceholder
@@ -59,7 +64,7 @@ export const ConsoleDefaultsFields = ({
             />
           ) : (
             <SegmentedControl
-              aria-label='Preset'
+              aria-label={t('preset.label')}
               className='max-sm:grid max-sm:w-full max-sm:grid-cols-2'
               value={settings.defaultViewerPreset}
               options={presetOptions}
@@ -73,12 +78,12 @@ export const ConsoleDefaultsFields = ({
           )}
         </SettingsField>
         <SettingsField
-          label='Bitrate'
+          label={t('bitrate.label')}
           field='defaultViewerBitrateMbps'
           description={
             customBitrate
-              ? `Custom. The preset uses ${recommendedBitrate} Mbps.`
-              : 'Set by the preset. Change it to use a custom bitrate.'
+              ? t('bitrate.custom', { bitrate: format.number(recommendedBitrate) })
+              : t('bitrate.fromPreset')
           }
           labelAction={
             customBitrate && !loading ? (
@@ -89,7 +94,7 @@ export const ConsoleDefaultsFields = ({
                 className='h-auto p-0 text-xs'
                 onClick={() => onSettingsChange({ defaultViewerBitrateMbps: recommendedBitrate })}
               >
-                Use preset bitrate
+                {t('bitrate.usePreset')}
               </Button>
             ) : undefined
           }
@@ -98,7 +103,7 @@ export const ConsoleDefaultsFields = ({
             <Skeleton className='touch-control h-9 w-44' />
           ) : (
             <InlineUnitInput
-              unit='Mbps'
+              unit={t('bitrate.unit')}
               min={1}
               max={32}
               step={0.5}
@@ -118,9 +123,9 @@ export const ConsoleDefaultsFields = ({
         <SettingsItem
           description={
             <span className='flex flex-wrap items-center gap-2'>
-              <span>Always</span>
+              <span>{t('streamQuality.always')}</span>
               {fixedStreamFacts.map(fact => (
-                <Badge key={fact}>{fact}</Badge>
+                <Badge key={fact}>{t(`streamQuality.facts.${fact}`)}</Badge>
               ))}
             </span>
           }
@@ -128,13 +133,13 @@ export const ConsoleDefaultsFields = ({
       </SettingsSection>
 
       <SettingsSection
-        title='Viewer starts with'
-        description='Per-session defaults. Users can switch these in the viewer.'
+        title={t('viewerStart.title')}
+        description={t('viewerStart.description')}
       >
         <SettingsField
-          label='Keyboard captured in fullscreen'
+          label={t('viewerStart.keyboardCapture.label')}
           field='defaultViewerKeyboardCaptureEnabled'
-          description='Shortcuts go to the device instead of the browser while in fullscreen.'
+          description={t('viewerStart.keyboardCapture.description')}
         >
           {loading ? (
             <Skeleton className='h-5 w-9 rounded-full' />
@@ -146,9 +151,9 @@ export const ConsoleDefaultsFields = ({
           )}
         </SettingsField>
         <SettingsField
-          label='Sound on'
+          label={t('viewerStart.sound.label')}
           field='defaultViewerSoundEnabled'
-          description='Requested only when the stream supports audio.'
+          description={t('viewerStart.sound.description')}
         >
           {loading ? (
             <Skeleton className='h-5 w-9 rounded-full' />
@@ -162,19 +167,19 @@ export const ConsoleDefaultsFields = ({
       </SettingsSection>
 
       <SettingsSection
-        title='Lists'
-        description='How the console keeps device and run lists current.'
+        title={t('lists.title')}
+        description={t('lists.description')}
       >
         <SettingsField
-          label='List refresh interval'
+          label={t('lists.refreshInterval.label')}
           field='appListRefreshIntervalSeconds'
-          description='Shorter intervals add load on the orchestrator.'
+          description={t('lists.refreshInterval.description')}
         >
           {loading ? (
             <Skeleton className='touch-control h-9 w-44' />
           ) : (
             <InlineUnitInput
-              unit='seconds'
+              unit={t('lists.refreshInterval.unit')}
               min={2}
               max={120}
               value={settings.appListRefreshIntervalSeconds}
@@ -193,12 +198,12 @@ export const ConsoleDefaultsFields = ({
       </SettingsSection>
 
       <SettingsSection
-        title='Reset'
-        description='Return every value on this page to its built-in default.'
+        title={t('reset.title')}
+        description={t('reset.description')}
       >
         <SettingsItem
-          title='Restore viewer defaults'
-          description='Discards unsaved edits and immediately restores these settings for everyone.'
+          title={t('reset.restoreTitle')}
+          description={t('reset.restoreDescription')}
         >
           <Button
             type='button'
@@ -207,7 +212,7 @@ export const ConsoleDefaultsFields = ({
             disabled={loading || !onRestore}
             onClick={onRestore}
           >
-            Restore defaults…
+            {t('reset.restoreAction')}
           </Button>
         </SettingsItem>
       </SettingsSection>
