@@ -1,12 +1,14 @@
-import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { RuntimeImageBuilderPageClient } from './page-client'
 import { loadRuntimeImageBuilderPageData } from './page-data.server'
 
-export const CustomRuntimeImageBuilderPageEntry = () => {
-  const t = useTranslations('platformImageBuilder.page')
-  const pages = useTranslations('shell.navigation.pages')
+export const CustomRuntimeImageBuilderPageEntry = async () => {
+  const [t, pages] = await Promise.all([
+    getTranslations('platformImageBuilder.page'),
+    getTranslations('shell.navigation.pages')
+  ])
   return (
     <OrchestratorPageBoundary
       load={loadRuntimeImageBuilderPageData}

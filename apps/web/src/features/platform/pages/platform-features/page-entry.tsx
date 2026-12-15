@@ -1,13 +1,15 @@
 import { Suspense } from 'react'
-import { useTranslations } from 'next-intl'
+import { getTranslations } from 'next-intl/server'
 import { FeaturesPage, FeaturesPageLoading } from '@/features/platform/features/features-page'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { loadPlatformFeatures } from './page-data.server'
 
-const PlatformFeaturesContent = () => {
-  const t = useTranslations('platformPages.features')
-  const pages = useTranslations('shell.navigation.pages')
+const PlatformFeaturesContent = async () => {
+  const [t, pages] = await Promise.all([
+    getTranslations('platformPages.features'),
+    getTranslations('shell.navigation.pages')
+  ])
   return (
     <OrchestratorPageBoundary
       load={loadPlatformFeatures}
