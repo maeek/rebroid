@@ -33,7 +33,6 @@
       "title": "Passwords",
       "description": "Checked when someone sets or resets a password. Existing passwords keep working.",
       "minimumLength": "Minimum length",
-      "minimumLengthHint": "Long passphrases are stronger than short complex passwords.",
       "noMinimum": "No minimum"
     },
     "signIn": {
@@ -44,7 +43,7 @@
       "lockoutWindow": "Lockout window",
       "lockoutWindowHint": "Failed attempts older than this no longer count.",
       "sourceAttemptLimit": "Attempts per network address",
-      "sourceAttemptLimitHint": "Across all accounts within the window. Slows down password guessing across many accounts."
+      "sourceAttemptLimitHint": "Failed sign-ins from one network address across all accounts, within the window."
     },
     "mfa": {
       "title": "Multi-factor authentication",
@@ -57,7 +56,8 @@
         "everyone": "Everyone"
       },
       "gracePeriod": "Setup grace period",
-      "gracePeriodHint": "How long users can keep working before setup is required. 0 requires it at their next visit."
+      "gracePeriodHint": "How long users can keep working before setup is required.",
+      "atNextVisit": "At next visit"
     },
     "sessions": {
       "title": "Sessions",

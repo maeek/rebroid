@@ -1,4 +1,5 @@
 import { IconExternalLink, IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -6,7 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatGigabytes } from '@/lib/format-bytes'
+import { useFormatters } from '@/lib/use-formatters'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import type { GappsBuildController } from '../hooks/use-gapps-build-controller'
@@ -38,6 +39,8 @@ export const GappsBuildConfiguration = ({
   resources: GappsBuildPresetsResponse['resources']
   loading?: boolean
 }) => {
+  const t = useTranslations('platformImageBuilder.gappsConfiguration')
+  const formatters = useFormatters()
   const workflow = controller.preset?.workflow
   const disabled =
     loading ||
@@ -49,17 +52,19 @@ export const GappsBuildConfiguration = ({
   return (
     <PlatformResourceSection
       surface='plain'
-      title='Image configuration'
+      title={t('title')}
       collapsible={Boolean(controller.activeJob)}
       summary={
-        controller.activeJob ? <span className='break-all'>Next build · {controller.targetImage}</span> : undefined
+        controller.activeJob ? (
+          <span className='break-all'>{t('nextBuild', { image: controller.targetImage })}</span>
+        ) : undefined
       }
-      description={controller.activeJob ? undefined : 'Choose the Android base and name the image to create.'}
+      description={controller.activeJob ? undefined : t('description')}
       contentClassName='gap-6'
     >
       <FormField
         controlId='gapps-android-version'
-        label='Android version'
+        label={t('androidVersion')}
         layout='vertical'
       >
         <Select
@@ -68,7 +73,9 @@ export const GappsBuildConfiguration = ({
           onValueChange={controller.selectVersion}
         >
           <SelectTrigger className='w-full'>
-            <SelectValue>{loading ? `Android ${controller.androidVersion}` : undefined}</SelectValue>
+            <SelectValue>
+              {loading ? t('androidOption', { version: controller.androidVersion }) : undefined}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {controller.presets.map(({ androidVersion }) => (
@@ -76,7 +83,7 @@ export const GappsBuildConfiguration = ({
                 key={androidVersion}
                 value={androidVersion}
               >
-                Android {androidVersion}
+                {t('androidOption', { version: androidVersion })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -84,9 +91,9 @@ export const GappsBuildConfiguration = ({
       </FormField>
       <FormField
         controlId='gapps-target-image'
-        label='Target image'
+        label={t('targetImage')}
         error={loading ? undefined : controller.targetImageError}
-        description='Local image name and tag used after the build completes.'
+        description={t('targetImageDescription')}
         layout='vertical'
       >
         {loading ? (
@@ -102,9 +109,9 @@ export const GappsBuildConfiguration = ({
       <DetailFields
         loading={loading}
         fields={[
-          { label: 'Base image', value: controller.preset?.baseImage, code: true },
+          { label: t('baseImage'), value: controller.preset?.baseImage, code: true },
           {
-            label: 'Google apps source',
+            label: t('source'),
             value: controller.preset ? (
               <a
                 className='inline-flex items-center gap-1 text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
@@ -112,27 +119,27 @@ export const GappsBuildConfiguration = ({
                 target='_blank'
                 rel='noreferrer'
               >
-                {controller.preset.workflow.sourceName} · {controller.preset.sourceBranch}
+                {t('sourceValue', {
+                  name: controller.preset.workflow.sourceName,
+                  branch: controller.preset.sourceBranch
+                })}
                 <IconExternalLink className='size-3.5' />
               </a>
             ) : (
-              'No preset available'
+              t('noPreset')
             )
           }
         ]}
       />
       {workflow?.components && (
-        <Notice title='Included components'>
+        <Notice title={t('includedComponents')}>
           <p>{workflow.components}</p>
-          <p>
-            Your host downloads and verifies these files during the build. Google sign-in and device certification are
-            not guaranteed.
-          </p>
+          <p>{t('componentsNote')}</p>
         </Notice>
       )}
       {workflow && (
         <details className='text-sm'>
-          <summary className='cursor-pointer font-medium'>Build steps ({workflow.steps.length})</summary>
+          <summary className='cursor-pointer font-medium'>{t('buildSteps', { count: workflow.steps.length })}</summary>
           <ol className='mt-2 list-decimal space-y-1 pl-5 text-foreground-muted'>
             {workflow.steps.map(step => (
               <li key={step.id}>{step.label}</li>
@@ -145,7 +152,7 @@ export const GappsBuildConfiguration = ({
       ) : (
         <Notice
           tone={resources.canBuild ? 'success' : 'warning'}
-          title={resources.canBuild ? 'Host ready to build' : 'Build requirements not met'}
+          title={resources.canBuild ? t('hostReady') : t('requirementsNotMet')}
         >
           <ul className='grid gap-1 text-sm text-foreground-muted'>
             {resources.messages.map(message => (
@@ -157,30 +164,30 @@ export const GappsBuildConfiguration = ({
       <DetailFields
         loading={loading}
         fields={[
-          { label: 'Available disk', value: formatGigabytes(resources.diskAvailableBytes) },
-          { label: 'Available memory', value: formatGigabytes(resources.memoryAvailableBytes) },
-          { label: 'CPUs', value: resources.cpuCount }
+          { label: t('availableDisk'), value: formatters.gigabytes(resources.diskAvailableBytes) },
+          { label: t('availableMemory'), value: formatters.gigabytes(resources.memoryAvailableBytes) },
+          { label: t('cpus'), value: formatters.number(resources.cpuCount) }
         ]}
       />
       <Section
         surface='plain'
-        title='Package cache'
-        description='Reuse verified packages to speed up later builds.'
+        title={t('cacheTitle')}
+        description={t('cacheDescription')}
         collapsible
       >
         <div className='flex flex-wrap items-center justify-between gap-4'>
           <p className='max-w-sm text-sm text-foreground-muted'>
-            Clear the verified Android {controller.androidVersion} packages. They will be rebuilt when needed.
+            {t('cacheClearDescription', { version: controller.androidVersion })}
           </p>
           <MutationButton
             type='button'
             variant='secondary'
             pending={controller.isClearing}
-            pendingLabel='Clearing…'
+            pendingLabel={t('clearing')}
             disabled={disabled}
             onClick={() => void controller.clearCache()}
           >
-            <IconTrash className='size-4' /> Clear cache
+            <IconTrash className='size-4' /> {t('clearCache')}
           </MutationButton>
         </div>
       </Section>

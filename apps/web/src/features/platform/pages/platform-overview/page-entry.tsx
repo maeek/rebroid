@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { PlatformOverviewPageClient } from '@/features/platform/components/platform-overview-page-client'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
@@ -24,6 +25,7 @@ export const PlatformOverviewPageEntry = async () => {
     />
   )
   if (!user.isPlatformAdmin) return overview
+  const t = await getTranslations('platformPages.overview')
 
   return (
     <OrchestratorPageBoundary
@@ -31,8 +33,8 @@ export const PlatformOverviewPageEntry = async () => {
       fallback={requestId => (
         <PlatformRouteUnavailable
           requestId={requestId}
-          title='Overview'
-          description='Device health, recent activity, workflow runs and capacity.'
+          title={t('unavailableTitle')}
+          description={t('unavailableDescription')}
           backAction={null}
         />
       )}

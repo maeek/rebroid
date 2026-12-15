@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -22,6 +23,8 @@ export const ConsoleDefaultsPageClient = ({
   initialSettings: GeneralUiSettings
   loading?: boolean
 }) => {
+  const t = useTranslations('platformPages.consoleDefaults')
+  const pages = useTranslations('shell.navigation.pages')
   const failureText = useFailureText()
   const [settings, setSettings] = useState(initialSettings)
   const [committed, setCommitted] = useState(initialSettings)
@@ -43,7 +46,7 @@ export const ConsoleDefaultsPageClient = ({
       saveFeedback.confirmSaved(JSON.stringify(saved))
     } catch (error) {
       toast({
-        title: 'Could not save settings',
+        title: t('toasts.saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -59,10 +62,10 @@ export const ConsoleDefaultsPageClient = ({
       setSettings(saved)
       setCommitted(saved)
       setResetOpen(false)
-      toast({ title: 'Viewer defaults restored', variant: 'success' })
+      toast({ title: t('toasts.restored'), variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not reset settings',
+        title: t('toasts.resetFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -78,14 +81,11 @@ export const ConsoleDefaultsPageClient = ({
     >
       <StandardPage className='gap-2'>
         <CompactPageHeader
-          section={{ label: 'Administration', href: '/admin' }}
-          title='Viewer defaults'
-          description={
-            <>
-              Starting viewer and list settings for everyone. Android app settings are in{' '}
-              <ResourceLink href='/platform/runtime'>Android defaults</ResourceLink>.
-            </>
-          }
+          section={{ label: pages('administration'), href: '/admin' }}
+          title={pages('viewerDefaults')}
+          description={t.rich('header.description', {
+            link: chunks => <ResourceLink href='/platform/runtime'>{chunks}</ResourceLink>
+          })}
         />
         <PageContent>
           <fieldset
@@ -110,10 +110,10 @@ export const ConsoleDefaultsPageClient = ({
         <ConfirmMutationDialog
           open={resetOpen}
           onOpenChange={setResetOpen}
-          title='Restore viewer defaults?'
-          description='This restores the default app list refresh interval and streaming settings for everyone.'
-          confirmLabel='Restore defaults'
-          pendingLabel='Restoring…'
+          title={t('restoreDialog.title')}
+          description={t('restoreDialog.description')}
+          confirmLabel={t('restoreDialog.confirm')}
+          pendingLabel={t('restoreDialog.pending')}
           pending={resetOpen && isSaving}
           tone='warning'
           onConfirm={() => void resetSettings()}

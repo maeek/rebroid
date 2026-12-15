@@ -1,7 +1,17 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
-import { buildOverviewAlerts } from './overview-alerts'
+import { loadMessages } from '@/i18n/load-messages'
+import { buildOverviewAlerts as buildAlerts } from './overview-alerts'
+import type { Locale } from '@/i18n/locales'
 import type { BackupJob } from '@/shared/contracts/backups'
 import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
+
+const text = (locale: Locale) => ({
+  locale,
+  t: createTranslator({ locale, messages: loadMessages(locale), namespace: 'platformPages.overview.alerts' }),
+  egress: createTranslator({ locale, messages: loadMessages(locale), namespace: 'platformEgressGateways' })
+})
+const buildOverviewAlerts = (value: OverviewAlertInputs, at: number) => buildAlerts(value, at, text('en'))
 
 const now = Date.parse('2026-12-15T12:00:00Z')
 const gib = 1024 ** 3
@@ -137,7 +147,7 @@ describe('overview alerts', () => {
           ]
         })
       )
-    ).toEqual(['Sweden VPN: tunnel down', 'OpenAI quota exceeded'])
+    ).toEqual(['Sweden VPN: Tunnel down', 'OpenAI quota exceeded'])
   })
 
   it('skips sources that could not be read', () => {
@@ -154,5 +164,29 @@ describe('overview alerts', () => {
         now
       )
     ).toEqual([])
+  })
+  it('writes the alerts in Polish with Polish plurals and numbers', () => {
+    const alerts = buildAlerts(
+      inputs({
+        dockerFreeBytes: 1.5 * gib,
+        backupJobs: [
+          job({
+            devicesNotRestarted: [
+              { applicationId: 'a', name: 'Pixel', reason: 'limit' },
+              { applicationId: 'b', name: 'Tablet', reason: 'limit' }
+            ] as never
+          })
+        ]
+      }),
+      now,
+      text('pl')
+    )
+    expect(alerts.map(({ title, detail }) => [title, detail])).toEqual([
+      [
+        'Mało miejsca na dane Dockera',
+        'Wolne: 1,5 GB. Gdy zabraknie miejsca, urządzenia, pobieranie obrazów i kopie zapasowe przestaną działać.'
+      ],
+      ['2 urządzenia nie zostały ponownie uruchomione po kopii zapasowej', 'Uruchom je ze stron urządzeń.']
+    ])
   })
 })
