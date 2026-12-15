@@ -1,4 +1,5 @@
 import { useContext, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
@@ -41,27 +42,32 @@ export const AppContainerRuntimeSection = ({
   containerImageSlot,
   showContainerImage = true,
   containerImageMode = 'editable',
-  containerImageLabel = 'Image',
-  containerImageDescription = 'Container image used to boot this managed app runtime.',
+  containerImageLabel,
+  containerImageDescription,
   containerArgsModified,
   containerArgsValue,
   onContainerArgsChange,
   showContainerArgs = true,
   containerArgsMode = 'editable',
-  containerArgsLabel = 'Container arguments',
-  containerArgsDescription = 'Optional Docker Cmd override. Use a long-running command for images that would otherwise exit immediately, for example sleep infinity.',
+  containerArgsLabel,
+  containerArgsDescription,
   containerArgsPlaceholder,
   collapsibleArgs = false,
   children
 }: AppContainerRuntimeSectionProps) => {
+  const t = useTranslations('applications.components.containerRuntime')
+  const imageLabel = containerImageLabel ?? t('image')
+  const imageDescription = containerImageDescription ?? t('imageDescription')
+  const argsLabel = containerArgsLabel ?? t('arguments')
+  const argsDescription = containerArgsDescription ?? t('argumentsDescription')
   const isContainerImageEditable = containerImageMode === 'editable'
   const isContainerArgsEditable = containerArgsMode === 'editable'
   const loading = useContext(FormLoadingContext)
   const argumentsField = (
     <FormField
-      label={containerArgsLabel}
+      label={argsLabel}
       modified={containerArgsModified}
-      description={containerArgsDescription}
+      description={argsDescription}
       layout='vertical'
       className={verticalSettingClassName}
     >
@@ -92,7 +98,7 @@ export const AppContainerRuntimeSection = ({
             compact
             fields={[
               {
-                label: containerImageLabel,
+                label: imageLabel,
                 value: containerImage || null,
                 copyValue: containerImage,
                 code: true,
@@ -102,8 +108,8 @@ export const AppContainerRuntimeSection = ({
           />
         ) : (
           <FormField
-            label={containerImageLabel}
-            description={containerImageDescription}
+            label={imageLabel}
+            description={imageDescription}
             layout='vertical'
             className={verticalSettingClassName}
           >
@@ -130,7 +136,7 @@ export const AppContainerRuntimeSection = ({
                 direction='right'
                 className='size-4'
               />
-              Container arguments
+              {t('arguments')}
             </DisclosureSummary>
             <div className='pt-3'>{argumentsField}</div>
           </Disclosure>

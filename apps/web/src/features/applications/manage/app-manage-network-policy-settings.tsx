@@ -2,6 +2,7 @@
 
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { IconShield, IconShieldCheck, IconShieldExclamation, IconShieldX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -57,9 +58,11 @@ type Failure = {
   recovery?: { requestId?: string }
 }
 
-const failureTitle = (failure: Failure) => {
+type NetworkTranslator = ReturnType<typeof useTranslations<'applications.manage.network'>>
+
+const failureTitle = (t: NetworkTranslator, failure: Failure) => {
   if (failure.title) return failure.title
-  return failure.saved ? 'Settings saved. Check firewall enforcement.' : 'Could not update network access'
+  return failure.saved ? t('savedCheckEnforcement') : t('updateFailed')
 }
 
 /** One save: a network access change, an internet route change, or neither to retry enforcement. */
@@ -77,6 +80,8 @@ export const AppManageNetworkPolicySettings = ({
   /** Shows the Internet route section while the Egress gateways feature is on; `editable` needs permission. */
   egressRoute?: { editable: boolean; canManageGateways?: boolean }
 }) => {
+  const t = useTranslations('applications.manage.network')
+  const tDestinations = useTranslations('applications.components.outboundDestinations')
   const [accessDraft, setAccessDraft] = useState<OutboundAccessMode>()
   const [destinationDraft, setDestinationDraft] = useState<string>()
   const [destinationsError, setDestinationsError] = useState<string>()
@@ -124,10 +129,8 @@ export const AppManageNetworkPolicySettings = ({
       return { next, requestId: result.requestId }
     }
     setFailure({
-      title: policySaved
-        ? 'Network access saved. Could not change the internet route.'
-        : 'Could not change the internet route',
-      message: result?.error.message ?? 'Could not change the internet route. Try again.',
+      title: policySaved ? t('routeFailedAfterPolicy') : t('routeFailed'),
+      message: result?.error.message ?? t('routeFailedRetry'),
       requestId: result?.error.requestId
     })
     setRouteError(result?.error.fieldErrors?.gatewayId?.join(' '))
@@ -167,7 +170,7 @@ export const AppManageNetworkPolicySettings = ({
           saveFeedback.confirmSaved(
             `${appOutboundAccessMode(next)}:${next.networkPolicyAllowCidrs.join('\n')}:${savedGatewayId(next) ?? ''}`
           )
-        else toast({ title: 'Firewall rules refreshed', description: state.description, variant: 'success' })
+        else toast({ title: t('refreshed'), description: state.description, variant: 'success' })
       }
     } catch (error) {
       const input = policy
@@ -194,7 +197,7 @@ export const AppManageNetworkPolicySettings = ({
         }
       }
       setFailure({
-        message: details?.message ?? 'The request could not be completed. Try again.',
+        message: details?.message ?? t('requestFailed'),
         requestId: details?.requestId,
         saved,
         recovery
@@ -220,13 +223,13 @@ export const AppManageNetworkPolicySettings = ({
       }
     }
     if (destinationsChanged) {
-      const parsed = parseOutboundDestinations(destinations, canUseInternet)
+      const parsed = parseOutboundDestinations(destinations, canUseInternet, tDestinations)
       setDestinationsError(parsed.error)
       if (!parsed.cidrs) return
       if (!sameDestinations(parsed.cidrs, app.networkPolicyAllowCidrs)) input.networkPolicyAllowCidrs = parsed.cidrs
     }
     if (routeChanged && route === '') {
-      setRouteError('Choose a gateway, or keep the device Direct.')
+      setRouteError(t('chooseGateway'))
       return
     }
     const policy = Object.keys(input).length > 0 ? input : undefined
@@ -248,11 +251,11 @@ export const AppManageNetworkPolicySettings = ({
               variant='outline'
               size='sm'
               pending={pending === 'retry'}
-              pendingLabel='Retrying…'
+              pendingLabel={t('retrying')}
               disabled={Boolean(pending)}
               onClick={() => void submit()}
             >
-              Retry enforcement
+              {t('retry')}
             </MutationButton>
           ) : undefined
         }
@@ -267,16 +270,16 @@ export const AppManageNetworkPolicySettings = ({
             {failure ? (
               <Notice
                 tone='danger'
-                title={failureTitle(failure)}
+                title={failureTitle(t, failure)}
                 description={failure.message}
               >
                 {failure.requestId ? (
-                  <p className='text-xs text-foreground-muted'>Request ID {failure.requestId}</p>
+                  <p className='text-xs text-foreground-muted'>{t('requestId', { id: failure.requestId })}</p>
                 ) : null}
                 {failure.recovery ? (
                   <p className='text-sm'>
-                    Could not verify the saved policy.
-                    {failure.recovery.requestId ? ` Request ID ${failure.recovery.requestId}` : null}
+                    {t('verifyFailed')}
+                    {failure.recovery.requestId ? ` ${t('requestId', { id: failure.recovery.requestId })}` : null}
                   </p>
                 ) : null}
               </Notice>
@@ -318,7 +321,7 @@ export const AppManageNetworkPolicySettings = ({
       </NetworkPolicyLayout>
       <UnsavedChangesBar
         changeCount={Number(mode !== savedMode) + Number(destinationsChanged) + Number(routeChanged)}
-        note={app.status === 'running' ? 'Applies to the running device' : undefined}
+        note={app.status === 'running' ? t('appliesRunning') : undefined}
         saving={pending === 'save'}
         saved={saveFeedback.saved}
         disabled={pending === 'retry'}
@@ -357,9 +360,10 @@ const FirewallEnforcementSection = ({
   state?: ReturnType<typeof outboundEnforcement>
   actions?: ReactNode
 }) => {
+  const t = useTranslations('applications.manage.network')
   const Icon = state ? enforcementIcons[state.tone] : IconShield
   return (
-    <SettingsSection title='Firewall enforcement'>
+    <SettingsSection title={t('enforcementTitle')}>
       <SettingsItem
         title={
           <span className='flex min-w-0 items-center gap-3'>

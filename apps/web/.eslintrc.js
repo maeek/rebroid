@@ -16,6 +16,7 @@ const translatedFolders = [
   'src/features/platform/services',
   'src/features/platform/system',
   'src/features/automations/automations-page',
+  'src/features/applications/!(viewer)',
   'src/features/settings/activity',
   'src/features/settings/users',
   'src/features/settings/security',

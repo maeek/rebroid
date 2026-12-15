@@ -3,10 +3,11 @@ import {
   imageIncludesGooglePlayServices
 } from '@rebroid/core/android/redroid-runtime'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { AppContainerRuntimeSection } from '@/features/applications/components/app-container-runtime-section'
 import { DeviceDisplayRows } from '@/features/applications/components/device-form/device-display-rows'
-import { runtimeImageDescription } from '@/features/applications/components/device-form/runtime-image-description'
+import { useRuntimeImageDescription } from '@/features/applications/components/device-form/runtime-image-description'
 import { appOutboundAccessMode } from '@/features/applications/domain/app-outbound-access'
 import {
   findPlatformImageByReference,
@@ -39,7 +40,11 @@ type AppManageEnvironmentSectionProps = {
   onDisplayChange: (patch: Partial<DeviceDisplayValues>) => void
 }
 
-const describeImage = (images: PlatformImage[], reference: string) => {
+const describeImage = (
+  runtimeImageDescription: ReturnType<typeof useRuntimeImageDescription>,
+  images: PlatformImage[],
+  reference: string
+) => {
   const image = findPlatformImageByReference(images, reference)
   if (!image) return runtimeImageDescription(null, null)
   const resolution = resolvePlatformImageRuntimeMetadata(image)
@@ -52,14 +57,13 @@ const describeImage = (images: PlatformImage[], reference: string) => {
   )
 }
 
-const describeTraffic = (app: AppDefinition) => {
+type EnvironmentTranslator = ReturnType<typeof useTranslations<'applications.manage.environment'>>
+
+const describeTraffic = (t: EnvironmentTranslator, app: AppDefinition) => {
   const mode = appOutboundAccessMode(app)
-  if (mode === 'unrestricted') return 'Unrestricted. Any destination, including your local network.'
-  const base = mode === 'internet' ? 'Internet only. Your local network is blocked' : 'Approved destinations only'
-  const extra = app.networkPolicyAllowCidrs.length
-  if (extra === 0) return `${base}.`
-  const noun = mode === 'internet' ? 'local destination' : 'extra destination'
-  return `${base}, plus ${extra === 1 ? `1 ${noun}` : `${extra} ${noun}s`}.`
+  if (mode === 'unrestricted') return t('trafficUnrestricted')
+  const count = app.networkPolicyAllowCidrs.length
+  return mode === 'internet' ? t('trafficInternet', { count }) : t('trafficApproved', { count })
 }
 
 /** The image, display and network a device runs with. Image and display changes apply on its next start. */
@@ -83,6 +87,8 @@ export const AppManageEnvironmentSection = ({
   onContainerArgsChange,
   onDisplayChange
 }: AppManageEnvironmentSectionProps) => {
+  const t = useTranslations('applications.manage.environment')
+  const runtimeImageDescription = useRuntimeImageDescription()
   const savedDisplay = getRedroidDisplayDimensionsFromArgs(app.containerArgs)
   let displayRow = null
   if (isRedroid && canChangeContainerArgs) {
@@ -99,24 +105,26 @@ export const AppManageEnvironmentSection = ({
   } else if (isRedroid) {
     displayRow = (
       <SettingsItem
-        title='Display'
-        description={`${savedDisplay.width} × ${savedDisplay.height} px${savedDisplay.dpi === undefined ? '' : ` · ${savedDisplay.dpi} dpi`}`}
+        title={t('display')}
+        description={
+          savedDisplay.dpi === undefined
+            ? t('displayValue', { width: savedDisplay.width, height: savedDisplay.height })
+            : t('displayValueDpi', { width: savedDisplay.width, height: savedDisplay.height, dpi: savedDisplay.dpi })
+        }
       />
     )
   }
 
   return (
     <SettingsSection
-      title='Android environment'
-      description='Image and display changes apply the next time the device starts. Its data is kept.'
+      title={t('title')}
+      description={t('description')}
     >
       {canChangeBaseImage ? (
         <SettingsField
-          label='Android image'
+          label={t('image')}
           description={
-            containerImageModified
-              ? 'Applies on the next start. Moving to an older Android version can stop installed apps from working.'
-              : describeImage(images, containerImage)
+            containerImageModified ? t('imageModified') : describeImage(runtimeImageDescription, images, containerImage)
           }
           modified={containerImageModified}
           wide
@@ -132,23 +140,23 @@ export const AppManageEnvironmentSection = ({
       ) : null}
       {!canChangeBaseImage && canViewBackendDetails ? (
         <SettingsItem
-          title='Android image'
-          description={describeImage(images, app.containerImage)}
+          title={t('image')}
+          description={describeImage(runtimeImageDescription, images, app.containerImage)}
         >
           <span className='font-mono text-xs [overflow-wrap:anywhere]'>{app.containerImage}</span>
         </SettingsItem>
       ) : null}
       {displayRow}
       <SettingsItem
-        title='Outbound traffic'
-        description={describeTraffic(app)}
+        title={t('outboundTraffic')}
+        description={describeTraffic(t, app)}
       >
         <Button
           asChild
           variant='outline'
           size='sm'
         >
-          <Link href={networkHref}>Network</Link>
+          <Link href={networkHref}>{t('network')}</Link>
         </Button>
       </SettingsItem>
       {canChangeContainerArgs ? (
@@ -160,15 +168,11 @@ export const AppManageEnvironmentSection = ({
             containerImageMode='readonly'
             showContainerArgs
             collapsibleArgs
-            containerArgsLabel='Runtime arguments'
+            containerArgsLabel={t('runtimeArguments')}
             containerArgsValue={containerArgs}
             containerArgsModified={containerArgsModified}
             onContainerArgsChange={onContainerArgsChange}
-            containerArgsDescription={
-              isRedroid
-                ? 'Set Android GPU rendering in Administration → Android defaults.'
-                : 'Optional Docker command override. Use a long-running command if the image would otherwise exit.'
-            }
+            containerArgsDescription={isRedroid ? t('argsRedroid') : t('argsGeneric')}
             containerArgsPlaceholder={isRedroid ? 'androidboot.redroid_fps=30' : 'sleep infinity'}
           />
         </SettingsBlock>

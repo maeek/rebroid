@@ -32,13 +32,13 @@ describe('registrationReducer', () => {
       address: '10.0.0.2',
       port: '41000',
       showPairedSummary: true,
-      pairingFeedback: 'Paired with 10.0.0.2:41000.'
+      paired: { host: '10.0.0.2', port: '41000' }
     })
     const withoutPort = registrationReducer(initialRegistrationState(true), { type: 'paired', host: '10.0.0.2' })
     expect(withoutPort).toMatchObject({ port: '', showPairedSummary: false })
     expect(registrationReducer(paired, { type: 'choose-transport', selection: 'tcp' })).toMatchObject({
       showPairedSummary: false,
-      pairingFeedback: ''
+      paired: undefined
     })
   })
 

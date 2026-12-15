@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { IconCheck, IconFile } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Surface } from '@/components/ui/surface'
 import { uploadApkWithProgress } from '@/features/applications/apks/upload'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { formatBytes } from '@/lib/format-bytes'
 import { uploadTransferDetails, type UploadTransfer } from '@/lib/http/upload-transfer'
+import { useFormatters } from '@/lib/use-formatters'
 
 type UploadItem = {
   file: File
@@ -19,6 +20,7 @@ type UploadItem = {
 }
 
 export const useLibraryUploads = (refresh: () => Promise<void>) => {
+  const t = useTranslations('applications.apks.upload')
   const failureText = useFailureText()
   const [items, setItems] = useState<UploadItem[]>([])
   const [shared, setShared] = useState(false)
@@ -36,7 +38,7 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
     const entries = files.map<UploadItem>(file =>
       file.name.toLowerCase().endsWith('.apk')
         ? { file, status: 'queued', progress: 0 }
-        : { file, status: 'skipped', progress: 0, error: 'Choose an .apk file.' }
+        : { file, status: 'skipped', progress: 0, error: t('chooseApk') }
     )
     setItems(entries)
 
@@ -56,6 +58,7 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
             file: item.file,
             destination: publish ? 'library' : 'account',
             signal: controller.signal,
+            failureMessage: t('failed'),
             onProgress: progress => update(index, { progress }),
             onTransfer: transfer => update(index, { transfer })
           })
@@ -65,7 +68,7 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
           update(index, {
             status: 'failed',
             transfer: undefined,
-            error: failureText.message(error, 'APK upload failed.')
+            error: failureText.message(error, t('failed'))
           })
         }
       }
@@ -85,14 +88,6 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
   }
 }
 
-const statusLabels = {
-  queued: 'Queued',
-  uploading: 'Uploading',
-  saved: 'Uploaded',
-  failed: 'Failed',
-  skipped: 'Skipped'
-}
-
 export const ApkLibraryUploadQueue = ({
   items,
   pending,
@@ -100,14 +95,16 @@ export const ApkLibraryUploadQueue = ({
   addFiles,
   clear
 }: ReturnType<typeof useLibraryUploads>) => {
+  const t = useTranslations('applications.apks.upload.queue')
+  const formatters = useFormatters()
   if (!items.length) return null
   const saved = items.filter(item => item.status === 'saved').length
   const failed = items.filter(item => item.status === 'failed')
   const skipped = items.filter(item => item.status === 'skipped').length
   const summary = [
-    `${saved} of ${items.length} ${shared ? 'shared' : 'uploaded'}`,
-    failed.length ? `${failed.length} failed` : '',
-    skipped ? `${skipped} skipped` : ''
+    t(shared ? 'summaryShared' : 'summaryUploaded', { saved, count: items.length }),
+    failed.length ? t('summaryFailed', { count: failed.length }) : '',
+    skipped ? t('summarySkipped', { count: skipped }) : ''
   ]
     .filter(Boolean)
     .join(' · ')
@@ -119,7 +116,7 @@ export const ApkLibraryUploadQueue = ({
     >
       <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1'>
         <div className='min-w-0'>
-          <h2 className='text-sm font-medium'>APK uploads</h2>
+          <h2 className='text-sm font-medium'>{t('title')}</h2>
           <p
             role='status'
             className='text-xs text-foreground-muted'
@@ -141,7 +138,7 @@ export const ApkLibraryUploadQueue = ({
                   )
                 }
               >
-                Retry failed
+                {t('retryFailed')}
               </Button>
             ) : null}
             <Button
@@ -150,21 +147,24 @@ export const ApkLibraryUploadQueue = ({
               size='sm'
               onClick={clear}
             >
-              Clear results
+              {t('clear')}
             </Button>
           </div>
         ) : null}
       </div>
       <ul
-        aria-label='Upload results'
+        aria-label={t('results')}
         className='scrollbar-thin max-h-44 min-w-0 divide-y divide-surface-border/50 overflow-y-auto overscroll-contain'
       >
         {items.map(({ file, status, progress, transfer, error }, index) => {
           const uploading = status === 'uploading'
-          let label = shared && status === 'saved' ? 'Shared' : statusLabels[status]
-          if (uploading && progress === 100) label = 'Inspecting…'
+          let label = shared && status === 'saved' ? t('status.shared') : t(`status.${status}`)
+          if (uploading && progress === 100) label = t('inspecting')
           else if (uploading) {
-            label = [`Uploading ${progress}%`, ...uploadTransferDetails(transfer, { includeSizes: false })].join(' · ')
+            label = [
+              t('uploadingProgress', { progress }),
+              ...uploadTransferDetails(transfer, { includeSizes: false })
+            ].join(' · ')
           }
           return (
             <li
@@ -190,7 +190,7 @@ export const ApkLibraryUploadQueue = ({
                   {file.name}
                 </span>
                 <span className='hidden shrink-0 text-xs tabular-nums text-foreground-muted sm:inline'>
-                  {formatBytes(file.size)}
+                  {formatters.bytes(file.size)}
                 </span>
                 <span className='shrink-0 text-xs tabular-nums text-foreground-muted'>{label}</span>
               </div>
@@ -198,7 +198,7 @@ export const ApkLibraryUploadQueue = ({
               {uploading && progress < 100 ? (
                 <OperationProgress
                   value={progress}
-                  label={`Upload progress for ${file.name}`}
+                  label={t('progress', { name: file.name })}
                 />
               ) : null}
             </li>

@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { DefinitionFileButton } from './definition-file-button'
+import { describeDefinitionError } from './device-definition'
 import { readDeviceDefinitionFile, storeImportDraft } from './import-draft'
 
 /**
@@ -11,6 +13,7 @@ import { readDeviceDefinitionFile, storeImportDraft } from './import-draft'
  * through session storage under a one-time key so its contents stay out of the URL.
  */
 export const ImportDefinitionButton = () => {
+  const t = useTranslations('applications.definition')
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
@@ -19,13 +22,17 @@ export const ImportDefinitionButton = () => {
     try {
       const result = await readDeviceDefinitionFile(file)
       if (!result.ok) {
-        toast({ title: `Could not import ${file.name}`, description: result.error, variant: 'danger' })
+        toast({
+          title: t('importFailed', { file: file.name }),
+          description: describeDefinitionError(t, result.error),
+          variant: 'danger'
+        })
         return
       }
       const key = storeImportDraft({ fileName: result.fileName, text: result.text })
       router.push(`/devices/new?${new URLSearchParams({ kind: 'managed', import: key })}`)
     } catch {
-      toast({ title: `Could not import ${file.name}`, description: 'The file could not be read.', variant: 'danger' })
+      toast({ title: t('importFailed', { file: file.name }), description: t('error.unreadable'), variant: 'danger' })
     } finally {
       setPending(false)
     }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { isRedroidRuntime } from '@rebroid/core/android/redroid-runtime'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { Visible } from '@/components/ui/visible'
@@ -73,11 +74,11 @@ const sameDisplay = (left: DeviceDisplayValues, right: DeviceDisplayValues) => {
   return a !== null && b !== null && a.width === b.width && a.height === b.height && a.dpi === b.dpi
 }
 
-const customDisplayErrors = (values: DeviceDisplayValues) => {
+const customDisplayErrors = (values: DeviceDisplayValues, message: string) => {
   if (values.redroidDisplayProfileId !== 'custom') return {}
   const errors: Record<string, string[]> = {}
   for (const [, field] of customDisplayFields) {
-    if (parseCustomDisplayValue(values[field]) === null) errors[field] = ['Enter a whole number greater than zero.']
+    if (parseCustomDisplayValue(values[field]) === null) errors[field] = [message]
   }
   return errors
 }
@@ -88,6 +89,8 @@ type AppManageProps = {
 }
 
 export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesAction }: AppManageProps = {}) => {
+  const t = useTranslations('applications.manage.form')
+  const tDetail = useTranslations('applications.detail')
   const failureText = useFailureText()
   const {
     app: currentApp,
@@ -155,20 +158,20 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
   )
   const savedDisplay = displayValuesFromArgs(currentApp.containerArgs)
   const display = displayEdit ?? displayValuesFromArgs(draft.customContainerArgs)
-  const displayErrors = displayEdit ? customDisplayErrors(displayEdit) : {}
+  const displayErrors = displayEdit ? customDisplayErrors(displayEdit, t('displayNumberError')) : {}
   const isDisplayInvalid = Object.keys(displayErrors).length > 0
   const displayModified = isDisplayInvalid || !sameDisplay(display, savedDisplay)
   const isDirty = isDraftDirty || apk.selected !== null
   const hasUnsavedChanges = isDirty || isRuntimeInvalid || isPreparingIcon || apk.uploading
   // Starting uses the saved configuration, so unsaved edits would silently not apply.
-  const startBlockedReason = hasUnsavedChanges ? 'Save or discard your changes before starting the device.' : undefined
+  const startBlockedReason = hasUnsavedChanges ? t('startBlocked') : undefined
   const changeCount = Object.values(modified).filter(Boolean).length + (isIconDirty ? 1 : 0) + (apk.selected ? 1 : 0)
   const isRunning = currentApp.status === 'running'
   const restartsRuntime =
     modified.containerImage || modified.customContainerArgs || modified.memoryLimitMb || modified.cpuLimitCpus
   let saveNote: string | undefined
-  if (apk.selected) saveNote = isRunning ? 'APK installs right after saving' : 'APK installs on next start'
-  else if (restartsRuntime) saveNote = isRunning ? 'Applies after the next restart' : 'Applies on next start'
+  if (apk.selected) saveNote = isRunning ? t('noteApkNow') : t('noteApkNextStart')
+  else if (restartsRuntime) saveNote = isRunning ? t('noteAfterRestart') : t('noteNextStart')
 
   useEffect(() => {
     if (!canChangeBaseImage) return
@@ -210,7 +213,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
     event.target.value = ''
     if (!file || isPreparingIcon) return
     if (!isFileWithinApkLimit(file, settings.maxApkUploadSizeMb)) {
-      setIconError(`Choose an image under ${apkSizeLabel(settings.maxApkUploadSizeMb)}.`)
+      setIconError(t('iconTooLarge', { size: apkSizeLabel(settings.maxApkUploadSizeMb) }))
       return
     }
     setIconError(undefined)
@@ -218,15 +221,15 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
     try {
       updateIcon(await optimizeIconFile(file))
     } catch (cause) {
-      setIconError(failureText.message(cause, 'Could not prepare the icon.'))
+      setIconError(failureText.message(cause, t('iconPrepareFailed')))
     } finally {
       setIsPreparingIcon(false)
     }
   }
 
   let iconAction: { label: string; run: () => void } | undefined
-  if (isIconDirty) iconAction = { label: 'Undo icon change', run: resetIcon }
-  else if (draft.icon) iconAction = { label: 'Remove icon', run: () => updateIcon(null) }
+  if (isIconDirty) iconAction = { label: t('undoIcon'), run: resetIcon }
+  else if (draft.icon) iconAction = { label: t('removeIcon'), run: () => updateIcon(null) }
 
   const discard = () => {
     discardChanges()
@@ -276,8 +279,8 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
           resetIcon()
           notifyRecentAppsUpdated()
         } catch (error) {
-          const message = failureText.message(error, 'Could not save the icon change.')
-          setIconError(isSettingsDirty ? `Other settings were saved. ${message}` : message)
+          const message = failureText.message(error, t('iconSaveFailed'))
+          setIconError(isSettingsDirty ? t('otherSettingsSaved', { message }) : message)
           return
         }
       }
@@ -286,8 +289,8 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
           unwrapActionResult(await updateApkAction(currentApp.id, apk.selected.id))
           apk.clear()
         } catch (error) {
-          const message = failureText.message(error, 'Could not change the APK.')
-          apk.setError(isSettingsDirty || isIconDirty ? `Other settings were saved. ${message}` : message)
+          const message = failureText.message(error, t('apkChangeFailed'))
+          apk.setError(isSettingsDirty || isIconDirty ? t('otherSettingsSaved', { message }) : message)
           return
         }
       }
@@ -295,7 +298,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
       router.refresh()
     } catch (error) {
       toast({
-        title: 'Could not save the device',
+        title: t('saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -333,7 +336,9 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                 variant='outline'
                 className='w-fit'
               >
-                Owner: {currentApp.ownerDisplayName ?? currentApp.ownerUserId ?? 'Unknown'}
+                {tDetail('owner.label', {
+                  owner: currentApp.ownerDisplayName ?? currentApp.ownerUserId ?? tDetail('owner.unknown')
+                })}
               </Badge>
             </Visible>
           </div>
@@ -351,7 +356,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
             onInput={runtimeValidation.onInput}
           >
             <SettingsSections>
-              <SettingsSection title='Device'>
+              <SettingsSection title={t('sectionDevice')}>
                 <DeviceNameRow
                   name={draft.name}
                   modified={modified.name || isIconDirty}
@@ -374,7 +379,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                 />
               </SettingsSection>
 
-              <SettingsSection title='App'>
+              <SettingsSection title={t('sectionApp')}>
                 <DeviceApkRow
                   uploadedApk={apk.selected}
                   currentFile={
@@ -382,13 +387,9 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
                       ? { name: currentApp.apkOriginalName, detail: currentApp.apkPackageName ?? undefined }
                       : null
                   }
-                  label='APK'
-                  description={
-                    isRunning
-                      ? 'Saving a new APK installs it right away on this running device.'
-                      : 'A new APK installs the next time the device starts.'
-                  }
-                  clearLabel='Undo'
+                  label={t('apkLabel')}
+                  description={isRunning ? t('apkRunning') : t('apkNextStart')}
+                  clearLabel={t('undo')}
                   modified={apk.selected !== null}
                   pendingApkName={apk.pendingName}
                   isUploadingApk={apk.uploading}
@@ -432,7 +433,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
               />
 
               {canChangeSessionLimit || canChangeResources ? (
-                <SettingsSection title='Lifecycle and resources'>
+                <SettingsSection title={t('sectionLifecycle')}>
                   <SettingsBlock>
                     <AppLifecycleFields
                       disabled={isSaving}

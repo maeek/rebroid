@@ -3,10 +3,11 @@ import { parseAllDocuments, stringify } from 'yaml'
 import { z } from 'zod'
 import { sha256HexPattern } from '@/shared/model/input-limits'
 import { displayValuesFromArgs } from '../components/device-form/display-values'
-import { deviceDefinitionMaxBytes, deviceDefinitionTooLargeMessage } from './device-definition-limits'
+import { deviceDefinitionMaxBytes, deviceDefinitionTooLarge } from './device-definition-limits'
 import type { CreateAppFormValues } from '../create/create-app-form.types'
 import type { AndroidApplication } from '@/shared/contracts/application'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
+import type { useTranslations } from 'next-intl'
 
 const deviceDefinitionApiVersion = 'rebroid.io/device/v1'
 const deviceDefinitionKind = 'ManagedDevice'
@@ -31,10 +32,13 @@ const formatDuration = (seconds: number) => {
   return `${seconds}s`
 }
 
+/** Messages of the schema's own checks, translated by id when the issue is described. */
+const issueMessages = { duration: 'duration', sha256: 'sha256' } as const
+
 const duration = z.string().transform((value, context) => {
   const seconds = parseDuration(value)
   if (seconds === null) {
-    context.addIssue({ code: 'custom', message: 'use a duration such as 30s, 15m or 2h, or never' })
+    context.addIssue({ code: 'custom', message: issueMessages.duration })
     return z.NEVER
   }
   return seconds
@@ -42,7 +46,7 @@ const duration = z.string().transform((value, context) => {
 
 const sha256 = z
   .string()
-  .regex(sha256HexPattern, 'expected a 64-character hexadecimal SHA-256 hash')
+  .regex(sha256HexPattern, issueMessages.sha256)
   .transform(value => value.toLowerCase())
 
 /**
@@ -103,14 +107,34 @@ export type DeviceDefinition = {
   session?: { idleTimeoutSeconds?: number }
 }
 
-export type DeviceDefinitionParseResult = { ok: true; definition: DeviceDefinition } | { ok: false; error: string }
+/** Why a file is not a usable definition, as a message id and its values, so the page words it in its language. */
+export type DeviceDefinitionError =
+  | { key: 'tooLarge'; values: { kb: number } }
+  | { key: 'empty' | 'severalDocuments' | 'tooManyAliases' | 'unreadable' | 'draftMissing'; values?: undefined }
+  | { key: 'invalidYaml'; values: { detail: string } }
+  | { key: 'invalidYamlLine'; values: { line: number; detail: string } }
+  | { key: 'notDefinition'; values: { apiVersion: string; kind: string } }
+  | { key: 'unknownKeys'; values: { count: number; keys: string } }
+  | { key: 'wrongType'; values: { path: string; expected: string } }
+  | { key: 'duration' | 'sha256'; values: { path: string } }
+  | { key: 'invalid'; values: { path: string; detail: string } }
+  | { key: 'invalidFile'; values: { detail: string } }
+
+export type DeviceDefinitionTranslator = ReturnType<typeof useTranslations<'applications.definition'>>
+
+/** The error as a sentence in the active language. */
+export const describeDefinitionError = (t: DeviceDefinitionTranslator, error: DeviceDefinitionError) =>
+  t(`error.${error.key}`, error.values)
+
+export type DeviceDefinitionParseResult =
+  { ok: true; definition: DeviceDefinition } | { ok: false; error: DeviceDefinitionError }
 
 const definedEntries = <T extends Record<string, unknown>>(value: T) =>
   Object.fromEntries(Object.entries(value).filter(([, entry]) => entry !== null && entry !== undefined)) as {
     [Key in keyof T]?: NonNullable<T[Key]>
   }
 
-const failure = (error: string): DeviceDefinitionParseResult => ({ ok: false, error })
+const failure = (error: DeviceDefinitionError): DeviceDefinitionParseResult => ({ ok: false, error })
 
 const formatPath = (path: readonly PropertyKey[]) =>
   path
@@ -120,15 +144,20 @@ const formatPath = (path: readonly PropertyKey[]) =>
     })
     .join('')
 
-const describeIssue = (issue: z.core.$ZodIssue) => {
+const describeIssue = (issue: z.core.$ZodIssue): DeviceDefinitionError => {
   if (issue.code === 'unrecognized_keys') {
     const keys = issue.keys.map(key => formatPath([...issue.path, key]))
-    return `${keys.length === 1 ? 'Unknown key' : 'Unknown keys'} ${keys.join(', ')}.`
+    return { key: 'unknownKeys', values: { count: keys.length, keys: keys.join(', ') } }
   }
   const path = formatPath(issue.path)
   // apiVersion and kind are checked first, so a type issue is always a present value of the wrong type.
-  if (issue.code === 'invalid_type') return `${path}: expected ${issue.expected}.`
-  return `${path || 'The file'}: ${issue.message}.`
+  if (issue.code === 'invalid_type') return { key: 'wrongType', values: { path, expected: issue.expected } }
+  if (issue.message === issueMessages.duration || issue.message === issueMessages.sha256) {
+    return { key: issue.message, values: { path } }
+  }
+  return path
+    ? { key: 'invalid', values: { path, detail: issue.message } }
+    : { key: 'invalidFile', values: { detail: issue.message } }
 }
 
 const fromDocument = ({ metadata, spec }: DefinitionDocument): DeviceDefinition => {
@@ -145,28 +174,31 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** Reads one device definition. Values are not range-checked here: the create form does that. */
 export const parseDeviceDefinition = (text: string): DeviceDefinitionParseResult => {
   if (new TextEncoder().encode(text).length > deviceDefinitionMaxBytes) {
-    return failure(deviceDefinitionTooLargeMessage)
+    return failure(deviceDefinitionTooLarge)
   }
   const documents = parseAllDocuments(text, { prettyErrors: false })
-  if (!Array.isArray(documents) || documents.length === 0) return failure('The file is empty.')
-  if (documents.length > 1) return failure('The file has several YAML documents. Put one device in each file.')
+  if (!Array.isArray(documents) || documents.length === 0) return failure({ key: 'empty' })
+  if (documents.length > 1) return failure({ key: 'severalDocuments' })
   const [document] = documents
   const [syntaxError] = document.errors
   if (syntaxError) {
     const line = syntaxError.linePos?.[0].line
-    return failure(`The file is not valid YAML${line ? ` (line ${line})` : ''}: ${syntaxError.message.split('\n')[0]}`)
+    const detail = syntaxError.message.split('\n')[0]
+    return failure(
+      line ? { key: 'invalidYamlLine', values: { line, detail } } : { key: 'invalidYaml', values: { detail } }
+    )
   }
   let value: unknown
   try {
     value = document.toJS({ maxAliasCount })
   } catch {
-    return failure('The file uses too many YAML aliases.')
+    return failure({ key: 'tooManyAliases' })
   }
   if (!isRecord(value) || value.apiVersion !== deviceDefinitionApiVersion || value.kind !== deviceDefinitionKind) {
-    return failure(
-      'This is not a Rebroid device definition. ' +
-        `Expected apiVersion ${deviceDefinitionApiVersion} and kind ${deviceDefinitionKind}.`
-    )
+    return failure({
+      key: 'notDefinition',
+      values: { apiVersion: deviceDefinitionApiVersion, kind: deviceDefinitionKind }
+    })
   }
   const parsed = documentSchema.safeParse(value)
   if (!parsed.success) return failure(describeIssue(parsed.error.issues[0]))
@@ -224,29 +256,39 @@ export type DeviceDefinitionFieldAccess = {
   egressGateways: EgressGatewayOption[] | null
 }
 
-/** A value from the file that the form did not take, with the reason. */
-export type NotAppliedValue = { setting: string; value: string; reason: string }
+/** Why a value from the file was not applied. */
+export type NotAppliedReason =
+  | 'image'
+  | 'args'
+  | 'resources'
+  | 'session'
+  | 'firewallOff'
+  | 'network'
+  | 'internet'
+  | 'egressOff'
+  | 'egress'
+  | 'egressUnread'
+  | 'egressUnknown'
 
-const lockedReasons = {
-  image: 'Your account cannot choose the Android image.',
-  args: 'Your account cannot change runtime arguments.',
-  resources: 'Your account cannot change resource limits.',
-  session: 'Your account cannot change the idle timeout.',
-  firewallOff: 'The Firewall feature is off.',
-  network: 'Your account cannot change network access.',
-  internet: 'Your account cannot allow unrestricted internet access.',
-  egressOff: 'The Egress gateways feature is off.',
-  egress: 'Your account cannot use egress gateways.',
-  egressUnread: 'Egress gateways could not be loaded.',
-  egressUnknown: 'No egress gateway has this name on this server.'
-}
+/** A value from the file that the form did not take, with the reason. `startsDirect` marks a gateway left out. */
+export type NotAppliedValue = { setting: string; value: string; reason: NotAppliedReason; startsDirect?: true }
+
+/** The settings an imported file can fill, in form order. */
+export type DefinitionSetting = 'name' | 'image' | 'args' | 'resources' | 'network' | 'route' | 'timeout' | 'apk'
+
+/** Why a value was not applied, as a sentence in the active language. */
+export const describeNotApplied = (t: DeviceDefinitionTranslator, { reason, startsDirect }: NotAppliedValue) =>
+  startsDirect ? t('startsDirect', { reason: t(`reason.${reason}`) }) : t(`reason.${reason}`)
 
 /** Why the file's gateway could not be used, or null when the person may route the device through it. */
-const egressGatewayReason = (access: DeviceDefinitionFieldAccess, networkReason: string | null) => {
+const egressGatewayReason = (
+  access: DeviceDefinitionFieldAccess,
+  networkReason: NotAppliedReason | null
+): NotAppliedReason | null => {
   if (networkReason) return networkReason
-  if (!access.egressGatewaysEnabled) return lockedReasons.egressOff
-  if (!access.canUseEgressGateways) return lockedReasons.egress
-  if (!access.egressGateways) return lockedReasons.egressUnread
+  if (!access.egressGatewaysEnabled) return 'egressOff'
+  if (!access.canUseEgressGateways) return 'egress'
+  if (!access.egressGateways) return 'egressUnread'
   return null
 }
 
@@ -288,9 +330,9 @@ export const toCreateFormValues = (
   const values: CreateAppFormValues = { ...defaults }
   const notApplied: NotAppliedValue[] = []
   /** Plain names of the settings the file filled, in form order, for the import notice. */
-  const applied = new Set<string>()
-  const reportNotApplied = (setting: string, value: string, reason: string) =>
-    notApplied.push({ setting, value, reason })
+  const applied = new Set<DefinitionSetting>()
+  const reportNotApplied = (setting: string, value: string, reason: NotAppliedReason, startsDirect?: true) =>
+    notApplied.push({ setting, value, reason, ...(startsDirect ? { startsDirect } : {}) })
   const { runtime, network, session } = definition
 
   if (definition.name !== undefined) {
@@ -301,15 +343,14 @@ export const toCreateFormValues = (
   if (runtime?.image !== undefined) {
     if (access.canChangeBaseImage) {
       values.containerImage = runtime.image
-      applied.add('Android image')
-    } else if (runtime.image !== defaults.containerImage)
-      reportNotApplied('spec.runtime.image', runtime.image, lockedReasons.image)
+      applied.add('image')
+    } else if (runtime.image !== defaults.containerImage) reportNotApplied('spec.runtime.image', runtime.image, 'image')
   }
   if (runtime?.args !== undefined) {
     if (access.canChangeContainerArgs) {
       Object.assign(values, runtimeArgsValues(runtime.args, isRedroidImage(values.containerImage), defaults))
-      applied.add('runtime arguments')
-    } else if (runtime.args.trim()) reportNotApplied('spec.runtime.args', runtime.args, lockedReasons.args)
+      applied.add('args')
+    } else if (runtime.args.trim()) reportNotApplied('spec.runtime.args', runtime.args, 'args')
   }
   for (const [key, field] of [
     ['memoryMb', 'memoryLimitMb'],
@@ -319,30 +360,30 @@ export const toCreateFormValues = (
     if (value === undefined) continue
     if (access.canChangeResources) {
       values[field] = String(value)
-      applied.add('resource limits')
-    } else reportNotApplied(`spec.runtime.resources.${key}`, String(value), lockedReasons.resources)
+      applied.add('resources')
+    } else reportNotApplied(`spec.runtime.resources.${key}`, String(value), 'resources')
   }
 
   if (network) {
-    let networkReason: string | null = null
-    if (!access.firewallEnabled) networkReason = lockedReasons.firewallOff
-    else if (!access.canConfigureEgress) networkReason = lockedReasons.network
+    let networkReason: NotAppliedReason | null = null
+    if (!access.firewallEnabled) networkReason = 'firewallOff'
+    else if (!access.canConfigureEgress) networkReason = 'network'
     for (const [key, field] of [
       ['firewall', 'networkPolicyEnabled'],
       ['allowInternet', 'networkPolicyAllowInternet']
     ] as const) {
       const value = network[key]
       if (value === undefined) continue
-      const reason = networkReason ?? (access.canUseInternet ? null : lockedReasons.internet)
+      const reason = networkReason ?? (access.canUseInternet ? null : 'internet')
       if (!reason) {
         values[field] = value
-        applied.add('network access')
+        applied.add('network')
       } else if (value !== defaults[field]) reportNotApplied(`spec.network.${key}`, String(value), reason)
     }
     if (network.allowCidrs !== undefined) {
       if (!networkReason) {
         values.networkPolicyAllowCidrs = network.allowCidrs
-        applied.add('network access')
+        applied.add('network')
       } else if (network.allowCidrs.length)
         reportNotApplied('spec.network.allowCidrs', network.allowCidrs.join(', '), networkReason)
     }
@@ -350,11 +391,11 @@ export const toCreateFormValues = (
     if (network.egressGateway !== undefined) {
       const name = network.egressGateway
       const gateway = access.egressGateways?.find(option => option.name === name)
-      const reason = egressGatewayReason(access, networkReason) ?? (gateway ? null : lockedReasons.egressUnknown)
+      const reason = egressGatewayReason(access, networkReason) ?? (gateway ? null : 'egressUnknown')
       if (gateway && !reason) {
         values.egressGatewayId = gateway.id
-        applied.add('internet route')
-      } else reportNotApplied('spec.network.egressGateway', name, `${reason} The device starts Direct.`)
+        applied.add('route')
+      } else reportNotApplied('spec.network.egressGateway', name, reason ?? 'egressUnknown', true)
     }
   }
 
@@ -362,9 +403,9 @@ export const toCreateFormValues = (
   if (timeout !== undefined) {
     if (access.canChangeSessionLimit) {
       values.inactivityTimeoutSeconds = String(timeout)
-      applied.add('idle timeout')
+      applied.add('timeout')
     } else if (String(timeout) !== defaults.inactivityTimeoutSeconds)
-      reportNotApplied('spec.session.idleTimeout', formatDuration(timeout), lockedReasons.session)
+      reportNotApplied('spec.session.idleTimeout', formatDuration(timeout), 'session')
   }
 
   return { values, notApplied, applied: [...applied] }

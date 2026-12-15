@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { IconDeviceMobile, IconPlugConnectedX } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
-import { externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
+import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { DeviceFrame, type DeviceFrameState, type DeviceFrameStatus } from './device-frame'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 
@@ -32,6 +32,7 @@ export const externalDeviceDetail = (
 /** A phone connected over ADB: its connection state on the frame, and its screen when one is captured. */
 export function ExternalDeviceFrame({ state, media }: { state: ConnectionState; media?: ReactNode }) {
   const t = useTranslations('sharedUi.externalDevice.state')
+  const stateLabel = useExternalDeviceStateLabel()
   const offline = state === 'disconnected' || state === 'offline'
   let frameState: DeviceFrameState = 'idle'
   if (state === 'ready') frameState = 'live'
@@ -40,7 +41,7 @@ export function ExternalDeviceFrame({ state, media }: { state: ConnectionState; 
   return (
     <DeviceFrame
       state={frameState}
-      status={{ label: t(state), tone: frameTone[state], title: externalDeviceStatusLabel[state] }}
+      status={{ label: t(state), tone: frameTone[state], title: stateLabel(state) }}
       media={media}
     >
       <Icon

@@ -1,28 +1,14 @@
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { AppNetworkPolicyEditorFields } from '@/features/applications/components/app-network-policy-editor-section'
 import { EgressRouteFields } from '@/features/applications/components/egress-route/egress-route-section'
 import { outboundDestinationEntries } from '@/features/applications/components/outbound-destinations'
-import { directRouteLabel, reachesOnlyLocalAddresses } from '@/shared/model/network/egress-route'
-import {
-  approvedDestinationsLabel,
-  internetOnlyLabel,
-  outboundAccessMode,
-  outboundAccessPolicy,
-  unrestrictedAccessLabel,
-  type OutboundAccessMode
-} from '@/shared/model/network/outbound-policy'
+import { reachesOnlyLocalAddresses } from '@/shared/model/network/egress-route'
+import { outboundAccessMode, outboundAccessPolicy } from '@/shared/model/network/outbound-policy'
 import { SettingsItem } from '@/shared/ui/settings/settings-layout'
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { EgressGatewayOptions } from '@/features/applications/components/egress-route/egress-route-api'
-
-const accessLabels: Record<OutboundAccessMode, string> = {
-  approved: approvedDestinationsLabel,
-  internet: internetOnlyLabel,
-  unrestricted: unrestrictedAccessLabel
-}
-
-const destinationCount = (count: number) => (count === 1 ? '1 destination' : `${count} destinations`)
 
 /**
  * Network access and the internet route as one row that summarizes them; Change opens the same editors as the
@@ -57,6 +43,7 @@ export const CreateAppNetworking = ({
   destinationsError?: string
   routeError?: string
 }) => {
+  const t = useTranslations('applications.create.networking')
   const [open, setOpen] = useState(false)
   const mode = outboundAccessMode({
     enabled: values.networkPolicyEnabled,
@@ -67,13 +54,15 @@ export const CreateAppNetworking = ({
   const expanded = open || hasError
   const gatewayName = egressGateways?.options.find(option => option.id === values.egressGatewayId)?.name
   let route: string | null = null
-  if (egressGateways && values.egressGatewayId === null) route = directRouteLabel
-  else if (egressGateways && !values.egressGatewayId) route = 'Choose a gateway'
-  else if (egressGateways) route = gatewayName ?? 'Egress gateway'
+  if (egressGateways && values.egressGatewayId === null) route = t('direct')
+  else if (egressGateways && !values.egressGatewayId) route = t('chooseGateway')
+  else if (egressGateways) route = gatewayName ?? t('egressGateway')
   const summary = [
-    canConfigureEgress ? accessLabels[mode] : networkSummary,
-    canConfigureEgress && mode !== 'unrestricted' && entries.length ? destinationCount(entries.length) : null,
-    route ? `Route: ${route}` : null
+    canConfigureEgress ? t(`access.${mode}`) : networkSummary,
+    canConfigureEgress && mode !== 'unrestricted' && entries.length
+      ? t('destinations', { count: entries.length })
+      : null,
+    route ? t('route', { route }) : null
   ]
     .filter(Boolean)
     .join(' · ')
@@ -82,7 +71,7 @@ export const CreateAppNetworking = ({
   return (
     <>
       <SettingsItem
-        title='Networking'
+        title={t('title')}
         description={summary}
       >
         {changeable ? (
@@ -91,11 +80,11 @@ export const CreateAppNetworking = ({
             variant='outline'
             size='sm'
             aria-expanded={expanded}
-            aria-label={expanded ? 'Hide networking' : 'Change networking'}
+            aria-label={expanded ? t('hide') : t('change')}
             disabled={hasError && expanded}
             onClick={() => setOpen(current => !current)}
           >
-            {expanded ? 'Done' : 'Change'}
+            {expanded ? t('done') : t('changeButton')}
           </Button>
         ) : null}
       </SettingsItem>
@@ -104,7 +93,7 @@ export const CreateAppNetworking = ({
         <>
           {canConfigureEgress ? (
             <AppNetworkPolicyEditorFields
-              heading='Network access'
+              heading={t('networkAccess')}
               mode={mode}
               onModeChange={next => onChange(outboundAccessPolicy(next))}
               destinations={destinations}
@@ -116,7 +105,7 @@ export const CreateAppNetworking = ({
           ) : null}
           {egressGateways ? (
             <EgressRouteFields
-              heading='Internet route'
+              heading={t('internetRoute')}
               route={null}
               value={values.egressGatewayId}
               onChange={egressGatewayId => onChange({ egressGatewayId })}

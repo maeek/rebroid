@@ -29,7 +29,7 @@ describe('device definition import draft', () => {
     Object.defineProperty(huge, 'size', { value: 10 * 1024 * 1024 })
     await expect(readDeviceDefinitionFile(huge)).resolves.toEqual({
       ok: false,
-      error: expect.stringMatching(/larger than 64 KB/)
+      error: { key: 'tooLarge', values: { kb: 64 } }
     })
     await expect(readDeviceDefinitionFile(new File(['kind: Automation\n'], 'flow.yaml'))).resolves.toMatchObject({
       ok: false

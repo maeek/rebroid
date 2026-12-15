@@ -3,37 +3,17 @@
 import { useTransition, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 
-const availabilityCopy = {
-  not_configured: {
-    title: 'ADB broker is not configured',
-    detail:
-      'Set the external ADB broker URL and shared secret for the orchestrator. The main Compose stack supplies the URL.'
-  },
-  feature_disabled: {
-    title: 'External devices are turned off',
-    detail: 'Enable External devices in Feature management to allow registration and connections.'
-  },
-  broker_unavailable: {
-    title: 'ADB broker is unavailable',
-    detail:
-      'Rebroid could not confirm the broker is reachable and accepts its configuration. Check the broker service and shared secret.'
-  }
-} as const
+type AvailabilityStatus = 'not_configured' | 'feature_disabled' | 'broker_unavailable'
 
-export function AvailabilityNotice({
-  status,
-  administrator
-}: {
-  status: keyof typeof availabilityCopy
-  administrator: boolean
-}) {
+export function AvailabilityNotice({ status, administrator }: { status: AvailabilityStatus; administrator: boolean }) {
+  const t = useTranslations('applications.externalDevices.availability')
   const router = useRouter()
   const [checking, startCheck] = useTransition()
-  const { title, detail } = availabilityCopy[status]
   let actions: ReactNode
   if (status === 'feature_disabled' && administrator) {
     actions = (
@@ -41,7 +21,7 @@ export function AvailabilityNotice({
         asChild
         variant='outline'
       >
-        <Link href='/platform/features'>Feature management</Link>
+        <Link href='/platform/features'>{t('featureManagement')}</Link>
       </Button>
     )
   } else if (status === 'broker_unavailable') {
@@ -49,10 +29,10 @@ export function AvailabilityNotice({
       <MutationButton
         variant='outline'
         pending={checking}
-        pendingLabel='Checking…'
+        pendingLabel={t('checking')}
         onClick={() => startCheck(() => router.refresh())}
       >
-        Check broker again
+        {t('checkAgain')}
       </MutationButton>
     )
   }
@@ -60,8 +40,8 @@ export function AvailabilityNotice({
   return (
     <Notice
       tone={status === 'broker_unavailable' ? 'warning' : 'info'}
-      title={title}
-      description={administrator ? detail : 'Contact your Rebroid administrator to restore external device access.'}
+      title={t(`${status}.title`)}
+      description={administrator ? t(`${status}.detail`) : t('contactAdministrator')}
       actions={actions}
     />
   )

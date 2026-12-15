@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
@@ -12,11 +13,12 @@ import { androidVersionLabel, desktopModeVerdict, oneUiVersionLabel } from './de
 import type { ExternalDeviceDesktopMode } from '@/shared/contracts/external-device'
 
 const offered = (dex: unknown, second: boolean) => {
-  if (dex) return 'DeX desktop'
-  return second ? 'Second display' : 'Phone screen only'
+  if (dex) return 'dex'
+  return second ? 'second' : 'phone'
 }
 
 export function ExternalDeviceDesktopModeCheck({ deviceId, attachmentId }: { deviceId: string; attachmentId: string }) {
+  const t = useTranslations('applications.externalDevices')
   const [pending, setPending] = useState(false)
   const [report, setReport] = useState<ExternalDeviceDesktopMode>()
   const [error, setError] = useState('')
@@ -32,16 +34,16 @@ export function ExternalDeviceDesktopModeCheck({ deviceId, attachmentId }: { dev
       )
     } catch (cause) {
       setReport(undefined)
-      setError(cause instanceof Error ? cause.message : 'Could not check the device displays.')
+      setError(cause instanceof Error ? cause.message : t('desktopMode.failed'))
     } finally {
       setPending(false)
     }
   }
-  const verdict = report && desktopModeVerdict(report)
+  const verdict = report && desktopModeVerdict(t, report)
   return (
     <Section
-      title='Extra displays'
-      description='Checks whether the live screen can open Samsung DeX or a second display besides the phone screen.'
+      title={t('desktopMode.title')}
+      description={t('desktopMode.description')}
       surface='panel'
       contentClassName='gap-4'
     >
@@ -49,10 +51,10 @@ export function ExternalDeviceDesktopModeCheck({ deviceId, attachmentId }: { dev
         className='w-fit'
         variant='outline'
         pending={pending}
-        pendingLabel='Checking…'
+        pendingLabel={t('desktopMode.checking')}
         onClick={() => void check()}
       >
-        {report ? 'Check again' : 'Check displays'}
+        {report ? t('desktopMode.checkAgain') : t('desktopMode.check')}
       </MutationButton>
       {error ? <Notice tone='danger'>{error}</Notice> : null}
       {report && verdict ? (
@@ -65,26 +67,28 @@ export function ExternalDeviceDesktopModeCheck({ deviceId, attachmentId }: { dev
           </Notice>
           <DetailFields
             fields={[
-              { label: 'Manufacturer', value: report.manufacturer || 'Not reported' },
-              { label: 'Model', value: report.model || 'Not reported' },
-              { label: 'Android', value: androidVersionLabel(report) },
-              { label: 'One UI', value: oneUiVersionLabel(report.oneUi) },
+              { label: t('desktopMode.fields.manufacturer'), value: report.manufacturer || t('profile.notReported') },
+              { label: t('desktopMode.fields.model'), value: report.model || t('profile.notReported') },
+              { label: t('desktopMode.fields.android'), value: androidVersionLabel(t, report) },
+              { label: t('desktopMode.fields.oneUi'), value: oneUiVersionLabel(t, report.oneUi) },
               {
-                label: 'Found at connection',
-                value: offered(report.attachmentDesktopMode, report.attachmentVirtualDisplays)
+                label: t('desktopMode.fields.foundAtConnection'),
+                value: t(
+                  `desktopMode.offered.${offered(report.attachmentDesktopMode, report.attachmentVirtualDisplays)}`
+                )
               },
               {
-                label: 'Offered on the live screen',
-                value: offered(report.recordedDesktopMode, report.recordedVirtualDisplays)
+                label: t('desktopMode.fields.offeredOnLiveScreen'),
+                value: t(`desktopMode.offered.${offered(report.recordedDesktopMode, report.recordedVirtualDisplays)}`)
               },
               {
-                label: 'DeX components',
-                value: report.dexPackages.length ? report.dexPackages.join('\n') : 'None listed',
+                label: t('desktopMode.fields.dexComponents'),
+                value: report.dexPackages.length ? report.dexPackages.join('\n') : t('desktopMode.fields.noneListed'),
                 code: report.dexPackages.length > 0,
                 fullWidth: true
               },
               {
-                label: 'Checked',
+                label: t('desktopMode.fields.checked'),
                 value: (
                   <DateTimeValue
                     compact

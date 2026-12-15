@@ -2,6 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { IconChevronLeft, IconDeviceMobile } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,18 +12,19 @@ import { DisplayViewerVisibility } from '@/features/applications/viewer/display/
 import { useBackLayer } from '@/hooks/use-back-layer'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
-import { appResourceLabels, type AppResourceView } from '@/shared/model/applications/app-resource-links'
-import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
+import { getAppStatusKey } from '@/shared/model/applications/app-status-label'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
+import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { PageBreadcrumbRow, PageHomeLink, pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
 import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'
 import { AppViewerPlacementButton } from './app-viewer-placement-button'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from './mobile-device-action-slot'
 import { useSideViewerFits } from './use-side-viewer-fits'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { AppResourceView } from '@/shared/model/applications/app-resource-links'
 
 type WorkspaceView = AppResourceView | 'connection'
 
@@ -49,6 +51,8 @@ export const AppDeviceLayout = ({
   contained?: boolean
   loading?: boolean
 }) => {
+  const t = useTranslations('applications.detail')
+  const statusLabel = useAppStatusLabel()
   const { placement, setPlacement } = useViewerPlacement()
   const isDesktop = useDesktopViewport()
   const panelId = useId()
@@ -95,7 +99,7 @@ export const AppDeviceLayout = ({
       variant='ghost'
       className='min-h-11 gap-1.5 text-foreground lg:hidden [nav_&]:ps-0'
       aria-controls={`${panelId}-device`}
-      title={liveScreenAvailable ? 'Open live screen' : 'View device status'}
+      title={liveScreenAvailable ? t('layout.openLiveScreen') : t('layout.viewDeviceStatus')}
       disabled={loading}
       onClick={() => selectPane('device')}
     >
@@ -103,7 +107,7 @@ export const AppDeviceLayout = ({
         aria-hidden
         className='size-4 text-primary'
       />
-      Device
+      {t('layout.device')}
     </Button>
   )
 
@@ -122,7 +126,7 @@ export const AppDeviceLayout = ({
     >
       <PageBreadcrumbRow
         role='group'
-        aria-label={externalDevice ? 'Device workspace view' : 'App workspace view'}
+        aria-label={externalDevice ? t('layout.deviceWorkspaceView') : t('layout.appWorkspaceView')}
         className={cn(
           'col-start-1 row-start-1 mt-(--page-header-top-inset) px-(--page-inline-gutter) max-lg:gap-x-0 max-lg:[&_[data-workspace-search-controls]]:ms-2',
           pane === 'device' && 'max-lg:hidden'
@@ -171,7 +175,8 @@ export const AppDeviceLayout = ({
                   {app && (
                     <AppStatusIndicator
                       status={app.status}
-                      label={getAppStatusLabel(app.status, app.lifecycleStage)}
+                      statusKey={getAppStatusKey(app.status, app.lifecycleStage)}
+                      label={statusLabel(app.status, app.lifecycleStage)}
                       variant='text'
                       className='text-2xs/3'
                     />
@@ -210,12 +215,12 @@ export const AppDeviceLayout = ({
                 variant='ghost'
                 size='icon-md'
                 className={pageBackButtonClassName}
-                aria-label={`Back to ${view === 'connection' ? 'Connection' : appResourceLabels[view]}`}
+                aria-label={t('layout.backTo', { view: t(`views.${view}`) })}
                 onClick={() => selectPane('section')}
               >
                 <IconChevronLeft aria-hidden />
               </Button>
-              <h1 className='min-w-0 flex-1 truncate text-sm font-medium'>{name ?? 'Device'}</h1>
+              <h1 className='min-w-0 flex-1 truncate text-sm font-medium'>{name ?? t('layout.device')}</h1>
             </div>
             <div
               ref={setHeaderSlot}
@@ -239,7 +244,7 @@ export const AppDeviceLayout = ({
       </div>
       <aside
         id={`${panelId}-device`}
-        aria-label='Android device'
+        aria-label={t('layout.androidDevice')}
         className={cn(
           'app-device-pane col-start-1 row-start-3 flex min-w-0 items-start justify-center px-4',
           pane === 'section' && 'max-lg:hidden',

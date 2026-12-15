@@ -1,21 +1,21 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { TcpEndpointFields, TransportLinks, UsbCandidateFields } from './registration-fields'
 import { useExternalDeviceRegistration } from './use-external-device-registration'
 import { WirelessPairingPanel } from './wireless-pairing-panel'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 
 const registrationDescription = (paired: boolean, canConnect: boolean) => {
-  if (paired) return 'Give your paired device a name and register it. Next, connect and verify it to open the viewer.'
-  if (canConnect) return 'Pair an Android phone over Wi-Fi or register an existing ADB connection.'
-  return 'You can register this device now. Ask an administrator for Use external devices permission to connect it.'
+  if (paired) return 'pairedDescription'
+  if (canConnect) return 'connectDescription'
+  return 'registerOnlyDescription'
 }
 
 export function ExternalDeviceRegistrationDialog({
@@ -33,9 +33,10 @@ export function ExternalDeviceRegistrationDialog({
   canConnect: boolean
   canManageBroker?: boolean
 }) {
+  const t = useTranslations('applications.registerDevice.dialog')
   const registration = useExternalDeviceRegistration({ canConnect, canEnrollUsb, onRegistered })
   const { state, dispatch, transport, wirelessOpen, busy } = registration
-  const { pairingFeedback } = state
+  const { paired } = state
 
   return (
     <Dialog
@@ -57,8 +58,8 @@ export function ExternalDeviceRegistrationDialog({
         className='sm:max-w-2xl'
       >
         <DialogHeader>
-          <DialogTitle>{inventoryLabels.enroll}</DialogTitle>
-          <DialogDescription>{registrationDescription(Boolean(pairingFeedback), canConnect)}</DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t(registrationDescription(Boolean(paired), canConnect))}</DialogDescription>
         </DialogHeader>
         <form
           className='grid min-w-0 gap-4'
@@ -76,10 +77,14 @@ export function ExternalDeviceRegistrationDialog({
                   onPaired={(host, connectionPort) => dispatch({ type: 'paired', host, port: connectionPort })}
                 />
               ) : null}
-              {pairingFeedback && !wirelessOpen ? (
+              {paired && !wirelessOpen ? (
                 <Notice
                   tone='success'
-                  description={pairingFeedback}
+                  description={
+                    paired.port
+                      ? t('pairedWithPort', { host: paired.host, port: paired.port })
+                      : t('pairedWithoutPort', { host: paired.host })
+                  }
                   actions={
                     state.showPairedSummary ? (
                       <Button
@@ -88,7 +93,7 @@ export function ExternalDeviceRegistrationDialog({
                         variant='ghost'
                         onClick={() => dispatch({ type: 'edit-paired-address' })}
                       >
-                        Edit address
+                        {t('editAddress')}
                       </Button>
                     ) : undefined
                   }
@@ -104,13 +109,13 @@ export function ExternalDeviceRegistrationDialog({
           )}
           <div hidden={wirelessOpen}>
             <FormField
-              label='Name'
+              label={t('nameLabel')}
               layout='vertical'
             >
               <Input
                 name='name'
                 autoComplete='off'
-                placeholder={transport === 'usb' || pairingFeedback ? 'Lab phone…' : 'Android test VM…'}
+                placeholder={transport === 'usb' || paired ? t('phonePlaceholder') : t('vmPlaceholder')}
                 required={!wirelessOpen}
                 minLength={2}
                 maxLength={100}
@@ -130,8 +135,8 @@ export function ExternalDeviceRegistrationDialog({
             cancelDisabled={busy}
             pending={state.pending === 'register'}
             disabled={!registration.canSubmit}
-            pendingLabel='Registering…'
-            submitLabel={wirelessOpen ? undefined : inventoryLabels.enroll}
+            pendingLabel={t('registering')}
+            submitLabel={wirelessOpen ? undefined : t('title')}
           />
         </form>
       </DialogContent>

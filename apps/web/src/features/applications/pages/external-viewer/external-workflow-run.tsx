@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
@@ -28,6 +29,7 @@ export function ExternalWorkflowRun({
   attachmentId: string
   workflows: RunnableAutomationOption[]
 }) {
+  const t = useTranslations('applications.externalViewer.workflow')
   const [workflow, setWorkflow] = useState(initialWorkflowId ?? '')
   const router = useRouter()
   const [run, setRun] = useState<AutomationRun>()
@@ -60,7 +62,7 @@ export function ExternalWorkflowRun({
       }
       setRun(result)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The workflow could not start.')
+      setError(cause instanceof Error ? cause.message : t('startFailed'))
     } finally {
       setPending(false)
     }
@@ -68,7 +70,7 @@ export function ExternalWorkflowRun({
 
   return (
     <Section
-      title='Run workflow'
+      title={t('title')}
       surface='panel'
     >
       <form
@@ -79,7 +81,7 @@ export function ExternalWorkflowRun({
         }}
       >
         <FormField
-          label='Workflow'
+          label={t('workflowLabel')}
           layout='vertical'
         >
           <SingleSelectCombobox
@@ -90,12 +92,10 @@ export function ExternalWorkflowRun({
               inputs.setValues({})
             }}
             disabled={active || pending}
-            placeholder='Choose a workflow'
+            placeholder={t('placeholder')}
           />
         </FormField>
-        {workflow && !selectedWorkflow ? (
-          <Notice>The requested workflow is unavailable. Choose another workflow.</Notice>
-        ) : null}
+        {workflow && !selectedWorkflow ? <Notice>{t('unavailable')}</Notice> : null}
         <WorkflowRunInputs
           inputs={selectedWorkflow?.inputs}
           configuredSecrets={selectedWorkflow?.configuredSecrets}
@@ -106,20 +106,20 @@ export function ExternalWorkflowRun({
           <MutationButton
             type='submit'
             pending={pending}
-            pendingLabel='Queuing…'
+            pendingLabel={t('queuing')}
             disabled={!selectedWorkflow || active}
           >
-            Run workflow
+            {t('run')}
           </MutationButton>
           {active ? (
             <MutationButton
               type='button'
               variant='outline'
               pending={stopping}
-              pendingLabel='Stopping…'
+              pendingLabel={t('stopping')}
               onClick={() => void stop()}
             >
-              Stop workflow
+              {t('stop')}
             </MutationButton>
           ) : null}
           <SaveWorkflowShortcut
@@ -145,9 +145,9 @@ export function ExternalWorkflowRun({
             streamError={feed.streamError}
           />
         ) : null}
-        {run?.status === 'failed' ? <Notice tone='danger'>{run.error ?? 'Workflow failed.'}</Notice> : null}
-        {run?.status === 'success' ? <Notice tone='success'>Workflow completed.</Notice> : null}
-        {run?.status === 'canceled' ? <Notice>Workflow canceled.</Notice> : null}
+        {run?.status === 'failed' ? <Notice tone='danger'>{run.error ?? t('failed')}</Notice> : null}
+        {run?.status === 'success' ? <Notice tone='success'>{t('completed')}</Notice> : null}
+        {run?.status === 'canceled' ? <Notice>{t('canceled')}</Notice> : null}
       </form>
     </Section>
   )

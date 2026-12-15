@@ -2,6 +2,7 @@
 
 import { useContext, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
 import { IconAdjustments } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -75,6 +76,7 @@ export function ViewerStreamingSettings({
   /** Lets a viewer offer another display for the same device. */
   displayChoice?: React.ReactNode
 }) {
+  const t = useTranslations('applications.detail.streaming')
   const [open, setOpen] = useState(false)
   const [bitrateDraft, setBitrateDraft] = useState<string | null>(null)
   const [selectedSurfaceId, setSelectedSurfaceId] = useState<string | null>(null)
@@ -159,23 +161,21 @@ export function ViewerStreamingSettings({
                 className={triggerClassName}
               />
             }
-            aria-label={showLabel ? undefined : 'Streaming settings'}
+            aria-label={showLabel ? undefined : t('title')}
           >
             <IconAdjustments
               aria-hidden='true'
               className='size-4'
             />
-            {showLabel ? 'Streaming settings' : null}
+            {showLabel ? t('title') : null}
           </SheetTrigger>
         </TooltipTrigger>
-        <TooltipContent>Streaming settings</TooltipContent>
+        <TooltipContent>{t('title')}</TooltipContent>
       </Tooltip>
       <SheetContent className='w-[min(32rem,100vw)] overflow-y-auto transform-gpu max-sm:p-4 sm:max-w-none'>
         <SheetHeader className='mb-5 pr-12 text-left'>
-          <SheetTitle>Streaming settings</SheetTitle>
-          <SheetDescription>
-            Viewer quality, transport, and audio. Bitrate applies when you pause editing.
-          </SheetDescription>
+          <SheetTitle>{t('title')}</SheetTitle>
+          <SheetDescription>{t('description')}</SheetDescription>
         </SheetHeader>
         {streamIssue && (
           <ViewerStreamIssue
@@ -202,7 +202,7 @@ export function ViewerStreamingSettings({
               displaySelector={
                 surfaces.length > 1 ? (
                   <FormField
-                    label='Metrics display'
+                    label={t('metricsDisplay')}
                     layout='vertical'
                   >
                     <Select
@@ -229,7 +229,7 @@ export function ViewerStreamingSettings({
               sampleTime={
                 collectedAt === undefined ? null : (
                   <p className='flex flex-wrap items-center gap-x-1 text-xs text-foreground-muted'>
-                    {staleSampleTime === collectedAt ? 'Stale sample from' : 'Sample taken'}
+                    {staleSampleTime === collectedAt ? t('staleSample') : t('sampleTaken')}
                     <DateTimeValue
                       value={captureTimestamp}
                       compact

@@ -4,17 +4,12 @@ import { useContext, useId, useRef, useState, type ReactNode } from 'react'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { IconEdit, IconHomeShield, IconPlus, IconShieldLock, IconWorld } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
-import {
-  approvedDestinationsLabel,
-  internetOnlyLabel,
-  unrestrictedAccessLabel,
-  type OutboundAccessMode
-} from '@/shared/model/network/outbound-policy'
 import { IpRangeBulkEditDialog } from '@/shared/ui/network/ip-range-bulk-edit-dialog'
 import { IpRangeAddField, IpRangeList, IpRangeListFixedItem, IpRangeListItem } from '@/shared/ui/network/ip-range-list'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
@@ -24,6 +19,7 @@ import {
   outboundDestinationError,
   replaceOutboundDestinations
 } from './outbound-destinations'
+import type { OutboundAccessMode } from '@/shared/model/network/outbound-policy'
 
 type AppNetworkPolicyEditorSectionProps = {
   mode?: OutboundAccessMode
@@ -101,31 +97,17 @@ export const NetworkOptionDescription = ({ children }: { children: ReactNode }) 
   </p>
 )
 
-const destinationCount = (count: number) => (count === 1 ? '1 destination' : `${count} destinations`)
-
-const accessDescriptions: Record<OutboundAccessMode, string> = {
-  approved: 'Rebroid services and the destinations you list below.',
-  internet: 'The internet, but not your local network or other private networks.',
-  unrestricted: 'Any destination, including your local network.'
+export const AppNetworkPolicyEditorSection = (props: AppNetworkPolicyEditorSectionProps) => {
+  const t = useTranslations('applications.components.networkPolicy')
+  return (
+    <SettingsSection
+      title={t('title')}
+      description={t('description')}
+    >
+      <AppNetworkPolicyEditorFields {...props} />
+    </SettingsSection>
+  )
 }
-
-const internetDescription = (canUseInternet: boolean, description: string) =>
-  canUseInternet ? description : 'Needs permission to use the internet.'
-
-const destinationsDescriptions = {
-  approved: 'An address or a CIDR range. Paste several at once, separated by commas or spaces.',
-  internet:
-    'Local addresses this device may still reach, such as a printer or a server. Paste several at once, separated by commas or spaces.'
-} as const
-
-export const AppNetworkPolicyEditorSection = (props: AppNetworkPolicyEditorSectionProps) => (
-  <SettingsSection
-    title='Network access'
-    description='Choose where this device can connect. Rebroid services always stay reachable.'
-  >
-    <AppNetworkPolicyEditorFields {...props} />
-  </SettingsSection>
-)
 
 /** The rows of the network access editor, for a settings panel. `heading` titles them inside a shared panel. */
 export const AppNetworkPolicyEditorFields = ({
@@ -138,7 +120,10 @@ export const AppNetworkPolicyEditorFields = ({
   disabled,
   destinationsError
 }: AppNetworkPolicyEditorSectionProps & { heading?: ReactNode }) => {
+  const t = useTranslations('applications.components.networkPolicy')
+  const tDestinations = useTranslations('applications.components.outboundDestinations')
   const loading = useContext(FormLoadingContext)
+  const internetDescription = (description: string) => (canUseInternet ? description : t('needsInternet'))
   const [entry, setEntry] = useState('')
   const [entryError, setEntryError] = useState<string>()
   const [editingText, setEditingText] = useState(false)
@@ -146,7 +131,7 @@ export const AppNetworkPolicyEditorFields = ({
   const entries = outboundDestinationEntries(destinations)
 
   const add = () => {
-    const result = addOutboundDestinations(entries, entry, canUseInternet)
+    const result = addOutboundDestinations(entries, entry, canUseInternet, tDestinations)
     if (!result.destinations) {
       setEntryError(result.error)
       return
@@ -171,7 +156,7 @@ export const AppNetworkPolicyEditorFields = ({
           </div>
         ) : (
           <RadioGroup
-            aria-label='Outbound access'
+            aria-label={t('outboundAccess')}
             value={mode}
             disabled={disabled}
             onValueChange={(value: OutboundAccessMode) => onModeChange(value)}
@@ -180,31 +165,30 @@ export const AppNetworkPolicyEditorFields = ({
             <NetworkOptionCard
               value='approved'
               icon={<IconShieldLock aria-hidden />}
-              title={approvedDestinationsLabel}
-              description={accessDescriptions.approved}
+              title={t('mode.approved')}
+              description={t('modeDescription.approved')}
             />
             <NetworkOptionCard
               value='internet'
               icon={<IconHomeShield aria-hidden />}
-              title={internetOnlyLabel}
-              description={internetDescription(canUseInternet, accessDescriptions.internet)}
+              title={t('mode.internet')}
+              description={internetDescription(t('modeDescription.internet'))}
               disabled={!canUseInternet}
             />
             <NetworkOptionCard
               value='unrestricted'
               icon={<IconWorld aria-hidden />}
-              title={unrestrictedAccessLabel}
-              description={internetDescription(canUseInternet, accessDescriptions.unrestricted)}
+              title={t('mode.unrestricted')}
+              description={internetDescription(t('modeDescription.unrestricted'))}
               disabled={!canUseInternet}
             />
           </RadioGroup>
         )}
         {mode && !loading ? (
           <NetworkOptionDescription>
-            {accessDescriptions[mode]}
             {canUseInternet
-              ? null
-              : ` ${internetOnlyLabel} and ${unrestrictedAccessLabel} need permission to use the internet.`}
+              ? t(`modeDescription.${mode}`)
+              : t('modeDescriptionNoInternet', { description: t(`modeDescription.${mode}`) })}
           </NetworkOptionDescription>
         ) : null}
       </SettingsBlock>
@@ -212,11 +196,11 @@ export const AppNetworkPolicyEditorFields = ({
         <SettingsBlock className='grid gap-4'>
           <div className='flex min-w-0 items-center justify-between gap-3'>
             <h3 className='text-sm font-medium touch:text-base'>
-              {mode === 'internet' ? 'Allowed local destinations' : 'Allowed destinations'}
+              {mode === 'internet' ? t('allowedLocal') : t('allowed')}
             </h3>
             <div className='flex shrink-0 items-center gap-2'>
               <span className='text-xs text-foreground-muted tabular-nums touch:text-sm'>
-                {destinationCount(entries.length)}
+                {t('count', { count: entries.length })}
               </span>
               <Button
                 type='button'
@@ -226,14 +210,14 @@ export const AppNetworkPolicyEditorFields = ({
                 onClick={() => setEditingText(true)}
               >
                 <IconEdit aria-hidden />
-                Edit as text
+                {t('editAsText')}
               </Button>
             </div>
           </div>
           <IpRangeAddField
-            label='Add IPv4 destination'
+            label={t('addLabel')}
             placeholder='10.20.0.0/16'
-            description={destinationsDescriptions[mode]}
+            description={t(`entryDescription.${mode}`)}
             inputRef={input}
             value={entry}
             error={entryError ?? destinationsError}
@@ -251,14 +235,14 @@ export const AppNetworkPolicyEditorFields = ({
                 onClick={add}
               >
                 <IconPlus aria-hidden />
-                Add
+                {t('add')}
               </Button>
             }
           />
-          <IpRangeList label='Allowed destinations'>
+          <IpRangeList label={t('allowed')}>
             <IpRangeListFixedItem
-              title='Rebroid services'
-              description='API, display service and platform defaults'
+              title={t('rebroidServices')}
+              description={t('rebroidServicesDescription')}
             />
             {entries.map(cidr => (
               <IpRangeListItem
@@ -275,13 +259,13 @@ export const AppNetworkPolicyEditorFields = ({
           </IpRangeList>
           <IpRangeBulkEditDialog
             open={editingText}
-            title={mode === 'internet' ? 'Edit allowed local destinations' : 'Edit allowed destinations'}
-            description='Saving replaces the list. Save the page to apply it.'
+            title={mode === 'internet' ? t('editLocalTitle') : t('editTitle')}
+            description={t('editDescription')}
             entries={entries}
-            validate={outboundDestinationError}
-            saveLabel='Use list'
+            validate={value => outboundDestinationError(value, tDestinations)}
+            saveLabel={t('useList')}
             onSave={next => {
-              const result = replaceOutboundDestinations(next, canUseInternet)
+              const result = replaceOutboundDestinations(next, canUseInternet, tDestinations)
               if (!result.destinations) return Promise.resolve(result.error)
               onDestinationsChange(result.destinations.join('\n'))
               setEntryError(undefined)

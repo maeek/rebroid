@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { CreateAppForm } from '@/features/applications/create/create-app-form'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
@@ -15,6 +15,7 @@ export const CreateAppPageEntry = async ({
 }: { initialImage?: string; uploadedApkId?: string; importKey?: string } = {}) => {
   const user = await getCurrentUserContext()
   if (!hasPermission(user.permissions, 'applications:create')) redirect('/devices')
+  const t = await getTranslations('applications')
 
   return (
     <OrchestratorPageBoundary
@@ -22,9 +23,9 @@ export const CreateAppPageEntry = async ({
       fallback={requestId => (
         <PlatformRouteUnavailable
           requestId={requestId}
-          title={inventoryLabels.create}
-          description='Configure a new managed Android device.'
-          section={{ label: 'Devices', href: '/devices' }}
+          title={t('create.form.title')}
+          description={t('createAppPage.description')}
+          section={{ label: t('create.form.devicesSection'), href: '/devices' }}
         />
       )}
     >

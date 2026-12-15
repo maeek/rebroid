@@ -13,7 +13,7 @@ import { resolveDeviceConfigAccess } from '@/shared/permissions/device-config'
 import { getInitialCreateAppFormValues } from '../create-app-form-model'
 import type { CreateAppFormValues } from '../create-app-form.types'
 import type { CreateAppImport } from '../create-app-import-notice'
-import type { DeviceDefinition } from '@/features/applications/definition/device-definition'
+import type { DeviceDefinition, DeviceDefinitionError } from '@/features/applications/definition/device-definition'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 import type { PlatformImage } from '@/shared/contracts/platform'
@@ -25,7 +25,7 @@ type ReadDefinition = { fileName: string; definition: DeviceDefinition }
 
 const missingDraft: DeviceDefinitionFileResult = {
   ok: false,
-  error: 'The imported file is no longer available. Import it again.'
+  error: { key: 'draftMissing' }
 }
 
 const removeImportKeyFromUrl = () => {
@@ -57,7 +57,7 @@ export const useDeviceDefinitionImport = ({
   const { isFeatureEnabled } = useFeatureFlags()
   const egressRouteApi = useEgressRouteApi()
   const [imported, setImported] = useState<ImportedDefinition | null>(null)
-  const [error, setError] = useState<string>()
+  const [error, setError] = useState<DeviceDefinitionError>()
   const [pending, setPending] = useState(false)
   /** A valid file that waits for the person to agree to replace what they entered. */
   const [awaitingReplace, setAwaitingReplace] = useState<ReadDefinition | null>(null)
@@ -92,7 +92,7 @@ export const useDeviceDefinitionImport = ({
       apk,
       notice: {
         fileName,
-        applied: apk ? [...applied, 'APK'] : applied,
+        applied: apk ? [...applied, 'apk'] : applied,
         notApplied,
         ...(expected && expectsApk && !apk ? { missingApk: expected } : {})
       }
@@ -114,7 +114,7 @@ export const useDeviceDefinitionImport = ({
         setAwaitingReplace(result)
       } else await applyDefinition(result)
     } catch {
-      setError('The file could not be read.')
+      setError({ key: 'unreadable' })
     } finally {
       busy.current = false
       setPending(false)

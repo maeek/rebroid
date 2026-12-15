@@ -10,6 +10,7 @@ import {
   IconRouteOff
 } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -22,9 +23,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { useAddEgressGateway } from './use-add-egress-gateway'
+import { useEgressGatewayText } from './use-egress-gateway-text'
 import type { BadgeTone } from '@/components/ui/badge'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
@@ -129,6 +130,7 @@ const AddGatewayAction = ({
   disabled: boolean
   onAdd?: () => void
 }) => {
+  const t = useTranslations('applications.components.egressRoute.card')
   if (onAdd)
     return (
       <Button
@@ -139,7 +141,7 @@ const AddGatewayAction = ({
         onClick={onAdd}
       >
         <IconPlus aria-hidden />
-        Add gateway
+        {t('add')}
       </Button>
     )
   if (!canManageGateways) return null
@@ -151,7 +153,7 @@ const AddGatewayAction = ({
     >
       <Link href={manageGatewaysHref}>
         <IconPlus aria-hidden />
-        Add gateway
+        {t('add')}
       </Link>
     </Button>
   )
@@ -175,6 +177,8 @@ const EgressGatewayCardBody = ({
   /** Opens the add dialog; unset while this person cannot add a gateway here. */
   onAdd?: () => void
 }) => {
+  const t = useTranslations('applications.components.egressRoute.card')
+  const text = useEgressGatewayText()
   if (options.length === 0) {
     if (loading) return <EgressGatewayCardSkeleton />
     if (loadError) {
@@ -182,7 +186,7 @@ const EgressGatewayCardBody = ({
         <GatewayCardShell
           tone='danger'
           icon={<IconAlertTriangle aria-hidden />}
-          title='Could not load egress gateways'
+          title={t('loadFailed')}
           description={loadError}
           action={
             <Button
@@ -192,7 +196,7 @@ const EgressGatewayCardBody = ({
               onClick={onRetry}
             >
               <IconRefresh aria-hidden />
-              Retry
+              {t('retry')}
             </Button>
           }
         />
@@ -202,12 +206,8 @@ const EgressGatewayCardBody = ({
       <GatewayCardShell
         dashed
         icon={<IconRouteOff aria-hidden />}
-        title='No egress gateways yet'
-        description={
-          canManageGateways
-            ? 'Add one on a VPN container you run, then choose it here.'
-            : 'A platform administrator can add one under Networking.'
-        }
+        title={t('emptyTitle')}
+        description={canManageGateways ? t('emptyManage') : t('emptyAdmin')}
         action={
           <AddGatewayAction
             canManageGateways={canManageGateways}
@@ -220,8 +220,7 @@ const EgressGatewayCardBody = ({
   }
 
   const chosen = options.find(option => option.id === value)
-  const state = chosen ? egressGatewayStatePresentation(chosen.state) : undefined
-  const verb = chosen ? 'Change' : 'Choose'
+  const state = chosen ? text.state(chosen.state) : undefined
 
   const menu = (
     <DropdownMenu>
@@ -232,11 +231,11 @@ const EgressGatewayCardBody = ({
           variant='outline'
           size='sm'
           disabled={disabled}
-          aria-label={`${verb} gateway`}
+          aria-label={chosen ? t('changeLabel') : t('chooseLabel')}
           aria-describedby={describedBy}
           aria-invalid={invalid}
         >
-          {verb}
+          {chosen ? t('change') : t('choose')}
           <IconChevronDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
@@ -249,7 +248,7 @@ const EgressGatewayCardBody = ({
           onValueChange={(next: string) => onValueChange(next)}
         >
           {options.map(option => {
-            const optionState = egressGatewayStatePresentation(option.state)
+            const optionState = text.state(option.state)
             return (
               <DropdownMenuRadioItem
                 key={option.id}
@@ -274,11 +273,11 @@ const EgressGatewayCardBody = ({
             {onAdd ? (
               <DropdownMenuItem onSelect={onAdd}>
                 <IconPlus aria-hidden />
-                Add gateway
+                {t('add')}
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuItem asChild>
-              <Link href={manageGatewaysHref}>Manage egress gateways</Link>
+              <Link href={manageGatewaysHref}>{t('manage')}</Link>
             </DropdownMenuItem>
           </>
         ) : null}
@@ -291,8 +290,8 @@ const EgressGatewayCardBody = ({
       <GatewayCardShell
         dashed
         icon={<IconRouteAltLeft aria-hidden />}
-        title='No gateway chosen'
-        description='Choose the gateway this device reaches the internet through.'
+        title={t('noneChosenTitle')}
+        description={t('noneChosenDescription')}
         action={menu}
       />
     )
@@ -313,7 +312,9 @@ const EgressGatewayCardBody = ({
           >
             {state.label}
           </DataGridStatus>
-          {previous ? <span className='text-xs font-normal text-foreground-muted'>was {previous}</span> : null}
+          {previous ? (
+            <span className='text-xs font-normal text-foreground-muted'>{t('previous', { name: previous })}</span>
+          ) : null}
         </>
       }
       description={state.description}

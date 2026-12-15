@@ -1,13 +1,11 @@
 'use client'
 
 import { useContext, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  externalDeviceHref,
-  externalDeviceStatusLabel,
-  externalDeviceViews
-} from '@/shared/model/applications/external-device-links'
+import { externalDeviceHref, externalDeviceViews } from '@/shared/model/applications/external-device-links'
+import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
@@ -33,26 +31,31 @@ const loadingConnection: ExternalDevice['connection'] = {
 }
 
 export function DeviceDetails({ device }: { device?: ExternalDevice }) {
+  const t = useTranslations('applications.externalDevices')
+  const stateLabel = useExternalDeviceStateLabel()
   return (
     <Section
       surface='panel'
-      title='Device details'
+      title={t('details.title')}
     >
       <DetailFields
         loading={!device}
         fields={[
-          ...deviceProfileFields(device?.connection ?? loadingConnection),
-          { label: 'Connection type', value: device?.transport === 'usb' ? 'USB' : 'ADB over TCP' },
-          { label: 'Connection status', value: device && externalDeviceStatusLabel[device.connection.state] },
+          ...deviceProfileFields(t, device?.connection ?? loadingConnection),
           {
-            label: 'Last checked',
+            label: t('details.connectionType'),
+            value: device?.transport === 'usb' ? t('details.usb') : t('details.tcp')
+          },
+          { label: t('details.connectionStatus'), value: device && stateLabel(device.connection.state) },
+          {
+            label: t('details.lastChecked'),
             value: device?.connection.observedAt ? (
               <DateTimeValue value={device.connection.observedAt} />
             ) : (
-              'Awaiting first connection'
+              t('details.awaitingFirstConnection')
             )
           },
-          { label: 'Registered', value: device && <DateTimeValue value={device.createdAt} /> }
+          { label: t('details.registered'), value: device && <DateTimeValue value={device.createdAt} /> }
         ]}
       />
     </Section>
@@ -84,9 +87,10 @@ export function DeviceDetailShell({
   children: ReactNode
   loading?: boolean
 }) {
+  const stateLabel = useExternalDeviceStateLabel()
   const identity = device && {
     name: device.name,
-    status: externalDeviceStatusLabel[device.connection.state],
+    status: stateLabel(device.connection.state),
     ready: device.connection.state === 'ready'
   }
   return (
@@ -151,6 +155,7 @@ function DeviceSections({
   views: ExternalDeviceView[]
   loading: boolean
 }) {
+  const t = useTranslations('applications.externalDevices')
   const leadingAction = useContext(MobileDeviceViewerButton)
   if (loading)
     return (
@@ -164,12 +169,12 @@ function DeviceSections({
     )
   return (
     <ResourceNavigation
-      label='Device sections'
+      label={t('details.sections')}
       preserveScroll
       leadingAction={leadingAction}
       items={views.map(item => ({
         id: item,
-        label: externalDeviceViews[item],
+        label: t(`views.${item}`),
         href: id ? externalDeviceHref(id, item) : undefined,
         current: view === item
       }))}
@@ -178,9 +183,9 @@ function DeviceSections({
 }
 
 const loadingPanelTitles = {
-  activity: 'Activity',
-  diagnostics: 'Android logs',
-  workflows: 'Workflows'
+  activity: 'views.activity',
+  diagnostics: 'tools.logsTitle',
+  workflows: 'views.workflows'
 } as const
 
 export function ExternalDeviceDetailLoading({ requested }: { requested?: string | null } = {}) {
@@ -200,6 +205,7 @@ export function ExternalDeviceDetailLoading({ requested }: { requested?: string 
 }
 
 export function DeviceSectionLoading({ view }: { view?: ExternalDeviceView }) {
+  const t = useTranslations('applications.externalDevices')
   if (view === 'connection') return <ConnectionSetupLoading />
   if (view === 'overview') return <DeviceDetails />
   if (view === 'ai-agent') return <RuntimeToolsPanelLoading toolId={view} />
@@ -207,7 +213,7 @@ export function DeviceSectionLoading({ view }: { view?: ExternalDeviceView }) {
     return (
       <Section
         surface='panel'
-        title={loadingPanelTitles[view]}
+        title={t(loadingPanelTitles[view])}
       >
         <Skeleton className='h-4 w-full max-w-sm' />
         <Skeleton className='h-9 w-36' />

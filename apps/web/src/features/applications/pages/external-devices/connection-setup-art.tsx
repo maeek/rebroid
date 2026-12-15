@@ -1,15 +1,19 @@
 import type { ReactNode } from 'react'
 import { IconCheck } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import styles from './connection-setup.module.css'
 
+const setupSteps = ['connect', 'verify', 'open'] as const
+
 function ConnectionSetupProgress({ step }: { step?: number }) {
+  const t = useTranslations('applications.externalDevices.setup')
   return (
     <ol
-      aria-label='Device setup progress'
+      aria-label={t('progressLabel')}
       className={styles.progress}
     >
-      {['Connect', 'Verify', 'Open live screen'].map((label, index) => {
+      {setupSteps.map((label, index) => {
         const complete = step !== undefined && index + 1 < step
         return (
           <li
@@ -24,8 +28,8 @@ function ConnectionSetupProgress({ step }: { step?: number }) {
               {complete ? <IconCheck size={15} /> : index + 1}
             </span>
             <span>
-              {label}
-              {complete && <span className='sr-only'>, complete</span>}
+              {t(`steps.${label}`)}
+              {complete && <span className='sr-only'>{t('stepComplete')}</span>}
             </span>
           </li>
         )
@@ -44,9 +48,10 @@ export function ConnectionSetupStage({ step, children }: { step?: number; childr
 }
 
 export function ConnectionSetupLoading() {
+  const t = useTranslations('applications.externalDevices.setup')
   return (
     <section
-      aria-label='Device connection setup'
+      aria-label={t('label')}
       aria-busy='true'
       className={styles.setup}
     >

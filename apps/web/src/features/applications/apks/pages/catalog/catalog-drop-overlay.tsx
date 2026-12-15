@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from 'react'
 import { IconUpload } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { floatingLayerClassName, Surface } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
@@ -15,6 +16,7 @@ export const ApkLibraryDropOverlay = ({
   disabled: boolean
   onFiles: (files: File[]) => void
 }) => {
+  const t = useTranslations('applications.apks.catalog.drop')
   const [dragging, setDragging] = useState(false)
   const dropFiles = useEffectEvent(onFiles)
 
@@ -89,8 +91,8 @@ export const ApkLibraryDropOverlay = ({
             className='size-7'
           />
         </span>
-        <p className='text-lg font-medium'>Drop APKs to upload</p>
-        <p className='max-w-60 text-sm text-foreground-muted'>Review the files before uploading.</p>
+        <p className='text-lg font-medium'>{t('title')}</p>
+        <p className='max-w-60 text-sm text-foreground-muted'>{t('description')}</p>
       </Surface>
     </div>,
     document.body

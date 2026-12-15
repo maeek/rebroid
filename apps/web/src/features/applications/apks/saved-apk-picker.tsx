@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,8 +17,8 @@ import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePickerOptions } from '@/hooks/use-picker-options'
-import { formatBytes } from '@/lib/format-bytes'
 import { getBff } from '@/lib/http/bff'
+import { useFormatters } from '@/lib/use-formatters'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
 import type { UploadedApk } from '@/shared/contracts/application'
 
@@ -25,7 +26,7 @@ const readSavedApks = (signal: AbortSignal) => getBff<ApkChoice[]>('/api/bff/apk
 
 export const SavedApkPicker = ({
   disabled,
-  label: triggerLabel = 'Choose APK',
+  label,
   triggerVariant = 'ghost',
   triggerSize,
   onChoose
@@ -36,7 +37,10 @@ export const SavedApkPicker = ({
   triggerSize?: 'sm'
   onChoose: (apk: UploadedApk) => void | Promise<void>
 }) => {
+  const t = useTranslations('applications.apks.picker')
   const failureText = useFailureText()
+  const formatters = useFormatters()
+  const triggerLabel = label ?? t('trigger')
   const [open, setOpen] = useState(false)
   const { items: choices, loading, error: loadError, retry } = usePickerOptions(['saved-apks'], open, readSavedApks)
   const [selected, setSelected] = useState('')
@@ -58,7 +62,7 @@ export const SavedApkPicker = ({
       await onChoose(apk)
       close()
     } catch (cause) {
-      setError(failureText.message(cause, 'This APK is unavailable. Choose another file.'))
+      setError(failureText.message(cause, t('unavailable')))
     } finally {
       choosing.current = false
       setPending(false)
@@ -97,43 +101,41 @@ export const SavedApkPicker = ({
         className='grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-md'
       >
         <DialogHeader>
-          <DialogTitle>Choose a saved APK</DialogTitle>
-          <DialogDescription>Choose from your uploads or the shared library.</DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <div className='scrollbar-thin grid min-h-0 content-start gap-3 overflow-y-auto transform-gpu overscroll-contain p-1 -m-1'>
           {error ? <Notice tone='danger'>{error}</Notice> : null}
-          {loadError ? (
-            <Notice tone='danger'>{failureText.message(loadError, 'Could not load saved APKs.')}</Notice>
-          ) : null}
+          {loadError ? <Notice tone='danger'>{failureText.message(loadError, t('loadFailed'))}</Notice> : null}
           {loading && !choices?.length ? (
             <p
               role='status'
               className='text-sm text-foreground-muted'
             >
-              Loading saved APKs…
+              {t('loading')}
             </p>
           ) : null}
           {!loading && choices?.length === 0 && !loadError ? (
-            <p className='text-sm text-foreground-muted'>No saved APKs are available.</p>
+            <p className='text-sm text-foreground-muted'>{t('empty')}</p>
           ) : null}
           {choices?.length ? (
             <FormField
-              label='Saved APK'
+              label={t('field')}
               layout='vertical'
             >
               <SingleSelectCombobox
                 inline
                 options={choices.map(apk => {
-                  const label = apk.displayName ?? apk.originalName
+                  const name = apk.displayName ?? apk.originalName
                   return {
                     value: apk.id,
-                    label,
+                    label: name,
                     description: [
-                      apk.originalName !== label ? apk.originalName : null,
+                      apk.originalName !== name ? apk.originalName : null,
                       apk.packageName,
                       apk.sha256.slice(0, 12),
-                      formatBytes(apk.sizeBytes),
-                      apk.isShared ? 'Shared library' : null
+                      formatters.bytes(apk.sizeBytes),
+                      apk.isShared ? t('sharedLibrary') : null
                     ]
                       .filter(Boolean)
                       .join(' · ')
@@ -142,7 +144,7 @@ export const SavedApkPicker = ({
                 value={selected}
                 onValueChange={setSelected}
                 disabled={pending}
-                placeholder='Search APKs'
+                placeholder={t('search')}
               />
             </FormField>
           ) : null}
@@ -156,7 +158,7 @@ export const SavedApkPicker = ({
                 onClick={retry}
                 disabled={loading || pending}
               >
-                Retry
+                {t('retry')}
               </Button>
             ) : null
           }
@@ -164,10 +166,10 @@ export const SavedApkPicker = ({
           cancelVariant='ghost'
           onCancel={close}
           pending={pending}
-          pendingLabel='Selecting…'
+          pendingLabel={t('selecting')}
           disabled={!canChoose}
           onSubmit={() => void choose()}
-          submitLabel='Use APK'
+          submitLabel={t('submit')}
         />
       </DialogContent>
     </Dialog>
