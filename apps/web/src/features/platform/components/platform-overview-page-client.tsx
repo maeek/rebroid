@@ -1,9 +1,13 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { OverviewAddDeviceButton } from '@/features/platform/pages/platform-overview/creation-buttons'
+import {
+  OverviewAlertSummaryProvider,
+  overviewAlertsQueryKey,
+  type OverviewAlertSummary
+} from '@/features/platform/pages/platform-overview/ui/overview-alerts'
 import { useRefreshResult } from '@/hooks/use-refresh-action'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { OverviewStatus } from './overview-status'
@@ -22,12 +26,16 @@ import { platformOperationsQueryKey, usePlatformOperations } from './use-platfor
 export const PlatformOverviewPageClient = ({
   administrator,
   ownerId,
-  addDevice
+  addDevice,
+  alerts
 }: {
   ownerId: string
   administrator: boolean
   addDevice?: OverviewAddDevice | null
+  /** Streamed in by the server for administrators. */
+  alerts?: ReactNode
 }) => {
+  const [alertSummary, setAlertSummary] = useState<OverviewAlertSummary | null>(null)
   const router = useRouter()
   const queryClient = useQueryClient()
   const recent = useRecentApps(ownerId)
@@ -56,7 +64,12 @@ export const PlatformOverviewPageClient = ({
     batch.current = { pending, succeeded: true }
     setPendingRefreshes(pending)
     const keys = administrator
-      ? [recentlyOpenedAppsQueryKey(ownerId), platformOperationsQueryKey, platformActivityQueryKey]
+      ? [
+          recentlyOpenedAppsQueryKey(ownerId),
+          platformOperationsQueryKey,
+          platformActivityQueryKey,
+          overviewAlertsQueryKey
+        ]
       : [recentlyOpenedAppsQueryKey(ownerId)]
     void Promise.all(keys.map(queryKey => queryClient.invalidateQueries({ queryKey }, { throwOnError: true }))).then(
       () => completeRefresh(true),
@@ -69,61 +82,64 @@ export const PlatformOverviewPageClient = ({
     ? operations.snapshot && Date.parse(operations.snapshot.collectedAt)
     : recent.dataUpdatedAt
   return (
-    <PlatformOverviewLayout
-      status={
-        <OverviewStatus
-          administrator={administrator}
-          snapshot={operations.snapshot}
-          apps={recent.data}
-          updatedAt={updatedAt || undefined}
-          loading={administrator ? operations.loading : recent.isPending}
-          error={administrator ? operations.error : recent.isError}
-        />
-      }
-      refresh={
-        <PlatformPageRefreshButton
-          refreshResult={refreshResult}
-          isRefreshing={pendingRefreshes > 0}
-          onRefresh={refresh}
-        />
-      }
-      actions={<OverviewAddDeviceButton action={addDevice} />}
-      devices={
-        <PlatformRecentAppsContent
-          apps={recent.data}
-          addDevice={addDevice}
-          loading={recent.isPending}
-          error={recent.isError}
-        />
-      }
-      activity={
-        administrator && (
-          <PlatformActivityContent
-            items={activity.data}
-            loading={activity.isPending}
-            error={activity.isError}
-          />
-        )
-      }
-      runs={
-        administrator &&
-        operations.snapshot?.activeRunCount !== null && (
-          <PlatformWorkflowRunsContent
+    <OverviewAlertSummaryProvider value={setAlertSummary}>
+      <PlatformOverviewLayout
+        status={
+          <OverviewStatus
+            administrator={administrator}
             snapshot={operations.snapshot}
-            loading={operations.loading}
-            error={operations.error}
-            requestId={operations.requestId}
+            alerts={alertSummary}
+            apps={recent.data}
+            updatedAt={updatedAt || undefined}
+            loading={administrator ? operations.loading : recent.isPending}
+            error={administrator ? operations.error : recent.isError}
           />
-        )
-      }
-      capacity={
-        administrator && (
-          <PlatformQuickGlanceSection
-            refreshKey={refreshKey}
-            onRefreshComplete={completeRefresh}
+        }
+        refresh={
+          <PlatformPageRefreshButton
+            refreshResult={refreshResult}
+            isRefreshing={pendingRefreshes > 0}
+            onRefresh={refresh}
           />
-        )
-      }
-    />
+        }
+        alerts={alerts}
+        devices={
+          <PlatformRecentAppsContent
+            apps={recent.data}
+            addDevice={addDevice}
+            loading={recent.isPending}
+            error={recent.isError}
+          />
+        }
+        activity={
+          administrator && (
+            <PlatformActivityContent
+              items={activity.data}
+              loading={activity.isPending}
+              error={activity.isError}
+            />
+          )
+        }
+        runs={
+          administrator &&
+          operations.snapshot?.activeRunCount !== null && (
+            <PlatformWorkflowRunsContent
+              snapshot={operations.snapshot}
+              loading={operations.loading}
+              error={operations.error}
+              requestId={operations.requestId}
+            />
+          )
+        }
+        capacity={
+          administrator && (
+            <PlatformQuickGlanceSection
+              refreshKey={refreshKey}
+              onRefreshComplete={completeRefresh}
+            />
+          )
+        }
+      />
+    </OverviewAlertSummaryProvider>
   )
 }

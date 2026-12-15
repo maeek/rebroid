@@ -43,8 +43,8 @@ export const orchestratorBackupsClient = {
     return jsonRequest('/backups/jobs', 'POST', request, backupJobSchema)
   },
 
-  listJobs() {
-    return emptyRequest('/backups/jobs', z.array(backupJobSchema))
+  listJobs(signal?: AbortSignal) {
+    return emptyRequest('/backups/jobs', z.array(backupJobSchema), { signal })
   },
 
   getJob(id: string) {

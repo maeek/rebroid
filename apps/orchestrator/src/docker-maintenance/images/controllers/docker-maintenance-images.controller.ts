@@ -15,10 +15,11 @@ import {
 } from '../../../docker/contracts/docker-platform-images.port';
 import {
   DockerPlatformImageDetailsDto,
-  DockerPlatformImageDto,
+  DockerPlatformInventoryImageDto,
   DockerPlatformRemovalResponseDto,
 } from '../../dto/docker-maintenance-response.dto';
 import { UpdateRuntimeImageMetadataDto } from '../../dto/update-runtime-image-metadata.dto';
+import { DockerMaintenanceImageQueryService } from '../services/docker-maintenance-image-query.service';
 
 @ApiTags('platform-docker')
 @Controller('platform/docker/images')
@@ -26,20 +27,27 @@ export class DockerMaintenanceImagesController {
   constructor(
     @Inject(DOCKER_PLATFORM_IMAGES)
     private readonly images: DockerPlatformImagesPort,
+    private readonly inventory: DockerMaintenanceImageQueryService,
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'List Docker images visible to the platform.' })
-  @ApiOkResponse({ type: [DockerPlatformImageDto] })
+  @ApiOperation({
+    summary:
+      'List Docker images visible to the platform with the devices configured to run them.',
+  })
+  @ApiOkResponse({ type: [DockerPlatformInventoryImageDto] })
   listImages() {
-    return this.images.listPlatformImages();
+    return this.inventory.listImages();
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Read Docker image details and relationships.' })
+  @ApiOperation({
+    summary:
+      'Read Docker image details with the containers that use it and the devices configured to run it.',
+  })
   @ApiOkResponse({ type: DockerPlatformImageDetailsDto })
   getImage(@Param('id') id: string) {
-    return this.images.getPlatformImageDetails(decodeURIComponent(id));
+    return this.inventory.getImage(decodeURIComponent(id));
   }
 
   @Delete(':id')
@@ -59,6 +67,6 @@ export class DockerMaintenanceImagesController {
     @Param('id') id: string,
     @Body() dto: UpdateRuntimeImageMetadataDto,
   ) {
-    return this.images.updateRuntimeMetadata(decodeURIComponent(id), dto);
+    return this.inventory.updateRuntimeMetadata(decodeURIComponent(id), dto);
   }
 }

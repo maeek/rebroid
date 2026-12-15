@@ -23,7 +23,12 @@ import {
 import { numberInRange } from './number-range';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
 import { normalizeDockerOperationLimits } from './docker-operation-limits-settings';
-import { isLogLevel, type LogLevel } from '@rebroid/core/logging/log-level';
+import {
+  adjustableLogServices,
+  isLogLevel,
+  type AdjustableLogService,
+  type LogLevel,
+} from '@rebroid/core/logging/log-level';
 import {
   defaultAiProviders,
   normalizeAiProviders,
@@ -48,10 +53,34 @@ export type StoredOrchestratorSettings = OrchestratorSettingsDto & {
   /** Owned and normalised by the feature flags module through its codec. */
   featureFlags?: unknown;
   dockerOperationLimits?: DockerOperationLimits;
-  /** Set from the server settings; absent until an administrator saves one. */
-  logLevel?: LogLevel;
+  /** Each service's saved level; a service without one runs at its startup level. */
+  logLevels?: Partial<Record<AdjustableLogService, LogLevel>>;
   externalAdbTcpPolicy?: ExternalAdbTcpPolicy;
   externalDeviceTrustPolicy: ExternalDeviceTrustPolicy;
+};
+
+/**
+ * Keeps each valid saved level. A file from before per-service levels has one `logLevel` for every
+ * service, and the next save replaces it.
+ */
+const normalizeLogLevels = (
+  value: Partial<StoredOrchestratorSettings> & { logLevel?: unknown },
+): Partial<Record<AdjustableLogService, LogLevel>> => {
+  const saved: unknown = value.logLevels;
+  if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    const levels = saved as Record<string, unknown>;
+    return Object.fromEntries(
+      adjustableLogServices.flatMap((service) => {
+        const level = levels[service];
+        return isLogLevel(level) ? [[service, level]] : [];
+      }),
+    );
+  }
+  const legacy = value.logLevel;
+  if (!isLogLevel(legacy)) return {};
+  return Object.fromEntries(
+    adjustableLogServices.map((service) => [service, legacy]),
+  );
 };
 
 /**
@@ -244,7 +273,7 @@ export class OrchestratorSettingsStore
       dockerOperationLimits: normalizeDockerOperationLimits(
         value.dockerOperationLimits,
       ),
-      logLevel: isLogLevel(value.logLevel) ? value.logLevel : undefined,
+      logLevels: normalizeLogLevels(value),
       aiProviders: normalizeAiProviders(value.aiProviders),
       externalAdbTcpPolicy: this.normalizeExternalAdbTcpPolicy(
         value.externalAdbTcpPolicy,

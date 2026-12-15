@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import { WorkflowStepToolsContext } from '@/shared/ui/automation/workflow-step-tools'
@@ -32,23 +32,32 @@ const renderSection = (stepTarget?: { external: boolean; ready: boolean }) =>
     </QueryClientProvider>
   )
 
-it('switches between run history and trying single steps on the device', () => {
+it('lands on run history and opens the step tools from its icon buttons', async () => {
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
   renderSection({ external: false, ready: true })
 
-  fireEvent.click(screen.getByRole('radio', { name: 'Try steps' }))
+  expect(screen.getByRole('heading', { name: 'Run history' })).toBeVisible()
+  expect(screen.queryByRole('radio')).toBeNull()
 
+  const tryStep = screen.getByRole('button', { name: 'Try a step' })
+  fireEvent.click(tryStep)
   expect(screen.getByText('Trying steps on reports now')).toBeVisible()
-  expect(screen.getByRole('radio', { name: 'Runs' })).not.toBeChecked()
+  expect(screen.queryByRole('heading', { name: 'Run history' })).toBeNull()
 
-  fireEvent.click(screen.getByRole('radio', { name: 'Record' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Run history' }))
+  expect(screen.queryByText('Trying steps on reports now')).toBeNull()
+  expect(screen.getByRole('heading', { name: 'Run history' })).toBeVisible()
+  await waitFor(() => expect(tryStep).toHaveFocus())
+
+  fireEvent.click(screen.getByRole('button', { name: 'Record steps' }))
   expect(screen.getByText('Recording steps')).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Run history' })).toHaveFocus()
 })
 
 it('keeps only run history for accounts that may not edit workflows', () => {
   vi.mocked(getBff).mockReturnValue(new Promise(() => {}))
   renderSection()
 
-  expect(screen.queryByRole('radio', { name: 'Try steps' })).toBeNull()
-  expect(screen.queryByRole('radio', { name: 'Record' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Try a step' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Record steps' })).toBeNull()
 })

@@ -1,27 +1,23 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { EgressContainerPicker, useEgressCandidates } from './egress-container-picker'
+import { EgressContainerPicker, useEgressCandidates } from '@/shared/ui/network/egress-container-picker'
 import { KeepAttachedField } from './keep-attached-field'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
 import type { ActionError } from '@/shared/actions/action-result'
 import type { EgressGateway, UpdateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
 
 const moveDescription = (gateway: EgressGateway, containerName: string) => {
-  const move =
-    `Rebroid detaches ${gateway.containerName} from network ${gateway.egressNetworkName} ` +
-    `and attaches ${containerName} with the same address.`
+  const move = `Rebroid detaches ${gateway.containerName} and attaches ${containerName} with the same address.`
   if (!gateway.deviceCount) return `${move} No device uses this gateway now.`
-  const devices = gateway.deviceCount === 1 ? 'The device' : `The ${gateway.deviceCount} devices`
-  return (
-    `${move} ${devices} on this gateway have no internet until ${containerName} connects; ` +
-    'they never fall back to a direct route.'
-  )
+  const devices = gateway.deviceCount === 1 ? 'Its device has' : `Its ${gateway.deviceCount} devices have`
+  return `${move} ${devices} no internet until ${containerName} connects; they never fall back to a direct route.`
 }
 
 /** Mounted per gateway, so the draft starts from that gateway's name and container. */
@@ -46,6 +42,7 @@ export const EditEgressGatewayDialog = ({
   const [keepAttached, setKeepAttached] = useState(gateway.keepAttached)
   const candidates = useEgressCandidates(api, open && canMove)
   const [pending, setPending] = useState(false)
+  const [confirmingMove, setConfirmingMove] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const trimmed = name.trim()
   const changes: UpdateEgressGatewayInput = {
@@ -57,7 +54,7 @@ export const EditEgressGatewayDialog = ({
   const moving = changes.containerName !== undefined
   const changed = Object.keys(changes).length > 0
 
-  const submit = async () => {
+  const save = async () => {
     if (!trimmed || !changed || pending) return
     setPending(true)
     setFailure(null)
@@ -65,13 +62,23 @@ export const EditEgressGatewayDialog = ({
       const result = await api.update(gateway.id, changes)
       if (!result.ok) {
         setFailure(result.error)
+        // A field error belongs next to its field in the form.
+        if (result.error.fieldErrors) setConfirmingMove(false)
         return
       }
       onSaved(result.data)
+      setConfirmingMove(false)
       setOpen(false)
     } finally {
       setPending(false)
     }
+  }
+
+  // Moving cuts the gateway's devices off until the new container connects, so it asks first.
+  const submit = () => {
+    if (!trimmed || !changed || pending) return
+    if (moving) setConfirmingMove(true)
+    else void save()
   }
 
   const nameError = failure?.fieldErrors?.name?.[0]
@@ -100,7 +107,7 @@ export const EditEgressGatewayDialog = ({
           className='grid gap-4'
           onSubmit={event => {
             event.preventDefault()
-            void submit()
+            submit()
           }}
         >
           <FormField
@@ -148,13 +155,6 @@ export const EditEgressGatewayDialog = ({
               }
             />
           ) : null}
-          {moving ? (
-            <Notice
-              tone='warning'
-              title={`Move to ${containerName}`}
-              description={moveDescription(gateway, containerName)}
-            />
-          ) : null}
           {generalError ? (
             <Notice
               tone='danger'
@@ -165,11 +165,23 @@ export const EditEgressGatewayDialog = ({
           <DialogActions
             onCancel={() => setOpen(false)}
             disabled={!trimmed || !changed}
-            pending={pending}
-            pendingLabel={moving ? 'Moving…' : 'Saving…'}
+            pending={pending && !confirmingMove}
+            pendingLabel='Saving…'
             submitLabel={moving ? 'Move gateway' : 'Save'}
           />
         </form>
+        <ConfirmMutationDialog
+          open={confirmingMove}
+          tone='warning'
+          title={`Move ${gateway.name} to ${containerName}?`}
+          description={moveDescription(gateway, containerName)}
+          confirmLabel='Move gateway'
+          pending={pending}
+          pendingLabel='Moving…'
+          error={confirmingMove && generalError ? generalError.message : undefined}
+          onConfirm={() => void save()}
+          onOpenChange={setConfirmingMove}
+        />
       </DialogContent>
     </Dialog>
   )

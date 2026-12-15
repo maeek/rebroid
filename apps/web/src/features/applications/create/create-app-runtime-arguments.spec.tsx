@@ -19,7 +19,7 @@ describe('effective runtime argument preview', () => {
     }
     const { rerender } = render(<CreateAppRuntimeArguments {...props} />)
     fireEvent.click(screen.getByText('Runtime arguments'))
-    const preview = screen.getByRole('region', { name: 'Effective arguments Shell' })
+    const preview = screen.getByRole('region', { name: 'Effective arguments' })
     expect(preview.textContent).toContain('androidboot.redroid_width=1080 \\\n')
 
     rerender(
@@ -43,9 +43,7 @@ describe('effective runtime argument preview', () => {
     expect(screen.getByRole('textbox', { name: 'Additional ReDroid arguments' })).toHaveValue(
       'androidboot.redroid_fps=30'
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Wrap' }))
-    expect(screen.getByRole('button', { name: 'Wrap' })).toHaveAttribute('aria-pressed', 'false')
-    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy effective arguments' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(preview.textContent))
     expect(onChange).not.toHaveBeenCalled()
   })

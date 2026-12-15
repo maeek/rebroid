@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconFilter } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
 import { Surface } from '@/components/ui/surface'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { auditActorLabel, auditTargetLabel } from '@/shared/model/audit-event-presentation'
@@ -134,31 +139,39 @@ export const ActivityEventInspectorPanel = ({ docked }: { docked: boolean }) => 
   )
 }
 
-/** Event details as a bottom sheet where the screen is too narrow to dock them. */
+/** Event details as a dialog on desktop, or a bottom sheet on mobile, where the area is too narrow to dock them. */
 export const ActivityEventInspectorSheet = ({ docked }: { docked: boolean }) => {
   const { selectedEvent, setSelectedEvent } = useActivityController()
   const { payload, onOpenChangeComplete } = useDialogPayload(docked ? null : selectedEvent)
   const props = useInspectorProps(payload)
 
   return (
-    <Drawer
+    <ResponsiveDialog
       open={!docked && Boolean(selectedEvent)}
       onOpenChange={open => {
         if (!open) setSelectedEvent(null)
       }}
       onOpenChangeComplete={onOpenChangeComplete}
     >
-      <DrawerContent className='mx-auto max-h-[88dvh] sm:max-w-2xl'>
-        <DrawerDescription className='sr-only'>Recorded details of this audit event.</DrawerDescription>
+      <ResponsiveDialogContent
+        showCloseButton={false}
+        drawerClassName='mx-auto max-h-[88dvh] sm:max-w-2xl'
+        dialogClassName='grid max-h-[min(48rem,calc(100dvh-2rem))] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-2xl sm:p-0'
+      >
+        <ResponsiveDialogDescription className='sr-only'>
+          Recorded details of this audit event.
+        </ResponsiveDialogDescription>
         {props ? (
           <ActivityEventDetail
             {...props}
-            renderTitle={title => <DrawerTitle className='text-xl/7 font-medium tracking-normal'>{title}</DrawerTitle>}
+            renderTitle={title => (
+              <ResponsiveDialogTitle className='text-xl/7 font-medium tracking-normal'>{title}</ResponsiveDialogTitle>
+            )}
           />
         ) : (
-          <DrawerTitle className='sr-only'>Event details</DrawerTitle>
+          <ResponsiveDialogTitle className='sr-only'>Event details</ResponsiveDialogTitle>
         )}
-      </DrawerContent>
-    </Drawer>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

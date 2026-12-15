@@ -3,8 +3,13 @@
 import { useMemo, useState, type ReactNode, type Ref } from 'react'
 import { IconAdjustmentsHorizontal, IconBraces, IconFileCode, IconHistory, IconPlayerPlay } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
 import { Notice } from '@/components/ui/notice'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
 import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { getActionUiStateFromInput, getDefaultActionInput } from '../../actions/action-registry'
@@ -120,27 +125,34 @@ export function AutomationStepInspector({
   }
 
   return (
-    <Drawer
+    <ResponsiveDialog
       open={mobileOpen && (startSelected || Boolean(step))}
       onOpenChange={open => {
         if (!open) onClose()
       }}
     >
-      <DrawerContent
-        className='max-h-[88dvh] overflow-hidden'
+      <ResponsiveDialogContent
+        className='overflow-hidden'
+        drawerClassName='max-h-[88dvh]'
+        dialogClassName='flex h-[min(48rem,calc(100dvh-2rem))] flex-col gap-0 p-0 sm:max-w-2xl sm:p-0'
+        showCloseButton={startSelected}
         finalFocus={returnFocus}
       >
         {startSelected ? (
           <>
-            <DrawerTitle className='px-4 pt-4 text-base font-medium'>Start</DrawerTitle>
-            <DrawerDescription className='sr-only'>How this workflow starts and the values it takes.</DrawerDescription>
+            <ResponsiveDialogTitle className='px-4 pt-4 text-base font-medium'>Start</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className='sr-only'>
+              How this workflow starts and the values it takes.
+            </ResponsiveDialogDescription>
             <div className='scrollbar-thin min-h-0 overflow-y-auto px-4 pb-4'>{startContent}</div>
           </>
         ) : null}
         {!startSelected && step ? (
           <>
-            <DrawerTitle className='sr-only'>Edit step</DrawerTitle>
-            <DrawerDescription className='sr-only'>Edit the selected workflow step.</DrawerDescription>
+            <ResponsiveDialogTitle className='sr-only'>Edit step</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className='sr-only'>
+              Edit the selected workflow step.
+            </ResponsiveDialogDescription>
             <div className='grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden'>
               <AutomationStepInspectorHeader
                 step={step}
@@ -173,8 +185,8 @@ export function AutomationStepInspector({
             </div>
           </>
         ) : null}
-      </DrawerContent>
-    </Drawer>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 

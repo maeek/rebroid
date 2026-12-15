@@ -9,8 +9,8 @@ const LoggingContent = async () => {
   if (!result.ok)
     return (
       <PageLoadFailure
-        title='Logging settings unavailable'
-        description='The log level could not be loaded from the orchestrator.'
+        title='Service logs unavailable'
+        description='The log levels could not be loaded from the orchestrator.'
         requestId={result.failure.requestId}
         retry
       />

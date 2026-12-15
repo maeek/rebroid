@@ -7,13 +7,13 @@ import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { sendBff } from '@/lib/http/bff'
 import { authPageHref } from '@/shared/model/auth-return-path'
+import { recentBackupOutcome } from '@/shared/model/backups/backup-presentation'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { BackupFilesGrid } from './backup-files-grid'
-import { ActiveBackupNotice, BackupOutcomeNotice } from './backup-job-notices'
+import { BackupOutcomeNotice } from './backup-job-notices'
 import { CreateBackupDialog, type LoadBackupEstimate } from './create-backup-dialog'
-import { recentBackupOutcome } from './model/backup-presentation'
 import { consoleRestoreApi } from './model/restore-api'
 import { RestoreBackupDialog } from './restore-backup-dialog'
 import { RestoreResultNotice } from './restore-result-notice'
@@ -41,6 +41,9 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
   const [loadedAt] = useState(() => Date.now())
   const fileInput = useRef<HTMLInputElement>(null)
   const outcome = recentBackupOutcome(controller.jobs, loadedAt)
+  const visibleOutcome = outcome && outcome.id !== dismissedJobId ? outcome : null
+  // The running backup fills its future row; a failed one stays as a row until it is dismissed.
+  const jobRows = [activeJob, visibleOutcome?.status === 'failed' ? visibleOutcome : null].filter(job => job !== null)
 
   if (restoring)
     return (
@@ -102,18 +105,10 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
             onDismiss={() => void controller.dismissRestoreResult()}
           />
         ) : null}
-        {activeJob ? (
-          <ActiveBackupNotice
-            job={activeJob}
-            now={controller.jobsReadAt}
-            cancelling={controller.cancelling}
-            onCancel={() => void controller.cancelJob(activeJob)}
-          />
-        ) : null}
-        {!activeJob && outcome && outcome.id !== dismissedJobId ? (
+        {!activeJob && visibleOutcome ? (
           <BackupOutcomeNotice
-            job={outcome}
-            onDismiss={() => setDismissedJobId(outcome.id)}
+            job={visibleOutcome}
+            onDismiss={() => setDismissedJobId(visibleOutcome.id)}
           />
         ) : null}
         {upload ? (
@@ -140,6 +135,12 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
         ) : null}
         <BackupFilesGrid
           files={controller.files}
+          jobs={jobRows}
+          jobsReadAt={controller.jobsReadAt}
+          newFileNames={controller.newFileNames}
+          cancelling={controller.cancelling}
+          onCancelJob={job => void controller.cancelJob(job)}
+          onDismissJob={job => setDismissedJobId(job.id)}
           loading={loading}
           restoreDisabled={activeJob !== null}
           onDelete={controller.deleteFile}

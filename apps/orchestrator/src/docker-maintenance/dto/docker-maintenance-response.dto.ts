@@ -184,6 +184,23 @@ export class DockerPlatformImageDto {
   runtimeMetadataSource!: RuntimeImageMetadataSource | null;
 }
 
+export class DockerPlatformImageApplicationDto {
+  @ApiProperty()
+  id!: string;
+
+  @ApiProperty()
+  name!: string;
+}
+
+export class DockerPlatformInventoryImageDto extends DockerPlatformImageDto {
+  @ApiProperty({
+    type: [DockerPlatformImageApplicationDto],
+    description:
+      'Devices configured to run this image, including devices whose container is removed.',
+  })
+  applications!: DockerPlatformImageApplicationDto[];
+}
+
 export class DockerPlatformNetworkDto {
   @ApiProperty()
   id!: string;
@@ -378,8 +395,8 @@ export class DockerPlatformContainerSummaryDto {
 }
 
 export class DockerPlatformImageDetailsDto {
-  @ApiProperty({ type: DockerPlatformImageDto })
-  image!: DockerPlatformImageDto;
+  @ApiProperty({ type: DockerPlatformInventoryImageDto })
+  image!: DockerPlatformInventoryImageDto;
 
   @ApiProperty({ type: 'object', additionalProperties: true })
   inspect!: Record<string, unknown>;

@@ -42,7 +42,9 @@ import {
   WirelessPairingDto,
   WirelessPairingResultDto,
   ExternalTcpPolicyDto,
+  ForgetExternalDeviceTrustsDto,
   ForgottenExternalDeviceDto,
+  maxForgottenExternalDeviceTrusts,
   RegisterExternalAndroidDeviceDto,
   RememberExternalAndroidDeviceDto,
   VerifyExternalAndroidDeviceDto,
@@ -90,6 +92,9 @@ const tcpPolicy = z.strictObject({
   endpoints: z
     .array(z.string().max(21).refine(isExternalAdbTcpAllowlistEntry))
     .max(maxExternalAdbTcpEndpoints),
+});
+const trustsToForget = z.strictObject({
+  ids: z.array(z.uuid()).min(1).max(maxForgottenExternalDeviceTrusts),
 });
 type ActorHeaders = ExternalDeviceActorHeaders;
 const actorFrom = externalDeviceActor;
@@ -188,6 +193,35 @@ export class ExternalAndroidDevicesController {
     if (!isExternalDeviceTrustPolicy(body))
       throw new BadRequestException('Invalid remembered device policy.');
     return this.devices.updateTrustPolicy(body);
+  }
+
+  @Get('remembered')
+  @ApiOkResponse({ type: ExternalAndroidDeviceDto, isArray: true })
+  async listRemembered(@Headers() headers: ActorHeaders) {
+    assertAdministrator(headers);
+    return (await this.devices.listRemembered(actorFrom(headers))).map(
+      ExternalAndroidDeviceDto.fromEntity,
+    );
+  }
+
+  @Post('remembered/forget')
+  @HttpCode(200)
+  @ApiBody({ type: ForgetExternalDeviceTrustsDto })
+  @ApiOkResponse({ type: ExternalAndroidDeviceDto, isArray: true })
+  async forgetRemembered(
+    @Body() body: unknown,
+    @Headers() headers: ActorHeaders,
+  ) {
+    assertAdministrator(headers);
+    const input = trustsToForget.safeParse(body);
+    if (!input.success)
+      throw new BadRequestException('Invalid remembered devices to forget.');
+    return (
+      await this.devices.forgetTrustOfDevices(
+        input.data.ids,
+        actorFrom(headers),
+      )
+    ).map(ExternalAndroidDeviceDto.fromEntity);
   }
 
   @Post()

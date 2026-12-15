@@ -380,7 +380,9 @@ export class ExternalAdbBrokerClient {
       body: {
         revision,
         ...(tcpPolicy && { tcpPolicy }),
-        ...(this.logLevel && { logLevel: this.logLevel.current() }),
+        ...(this.logLevel && {
+          logLevel: this.logLevel.current('external-adb'),
+        }),
         features: [
           { key: 'feature.display-virtual', effective: false },
           { key: 'feature.display-webrtc', effective: webrtc },

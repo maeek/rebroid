@@ -1,15 +1,15 @@
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to focus the scrollable arguments. */
+
 import { useEffect, useRef, useState } from 'react'
 import { applyRedroidDisplayContainerArgs } from '@rebroid/core/android/redroid-runtime'
+import { CopyButton } from '@/components/ui/copy-button'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { FormField } from '@/components/ui/form-field'
-import { Surface } from '@/components/ui/surface'
 import { Textarea } from '@/components/ui/textarea'
 import { verticalSettingClassName } from '@/features/applications/components/app-form-utils'
 import { getCustomDisplayConfig } from '@/features/applications/components/device-form/display-values'
 import { formatRuntimeArguments } from '@/features/applications/domain/format-runtime-arguments'
-import { cn } from '@/lib/utils'
-import { CodeViewer } from '@/shared/ui/code-viewer'
 import type { CreateAppFormValues } from './create-app-form.types'
 
 type CreateAppRuntimeArgumentsProps = {
@@ -19,7 +19,33 @@ type CreateAppRuntimeArgumentsProps = {
   argumentsError?: string
 }
 
-/** Collapsed advanced row for runtime arguments, with the effective ReDroid command beside the overrides. */
+/** The command Android starts with, read-only, in the same quiet style as other computed values. */
+const EffectiveArguments = ({ output }: { output: string }) => (
+  <div className='grid min-w-0 gap-1.5'>
+    <div className='flex min-w-0 items-center justify-between gap-3'>
+      <h3 className='text-sm leading-5 font-medium touch:text-base/6'>Effective arguments</h3>
+      <CopyButton
+        iconOnly
+        aria-label='Copy effective arguments'
+        value={output}
+        className='size-7 text-foreground-muted [&_svg]:size-3.5'
+      />
+    </div>
+    <p className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>
+      Includes your overrides. GPU rendering is set in Administration → Android defaults and applies at startup.
+    </p>
+    <pre
+      tabIndex={0}
+      role='region'
+      aria-label='Effective arguments'
+      className='m-0 max-h-64 min-w-0 overflow-auto rounded-control bg-surface-band/45 px-3 py-2 font-mono text-xs leading-6 whitespace-pre-wrap tabular-nums [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:text-sm/6'
+    >
+      <code>{output}</code>
+    </pre>
+  </div>
+)
+
+/** Collapsed advanced row for runtime arguments, with the effective ReDroid command below the overrides. */
 export const CreateAppRuntimeArguments = ({
   values,
   onChange,
@@ -49,7 +75,7 @@ export const CreateAppRuntimeArguments = ({
   return (
     <Disclosure
       ref={argumentsSection}
-      className='group @container/runtime'
+      className='group'
     >
       <DisclosureSummary className='touch-control flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm font-medium text-foreground-muted hover:text-foreground'>
         <DisclosureChevron
@@ -59,60 +85,35 @@ export const CreateAppRuntimeArguments = ({
         Runtime arguments
       </DisclosureSummary>
       <EditorFormContext.Provider value={false}>
-        <div
-          className={cn(
-            'grid items-start gap-4 pt-4',
-            isRedroidRuntime && '@min-[42rem]/runtime:grid-cols-2 @min-[42rem]/runtime:gap-x-form-column'
-          )}
-        >
-          <div className='grid min-w-0 gap-3'>
-            <FormField
-              label={isRedroidRuntime ? 'Additional ReDroid arguments' : 'Container arguments'}
-              error={argumentsError}
-              description={
-                isRedroidRuntime
-                  ? 'Override matching androidboot or property values, such as FPS or proxy settings.'
-                  : 'Optional Docker Cmd override for images that would otherwise exit.'
-              }
-              layout='vertical'
-              className={verticalSettingClassName}
-            >
-              <Textarea
-                className='font-mono'
-                rows={4}
-                spellCheck={false}
-                autoCapitalize='none'
-                value={isRedroidRuntime ? values.redroidExtraArgs : values.customContainerArgs}
-                placeholder={isRedroidRuntime ? 'androidboot.redroid_fps=30' : 'sleep infinity'}
-                onChange={event => {
-                  if (isRedroidRuntime) {
-                    onChange({ redroidExtraArgs: event.target.value })
-                  } else {
-                    onChange({ customContainerArgs: event.target.value })
-                  }
-                }}
-              />
-            </FormField>
-            {isRedroidRuntime ? (
-              <p className='text-xs leading-relaxed text-foreground-muted'>
-                Managed ADB uses TCP port 5555. Configure Android GPU rendering in Administration → Android defaults.
-              </p>
-            ) : null}
-          </div>
-          {isRedroidRuntime ? (
-            <Surface
-              level='control'
-              className='min-w-0 bg-surface-panel p-4'
-            >
-              <CodeViewer
-                title='Effective arguments'
-                headingLevel={3}
-                formatLabel='Shell'
-                description='Includes your overrides. Platform rendering settings apply at startup.'
-                output={formatRuntimeArguments(redroidArgs)}
-              />
-            </Surface>
-          ) : null}
+        <div className='grid min-w-0 gap-4 pt-4'>
+          <FormField
+            label={isRedroidRuntime ? 'Additional ReDroid arguments' : 'Container arguments'}
+            error={argumentsError}
+            description={
+              isRedroidRuntime
+                ? 'Override matching androidboot or property values, such as FPS or proxy settings. Managed ADB uses TCP port 5555.'
+                : 'Optional Docker Cmd override for images that would otherwise exit.'
+            }
+            layout='vertical'
+            className={verticalSettingClassName}
+          >
+            <Textarea
+              className='font-mono'
+              rows={4}
+              spellCheck={false}
+              autoCapitalize='none'
+              value={isRedroidRuntime ? values.redroidExtraArgs : values.customContainerArgs}
+              placeholder={isRedroidRuntime ? 'androidboot.redroid_fps=30' : 'sleep infinity'}
+              onChange={event => {
+                if (isRedroidRuntime) {
+                  onChange({ redroidExtraArgs: event.target.value })
+                } else {
+                  onChange({ customContainerArgs: event.target.value })
+                }
+              }}
+            />
+          </FormField>
+          {isRedroidRuntime ? <EffectiveArguments output={formatRuntimeArguments(redroidArgs)} /> : null}
         </div>
       </EditorFormContext.Provider>
     </Disclosure>

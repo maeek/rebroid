@@ -94,7 +94,7 @@ export const LogsToggleButton = ({
   </Button>
 )
 
-const downloadText = (text: string, fileName: string) => {
+export const downloadText = (text: string, fileName: string) => {
   if (typeof URL.createObjectURL !== 'function') return
   const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
   const link = document.createElement('a')

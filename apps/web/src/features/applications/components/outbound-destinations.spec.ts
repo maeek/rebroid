@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { addOutboundDestinations, parseOutboundDestinations } from './outbound-destinations'
+import {
+  addOutboundDestinations,
+  outboundDestinationError,
+  parseOutboundDestinations,
+  replaceOutboundDestinations
+} from './outbound-destinations'
 
 describe('IPv4 destination list', () => {
   it('normalizes individual addresses and deduplicates pasted entries', () => {
@@ -49,5 +54,22 @@ describe('Adding IPv4 destinations', () => {
     expect(addOutboundDestinations(['203.0.0.0/17'], '203.0.128.0/17', false).error).toMatch(
       /require internet access permission/
     )
+  })
+})
+
+describe('Replacing IPv4 destinations', () => {
+  it('normalizes and deduplicates the new list', () => {
+    expect(replaceOutboundDestinations(['203.0.113.10', '203.0.113.10/32', '10.0.0.0/16'], true)).toEqual({
+      destinations: ['203.0.113.10/32', '10.0.0.0/16']
+    })
+  })
+
+  it('rejects broad ranges without internet permission', () => {
+    expect(replaceOutboundDestinations(['0.0.0.0/1'], false).error).toMatch(/require internet access permission/)
+  })
+
+  it('names an invalid entry', () => {
+    expect(outboundDestinationError('10.0.0.0/24/32')).toBe('10.0.0.0/24/32 is not an IPv4 address or CIDR range.')
+    expect(outboundDestinationError('10.0.0.1')).toBeUndefined()
   })
 })

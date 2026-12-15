@@ -4,8 +4,11 @@ import { useEffect, useState } from 'react'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import type { EgressGatewaysApi } from '../egress-gateways-api'
-import type { EgressGatewayCandidate } from '@/shared/contracts/egress-gateways'
+import type { ActionResult } from '@/shared/actions/action-result'
+import type { EgressGatewayCandidate, EgressGatewayCandidates } from '@/shared/contracts/egress-gateways'
+
+/** Reads the running containers a gateway can use. */
+export type EgressCandidatesApi = { candidates: () => Promise<ActionResult<EgressGatewayCandidates>> }
 
 type Candidates =
   | { status: 'loading' }
@@ -13,7 +16,7 @@ type Candidates =
   | { status: 'failed'; message: string }
 
 /** Lists the running containers a gateway can use while `open`, and again each time it opens. */
-export const useEgressCandidates = (api: Pick<EgressGatewaysApi, 'candidates'>, open: boolean) => {
+export const useEgressCandidates = (api: EgressCandidatesApi, open: boolean) => {
   const [candidates, setCandidates] = useState<Candidates>({ status: 'loading' })
   useEffect(() => {
     if (!open) return

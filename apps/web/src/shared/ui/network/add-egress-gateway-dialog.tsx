@@ -6,11 +6,19 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { EgressContainerPicker, useEgressCandidates } from './egress-container-picker'
-import type { EgressGatewaysApi } from '../egress-gateways-api'
-import type { ActionError } from '@/shared/actions/action-result'
-import type { EgressGateway } from '@/shared/contracts/egress-gateways'
+import { EgressContainerPicker, useEgressCandidates, type EgressCandidatesApi } from './egress-container-picker'
+import type { ActionError, ActionResult } from '@/shared/actions/action-result'
+import type { CreateEgressGatewayInput, EgressGateway } from '@/shared/contracts/egress-gateways'
 
+/** What adding a gateway asks of the server: the containers it can use, and the create itself. */
+export type EgressGatewayCreateApi = EgressCandidatesApi & {
+  create: (input: CreateEgressGatewayInput) => Promise<ActionResult<EgressGateway>>
+}
+
+/**
+ * Adds a gateway on a running VPN container. Used on the Egress gateways page and wherever a gateway is chosen, so
+ * an administrator can add one without leaving the form they are in.
+ */
 export const AddEgressGatewayDialog = ({
   open,
   api,
@@ -18,7 +26,7 @@ export const AddEgressGatewayDialog = ({
   onCreated
 }: {
   open: boolean
-  api: Pick<EgressGatewaysApi, 'candidates' | 'create'>
+  api: EgressGatewayCreateApi
   onOpenChange: (open: boolean) => void
   onCreated: (gateway: EgressGateway) => void
 }) => {
@@ -54,7 +62,7 @@ export const AddEgressGatewayDialog = ({
 
   const nameError = failure?.fieldErrors?.name?.[0]
   const containerError = failure?.fieldErrors?.containerName?.[0]
-  const generalError = failure && !nameError && !containerError ? failure.message : null
+  const generalError = failure && !nameError && !containerError ? failure : null
 
   return (
     <Dialog
@@ -74,12 +82,14 @@ export const AddEgressGatewayDialog = ({
         <DialogHeader>
           <DialogTitle>Add egress gateway</DialogTitle>
           <DialogDescription>
-            Point a gateway at a VPN container you already run. Devices you route through it share its exit IP.
+            Route device traffic through a VPN container you already run. Devices on it share its exit IP.
           </DialogDescription>
         </DialogHeader>
         <form
           className='grid gap-4'
           onSubmit={event => {
+            // A dialog opened from inside another form must not submit that form too.
+            event.stopPropagation()
             event.preventDefault()
             void submit()
           }}
@@ -88,7 +98,7 @@ export const AddEgressGatewayDialog = ({
             layout='vertical'
             label='Name'
             required
-            description='Shown wherever people choose a gateway for a device.'
+            description='Shown wherever people choose a gateway.'
             error={nameError}
           >
             <Input
@@ -106,19 +116,20 @@ export const AddEgressGatewayDialog = ({
             candidates={candidates}
             value={containerName}
             onValueChange={setContainerName}
-            description='A running container that is not part of Rebroid. Type to search by name, image or ID.'
+            description='A running container that is not part of Rebroid. Search by name, image or ID.'
             error={containerError}
             emptyHint="Start your VPN container, then open this form again. Rebroid's own containers and containers that already back a gateway are not listed."
           />
           <Notice
             tone='info'
             title='Rebroid changes this container'
-            description='It attaches the container to a new egress network and adds a small router to its network namespace. The router only forwards device traffic and has no access to your files or secrets. An OpenVPN container with its tunnel up may refuse the network; the gateway then shows how to declare it in your compose file.'
+            description='It attaches the container to a new egress network and adds a small router that only forwards device traffic.'
           />
           {generalError ? (
             <Notice
               tone='danger'
-              title={generalError}
+              title={generalError.message}
+              requestId={generalError.requestId}
             />
           ) : null}
           <DialogActions

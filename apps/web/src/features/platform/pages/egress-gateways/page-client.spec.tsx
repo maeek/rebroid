@@ -180,6 +180,13 @@ const pendingTest = () => {
   return { result, finish }
 }
 
+/** Opens Complete setup on the page's setup notice and chooses Attach for me. */
+const startAttach = async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Complete setup' }))
+  const details = await screen.findByRole('dialog', { name: 'Surfshark' })
+  fireEvent.click(within(details).getByRole('button', { name: 'Attach for me' }))
+}
+
 beforeEach(() => vi.clearAllMocks())
 
 describe('EgressGatewaysPageClient', () => {
@@ -311,7 +318,7 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    await openRowAction('Sweden VPN', 'Delete…')
+    await openRowAction('Sweden VPN', 'Delete gateway')
     const dialog = await screen.findByRole('dialog', { name: 'Delete Sweden VPN?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete gateway' }))
 
@@ -334,7 +341,7 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    await openRowAction('Netherlands', 'Delete…')
+    await openRowAction('Netherlands', 'Delete gateway')
     fireEvent.click(
       within(await screen.findByRole('dialog', { name: 'Delete Netherlands?' })).getByRole('button', {
         name: 'Delete gateway'
@@ -343,7 +350,7 @@ describe('EgressGatewaysPageClient', () => {
     await waitFor(() => expect(screen.queryByText('Netherlands')).toBeNull())
     expect(api.remove).toHaveBeenCalledWith('gw-nl')
 
-    await openRowAction('Sweden VPN', 'Edit…')
+    await openRowAction('Sweden VPN', 'Edit gateway')
     const edit = await screen.findByRole('dialog', { name: 'Edit Sweden VPN' })
     fireEvent.change(within(edit).getByRole('textbox', { name: /^Name/ }), { target: { value: 'Stockholm' } })
     fireEvent.click(within(edit).getByRole('button', { name: 'Save' }))
@@ -359,7 +366,7 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    await openRowAction('Sweden VPN', 'Edit…')
+    await openRowAction('Sweden VPN', 'Edit gateway')
     const edit = await screen.findByRole('dialog', { name: 'Edit Sweden VPN' })
     const picker = await within(edit).findByRole('combobox', { name: /^Container/ })
     await waitFor(() => expect(picker).not.toHaveAttribute('data-disabled'))
@@ -370,15 +377,18 @@ describe('EgressGatewaysPageClient', () => {
     fireEvent.pointerDown(option)
     fireEvent.click(option)
 
-    expect(within(edit).getByText(/never fall back to a direct route/)).toBeVisible()
     fireEvent.click(within(edit).getByRole('button', { name: 'Move gateway' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Move Sweden VPN to gluetun-de?' })
+    expect(within(confirm).getByText(/Its 2 devices have no internet until gluetun-de connects/)).toBeVisible()
+    expect(api.update).not.toHaveBeenCalled()
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Move gateway' }))
 
     await waitFor(() => expect(api.update).toHaveBeenCalledWith('gw-se', { containerName: 'gluetun-de' }))
     expect(await within(row('Sweden VPN')).findByText('gluetun-de')).toBeVisible()
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sweden VPN now uses gluetun-de' }))
   })
 
-  it('offers Attach for me, with the compose snippet only as a collapsed alternative that keeps its networks', async () => {
+  it('completes setup inside the details: Attach for me, or attach manually with the compose snippet', async () => {
     render(
       <EgressGatewaysPageClient
         initialList={{ ...list, gateways: [...list.gateways, surfshark] }}
@@ -387,25 +397,30 @@ describe('EgressGatewaysPageClient', () => {
     )
     expect(within(row('Surfshark')).getByText('Setup required')).toBeVisible()
     expect(screen.getByText('Surfshark needs a change to its VPN container')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Attach for me…' })).toBeVisible()
 
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     const details = await screen.findByRole('dialog', { name: 'Surfshark' })
-    const steps = within(details).getByRole('region', { name: 'Setup steps' })
-    expect(within(steps).getByRole('button', { name: 'Attach for me…' })).toBeVisible()
-    const snippet = within(steps).getByText(/external: true/)
-    expect(snippet).not.toBeVisible()
-    fireEvent.click(within(steps).getByText('Or declare it in your compose file'))
-    expect(snippet).toBeVisible()
+    expect(within(details).queryByText(/external: true/)).toBeNull()
+    fireEvent.click(within(details).getByRole('button', { name: 'Complete setup' }))
+
+    const choices = within(details).getByRole('region', { name: 'Setup choices' })
+    expect(within(choices).getByRole('button', { name: 'Attach for me' })).toBeEnabled()
+    fireEvent.click(within(choices).getByRole('button', { name: 'Attach manually' }))
+
+    const snippet = within(details).getByText(/external: true/)
     expect(snippet.textContent).toContain(
       '      network0: {}\n      rebroid-egress-0809559347ac:\n        ipv4_address: 172.23.0.2'
     )
-    expect(within(steps).getByText('docker compose up -d surfshark', { exact: false })).toBeVisible()
-    expect(within(steps).getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
-    expect(within(details).getByText('rebroid-egress-0809559347ac', { selector: 'dd span' })).toBeVisible()
+    expect(within(details).getByText('docker compose up -d surfshark', { exact: false })).toBeVisible()
+    expect(within(details).getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
+
+    fireEvent.click(within(details).getByRole('button', { name: 'Back' }))
+    expect(within(details).getByRole('region', { name: 'Setup choices' })).toBeVisible()
+    fireEvent.click(within(details).getByRole('button', { name: 'Back' }))
+    expect(within(details).getByText('rebroid-egress-0809559347ac', { selector: 'dd code' })).toBeVisible()
   })
 
-  it('shows the full reason and the compose change when Rebroid cannot attach', async () => {
+  it('attaches manually only when Rebroid cannot attach', async () => {
     render(
       <EgressGatewaysPageClient
         initialList={{
@@ -416,16 +431,14 @@ describe('EgressGatewaysPageClient', () => {
       />
     )
     expect(screen.getByText(/Rebroid cannot attach it while egress gateways are unavailable/)).toBeVisible()
-    expect(screen.queryByText(/Rebroid can attach it/)).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Attach for me…' })).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Complete setup' }))
     const details = await screen.findByRole('dialog', { name: 'Surfshark' })
-    expect(within(details).getByText(/declare the network in your compose file/)).toBeVisible()
-    const steps = within(details).getByRole('region', { name: 'Setup steps' })
-    expect(within(steps).queryByRole('button', { name: 'Attach for me…' })).toBeNull()
-    expect(within(steps).getByText(/external: true/)).toBeVisible()
-    expect(within(steps).getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
+    const choices = within(details).getByRole('region', { name: 'Setup choices' })
+    expect(within(choices).getByRole('button', { name: 'Attach for me' })).toBeDisabled()
+    fireEvent.click(within(choices).getByRole('button', { name: 'Attach manually' }))
+    expect(within(details).getByText(/external: true/)).toBeVisible()
+    expect(within(details).getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
   })
 
   it('shows a gateway reason in full in its details', async () => {
@@ -450,7 +463,7 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    await startAttach()
     const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
     expect(within(dialog).getByText(/adjusts torrents-surfshark-1's tunnel routes for a moment/)).toBeVisible()
     expect(within(dialog).getByText(/Nothing restarts/)).toBeVisible()
@@ -489,7 +502,7 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    await startAttach()
     const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Attach network' }))
 
@@ -535,7 +548,7 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    await startAttach()
     const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
     expect(within(dialog).getByText(/saves this only once torrents-surfshark-1 is attached/)).toBeVisible()
     fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Keep attached' }))
@@ -570,7 +583,7 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    await startAttach()
     const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Attach network' }))
 
@@ -613,7 +626,7 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Attach for me…' }))
+    await startAttach()
     const dialog = await screen.findByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
     const confirm = within(dialog).getByRole('button', { name: 'Attach network' })
     fireEvent.click(confirm)
@@ -648,9 +661,10 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    await openRowAction('Sweden VPN', 'Rebuild…')
+    await openRowAction('Sweden VPN', 'Rebuild gateway')
     const dialog = await screen.findByRole('dialog', { name: 'Rebuild Sweden VPN?' })
     expect(within(dialog).getByText(/removes the egress adapter/)).toBeVisible()
+    expect(within(dialog).getByText(/Its 2 devices lose internet for a moment/)).toBeVisible()
     expect(await within(dialog).findByText('Network rebroid-egress-se has no fixed subnet.')).toBeVisible()
     expect(within(dialog).queryByRole('checkbox')).toBeNull()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Rebuild gateway' }))
@@ -668,7 +682,7 @@ describe('EgressGatewaysPageClient', () => {
         api={api}
       />
     )
-    await openRowAction('Surfshark', 'Edit…')
+    await openRowAction('Surfshark', 'Edit gateway')
     const edit = await screen.findByRole('dialog', { name: 'Edit Surfshark' })
     fireEvent.click(within(edit).getByRole('checkbox'))
     expect(within(edit).getByText('Saving does not attach torrents-surfshark-1')).toBeVisible()
@@ -685,11 +699,29 @@ describe('EgressGatewaysPageClient', () => {
         api={fakeApi()}
       />
     )
-    await openRowAction('Netherlands', 'Details…')
+    await openRowAction('Netherlands', 'View details')
     const details = await screen.findByRole('dialog', { name: 'Netherlands' })
     expect(within(details).getByText(/no default route/)).toBeVisible()
     expect(within(details).getByText('rebroid-egress-nl')).toBeVisible()
-    expect(within(details).queryByRole('region', { name: 'Setup steps' })).toBeNull()
+    expect(within(details).queryByRole('button', { name: 'Complete setup' })).toBeNull()
+    // Without permission to open runtime containers, the container is plain text.
+    expect(within(details).queryByRole('link', { name: 'gluetun-nl' })).toBeNull()
+  })
+
+  it('links the container to its runtime page for someone who may open it', async () => {
+    render(
+      <EgressGatewaysPageClient
+        initialList={list}
+        canViewContainers
+        api={fakeApi()}
+      />
+    )
+    await openRowAction('Sweden VPN', 'View details')
+    const details = await screen.findByRole('dialog', { name: 'Sweden VPN' })
+    expect(within(details).getByRole('link', { name: 'gluetun-se' })).toHaveAttribute(
+      'href',
+      '/runtime/containers/c0ffee'
+    )
   })
 
   it('does not bring back a gateway deleted while its test was running', async () => {
@@ -704,7 +736,7 @@ describe('EgressGatewaysPageClient', () => {
     )
     await openRowAction('Netherlands', 'Test connection')
     expect(await within(row('Netherlands')).findByText('Testing…')).toBeVisible()
-    await openRowAction('Netherlands', 'Delete…')
+    await openRowAction('Netherlands', 'Delete gateway')
     fireEvent.click(
       within(await screen.findByRole('dialog', { name: 'Delete Netherlands?' })).getByRole('button', {
         name: 'Delete gateway'
@@ -905,13 +937,13 @@ describe('EgressGatewaysPageClient bulk actions', () => {
     expect(within(row('Sweden VPN')).getByRole('button', { name: 'Test Sweden VPN' })).toBeEnabled()
 
     fireEvent.click(within(row('Netherlands')).getByRole('button', { name: 'Open row actions' }))
-    for (const action of ['Test connection', 'Rebuild…', 'Delete…'])
+    for (const action of ['Test connection', 'Rebuild gateway', 'Delete gateway'])
       expect(await screen.findByRole('menuitem', { name: action })).toHaveAttribute('aria-disabled', 'true')
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Details…' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'View details' }))
 
     const details = await screen.findByRole('dialog', { name: 'Netherlands' })
     expect(within(details).getByRole('button', { name: 'Testing…' })).toBeDisabled()
-    expect(within(details).getByRole('button', { name: 'Rebuild…' })).toBeDisabled()
+    expect(within(details).getByRole('button', { name: 'Rebuild gateway' })).toBeDisabled()
 
     test.finish()
     await waitFor(() => expect(within(details).getByRole('button', { name: 'Test connection' })).toBeEnabled())

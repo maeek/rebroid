@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Inject,
   Injectable,
   Logger,
@@ -7,25 +8,38 @@ import {
   Optional,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
-import { parseLogLevel, type LogLevel } from '@rebroid/core/logging/log-level';
+import {
+  adjustableLogServices,
+  parseLogLevel,
+  type AdjustableLogService,
+  type LogLevel,
+} from '@rebroid/core/logging/log-level';
 import {
   LOG_LEVEL_SETTINGS,
   type LogLevelSettings,
+  type SavedLogLevels,
 } from '../../settings/contracts/settings-ports';
 import type { RuntimeLogLevelPort } from '../contracts/runtime-log-level.port';
 
+type LevelListener = (level: LogLevel) => void;
+
 /**
- * Applies the saved log level to the orchestrator's logger and tells the modules that pass it on
- * to the sidecars. Without a saved level, the level from REBROID_LOG_LEVEL applies.
+ * Applies the orchestrator's saved level to its own logger and tells the modules that pass the
+ * other services' levels on. A service without a saved level runs at REBROID_LOG_LEVEL.
  */
 @Injectable()
 export class LogLevelService
   implements RuntimeLogLevelPort, OnModuleInit, OnModuleDestroy
 {
   private readonly logger = new Logger(LogLevelService.name);
-  private readonly listeners = new Set<(level: LogLevel) => void>();
+  private readonly listeners = new Map<
+    AdjustableLogService,
+    Set<LevelListener>
+  >();
   private readonly startup = parseLogLevel(process.env.REBROID_LOG_LEVEL);
-  private level = this.startup;
+  private readonly levels = new Map<AdjustableLogService, LogLevel>(
+    adjustableLogServices.map((service) => [service, this.startup]),
+  );
   private unsubscribe?: () => void;
 
   constructor(
@@ -34,8 +48,8 @@ export class LogLevelService
   ) {}
 
   async onModuleInit() {
-    this.unsubscribe = await this.settings.subscribeLogLevel((saved) =>
-      this.apply(saved ?? this.startup),
+    this.unsubscribe = await this.settings.subscribeLogLevels((saved) =>
+      this.apply(saved),
     );
   }
 
@@ -44,40 +58,68 @@ export class LogLevelService
     this.listeners.clear();
   }
 
-  current() {
-    return this.level;
+  current(service: AdjustableLogService) {
+    return this.levels.get(service) ?? this.startup;
   }
 
   startupLevel() {
     return this.startup;
   }
 
-  subscribe(listener: (level: LogLevel) => void) {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
+  /** Every adjustable service with the level it runs at now, in a stable order. */
+  snapshot() {
+    return {
+      startupLevel: this.startup,
+      services: adjustableLogServices.map((service) => ({
+        service,
+        level: this.current(service),
+      })),
     };
   }
 
-  async update(level: LogLevel) {
-    await this.settings.updateLogLevel(level);
-    return { level: this.level, startupLevel: this.startup };
+  subscribe(service: AdjustableLogService, listener: LevelListener) {
+    const listeners = this.listeners.get(service) ?? new Set<LevelListener>();
+    listeners.add(listener);
+    this.listeners.set(service, listeners);
+    return () => {
+      listeners.delete(listener);
+    };
   }
 
-  private apply(level: LogLevel) {
-    const changed = level !== this.level;
-    this.level = level;
+  async update(changes: { service: AdjustableLogService; level: LogLevel }[]) {
+    const levels: SavedLogLevels = {};
+    for (const { service, level } of changes) {
+      if (levels[service] !== undefined) {
+        throw new BadRequestException(
+          `The level for ${service} is given more than once.`,
+        );
+      }
+      levels[service] = level;
+    }
+    await this.settings.updateLogLevels(levels);
+    return this.snapshot();
+  }
+
+  private apply(saved: SavedLogLevels) {
+    for (const service of adjustableLogServices) {
+      const level = saved[service] ?? this.startup;
+      if (level === this.levels.get(service)) continue;
+      this.levels.set(service, level);
+      if (service === 'orchestrator') this.applyOwnLevel(level);
+      for (const listener of this.listeners.get(service) ?? []) {
+        try {
+          listener(level);
+        } catch {
+          this.logger.warn(`A ${service} log level subscriber failed.`);
+        }
+      }
+    }
+  }
+
+  private applyOwnLevel(level: LogLevel) {
     const fastify = this.adapterHost?.httpAdapter?.getInstance() as
       { log?: { level: string } } | undefined;
     if (fastify?.log) fastify.log.level = level;
-    if (!changed) return;
     this.logger.log(`Log level is now ${level}.`);
-    for (const listener of this.listeners) {
-      try {
-        listener(level);
-      } catch {
-        this.logger.warn('A log level subscriber failed.');
-      }
-    }
   }
 }

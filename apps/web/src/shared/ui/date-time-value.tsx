@@ -65,7 +65,14 @@ export const DateTimeValue = ({
         —
       </span>
     )
-  if (!hydrated) return <Skeleton className='h-4 w-28' />
+  // A span, so the placeholder is valid inside paragraphs and labels.
+  if (!hydrated)
+    return (
+      <Skeleton
+        as='span'
+        className='inline-block h-4 w-28 align-middle'
+      />
+    )
   const { day, time, full } = formatTimestamp(value, showSeconds)
   return (
     <time

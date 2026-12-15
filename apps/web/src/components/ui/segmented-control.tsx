@@ -18,6 +18,7 @@ export const SegmentedControl = <Value extends string>({
   options,
   onValueChange,
   disabled = false,
+  size = 'md',
   className,
   id,
   'aria-label': ariaLabel,
@@ -28,6 +29,8 @@ export const SegmentedControl = <Value extends string>({
   options: readonly SegmentedControlOption<Value>[]
   onValueChange: (value: Value) => void
   disabled?: boolean
+  /** `sm` matches the height of small buttons, for toolbars. */
+  size?: 'md' | 'sm'
   className?: string
   id?: string
   'aria-label'?: string
@@ -52,7 +55,10 @@ export const SegmentedControl = <Value extends string>({
         key={option.value}
         value={option.value}
         className={cn(
-          'inline-flex min-h-8 cursor-pointer items-center justify-center rounded-full px-3 text-sm font-medium whitespace-nowrap text-foreground-muted transition-[color,background-color,box-shadow] duration-150 ease-out hover:text-foreground data-[checked]:bg-control-hover data-[checked]:text-foreground data-[checked]:shadow-control data-[checked]:inset-ring data-[checked]:inset-ring-control-border-strong/45 oled:data-[checked]:bg-surface-floating-control data-[disabled]:pointer-events-none touch:min-h-11 touch:px-4',
+          'inline-flex cursor-pointer items-center justify-center rounded-full font-medium whitespace-nowrap text-foreground-muted transition-[color,background-color,box-shadow] duration-150 ease-out hover:text-foreground data-[checked]:bg-control-hover data-[checked]:text-foreground data-[checked]:shadow-control data-[checked]:inset-ring data-[checked]:inset-ring-control-border-strong/45 oled:data-[checked]:bg-surface-floating-control data-[disabled]:pointer-events-none',
+          size === 'sm'
+            ? 'min-h-6.5 px-2.5 text-xs touch:min-h-9 touch:px-3'
+            : 'min-h-8 px-3 text-sm touch:min-h-11 touch:px-4',
           focusRingClassName
         )}
       >

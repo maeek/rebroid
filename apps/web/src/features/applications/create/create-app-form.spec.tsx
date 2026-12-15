@@ -2,6 +2,10 @@ import type { ComponentProps, ReactElement } from 'react'
 import { act, fireEvent, render as renderTree, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { uploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
+import {
+  EgressRouteApiProvider,
+  type EgressRouteApi
+} from '@/features/applications/components/egress-route/egress-route-api'
 import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { submitCreateApplicationAction } from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
@@ -122,10 +126,12 @@ describe('Create app failure feedback', () => {
   it('shows network controls when Firewall and egress configuration are available', () => {
     renderForm(true)
     expect(screen.getByRole('heading', { name: 'Android environment' })).toBeVisible()
-    expect(screen.getByRole('radio', { name: 'Approved only' })).toBeChecked()
-    expect(screen.queryByRole('textbox', { name: 'Additional IPv4 destinations' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Add IPv4 destinations' }))
-    expect(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toHaveFocus()
+    expect(screen.getByText('Approved destinations only')).toBeVisible()
+    expect(screen.queryByRole('radio', { name: /Approved destinations only/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Change networking' }))
+    expect(screen.getByRole('heading', { name: 'Network access' })).toBeVisible()
+    expect(screen.getByRole('radio', { name: /Approved destinations only/ })).toBeChecked()
+    expect(screen.getByRole('textbox', { name: 'Add IPv4 destination' })).toBeVisible()
     expect(screen.getByRole('complementary', { name: 'New device summary' })).toHaveTextContent('Approved traffic only')
   })
 
@@ -294,10 +300,13 @@ describe('Create app failure feedback', () => {
     )
     renderForm(true)
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add IPv4 destinations' }))
-    fireEvent.change(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' }), {
-      target: { value: '192.0.2.10\n10.0.0.0/16' }
+    fireEvent.click(screen.getByRole('button', { name: 'Change networking' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add IPv4 destination' }), {
+      target: { value: '192.0.2.10, 10.0.0.0/16' }
     })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide networking' }))
+    expect(screen.getByText('Approved destinations only · 2 destinations')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
     await waitFor(() =>
@@ -356,18 +365,63 @@ describe('Create app failure feedback', () => {
     expect(submitCreateApplicationAction).not.toHaveBeenCalled()
   })
 
-  it('requires valid additional destinations when restricted network access is enabled', () => {
-    renderForm(true)
-    const submit = screen.getByRole('button', { name: 'Create device' })
+  it('routes the new device through a gateway chosen under Networking', async () => {
+    vi.mocked(submitCreateApplicationAction).mockResolvedValueOnce(
+      actionOk({ id: '6d8b5e09-e4bf-4568-9aa9-0572237c04d3' })
+    )
+    const api: EgressRouteApi = {
+      listOptions: () => Promise.resolve(actionOk([{ id: 'gw-se', name: 'Sweden VPN', state: 'connected' }])),
+      setRoute: vi.fn()
+    }
+    render(
+      <EgressRouteApiProvider value={api}>
+        <FeatureFlagsProvider
+          manifest={{
+            ...appResourcePreviewFeatures,
+            features: appResourcePreviewFeatures.features.map(feature =>
+              feature.key === 'feature.firewall' ? { ...feature, enabled: true, effective: true } : feature
+            )
+          }}
+        >
+          <CreateAppForm
+            images={[]}
+            initialSettings={defaultOrchestratorUiSettings}
+            permissions={{
+              'applications:configure-egress': true,
+              'applications:use-egress-gateways': true,
+              'applications:use-internet': true
+            }}
+            canBuildImages={false}
+          />
+        </FeatureFlagsProvider>
+      </EgressRouteApiProvider>
+    )
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Add IPv4 destinations' }))
-    const destinations = screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })
+    expect(screen.getByText('Approved destinations only · Route: Direct')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Change networking' }))
+    expect(screen.getByRole('heading', { name: 'Internet route' })).toBeVisible()
+    // The gateway list loads when the form opens; the route then preselects the connected gateway.
+    await act(() => Promise.resolve())
+    fireEvent.click(screen.getByRole('radio', { name: /Through an egress gateway/ }))
+    await waitFor(() => expect(screen.getByText(/Route: Sweden VPN/)).toBeVisible())
+    fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
-    fireEvent.change(destinations, { target: { value: '192.0.2.999' } })
-    expect(submit).toBeDisabled()
-    expect(destinations).toHaveAccessibleDescription(/invalid IPv4 address or range/)
-    fireEvent.change(destinations, { target: { value: '192.0.2.10' } })
-    expect(submit).toBeEnabled()
+    await waitFor(() =>
+      expect(submitCreateApplicationAction).toHaveBeenCalledWith(expect.objectContaining({ egressGatewayId: 'gw-se' }))
+    )
+  })
+
+  it('rejects invalid destinations before they reach the list', () => {
+    renderForm(true)
+    fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Change networking' }))
+    const destination = screen.getByRole('textbox', { name: 'Add IPv4 destination' })
+
+    fireEvent.change(destination, { target: { value: '192.0.2.999' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(destination).toHaveAccessibleDescription(/is not an IPv4 address or CIDR range/)
+    expect(screen.getByText('0 destinations')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Create device' })).toBeEnabled()
   })
 
   it('keeps the outage visible with a request reference and preserves the draft for retry', async () => {
@@ -581,7 +635,9 @@ describe('Create app import', () => {
     })
 
     expect(screen.getByRole('textbox', { name: /Name/ })).toHaveValue('Signal')
-    expect(screen.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toHaveValue('10.20.0.0/16')
+    expect(screen.getByText('Approved destinations only · 1 destination')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Change networking' }))
+    expect(screen.getByRole('button', { name: 'Remove 10.20.0.0/16' })).toBeVisible()
     const [notice] = screen
       .getAllByRole('status')
       .filter(status => within(status).queryByText('Filled from signal.rebroid.yaml'))

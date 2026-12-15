@@ -23,3 +23,8 @@ export function requireUsbAdministrator(actor: ExternalDeviceActor) {
   if (!actor.administrator)
     throw new ForbiddenException('Only administrators can enroll USB devices.');
 }
+
+export function requireAdministrator(actor: ExternalDeviceActor) {
+  if (!actor.administrator)
+    throw new ForbiddenException('Platform administrator required.');
+}

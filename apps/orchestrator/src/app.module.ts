@@ -12,6 +12,7 @@ import { DockerMaintenanceModule } from './docker-maintenance/docker-maintenance
 import { EgressGatewaysModule } from './egress-gateways/egress-gateways.module';
 import { HealthModule } from './health/health.module';
 import { LoggingModule } from './logging/logging.module';
+import { ServiceLogsModule } from './logging/service-logs.module';
 import { InstanceAdmissionModule } from './instance-admission/instance-admission.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { NetworkPolicyModule } from './network-policy/network-policy.module';
@@ -42,6 +43,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     SystemResourcesModule,
     HealthModule,
     LoggingModule,
+    ServiceLogsModule,
     MetricsModule,
     SecurityModule,
   ],

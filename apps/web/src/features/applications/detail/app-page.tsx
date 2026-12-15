@@ -8,6 +8,7 @@ import { AppManageProfiles } from '@/features/applications/manage/app-manage-pro
 import { AppViewerPowerProvider } from '@/features/applications/viewer/actions/app-viewer-power-action/app-viewer-power-action'
 import { resolveAppResourceView } from '@/shared/model/applications/app-resource-links'
 import { DocumentIdentity } from '@/shared/ui/document-identity'
+import { AiAgentAvailabilityContext } from './ai-agent-availability'
 import { AppDeviceLayout } from './app-device-layout'
 import { AppNetworkPage } from './app-network-page'
 import { AppResourceHome } from './app-resource-home'
@@ -19,6 +20,7 @@ import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrato
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
 export const AppViewerPage = ({
+  aiAgentAvailable = false,
   app,
   permissions,
   initialSettings,
@@ -27,6 +29,7 @@ export const AppViewerPage = ({
   activity,
   inspectedCommand
 }: {
+  aiAgentAvailable?: boolean
   app?: AppDefinition
   permissions: PermissionMap
   initialSettings: OrchestratorUiSettings
@@ -36,21 +39,23 @@ export const AppViewerPage = ({
   inspectedCommand?: InspectedContainerCommand | null
 }) => {
   return (
-    <ApplicationViewerProvider
-      app={app}
-      currentOwnerUserId={currentOwnerUserId}
-      initialSettings={initialSettings}
-      isAdmin={isAdmin}
-      permissions={permissions}
-    >
-      <AppTabIdentity />
-      <AppViewerPowerProvider>
-        <AppViewerPageContent
-          activity={activity}
-          inspectedCommand={inspectedCommand}
-        />
-      </AppViewerPowerProvider>
-    </ApplicationViewerProvider>
+    <AiAgentAvailabilityContext value={aiAgentAvailable}>
+      <ApplicationViewerProvider
+        app={app}
+        currentOwnerUserId={currentOwnerUserId}
+        initialSettings={initialSettings}
+        isAdmin={isAdmin}
+        permissions={permissions}
+      >
+        <AppTabIdentity />
+        <AppViewerPowerProvider>
+          <AppViewerPageContent
+            activity={activity}
+            inspectedCommand={inspectedCommand}
+          />
+        </AppViewerPowerProvider>
+      </ApplicationViewerProvider>
+    </AiAgentAvailabilityContext>
   )
 }
 

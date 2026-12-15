@@ -14,11 +14,15 @@ export type PlatformContainerSummary = OrchestratorApiSchemas['DockerPlatformCon
 export type PlatformContainerStats = OrchestratorApiSchemas['DockerPlatformContainerStatsDto']
 export type PlatformImagePull = OrchestratorApiSchemas['ContainerImagePullJobDto']
 export type PlatformImage = OrchestratorApiSchemas['DockerPlatformImageDto']
+/** A device configured to run an image, whether or not its container exists. */
+export type PlatformImageApplication = OrchestratorApiSchemas['DockerPlatformImageApplicationDto']
+/** An image in the Docker inventory, with the devices configured to run it. */
+export type PlatformInventoryImage = OrchestratorApiSchemas['DockerPlatformInventoryImageDto']
 export type PlatformImageDetails = Omit<
   OrchestratorApiSchemas['DockerPlatformImageDetailsDto'],
   'image' | 'relatedContainers'
 > & {
-  image: PlatformImage
+  image: PlatformInventoryImage
   relatedContainers: PlatformContainer[]
 }
 export type PlatformNetwork = OrchestratorApiSchemas['DockerPlatformNetworkDto']
@@ -61,7 +65,7 @@ export interface PlatformImagesGridQuery extends PlatformGridQuery {
 }
 
 export interface PlatformImagesGridResult {
-  items: PlatformImage[]
+  items: PlatformInventoryImage[]
   facets: {
     androidVersions: string[]
     architectures: string[]

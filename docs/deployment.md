@@ -208,7 +208,7 @@ Request `/edge-health` through the proxy and expect `200`. Then sign in, upload 
 Rebroid can connect USB phones and TCP-reachable Android devices or VMs through the optional `external-adb` service, which runs by default. See [Components](#components).
 
 1. Enable **External devices** under **Administration → Features & integrations → Feature management**.
-2. For TCP devices, open **Administration → Device settings → External devices (ADB)** and choose **Allow network** to approve an IPv4 CIDR such as `10.20.0.0/24` (use `/32` for a single address). Nothing is allowed by default.
+2. For TCP devices, open **Administration → Device settings → External devices (ADB)** and choose **Allow network** to approve an IPv4 CIDR such as `10.20.0.0/24` (use `/32` for a single address), or choose **Edit as text** to paste the whole list, one range per line. Nothing is allowed by default.
 3. Add the device from **Devices → Add device → Connect existing device**. See the [user guide](user-guide.md#external-android-devices).
 
 **Device LAN.** The broker blocks its own Compose networks. If phones sit on a directly attached LAN, set `EXTERNAL_ADB_DEVICE_INTERFACE` in `deploy/.env` to that interface's name as seen inside the broker container.

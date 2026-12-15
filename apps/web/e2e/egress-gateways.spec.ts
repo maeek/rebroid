@@ -105,7 +105,7 @@ test('adding a gateway explains the container change and lists only running cont
   await expect(germany).toContainText('gluetun-de')
   await expect(germany).toContainText('Reconnecting')
 
-  await openRowAction(page, 'Germany', 'Edit…')
+  await openRowAction(page, 'Germany', 'Edit gateway')
   const edit = page.getByRole('dialog', { name: 'Edit Germany' })
   await edit.getByRole('textbox', { name: /^Name/ }).fill('Frankfurt')
   await edit.getByRole('button', { name: 'Save' }).click()
@@ -114,20 +114,22 @@ test('adding a gateway explains the container change and lists only running cont
 
 test('a gateway moves to another container found by typing part of its image', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=egress-gateways')
-  await openRowAction(page, 'Sweden VPN', 'Edit…')
+  await openRowAction(page, 'Sweden VPN', 'Edit gateway')
   const edit = page.getByRole('dialog', { name: 'Edit Sweden VPN' })
   const picker = edit.getByRole('combobox', { name: /^Container/ })
   await picker.click()
   await picker.fill('linuxserver')
   await expect(page.getByRole('option')).toHaveCount(1)
   await page.getByRole('option', { name: /wireguard-office/ }).click()
-  await expect(edit).toContainText('never fall back to a direct route')
+  await edit.getByRole('button', { name: 'Move gateway' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Move Sweden VPN to wireguard-office?' })
+  await expect(confirm).toContainText('never fall back to a direct route')
   await expectNoHorizontalScroll(page)
   await page.screenshot({
     path: `/tmp/rebroid-egress-gateway-move-${test.info().project.name}.png`,
     animations: 'disabled'
   })
-  await edit.getByRole('button', { name: 'Move gateway' }).click()
+  await confirm.getByRole('button', { name: 'Move gateway' }).click()
   await expect(edit).toBeHidden()
   await expect(gatewayRow(page, 'Sweden VPN')).toContainText('wireguard-office')
   await expect(gatewayRow(page, 'Sweden VPN')).toContainText('Reconnecting')
@@ -139,13 +141,13 @@ test('a VPN whose tunnel routes block the network is attached without a restart'
   await expect(gatewayRow(page, 'Mullvad')).toContainText('Failing')
   await expect(page.getByText('Surfshark needs a change to its VPN container')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Details' }).click()
+  await page.getByRole('button', { name: 'Complete setup' }).click()
   const details = page.getByRole('dialog', { name: 'Surfshark', exact: true })
-  const steps = details.getByRole('region', { name: 'Setup steps' })
-  await expect(steps.getByRole('button', { name: 'Attach for me…' })).toBeVisible()
-  // The compose change is the declarative alternative, collapsed until asked for.
-  await expect(steps.getByText('external: true')).toBeHidden()
-  await steps.getByText('Or declare it in your compose file').click()
+  const choices = details.getByRole('region', { name: 'Setup choices' })
+  // The compose change is the manual way, shown only once chosen.
+  await expect(details.getByText('external: true')).toHaveCount(0)
+  await choices.getByRole('button', { name: 'Attach manually' }).click()
+  const steps = details.getByRole('list', { name: 'Manual setup steps' })
   await expect(steps).toContainText('network0: {}')
   await expect(steps).toContainText('rebroid-egress-0809559347ac:')
   await expect(steps).toContainText('ipv4_address: 172.23.0.2')
@@ -158,7 +160,8 @@ test('a VPN whose tunnel routes block the network is attached without a restart'
     animations: 'disabled'
   })
 
-  await steps.getByRole('button', { name: 'Attach for me…' }).click()
+  await details.getByRole('button', { name: 'Back' }).click()
+  await choices.getByRole('button', { name: 'Attach for me' }).click()
   await expect(details).toBeHidden()
   const attach = page.getByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
   await expect(attach).toContainText("adjusts torrents-surfshark-1's tunnel routes for a moment")
@@ -181,7 +184,11 @@ test('only when attaching without a restart fails does Rebroid offer a restart o
   page
 }) => {
   await page.goto('/skeleton-contract-test?editor=egress-gateways-attach-restart')
-  await page.getByRole('button', { name: 'Attach for me…' }).click()
+  await page.getByRole('button', { name: 'Complete setup' }).click()
+  await page
+    .getByRole('dialog', { name: 'Surfshark', exact: true })
+    .getByRole('button', { name: 'Attach for me' })
+    .click()
   const attach = page.getByRole('dialog', { name: 'Attach torrents-surfshark-1 to its egress network?' })
   await attach.getByRole('button', { name: 'Attach network' }).click()
 
@@ -212,7 +219,7 @@ test('only when attaching without a restart fails does Rebroid offer a restart o
 
 test('a gateway is rebuilt from its row menu and says when its network is recreated', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=egress-gateways')
-  await openRowAction(page, 'Mullvad', 'Rebuild…')
+  await openRowAction(page, 'Mullvad', 'Rebuild gateway')
   const rebuild = page.getByRole('dialog', { name: 'Rebuild Mullvad?' })
   await expect(rebuild).toContainText('removes the egress adapter')
   await expect(rebuild).toContainText('Network rebroid-egress-1a2b3c4d5e6f is recreated')
@@ -239,7 +246,7 @@ test('a failed test keeps its error code and reference behind Error details', as
 
 test('deleting a gateway that devices use is refused with those devices listed', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=egress-gateways')
-  await openRowAction(page, 'Sweden VPN', 'Delete…')
+  await openRowAction(page, 'Sweden VPN', 'Delete gateway')
   await page.getByRole('dialog', { name: 'Delete Sweden VPN?' }).getByRole('button', { name: 'Delete gateway' }).click()
   const refusal = page.getByRole('dialog', { name: 'Sweden VPN is still in use' })
   await expect(refusal.getByRole('link', { name: 'Signal' })).toHaveAttribute(
@@ -256,7 +263,7 @@ test('deleting a gateway that devices use is refused with those devices listed',
   await expect(refusal).toBeHidden()
   await expect(gatewayRow(page, 'Sweden VPN')).toContainText('Connected')
 
-  await openRowAction(page, 'Netherlands', 'Delete…')
+  await openRowAction(page, 'Netherlands', 'Delete gateway')
   await page
     .getByRole('dialog', { name: 'Delete Netherlands?' })
     .getByRole('button', { name: 'Delete gateway' })
@@ -277,15 +284,17 @@ test('an unsupported host says why gateways are unavailable', async ({ page }) =
     animations: 'disabled'
   })
 
-  // Rebroid cannot attach here, so the compose change shows instead of Attach for me.
+  // Rebroid cannot attach here, so only the manual way is open.
   await expect(page.getByText(/Rebroid cannot attach it while egress gateways are unavailable/)).toBeVisible()
-  await page.getByRole('button', { name: 'Details' }).click()
+  await page.getByRole('button', { name: 'Complete setup' }).click()
   const details = page.getByRole('dialog', { name: 'Surfshark', exact: true })
-  const steps = details.getByRole('region', { name: 'Setup steps' })
-  await expect(steps.getByRole('button', { name: 'Attach for me…' })).toHaveCount(0)
+  const choices = details.getByRole('region', { name: 'Setup choices' })
+  await expect(choices.getByRole('button', { name: 'Attach for me' })).toBeDisabled()
+  await choices.getByRole('button', { name: 'Attach manually' }).click()
+  const steps = details.getByRole('list', { name: 'Manual setup steps' })
   await expect(steps).toContainText('external: true')
   await expect(steps.getByRole('button', { name: 'Copy compose snippet' })).toBeVisible()
-  await details.getByRole('button', { name: 'Close' }).first().click()
+  await details.getByRole('button', { name: 'Done' }).click()
   await expect(details).toBeHidden()
 
   await openRowActions(page, 'Sweden VPN')

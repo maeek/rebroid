@@ -18,7 +18,8 @@
 # Settings display-sidecar and external-adb take from .env. A name without a
 # value passes the variable through when it is set.
 x-display-environment: &display-environment
-  REBROID_LOG_LEVEL:
+  # Warnings and errors unless .env says otherwise.
+  REBROID_LOG_LEVEL: ${REBROID_LOG_LEVEL:-warn}
   DISPLAY_WEBRTC_ICE_HOST:
   DISPLAY_WEBRTC_STUN_URLS:
   DISPLAY_SESSION_MAX_ACTIVE:
@@ -38,6 +39,8 @@ services:
     depends_on: [display-sidecar]
     env_file: [{ path: .env, required: false }]
     environment:
+      # Warnings and errors unless .env says otherwise.
+      REBROID_LOG_LEVEL: ${REBROID_LOG_LEVEL:-warn}
       # OPTIONAL services: delete a line together with its service.
       OCR_SIDECAR_BASE_URL: http://ocr-sidecar:8100
       FIREWALL_AGENT_SOCKET: /run/rebroid-firewall/agent.sock
@@ -123,7 +126,7 @@ services:
       - no-new-privileges:true
     cap_drop: [ALL]
     environment:
-      REBROID_LOG_LEVEL:
+      REBROID_LOG_LEVEL: ${REBROID_LOG_LEVEL:-warn}
       OCR_LANGUAGE:
       OCR_MIN_CONFIDENCE:
       OCR_MAX_IMAGE_DIMENSION:

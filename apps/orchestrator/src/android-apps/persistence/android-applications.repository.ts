@@ -18,6 +18,10 @@ import type {
 } from './android-application-queries';
 import type { AndroidRuntimeIdentity } from './android-runtime-identity';
 import type { AndroidAppsApkReferencesPort } from '../contracts/android-apps-apk-references.port';
+import type {
+  AndroidAppImageReference,
+  AndroidAppsImageReferencesPort,
+} from '../contracts/android-apps-image-references.port';
 import { AndroidApplicationStatus } from '../contracts/android-application-status';
 import type {
   AndroidAppsRuntimeInventoryPort,
@@ -62,7 +66,10 @@ export type RuntimePreparationFields = Pick<
 
 @Injectable()
 export class AndroidApplicationsRepository
-  implements AndroidAppsApkReferencesPort, AndroidAppsRuntimeInventoryPort
+  implements
+    AndroidAppsApkReferencesPort,
+    AndroidAppsImageReferencesPort,
+    AndroidAppsRuntimeInventoryPort
 {
   constructor(
     @InjectRepository(AndroidApplication)
@@ -505,6 +512,13 @@ export class AndroidApplicationsRepository
             },
           ],
     );
+  }
+
+  listContainerImageReferences(): Promise<AndroidAppImageReference[]> {
+    return this.applications.find({
+      select: { id: true, name: true, containerImage: true },
+      order: { name: 'ASC' },
+    });
   }
 
   countUsingUploadedApk(uploadedApkId: string) {

@@ -23,3 +23,5 @@ export const formatImageContainerCount = (containers: number) => (containers < 0
 
 export const getImageRemoveDialogLabel = (image: PlatformImage | null) =>
   image ? imageDisplayName(image) : 'the selected image'
+
+export const imageDeviceHref = (applicationId: string) => `/devices/${encodeURIComponent(applicationId)}`

@@ -55,6 +55,18 @@ describe('overview status line', () => {
     expect(screen.queryByText('All clear')).toBeNull()
   })
 
+  it('counts platform alerts instead of reading all clear', () => {
+    render(
+      <OverviewStatus
+        administrator
+        snapshot={snapshot}
+        alerts={{ issues: 2, tone: 'danger' }}
+      />
+    )
+    expect(screen.getByRole('link', { name: '2 alerts' })).toHaveAttribute('href', '#overview-alerts')
+    expect(screen.queryByText('All clear')).toBeNull()
+  })
+
   it('summarises recent devices for members', () => {
     render(
       <OverviewStatus

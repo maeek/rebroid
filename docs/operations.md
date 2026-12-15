@@ -17,7 +17,7 @@ Service names are `rebroid` (the orchestrator, web console and nginx), `display-
 
 ### Log level
 
-Rebroid logs at **Info** by default: errors, warnings, and events such as services starting, devices starting and stopping, and backups. Individual requests are not logged. To troubleshoot, open **Administration → Server → Logging** and choose **Debug**, which adds every request and stream detail; switch back afterwards, because debug logs grow quickly. The orchestrator, web console and display services apply the change within 30 seconds.
+Rebroid logs at **Info** by default: errors, warnings, and events such as services starting, devices starting and stopping, and backups. Individual requests are not logged. To troubleshoot, open **Administration → Server → Service logs**, set **Debug** for the service you are looking at and read its entries on the same page; switch back afterwards, because debug logs grow quickly. The orchestrator, web console, display service and external devices broker each have their own level and apply a change within 30 seconds. Service logs are diagnostic output; what people did is in the **Audit log**.
 
 `REBROID_LOG_LEVEL` in `deploy/.env` (`error`, `warn`, `info` or `debug`) sets the level services start with until a level is saved in the console. nginx and the OCR service follow only `REBROID_LOG_LEVEL`, after a restart: below `debug`, nginx logs only server errors.
 

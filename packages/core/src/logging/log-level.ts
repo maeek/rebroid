@@ -36,3 +36,16 @@ const nestLogLevels = {
 
 /** The NestJS logger levels for a Rebroid level. */
 export const nestLogLevelsFor = (level: LogLevel) => [...nestLogLevels[level]];
+
+/**
+ * The services whose level an administrator can change while they run. The orchestrator applies its
+ * own, the web console follows it, and the orchestrator sends the display services theirs.
+ */
+export const adjustableLogServices = [
+  "orchestrator",
+  "web",
+  "display-sidecar",
+  "external-adb",
+] as const;
+
+export type AdjustableLogService = (typeof adjustableLogServices)[number];

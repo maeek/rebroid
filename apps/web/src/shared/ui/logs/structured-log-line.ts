@@ -63,11 +63,17 @@ const flatten = (entry: Record<string, unknown>, prefix = ''): string[] =>
     return [`${name}=${formatValue(value)}`]
   })
 
+/** A Pino-shaped JSON line with its own fields kept apart from the ones every line has. */
+type LogRecord = Omit<StructuredLogLine, 'fields'> & {
+  /** Every field except level, time, message, service and process noise, as written. */
+  fields: Record<string, unknown>
+}
+
 /**
  * Reads one line as a structured log record: a JSON object with a recognised `level` or a string
  * `msg`/`message`. Any other line, JSON or not, is left as text.
  */
-export const parseStructuredLogLine = (text: string): StructuredLogLine | undefined => {
+export const parseLogRecord = (text: string): LogRecord | undefined => {
   const trimmed = text.trim()
   if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return undefined
   let entry: unknown
@@ -80,7 +86,6 @@ export const parseStructuredLogLine = (text: string): StructuredLogLine | undefi
   const severity = readSeverity(entry.level)
   const rawMessage = entry.msg ?? entry.message
   if (!severity && typeof rawMessage !== 'string') return undefined
-  const rest = Object.fromEntries(Object.entries(entry).filter(([key]) => !shownKeys.has(key)))
   let message = ''
   if (typeof rawMessage === 'string') message = rawMessage
   else if (rawMessage !== undefined) message = JSON.stringify(rawMessage)
@@ -88,7 +93,16 @@ export const parseStructuredLogLine = (text: string): StructuredLogLine | undefi
     service: typeof entry.service === 'string' && entry.service.trim() ? entry.service.trim() : undefined,
     severity,
     message,
-    fields: flatten(rest).join(' '),
+    fields: Object.fromEntries(Object.entries(entry).filter(([key]) => !shownKeys.has(key))),
     time: readTime(entry.time ?? entry.timestamp)
   }
 }
+
+/** A structured line for the console, its fields flattened to `key=value` pairs. */
+export const parseStructuredLogLine = (text: string): StructuredLogLine | undefined => {
+  const record = parseLogRecord(text)
+  return record && { ...record, fields: flatten(record.fields).join(' ') }
+}
+
+/** The fields as `key=value` pairs, nested objects flattened to dotted keys. */
+export const formatLogFields = (fields: Record<string, unknown>) => flatten(fields).join(' ')

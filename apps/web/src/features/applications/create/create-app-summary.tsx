@@ -13,8 +13,8 @@ import {
   IconLoader2
 } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogTitle } from '@/components/ui/responsive-dialog'
 import { getHslColorFromCharCode } from '@/lib/hsl-from-text'
 import { cn } from '@/lib/utils'
 import { resolveAppIconUrl } from '@/shared/model/media/image-url'
@@ -129,22 +129,27 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
               {creating ? 'Creating the device…' : readiness.hint}
             </span>
           </p>
-          <Drawer
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-sm'
+            className='shrink-0 text-foreground-muted hover:text-foreground lg:@min-[60rem]/create:hidden'
+            aria-label='Show what will be created'
+            aria-haspopup='dialog'
+            onClick={() => setDetailsOpen(true)}
+          >
+            <IconChevronUp aria-hidden='true' />
+          </Button>
+          <ResponsiveDialog
             open={detailsOpen}
             onOpenChange={setDetailsOpen}
           >
-            <DrawerTrigger
-              className='touch-control inline-flex size-8 shrink-0 items-center justify-center rounded-full text-foreground-muted hover:bg-control-hover hover:text-foreground lg:@min-[60rem]/create:hidden'
-              aria-label='Show what will be created'
+            <ResponsiveDialogContent
+              drawerClassName='max-h-[85dvh]'
+              dialogClassName='max-h-[85dvh] sm:max-w-[30rem]'
             >
-              <IconChevronUp
-                aria-hidden='true'
-                className='size-4'
-              />
-            </DrawerTrigger>
-            <DrawerContent className='max-h-[85dvh]'>
               <div className='grid min-h-0 gap-5 overflow-y-auto px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]'>
-                <DrawerTitle className='sr-only'>New device</DrawerTitle>
+                <ResponsiveDialogTitle className='sr-only'>New device</ResponsiveDialogTitle>
                 <CreateAppSummaryDetails {...props} />
                 <MutationButton
                   type='submit'
@@ -158,8 +163,8 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
                   {createLabel}
                 </MutationButton>
               </div>
-            </DrawerContent>
-          </Drawer>
+            </ResponsiveDialogContent>
+          </ResponsiveDialog>
           <MutationButton
             type='submit'
             form={formId}

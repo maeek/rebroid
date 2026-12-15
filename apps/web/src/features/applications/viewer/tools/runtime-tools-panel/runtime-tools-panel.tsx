@@ -3,6 +3,7 @@
 import { Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
+import { useAiAgentAvailable } from '@/features/applications/detail/ai-agent-availability'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { RuntimeToolContent } from './runtime-tool-content'
@@ -13,15 +14,18 @@ import { RuntimeToolLoadingContent, RuntimeToolsPanelLoading } from './runtime-t
 export const RuntimeToolsPanel = ({ toolId }: { toolId: RuntimeToolId }) => {
   const router = useRouter()
   const { app, initialSettings, permissions } = useApplicationViewerApp()
+  const aiAgentAvailable = useAiAgentAvailable()
   const { isFeatureEnabled, isLoading } = useFeatureFlags()
   if (
     isLoading &&
     toolId !== 'files' &&
-    getRuntimeTools({ permissions, isFeatureEnabled: () => true }).some(tool => tool.id === toolId)
+    getRuntimeTools({ aiAgentAvailable, permissions, isFeatureEnabled: () => true }).some(tool => tool.id === toolId)
   ) {
     return <RuntimeToolsPanelLoading toolId={toolId} />
   }
-  const available = getRuntimeTools({ permissions, isFeatureEnabled }).some(tool => tool.id === toolId)
+  const available = getRuntimeTools({ aiAgentAvailable, permissions, isFeatureEnabled }).some(
+    tool => tool.id === toolId
+  )
   if (!available)
     return (
       <Notice

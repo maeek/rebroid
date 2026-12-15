@@ -23,8 +23,8 @@ const attachTimeoutMs = 120_000
 const gatewayPath = (id: string) => `/egress-gateways/${encodePathSegment(id)}`
 
 export const orchestratorEgressGatewaysClient = {
-  list() {
-    return emptyRequest('/egress-gateways', egressGatewayListSchema)
+  list(signal?: AbortSignal) {
+    return emptyRequest('/egress-gateways', egressGatewayListSchema, { signal })
   },
 
   candidates() {

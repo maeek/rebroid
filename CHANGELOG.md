@@ -11,11 +11,11 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 - `deploy/compose.yaml` now runs `${REBROID_IMAGE_TAG:-latest}`. Set `REBROID_IMAGE_TAG` in `deploy/.env` to stay on a release, such as `v1.0.0`, or a line, such as `1`.
 - Only the `rebroid` service reads `deploy/.env` now. The other services receive just the variables [Configuration](docs/configuration.md) lists for them. If you rely on another variable reaching a sidecar, set it in `deploy/compose.override.yaml`.
 - The firewall agent now runs with only `NET_ADMIN` and `NET_RAW`, and the OCR service with no capabilities.
-- Rebroid logs at `info` by default and no longer logs every request. Change it under **Administration → Server → Logging** or with `REBROID_LOG_LEVEL`.
+- Rebroid logs warnings and errors by default and no longer logs every request. Change it per service under **Administration → Server → Service logs** or with `REBROID_LOG_LEVEL`. A level saved by an earlier version applies to every service until you save new ones.
 
 ### Added
 
-- Log level setting for the orchestrator, web console and display services.
+- **Service logs** page: a log level for each of the orchestrator, web console, display service and external devices broker, and a browser for every service's recent log entries with service, level and text filters.
 - The running version under **System health → This host** and in `/health/live`.
 - Release images are signed, with an SBOM and build provenance, and tagged with their minor and major line, such as `1.0` and `1`.
 - Backups without a passphrase.

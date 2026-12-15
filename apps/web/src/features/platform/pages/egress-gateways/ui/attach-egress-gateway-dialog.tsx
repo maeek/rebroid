@@ -94,6 +94,13 @@ const SharedNetworkContainers = ({ planState, onRetry }: { planState: PlanState;
 const restartConfirmLabel = (mode: EgressGatewayAttachMode) =>
   mode === 'attach' ? 'Restart and attach' : 'Restart and rebuild'
 
+/** How a short outage of the gateway reaches its devices. */
+const gatewayOutageText = (gateway: Pick<EgressGateway, 'deviceCount'>) => {
+  if (gateway.deviceCount === 0) return 'No device uses this gateway now.'
+  if (gateway.deviceCount === 1) return 'Its device loses internet for a moment.'
+  return `Its ${gateway.deviceCount} devices lose internet for a moment.`
+}
+
 /** The dialog's title, description and button labels for the mode and phase. */
 const attachDialogText = (gateway: EgressGateway, mode: EgressGatewayAttachMode, phase: Phase) => {
   const container = gateway.containerName
@@ -110,9 +117,8 @@ const attachDialogText = (gateway: EgressGateway, mode: EgressGatewayAttachMode,
     return {
       title: `Rebuild ${gateway.name}?`,
       description:
-        `Rebroid removes the egress adapter, recreates network ${network} if its settings are wrong, ` +
-        `attaches ${container} again and starts a new adapter. Devices on this gateway lose internet for a moment. ` +
-        'If the tunnel refuses the network, Rebroid adjusts its routes for a moment instead of restarting anything.',
+        `Rebroid removes the egress adapter, reattaches ${container} and starts a new adapter. ` +
+        `${gatewayOutageText(gateway)} Rebroid asks before it restarts the VPN container.`,
       confirmLabel: 'Rebuild gateway',
       pendingLabel: 'Rebuilding…'
     }

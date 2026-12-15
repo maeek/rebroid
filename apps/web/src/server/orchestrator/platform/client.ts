@@ -15,7 +15,7 @@ import {
   platformContainerSummarySchema,
   platformImageDetailsSchema,
   platformImagePullSchema,
-  platformImageSchema,
+  platformInventoryImageSchema,
   platformNetworkDetachResponseSchema,
   platformNetworkDetailsSchema,
   platformNetworkSchema,
@@ -65,7 +65,7 @@ export const orchestratorPlatformClient = {
   },
 
   listPlatformImages() {
-    return emptyRequest('/platform/docker/images', z.array(platformImageSchema))
+    return emptyRequest('/platform/docker/images', z.array(platformInventoryImageSchema))
   },
 
   startPlatformImagePull(input: OrchestratorApiSchemas['PullContainerImageDto']) {

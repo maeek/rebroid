@@ -39,7 +39,8 @@ const imageDetails: PlatformImageDetails = {
     managed: true,
     containers: 0,
     runtimeMetadata: null,
-    runtimeMetadataSource: null
+    runtimeMetadataSource: null,
+    applications: []
   },
   relatedContainers: [],
   inspect: {}
@@ -101,6 +102,21 @@ describe('runtime resource header actions', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Pull again' }))
     await waitFor(() => expect(replace).toHaveBeenCalledWith(`/runtime/images/${encodeURIComponent(reference)}`))
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('shows the devices configured to run an image whose containers were removed', () => {
+    render(
+      <RuntimeImageDetail
+        details={{ ...imageDetails, image: { ...imageDetails.image, applications: [{ id: 'app 1', name: 'Signal' }] } }}
+      />
+    )
+
+    expect(screen.getByText('· In use · 1 device')).toBeVisible()
+    const usedBy = screen.getByRole('region', { name: 'Used by' })
+    expect(within(usedBy).getByRole('link', { name: /Signal/ })).toHaveAttribute('href', '/devices/app%201')
+    expect(within(usedBy).queryByText('No device or local container uses this image.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    expect(screen.getByRole('dialog')).toHaveTextContent('1 device is configured to run it')
   })
 
   it('disables pulling a local image without a registry reference', () => {

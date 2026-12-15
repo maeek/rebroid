@@ -19,8 +19,21 @@ describe('resolveContainerImage', () => {
     ).toBe('registry.internal/redroid/redroid:14');
   });
 
-  it('normalizes registry prefixes and leaves names untouched when no registry configured', () => {
+  it.each([
+    ['ubuntu:22.04', 'registry.internal/ubuntu:22.04'],
+    ['ubuntu', 'registry.internal/ubuntu'],
+    ['localhost', 'registry.internal/localhost'],
+    ['app@sha256:abc', 'registry.internal/app@sha256:abc'],
+  ])(
+    'treats single-segment %s as a name, not a registry host',
+    (image, expected) => {
+      expect(resolveContainerImage(image, 'registry.internal/')).toBe(expected);
+    },
+  );
+
+  it('leaves names untouched when no registry is configured', () => {
     expect(resolveContainerImage(' app-image:1 ', null)).toBe('app-image:1');
+    expect(resolveContainerImage('app-image', '  ')).toBe('app-image');
     expect(resolveContainerImage('app-image:1', '  ')).toBe('app-image:1');
   });
 });

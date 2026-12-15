@@ -9,6 +9,7 @@ import {
 import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
+import { recordApplicationAudit } from '@/server/audit/application-event'
 import { recordAuditEvent } from '@/server/audit/events'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -24,10 +25,27 @@ const tcpPolicy = z.strictObject({
   endpoints: z.array(z.string().max(21).refine(isExternalAdbTcpAllowlistEntry)).max(maxExternalAdbTcpEndpoints)
 })
 
+/** Matches the orchestrator's limit for one request. */
+const maxForgottenRememberedDevices = 500
+
+const rememberedDevicesToForget = z.strictObject({
+  ids: z.array(z.uuid()).min(1).max(maxForgottenRememberedDevices)
+})
+
 export const readExternalBrokerAvailabilityAction = async () => {
   await requireAdmin()
   return externalDeviceClient.availability()
 }
+
+/** The saved allowlist and its revision, read again after a save lost to a newer revision. */
+export const readExternalTcpPolicyAction = async () =>
+  runSafeAction(
+    async () => {
+      const admin = await requireAdmin('api')
+      return externalDeviceClient.tcpPolicy(admin.id)
+    },
+    { fallbackMessage: 'Could not read allowed TCP endpoints.', logLabel: 'External ADB TCP policy read' }
+  )
 
 export const updateExternalTcpPolicyAction = async (input: unknown) =>
   runSafeAction(
@@ -107,4 +125,28 @@ export const allowExternalDeviceAddressAction = async (endpoint: string) =>
       await saveTcpPolicy({ ...policy, endpoints: [...policy.endpoints, network] }, admin)
     },
     { fallbackMessage: 'Could not allow the device address.', logLabel: 'External ADB TCP approval' }
+  )
+
+/**
+ * Forgets the remembered verification of devices of any account, as the device owner's own Forget does: each device
+ * asks for verification again and loses workflow connections. Returns the IDs it forgot.
+ */
+export const forgetRememberedExternalDevicesAction = async (input: unknown) =>
+  runSafeAction(
+    async () => {
+      const admin = await requireAdmin('api')
+      const parsed = rememberedDevicesToForget.safeParse(input)
+      if (!parsed.success)
+        throw new PublicActionError('Select up to 500 remembered devices to forget.', {
+          code: 'validation',
+          status: 400
+        })
+      const forgotten = await externalDeviceClient.forgetRememberedDevices(parsed.data.ids, admin.id)
+      for (const device of forgotten)
+        recordApplicationAudit(admin.id, 'application.external.forget-trust', device, {
+          ownerUserId: device.ownerUserId
+        })
+      return forgotten.map(device => device.id)
+    },
+    { fallbackMessage: 'Could not forget the remembered devices.', logLabel: 'External device remembered forget' }
   )

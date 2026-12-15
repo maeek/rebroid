@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AndroidApplication } from '../android-application.entity';
 import { ANDROID_APPS_APK_REFERENCES } from '../contracts/android-apps-apk-references.port';
+import { ANDROID_APPS_IMAGE_REFERENCES } from '../contracts/android-apps-image-references.port';
 import { ANDROID_APPS_RUNTIME_INVENTORY } from '../contracts/android-apps-runtime-inventory.port';
 import { AndroidAppLifecycleJob } from './android-app-lifecycle-job.entity';
 import { AndroidApplicationsRepository } from './android-applications.repository';
@@ -21,6 +22,10 @@ import { LifecycleJobsRepository } from './lifecycle-jobs.repository';
       useExisting: AndroidApplicationsRepository,
     },
     {
+      provide: ANDROID_APPS_IMAGE_REFERENCES,
+      useExisting: AndroidApplicationsRepository,
+    },
+    {
       provide: ANDROID_APPS_RUNTIME_INVENTORY,
       useExisting: AndroidApplicationsRepository,
     },
@@ -30,6 +35,7 @@ import { LifecycleJobsRepository } from './lifecycle-jobs.repository';
     AndroidAppRuntimeSnapshotsRepository,
     LifecycleJobsRepository,
     ANDROID_APPS_APK_REFERENCES,
+    ANDROID_APPS_IMAGE_REFERENCES,
     ANDROID_APPS_RUNTIME_INVENTORY,
   ],
 })

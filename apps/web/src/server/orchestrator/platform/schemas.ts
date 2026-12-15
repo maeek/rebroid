@@ -12,8 +12,10 @@ import type {
   PlatformContainerStats,
   PlatformContainerSummary,
   PlatformImage,
+  PlatformImageApplication,
   PlatformImageDetails,
   PlatformImagePull,
+  PlatformInventoryImage,
   PlatformNetwork,
   PlatformNetworkDetails,
   PlatformVolume,
@@ -48,7 +50,7 @@ export const platformContainerSchema = contractObject<PlatformContainer>()({
   applicationName: z.string().nullable().optional()
 })
 
-export const platformImageSchema = contractObject<PlatformImage>()({
+const platformImageShape = {
   id: z.string(),
   shortId: z.string(),
   repoTags: z.array(z.string()),
@@ -62,6 +64,18 @@ export const platformImageSchema = contractObject<PlatformImage>()({
   containers: z.number(),
   runtimeMetadata: jsonObject.nullable(),
   runtimeMetadataSource: z.enum(['stored', 'labels', 'name']).nullable()
+}
+
+const platformImageSchema = contractObject<PlatformImage>()(platformImageShape)
+
+const platformImageApplicationSchema = contractObject<PlatformImageApplication>()({
+  id: z.string(),
+  name: z.string()
+})
+
+export const platformInventoryImageSchema = contractObject<PlatformInventoryImage>()({
+  ...platformImageShape,
+  applications: z.array(platformImageApplicationSchema)
 })
 
 export const platformNetworkSchema = contractObject<PlatformNetwork>()({
@@ -154,7 +168,7 @@ export const platformImagePullSchema = contractObject<PlatformImagePull>()({
 })
 
 export const platformImageDetailsSchema = contractObject<PlatformImageDetails>()({
-  image: platformImageSchema,
+  image: platformInventoryImageSchema,
   inspect: jsonObject,
   relatedContainers: z.array(platformContainerSchema)
 })

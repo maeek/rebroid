@@ -99,15 +99,12 @@ describe('runtime page outage matrix', () => {
     expect(load).not.toHaveBeenCalled()
   })
 
-  it('shows permitted Overview actions without requesting platform health for a regular account', async () => {
+  it('shows Overview without requesting platform health for a regular account', async () => {
     currentUser.mockResolvedValueOnce({ id: 'preview-operator', isPlatformAdmin: false })
     render(<QueryClientProvider client={new QueryClient()}>{await PlatformOverviewPageEntry()}</QueryClientProvider>)
     expect(screen.getByRole('heading', { name: 'Overview' })).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Create virtual device' })).toHaveAttribute(
-      'href',
-      '/devices/new?kind=managed'
-    )
     expect(screen.queryByText('Capacity')).toBeNull()
+    expect(screen.queryByText('Needs attention')).toBeNull()
     expect(health).not.toHaveBeenCalled()
   })
 

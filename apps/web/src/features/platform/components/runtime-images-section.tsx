@@ -20,7 +20,11 @@ import { createInventoryFilters } from './runtime-grid-query-utils'
 import { buildImagesGridHref, canRemoveSelectedImages, getImageRemoveDialogLabel } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
 import { removeResourceCopy } from './runtime-remove-copy'
-import type { PlatformImage, PlatformImagesGridResult, PlatformImagesGridQuery } from '@/shared/contracts/platform'
+import type {
+  PlatformImagesGridQuery,
+  PlatformImagesGridResult,
+  PlatformInventoryImage
+} from '@/shared/contracts/platform'
 
 export const RuntimeImagesSection = ({
   imagesGrid,
@@ -49,7 +53,7 @@ export const RuntimeImagesSection = ({
     parseSort: sort => parsePlatformInventorySort('images', sort),
     buildHref: buildImagesGridHref
   })
-  const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<PlatformImage>({
+  const { pendingRemove, setPendingRemove, busyId, confirmRemoval } = useRuntimeRemoval<PlatformInventoryImage>({
     resource: 'image',
     remove: removePlatformImageAction,
     deselectItems,
@@ -177,7 +181,11 @@ export const RuntimeImagesSection = ({
       <ConfirmMutationDialog
         open={Boolean(pendingRemove)}
         title={removeCopy.title}
-        description='Permanently remove image data from Docker. Images used by containers may require additional cleanup.'
+        description={
+          pendingRemove?.some(image => image.applications.length > 0)
+            ? 'Permanently remove image data from Docker. Images used by containers may require additional cleanup. Devices configured to run these images must pull them again before starting.'
+            : 'Permanently remove image data from Docker. Images used by containers may require additional cleanup.'
+        }
         confirmLabel={removeCopy.confirmLabel}
         pendingLabel='Removing…'
         pending={busyId !== null}

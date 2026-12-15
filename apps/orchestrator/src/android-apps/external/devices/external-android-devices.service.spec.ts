@@ -795,6 +795,34 @@ describe('external device enrollment', () => {
       expect(broker.verifyTrusted).not.toHaveBeenCalled();
     });
 
+    it('lists and forgets remembered devices of every owner for administrators only', async () => {
+      const { device, attemptId } = await rememberNewDevice();
+
+      await expect(service.listRemembered(owner)).rejects.toMatchObject({
+        status: 403,
+      });
+      await expect(
+        service.forgetTrustOfDevices([device.id], ownerEnroller),
+      ).rejects.toMatchObject({ status: 403 });
+      const listed = await service.listRemembered(admin);
+      expect(
+        listed.map(({ id, ownerUserId }) => ({ id, ownerUserId })),
+      ).toEqual([{ id: device.id, ownerUserId: owner.userId }]);
+
+      const forgotten = await service.forgetTrustOfDevices(
+        [device.id, device.id, randomUUID()],
+        admin,
+      );
+      expect(forgotten.map(({ id }) => id)).toEqual([device.id]);
+      expect(broker.untrust).toHaveBeenCalledTimes(1);
+      expect(broker.untrust).toHaveBeenCalledWith(device.id, attemptId);
+      await expect(remembered(device.id)).resolves.toMatchObject({
+        remembered: false,
+        unattendedConnect: false,
+      });
+      await expect(service.listRemembered(admin)).resolves.toEqual([]);
+    });
+
     it('remembers only the current verified attachment, with workflow access for its owner', async () => {
       const device = await service.register(makeInput(), ownerEnroller);
       const attempt = await service.connect(device.id, ownerEnroller);

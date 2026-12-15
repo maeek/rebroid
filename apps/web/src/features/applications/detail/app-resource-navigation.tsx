@@ -11,6 +11,7 @@ import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { resolveAppDiagnosticsAccess } from '@/shared/permissions/applications'
 import { canConfigureEgress } from '@/shared/permissions/network'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
+import { useAiAgentAvailable } from './ai-agent-availability'
 import { MobileDeviceViewerButton } from './mobile-device-action-slot'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
@@ -42,10 +43,11 @@ export const AppResourceNavigation = ({
 }) => {
   const viewerButton = useContext(MobileDeviceViewerButton)
   const { isFeatureEnabled } = useFeatureFlags()
+  const aiAgentAvailable = useAiAgentAvailable()
   const { canDiagnose } = resolveAppDiagnosticsAccess(permissions, isForeignOwnedApp)
   const visibleViews = new Set<AppResourceView>(['overview', 'configuration'])
   if (!isForeignOwnedApp) {
-    for (const tool of getRuntimeTools({ permissions, isFeatureEnabled })) visibleViews.add(tool.id)
+    for (const tool of getRuntimeTools({ aiAgentAvailable, permissions, isFeatureEnabled })) visibleViews.add(tool.id)
   }
   if (canViewAuditActivity) visibleViews.add('activity')
   if (canDiagnose) visibleViews.add('diagnostics')

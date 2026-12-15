@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest'
+import { buildOverviewAlerts } from './overview-alerts'
+import type { BackupJob } from '@/shared/contracts/backups'
+import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
+
+const now = Date.parse('2026-12-15T12:00:00Z')
+const gib = 1024 ** 3
+const healthy = { ok: true, status: 'healthy', message: 'Service is responding.' } as const
+
+const inputs = (overrides: Partial<OverviewAlertInputs> = {}): OverviewAlertInputs => ({
+  collectedAt: new Date(now).toISOString(),
+  host: { cpuPercent: 20, memoryUsedBytes: 4 * gib, memoryTotalBytes: 16 * gib },
+  dockerFreeBytes: 200 * gib,
+  health: {
+    orchestrator: healthy,
+    docker: healthy,
+    runtime: healthy,
+    display: healthy,
+    firewall: { ok: false, status: 'disabled', message: 'Firewall is turned off.' },
+    ocr: healthy
+  },
+  backupJobs: [],
+  aiBillingIssues: [],
+  egressGateways: [],
+  ...overrides
+})
+
+const job = (overrides: Partial<BackupJob>): BackupJob =>
+  ({
+    id: 'job-1',
+    status: 'completed',
+    phase: 'done',
+    bytesWritten: 0,
+    estimatedBytes: null,
+    fileName: null,
+    error: null,
+    skippedDevices: [],
+    stoppedDeviceIds: [],
+    devicesNotRestarted: [],
+    createdAt: '2026-12-15T10:00:00Z',
+    startedAt: '2026-12-15T10:00:00Z',
+    completedAt: '2026-12-15T10:05:00Z',
+    ownerLabel: 'Admin',
+    ...overrides
+  }) as BackupJob
+
+const titles = (value: OverviewAlertInputs) => buildOverviewAlerts(value, now).map(alert => alert.title)
+
+describe('overview alerts', () => {
+  it('stays empty while everything is healthy, including services that are turned off', () => {
+    expect(buildOverviewAlerts(inputs(), now)).toEqual([])
+  })
+
+  it('warns at 90% host CPU or memory and when Docker storage runs low', () => {
+    const alerts = buildOverviewAlerts(
+      inputs({
+        host: { cpuPercent: 93.4, memoryUsedBytes: 15 * gib, memoryTotalBytes: 16 * gib },
+        dockerFreeBytes: 1 * gib
+      }),
+      now
+    )
+    expect(alerts.map(({ title, tone }) => [title, tone])).toEqual([
+      ['Docker storage is low', 'danger'],
+      ['Host CPU at 93%', 'warning'],
+      ['Host memory at 94%', 'warning']
+    ])
+    expect(titles(inputs({ host: { cpuPercent: 89, memoryUsedBytes: 14 * gib, memoryTotalBytes: 16 * gib } }))).toEqual(
+      []
+    )
+  })
+
+  it('names offline and unhealthy services, worst first', () => {
+    const alerts = buildOverviewAlerts(
+      inputs({
+        health: {
+          ...inputs().health!,
+          ocr: { ok: false, status: 'unhealthy', message: 'Model is loading.' },
+          display: { ok: false, status: 'offline', message: 'connect ECONNREFUSED' }
+        }
+      }),
+      now
+    )
+    expect(alerts.map(({ title, detail, href }) => [title, detail, href])).toEqual([
+      ['Display service offline', 'connect ECONNREFUSED', '/platform/casting'],
+      ['OCR service unhealthy', 'Model is loading.', '/platform/ocr']
+    ])
+  })
+
+  it('shows a running backup with its progress, and a failed one until a day has passed', () => {
+    const [running] = buildOverviewAlerts(
+      inputs({
+        backupJobs: [
+          job({
+            id: 'b',
+            status: 'running',
+            phase: 'volumes',
+            bytesWritten: 25,
+            estimatedBytes: 100,
+            completedAt: null
+          })
+        ]
+      }),
+      now
+    )
+    expect(running).toMatchObject({ tone: 'info', title: 'Backup in progress', progress: 25 })
+
+    const failed = job({ status: 'failed', error: 'Disk full.' })
+    expect(buildOverviewAlerts(inputs({ backupJobs: [failed] }), now)).toMatchObject([
+      { tone: 'danger', title: 'Last backup failed', detail: 'Disk full.', href: '/platform/backups' }
+    ])
+    expect(titles(inputs({ backupJobs: [failed] }))).toHaveLength(1)
+    expect(buildOverviewAlerts(inputs({ backupJobs: [failed] }), now + 2 * 24 * 60 * 60_000)).toEqual([])
+    expect(titles(inputs({ backupJobs: [job({})] }))).toEqual([])
+  })
+
+  it('warns about devices a backup could not start again', () => {
+    expect(
+      titles(
+        inputs({
+          backupJobs: [job({ devicesNotRestarted: [{ applicationId: 'a', name: 'Pixel', reason: 'limit' }] as never })]
+        })
+      )
+    ).toEqual(['1 device was not started again after the backup'])
+  })
+
+  it('reports egress gateways without traffic and AI billing problems, but not a reconnecting gateway', () => {
+    expect(
+      titles(
+        inputs({
+          egressGateways: [
+            { id: 'g1', name: 'Sweden VPN', state: 'tunnel-down' },
+            { id: 'g2', name: 'Home', state: 'reconnecting' },
+            { id: 'g3', name: 'Work', state: 'connected' }
+          ],
+          aiBillingIssues: [
+            { providerId: 'openai', issue: { code: 'insufficient_quota', observedAt: '2026-12-15T11:00:00Z' } }
+          ]
+        })
+      )
+    ).toEqual(['Sweden VPN: tunnel down', 'OpenAI quota exceeded'])
+  })
+
+  it('skips sources that could not be read', () => {
+    expect(
+      buildOverviewAlerts(
+        inputs({
+          host: null,
+          dockerFreeBytes: null,
+          health: null,
+          backupJobs: null,
+          aiBillingIssues: null,
+          egressGateways: null
+        }),
+        now
+      )
+    ).toEqual([])
+  })
+})

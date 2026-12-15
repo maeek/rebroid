@@ -45,7 +45,7 @@ describe('runtime inventory loading geometry', () => {
       </FeatureFlagsProvider>
     )
 
-    expectLoadingGrid(['Image', 'Size', 'Created', 'Containers', 'ID'])
+    expectLoadingGrid(['Image', 'Size', 'Created', 'Used by', 'ID'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerImages')
     expect(screen.getAllByRole('columnheader')).toHaveLength(8)
   })

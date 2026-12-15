@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { RuntimeImageBadges } from '@/features/platform/components/runtime-image-badges'
 import {
   RuntimeImagePullNotice,
@@ -25,6 +26,7 @@ import { removePlatformImageAction } from '@/server/orchestrator/platform/image-
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
+import { imageUsage, imageUsageSummary } from '@/shared/model/runtime-image/image-usage'
 import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -36,7 +38,15 @@ import { readImageInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
 import { InspectTabLink } from './inspect-tab-link'
 import { PlatformResourceViewNavigation } from './platform-resource-view-navigation'
-import type { PlatformImageDetails } from '@/shared/contracts/platform'
+import type { PlatformImageDetails, PlatformInventoryImage } from '@/shared/contracts/platform'
+
+/** Removing an image a device runs is allowed; the device pulls it again on its next start. */
+const removeImageDescription = (image: PlatformInventoryImage) => {
+  const base = 'Permanently remove this image from Docker. Images used by containers may require additional cleanup.'
+  if (!image.applications.length) return base
+  const devices = image.applications.length === 1 ? '1 device is' : `${image.applications.length} devices are`
+  return `${base} ${devices} configured to run it and must pull it again before starting.`
+}
 
 const RuntimeImageActions = ({
   onPull,
@@ -148,7 +158,7 @@ export const RuntimeImageDetail = ({
       <ConfirmMutationDialog
         open={removeDialogOpen}
         {...removeResourceCopy('image', [imageDisplayName(image)])}
-        description='Permanently remove this image from Docker. Images used by containers may require additional cleanup.'
+        description={removeImageDescription(image)}
         pending={isRemoving}
         pendingLabel='Removing…'
         onConfirm={() => void removeImage()}
@@ -236,21 +246,42 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
 
       <PlatformDetailPanel
         title='Used by'
-        summary={relatedContainers.length ? countLabel(relatedContainers.length, 'container') : 'Not in use'}
+        summary={imageUsageSummary(image)}
       >
+        {image.applications.length ? (
+          <section className='grid gap-2'>
+            <h3 className='text-sm font-medium text-foreground'>Devices</h3>
+            <p className='text-sm text-foreground-muted'>
+              Configured to run this image. A device creates its container from it when it starts, even after its
+              container was removed.
+            </p>
+            <ul className='grid gap-2 sm:grid-cols-2'>
+              {image.applications.map(application => (
+                <li key={application.id}>
+                  <ApplicationReference
+                    id={application.id}
+                    name={application.name}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
         {relatedContainers.length ? (
-          <>
+          <section className='grid gap-2'>
+            {image.applications.length ? <h3 className='text-sm font-medium text-foreground'>Containers</h3> : null}
             <p className='text-sm text-foreground-muted'>Remove is blocked until these containers are removed.</p>
             <RelatedContainersGrid
               containers={relatedContainers}
               relation='application'
             />
-          </>
-        ) : (
+          </section>
+        ) : null}
+        {imageUsage(image) === 'in-use' || relatedContainers.length ? null : (
           <StateView
             kind='empty'
             artwork='inventory'
-            title='No local containers reference this image.'
+            title='No device or local container uses this image.'
           />
         )}
       </PlatformDetailPanel>
@@ -340,7 +371,6 @@ export const RuntimeImagePageContent = ({
   loading?: boolean
 }) => {
   const image = details?.image
-  const inUse = image ? image.containers > 0 : false
   return (
     <>
       <PageHeader
@@ -353,7 +383,9 @@ export const RuntimeImagePageContent = ({
           <span className='inline-flex flex-wrap gap-x-2'>
             <span className='font-mono'>{image?.shortId}</span>
             {image ? (
-              <span>· {inUse ? `In use · ${countLabel(image.containers, 'container')}` : 'Not in use'}</span>
+              <span>
+                · {imageUsage(image) === 'in-use' ? `In use · ${imageUsageSummary(image)}` : imageUsageSummary(image)}
+              </span>
             ) : null}
           </span>
         }

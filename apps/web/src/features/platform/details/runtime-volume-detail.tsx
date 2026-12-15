@@ -286,6 +286,7 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
             kind='empty'
             artwork='inventory'
             title='No container mounts this volume.'
+            description={volumeDeviceHref(volume) ? 'Its device mounts it again when the device starts.' : undefined}
           />
         )}
       </PlatformDetailPanel>

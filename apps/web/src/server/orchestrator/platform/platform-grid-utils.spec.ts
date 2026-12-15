@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { platformVolumesGridResult } from './platform-grid-utils'
-import type { PlatformVolume } from '@/shared/contracts/platform'
+import { platformImagesGridResult, platformVolumesGridResult } from './platform-grid-utils'
+import type { PlatformInventoryImage, PlatformVolume } from '@/shared/contracts/platform'
 
 const volume = (overrides: Partial<PlatformVolume> = {}): PlatformVolume => ({
   name: 'rebroid-data-1',
@@ -116,5 +116,44 @@ describe('platform volumes grid', () => {
         { driver: 'nfs' }
       ).summary.measuringCount
     ).toBe(2)
+  })
+})
+
+const image = (id: string, overrides: Partial<PlatformInventoryImage> = {}): PlatformInventoryImage => ({
+  id,
+  shortId: id,
+  repoTags: [`${id}:latest`],
+  repoDigests: [],
+  sizeBytes: 1,
+  sharedSizeBytes: 0,
+  virtualSizeBytes: 1,
+  createdAt: '2026-12-01T10:00:00.000Z',
+  labels: {},
+  managed: true,
+  containers: 0,
+  runtimeMetadata: null,
+  runtimeMetadataSource: null,
+  applications: [],
+  ...overrides
+})
+
+describe('platformImagesGridResult', () => {
+  const images = [
+    image('runtime', { applications: [{ id: 'app-1', name: 'Signal' }] }),
+    image('running', { containers: 1 }),
+    image('spare'),
+    image('uncounted', { containers: -1 })
+  ]
+  const ids = (query: Parameters<typeof platformImagesGridResult>[1]) =>
+    platformImagesGridResult(images, query).items.map(item => item.id)
+
+  it('counts an image a device is configured to run as in use without a container', () => {
+    expect(ids({ usage: 'in-use' }).toSorted()).toEqual(['running', 'runtime'])
+    expect(ids({ usage: 'unused' })).toEqual(['spare'])
+    expect(ids({ usage: 'unknown' })).toEqual(['uncounted'])
+  })
+
+  it('finds an image by the name of a device that runs it', () => {
+    expect(ids({ q: 'signal' })).toEqual(['runtime'])
   })
 })

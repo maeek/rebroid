@@ -13,16 +13,17 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 export const PlatformOverviewLayout = ({
   status,
   refresh,
-  actions,
+  alerts,
   devices,
   activity,
   runs,
   capacity
 }: {
   status?: ReactNode
-  /** Sits at the top right like every other page's refresh, so actions that load later never move it. */
+  /** Sits at the top right, beside the title, like every other page's refresh. */
   refresh?: ReactNode
-  actions?: ReactNode
+  /** What an administrator should know right away; renders nothing while all is well. */
+  alerts?: ReactNode
   devices?: ReactNode
   activity?: ReactNode
   runs?: ReactNode
@@ -31,13 +32,14 @@ export const PlatformOverviewLayout = ({
   const side = runs || capacity
   return (
     <StandardPage className='gap-3 [&_:focus-visible]:outline-2 [&_:focus-visible]:-outline-offset-2 [&_:focus-visible]:outline-solid [&_:focus-visible]:outline-ring'>
+      {/* Overview is the top of the console: no breadcrumbs, so the title takes their row. */}
       <PageHeader
         title='Overview'
         subtitle={status}
-        breadcrumbRefresh={refresh}
-        actions={actions}
+        actions={refresh}
       />
       <PageContent className='gap-8'>
+        {alerts}
         {devices}
         {activity || side ? (
           // Columns follow the content width, not the window, since the side panels take space too.

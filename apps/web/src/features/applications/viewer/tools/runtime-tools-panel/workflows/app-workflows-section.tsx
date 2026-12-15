@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { IconFlask, IconPlayerRecord } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { SegmentedControl } from '@/components/ui/segmented-control'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AppAutomationRunAction } from '@/features/applications/viewer/actions/app-automation-run-action'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { useWorkflowStepTools, type WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
@@ -13,12 +15,42 @@ import { RunHistoryBackButton } from './run-history-back-button'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 
 type WorkflowsMode = 'runs' | 'try' | 'record'
+type StepToolMode = Exclude<WorkflowsMode, 'runs'>
 
-const modes = [
-  { value: 'runs', label: 'Runs' },
-  { value: 'try', label: 'Try steps' },
-  { value: 'record', label: 'Record' }
+const stepToolModes = [
+  { mode: 'record', label: 'Record steps', Icon: IconPlayerRecord },
+  { mode: 'try', label: 'Try a step', Icon: IconFlask }
 ] as const
+
+/** Icon buttons beside the run history's own actions that open the step tools in place of the history. */
+const StepToolButtons = ({
+  onOpen,
+  openerRef
+}: {
+  onOpen: (mode: StepToolMode) => void
+  openerRef: (mode: StepToolMode) => Ref<HTMLButtonElement>
+}) =>
+  stepToolModes.map(({ mode, label, Icon }) => (
+    <Tooltip key={mode}>
+      <TooltipTrigger asChild>
+        <Button
+          ref={openerRef(mode)}
+          type='button'
+          variant='secondary'
+          size='icon-md'
+          className='max-sm:size-(--page-header-control-visual-size) max-sm:min-w-(--page-header-control-visual-size)'
+          aria-label={label}
+          onClick={() => onOpen(mode)}
+        >
+          <Icon
+            aria-hidden
+            className='size-4'
+          />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  ))
 
 export function AppWorkflowsSection({
   appId,
@@ -43,6 +75,10 @@ export function AppWorkflowsSection({
   const backRef = useRef<HTMLButtonElement>(null)
   const historyRef = useRef<HTMLDivElement>(null)
   const previousRunRef = useRef<string | null>(null)
+  const modeBackRef = useRef<HTMLButtonElement>(null)
+  const modeOpeners = useRef<Partial<Record<StepToolMode, HTMLButtonElement | null>>>({})
+  // The step tool that was open last, so returning to runs puts focus back on the button that opened it.
+  const closedModeRef = useRef<StepToolMode | null>(null)
   const endpoint = `/api/bff/devices/${encodeURIComponent(appId)}/workflow-runs`
   const href = (id: string | null) => {
     const query = new URLSearchParams(search)
@@ -78,15 +114,28 @@ export function AppWorkflowsSection({
 
   const canTrySteps = Boolean(stepTools && stepTarget)
   const shownMode = canTrySteps && !runId ? mode : 'runs'
+
+  useEffect(() => {
+    if (shownMode !== 'runs') {
+      modeBackRef.current?.focus()
+      return
+    }
+    const closedMode = closedModeRef.current
+    closedModeRef.current = null
+    if (closedMode) modeOpeners.current[closedMode]?.focus()
+  }, [shownMode])
+
+  const returnToRuns = () => {
+    if (mode !== 'runs') closedModeRef.current = mode
+    setMode('runs')
+  }
+
   return (
     <div className='grid min-w-0 gap-3'>
-      {canTrySteps && !runId ? (
-        <SegmentedControl
-          aria-label='Workflows view'
-          className='justify-self-start'
-          value={shownMode}
-          options={modes}
-          onValueChange={setMode}
+      {shownMode !== 'runs' ? (
+        <RunHistoryBackButton
+          ref={modeBackRef}
+          onClick={returnToRuns}
         />
       ) : null}
       {shownMode === 'try' && stepTools && stepTarget ? (
@@ -111,6 +160,16 @@ export function AppWorkflowsSection({
           enabled={!runId}
           href={href}
           onOpen={selectRun}
+          tools={
+            canTrySteps ? (
+              <StepToolButtons
+                onOpen={setMode}
+                openerRef={toolMode => node => {
+                  modeOpeners.current[toolMode] = node
+                }}
+              />
+            ) : null
+          }
           launch={
             launch === undefined ? (
               <AppAutomationRunAction

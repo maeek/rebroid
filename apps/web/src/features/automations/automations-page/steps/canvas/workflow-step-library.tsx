@@ -3,9 +3,14 @@
 import { useMemo, useState, type DragEvent } from 'react'
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconPlus, IconSearch } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogTitle
+} from '@/components/ui/responsive-dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import {
@@ -290,13 +295,19 @@ export function WorkflowStepLibrary({
           />
           Add step
         </Button>
-        <Drawer
+        <ResponsiveDialog
           open={drawerOpen}
           onOpenChange={onDrawerOpenChange}
         >
-          <DrawerContent className='max-h-[88dvh] overflow-hidden'>
-            <DrawerTitle className='px-4 pt-4 text-base font-medium'>Add step</DrawerTitle>
-            <DrawerDescription className='sr-only'>Choose a step to add after the selected step.</DrawerDescription>
+          <ResponsiveDialogContent
+            className='overflow-hidden'
+            drawerClassName='max-h-[88dvh]'
+            dialogClassName='flex max-h-[min(40rem,calc(100dvh-2rem))] flex-col gap-0 p-0 sm:max-w-md sm:p-0'
+          >
+            <ResponsiveDialogTitle className='px-4 pt-4 text-base font-medium'>Add step</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className='sr-only'>
+              Choose a step to add after the selected step.
+            </ResponsiveDialogDescription>
             <div className='scrollbar-thin min-h-0 overflow-y-auto px-2 pb-4'>
               <LibraryList
                 commands={commands}
@@ -307,8 +318,8 @@ export function WorkflowStepLibrary({
                 }}
               />
             </div>
-          </DrawerContent>
-        </Drawer>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
       </>
     )
   }

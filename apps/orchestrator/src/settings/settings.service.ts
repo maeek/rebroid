@@ -1,7 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { ExternalDeviceTrustPolicy } from '@rebroid/core/android/android-device';
 import type { DockerOperationLimits } from '../docker/contracts/docker-operation-limits';
-import type { LogLevel } from '@rebroid/core/logging/log-level';
+import type { SavedLogLevels } from './contracts/settings-ports';
 import { asRecord } from '../common/object-record';
 import type { AutomationAiProviderModelRole } from '../ai-provider/contracts/ai-provider';
 import { AiProviderSettingsService } from './ai-provider-settings.service';
@@ -87,16 +87,16 @@ export class SettingsService {
     );
   }
 
-  async updateLogLevel(level: LogLevel) {
+  async updateLogLevels(levels: SavedLogLevels) {
     await this.store.updateSettings((current) => ({
       ...current,
-      logLevel: level,
+      logLevels: { ...current.logLevels, ...levels },
     }));
   }
 
-  subscribeLogLevel(listener: (level: LogLevel | undefined) => void) {
+  subscribeLogLevels(listener: (levels: SavedLogLevels) => void) {
     return this.store.subscribeWithCurrent((settings) =>
-      listener(settings.logLevel),
+      listener(settings.logLevels ?? {}),
     );
   }
 

@@ -13,6 +13,7 @@ export const SettingsSection = ({
   title,
   description,
   actions,
+  notice,
   tone = 'default',
   children,
   className
@@ -20,6 +21,8 @@ export const SettingsSection = ({
   title: ReactNode
   description?: ReactNode
   actions?: ReactNode
+  /** Shown between the heading and the panel, such as a Notice about every row. */
+  notice?: ReactNode
   tone?: 'default' | 'danger'
   children: ReactNode
   className?: string
@@ -45,6 +48,7 @@ export const SettingsSection = ({
         </div>
         {actions ? <div className='shrink-0'>{actions}</div> : null}
       </div>
+      {notice}
       <div
         className={cn(
           '@container/settings-panel min-w-0 divide-y divide-surface-border/45 rounded-panel bg-surface-editor',

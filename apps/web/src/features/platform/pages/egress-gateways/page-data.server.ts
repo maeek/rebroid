@@ -3,7 +3,11 @@ import { orchestratorEgressGatewaysClient } from '@/server/orchestrator/egress-g
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 
 export const loadEgressGatewaysPageData = async () => {
-  await requireAdmin()
+  const user = await requireAdmin()
+  // Runtime container pages are for platform administrators too.
+  const canViewContainers = user.isPlatformAdmin
   const list = await readOrchestratorPage(() => orchestratorEgressGatewaysClient.list())
-  return list.ok ? { initialList: list.data } : { requestId: list.failure.requestId }
+  return list.ok
+    ? { initialList: list.data, canViewContainers }
+    : { requestId: list.failure.requestId, canViewContainers }
 }

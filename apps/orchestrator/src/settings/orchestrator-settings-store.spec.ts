@@ -67,6 +67,46 @@ describe('OrchestratorSettingsStore', () => {
     );
   });
 
+  it("reads a single saved log level as every service's and saves levels per service", async () => {
+    await writeFile(settingsPath, JSON.stringify({ logLevel: 'debug' }));
+    const settings = new SettingsService(store, {} as never);
+    const seen: unknown[] = [];
+    const unsubscribe = await settings.subscribeLogLevels((levels) =>
+      seen.push(levels),
+    );
+    expect(seen.at(-1)).toEqual({
+      orchestrator: 'debug',
+      web: 'debug',
+      'display-sidecar': 'debug',
+      'external-adb': 'debug',
+    });
+
+    await settings.updateLogLevels({ web: 'warn' });
+    expect(seen.at(-1)).toEqual({
+      orchestrator: 'debug',
+      web: 'warn',
+      'display-sidecar': 'debug',
+      'external-adb': 'debug',
+    });
+    const stored = JSON.parse(await readFile(settingsPath, 'utf8'));
+    expect(stored).not.toHaveProperty('logLevel');
+    expect(stored.logLevels.web).toBe('warn');
+    unsubscribe();
+  });
+
+  it('drops unknown services and levels from saved log levels', async () => {
+    await writeFile(
+      settingsPath,
+      JSON.stringify({
+        logLevel: 'debug',
+        logLevels: { web: 'trace', orchestrator: 'warn', edge: 'debug' },
+      }),
+    );
+    expect((await store.getStoredSettings()).logLevels).toEqual({
+      orchestrator: 'warn',
+    });
+  });
+
   it('publishes private settings even when an earlier temporary file has different permissions', async () => {
     const previousTemporary = `${settingsPath}.tmp`;
     await writeFile(previousTemporary, 'interrupted previous save');

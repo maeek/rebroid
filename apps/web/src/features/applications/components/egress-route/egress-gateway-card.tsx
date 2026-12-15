@@ -24,6 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { useAddEgressGateway } from './use-add-egress-gateway'
 import type { BadgeTone } from '@/components/ui/badge'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
@@ -77,8 +78,86 @@ const GatewayCardShell = ({
   </div>
 )
 
-/** The gateway a routed device uses, as a card with its state; Change picks another from a menu. */
-export const EgressGatewayCard = ({
+/**
+ * The gateway a routed device uses, as a card with its state; Change picks another from a menu. People who manage
+ * gateways can add one from here: it opens the add dialog in place and selects the new gateway.
+ */
+export const EgressGatewayCard = (props: EgressGatewayCardProps) => {
+  const { canManageGateways = false, onValueChange, onRetry } = props
+  const adding = useAddEgressGateway(canManageGateways, option => {
+    onValueChange(option.id)
+    // The caller's list catches up by reading the options again.
+    onRetry?.()
+  })
+  return (
+    <>
+      <EgressGatewayCardBody
+        {...props}
+        options={adding.withAdded(props.options)}
+        onAdd={adding.available ? adding.start : undefined}
+      />
+      {adding.dialog}
+    </>
+  )
+}
+
+type EgressGatewayCardProps = {
+  id?: string
+  /** The chosen gateway id, or an empty string while none is chosen. */
+  value: string
+  options: EgressGatewayOption[]
+  /** The saved gateway, named next to a new choice until it is saved. */
+  savedGateway?: { id: string; name: string } | null
+  loading?: boolean
+  loadError?: string
+  onRetry?: () => void
+  /** Platform administrators can add a gateway from here and get a way to the gateway list. */
+  canManageGateways?: boolean
+  disabled?: boolean
+  onValueChange: (gatewayId: string) => void
+  'aria-describedby'?: string
+  'aria-invalid'?: boolean
+}
+
+/** Adds a gateway in place when it can, or links to the gateway list for people who manage gateways. */
+const AddGatewayAction = ({
+  canManageGateways,
+  disabled,
+  onAdd
+}: {
+  canManageGateways: boolean
+  disabled: boolean
+  onAdd?: () => void
+}) => {
+  if (onAdd)
+    return (
+      <Button
+        type='button'
+        variant='outline'
+        size='sm'
+        disabled={disabled}
+        onClick={onAdd}
+      >
+        <IconPlus aria-hidden />
+        Add gateway
+      </Button>
+    )
+  if (!canManageGateways) return null
+  return (
+    <Button
+      asChild
+      variant='outline'
+      size='sm'
+    >
+      <Link href={manageGatewaysHref}>
+        <IconPlus aria-hidden />
+        Add gateway
+      </Link>
+    </Button>
+  )
+}
+
+const EgressGatewayCardBody = ({
   id,
   value,
   options,
@@ -89,24 +168,12 @@ export const EgressGatewayCard = ({
   canManageGateways = false,
   disabled = false,
   onValueChange,
+  onAdd,
   'aria-describedby': describedBy,
   'aria-invalid': invalid
-}: {
-  id?: string
-  /** The chosen gateway id, or an empty string while none is chosen. */
-  value: string
-  options: EgressGatewayOption[]
-  /** The saved gateway, named next to a new choice until it is saved. */
-  savedGateway?: { id: string; name: string } | null
-  loading?: boolean
-  loadError?: string
-  onRetry?: () => void
-  /** Platform administrators get a way to the gateway list from here. */
-  canManageGateways?: boolean
-  disabled?: boolean
-  onValueChange: (gatewayId: string) => void
-  'aria-describedby'?: string
-  'aria-invalid'?: boolean
+}: EgressGatewayCardProps & {
+  /** Opens the add dialog; unset while this person cannot add a gateway here. */
+  onAdd?: () => void
 }) => {
   if (options.length === 0) {
     if (loading) return <EgressGatewayCardSkeleton />
@@ -138,22 +205,15 @@ export const EgressGatewayCard = ({
         title='No egress gateways yet'
         description={
           canManageGateways
-            ? 'Add a VPN container under Networking, then choose it here.'
+            ? 'Add one on a VPN container you run, then choose it here.'
             : 'A platform administrator can add one under Networking.'
         }
         action={
-          canManageGateways ? (
-            <Button
-              asChild
-              variant='outline'
-              size='sm'
-            >
-              <Link href={manageGatewaysHref}>
-                <IconPlus aria-hidden />
-                Add gateway
-              </Link>
-            </Button>
-          ) : null
+          <AddGatewayAction
+            canManageGateways={canManageGateways}
+            disabled={disabled}
+            onAdd={onAdd}
+          />
         }
       />
     )
@@ -211,6 +271,12 @@ export const EgressGatewayCard = ({
         {canManageGateways ? (
           <>
             <DropdownMenuSeparator />
+            {onAdd ? (
+              <DropdownMenuItem onSelect={onAdd}>
+                <IconPlus aria-hidden />
+                Add gateway
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem asChild>
               <Link href={manageGatewaysHref}>Manage egress gateways</Link>
             </DropdownMenuItem>

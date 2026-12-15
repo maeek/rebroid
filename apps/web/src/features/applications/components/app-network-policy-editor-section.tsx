@@ -3,7 +3,7 @@
 import { useContext, useId, useRef, useState, type ReactNode } from 'react'
 import { Radio } from '@base-ui/react/radio'
 import { RadioGroup } from '@base-ui/react/radio-group'
-import { IconHomeShield, IconPlus, IconShieldLock, IconWorld } from '@tabler/icons-react'
+import { IconEdit, IconHomeShield, IconPlus, IconShieldLock, IconWorld } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,9 +15,15 @@ import {
   unrestrictedAccessLabel,
   type OutboundAccessMode
 } from '@/shared/model/network/outbound-policy'
+import { IpRangeBulkEditDialog } from '@/shared/ui/network/ip-range-bulk-edit-dialog'
 import { IpRangeAddField, IpRangeList, IpRangeListFixedItem, IpRangeListItem } from '@/shared/ui/network/ip-range-list'
 import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
-import { addOutboundDestinations, outboundDestinationEntries } from './outbound-destinations'
+import {
+  addOutboundDestinations,
+  outboundDestinationEntries,
+  outboundDestinationError,
+  replaceOutboundDestinations
+} from './outbound-destinations'
 
 type AppNetworkPolicyEditorSectionProps = {
   mode?: OutboundAccessMode
@@ -28,6 +34,11 @@ type AppNetworkPolicyEditorSectionProps = {
   disabled?: boolean
   destinationsError?: string
 }
+
+/** A small heading for an editor shown inside another settings panel, such as the create form's Networking row. */
+export const NetworkEditorHeading = ({ children }: { children: ReactNode }) => (
+  <h3 className='text-sm leading-5 font-medium touch:text-base/6'>{children}</h3>
+)
 
 /**
  * One tile of a radio group that chooses how a device connects. The tile shows only its title so every tile is the
@@ -107,7 +118,18 @@ const destinationsDescriptions = {
     'Local addresses this device may still reach, such as a printer or a server. Paste several at once, separated by commas or spaces.'
 } as const
 
-export const AppNetworkPolicyEditorSection = ({
+export const AppNetworkPolicyEditorSection = (props: AppNetworkPolicyEditorSectionProps) => (
+  <SettingsSection
+    title='Network access'
+    description='Choose where this device can connect. Rebroid services always stay reachable.'
+  >
+    <AppNetworkPolicyEditorFields {...props} />
+  </SettingsSection>
+)
+
+/** The rows of the network access editor, for a settings panel. `heading` titles them inside a shared panel. */
+export const AppNetworkPolicyEditorFields = ({
+  heading,
   mode,
   onModeChange,
   destinations,
@@ -115,10 +137,11 @@ export const AppNetworkPolicyEditorSection = ({
   canUseInternet,
   disabled,
   destinationsError
-}: AppNetworkPolicyEditorSectionProps) => {
+}: AppNetworkPolicyEditorSectionProps & { heading?: ReactNode }) => {
   const loading = useContext(FormLoadingContext)
   const [entry, setEntry] = useState('')
   const [entryError, setEntryError] = useState<string>()
+  const [editingText, setEditingText] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const entries = outboundDestinationEntries(destinations)
 
@@ -134,11 +157,9 @@ export const AppNetworkPolicyEditorSection = ({
   }
 
   return (
-    <SettingsSection
-      title='Network access'
-      description='Choose where this device can connect. Rebroid services always stay reachable.'
-    >
+    <>
       <SettingsBlock className='grid gap-2'>
+        {heading ? <NetworkEditorHeading>{heading}</NetworkEditorHeading> : null}
         {loading ? (
           <div
             aria-hidden='true'
@@ -154,7 +175,7 @@ export const AppNetworkPolicyEditorSection = ({
             value={mode}
             disabled={disabled}
             onValueChange={(value: OutboundAccessMode) => onModeChange(value)}
-            className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-[repeat(3,auto)]'
+            className='grid gap-2 @min-[48rem]/settings-panel:grid-cols-3'
           >
             <NetworkOptionCard
               value='approved'
@@ -189,13 +210,25 @@ export const AppNetworkPolicyEditorSection = ({
       </SettingsBlock>
       {mode && mode !== 'unrestricted' && !loading ? (
         <SettingsBlock className='grid gap-4'>
-          <div className='flex min-w-0 items-baseline justify-between gap-3'>
+          <div className='flex min-w-0 items-center justify-between gap-3'>
             <h3 className='text-sm font-medium touch:text-base'>
               {mode === 'internet' ? 'Allowed local destinations' : 'Allowed destinations'}
             </h3>
-            <span className='text-xs text-foreground-muted tabular-nums touch:text-sm'>
-              {destinationCount(entries.length)}
-            </span>
+            <div className='flex shrink-0 items-center gap-2'>
+              <span className='text-xs text-foreground-muted tabular-nums touch:text-sm'>
+                {destinationCount(entries.length)}
+              </span>
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                disabled={disabled}
+                onClick={() => setEditingText(true)}
+              >
+                <IconEdit aria-hidden />
+                Edit as text
+              </Button>
+            </div>
           </div>
           <IpRangeAddField
             label='Add IPv4 destination'
@@ -240,8 +273,24 @@ export const AppNetworkPolicyEditorSection = ({
               />
             ))}
           </IpRangeList>
+          <IpRangeBulkEditDialog
+            open={editingText}
+            title={mode === 'internet' ? 'Edit allowed local destinations' : 'Edit allowed destinations'}
+            description='Saving replaces the list. Save the page to apply it.'
+            entries={entries}
+            validate={outboundDestinationError}
+            saveLabel='Use list'
+            onSave={next => {
+              const result = replaceOutboundDestinations(next, canUseInternet)
+              if (!result.destinations) return Promise.resolve(result.error)
+              onDestinationsChange(result.destinations.join('\n'))
+              setEntryError(undefined)
+              return Promise.resolve(undefined)
+            }}
+            onOpenChange={setEditingText}
+          />
         </SettingsBlock>
       ) : null}
-    </SettingsSection>
+    </>
   )
 }

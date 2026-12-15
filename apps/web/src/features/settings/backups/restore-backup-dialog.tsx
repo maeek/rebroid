@@ -26,7 +26,7 @@ import {
   type RestorePreflightProgress,
   type RestorePreflightReport
 } from '@/shared/contracts/backups'
-import { backupContentsSummary } from './model/backup-presentation'
+import { backupContentsSummary } from '@/shared/model/backups/backup-presentation'
 import {
   egressRouteWarning,
   formatBackupTime,

@@ -21,7 +21,7 @@ export const serviceHealthState = (health?: DisplayServiceHealth) => {
   return { ...states[health.status], description: health.message }
 }
 
-export const dockerRuntimeHealth = (health: OrchestratorHealth): DisplayServiceHealth => {
+export const dockerRuntimeHealth = (health: Pick<OrchestratorHealth, 'services'>): DisplayServiceHealth => {
   const { docker, runtime } = health.services
   if (!docker.ok) return docker
   if (!runtime.ok) return { ...runtime, status: 'degraded' }

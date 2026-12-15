@@ -246,6 +246,19 @@ export class ForgottenExternalDeviceDto {
   id!: string;
 }
 
+export const maxForgottenExternalDeviceTrusts = 500;
+
+export class ForgetExternalDeviceTrustsDto {
+  @ApiProperty({
+    type: 'array',
+    description: 'Devices whose remembered verification to forget.',
+    minItems: 1,
+    maxItems: maxForgottenExternalDeviceTrusts,
+    items: { type: 'string', format: 'uuid' },
+  })
+  ids!: string[];
+}
+
 export class WirelessPairingDto {
   @ApiProperty({ enum: ['qr', 'code'] })
   method!: 'qr' | 'code';

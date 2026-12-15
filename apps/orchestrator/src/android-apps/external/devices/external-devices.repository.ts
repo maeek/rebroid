@@ -56,6 +56,14 @@ export class ExternalDevicesRepository {
     return this.devices.find({ where: { attemptId: Not(IsNull()) } });
   }
 
+  /** Every device with a remembered verification, of every owner and transport. */
+  findRemembered() {
+    return this.devices.find({
+      where: { trustDigest: Not(IsNull()) },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
   findTrusted() {
     return this.devices.find({
       where: { trustDigest: Not(IsNull()) },

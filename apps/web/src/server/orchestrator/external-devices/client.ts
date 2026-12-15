@@ -63,6 +63,16 @@ export const externalDeviceClient = {
     jsonRequest(`${base}/trust-policy`, 'PUT', input, externalDeviceTrustPolicySchema, {
       headers: headersFor({ userId, administrator: true })
     }),
+  /** Remembered devices of every account. Administrators only. */
+  rememberedDevices: (userId: string) =>
+    emptyRequest(`${base}/remembered`, z.array(externalDeviceSchema), {
+      headers: headersFor({ userId, administrator: true })
+    }),
+  /** Forgets the remembered verification of devices of any account and returns the ones it forgot. */
+  forgetRememberedDevices: (ids: readonly string[], userId: string) =>
+    jsonRequest(`${base}/remembered/forget`, 'POST', { ids }, z.array(externalDeviceSchema), {
+      headers: headersFor({ userId, administrator: true })
+    }),
   list: (actor: Actor) => emptyRequest(base, z.array(externalDeviceSchema), { headers: headersFor(actor) }),
   get: (id: string, actor: Actor, signal?: AbortSignal) =>
     emptyRequest(path(id), externalDeviceSchema, { headers: headersFor(actor), signal }),

@@ -1,12 +1,19 @@
 import type { ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/ui/status-dot'
+import {
+  overviewAlertsId,
+  type OverviewAlertSummary
+} from '@/features/platform/pages/platform-overview/ui/overview-alerts'
 import { formatClockTime } from '@/lib/format'
 import { countLabel } from '@/lib/plural'
+import { cn } from '@/lib/utils'
 import { appsInProgressHref, appsNeedingAttentionHref } from '@/shared/model/applications/app-gallery-status'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformOperationsSnapshot } from '@/shared/contracts/platform-operations'
 import type { RecentApp } from '@/shared/contracts/recent-app'
+
+const toneText = { danger: 'text-danger', warning: 'text-warning' } as const
 
 /**
  * One line under the Overview title: whether anything needs attention, how many devices run, and when it was checked.
@@ -15,6 +22,7 @@ import type { RecentApp } from '@/shared/contracts/recent-app'
 export const OverviewStatus = ({
   administrator,
   snapshot,
+  alerts,
   apps,
   updatedAt,
   loading = false,
@@ -22,6 +30,8 @@ export const OverviewStatus = ({
 }: {
   administrator: boolean
   snapshot?: PlatformOperationsSnapshot | null
+  /** Platform alerts below the title; "All clear" only holds when there are none. */
+  alerts?: OverviewAlertSummary | null
   apps?: RecentApp[]
   updatedAt?: number
   loading?: boolean
@@ -59,6 +69,17 @@ export const OverviewStatus = ({
         >
           {countLabel(snapshot.failedCount, 'device needs', 'devices need')} attention
         </ResourceLink>
+      )
+    } else if (alerts?.issues) {
+      tone = alerts.tone ?? 'warning'
+      parts.push(
+        <a
+          key='alerts'
+          href={`#${overviewAlertsId}`}
+          className={cn('font-medium underline-offset-4 hover:underline', toneText[tone])}
+        >
+          {countLabel(alerts.issues, 'alert')}
+        </a>
       )
     } else {
       parts.push(<span key='clear'>All clear</span>)

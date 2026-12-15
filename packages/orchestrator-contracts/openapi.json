@@ -963,7 +963,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateLogLevelDto"
+                "$ref": "#/components/schemas/UpdateLogLevelsDto"
               }
             }
           }
@@ -4594,6 +4594,130 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExternalDeviceTrustPolicyDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      }
+    },
+    "/api/v1/devices/external/remembered": {
+      "get": {
+        "operationId": "ExternalAndroidDevicesController_listRemembered",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-enroll",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExternalAndroidDeviceDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "external-devices"
+        ]
+      }
+    },
+    "/api/v1/devices/external/remembered/forget": {
+      "post": {
+        "operationId": "ExternalAndroidDevicesController_forgetRemembered",
+        "parameters": [
+          {
+            "name": "x-rebroid-device-use",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-enroll",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-admin",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-device-user",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetExternalDeviceTrustsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExternalAndroidDeviceDto"
+                  }
                 }
               }
             }
@@ -11087,14 +11211,14 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/DockerPlatformImageDto"
+                    "$ref": "#/components/schemas/DockerPlatformInventoryImageDto"
                   }
                 }
               }
             }
           }
         },
-        "summary": "List Docker images visible to the platform.",
+        "summary": "List Docker images visible to the platform with the devices configured to run them.",
         "tags": [
           "platform-docker"
         ]
@@ -11125,7 +11249,7 @@
             }
           }
         },
-        "summary": "Read Docker image details and relationships.",
+        "summary": "Read Docker image details with the containers that use it and the devices configured to run it.",
         "tags": [
           "platform-docker"
         ]
@@ -11968,6 +12092,51 @@
         },
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/platform/logging/entries": {
+      "get": {
+        "operationId": "ServiceLogsController_read",
+        "parameters": [
+          {
+            "name": "tail",
+            "required": false,
+            "in": "query",
+            "description": "The newest lines to read from each source and return.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sinceSeconds",
+            "required": false,
+            "in": "query",
+            "description": "Only lines written in this many seconds, up to 30 days.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2592000,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceLogsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read the newest log lines of Rebroid's service containers.",
+        "tags": [
+          "logging"
         ]
       }
     }
@@ -13571,9 +13740,18 @@
           "revision"
         ]
       },
-      "LogLevelDto": {
+      "ServiceLogLevelDto": {
         "type": "object",
         "properties": {
+          "service": {
+            "type": "string",
+            "enum": [
+              "orchestrator",
+              "web",
+              "display-sidecar",
+              "external-adb"
+            ]
+          },
           "level": {
             "type": "string",
             "enum": [
@@ -13582,7 +13760,16 @@
               "info",
               "debug"
             ]
-          },
+          }
+        },
+        "required": [
+          "service",
+          "level"
+        ]
+      },
+      "LogLevelDto": {
+        "type": "object",
+        "properties": {
           "startupLevel": {
             "type": "string",
             "enum": [
@@ -13591,29 +13778,33 @@
               "info",
               "debug"
             ],
-            "description": "The level from REBROID_LOG_LEVEL that services start with."
+            "description": "The level from REBROID_LOG_LEVEL that services start with until a level is saved for them."
+          },
+          "services": {
+            "description": "The level each adjustable service runs at now.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceLogLevelDto"
+            }
           }
         },
         "required": [
-          "level",
-          "startupLevel"
+          "startupLevel",
+          "services"
         ]
       },
-      "UpdateLogLevelDto": {
+      "UpdateLogLevelsDto": {
         "type": "object",
         "properties": {
-          "level": {
-            "type": "string",
-            "enum": [
-              "error",
-              "warn",
-              "info",
-              "debug"
-            ]
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceLogLevelDto"
+            }
           }
         },
         "required": [
-          "level"
+          "services"
         ]
       },
       "EgressGatewaysAvailabilityDto": {
@@ -17071,6 +17262,24 @@
         "required": [
           "enabled",
           "days"
+        ]
+      },
+      "ForgetExternalDeviceTrustsDto": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "description": "Devices whose remembered verification to forget.",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "ids"
         ]
       },
       "RegisterExternalAndroidDeviceDto": {
@@ -21904,11 +22113,114 @@
           "removed"
         ]
       },
+      "DockerPlatformImageApplicationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "DockerPlatformInventoryImageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "shortId": {
+            "type": "string"
+          },
+          "repoTags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "repoDigests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "sharedSizeBytes": {
+            "type": "number"
+          },
+          "virtualSizeBytes": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "managed": {
+            "type": "boolean"
+          },
+          "containers": {
+            "type": "number"
+          },
+          "runtimeMetadata": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RuntimeImageMetadataDto"
+              }
+            ]
+          },
+          "runtimeMetadataSource": {
+            "type": "string",
+            "enum": [
+              "stored",
+              "labels",
+              "name"
+            ],
+            "nullable": true
+          },
+          "applications": {
+            "description": "Devices configured to run this image, including devices whose container is removed.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DockerPlatformImageApplicationDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "shortId",
+          "repoTags",
+          "repoDigests",
+          "sizeBytes",
+          "sharedSizeBytes",
+          "virtualSizeBytes",
+          "createdAt",
+          "labels",
+          "managed",
+          "containers",
+          "runtimeMetadata",
+          "runtimeMetadataSource",
+          "applications"
+        ]
+      },
       "DockerPlatformImageDetailsDto": {
         "type": "object",
         "properties": {
           "image": {
-            "$ref": "#/components/schemas/DockerPlatformImageDto"
+            "$ref": "#/components/schemas/DockerPlatformInventoryImageDto"
           },
           "inspect": {
             "type": "object",
@@ -22696,6 +23008,98 @@
           "firewall",
           "ocr",
           "services"
+        ]
+      },
+      "ServiceLogSourceDto": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "type": "string",
+            "enum": [
+              "rebroid",
+              "display-sidecar",
+              "external-adb",
+              "firewall-agent",
+              "ocr-sidecar",
+              "egress-adapter"
+            ]
+          },
+          "containerId": {
+            "type": "string"
+          },
+          "containerName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "The Docker state, such as running or exited."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "False when its logs could not be read."
+          }
+        },
+        "required": [
+          "component",
+          "containerId",
+          "containerName",
+          "state",
+          "available"
+        ]
+      },
+      "ServiceLogEntryDto": {
+        "type": "object",
+        "properties": {
+          "containerId": {
+            "type": "string",
+            "description": "The container that wrote the line."
+          },
+          "stream": {
+            "type": "string",
+            "enum": [
+              "stdout",
+              "stderr"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "nullable": true
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "containerId",
+          "stream",
+          "timestamp",
+          "text"
+        ]
+      },
+      "ServiceLogsDto": {
+        "type": "object",
+        "properties": {
+          "collectedAt": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceLogSourceDto"
+            }
+          },
+          "entries": {
+            "description": "The newest lines across the sources, oldest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceLogEntryDto"
+            }
+          }
+        },
+        "required": [
+          "collectedAt",
+          "sources",
+          "entries"
         ]
       },
       "OrchestratorErrorResponseDto": {

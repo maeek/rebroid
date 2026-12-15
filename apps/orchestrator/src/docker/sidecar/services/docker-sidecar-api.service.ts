@@ -89,9 +89,12 @@ export class DockerSidecarApiService
     this.unsubscribeFeatures = this.features.subscribe(() => {
       void this.synchronizeFeatures().catch(() => undefined);
     });
-    this.unsubscribeLogLevel = this.logLevel?.subscribe(() => {
-      void this.synchronizeFeatures().catch(() => undefined);
-    });
+    this.unsubscribeLogLevel = this.logLevel?.subscribe(
+      'display-sidecar',
+      () => {
+        void this.synchronizeFeatures().catch(() => undefined);
+      },
+    );
   }
 
   onApplicationBootstrap() {
@@ -238,7 +241,9 @@ export class DockerSidecarApiService
               key,
               effective: enabled && supported,
             })),
-            ...(this.logLevel && { logLevel: this.logLevel.current() }),
+            ...(this.logLevel && {
+              logLevel: this.logLevel.current('display-sidecar'),
+            }),
           }),
         },
         options,

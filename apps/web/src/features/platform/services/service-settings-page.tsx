@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { z } from 'zod'
-import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
@@ -15,11 +15,11 @@ import { saveOrchestratorUiSettings } from '@/shared/model/settings/use-orchestr
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { OcrServiceFields } from './ocr-service-fields'
 import { ServiceConnectionSection } from './service-connection-section'
 import { serviceMeta, type ServiceId } from './service-definitions'
-import { ServicesPageActions } from './services-page-actions'
 import type { ServiceContainer, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { OcrServiceUiSettings, OptionalServicesUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
@@ -58,6 +58,10 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   const { draft, saved } = form
   const saveFeedback = useSaveFeedback(JSON.stringify(draft))
   const hasChanges = JSON.stringify(draft) !== JSON.stringify(saved)
+  const changeCount =
+    draft && saved
+      ? (Object.keys(draft) as (keyof typeof draft)[]).filter(key => !fieldValuesEqual(draft[key], saved[key])).length
+      : 0
   const settings = draft ?? defaultOrchestratorUiSettings.services[serviceId]
   const parsed = settingsSchemas[serviceId].safeParse(draft && { ...draft, endpoint: draft.endpoint?.trim() || null })
   const errors = parsed.success || disabled ? undefined : z.flattenError(parsed.error).fieldErrors
@@ -75,6 +79,8 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
 
   const changeSettings = (patch: Partial<OcrServiceUiSettings>) =>
     setForm(current => ({ ...current, draft: current.draft && { ...current.draft, ...patch } }))
+
+  const discard = () => setForm(current => ({ ...current, draft: current.saved }))
 
   const save = async () => {
     if (disabled || !hasChanges || !parsed.success) return
@@ -126,19 +132,6 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
             onRefresh={refresh}
           />
         }
-        actions={
-          loading || (enabled && (draft || initialSettings)) ? (
-            <ServicesPageActions
-              disabled={disabled}
-              saveDisabled={!parsed.success}
-              hasChanges={hasChanges}
-              saving={saving}
-              saved={saveFeedback.saved}
-              onSave={() => void save()}
-              onDiscard={() => setForm(current => ({ ...current, draft: current.saved }))}
-            />
-          ) : undefined
-        }
       >
         {loading || draft ? (
           <>
@@ -163,10 +156,19 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
           </>
         ) : null}
         {children}
+        <UnsavedChangesBar
+          changeCount={loading ? 0 : Math.max(changeCount, hasChanges ? 1 : 0)}
+          saving={saving}
+          saved={saveFeedback.saved}
+          disabled={disabled}
+          saveDisabled={!parsed.success}
+          onSave={() => void save()}
+          onDiscard={discard}
+        />
       </ServiceDetailLayout>
       <UnsavedChangesGuard
         dirty={!loading && hasChanges}
-        onDiscard={() => setForm(current => ({ ...current, draft: current.saved }))}
+        onDiscard={discard}
       />
     </FieldChangesProvider>
   )

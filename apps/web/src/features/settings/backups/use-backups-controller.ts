@@ -5,8 +5,8 @@ import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { failureToastFields } from '@/lib/error-utils'
 import { getBff, sendBff } from '@/lib/http/bff'
+import { activeBackupJob, isActiveBackupJob } from '@/shared/model/backups/backup-presentation'
 import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
-import { activeBackupJob, isActiveBackupJob } from './model/backup-presentation'
 import { uploadBackupFile } from './model/upload-backup-file'
 import type {
   BackupFile,
@@ -30,6 +30,8 @@ export const useBackupsController = (initial: BackupsOverview) => {
   const [cancelling, setCancelling] = useState(false)
   const [dismissingRestoreResult, setDismissingRestoreResult] = useState(false)
   const [upload, setUpload] = useState<{ fileName: string; percent: number } | null>(null)
+  // Files the backups started on this page wrote, marked as new in the list.
+  const [newFileNames, setNewFileNames] = useState<ReadonlySet<string>>(() => new Set())
   const uploadAbort = useRef<AbortController | null>(null)
   const activeJob = activeBackupJob(jobs)
 
@@ -40,7 +42,8 @@ export const useBackupsController = (initial: BackupsOverview) => {
     setRestoreResult(overview.restoreResult)
   }
 
-  // Poll the running job; once it settles, reload the list so a finished backup appears.
+  // Poll the running job. Once it settles, read the files and jobs together, so the job's row turns into its
+  // file's row in one step instead of disappearing first.
   useVisibilityAwareInterval({
     enabled: activeJob !== null,
     intervalMs: 2000,
@@ -48,17 +51,26 @@ export const useBackupsController = (initial: BackupsOverview) => {
       if (!activeJob) return
       const next = await getBff<BackupJob>(jobPath(activeJob.id), signal)
       if (signal.aborted) return
-      setJobs(current => mergeJob(current, next))
       setJobsReadAt(Date.now())
-      // Settling stops this poll and aborts its signal, so the follow-up reload runs on its own.
-      if (!isActiveBackupJob(next)) void refresh().catch(() => undefined)
+      if (isActiveBackupJob(next)) {
+        setJobs(current => mergeJob(current, next))
+        return
+      }
+      const { fileName } = next
+      if (next.status === 'completed' && fileName) setNewFileNames(current => new Set(current).add(fileName))
+      // Settling stops this poll and aborts its signal, so the reload runs without it.
+      try {
+        await refresh()
+      } catch {
+        setJobs(current => mergeJob(current, next))
+      }
     }
   })
 
   const createBackup = async (input: CreateBackupInput) => {
     const job = await sendBff<BackupJob>('/api/bff/backups/jobs', input)
     setJobs(current => mergeJob(current, job))
-    toast({ title: 'Backup started', variant: 'success' })
+    setJobsReadAt(Date.now())
   }
 
   const cancelJob = async (job: BackupJob) => {
@@ -139,6 +151,7 @@ export const useBackupsController = (initial: BackupsOverview) => {
     files,
     jobs,
     jobsReadAt,
+    newFileNames,
     activeJob,
     cancelling,
     upload,

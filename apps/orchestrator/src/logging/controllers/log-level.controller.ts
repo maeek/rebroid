@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Put } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { LogLevelDto, UpdateLogLevelDto } from '../dto/log-level.dto';
+import { LogLevelDto, UpdateLogLevelsDto } from '../dto/log-level.dto';
 import { LogLevelService } from '../services/log-level.service';
 
 @ApiTags('logging')
@@ -11,15 +11,12 @@ export class LogLevelController {
   @Get()
   @ApiOkResponse({ type: LogLevelDto })
   read(): LogLevelDto {
-    return {
-      level: this.logLevel.current(),
-      startupLevel: this.logLevel.startupLevel(),
-    };
+    return this.logLevel.snapshot();
   }
 
   @Put()
   @ApiOkResponse({ type: LogLevelDto })
-  update(@Body() dto: UpdateLogLevelDto): Promise<LogLevelDto> {
-    return this.logLevel.update(dto.level);
+  update(@Body() dto: UpdateLogLevelsDto): Promise<LogLevelDto> {
+    return this.logLevel.update(dto.services);
   }
 }

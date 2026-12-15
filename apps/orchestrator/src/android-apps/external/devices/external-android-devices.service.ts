@@ -36,6 +36,7 @@ import {
 } from './external-device-attempts.service';
 import { ExternalDeviceOperationLock } from './external-device-operation-lock';
 import {
+  requireAdministrator,
   requireEnrollment,
   requireUsbAdministrator,
   requireUse,
@@ -409,6 +410,35 @@ export class ExternalAndroidDevicesService
         await this.broker.untrust(id, attemptId).catch(() => undefined);
       return Object.assign(device, forgottenTrust);
     });
+  }
+
+  /** Remembered devices of every account, for administrators. Expired ones are left out. */
+  async listRemembered(actor: ExternalDeviceActor) {
+    requireAdministrator(actor);
+    const now = Date.now();
+    return (await this.devices.findRemembered()).filter((device) =>
+      isTrustedExternalDevice(device, now),
+    );
+  }
+
+  /**
+   * Forgets the remembered verification of each device, whoever owns it, as {@link forgetTrust} does.
+   * Returns the devices it forgot; a device that no longer exists is skipped.
+   */
+  async forgetTrustOfDevices(
+    ids: readonly string[],
+    actor: ExternalDeviceActor,
+  ) {
+    requireAdministrator(actor);
+    const forgotten: ExternalAndroidDevice[] = [];
+    for (const id of new Set(ids)) {
+      try {
+        forgotten.push(await this.forgetTrust(id, actor));
+      } catch (error) {
+        if (!(error instanceof NotFoundException)) throw error;
+      }
+    }
+    return forgotten;
   }
 
   disconnect(id: string, actor: ExternalDeviceActor) {

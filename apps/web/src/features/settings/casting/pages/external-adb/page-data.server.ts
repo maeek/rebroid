@@ -7,10 +7,12 @@ import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
 export const loadExternalAdbPageData = async (health: OrchestratorHealth) => {
   const admin = await requireAdmin()
-  const [availability, policy, trustPolicy, owners, containers] = await Promise.all([
+  const [availability, policy, trustPolicy, rememberedDevices, owners, containers] = await Promise.all([
     externalDeviceClient.availability(),
     externalDeviceClient.tcpPolicy(admin.id),
     externalDeviceClient.trustPolicy(admin.id),
+    // The page still works when the list cannot be read; the section says so.
+    externalDeviceClient.rememberedDevices(admin.id).catch(() => null),
     listOwnerLabels(),
     loadServiceContainers(health)
   ])
@@ -23,6 +25,7 @@ export const loadExternalAdbPageData = async (health: OrchestratorHealth) => {
     availability,
     policy,
     trustPolicy,
+    rememberedDevices,
     owners,
     sessions
   }

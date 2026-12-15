@@ -1,27 +1,46 @@
 'use client'
 
-import { useState } from 'react'
-import { IconDownload, IconRestore, IconTrash } from '@tabler/icons-react'
+import { useMemo, useState } from 'react'
+import { IconDownload, IconRestore, IconTrash, IconX } from '@tabler/icons-react'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { OperationProgress } from '@/components/ui/operation-progress'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
-import { backupDownloadHref, type BackupFile } from '@/shared/contracts/backups'
+import { backupDownloadHref, type BackupFile, type BackupJob } from '@/shared/contracts/backups'
+import {
+  backupContentsSummary,
+  backupJobProgress,
+  backupJobProgressText
+} from '@/shared/model/backups/backup-presentation'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
-import { backupContentsSummary } from './model/backup-presentation'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const newestFirst: SortingState = [{ id: 'createdAt', desc: true }]
 
-const createdAt = (file: BackupFile) => file.manifest?.createdAt ?? file.modifiedAt
+/** A backup file, or a backup job shown in its place: running, or failed and not yet dismissed. */
+type BackupRow = { kind: 'file'; file: BackupFile } | { kind: 'job'; job: BackupJob }
+
+const jobRowIdPrefix = 'job:'
+const rowId = (row: BackupRow) => (row.kind === 'file' ? row.file.fileName : `${jobRowIdPrefix}${row.job.id}`)
+const isFileRowId = (id: string) => !id.startsWith(jobRowIdPrefix)
+
+const fileCreatedAt = (file: BackupFile) => file.manifest?.createdAt ?? file.modifiedAt
+const rowCreatedAt = (row: BackupRow) => (row.kind === 'file' ? fileCreatedAt(row.file) : row.job.createdAt)
+
+const emptyCell = <span className='text-foreground-subtle'>—</span>
+
+const stoppedDevicesText = (count: number) =>
+  count === 1 ? '1 device stopped until it ends' : `${count} devices stopped until it ends`
 
 const skippedSummary = (file: BackupFile) => {
   const skipped = file.manifest?.skippedDevices ?? []
@@ -59,43 +78,130 @@ const DownloadLink = ({ file }: { file: BackupFile }) => {
   )
 }
 
-const backupColumns: DataGridColumnDef<BackupFile>[] = [
+const FileNameCell = ({ file, isNew }: { file: BackupFile; isNew: boolean }) => (
+  <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
+    <span className='flex min-w-0 items-center gap-2'>
+      <span className='truncate font-medium text-foreground'>{file.fileName}</span>
+      {isNew ? (
+        <Badge
+          variant='success'
+          className='shrink-0 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300'
+        >
+          New
+        </Badge>
+      ) : null}
+    </span>
+    <span className='truncate text-xs text-foreground-muted'>
+      {file.manifest ? backupContentsSummary(file.manifest.options) : 'Not a readable Rebroid backup'}
+      {file.manifest && !file.manifest.passphraseProtected ? ' · No passphrase' : null}
+    </span>
+  </div>
+)
+
+/** A running backup in its future row: phase, progress and time left, refreshed by the page's poll. */
+const RunningJobCell = ({ job, now }: { job: BackupJob; now: number }) => {
+  const percent = backupJobProgress(job)
+  const details = [backupJobProgressText(job, now)]
+  if (job.stoppedDeviceIds.length) details.push(stoppedDevicesText(job.stoppedDeviceIds.length))
+  return (
+    <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
+      <span className='flex min-w-0 items-center gap-2'>
+        <span className='truncate font-medium text-foreground'>
+          {job.status === 'queued' ? 'Backup queued' : 'Creating backup'}
+        </span>
+        {percent !== null ? (
+          <span className='shrink-0 text-xs tabular-nums text-foreground-muted'>{percent}%</span>
+        ) : null}
+      </span>
+      <span className='grid min-w-0 gap-1'>
+        <OperationProgress
+          value={percent}
+          label='Backup progress'
+        />
+        <span
+          aria-live='polite'
+          className='truncate text-xs text-foreground-muted'
+        >
+          {details.join(' · ')}
+        </span>
+      </span>
+    </div>
+  )
+}
+
+const FailedJobCell = ({ job }: { job: BackupJob }) => {
+  const reason = job.error ?? 'The backup could not be written.'
+  return (
+    <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
+      <span className='truncate font-medium text-danger'>Backup failed</span>
+      <span
+        title={reason}
+        className='truncate text-xs text-foreground-muted'
+      >
+        {reason} No partial file was kept.
+      </span>
+    </div>
+  )
+}
+
+const jobSizeCell = (job: BackupJob) =>
+  job.status === 'failed' || job.bytesWritten <= 0 ? (
+    emptyCell
+  ) : (
+    <span className='text-foreground-muted'>{formatBytes(job.bytesWritten)} so far</span>
+  )
+
+const createBackupColumns = ({
+  now,
+  newFileNames
+}: {
+  now: number
+  newFileNames: ReadonlySet<string>
+}): DataGridColumnDef<BackupRow>[] => [
   {
     id: 'fileName',
-    accessorFn: file => file.fileName,
+    accessorFn: row => (row.kind === 'file' ? row.file.fileName : (row.job.fileName ?? 'New backup')),
     header: 'Backup',
     size: 280,
     enableHiding: false,
     meta: { label: 'Backup', compactSlot: 'title', skeleton: { kind: 'stacked' } },
-    cell: ({ row: { original: file } }) => (
-      <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
-        <span className='truncate font-medium text-foreground'>{file.fileName}</span>
-        <span className='truncate text-xs text-foreground-muted'>
-          {file.manifest ? backupContentsSummary(file.manifest.options) : 'Not a readable Rebroid backup'}
-          {file.manifest && !file.manifest.passphraseProtected ? ' · No passphrase' : null}
-        </span>
-      </div>
-    )
+    cell: ({ row: { original: row } }) => {
+      if (row.kind === 'file')
+        return (
+          <FileNameCell
+            file={row.file}
+            isNew={newFileNames.has(row.file.fileName)}
+          />
+        )
+      return row.job.status === 'failed' ? (
+        <FailedJobCell job={row.job} />
+      ) : (
+        <RunningJobCell
+          job={row.job}
+          now={now}
+        />
+      )
+    }
   },
   {
     id: 'createdAt',
-    accessorFn: file => Date.parse(createdAt(file)),
+    accessorFn: row => Date.parse(rowCreatedAt(row)),
     header: 'Created',
     size: 112,
     meta: { label: 'Created', kind: 'time', compactSlot: 'details', skeleton: { kind: 'text' } },
-    cell: ({ row: { original: file } }) => <DataGridTime value={createdAt(file)} />
+    cell: ({ row: { original: row } }) => <DataGridTime value={rowCreatedAt(row)} />
   },
   {
     id: 'sizeBytes',
-    accessorFn: file => file.sizeBytes,
+    accessorFn: row => (row.kind === 'file' ? row.file.sizeBytes : row.job.bytesWritten),
     header: 'Size',
     size: 96,
     meta: { label: 'Size', kind: 'bytes', compactSlot: 'details', skeleton: { kind: 'text', width: 'w-16' } },
-    cell: ({ row: { original: file } }) => formatBytes(file.sizeBytes)
+    cell: ({ row: { original: row } }) => (row.kind === 'file' ? formatBytes(row.file.sizeBytes) : jobSizeCell(row.job))
   },
   {
     id: 'rebroidVersion',
-    accessorFn: file => file.manifest?.rebroidVersion ?? '',
+    accessorFn: row => (row.kind === 'file' ? (row.file.manifest?.rebroidVersion ?? '') : ''),
     header: 'Version',
     size: 104,
     meta: {
@@ -104,17 +210,18 @@ const backupColumns: DataGridColumnDef<BackupFile>[] = [
       showCompactLabel: true,
       skeleton: { kind: 'text', width: 'w-16' }
     },
-    cell: ({ row: { original: file } }) =>
-      file.manifest ? file.manifest.rebroidVersion : <span className='text-foreground-subtle'>—</span>
+    cell: ({ row: { original: row } }) =>
+      row.kind === 'file' && row.file.manifest ? row.file.manifest.rebroidVersion : emptyCell
   },
   {
     id: 'skippedDevices',
-    accessorFn: file => file.manifest?.skippedDevices.length ?? 0,
+    accessorFn: row => (row.kind === 'file' ? (row.file.manifest?.skippedDevices.length ?? 0) : 0),
     header: 'Skipped',
     size: 112,
     meta: { label: 'Skipped devices', compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'text' } },
-    cell: ({ row: { original: file } }) => {
-      const { text, title } = skippedSummary(file)
+    cell: ({ row: { original: row } }) => {
+      if (row.kind === 'job') return emptyCell
+      const { text, title } = skippedSummary(row.file)
       return (
         <span
           title={title}
@@ -127,15 +234,65 @@ const backupColumns: DataGridColumnDef<BackupFile>[] = [
   }
 ]
 
+const JobQuickAction = ({
+  job,
+  cancelling,
+  onCancel,
+  onDismiss
+}: {
+  job: BackupJob
+  cancelling: boolean
+  onCancel: (job: BackupJob) => void
+  onDismiss: (job: BackupJob) => void
+}) => {
+  const failed = job.status === 'failed'
+  const label = failed ? 'Dismiss failed backup' : 'Cancel backup'
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon-sm'
+          aria-label={label}
+          disabled={!failed && cancelling}
+          onClick={() => (failed ? onDismiss(job) : onCancel(job))}
+        >
+          <IconX
+            aria-hidden
+            className='size-4'
+          />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
 export const BackupFilesGrid = ({
   files,
+  jobs = [],
+  jobsReadAt = 0,
+  newFileNames = noFileNames,
+  cancelling = false,
   loading = false,
   restoreDisabled = false,
+  onCancelJob = () => undefined,
+  onDismissJob = () => undefined,
   onDelete,
   onDeleteMany,
   onRestore
 }: {
   files: BackupFile[]
+  /** Jobs shown as rows: the running backup, and a failed one until it is dismissed. */
+  jobs?: BackupJob[]
+  /** When the jobs were read, for the time left of a running backup. */
+  jobsReadAt?: number
+  /** Files created while the page was open, marked as new. */
+  newFileNames?: ReadonlySet<string>
+  cancelling?: boolean
+  onCancelJob?: (job: BackupJob) => void
+  onDismissJob?: (job: BackupJob) => void
   loading?: boolean
   /** A backup is running, so a restore would be refused. */
   restoreDisabled?: boolean
@@ -150,6 +307,11 @@ export const BackupFilesGrid = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   // Files deleted elsewhere drop out of the selection.
   const selectedFiles = files.filter(file => selectedIds.has(file.fileName))
+  const rows: BackupRow[] = [
+    ...jobs.map(job => ({ kind: 'job' as const, job })),
+    ...files.map(file => ({ kind: 'file' as const, file }))
+  ]
+  const columns = useMemo(() => createBackupColumns({ now: jobsReadAt, newFileNames }), [jobsReadAt, newFileNames])
   const confirmDelete = async () => {
     if (!pendingDelete) return
     setDeleting(true)
@@ -173,10 +335,10 @@ export const BackupFilesGrid = ({
   return (
     <>
       <DataGrid
-        columns={backupColumns}
-        data={files}
+        columns={columns}
+        data={rows}
         fillPage
-        getRowId={file => file.fileName}
+        getRowId={rowId}
         sorting={newestFirst}
         minWidth='48rem'
         loading={loading ? { rowCount: 3, rowMenu: true } : false}
@@ -188,41 +350,76 @@ export const BackupFilesGrid = ({
             description='Create a backup, or upload one made on another host.'
           />
         }
-        selection={{ selectedIds, onSelectedIdsChange: setSelectedIds, disabled: loading || deleting }}
-        rowQuickAction={({ original: file }) => <DownloadLink file={file} />}
-        rowContextMenu={({ original: file }) => (
-          <>
-            <ContextMenuItem onSelect={() => window.location.assign(backupDownloadHref(file.fileName))}>
-              <IconDownload className='size-4' />
-              Download
-            </ContextMenuItem>
-            {file.manifest ? (
-              <ContextMenuItem
-                disabled={restoreDisabled}
-                onSelect={() => onRestore(file)}
-              >
-                <IconRestore className='size-4' />
-                Restore
+        selection={{
+          selectedIds,
+          onSelectedIdsChange: setSelectedIds,
+          disabled: loading || deleting,
+          canSelectId: isFileRowId
+        }}
+        rowQuickAction={({ original: row }) =>
+          row.kind === 'file' ? (
+            <DownloadLink file={row.file} />
+          ) : (
+            <JobQuickAction
+              job={row.job}
+              cancelling={cancelling}
+              onCancel={onCancelJob}
+              onDismiss={onDismissJob}
+            />
+          )
+        }
+        rowContextMenu={({ original: row }) => {
+          if (row.kind === 'job')
+            return row.job.status === 'failed' ? (
+              <ContextMenuItem onSelect={() => onDismissJob(row.job)}>
+                <IconX className='size-4' />
+                Dismiss
               </ContextMenuItem>
-            ) : null}
-            {selectedIds.has(file.fileName) && selectedFiles.length > 1 ? (
+            ) : (
               <ContextMenuItem
                 variant='danger'
-                onSelect={() => setPendingDelete(selectedFiles)}
+                disabled={cancelling}
+                onSelect={() => onCancelJob(row.job)}
+              >
+                <IconX className='size-4' />
+                Cancel backup
+              </ContextMenuItem>
+            )
+          const { file } = row
+          return (
+            <>
+              <ContextMenuItem onSelect={() => window.location.assign(backupDownloadHref(file.fileName))}>
+                <IconDownload className='size-4' />
+                Download
+              </ContextMenuItem>
+              {file.manifest ? (
+                <ContextMenuItem
+                  disabled={restoreDisabled}
+                  onSelect={() => onRestore(file)}
+                >
+                  <IconRestore className='size-4' />
+                  Restore
+                </ContextMenuItem>
+              ) : null}
+              {selectedIds.has(file.fileName) && selectedFiles.length > 1 ? (
+                <ContextMenuItem
+                  variant='danger'
+                  onSelect={() => setPendingDelete(selectedFiles)}
+                >
+                  <IconTrash className='size-4' />
+                  Delete selected ({selectedFiles.length})
+                </ContextMenuItem>
+              ) : null}
+              <ContextMenuItem
+                variant='danger'
+                onSelect={() => setPendingDelete([file])}
               >
                 <IconTrash className='size-4' />
-                Delete selected ({selectedFiles.length})
+                Delete
               </ContextMenuItem>
-            ) : null}
-            <ContextMenuItem
-              variant='danger'
-              onSelect={() => setPendingDelete([file])}
-            >
-              <IconTrash className='size-4' />
-              Delete
-            </ContextMenuItem>
-          </>
-        )}
+            </>
+          )
+        }}
       />
       <DataGridSelectionBar
         floating
@@ -261,6 +458,8 @@ export const BackupFilesGrid = ({
     </>
   )
 }
+
+const noFileNames: ReadonlySet<string> = new Set()
 
 const deleteDescription = (files: BackupFile[] | null) => {
   if (files?.length === 1) {

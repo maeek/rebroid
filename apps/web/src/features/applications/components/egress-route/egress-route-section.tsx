@@ -1,6 +1,6 @@
 'use client'
 
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { IconRouteAltLeft, IconWorld } from '@tabler/icons-react'
 import { FieldValidation } from '@/components/ui/field-validation'
@@ -9,7 +9,7 @@ import { Notice } from '@/components/ui/notice'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
 import { egressRouteDown, egressRouteSummary } from '@/shared/model/network/egress-route'
 import { SettingsBlock, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
-import { NetworkOptionCard, NetworkOptionDescription } from '../app-network-policy-editor-section'
+import { NetworkEditorHeading, NetworkOptionCard, NetworkOptionDescription } from '../app-network-policy-editor-section'
 import { EgressGatewayCard } from './egress-gateway-card'
 import type { EgressGatewayOptions } from './egress-route-api'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
@@ -56,18 +56,16 @@ export const EgressRouteDownNotice = ({
  * The Internet route of a device: Direct, or through one of the egress gateways. `value` is the chosen gateway id,
  * null for Direct, or an empty string while "Through an egress gateway" waits for a choice.
  */
-export const EgressRouteSection = ({
-  route,
-  value,
-  onChange,
-  editable,
-  gateways,
-  disabled = false,
-  changed = false,
-  onlyLocalDestinations = false,
-  canManageGateways = false,
-  error
-}: {
+export const EgressRouteSection = (props: EgressRouteFieldsProps) => (
+  <SettingsSection
+    title='Internet route'
+    description={egressRouteDescription}
+  >
+    <EgressRouteFields {...props} />
+  </SettingsSection>
+)
+
+type EgressRouteFieldsProps = {
   /** The saved route. */
   route: AndroidEgressRoute | null
   value: string | null
@@ -83,19 +81,39 @@ export const EgressRouteSection = ({
   /** Platform administrators can add and manage gateways, so the picker links to them. */
   canManageGateways?: boolean
   error?: string
-}) => {
+  /** Titles the rows inside a shared panel, such as the create form's Networking row. */
+  heading?: ReactNode
+}
+
+/** The rows of the Internet route editor, for a settings panel. */
+export const EgressRouteFields = ({
+  heading,
+  route,
+  value,
+  onChange,
+  editable,
+  gateways,
+  disabled = false,
+  changed = false,
+  onlyLocalDestinations = false,
+  canManageGateways = false,
+  error
+}: EgressRouteFieldsProps) => {
   const fieldId = useId()
   if (!editable) {
     return (
-      <SettingsSection
-        title='Internet route'
-        description={egressRouteDescription}
-      >
-        <SettingsItem
-          title={egressRouteSummary(route)}
-          description='You need permission to use egress gateways to change the internet route.'
-        />
-      </SettingsSection>
+      <SettingsItem
+        title={
+          heading ? (
+            <>
+              {heading}: {egressRouteSummary(route)}
+            </>
+          ) : (
+            egressRouteSummary(route)
+          )
+        }
+        description='You need permission to use egress gateways to change the internet route.'
+      />
     )
   }
 
@@ -156,11 +174,9 @@ export const EgressRouteSection = ({
   )
 
   return (
-    <SettingsSection
-      title='Internet route'
-      description={egressRouteDescription}
-    >
+    <>
       <SettingsBlock className='grid gap-2'>
+        {heading ? <NetworkEditorHeading>{heading}</NetworkEditorHeading> : null}
         <RadioGroup
           aria-label='Internet route'
           value={mode}
@@ -200,6 +216,6 @@ export const EgressRouteSection = ({
           />
         </SettingsBlock>
       ) : null}
-    </SettingsSection>
+    </>
   )
 }

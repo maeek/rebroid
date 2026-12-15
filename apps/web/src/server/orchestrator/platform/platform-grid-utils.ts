@@ -1,13 +1,14 @@
 import { parsePlatformInventorySort, type PlatformInventoryResource } from '@/shared/model/platform-inventory-sort'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
+import { imageUsage } from '@/shared/model/runtime-image/image-usage'
 import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-image/runtime-image-metadata'
 import type {
   PlatformContainer,
   PlatformContainersGridResult,
   PlatformContainersGridQuery,
-  PlatformImage,
   PlatformImagesGridResult,
   PlatformImagesGridQuery,
+  PlatformInventoryImage,
   PlatformNetwork,
   PlatformNetworksGridResult,
   PlatformNetworksGridQuery,
@@ -112,15 +113,16 @@ export const platformContainersGridResult = (
   }
 }
 
-const compareImages = (field: string, left: PlatformImage, right: PlatformImage) => {
+const compareImages = (field: string, left: PlatformInventoryImage, right: PlatformInventoryImage) => {
   if (field === 'name') return imageDisplayName(left).localeCompare(imageDisplayName(right))
   if (field === 'sizeBytes') return left.sizeBytes - right.sizeBytes
   if (field === 'createdAt') return Date.parse(left.createdAt) - Date.parse(right.createdAt)
-  return field === 'containers' ? left.containers - right.containers : 0
+  if (field !== 'containers') return 0
+  return left.applications.length - right.applications.length || left.containers - right.containers
 }
 
 export const platformImagesGridResult = (
-  images: PlatformImage[],
+  images: PlatformInventoryImage[],
   query: PlatformImagesGridQuery = {}
 ): PlatformImagesGridResult => {
   const search = query.q?.trim().toLowerCase()
@@ -128,9 +130,7 @@ export const platformImagesGridResult = (
   const scoped = query.ownership === 'all' ? imageDetails : imageDetails.filter(({ image }) => image.managed)
   const structured = scoped
     .filter(({ image, metadata }) => {
-      if (query.usage === 'in-use' && image.containers <= 0) return false
-      if (query.usage === 'unused' && image.containers !== 0) return false
-      if (query.usage === 'unknown' && image.containers >= 0) return false
+      if (query.usage && query.usage !== 'all' && imageUsage(image) !== query.usage) return false
       if (query.runtimeKind && query.runtimeKind !== 'all' && metadata.runtimeKind !== query.runtimeKind) return false
       if (query.androidVersion && metadata.androidVersion !== query.androidVersion) return false
       if (query.architecture && metadata.architecture !== query.architecture) return false
@@ -147,7 +147,8 @@ export const platformImagesGridResult = (
           ...image.repoTags,
           ...image.repoDigests,
           String(image.sizeBytes),
-          String(image.containers)
+          String(image.containers),
+          ...image.applications.map(application => application.name)
         ]
           .join(' ')
           .toLowerCase()

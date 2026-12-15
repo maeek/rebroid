@@ -19,13 +19,16 @@ export const runtimeToolPanelClassName = (toolId: RuntimeToolId | null) =>
 
 export const getRuntimeTools = ({
   permissions,
-  isFeatureEnabled
+  isFeatureEnabled,
+  aiAgentAvailable
 }: {
   permissions: PermissionMap
   isFeatureEnabled: (key: FeatureFlagKey) => boolean
+  /** Whether an enabled AI provider offers an enabled model; without one the AI agent has nothing to run. */
+  aiAgentAvailable: boolean
 }): RuntimeToolDefinition[] => {
   const tools: RuntimeToolDefinition[] = []
-  if (canRunAiAgent(permissions, isFeatureEnabled)) {
+  if (aiAgentAvailable && canRunAiAgent(permissions, isFeatureEnabled)) {
     tools.push({ id: 'ai-agent', title: 'AI agent', description: 'Run AI-assisted tasks', Icon: GradientSparklesIcon })
   }
   if (isFeatureEnabled('feature.workflows') && hasPermission(permissions, 'automations:run')) {

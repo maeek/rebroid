@@ -1,19 +1,12 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { SegmentedControl } from '@/components/ui/segmented-control'
-import { Textarea } from '@/components/ui/textarea'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
 import { DefaultTag } from '@/features/applications/components/device-form/default-tag'
 import { DeviceDisplayRows } from '@/features/applications/components/device-form/device-display-rows'
 import { runtimeImageDescription } from '@/features/applications/components/device-form/runtime-image-description'
-import { EgressGatewayPicker } from '@/features/applications/components/egress-route/egress-gateway-picker'
-import {
-  outboundAccessMode,
-  outboundAccessPolicy,
-  type OutboundAccessMode
-} from '@/shared/model/network/outbound-policy'
 import { RuntimeImagePicker } from '@/shared/ui/runtime-image/runtime-image-picker'
 import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { CreateAppNetworking } from './create-app-networking'
 import { CreateAppRuntimeArguments } from './create-app-runtime-arguments'
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { AppRuntimeFieldErrors } from '../model/app-runtime-settings'
@@ -37,6 +30,7 @@ type CreateAppEnvironmentSectionProps = {
   networkSummary: string
   /** The gateways to choose from; the Internet route field is shown only when set. */
   egressGateways?: EgressGatewayOptions
+  canManageGateways?: boolean
   destinations: string
   onDestinationsChange: (text: string) => void
   lifecycle: {
@@ -47,31 +41,6 @@ type CreateAppEnvironmentSectionProps = {
   }
   fieldError: (field: string) => string | undefined
   visibleErrors: Record<string, string[]>
-}
-
-const trafficOptions = [
-  { value: 'approved', label: 'Approved only' },
-  { value: 'internet', label: 'Internet only' },
-  { value: 'unrestricted', label: 'Unrestricted' }
-] as const
-
-const trafficDescriptions: Record<OutboundAccessMode, string> = {
-  approved: 'Only destinations an administrator approved.',
-  internet: 'Any destination on the internet. Your local network stays blocked.',
-  unrestricted: 'Any destination, including your local network.'
-}
-
-const destinationsDescriptions: Record<OutboundAccessMode, string> = {
-  approved: 'Optional. IPv4 addresses or CIDR ranges, one per line or separated by commas.',
-  internet:
-    'Optional. Local IPv4 addresses or CIDR ranges this device may still reach, one per line or separated by commas.',
-  unrestricted: ''
-}
-
-const destinationCount = (text: string) => {
-  const count = text.split(/[\s,]+/).filter(Boolean).length
-  if (count === 0) return 'None. Rebroid already allows its own services.'
-  return count === 1 ? '1 destination' : `${count} destinations`
 }
 
 const timeoutSummary = (seconds: string) => {
@@ -90,13 +59,7 @@ const resourceSummary = (values: CreateAppFormValues) => {
   return [memory ? `${memory} MB RAM` : 'Default RAM', cpu ? `${cpu} CPU` : 'default CPU'].join(' · ')
 }
 
-// One description while the gateways load and after, so the form keeps its shape.
-const egressRouteFieldDescription = (gateways: EgressGatewayOptions) =>
-  gateways.error
-    ? `${gateways.error} The device starts Direct.`
-    : 'Direct uses the server’s own connection. A gateway sends internet traffic through a VPN container.'
-
-/** Image, display, outbound traffic and limits, each a row set to the platform default until changed. */
+/** Image, display, networking and limits, each a row set to the platform default until changed. */
 export const CreateAppEnvironmentSection = ({
   values,
   defaults,
@@ -112,6 +75,7 @@ export const CreateAppEnvironmentSection = ({
   canUseInternet,
   networkSummary,
   egressGateways,
+  canManageGateways,
   destinations,
   onDestinationsChange,
   lifecycle,
@@ -119,15 +83,6 @@ export const CreateAppEnvironmentSection = ({
   visibleErrors
 }: CreateAppEnvironmentSectionProps) => {
   const [limitsOpen, setLimitsOpen] = useState(false)
-  const [destinationsOpen, setDestinationsOpen] = useState(false)
-  const focusDestinations = useRef(false)
-  const destinationsError = fieldError('networkPolicyAllowCidrs')
-  const destinationsExpanded = destinationsOpen || destinations.trim() !== '' || Boolean(destinationsError)
-  const egressDestinationsEditable = canConfigureEgress && values.networkPolicyEnabled
-  const trafficMode = outboundAccessMode({
-    enabled: values.networkPolicyEnabled,
-    allowInternet: values.networkPolicyAllowInternet
-  })
   const imageIsDefault = values.containerImage === defaults.containerImage
   const limitsId = useId()
   const showLimits = lifecycle.showSession || lifecycle.showResources
@@ -188,98 +143,20 @@ export const CreateAppEnvironmentSection = ({
         />
       )}
 
-      {canConfigureEgress && canUseInternet ? (
-        <SettingsField
-          label={
-            <>
-              Outbound traffic
-              <DefaultTag show={trafficMode === 'approved'} />
-            </>
-          }
-          description={trafficDescriptions[trafficMode]}
-          error={fieldError('networkPolicyEnabled') ?? fieldError('networkPolicyAllowInternet')}
-          modified={trafficMode !== 'approved'}
-        >
-          <SegmentedControl
-            aria-label='Outbound traffic'
-            value={trafficMode}
-            options={trafficOptions}
-            disabled={disabled}
-            onValueChange={value => onChange(outboundAccessPolicy(value))}
-          />
-        </SettingsField>
-      ) : (
-        <SettingsItem
-          title='Outbound traffic'
-          description={networkSummary}
-        />
-      )}
-      {egressDestinationsEditable && destinationsExpanded ? (
-        <SettingsField
-          label='Additional IPv4 destinations'
-          description={destinationsDescriptions[trafficMode]}
-          error={destinationsError}
-          wide
-        >
-          <Textarea
-            className='font-mono'
-            rows={3}
-            spellCheck={false}
-            autoCapitalize='none'
-            placeholder='10.20.0.0/16'
-            value={destinations}
-            disabled={disabled}
-            ref={element => {
-              // Opened from the Add button, so the person can type straight away.
-              if (element && focusDestinations.current) element.focus()
-              focusDestinations.current = false
-            }}
-            onChange={event => onDestinationsChange(event.target.value)}
-          />
-        </SettingsField>
-      ) : null}
-      {egressDestinationsEditable && !destinationsExpanded ? (
-        <SettingsItem
-          title='Additional destinations'
-          description={destinationCount(destinations)}
-        >
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            aria-label='Add IPv4 destinations'
-            disabled={disabled}
-            onClick={() => {
-              focusDestinations.current = true
-              setDestinationsOpen(true)
-            }}
-          >
-            Add
-          </Button>
-        </SettingsItem>
-      ) : null}
-
-      {egressGateways ? (
-        <SettingsField
-          label={
-            <>
-              Internet route
-              <DefaultTag show={values.egressGatewayId === null} />
-            </>
-          }
-          description={egressRouteFieldDescription(egressGateways)}
-          error={fieldError('egressGatewayId')}
-          modified={values.egressGatewayId !== null}
-        >
-          <EgressGatewayPicker
-            value={values.egressGatewayId}
-            options={egressGateways.options}
-            includeDirect
-            disabled={disabled}
-            onValueChange={egressGatewayId => onChange({ egressGatewayId })}
-          />
-        </SettingsField>
-      ) : null}
+      <CreateAppNetworking
+        values={values}
+        onChange={onChange}
+        disabled={disabled}
+        canConfigureEgress={canConfigureEgress}
+        canUseInternet={canUseInternet}
+        networkSummary={networkSummary}
+        egressGateways={egressGateways}
+        canManageGateways={canManageGateways}
+        destinations={destinations}
+        onDestinationsChange={onDestinationsChange}
+        destinationsError={fieldError('networkPolicyAllowCidrs')}
+        routeError={fieldError('egressGatewayId')}
+      />
 
       {showLimits ? (
         <>

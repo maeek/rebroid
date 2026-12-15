@@ -158,7 +158,7 @@ test('a failed estimate explains itself instead of blocking the dialog', async (
   await capture(page, 'estimate-failed')
 })
 
-test('a running backup shows its progress and time left, then offers the download', async ({ page }) => {
+test('a running backup shows its progress in its row, then becomes the new file', async ({ page }) => {
   let polls = 0
   const job = (done: boolean) => {
     const now = Date.now()
@@ -184,18 +184,30 @@ test('a running backup shows its progress and time left, then offers the downloa
     polls += 1
     await route.fulfill({ json: ok(job(polls > 1)) })
   })
+  const fileName = 'rebroid-backup-20261213T101500Z.zip'
+  const file = {
+    fileName,
+    sizeBytes: 6.4 * GiB,
+    modifiedAt: new Date().toISOString(),
+    manifest: { ...report.backup, fileName, skippedDevices: [] }
+  }
   await page.route('**/api/bff/backups', route =>
-    route.fulfill({ json: ok({ files: [], jobs: [job(true)], restoreResult: null }) })
+    route.fulfill({ json: ok({ files: [file], jobs: [job(true)], restoreResult: null }) })
   )
   await openBackups(page, 'running')
-  await expect(page.getByText('Backup in progress')).toBeVisible()
-  await expect(page.getByText(/Copying device data · .* of up to .* written · about \d+ min left/)).toBeVisible()
-  await expect(page.getByText(/were stopped for the backup and start again when it ends/)).toBeVisible()
+  const running = page.getByRole('row', { name: /Creating backup/ })
+  await expect(running.getByRole('progressbar', { name: 'Backup progress' })).toBeVisible()
+  await expect(running.getByText(/Copying device data · .* of up to .* written · about \d+ min left/)).toBeVisible()
+  await expect(running.getByText(/1 device stopped until it ends/)).toBeVisible()
+  await expect(page.getByText('Backup in progress')).toHaveCount(0)
   await capture(page, 'running')
-  await expect(page.getByText('Backup created')).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByRole('link', { name: 'Download' })).toHaveAttribute(
+  const created = page.getByRole('row', { name: new RegExp(fileName.replaceAll('.', '\\.')) })
+  await expect(created.getByText('New')).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole('row', { name: /Creating backup/ })).toHaveCount(0)
+  await expect(page.getByText('Backup created')).toHaveCount(0)
+  await expect(created.getByRole('link', { name: `Download ${fileName}` })).toHaveAttribute(
     'href',
-    '/backups/transfer/files/rebroid-backup-20261213T101500Z.zip'
+    `/backups/transfer/files/${fileName}`
   )
   await capture(page, 'completed')
 })

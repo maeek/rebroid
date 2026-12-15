@@ -10,8 +10,10 @@ import { getSanitizedAccessibleApplication } from '@/server/orchestrator/applica
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { getServerOrchestratorUiSettings } from '@/server/orchestrator/get-server-ui-settings'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { getApplicationOwnerDisplayName } from '@/server/users/owner-display-names'
 import { isApplicationId } from '@/shared/model/application-id'
+import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 import type { AppPageFailureState } from '@/features/applications/components/app-page-failure'
 import type { Metadata } from 'next'
 
@@ -54,19 +56,36 @@ export const getApplicationPageMetadata = async (id: string): Promise<Metadata> 
   return app ? { title: app.name } : {}
 }
 
+/**
+ * Whether the AI agent has anything to run: an enabled provider with an enabled model. Read with the page so the
+ * tool is either there from the first paint or absent. The catalog is refused while the AI feature is off.
+ */
+const loadAiAgentAvailable = async (permissions: PermissionMap) => {
+  if (!hasPermission(permissions, 'automations:run') || !hasPermission(permissions, 'automations:run-ai')) return false
+  try {
+    const catalog = await orchestratorSettingsClient.listAiModelCatalog()
+    return catalog.some(provider => provider.models.length > 0)
+  } catch (error) {
+    unstable_rethrow(error)
+    return false
+  }
+}
+
 export const getApplicationPageData = async (id: string) => {
   const user = await getCurrentUserContext()
   if (!isApplicationId(id)) return { failure: { kind: 'invalid-link' } satisfies AppPageFailureState }
   const result = await loadApplication(id)
   if (result.failure) return { failure: result.failure }
 
-  const [initialSettings, ownerDisplayName] = await Promise.all([
+  const [initialSettings, ownerDisplayName, aiAgentAvailable] = await Promise.all([
     getServerOrchestratorUiSettings(),
-    getApplicationOwnerDisplayName(user, result.app.ownerUserId)
+    getApplicationOwnerDisplayName(user, result.app.ownerUserId),
+    loadAiAgentAvailable(user.permissions)
   ])
   const icon = (await getStoredAppIcon(result.app.id)) ?? result.app.icon
   return {
     data: {
+      aiAgentAvailable,
       app: { ...result.app, ownerDisplayName, icon },
       initialSettings,
       permissions: user.permissions,

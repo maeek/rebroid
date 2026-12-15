@@ -1,40 +1,74 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { AppStartupTimingsSection } from './app-startup-timings'
+import type { StartupPhase } from './startup-timings'
 
-it('shows elapsed times for recorded milestones and only includes the first frame once observed', () => {
-  const at = Date.parse('2026-11-13T00:59:27Z')
-  const { rerender } = render(
+const at = Date.parse('2026-11-13T00:59:27Z')
+const step = (id: string, label: string, start: number, end: number): StartupPhase => ({
+  id,
+  label,
+  start: at + start,
+  end: at + end,
+  kind: 'step'
+})
+const phases = [
+  step('start', 'Start container', 0, 600),
+  step('boot', 'Android boot', 600, 23_600),
+  step('network', 'Display network', 600, 3_100),
+  step('adb', 'ADB setup', 23_600, 25_000)
+]
+
+it('shows the total, the slowest phase and accessible bars on a shared axis', () => {
+  render(
     <AppStartupTimingsSection
       timings={{
-        baseline: at,
-        firstFrameAt: null,
-        milestones: [
-          { label: 'Container creation started', at },
-          { label: 'Container created', at: at + 100 }
-        ]
+        phases: [
+          ...phases,
+          { id: 'first-frame', label: 'Until first frame', start: at + 25_000, end: at + 36_340, kind: 'wait' }
+        ],
+        readyAt: at + 25_000,
+        firstFrameAt: at + 36_340
       }}
     />
   )
   expect(screen.getByRole('heading', { name: 'Startup timings' })).toBeVisible()
-  expect(screen.getByText('+0.1 s')).toBeVisible()
-  expect(screen.queryByText('First frame in this tab')).not.toBeInTheDocument()
-  expect(screen.queryByText('Not recorded yet')).not.toBeInTheDocument()
-  rerender(
-    <AppStartupTimingsSection
-      timings={{
-        baseline: at,
-        firstFrameAt: at + 36340,
-        milestones: [
-          { label: 'Container creation started', at },
-          { label: 'First frame in this tab', at: at + 36340 }
-        ]
-      }}
-      viewerStartup={{ requestToConnectMs: 900, connectToFrameMs: 2200 }}
-    />
-  )
-  expect(screen.getByText('+36.3 s')).toHaveAttribute('dateTime', new Date(at + 36340).toISOString())
-  expect(screen.getByText('0.9 s')).toBeVisible()
-  expect(screen.getByText('2.2 s')).toBeVisible()
-  expect(screen.getByRole('button', { name: 'Copy First frame in this tab' })).toBeInTheDocument()
+  expect(screen.getByText('25.0 s')).toBeVisible()
+  expect(screen.getByText('to ready')).toBeVisible()
+  expect(screen.getByText('+36.3 s')).toBeVisible()
+  expect(screen.getByText(/^Slowest:/)).toHaveTextContent('Slowest: Android boot 23.0 s · 92%')
+
+  const chart = screen.getByRole('group', { name: 'Startup timeline, 36.3 s' })
+  const boot = within(chart).getByRole('button', {
+    name: 'Android boot: 23.0 s, from +0.6 s to +23.6 s, 92% of startup, slowest step'
+  })
+  expect(boot).toHaveAttribute('data-emphasis', 'slowest')
+  expect(
+    within(chart).getByRole('button', {
+      name: /^Until first frame: 11.3 s.*Includes any wait before the viewer opened/
+    })
+  ).toHaveAttribute('data-emphasis', 'wait')
+
+  const list = screen.getByRole('list', { name: 'Startup phases' })
+  expect(
+    within(list)
+      .getAllByRole('listitem')
+      .map(item => item.textContent)
+  ).toEqual([
+    'Start containerstarts at +0.0 s0.6 s',
+    'Android boot, slowest stepstarts at +0.6 s23.0 s',
+    'Display networkstarts at +0.6 s2.5 s',
+    'ADB setupstarts at +23.6 s1.4 s',
+    'Until first framestarts at +25.0 s11.3 s'
+  ])
+})
+
+it('shows progress so far before the app is ready', () => {
+  render(<AppStartupTimingsSection timings={{ phases: phases.slice(0, 2), readyAt: null, firstFrameAt: null }} />)
+  expect(screen.getByText('recorded so far')).toBeVisible()
+  expect(screen.queryByText(/First frame/)).not.toBeInTheDocument()
+})
+
+it('explains when no phases were recorded', () => {
+  render(<AppStartupTimingsSection timings={{ phases: [], readyAt: null, firstFrameAt: null }} />)
+  expect(screen.getByText('No startup events recorded')).toBeVisible()
 })

@@ -40,6 +40,7 @@ export const CreateAppPageEntry = async ({
             initialSettings={initialSettings}
             permissions={user.permissions}
             canBuildImages={user.isPlatformAdmin}
+            canManageGateways={user.isPlatformAdmin}
             initialUploadedApk={initialUploadedApk}
             apkSelectionUnavailable={Boolean(uploadedApkId && !initialUploadedApk)}
             importKey={importKey}

@@ -19,6 +19,7 @@ import { RememberedDevicesSection } from './remembered-devices-section'
 import type { CastingApplication } from '../../casting-sidecar-utils'
 import type { DisplaySidecarSession, ServiceContainer, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type {
+  ExternalDevice,
   ExternalDeviceAvailability,
   ExternalDeviceTrustPolicy,
   ExternalTcpPolicy
@@ -63,6 +64,7 @@ export const ExternalAdbPageClient = ({
   container,
   policy,
   trustPolicy,
+  rememberedDevices,
   owners,
   sessions,
   loading = false
@@ -71,6 +73,8 @@ export const ExternalAdbPageClient = ({
   availability?: ExternalDeviceAvailability
   policy?: ExternalTcpPolicy
   trustPolicy?: ExternalDeviceTrustPolicy
+  /** Remembered devices of every account; `null` when the orchestrator could not list them. */
+  rememberedDevices?: ExternalDevice[] | null
   owners: Array<{ id: string; name: string }>
   sessions: DisplaySidecarSession[] | null
   loading?: boolean
@@ -151,6 +155,9 @@ export const ExternalAdbPageClient = ({
       <RememberedDevicesSection
         key={trustPolicy ? 'loaded' : 'loading'}
         initialPolicy={trustPolicy}
+        devices={rememberedDevices}
+        owners={owners}
+        loading={loading}
       />
       {!loading && sessions === null && !controller.sessions.length ? (
         <Notice

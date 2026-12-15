@@ -79,6 +79,34 @@ describe('App network policy settings', () => {
     expect(screen.getByText('On next start')).toBeVisible()
   })
 
+  it('replaces the destinations from text and saves them with the page', async () => {
+    const cidrs = ['192.0.2.10/32', '10.1.0.0/16']
+    vi.mocked(updateNetworkPolicyAction).mockResolvedValue(actionOk(updateWithDestinations(cidrs)))
+    renderSettings()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit as text' }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit allowed destinations' })
+    const text = within(dialog).getByRole('textbox', { name: 'One range per line' })
+    expect(text).toHaveValue('10.0.0.0/24')
+
+    fireEvent.change(text, { target: { value: '192.0.2.10\n10.1.0.0/16/8' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Use list' }))
+    expect(await within(dialog).findByText(/Line 2: 10.1.0.0\/16\/8 is not an IPv4 address/)).toBeVisible()
+
+    fireEvent.change(text, { target: { value: '192.0.2.10\n# office\n10.1.0.0/16' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Use list' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(listedDestinations()).toEqual(cidrs)
+    expect(updateNetworkPolicyAction).not.toHaveBeenCalled()
+    save()
+
+    await waitFor(() =>
+      expect(updateNetworkPolicyAction).toHaveBeenCalledExactlyOnceWith(applicationPreview.id, {
+        networkPolicyAllowCidrs: cidrs
+      })
+    )
+  })
+
   it('switches to internet-only access and keeps local exceptions editable', async () => {
     const internetOnly = {
       ...applicationPreview,

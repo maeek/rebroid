@@ -282,15 +282,16 @@ test('a touch hold opens tile actions and a swipe leaves selection inactive', as
   await expect(tile).toBeVisible()
 })
 
-test('overview keeps refresh and Add device in the title row on narrow screens', async ({ page }) => {
+test('overview keeps refresh in the title row on narrow screens, with Add device only among recent devices', async ({
+  page
+}) => {
   const overview = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Overview', exact: true }) })
-  const add = overview.getByRole('link', { name: 'Add device' })
   const refresh = overview.getByRole('button', { name: 'Refresh' })
   for (const width of [320, 390, 440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=overview')
-    await expect(add).toHaveAttribute('href', '/devices/new')
     await expect(refresh).toBeVisible()
+    await expect(overview.getByRole('link', { name: 'Add device' })).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready)
     const heading = overview.getByRole('heading', { name: 'Overview', exact: true })
     const center = async (locator: typeof refresh) => {
@@ -299,8 +300,7 @@ test('overview keeps refresh and Add device in the title row on narrow screens',
     }
     // The status line streams in below the title; compare once the row has settled.
     await expect.poll(async () => Math.abs((await center(refresh)) - (await center(heading)))).toBeLessThanOrEqual(1)
-    const [addBox, refreshBox] = await Promise.all([add.boundingBox(), refresh.boundingBox()])
-    expect(addBox!.x + addBox!.width).toBeLessThanOrEqual(width)
+    const refreshBox = await refresh.boundingBox()
     expect(refreshBox!.x + refreshBox!.width).toBeLessThanOrEqual(width)
     await page.goto('/skeleton-contract-test?editor=workspace-search-overview')
     await expect(refresh).toBeDisabled()

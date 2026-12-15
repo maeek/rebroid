@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getSanitizedAccessibleApplication } from '@/server/orchestrator/applications/actions/common/action-helpers'
+import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { getApplicationLoadingDisplaySize, getApplicationPageData } from './application-page-data.server'
 
@@ -15,6 +17,9 @@ vi.mock('@/server/users/owner-display-names', () => ({
 }))
 vi.mock('@/server/app-icons/store', () => ({ getStoredAppIcon: vi.fn() }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn() } }))
+vi.mock('@/server/orchestrator/settings/client', () => ({
+  orchestratorSettingsClient: { listAiModelCatalog: vi.fn() }
+}))
 
 describe('Application page data failure states', () => {
   const appId = '6d8b5e09-e4bf-4568-9aa9-0572237c04d3'
@@ -56,6 +61,47 @@ describe('Application page data failure states', () => {
     )
     await expect(getApplicationPageData(appId)).resolves.toEqual({
       failure: { kind: 'unavailable', requestId: 'load-request-2' }
+    })
+  })
+
+  describe('AI agent availability', () => {
+    const aiRunner = { 'automations:run': true, 'automations:run-ai': true }
+    const provider = { id: 'local', label: 'Local', kind: 'ollama' as const, models: [] }
+    const model = { id: 'm', label: 'Model', roles: ['controller' as const], enabled: true }
+
+    const pageData = async (permissions: Record<string, boolean>) => {
+      vi.mocked(getCurrentUserContext).mockResolvedValueOnce({
+        permissions,
+        ownerUserId: 'owner-1',
+        isPlatformAdmin: false
+      } as unknown as Awaited<ReturnType<typeof getCurrentUserContext>>)
+      vi.mocked(getSanitizedAccessibleApplication).mockResolvedValueOnce(applicationPreview)
+      const result = await getApplicationPageData(appId)
+      return result.data?.aiAgentAvailable
+    }
+
+    it('offers the agent when an enabled provider has an enabled model', async () => {
+      vi.mocked(orchestratorSettingsClient.listAiModelCatalog).mockResolvedValueOnce([
+        { ...provider, models: [model] }
+      ] as never)
+      await expect(pageData(aiRunner)).resolves.toBe(true)
+    })
+
+    it('hides the agent when no provider is configured and enabled', async () => {
+      vi.mocked(orchestratorSettingsClient.listAiModelCatalog).mockResolvedValueOnce([])
+      await expect(pageData(aiRunner)).resolves.toBe(false)
+    })
+
+    it('hides the agent when the catalog is refused, as it is while AI is off', async () => {
+      vi.mocked(orchestratorSettingsClient.listAiModelCatalog).mockRejectedValueOnce(
+        new OrchestratorRequestError('Feature disabled', 403, 'catalog-request')
+      )
+      await expect(pageData(aiRunner)).resolves.toBe(false)
+    })
+
+    it('does not read the catalog for people who cannot run the agent', async () => {
+      await expect(pageData({ 'automations:run': true })).resolves.toBe(false)
+      expect(orchestratorSettingsClient.listAiModelCatalog).not.toHaveBeenCalled()
     })
   })
 })

@@ -103,7 +103,7 @@ const adminSections: NavigationGroup[] = [
       { name: 'Volumes', href: '/runtime/volumes', Icon: IconDatabase },
       { name: 'Maintenance tasks', href: '/platform/scheduler', Icon: IconCalendarTime },
       { name: 'Backups', href: '/platform/backups', Icon: IconArchive },
-      { name: 'Logging', href: '/platform/logging', Icon: IconLogs }
+      { name: 'Service logs', href: '/platform/logging', Icon: IconLogs }
     ]
   },
   {

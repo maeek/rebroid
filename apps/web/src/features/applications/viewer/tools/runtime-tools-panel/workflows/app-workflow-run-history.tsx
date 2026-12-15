@@ -111,6 +111,7 @@ export function AppWorkflowRunHistory({
   enabled = true,
   loading = false,
   launch,
+  tools,
   href,
   onOpen
 }: {
@@ -118,6 +119,8 @@ export function AppWorkflowRunHistory({
   enabled?: boolean
   loading?: boolean
   launch: ReactNode
+  /** Further icon actions shown before the refresh button, such as the step tools. */
+  tools?: ReactNode
   href: (id: string) => string
   onOpen: (id: string) => void
 }) {
@@ -173,6 +176,7 @@ export function AppWorkflowRunHistory({
       surface='plain'
       actions={
         <>
+          {tools}
           <PlatformPageRefreshButton
             className='max-sm:size-(--page-header-control-visual-size) max-sm:min-w-(--page-header-control-visual-size)'
             isRefreshing={refreshing || query.isRefetching}

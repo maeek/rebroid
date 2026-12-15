@@ -348,7 +348,7 @@ export const EgressGatewaysGrid = ({
               </ContextMenuItem>
               <ContextMenuItem onSelect={() => onOpen(gateway)}>
                 <IconInfoCircle className='size-4' />
-                Details…
+                View details
               </ContextMenuItem>
               {gateway.problem === 'route-conflict' ? (
                 <ContextMenuItem
@@ -356,7 +356,7 @@ export const EgressGatewaysGrid = ({
                   onSelect={() => onAttach(gateway)}
                 >
                   <IconLink className='size-4' />
-                  Attach for me…
+                  Attach for me
                 </ContextMenuItem>
               ) : null}
               <ContextMenuItem
@@ -364,11 +364,11 @@ export const EgressGatewaysGrid = ({
                 onSelect={() => onRebuild(gateway)}
               >
                 <IconRefresh className='size-4' />
-                Rebuild…
+                Rebuild gateway
               </ContextMenuItem>
               <ContextMenuItem onSelect={() => onEdit(gateway)}>
                 <IconPencil className='size-4' />
-                Edit…
+                Edit gateway
               </ContextMenuItem>
               <ContextMenuItem
                 variant='danger'
@@ -376,7 +376,7 @@ export const EgressGatewaysGrid = ({
                 onSelect={() => onDelete(gateway)}
               >
                 <IconTrash className='size-4' />
-                Delete…
+                Delete gateway
               </ContextMenuItem>
             </>
           )}

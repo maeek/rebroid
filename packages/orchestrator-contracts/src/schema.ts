@@ -1466,6 +1466,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices/external/remembered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ExternalAndroidDevicesController_listRemembered"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/external/remembered/forget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ExternalAndroidDevicesController_forgetRemembered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devices/external/{id}": {
         parameters: {
             query?: never;
@@ -2935,7 +2967,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Docker images visible to the platform. */
+        /** List Docker images visible to the platform with the devices configured to run them. */
         get: operations["DockerMaintenanceImagesController_listImages"];
         put?: never;
         post?: never;
@@ -2952,7 +2984,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read Docker image details and relationships. */
+        /** Read Docker image details with the containers that use it and the devices configured to run it. */
         get: operations["DockerMaintenanceImagesController_getImage"];
         put?: never;
         post?: never;
@@ -3354,6 +3386,23 @@ export interface paths {
             cookie?: never;
         };
         get: operations["HealthController_diagnosticsSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/logging/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the newest log lines of Rebroid's service containers. */
+        get: operations["ServiceLogsController_read"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3833,18 +3882,23 @@ export interface components {
             /** @example 3 */
             revision: number;
         };
-        LogLevelDto: {
+        ServiceLogLevelDto: {
+            /** @enum {string} */
+            service: "orchestrator" | "web" | "display-sidecar" | "external-adb";
             /** @enum {string} */
             level: "error" | "warn" | "info" | "debug";
+        };
+        LogLevelDto: {
             /**
-             * @description The level from REBROID_LOG_LEVEL that services start with.
+             * @description The level from REBROID_LOG_LEVEL that services start with until a level is saved for them.
              * @enum {string}
              */
             startupLevel: "error" | "warn" | "info" | "debug";
+            /** @description The level each adjustable service runs at now. */
+            services: components["schemas"]["ServiceLogLevelDto"][];
         };
-        UpdateLogLevelDto: {
-            /** @enum {string} */
-            level: "error" | "warn" | "info" | "debug";
+        UpdateLogLevelsDto: {
+            services: components["schemas"]["ServiceLogLevelDto"][];
         };
         EgressGatewaysAvailabilityDto: {
             available: boolean;
@@ -4804,6 +4858,10 @@ export interface components {
              * @enum {integer|null}
              */
             days: 7 | 30 | 90 | 365 | null;
+        };
+        ForgetExternalDeviceTrustsDto: {
+            /** @description Devices whose remembered verification to forget. */
+            ids: string[];
         };
         RegisterExternalAndroidDeviceDto: {
             name: string;
@@ -6215,8 +6273,32 @@ export interface components {
             id: string;
             removed: boolean;
         };
+        DockerPlatformImageApplicationDto: {
+            id: string;
+            name: string;
+        };
+        DockerPlatformInventoryImageDto: {
+            id: string;
+            shortId: string;
+            repoTags: string[];
+            repoDigests: string[];
+            sizeBytes: number;
+            sharedSizeBytes: number;
+            virtualSizeBytes: number;
+            createdAt: string;
+            labels: {
+                [key: string]: string;
+            };
+            managed: boolean;
+            containers: number;
+            runtimeMetadata: components["schemas"]["RuntimeImageMetadataDto"] | null;
+            /** @enum {string|null} */
+            runtimeMetadataSource: "stored" | "labels" | "name" | null;
+            /** @description Devices configured to run this image, including devices whose container is removed. */
+            applications: components["schemas"]["DockerPlatformImageApplicationDto"][];
+        };
         DockerPlatformImageDetailsDto: {
-            image: components["schemas"]["DockerPlatformImageDto"];
+            image: components["schemas"]["DockerPlatformInventoryImageDto"];
             inspect: {
                 [key: string]: unknown;
             };
@@ -6433,6 +6515,30 @@ export interface components {
             firewall: boolean;
             ocr: boolean;
             services: components["schemas"]["OrchestratorDiagnosticsServicesDto"];
+        };
+        ServiceLogSourceDto: {
+            /** @enum {string} */
+            component: "rebroid" | "display-sidecar" | "external-adb" | "firewall-agent" | "ocr-sidecar" | "egress-adapter";
+            containerId: string;
+            containerName: string;
+            /** @description The Docker state, such as running or exited. */
+            state: string;
+            /** @description False when its logs could not be read. */
+            available: boolean;
+        };
+        ServiceLogEntryDto: {
+            /** @description The container that wrote the line. */
+            containerId: string;
+            /** @enum {string} */
+            stream: "stdout" | "stderr";
+            timestamp: string | null;
+            text: string;
+        };
+        ServiceLogsDto: {
+            collectedAt: string;
+            sources: components["schemas"]["ServiceLogSourceDto"][];
+            /** @description The newest lines across the sources, oldest first. */
+            entries: components["schemas"]["ServiceLogEntryDto"][];
         };
         OrchestratorErrorResponseDto: {
             /** @example 409 */
@@ -7173,7 +7279,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateLogLevelDto"];
+                "application/json": components["schemas"]["UpdateLogLevelsDto"];
             };
         };
         responses: {
@@ -9257,6 +9363,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExternalDeviceTrustPolicyDto"];
+                };
+            };
+        };
+    };
+    ExternalAndroidDevicesController_listRemembered: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-use"?: string;
+                "x-rebroid-device-enroll"?: string;
+                "x-rebroid-device-admin"?: string;
+                "x-rebroid-device-user": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalAndroidDeviceDto"][];
+                };
+            };
+        };
+    };
+    ExternalAndroidDevicesController_forgetRemembered: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-rebroid-device-use"?: string;
+                "x-rebroid-device-enroll"?: string;
+                "x-rebroid-device-admin"?: string;
+                "x-rebroid-device-user": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgetExternalDeviceTrustsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalAndroidDeviceDto"][];
                 };
             };
         };
@@ -12362,7 +12520,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DockerPlatformImageDto"][];
+                    "application/json": components["schemas"]["DockerPlatformInventoryImageDto"][];
                 };
             };
         };
@@ -13012,6 +13170,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrchestratorDiagnosticsDto"];
+                };
+            };
+        };
+    };
+    ServiceLogsController_read: {
+        parameters: {
+            query?: {
+                /** @description The newest lines to read from each source and return. */
+                tail?: number;
+                /** @description Only lines written in this many seconds, up to 30 days. */
+                sinceSeconds?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceLogsDto"];
                 };
             };
         };

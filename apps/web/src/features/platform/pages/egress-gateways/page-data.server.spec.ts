@@ -11,11 +11,14 @@ vi.mock('@/server/orchestrator/egress-gateways/client', () => ({ orchestratorEgr
 const list = { availability: { available: false, reason: 'Egress gateways are turned off.' }, gateways: [] }
 
 describe('Egress gateways page data', () => {
-  beforeEach(() => vi.resetAllMocks())
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(requireAdmin).mockResolvedValue({ isPlatformAdmin: true } as Awaited<ReturnType<typeof requireAdmin>>)
+  })
 
   it('reads the gateways with their availability for an administrator', async () => {
     vi.mocked(orchestratorEgressGatewaysClient.list).mockResolvedValue(list)
-    await expect(loadEgressGatewaysPageData()).resolves.toEqual({ initialList: list })
+    await expect(loadEgressGatewaysPageData()).resolves.toEqual({ initialList: list, canViewContainers: true })
     expect(requireAdmin).toHaveBeenCalledOnce()
   })
 
@@ -23,6 +26,9 @@ describe('Egress gateways page data', () => {
     vi.mocked(orchestratorEgressGatewaysClient.list).mockRejectedValue(
       new OrchestratorRequestError('offline', 503, '7a0c3c4e-1f0b-4c55-9d8b-6a3e5d2f1b10')
     )
-    await expect(loadEgressGatewaysPageData()).resolves.toEqual({ requestId: '7a0c3c4e-1f0b-4c55-9d8b-6a3e5d2f1b10' })
+    await expect(loadEgressGatewaysPageData()).resolves.toEqual({
+      requestId: '7a0c3c4e-1f0b-4c55-9d8b-6a3e5d2f1b10',
+      canViewContainers: true
+    })
   })
 })

@@ -8,13 +8,13 @@ import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { AddEgressGatewayDialog } from '@/shared/ui/network/add-egress-gateway-dialog'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { canTestGateway } from './egress-gateway-bulk-actions'
 import { addGateway, updateListedGateway, withExitIpTest, withoutGateways } from './egress-gateway-list'
 import { egressGatewaysServerApi, type EgressGatewaysApi } from './egress-gateways-api'
-import { AddEgressGatewayDialog } from './ui/add-egress-gateway-dialog'
 import {
   AttachEgressGatewayDialog,
   attachOutcomeToast,
@@ -22,7 +22,7 @@ import {
 } from './ui/attach-egress-gateway-dialog'
 import { DeleteEgressGatewayDialog } from './ui/delete-egress-gateway-dialog'
 import { EditEgressGatewayDialog } from './ui/edit-egress-gateway-dialog'
-import { EgressGatewayDetailsDialog } from './ui/egress-gateway-details-dialog'
+import { EgressGatewayDetailsDialog, type EgressGatewayDetailsStep } from './ui/egress-gateway-details-dialog'
 import { EgressGatewaysGrid } from './ui/egress-gateways-grid'
 import { useEgressGatewayBulkActions } from './use-egress-gateway-bulk-actions'
 import type { EgressGateway, EgressGatewayList } from '@/shared/contracts/egress-gateways'
@@ -103,8 +103,8 @@ const setupRequiredDescription = (gateway: EgressGateway, canAttach: boolean) =>
     `Docker cannot attach network ${gateway.egressNetworkName} to ${gateway.containerName} ` +
     'while its VPN tunnel is up.'
   const next = canAttach
-    ? "Rebroid can attach it by adjusting the tunnel's routes for a moment, without restarting anything."
-    : 'Rebroid cannot attach it while egress gateways are unavailable; Details shows the compose change.'
+    ? 'Rebroid can attach it for you, or you can attach it manually.'
+    : 'Rebroid cannot attach it while egress gateways are unavailable, so attach it manually.'
   return `${conflict} ${next}`
 }
 
@@ -112,13 +112,11 @@ const setupRequiredDescription = (gateway: EgressGateway, canAttach: boolean) =>
 const SetupRequiredNotices = ({
   gateways,
   canAttach,
-  onOpen,
-  onAttach
+  onOpen
 }: {
   gateways: EgressGateway[]
   canAttach: boolean
-  onOpen: (gateway: EgressGateway) => void
-  onAttach: (gateway: EgressGateway) => void
+  onOpen: (gateway: EgressGateway, step: EgressGatewayDetailsStep) => void
 }) => {
   const waiting = gateways.filter(gateway => gateway.state === 'setup-required')
   if (!waiting.length) return null
@@ -132,18 +130,18 @@ const SetupRequiredNotices = ({
           description={setupRequiredDescription(gateway, canAttach)}
           actions={
             <>
-              {gateway.problem === 'route-conflict' && canAttach ? (
+              {gateway.problem === 'route-conflict' ? (
                 <Button
                   size='sm'
-                  onClick={() => onAttach(gateway)}
+                  onClick={() => onOpen(gateway, 'setup')}
                 >
-                  Attach for me…
+                  Complete setup
                 </Button>
               ) : null}
               <Button
                 variant='outline'
                 size='sm'
-                onClick={() => onOpen(gateway)}
+                onClick={() => onOpen(gateway, 'overview')}
               >
                 Details
               </Button>
@@ -159,10 +157,13 @@ export const EgressGatewaysPageClient = ({
   initialList,
   loading = false,
   requestId,
+  canViewContainers = false,
   api = egressGatewaysServerApi
 }: {
   initialList?: EgressGatewayList
   loading?: boolean
+  /** Whether the viewer may open runtime containers, so a gateway's container links to it. */
+  canViewContainers?: boolean
   /** Set when the first read failed; the page shows the failure instead of an empty list. */
   requestId?: string
   api?: EgressGatewaysApi
@@ -171,6 +172,7 @@ export const EgressGatewaysPageClient = ({
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [openStep, setOpenStep] = useState<Exclude<EgressGatewayDetailsStep, 'manual'>>('overview')
   const [deleting, setDeleting] = useState<EgressGateway | null>(null)
   const [repairing, setRepairing] = useState<{ id: string; mode: EgressGatewayAttachMode } | null>(null)
   const failed = !loading && !initialList
@@ -237,8 +239,10 @@ export const EgressGatewaysPageClient = ({
             <SetupRequiredNotices
               gateways={list.gateways}
               canAttach={available}
-              onOpen={gateway => setOpenId(gateway.id)}
-              onAttach={gateway => setRepairing({ id: gateway.id, mode: 'attach' })}
+              onOpen={(gateway, step) => {
+                setOpenStep(step === 'setup' ? 'setup' : 'overview')
+                setOpenId(gateway.id)
+              }}
             />
             <EgressGatewaysGrid
               gateways={list.gateways}
@@ -248,7 +252,10 @@ export const EgressGatewaysPageClient = ({
               selection={selection}
               bulk={bulk}
               onAdd={() => setAdding(true)}
-              onOpen={gateway => setOpenId(gateway.id)}
+              onOpen={gateway => {
+                setOpenStep('overview')
+                setOpenId(gateway.id)
+              }}
               onEdit={gateway => setEditingId(gateway.id)}
               onAttach={gateway => setRepairing({ id: gateway.id, mode: 'attach' })}
               onRebuild={gateway => setRepairing({ id: gateway.id, mode: 'rebuild' })}
@@ -274,6 +281,8 @@ export const EgressGatewaysPageClient = ({
         <EgressGatewayDetailsDialog
           key={opened.id}
           gateway={opened}
+          canViewContainers={canViewContainers}
+          initialStep={openStep}
           canTest={available && canTestGateway(opened) && !bulk.isTouched(opened.id)}
           canRepair={available && !bulk.isTouched(opened.id)}
           testing={bulk.isTesting(opened.id)}

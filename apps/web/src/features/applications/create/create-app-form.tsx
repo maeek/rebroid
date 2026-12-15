@@ -66,6 +66,8 @@ type CreateAppFormProps = {
   permissions: PermissionMap
   initialUploadedApk?: UploadedApk | null
   canBuildImages: boolean
+  /** Platform administrators can add egress gateways from the internet route. */
+  canManageGateways?: boolean
   apkSelectionUnavailable?: boolean
   /** Values to start from instead of the defaults, such as those read from a device definition. */
   initialValues?: CreateAppFormValues
@@ -122,6 +124,7 @@ const CreateAppFormContent = ({
   permissions,
   initialUploadedApk,
   canBuildImages,
+  canManageGateways = false,
   apkSelectionUnavailable = false,
   loading = false,
   initialValues,
@@ -301,7 +304,11 @@ const CreateAppFormContent = ({
   )
   const draftErrors = {
     ...validateCreateAppDraft(formValues, isRedroidRuntime && canChangeContainerArgs),
-    ...(destinations.error ? { networkPolicyAllowCidrs: [destinations.error] } : {})
+    ...(destinations.error ? { networkPolicyAllowCidrs: [destinations.error] } : {}),
+    // "Through an egress gateway" without a gateway would quietly start the device Direct.
+    ...(canUseEgressGateways && formValues.egressGatewayId === ''
+      ? { egressGatewayId: ['Choose a gateway, or keep the device Direct.'] }
+      : {})
   }
   const visibleErrors: Record<string, string[]> = { ...fieldErrors, ...draftErrors }
   const fieldError = (field: string) => visibleErrors[field]?.join(' ')
@@ -563,6 +570,7 @@ const CreateAppFormContent = ({
                   canUseInternet={canUseInternet}
                   networkSummary={networkSummary}
                   egressGateways={canUseEgressGateways ? egressGateways : undefined}
+                  canManageGateways={canManageGateways}
                   destinations={destinationDraft}
                   onDestinationsChange={text => {
                     setDestinationDraft(text)

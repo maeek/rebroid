@@ -2,14 +2,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatBytes } from '@/lib/format-bytes'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
+import { imageUsage, imageUsageSummary } from '@/shared/model/runtime-image/image-usage'
 import { DataGridId, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImageBadges } from './runtime-image-badges'
-import { formatImageContainerCount, getImageSecondaryLabel } from './runtime-images-section-model'
-import type { PlatformImage } from '@/shared/contracts/platform'
+import { formatImageContainerCount, getImageSecondaryLabel, imageDeviceHref } from './runtime-images-section-model'
+import type { PlatformInventoryImage } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const ImageNameCell = ({ image }: { image: PlatformImage }) => {
+const ImageNameCell = ({ image }: { image: PlatformInventoryImage }) => {
   const name = imageDisplayName(image)
   const secondary = getImageSecondaryLabel(image)
 
@@ -35,7 +36,40 @@ const ImageNameCell = ({ image }: { image: PlatformImage }) => {
   )
 }
 
-export const createImageColumns = (): DataGridColumnDef<PlatformImage>[] => [
+// A row names the first few devices and counts the rest; the details page lists them all.
+const visibleDevices = 2
+
+/** The devices configured to run the image, then its containers. A removed container does not make it unused. */
+const ImageUsageCell = ({ image }: { image: PlatformInventoryImage }) => {
+  const usage = imageUsage(image)
+  if (usage === 'unused') return <span className='text-sm text-foreground-muted'>Not in use</span>
+  const shown = image.applications.slice(0, visibleDevices)
+  const hidden = image.applications.length - shown.length
+  return (
+    <div className='grid min-w-0 gap-0.5 text-sm'>
+      {shown.length ? (
+        <div className='flex min-w-0 flex-wrap gap-x-2'>
+          {shown.map(application => (
+            <ResourceLink
+              key={application.id}
+              href={imageDeviceHref(application.id)}
+              title={application.id}
+              className='max-w-full truncate font-medium'
+            >
+              {application.name}
+            </ResourceLink>
+          ))}
+          {hidden > 0 ? <span className='text-foreground-muted'>+{hidden}</span> : null}
+        </div>
+      ) : null}
+      <span className='text-xs text-foreground-muted'>
+        {image.containers === 0 ? 'No containers' : `Containers: ${formatImageContainerCount(image.containers)}`}
+      </span>
+    </div>
+  )
+}
+
+export const createImageColumns = (): DataGridColumnDef<PlatformInventoryImage>[] => [
   {
     id: 'name',
     accessorFn: image => imageDisplayName(image),
@@ -78,19 +112,16 @@ export const createImageColumns = (): DataGridColumnDef<PlatformImage>[] => [
   },
   {
     id: 'containers',
-    accessorFn: image => image.containers,
-    header: 'Containers',
-    size: 128,
+    accessorFn: image => imageUsageSummary(image),
+    header: 'Used by',
+    size: 208,
     meta: {
-      label: 'Containers',
+      label: 'Used by',
       mobile: 'subtitle',
       showCompactLabel: true,
-      kind: 'number',
-      skeleton: { kind: 'text', width: 'w-12' }
+      skeleton: { kind: 'stacked', primaryWidth: 'w-[60%]' }
     },
-    cell: ({ row }) => (
-      <span className='text-sm text-foreground-muted'>{formatImageContainerCount(row.original.containers)}</span>
-    )
+    cell: ({ row }) => <ImageUsageCell image={row.original} />
   },
   {
     id: 'id',

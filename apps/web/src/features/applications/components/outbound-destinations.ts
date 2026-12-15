@@ -44,3 +44,19 @@ export const addOutboundDestinations = (current: string[], input: string, canUse
   if (!canUseInternet && allowsBroadInternetAccess(next)) return { error: broadAccessError }
   return { destinations: next }
 }
+
+/** Checks one line of the text editor, as a single add would. */
+export const outboundDestinationError = (entry: string) =>
+  normalizeDestination(entry) ? undefined : `${shortLabel(entry)} is not an IPv4 address or CIDR range.`
+
+/** Replaces the whole list with checked entries, normalized and deduplicated. */
+export const replaceOutboundDestinations = (entries: readonly string[], canUseInternet: boolean) => {
+  const next: string[] = []
+  for (const entry of entries) {
+    const cidr = normalizeDestination(entry)
+    if (!cidr) return { error: outboundDestinationError(entry) }
+    if (!next.includes(cidr)) next.push(cidr)
+  }
+  if (!canUseInternet && allowsBroadInternetAccess(next)) return { error: broadAccessError }
+  return { destinations: next }
+}

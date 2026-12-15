@@ -2,20 +2,31 @@
 
 import { createContext, useContext, useEffect, useState } from 'react'
 import { setEgressRouteAction } from '@/server/orchestrator/applications/actions/configuration/egress-route-actions'
+import {
+  createEgressGatewayAction,
+  listEgressGatewayCandidatesAction
+} from '@/server/orchestrator/egress-gateways/actions'
 import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { AndroidApplication } from '@/shared/contracts/application'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
+import type { EgressGatewayCreateApi } from '@/shared/ui/network/add-egress-gateway-dialog'
 
 /** What device route controls ask of the server; e2e fixtures swap in a local fake. */
 export type EgressRouteApi = {
   listOptions: () => Promise<ActionResult<EgressGatewayOption[]>>
   setRoute: (deviceId: string, gatewayId: string | null) => Promise<ActionResult<AndroidApplication>>
+  /**
+   * Adds a gateway from a picker, for people who manage gateways. Without it, pickers link to the Egress gateways
+   * page instead.
+   */
+  addGateway?: EgressGatewayCreateApi
 }
 
 const egressRouteServerApi: EgressRouteApi = {
   listOptions: listEgressGatewayOptionsAction,
-  setRoute: setEgressRouteAction
+  setRoute: setEgressRouteAction,
+  addGateway: { candidates: listEgressGatewayCandidatesAction, create: createEgressGatewayAction }
 }
 
 const EgressRouteApiContext = createContext<EgressRouteApi>(egressRouteServerApi)
