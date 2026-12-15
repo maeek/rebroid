@@ -15,9 +15,9 @@ export const formatDuration = (ms: number) => formatMilliseconds(ms, { wholeSeco
 /** Plain-language problem summary for one operation, or undefined when it never misbehaved. */
 export const operationProblems = (operation: Operation) => {
   const parts = [
-    operation.errors && countLabel(operation.errors, 'error', undefined, { locale: true }),
-    operation.timeouts && countLabel(operation.timeouts, 'timeout', undefined, { locale: true }),
-    operation.retries && countLabel(operation.retries, 'retry', 'retries', { locale: true }),
+    operation.errors && countLabel(operation.errors, 'error', undefined, { locale: 'en' }),
+    operation.timeouts && countLabel(operation.timeouts, 'timeout', undefined, { locale: 'en' }),
+    operation.retries && countLabel(operation.retries, 'retry', 'retries', { locale: 'en' }),
     operation.slow && `${operation.slow.toLocaleString()} slow`
   ].filter(Boolean)
   return parts.length ? parts.join(' · ') : undefined
