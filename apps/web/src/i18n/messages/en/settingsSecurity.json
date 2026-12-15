@@ -28,7 +28,12 @@
     "disabledTitle": "Multi-factor authentication disabled",
     "disabledDescription": "Log in again to continue.",
     "disableFailed": "Could not disable MFA",
-    "setUp": "Set up MFA"
+    "setUp": "Set up MFA",
+    "status": {
+      "title": "Authenticator app",
+      "off": "Not set up.",
+      "on": "On."
+    }
   },
   "apiTokens": {
     "title": "API tokens",

@@ -1,9 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageHeader } from '@/shared/ui/page/page-header'
-import { PageContent } from '@/shared/ui/page/page-layout'
+import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { AccountApiTokens } from '../../ui/account-api-tokens'
 import { AccountMfaSettings } from '../../ui/account-mfa-settings'
 import { AccountPasswordSettings } from '../../ui/account-password-settings'
@@ -30,31 +30,31 @@ export const PreferencesSecurityPageClient = ({
 }) => {
   const t = useTranslations('settingsSecurity.page')
   return (
-    <EditorPage className='gap-2'>
+    <StandardPage className='gap-2'>
       <PageHeader
         section={{ label: t('section') }}
         title={t('title')}
         description={t('description')}
       />
       <PageContent>
-        <div className='grid min-w-0 gap-x-form-column gap-y-6 lg:grid-cols-2'>
+        <SettingsSections>
           <AccountPasswordSettings loading={loading} />
           <AccountMfaSettings
             initialEnabled={mfaEnabled}
             required={mfaRequired}
             loading={loading}
           />
-        </div>
-        <AccountApiTokens
-          tokens={apiTokens}
-          scopes={tokenScopes}
-          maxExpiryDays={tokenMaxExpiryDays}
-        />
+          <AccountApiTokens
+            tokens={apiTokens}
+            scopes={tokenScopes}
+            maxExpiryDays={tokenMaxExpiryDays}
+          />
+        </SettingsSections>
         <AccountSessionsSection
           sessions={sessions}
           loading={loading}
         />
       </PageContent>
-    </EditorPage>
+    </StandardPage>
   )
 }

@@ -4,14 +4,13 @@ import { useState } from 'react'
 import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Section } from '@/components/ui/section'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { disableMfaAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 
 export const AccountMfaSettings = ({
   initialEnabled,
@@ -46,60 +45,68 @@ export const AccountMfaSettings = ({
     }
   }
 
+  let status = t('status.off')
+  if (initialEnabled) status = required ? t('requiredNotice') : t('status.on')
+
   return (
-    <Section
-      surface='plain'
+    <SettingsSection
       title={t('title')}
       description={t('description')}
     >
-      {initialEnabled && required ? <p className='text-sm text-foreground-muted'>{t('requiredNotice')}</p> : null}
+      <SettingsItem
+        title={t('status.title')}
+        description={status}
+      >
+        {initialEnabled ? null : (
+          <Button
+            variant='secondary'
+            disabled={loading}
+            asChild={!loading}
+          >
+            {loading ? t('setUp') : <a href='/account/mfa-setup'>{t('setUp')}</a>}
+          </Button>
+        )}
+      </SettingsItem>
       {initialEnabled && !required ? (
         <>
-          <FormField
+          <SettingsField
             label={t('currentPassword')}
-            layout='vertical'
+            wide
           >
             <Input
               type='password'
+              className='w-full'
               disabled={loading || isUpdatingMfa}
               autoComplete='current-password'
               value={mfaPassword}
               onChange={event => setMfaPassword(event.target.value)}
             />
-          </FormField>
-          <FormField
+          </SettingsField>
+          <SettingsField
             label={t('code')}
-            layout='vertical'
+            wide
           >
             <Input
+              className='w-full'
               autoComplete='one-time-code'
               disabled={loading || isUpdatingMfa}
               value={mfaCode}
               onChange={event => setMfaCode(event.target.value)}
             />
-          </FormField>
-          <MutationButton
-            className='self-start'
-            variant='secondary'
-            pending={isUpdatingMfa}
-            pendingLabel={t('disabling')}
-            disabled={loading || !mfaPassword || !mfaCode}
-            onClick={() => void disableMfa()}
-          >
-            {t('disable')}
-          </MutationButton>
+          </SettingsField>
+          <SettingsBlock className='flex justify-end'>
+            <MutationButton
+              variant='danger-ghost'
+              pending={isUpdatingMfa}
+              pendingLabel={t('disabling')}
+              disabled={loading || !mfaPassword || !mfaCode}
+              onClick={() => void disableMfa()}
+            >
+              {t('disable')}
+            </MutationButton>
+          </SettingsBlock>
         </>
       ) : null}
-      {initialEnabled ? null : (
-        <Button
-          className='self-start'
-          variant='secondary'
-          disabled={loading}
-          asChild={!loading}
-        >
-          {loading ? t('setUp') : <a href='/account/mfa-setup'>{t('setUp')}</a>}
-        </Button>
-      )}
-    </Section>
+    </SettingsSection>
   )
 }

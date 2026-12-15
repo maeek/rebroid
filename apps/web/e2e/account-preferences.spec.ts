@@ -123,16 +123,15 @@ test('the mobile More drawer starts with an account entry that opens inline Them
 
 test('personal preferences apply immediately or have their own save action', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=general-member')
-  const theme = page.getByRole('combobox', { name: 'Theme' })
-  await theme.click()
-  await page.getByRole('option', { name: 'OLED' }).click()
+  const oled = page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: 'OLED' })
+  await oled.click()
   await expect(page.locator('html')).toHaveClass(/\boled\b/)
   await page.reload()
-  await expect(theme).toHaveText('OLED')
+  await expect(oled).toBeChecked()
 
   await expect(page.getByRole('navigation', { name: 'Preference sections' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Save photo' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save photo' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Multi-factor authentication' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Change password' })).toHaveCount(0)
   await expect(page.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveCount(0)
@@ -140,7 +139,7 @@ test('personal preferences apply immediately or have their own save action', asy
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0)
 })
 
-test('preferences use a consistent form column gap and stack fields on narrow screens', async ({ page }, testInfo) => {
+test('security preferences stack full-width sections and fields', async ({ page }, testInfo) => {
   const narrow = testInfo.project.name === 'mobile-chromium'
   await page.setViewportSize({ width: narrow ? 390 : 1440, height: 900 })
   await page.goto('/skeleton-contract-test?editor=security')
@@ -156,14 +155,9 @@ test('preferences use a consistent form column gap and stack fields on narrow sc
     await expect(second).toBeVisible()
     const firstBox = (await first.boundingBox())!
     const secondBox = (await second.boundingBox())!
-    if (narrow) {
-      expect(secondBox.x).toBeCloseTo(firstBox.x, 0)
-      expect(secondBox.y).toBeGreaterThan(firstBox.y + firstBox.height)
-    } else {
-      expect(secondBox.x - firstBox.x - firstBox.width).toBeCloseTo(32, 0)
-      expect(secondBox.y).toBeCloseTo(firstBox.y, 0)
-      expect(secondBox.height).toBeCloseTo(firstBox.height, 0)
-    }
+    expect(secondBox.x).toBeCloseTo(firstBox.x, 0)
+    expect(secondBox.width).toBeCloseTo(firstBox.width, 0)
+    expect(secondBox.y).toBeGreaterThan(firstBox.y + firstBox.height)
   }
 })
 
@@ -185,13 +179,14 @@ for (const editor of ['general', 'security']) {
   test(`${editor} preferences preserve their own loading geometry`, async ({ page }) => {
     await page.goto(`/skeleton-contract-test?editor=${editor}-loading`)
     const geometry = () =>
-      page.locator('[data-surface="editor"]').evaluateAll(sections =>
+      page.locator('[data-slot="settings-section"]').evaluateAll(sections =>
         sections.map(section => {
           const { x, y, width, height } = section.getBoundingClientRect()
           return { x, y, width, height }
         })
       )
     const loading = await geometry()
+    expect(loading.length).toBeGreaterThan(0)
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
     expect(await geometry()).toEqual(loading)
     await expect(page.getByRole('spinbutton', { name: 'List refresh interval' })).toHaveCount(0)
@@ -199,7 +194,7 @@ for (const editor of ['general', 'security']) {
     if (editor === 'security') {
       await expect(page.getByRole('link', { name: 'Set up MFA' })).toHaveAttribute('href', '/account/mfa-setup')
       await expect(page.getByRole('button', { name: 'Change password' })).toBeDisabled()
-      await expect(page.getByRole('combobox', { name: 'Theme' })).toHaveCount(0)
+      await expect(page.getByRole('radiogroup', { name: 'Theme' })).toHaveCount(0)
     }
   })
 }

@@ -21,7 +21,6 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { generateApiTokenAction, revokeApiTokenAction } from '@/server/users/actions/api-token-actions'
@@ -29,6 +28,7 @@ import { unwrapActionResult } from '@/shared/actions/action-result'
 import { apiTokenExpiryDays, type ApiTokenSummary, type ApiTokenScope } from '@/shared/contracts/api-token'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
+import { SettingsBlock, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 
 const TokenTime = ({ value }: { value: number }) => (
   <DateTimeValue
@@ -251,9 +251,8 @@ export function AccountApiTokens({
     }
   }
   return (
-    <Section
+    <SettingsSection
       title={t('title')}
-      surface='plain'
       description={
         <Link
           href='/help/api'
@@ -273,18 +272,18 @@ export function AccountApiTokens({
       }
     >
       {tokens.length === 0 ? (
-        <p className='text-sm text-foreground-muted'>{t('empty')}</p>
+        <SettingsBlock>
+          <p className='text-sm text-foreground-muted'>{t('empty')}</p>
+        </SettingsBlock>
       ) : (
-        <ul className='divide-y divide-surface-border'>
-          {tokens.map(token => (
-            <li
-              key={token.id}
-              className='flex flex-wrap items-center justify-between gap-3 py-3'
-            >
-              <div className='grid min-w-0 gap-1'>
-                <strong className='break-words'>{token.name}</strong>
-                <span className='break-words font-mono text-xs'>{token.scopes.join(', ')}</span>
-                <div className='flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground-muted'>
+        tokens.map(token => (
+          <SettingsItem
+            key={token.id}
+            title={<span className='break-words'>{token.name}</span>}
+            description={
+              <span className='grid gap-1'>
+                <span className='font-mono break-words text-foreground'>{token.scopes.join(', ')}</span>
+                <span className='flex flex-wrap gap-x-4 gap-y-1'>
                   <span>{t.rich('created', { time: () => <TokenTime value={token.createdAt} /> })}</span>
                   <span>{t.rich('expires', { time: () => <TokenTime value={token.expiresAt} /> })}</span>
                   <span>
@@ -292,22 +291,23 @@ export function AccountApiTokens({
                       ? t('neverUsed')
                       : t.rich('lastUsed', { time: () => <TokenTime value={token.lastUsedAt ?? 0} /> })}
                   </span>
-                </div>
-              </div>
-              <Button
-                type='button'
-                variant='danger-ghost'
-                aria-label={t('revokeLabel', { name: token.name })}
-                onClick={() => {
-                  setSelected(token)
-                  setError('')
-                }}
-              >
-                {t('revoke')}
-              </Button>
-            </li>
-          ))}
-        </ul>
+                </span>
+              </span>
+            }
+          >
+            <Button
+              type='button'
+              variant='danger-ghost'
+              aria-label={t('revokeLabel', { name: token.name })}
+              onClick={() => {
+                setSelected(token)
+                setError('')
+              }}
+            >
+              {t('revoke')}
+            </Button>
+          </SettingsItem>
+        ))
       )}
       <ConfirmMutationDialog
         open={selected !== null}
@@ -322,6 +322,6 @@ export function AccountApiTokens({
           if (!open) setSelected(null)
         }}
       />
-    </Section>
+    </SettingsSection>
   )
 }

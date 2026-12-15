@@ -3,14 +3,13 @@
 import { useState } from 'react'
 import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
-import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Section } from '@/components/ui/section'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { changeCurrentPasswordAction } from '@/server/users/actions/change-current-password-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 
 export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean }) => {
   const t = useTranslations('settingsSecurity.password')
@@ -45,67 +44,68 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
   }
 
   return (
-    <Section
-      surface='plain'
+    <SettingsSection
       title={t('title')}
       description={t('description')}
     >
-      <FormField
+      <SettingsField
         label={t('current')}
-        layout='vertical'
+        wide
       >
         <Input
           type='password'
+          className='w-full'
           autoComplete='current-password'
           disabled={disabled}
           value={currentPassword}
           onChange={event => setCurrentPassword(event.target.value)}
         />
-      </FormField>
-      <div className='grid min-w-0 gap-x-form-column gap-y-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'>
-        <FormField
-          label={t('new')}
-          layout='vertical'
-        >
-          <Input
-            type='password'
-            autoComplete='new-password'
-            disabled={disabled}
-            value={newPassword}
-            onChange={event => {
-              setMismatch(false)
-              setNewPassword(event.target.value)
-            }}
-          />
-        </FormField>
-        <FormField
-          label={t('confirm')}
-          layout='vertical'
-          error={mismatch ? t('mismatch') : undefined}
-        >
-          <Input
-            type='password'
-            autoComplete='new-password'
-            disabled={disabled}
-            value={confirmNewPassword}
-            aria-invalid={mismatch || undefined}
-            onChange={event => {
-              setMismatch(false)
-              setConfirmNewPassword(event.target.value)
-            }}
-          />
-        </FormField>
-      </div>
-      <MutationButton
-        className='self-start'
-        variant='secondary'
-        pending={isChangingPassword}
-        pendingLabel={t('pending')}
-        disabled={loading || !currentPassword || !newPassword || !confirmNewPassword}
-        onClick={() => void changePassword()}
+      </SettingsField>
+      <SettingsField
+        label={t('new')}
+        wide
       >
-        {t('submit')}
-      </MutationButton>
-    </Section>
+        <Input
+          type='password'
+          className='w-full'
+          autoComplete='new-password'
+          disabled={disabled}
+          value={newPassword}
+          onChange={event => {
+            setMismatch(false)
+            setNewPassword(event.target.value)
+          }}
+        />
+      </SettingsField>
+      <SettingsField
+        label={t('confirm')}
+        error={mismatch ? t('mismatch') : undefined}
+        wide
+      >
+        <Input
+          type='password'
+          className='w-full'
+          autoComplete='new-password'
+          disabled={disabled}
+          value={confirmNewPassword}
+          aria-invalid={mismatch || undefined}
+          onChange={event => {
+            setMismatch(false)
+            setConfirmNewPassword(event.target.value)
+          }}
+        />
+      </SettingsField>
+      <SettingsBlock className='flex justify-end'>
+        <MutationButton
+          variant='secondary'
+          pending={isChangingPassword}
+          pendingLabel={t('pending')}
+          disabled={loading || !currentPassword || !newPassword || !confirmNewPassword}
+          onClick={() => void changePassword()}
+        >
+          {t('submit')}
+        </MutationButton>
+      </SettingsBlock>
+    </SettingsSection>
   )
 }

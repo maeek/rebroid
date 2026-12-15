@@ -656,10 +656,9 @@ test('viewer layout keeps breadcrumbs above the device and preserves the mounted
   expect(await page.evaluate(() => scrollY)).toBe(0)
 
   await page.goto('/skeleton-contract-test?editor=general')
-  const preference = page.getByRole('combobox', { name: 'Viewer layout' })
-  await expect(preference).toHaveText('Viewer on top')
-  await preference.click()
-  await page.getByRole('option', { name: 'Viewer on the right' }).click()
+  const layouts = page.getByRole('radiogroup', { name: 'Viewer layout' })
+  await expect(layouts.getByRole('radio', { name: 'Viewer on top' })).toBeChecked()
+  await layouts.getByRole('radio', { name: 'Viewer on the right' }).click()
   await page.goto('/skeleton-contract-test?editor=app-resource')
   await expect(pane).not.toHaveAttribute('data-viewer-placement', 'top')
 })
