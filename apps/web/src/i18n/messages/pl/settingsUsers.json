@@ -33,7 +33,6 @@
       "title": "Hasła",
       "description": "Sprawdzane przy ustawianiu lub resetowaniu hasła. Istniejące hasła nadal działają.",
       "minimumLength": "Minimalna długość",
-      "minimumLengthHint": "Długie frazy są bezpieczniejsze niż krótkie, skomplikowane hasła.",
       "noMinimum": "Bez minimum"
     },
     "signIn": {
@@ -44,7 +43,7 @@
       "lockoutWindow": "Okno blokady",
       "lockoutWindowHint": "Starsze nieudane próby przestają się liczyć.",
       "sourceAttemptLimit": "Próby z jednego adresu sieciowego",
-      "sourceAttemptLimitHint": "Łącznie dla wszystkich kont w obrębie okna. Spowalnia odgadywanie haseł na wielu kontach."
+      "sourceAttemptLimitHint": "Nieudane logowania z jednego adresu sieciowego na wszystkich kontach, w obrębie okna."
     },
     "mfa": {
       "title": "Uwierzytelnianie wieloskładnikowe",
@@ -57,7 +56,8 @@
         "everyone": "Wszystkich"
       },
       "gracePeriod": "Czas na konfigurację",
-      "gracePeriodHint": "Jak długo użytkownicy mogą pracować, zanim konfiguracja stanie się obowiązkowa. 0 wymaga jej przy następnej wizycie."
+      "gracePeriodHint": "Jak długo użytkownicy mogą pracować, zanim konfiguracja stanie się obowiązkowa.",
+      "atNextVisit": "Przy następnej wizycie"
     },
     "sessions": {
       "title": "Sesje",
