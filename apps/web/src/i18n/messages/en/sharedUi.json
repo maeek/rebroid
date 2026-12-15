@@ -85,7 +85,7 @@
     "summary": {
       "hourly": "{hours, plural, one {Every hour} other {Every # hours}}",
       "weekly": "Every {day, select, 0 {Sunday} 1 {Monday} 2 {Tuesday} 3 {Wednesday} 4 {Thursday} 5 {Friday} 6 {Saturday} other {week}}",
-      "monthly": "Day {day, number} of each month",
+      "monthly": "Day {day, number, ::group-off} of each month",
       "daily": "Every day"
     },
     "preview": {

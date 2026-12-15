@@ -197,7 +197,7 @@
     "next": "Przeciągnij, aby dodać następny krok, albo do wcześniejszego kroku, aby do niego wrócić"
   },
   "stepNode": {
-    "edit": "Edytuj krok {position, number}: {step}",
+    "edit": "Edytuj krok {position, number, ::group-off}: {step}",
     "addCase": "Dodaj przypadek",
     "addElseIf": "Dodaj „w przeciwnym razie, jeśli”",
     "addCaseDescription": "Dodaj przypadek do tego przełącznika",
@@ -249,7 +249,7 @@
     "cases": "Przypadki",
     "casesDescription": "Uruchamia pierwsze dokładne dopasowanie. W przeciwnym razie przepływ używa gałęzi „W przeciwnym razie”, jeśli ma ona kroki.",
     "addCase": "Dodaj przypadek",
-    "caseValue": "Wartość przypadku {position, number}",
+    "caseValue": "Wartość przypadku {position, number, ::group-off}",
     "duplicateCase": "Wcześniejszy przypadek już pasuje do tej wartości.",
     "caseTypeMismatch": "Ten przypadek ma inny typ niż dopasowywana wartość.",
     "deleteCase": "Usuń przypadek",

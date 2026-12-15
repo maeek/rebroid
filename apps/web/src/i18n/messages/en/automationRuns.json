@@ -14,7 +14,7 @@
       "result": "Result",
       "duration": "Duration"
     },
-    "stepTitle": "{number, number}. {label}",
+    "stepTitle": "{number, number, ::group-off}. {label}",
     "identifiers": "Step identifiers",
     "stepId": "Step ID",
     "commandId": "Command ID",
@@ -36,7 +36,7 @@
     "stopFailed": "Could not stop the run",
     "failed": "Workflow run failed",
     "viewFailedStep": "View failed step",
-    "failedStep": "Failed step {number, number} · {label}",
+    "failedStep": "Failed step {number, number, ::group-off} · {label}",
     "fields": {
       "runId": "Run ID",
       "requestId": "Request ID",

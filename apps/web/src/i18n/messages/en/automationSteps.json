@@ -197,7 +197,7 @@
     "next": "Drag to add the next step, or to an earlier step to loop back to it"
   },
   "stepNode": {
-    "edit": "Edit step {position, number}: {step}",
+    "edit": "Edit step {position, number, ::group-off}: {step}",
     "addCase": "Add case",
     "addElseIf": "Add else if",
     "addCaseDescription": "Add a case to this switch",
@@ -249,7 +249,7 @@
     "cases": "Cases",
     "casesDescription": "Runs the first exact match. Otherwise, the workflow uses the Otherwise branch when it has steps.",
     "addCase": "Add case",
-    "caseValue": "Case {position, number} value",
+    "caseValue": "Case {position, number, ::group-off} value",
     "duplicateCase": "An earlier case already matches this value.",
     "caseTypeMismatch": "This case has a different type from the value being matched.",
     "deleteCase": "Delete case",

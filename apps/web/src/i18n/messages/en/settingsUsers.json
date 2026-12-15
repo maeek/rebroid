@@ -142,7 +142,7 @@
     "title": "Create group",
     "description": "Set the permissions and quotas inherited by group members.",
     "progress": "Group creation progress",
-    "stepLabel": "{number, number}. {step}",
+    "stepLabel": "{number, number, ::group-off}. {step}",
     "steps": {
       "details": "Details",
       "quotas": "Quotas",

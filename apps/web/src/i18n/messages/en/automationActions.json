@@ -26,7 +26,7 @@
   },
   "pixels": {
     "point": "({x, number, ::group-off}, {y, number, ::group-off}) px",
-    "swipe": "({x1, number}, {y1, number}) → ({x2, number}, {y2, number}) px",
+    "swipe": "({x1, number, ::group-off}, {y1, number, ::group-off}) → ({x2, number, ::group-off}, {y2, number, ::group-off}) px",
     "x": "X",
     "y": "Y",
     "startX": "Start X",

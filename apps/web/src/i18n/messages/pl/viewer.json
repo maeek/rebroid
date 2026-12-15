@@ -308,7 +308,7 @@
   },
   "player": {
     "start": "Uruchom {name}",
-    "stepOf": "Krok {step, number} z {total, number}",
+    "stepOf": "Krok {step, number, ::group-off} z {total, number}",
     "setupProgress": "Postęp konfiguracji",
     "next": "Dalej · {label}",
     "stepState": {
@@ -699,7 +699,7 @@
       "blocked": "Zablokowano",
       "starting": "Uruchamianie zadania…",
       "verifiedObservations": "Zweryfikowane obserwacje",
-      "observation": "Obserwacja {number, number}",
+      "observation": "Obserwacja {number, number, ::group-off}",
       "taskActivity": "Aktywność zadania",
       "canceled": "Uruchomienie anulowane.",
       "continueTask": "Kontynuuj zadanie"
@@ -881,7 +881,7 @@
       "allPassed": "Wszystkie {steps} zaliczone w {duration}",
       "finishedIn": "Zakończono w {duration}",
       "failedBeforeFirst": "Niepowodzenie przed pierwszym krokiem",
-      "failedAtStep": "Niepowodzenie w kroku {step, number}",
+      "failedAtStep": "Niepowodzenie w kroku {step, number, ::group-off}",
       "passedStoppedAfter": "{passed} zaliczone · zatrzymano po {duration}",
       "stoppedAfterStep": "Zatrzymano po kroku {count, number}",
       "stoppedBeforeFirst": "Zatrzymano przed pierwszym krokiem",

@@ -308,7 +308,7 @@
   },
   "player": {
     "start": "Start {name}",
-    "stepOf": "Step {step, number} of {total, number}",
+    "stepOf": "Step {step, number, ::group-off} of {total, number}",
     "setupProgress": "Setup progress",
     "next": "Next · {label}",
     "stepState": {
@@ -699,7 +699,7 @@
       "blocked": "Blocked",
       "starting": "Starting the task…",
       "verifiedObservations": "Verified observations",
-      "observation": "Observation {number, number}",
+      "observation": "Observation {number, number, ::group-off}",
       "taskActivity": "Task activity",
       "canceled": "Run canceled.",
       "continueTask": "Continue the task"
@@ -881,7 +881,7 @@
       "allPassed": "All {steps} passed in {duration}",
       "finishedIn": "Finished in {duration}",
       "failedBeforeFirst": "Failed before the first step",
-      "failedAtStep": "Failed at step {step, number}",
+      "failedAtStep": "Failed at step {step, number, ::group-off}",
       "passedStoppedAfter": "{passed} passed · stopped after {duration}",
       "stoppedAfterStep": "Stopped after step {count, number}",
       "stoppedBeforeFirst": "Stopped before the first step",

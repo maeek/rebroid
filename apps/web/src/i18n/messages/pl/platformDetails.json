@@ -20,7 +20,7 @@
     "empty": "Docker nie zwrócił danych inspekcji",
     "loading": "Wczytywanie danych inspekcji",
     "tree": {
-      "item": "Element {number, number}",
+      "item": "Element {number, number, ::group-off}",
       "empty": "Puste",
       "none": "Brak",
       "value": "Wartość",
@@ -325,7 +325,7 @@
     "addressing": "Adresowanie",
     "noSubnet": "Brak podsieci",
     "subnet": "Podsieć",
-    "subnetNumbered": "Podsieć {number, number}",
+    "subnetNumbered": "Podsieć {number, number, ::group-off}",
     "subnetUsable": "{subnet} · dostępne adresy: {usable}",
     "gateway": "Brama",
     "ipRange": "Zakres IP",

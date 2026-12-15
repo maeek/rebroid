@@ -14,7 +14,7 @@
       "result": "Wynik",
       "duration": "Czas trwania"
     },
-    "stepTitle": "{number, number}. {label}",
+    "stepTitle": "{number, number, ::group-off}. {label}",
     "identifiers": "Identyfikatory kroku",
     "stepId": "ID kroku",
     "commandId": "ID polecenia",
@@ -36,7 +36,7 @@
     "stopFailed": "Nie udało się zatrzymać uruchomienia",
     "failed": "Uruchomienie przepływu nie powiodło się",
     "viewFailedStep": "Pokaż nieudany krok",
-    "failedStep": "Nieudany krok {number, number} · {label}",
+    "failedStep": "Nieudany krok {number, number, ::group-off} · {label}",
     "fields": {
       "runId": "ID uruchomienia",
       "requestId": "ID żądania",

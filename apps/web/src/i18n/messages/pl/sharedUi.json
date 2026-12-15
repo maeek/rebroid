@@ -85,7 +85,7 @@
     "summary": {
       "hourly": "{hours, plural, one {Co godzinę} few {Co # godziny} many {Co # godzin} other {Co # godziny}}",
       "weekly": "{day, select, 0 {W każdą niedzielę} 1 {W każdy poniedziałek} 2 {W każdy wtorek} 3 {W każdą środę} 4 {W każdy czwartek} 5 {W każdy piątek} 6 {W każdą sobotę} other {Co tydzień}}",
-      "monthly": "{day, number}. dnia każdego miesiąca",
+      "monthly": "{day, number, ::group-off}. dnia każdego miesiąca",
       "daily": "Codziennie"
     },
     "preview": {

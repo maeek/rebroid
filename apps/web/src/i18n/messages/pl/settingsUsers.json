@@ -142,7 +142,7 @@
     "title": "Utwórz grupę",
     "description": "Ustaw uprawnienia i limity dziedziczone przez członków grupy.",
     "progress": "Postęp tworzenia grupy",
-    "stepLabel": "{number, number}. {step}",
+    "stepLabel": "{number, number, ::group-off}. {step}",
     "steps": {
       "details": "Szczegóły",
       "quotas": "Limity",

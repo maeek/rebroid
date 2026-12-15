@@ -20,7 +20,7 @@
     "empty": "Docker returned no inspect data",
     "loading": "Loading inspect data",
     "tree": {
-      "item": "Item {number, number}",
+      "item": "Item {number, number, ::group-off}",
       "empty": "Empty",
       "none": "None",
       "value": "Value",
@@ -325,7 +325,7 @@
     "addressing": "Addressing",
     "noSubnet": "No subnet",
     "subnet": "Subnet",
-    "subnetNumbered": "Subnet {number, number}",
+    "subnetNumbered": "Subnet {number, number, ::group-off}",
     "subnetUsable": "{subnet} · {usable} usable",
     "gateway": "Gateway",
     "ipRange": "IP range",
