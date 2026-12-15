@@ -1,0 +1,63 @@
+{
+  "dialog": {
+    "close": "Close",
+    "cancel": "Cancel"
+  },
+  "confirm": {
+    "textLabel": "Confirmation text",
+    "textDescription": "Enter <code>{text}</code> to confirm."
+  },
+  "breadcrumb": {
+    "label": "breadcrumb"
+  },
+  "failure": {
+    "summary": "Error details",
+    "code": "Code: {code}",
+    "reference": "Reference: {reference}"
+  },
+  "file": {
+    "dropFeedback": "File drop feedback",
+    "dropTitle": "Drop files to upload",
+    "uploading": "Uploading…",
+    "choose": "Choose file",
+    "chooseNamed": "Choose {name}",
+    "empty": "No file selected",
+    "progress": "File upload progress"
+  },
+  "field": {
+    "unsaved": "Unsaved change",
+    "unsavedSuffix": "(unsaved change)"
+  },
+  "combobox": {
+    "search": "Search options",
+    "empty": "No options found.",
+    "otherGroup": "Other",
+    "showOptions": "Show options",
+    "remove": "Remove {label}",
+    "create": "Create “{label}”"
+  },
+  "mutation": {
+    "saving": "Saving…",
+    "saved": "Saved"
+  },
+  "notice": {
+    "retry": "Try again",
+    "retrying": "Retrying…"
+  },
+  "slider": {
+    "default": "Default"
+  },
+  "progress": {
+    "inProgress": "In progress"
+  },
+  "toast": {
+    "close": "Close",
+    "more": "+{count}"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "oled": "OLED",
+    "system": "System"
+  }
+}

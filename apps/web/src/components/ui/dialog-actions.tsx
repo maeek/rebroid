@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode, Ref } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogFooter } from '@/components/ui/dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -36,7 +37,7 @@ type DialogActionsProps = {
 export const DialogActions = ({
   className,
   leading,
-  cancelLabel = 'Cancel',
+  cancelLabel,
   cancelVariant = 'secondary',
   cancelClassName,
   cancelRef,
@@ -52,6 +53,7 @@ export const DialogActions = ({
   pendingLabel,
   onSubmit
 }: DialogActionsProps) => {
+  const t = useTranslations('ui')
   const cancel = (
     <Button
       ref={cancelRef}
@@ -61,7 +63,7 @@ export const DialogActions = ({
       disabled={cancelDisabled ?? pending}
       onClick={onCancel}
     >
-      {cancelLabel}
+      {cancelLabel ?? t('dialog.cancel')}
     </Button>
   )
   const submitProps = {

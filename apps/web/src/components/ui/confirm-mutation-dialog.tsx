@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
@@ -11,7 +12,7 @@ import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { cn } from '@/lib/utils'
 
 export const ConfirmMutationDialog = ({
-  cancelLabel = 'Cancel',
+  cancelLabel,
   children,
   confirmationText,
   confirmDisabled = false,
@@ -47,6 +48,7 @@ export const ConfirmMutationDialog = ({
   onClosed?: () => void
   onOpenChange: (open: boolean) => void
 }) => {
+  const t = useTranslations('ui')
   const cancelRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [enteredText, setEnteredText] = useState('')
@@ -106,12 +108,11 @@ export const ConfirmMutationDialog = ({
           {displayed.confirmationText ? (
             <FormField
               layout='vertical'
-              label='Confirmation text'
-              description={
-                <>
-                  Enter <code className='font-medium text-foreground'>{displayed.confirmationText}</code> to confirm.
-                </>
-              }
+              label={t('confirm.textLabel')}
+              description={t.rich('confirm.textDescription', {
+                text: displayed.confirmationText,
+                code: chunks => <code className='font-medium text-foreground'>{chunks}</code>
+              })}
             >
               <Input
                 ref={inputRef}

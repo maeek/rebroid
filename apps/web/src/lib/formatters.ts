@@ -1,9 +1,15 @@
-import type { createFormatter } from 'next-intl'
 import { isSupportedLocale, sourceLocale, type Locale } from '@/i18n/locales'
 import { formatDisplayNumber } from './format'
-import { formatByteRate, formatBytes, formatGigabytes, formatMemorySize, type FormatBytesPrecision } from './format-bytes'
+import {
+  formatByteRate,
+  formatBytes,
+  formatGigabytes,
+  formatMemorySize,
+  type FormatBytesPrecision
+} from './format-bytes'
 import { formatDuration, formatUptime, type FormatDurationOptions } from './format-duration'
 import { formatRelativeTime } from './relative-time'
+import type { createFormatter } from 'next-intl'
 
 type IntlFormatter = ReturnType<typeof createFormatter>
 type DateInput = Date | string | number

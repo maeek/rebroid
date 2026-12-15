@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Combobox } from '@base-ui/react/combobox'
 import { IconCheck, IconSearch, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import {
   chipInputSurfaceClassName,
   floatingLayerClassName,
@@ -41,14 +42,15 @@ export const MultiSelectCombobox = ({
   className,
   createOption,
   disabled = false,
-  emptyLabel = 'No options found.',
+  emptyLabel,
   id,
   name,
   onValueChange,
   options,
-  placeholder = 'Search options',
+  placeholder,
   value
 }: MultiSelectComboboxProps) => {
+  const t = useTranslations('ui')
   const [open, setOpen] = React.useState(false)
   const [query, setQuery] = React.useState('')
   // The list opens under the whole field; the search box moves and narrows as chips are added.
@@ -127,7 +129,7 @@ export const MultiSelectCombobox = ({
                 >
                   <span className='truncate'>{option?.label ?? selectedValue}</span>
                   <Combobox.ChipRemove
-                    aria-label={`Remove ${option?.label ?? selectedValue}`}
+                    aria-label={t('combobox.remove', { label: option?.label ?? selectedValue })}
                     className='rounded-full text-foreground-muted outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
                   >
                     <IconX className='size-3.5' />
@@ -143,7 +145,7 @@ export const MultiSelectCombobox = ({
             id={id}
             aria-describedby={ariaDescribedBy}
             aria-invalid={ariaInvalid}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t('combobox.search')}
             onFocus={() => setOpen(true)}
             onClick={() => setOpen(true)}
             className='min-w-20 flex-1 border-0 bg-transparent py-1 text-sm touch:text-base/6 text-foreground outline-none placeholder:text-foreground-muted'
@@ -166,7 +168,7 @@ export const MultiSelectCombobox = ({
             )}
           >
             <Combobox.Empty className='text-center text-sm text-foreground-muted'>
-              <span className='block px-3 py-6'>{emptyLabel}</span>
+              <span className='block px-3 py-6'>{emptyLabel ?? t('combobox.empty')}</span>
             </Combobox.Empty>
             <Combobox.List className='scrollbar-thin max-h-[min(var(--available-height),20rem)] overflow-y-auto transform-gpu p-1'>
               {(optionValue: string, index: number) => {
@@ -187,7 +189,9 @@ export const MultiSelectCombobox = ({
                   >
                     <span className='grid min-w-0 flex-1 gap-0.5'>
                       <span className='truncate text-sm font-medium'>
-                        {option.value === customOption?.value ? `Create “${option.label}”` : option.label}
+                        {option.value === customOption?.value
+                          ? t('combobox.create', { label: option.label })
+                          : option.label}
                       </span>
                       {option.description ? (
                         <span className='text-xs leading-5 text-foreground-muted'>{option.description}</span>

@@ -3,6 +3,7 @@
 import { useMemo, useState, type ComponentType } from 'react'
 import { Combobox } from '@base-ui/react/combobox'
 import { IconCheck, IconChevronDown } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import {
   controlSurfaceClassName,
   floatingLayerClassName,
@@ -42,9 +43,10 @@ export const SingleSelectCombobox = ({
   onValueChange,
   disabled,
   inline = false,
-  placeholder = 'Search options',
+  placeholder,
   ...attributes
 }: Props) => {
+  const t = useTranslations('ui')
   const [open, setOpen] = useState(false)
   const [typedValue, setTypedValue] = useState('')
   const optionsByValue = useMemo(() => {
@@ -60,13 +62,13 @@ export const SingleSelectCombobox = ({
     if (!options.some(option => option.group)) return null
     const byLabel = new Map<string, string[]>()
     for (const option of optionsByValue.values()) {
-      const label = option.group ?? 'Other'
+      const label = option.group ?? t('combobox.otherGroup')
       const members = byLabel.get(label) ?? []
       members.push(option.value)
       byLabel.set(label, members)
     }
     return Array.from(byLabel, ([label, members]) => ({ label, items: members }))
-  }, [options, optionsByValue])
+  }, [options, optionsByValue, t])
   const renderItem = (itemValue: string) => {
     const option = optionsByValue.get(itemValue)
     const Artwork = option?.Artwork
@@ -100,7 +102,7 @@ export const SingleSelectCombobox = ({
   const list = (
     <>
       <Combobox.Empty className='text-sm text-foreground-muted'>
-        <span className='block p-4'>No options found.</span>
+        <span className='block p-4'>{t('combobox.empty')}</span>
       </Combobox.Empty>
       <Combobox.List className='scrollbar-thin max-h-[min(22rem,50dvh)] overflow-y-auto transform-gpu overscroll-contain p-1'>
         {groups
@@ -153,7 +155,7 @@ export const SingleSelectCombobox = ({
           {...attributes}
           onFocus={() => setOpen(true)}
           onClick={() => setOpen(true)}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('combobox.search')}
           className={cn(
             'touch-control h-9 w-full min-w-0 rounded-control px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring touch:text-base/6',
             !inline && 'pr-9 touch:pr-11',
@@ -162,7 +164,7 @@ export const SingleSelectCombobox = ({
         />
         {!inline ? (
           <Combobox.Trigger
-            aria-label='Show options'
+            aria-label={t('combobox.showOptions')}
             className='touch-control absolute inset-y-0 right-0 flex w-9 items-center justify-center text-foreground-muted'
           >
             <IconChevronDown className='size-4' />

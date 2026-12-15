@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { IconCheck, IconLoader2 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { ActionStateContent } from '@/components/ui/action-state-content'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -22,10 +23,11 @@ export const MutationButton = ({
   pending = false,
   pendingLabel,
   success,
-  successLabel = 'Saved',
+  successLabel,
   animate = true,
   ...props
 }: MutationButtonProps) => {
+  const t = useTranslations('ui')
   let state = 'idle'
   if (success) state = 'success'
   if (pending) state = 'pending'
@@ -51,7 +53,7 @@ export const MutationButton = ({
             aria-hidden
             className='size-4'
           />
-          {successLabel}
+          {successLabel ?? t('mutation.saved')}
         </>
       )
     })

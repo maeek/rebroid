@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { IconAlertTriangle, IconCircleCheck, IconInfoCircle, IconProgressAlert } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FailureDetails } from '@/components/ui/failure-details'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -34,15 +35,11 @@ export type NoticeRetry = {
   placement?: 'actions' | 'body'
 }
 
-const NoticeRetryButton = ({
-  onRetry,
-  pending,
-  label = 'Try again',
-  pendingLabel = 'Retrying…',
-  variant = 'ghost',
-  size
-}: NoticeRetry) =>
-  pending === undefined ? (
+const NoticeRetryButton = ({ onRetry, pending, label, pendingLabel, variant = 'ghost', size }: NoticeRetry) => {
+  const t = useTranslations('ui')
+  label ??= t('notice.retry')
+  pendingLabel ??= t('notice.retrying')
+  return pending === undefined ? (
     <Button
       type='button'
       variant={variant}
@@ -63,6 +60,7 @@ const NoticeRetryButton = ({
       {label}
     </MutationButton>
   )
+}
 
 export const Notice = ({
   actions,

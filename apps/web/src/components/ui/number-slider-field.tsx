@@ -1,6 +1,7 @@
 'use client'
 
 import { useContext } from 'react'
+import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { Visible } from '@/components/ui/visible'
 import { formatDisplayNumber } from '@/lib/format'
@@ -76,6 +77,7 @@ export const NumberSliderField = ({
   disabled,
   loading: loadingProp = false
 }: NumberSliderFieldProps) => {
+  const t = useTranslations('ui')
   const formLoading = useContext(FormLoadingContext)
   const loading = loadingProp || formLoading
   const sideBySide = layout === 'side-by-side'
@@ -153,7 +155,7 @@ export const NumberSliderField = ({
               max={sliderMax}
               step={step}
               value={[sliderValue]}
-              getAriaValueText={allowEmpty && empty ? () => 'Default' : undefined}
+              getAriaValueText={allowEmpty && empty ? () => t('slider.default') : undefined}
               onValueChange={v => {
                 onValueChange(String(v[0]))
                 safeVibrate(30)

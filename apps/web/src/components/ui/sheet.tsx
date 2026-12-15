@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Dialog as SheetPrimitive } from '@base-ui/react/dialog'
 import { IconX } from '@tabler/icons-react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { useTranslations } from 'next-intl'
 import { dialogSurfaceClassName, overlayClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { useModalBack } from './use-modal-back'
@@ -61,25 +62,28 @@ interface SheetContentProps
   extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Popup>, VariantProps<typeof sheetVariants> {}
 
 const SheetContent = React.forwardRef<React.ElementRef<typeof SheetPrimitive.Popup>, SheetContentProps>(
-  ({ side = 'right', className, children, ...props }, ref) => (
-    <SheetPortal>
-      <SheetOverlay />
-      <SheetPrimitive.Popup
-        ref={ref}
-        className={cn(sheetVariants({ side }), dialogSurfaceClassName, 'rounded-none! border-0!', className)}
-        {...props}
-      >
-        <SheetPrimitive.Close className='touch-control absolute right-4 top-4 inline-flex items-center justify-center rounded-full opacity-70 ring-offset-background transition-[background-color,opacity] hover:bg-surface-band/80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[open]:bg-surface-band'>
-          <IconX
-            aria-hidden
-            className='size-4'
-          />
-          <span className='sr-only'>Close</span>
-        </SheetPrimitive.Close>
-        {children}
-      </SheetPrimitive.Popup>
-    </SheetPortal>
-  )
+  ({ side = 'right', className, children, ...props }, ref) => {
+    const t = useTranslations('ui')
+    return (
+      <SheetPortal>
+        <SheetOverlay />
+        <SheetPrimitive.Popup
+          ref={ref}
+          className={cn(sheetVariants({ side }), dialogSurfaceClassName, 'rounded-none! border-0!', className)}
+          {...props}
+        >
+          <SheetPrimitive.Close className='touch-control absolute right-4 top-4 inline-flex items-center justify-center rounded-full opacity-70 ring-offset-background transition-[background-color,opacity] hover:bg-surface-band/80 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[open]:bg-surface-band'>
+            <IconX
+              aria-hidden
+              className='size-4'
+            />
+            <span className='sr-only'>{t('dialog.close')}</span>
+          </SheetPrimitive.Close>
+          {children}
+        </SheetPrimitive.Popup>
+      </SheetPortal>
+    )
+  }
 )
 SheetContent.displayName = 'SheetContent'
 

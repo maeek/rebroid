@@ -170,5 +170,19 @@
     "statusResults": "{count, plural, one {# result} other {# results}}",
     "searchWorkspaceToo": "Search workspace too",
     "filterBy": "Filter {scope} by “{term}”"
+  },
+  "metadata": {
+    "description": "Stop making me install your dumb apps on my phone!"
+  },
+  "pageStates": {
+    "errorTitle": "This page couldn’t load",
+    "errorDescription": "Something interrupted the request. Try again, or return to Overview to check the platform’s status.",
+    "retry": "Try again",
+    "goToOverview": "Go to overview",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "This page may have moved, or the record may no longer exist.",
+    "backToDevices": "Back to devices",
+    "viewerErrorTitle": "Viewer unavailable",
+    "viewerErrorDescription": "The live display could not finish loading."
   }
 }

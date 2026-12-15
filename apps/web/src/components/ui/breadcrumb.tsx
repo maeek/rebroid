@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { PrimitiveSlot } from '@/components/ui/primitive-slot'
 import { cn } from '@/lib/utils'
 
@@ -8,13 +9,16 @@ const Breadcrumb = React.forwardRef<
   React.ComponentPropsWithoutRef<'nav'> & {
     separator?: React.ReactNode
   }
->(({ ...props }, ref) => (
-  <nav
-    ref={ref}
-    aria-label='breadcrumb'
-    {...props}
-  />
-))
+>(({ ...props }, ref) => {
+  const t = useTranslations('ui')
+  return (
+    <nav
+      ref={ref}
+      aria-label={t('breadcrumb.label')}
+      {...props}
+    />
+  )
+})
 Breadcrumb.displayName = 'Breadcrumb'
 
 const BreadcrumbList = React.forwardRef<HTMLOListElement, React.ComponentPropsWithoutRef<'ol'>>(

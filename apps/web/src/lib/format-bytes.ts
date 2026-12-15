@@ -24,10 +24,7 @@ const decimal = (value: number, locale: Locale, fractionDigits: { min: number; m
  * `fixed` (default) always prints two decimals: "18.00 GB", "512.00 B".
  * `compact` prints one decimal below 10 and whole numbers above, without a trailing ".0": "6.4 GB", "18 GB", "512 B".
  */
-export const formatBytes = (
-  bytes: number,
-  { precision = 'fixed', locale = sourceLocale }: FormatBytesOptions = {}
-) => {
+export const formatBytes = (bytes: number, { precision = 'fixed', locale = sourceLocale }: FormatBytesOptions = {}) => {
   if (!bytes || (precision === 'compact' && bytes < 0)) {
     return '0 B'
   }

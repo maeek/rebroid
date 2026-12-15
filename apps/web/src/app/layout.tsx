@@ -6,7 +6,7 @@ import Providers from './providers'
 // eslint-disable-next-line import/order
 import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
-import { getLocale } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { ThemeProvider } from 'next-themes'
 import NextTopLoader from 'nextjs-toploader'
 import { Toaster } from '@/components/ui/toaster'
@@ -42,9 +42,9 @@ const ubuntu = localFont({
   fallback: ['system-ui', 'sans-serif']
 })
 
-export const metadata: Metadata = {
+export const generateMetadata = async (): Promise<Metadata> => ({
   title: defaultDocumentTitle,
-  description: 'Stop making me install your dumb apps on my phone!',
+  description: (await getTranslations('shell.metadata'))('description'),
   manifest: '/manifest.webmanifest',
   icons: {
     apple: '/rebroid-icon-192.png'
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     title: 'Rebroid',
     statusBarStyle: 'black-translucent'
   }
-}
+})
 
 export const viewport: Viewport = {
   width: 'device-width',

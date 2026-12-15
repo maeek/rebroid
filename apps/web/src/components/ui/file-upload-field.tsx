@@ -4,6 +4,7 @@
 
 import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { IconUpload } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Surface } from '@/components/ui/surface'
@@ -28,20 +29,25 @@ export const FileUploadField = ({
   disabled,
   pending,
   progress,
-  pendingLabel = 'Uploading…',
+  pendingLabel: pendingLabelProp,
   filenameLabel,
-  buttonLabel = 'Choose file',
-  emptyLabel = 'No file selected',
+  buttonLabel: buttonLabelProp,
+  emptyLabel: emptyLabelProp,
   preview,
   previewActions,
   ...props
 }: FileUploadFieldProps) => {
+  const t = useTranslations('ui')
+  const pendingLabel = pendingLabelProp ?? t('file.uploading')
+  const buttonLabel = buttonLabelProp ?? t('file.choose')
+  const emptyLabel = emptyLabelProp ?? t('file.empty')
   const generatedId = useId()
   const inputId = id ?? generatedId
   const input = useRef<HTMLInputElement>(null)
   const [filename, setFilename] = useState('')
   const displayFilename = filenameLabel ?? (filename || emptyLabel)
-  let accessibleLabel = !preview && props['aria-label'] ? `Choose ${props['aria-label']}` : undefined
+  let accessibleLabel =
+    !preview && props['aria-label'] ? t('file.chooseNamed', { name: props['aria-label'] }) : undefined
   if (pending && !preview) accessibleLabel = pendingLabel
   const statusText = pending ? [pendingLabel, displayFilename].filter(Boolean).join(' ') : displayFilename
   const status = (
@@ -66,7 +72,7 @@ export const FileUploadField = ({
         <div className='mt-1 flex items-center gap-2'>
           <OperationProgress
             value={progress}
-            label='File upload progress'
+            label={t('file.progress')}
             className='h-1 bg-control-border/45'
           />
           <span

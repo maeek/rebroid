@@ -2,6 +2,7 @@
 
 import { useId, type ComponentProps } from 'react'
 import { IconCheck, IconLoader2 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { feedbackIconClassName } from './feedback-motion'
@@ -19,9 +20,10 @@ export const MutationSwitch = ({
   feedback?: 'before' | 'after'
 }) => {
   const statusId = useId()
+  const t = useTranslations('ui')
   let message = ''
-  if (success) message = 'Saved'
-  if (pending) message = 'Saving…'
+  if (success) message = t('mutation.saved')
+  if (pending) message = t('mutation.saving')
   return (
     <span
       data-slot='mutation-switch'

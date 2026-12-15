@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { IconRestore } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -40,7 +41,11 @@ type FieldControlProps = {
   'aria-invalid'?: React.AriaAttributes['aria-invalid']
 }
 
+/** Marks a required field next to its label; the input itself carries `required` for assistive technology. */
+const requiredMarker = '*'
+
 export const FormField = (props: FormFieldProps) => {
+  const t = useTranslations('ui')
   const {
     children,
     className,
@@ -117,7 +122,7 @@ export const FormField = (props: FormFieldProps) => {
           >
             {modified !== undefined ? <ModifiedIndicator modified={Boolean(modified && !loading)} /> : null}
             {label}
-            {required ? <span className='ml-1 text-xs font-medium text-foreground-muted'>*</span> : null}
+            {required ? <span className='ml-1 text-xs font-medium text-foreground-muted'>{requiredMarker}</span> : null}
           </Label>
           {labelAction && !loading ? <div className='ml-auto'>{labelAction}</div> : null}
           {showReset && resetAction ? (
@@ -138,7 +143,7 @@ export const FormField = (props: FormFieldProps) => {
             id={modifiedId}
             className='sr-only'
           >
-            Unsaved change
+            {t('field.unsaved')}
           </span>
         ) : null}
         {description ? (

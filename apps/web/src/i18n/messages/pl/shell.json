@@ -170,5 +170,19 @@
     "statusResults": "{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}",
     "searchWorkspaceToo": "Przeszukaj też obszar roboczy",
     "filterBy": "Filtruj {scope} według „{term}”"
+  },
+  "metadata": {
+    "description": "Przestań kazać mi instalować twoje głupie aplikacje na telefonie!"
+  },
+  "pageStates": {
+    "errorTitle": "Nie udało się wczytać tej strony",
+    "errorDescription": "Coś przerwało żądanie. Spróbuj ponownie albo wróć do Przeglądu, aby sprawdzić stan platformy.",
+    "retry": "Spróbuj ponownie",
+    "goToOverview": "Przejdź do przeglądu",
+    "notFoundTitle": "Nie znaleziono strony",
+    "notFoundDescription": "Ta strona mogła zostać przeniesiona albo rekord już nie istnieje.",
+    "backToDevices": "Wróć do urządzeń",
+    "viewerErrorTitle": "Podgląd jest niedostępny",
+    "viewerErrorDescription": "Nie udało się wczytać obrazu na żywo."
   }
 }

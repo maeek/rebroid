@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { getBaseChildren, getBaseRender } from '@/components/ui/base-render'
 import { EditorFormContext, EditorSectionContext } from '@/components/ui/editor-form-context'
 import { dialogSurfaceClassName, overlayClassName, triggerResetClassName } from '@/components/ui/surface'
@@ -103,6 +104,7 @@ function DialogContent({
   showCloseButton?: boolean
   'data-editor-dialog'?: string
 }) {
+  const t = useTranslations('ui')
   return (
     <DialogPortal
       data-slot='dialog-portal'
@@ -129,7 +131,7 @@ function DialogContent({
               className="touch-control touch-manipulation ring-offset-background focus-visible:ring-ring absolute end-2 top-2 inline-flex size-8 items-center justify-center rounded-full text-foreground-muted transition-colors hover:bg-surface-band/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
             >
               <IconX aria-hidden />
-              <span className='sr-only'>Close</span>
+              <span className='sr-only'>{t('dialog.close')}</span>
             </DialogPrimitive.Close>
           </Visible>
         </DialogPrimitive.Popup>

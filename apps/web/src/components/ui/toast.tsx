@@ -4,6 +4,7 @@ import * as React from 'react'
 import { Toast as ToastPrimitives } from '@base-ui/react/toast'
 import { IconAlertTriangle, IconCheck, IconInfoCircle, IconX, type Icon } from '@tabler/icons-react'
 import { cva, type VariantProps } from 'class-variance-authority'
+import { useTranslations } from 'next-intl'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import styles from './toast.module.css'
@@ -99,24 +100,27 @@ const ToastBody = ({ className, ...props }: React.ComponentProps<'div'>) => (
 const ToastClose = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Close>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Close>
->(({ className, ...props }, ref) => (
-  <ToastPrimitives.Close
-    ref={ref}
-    aria-label='Close'
-    aria-hidden={false}
-    className={cn(
-      'touch-control absolute right-2 top-2 z-10 inline-flex size-8 items-center justify-center rounded-control text-foreground-muted transition-colors hover:bg-control-hover hover:text-foreground motion-reduce:transition-none',
-      focusRingClassName,
-      className
-    )}
-    {...props}
-  >
-    <IconX
-      aria-hidden='true'
-      className='size-4'
-    />
-  </ToastPrimitives.Close>
-))
+>(({ className, ...props }, ref) => {
+  const t = useTranslations('ui')
+  return (
+    <ToastPrimitives.Close
+      ref={ref}
+      aria-label={t('toast.close')}
+      aria-hidden={false}
+      className={cn(
+        'touch-control absolute right-2 top-2 z-10 inline-flex size-8 items-center justify-center rounded-control text-foreground-muted transition-colors hover:bg-control-hover hover:text-foreground motion-reduce:transition-none',
+        focusRingClassName,
+        className
+      )}
+      {...props}
+    >
+      <IconX
+        aria-hidden='true'
+        className='size-4'
+      />
+    </ToastPrimitives.Close>
+  )
+})
 ToastClose.displayName = 'ToastClose'
 
 const ToastAction = React.forwardRef<
@@ -159,8 +163,9 @@ const ToastDescription = React.forwardRef<
 ))
 ToastDescription.displayName = 'ToastDescription'
 
-const ToastCount = ({ count }: { count: number }) =>
-  count > 0 ? (
+const ToastCount = ({ count }: { count: number }) => {
+  const t = useTranslations('ui')
+  return count > 0 ? (
     <span
       aria-hidden='true'
       className={cn(
@@ -168,9 +173,10 @@ const ToastCount = ({ count }: { count: number }) =>
         'pointer-events-none absolute right-3 bottom-2 text-xs tabular-nums text-foreground-muted'
       )}
     >
-      +{count}
+      {t('toast.more', { count })}
     </span>
   ) : null
+}
 
 export {
   ToastProvider,

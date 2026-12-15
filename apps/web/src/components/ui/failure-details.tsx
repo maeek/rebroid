@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
 /**
  * A failure's facts on demand: what the caller passes, the error code and the support reference. Hidden when
@@ -17,6 +18,7 @@ export function FailureDetails({
   requestId?: string | null
   code?: string | null
 }) {
+  const t = useTranslations('ui')
   const [open, setOpen] = useState(false)
   const reference = requestId && requestId !== 'local' ? requestId : null
   if (!children && !reference && !code) return null
@@ -34,15 +36,15 @@ export function FailureDetails({
         }}
         className='w-fit cursor-pointer rounded-control hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring'
       >
-        Error details
+        {t('failure.summary')}
       </summary>
       <div
         key={open ? 'open' : 'closed'}
         className='mt-1 grid gap-1 select-text'
       >
         {children}
-        {code ? <p>Code: {code}</p> : null}
-        {reference ? <p>Reference: {reference}</p> : null}
+        {code ? <p>{t('failure.code', { code })}</p> : null}
+        {reference ? <p>{t('failure.reference', { reference })}</p> : null}
       </div>
     </details>
   )

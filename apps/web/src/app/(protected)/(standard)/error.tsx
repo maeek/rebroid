@@ -1,21 +1,23 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  const t = useTranslations('shell.pageStates')
   return (
     <StandardPage>
       <PageContent className='pt-8'>
         <StateView
           scope='page'
           kind='error'
-          title='This page couldn’t load'
-          description='Something interrupted the request. Try again, or return to Overview to check the platform’s status.'
+          title={t('errorTitle')}
+          description={t('errorDescription')}
           requestId={error.digest}
           actions={[
-            { label: 'Try again', onClick: reset },
-            { label: 'Go to overview', href: '/platform' }
+            { label: t('retry'), onClick: reset, retry: true },
+            { label: t('goToOverview'), href: '/platform' }
           ]}
         />
       </PageContent>

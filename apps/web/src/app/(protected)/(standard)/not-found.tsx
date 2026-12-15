@@ -1,18 +1,20 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
 
 export default function NotFound() {
+  const t = useTranslations('shell.pageStates')
   return (
     <StandardPage>
       <PageContent className='pt-8'>
         <StateView
           scope='page'
           kind='not-found'
-          title='Page not found'
-          description='This page may have moved, or the record may no longer exist.'
-          actions={[{ label: 'Back to devices', href: '/devices' }]}
+          title={t('notFoundTitle')}
+          description={t('notFoundDescription')}
+          actions={[{ label: t('backToDevices'), href: '/devices' }]}
         />
       </PageContent>
     </StandardPage>

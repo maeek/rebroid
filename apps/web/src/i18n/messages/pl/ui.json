@@ -1,0 +1,63 @@
+{
+  "dialog": {
+    "close": "Zamknij",
+    "cancel": "Anuluj"
+  },
+  "confirm": {
+    "textLabel": "Tekst potwierdzenia",
+    "textDescription": "Wpisz <code>{text}</code>, aby potwierdzić."
+  },
+  "breadcrumb": {
+    "label": "Ścieżka nawigacji"
+  },
+  "failure": {
+    "summary": "Szczegóły błędu",
+    "code": "Kod: {code}",
+    "reference": "Identyfikator zgłoszenia: {reference}"
+  },
+  "file": {
+    "dropFeedback": "Upuszczanie plików",
+    "dropTitle": "Upuść pliki, aby je przesłać",
+    "uploading": "Przesyłanie…",
+    "choose": "Wybierz plik",
+    "chooseNamed": "Wybierz: {name}",
+    "empty": "Nie wybrano pliku",
+    "progress": "Postęp przesyłania pliku"
+  },
+  "field": {
+    "unsaved": "Niezapisana zmiana",
+    "unsavedSuffix": "(niezapisana zmiana)"
+  },
+  "combobox": {
+    "search": "Szukaj opcji",
+    "empty": "Nie znaleziono opcji.",
+    "otherGroup": "Inne",
+    "showOptions": "Pokaż opcje",
+    "remove": "Usuń: {label}",
+    "create": "Utwórz „{label}”"
+  },
+  "mutation": {
+    "saving": "Zapisywanie…",
+    "saved": "Zapisano"
+  },
+  "notice": {
+    "retry": "Spróbuj ponownie",
+    "retrying": "Ponawianie…"
+  },
+  "slider": {
+    "default": "Domyślnie"
+  },
+  "progress": {
+    "inProgress": "W toku"
+  },
+  "toast": {
+    "close": "Zamknij",
+    "more": "+{count}"
+  },
+  "theme": {
+    "light": "Jasny",
+    "dark": "Ciemny",
+    "oled": "OLED",
+    "system": "Systemowy"
+  }
+}
