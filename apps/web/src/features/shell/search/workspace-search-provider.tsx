@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { IconAdjustments, IconBook, IconCalendarTime, IconHistory, IconShield, IconWebhook } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Dialog } from '@/components/ui/dialog'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -15,10 +16,11 @@ import {
   type WorkspaceSearchSession
 } from '@/shared/ui/workspace-search/search-context'
 import { administrationSections, workspaceDestinations } from '../components/protected-navigation-config'
+import { useNavigationLabels } from '../components/use-navigation-labels'
 import { WorkspaceSearchPopup } from './workspace-search-dialog'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
-function pageSections(): LocalSearchItem[] {
+function pageSections(details: { onThisPage: string; pageSection: string }): LocalSearchItem[] {
   const main = document.querySelector('main') ?? document.body
   return Array.from(main.querySelectorAll<HTMLElement>('h2,h3,nav a[href]')).flatMap<LocalSearchItem>((node, index) => {
     const title = node.textContent?.trim()
@@ -29,7 +31,7 @@ function pageSections(): LocalSearchItem[] {
         {
           key: node.href,
           title,
-          detail: 'On this page',
+          detail: details.onThisPage,
           navigation: 'section',
           href: node.pathname + node.search + node.hash
         }
@@ -39,7 +41,7 @@ function pageSections(): LocalSearchItem[] {
       {
         key: 'section-' + index,
         title,
-        detail: 'Page section',
+        detail: details.pageSection,
         navigation: 'section',
         open: () => {
           node.tabIndex = -1
@@ -52,6 +54,8 @@ function pageSections(): LocalSearchItem[] {
 }
 
 export function WorkspaceSearchProvider({ children, user }: { children: ReactNode; user: ShellUser }) {
+  const t = useTranslations('shell.search')
+  const labels = useNavigationLabels()
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
   const [host, setHost] = useState<HTMLDivElement | null>(null)
@@ -96,7 +100,7 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
         available.find(item => item.anchor === anchor) ??
         available.find(item => item.anchor.current?.closest('[data-search-workspace]')?.contains(opener)) ??
         available[0]
-      const label = document.querySelector('main h1')?.textContent?.trim() || 'This page'
+      const label = document.querySelector('main h1')?.textContent?.trim() || t('thisPage')
       const pageScopes = available.map(entry => ({
         ...entry.read(),
         items: (query: string) => {
@@ -107,12 +111,12 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
       return {
         pathname,
         opener,
-        sections: pageScopes.length ? [] : pageSections(),
+        sections: pageScopes.length ? [] : pageSections({ onThisPage: t('onThisPage'), pageSection: t('pageSection') }),
         scopes: pageScopes.length ? pageScopes : [{ label, value: '' }],
         initialScope: selected ? available.indexOf(selected) : 0
       }
     },
-    [gridReaders, pathname, scopes]
+    [gridReaders, pathname, scopes, t]
   )
 
   const open = useCallback(
@@ -167,25 +171,25 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
     () => ({ register, gridReaders, host, primary: scopes[0], open }),
     [register, gridReaders, host, scopes, open]
   )
-  const destinations = workspaceDestinations(user, isFeatureEnabled('feature.workflows'))
+  const destinations = workspaceDestinations(user, isFeatureEnabled('feature.workflows'), labels)
   const pages: LocalSearchItem[] = [
     ...destinations,
-    ...administrationSections(user, isFeatureEnabled).flatMap(group => group.items),
-    { name: 'General preferences', Icon: IconAdjustments, href: '/preferences/general' },
-    { name: 'Account security', Icon: IconShield, href: '/preferences/security' },
-    { name: 'API reference', Icon: IconBook, href: '/help/api' },
+    ...administrationSections(user, isFeatureEnabled, labels).flatMap(group => group.items),
+    { name: labels.page('generalPreferences'), Icon: IconAdjustments, href: '/preferences/general' },
+    { name: labels.page('accountSecurity'), Icon: IconShield, href: '/preferences/security' },
+    { name: labels.page('apiReference'), Icon: IconBook, href: '/help/api' },
     ...(destinations.some(item => item.href === '/automations')
       ? [
-          { name: 'Schedules', Icon: IconCalendarTime, href: '/automations/triggers' },
-          { name: 'Webhooks', Icon: IconWebhook, href: '/automations/webhooks' },
-          { name: 'Run history', Icon: IconHistory, href: '/automations/runs' }
+          { name: labels.page('schedules'), Icon: IconCalendarTime, href: '/automations/triggers' },
+          { name: labels.page('webhooks'), Icon: IconWebhook, href: '/automations/webhooks' },
+          { name: labels.page('runHistory'), Icon: IconHistory, href: '/automations/runs' }
         ]
       : [])
   ].map(item => ({
     key: item.href,
     title: item.name,
     Icon: item.Icon,
-    detail: 'Page',
+    detail: t('page'),
     navigation: 'page' as const,
     href: item.href
   }))

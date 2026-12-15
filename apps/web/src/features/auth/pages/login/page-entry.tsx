@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { AuthBackdrop } from '@/features/auth/components/auth-backdrop'
 import { AuthPage } from '@/features/auth/components/auth-page'
 import LoginCard from '@/features/auth/components/login-card'
@@ -10,6 +11,7 @@ export default async function LoginPageEntry({
   searchParams: Promise<{ returnTo?: string | string[] }>
 }) {
   const returnTo = safeReturnPath(firstSearchParamValue((await searchParams).returnTo))
+  const t = await getTranslations('auth.login')
   return (
     <div className='relative isolate min-h-dvh overflow-hidden bg-background'>
       <AuthBackdrop />
@@ -19,13 +21,9 @@ export default async function LoginPageEntry({
           <div className='min-w-0 lg:pt-10'>
             <div>
               <p className='text-4xl leading-[1.08] font-medium tracking-tight sm:text-5xl xl:text-6xl'>
-                Your Android apps.
-                <br />
-                In your browser.
+                {t.rich('introHeadline', { br: () => <br /> })}
               </p>
-              <p className='mt-5 max-w-sm text-base leading-7 text-foreground-muted'>
-                Launch, control, and automate your apps in private Android workspaces.
-              </p>
+              <p className='mt-5 max-w-sm text-base leading-7 text-foreground-muted'>{t('introBody')}</p>
             </div>
           </div>
         }

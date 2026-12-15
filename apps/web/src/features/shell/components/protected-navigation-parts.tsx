@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { IconCirclePlus } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { DisclosureChevron } from '@/components/ui/disclosure'
 import { Visible } from '@/components/ui/visible'
 import { cn } from '@/lib/utils'
@@ -85,6 +86,7 @@ export const SectionHeader = ({ title, variant, actionHref, actionLabel, onNavig
 export const NavLink = ({ href, label, Icon, healthId, isActive, shortcut, variant, onNavigate }: NavLinkProps) => {
   const styles = variantStyles[variant]
   const statuses = usePlatformHealth()
+  const healthState = useTranslations('shell.health.state')
   const status = healthId ? statuses[healthId] : undefined
   const compact = variant === 'rail'
   const link = (
@@ -98,7 +100,7 @@ export const NavLink = ({ href, label, Icon, healthId, isActive, shortcut, varia
       )}
       onNavigate={handleShellLink(onNavigate, href, label)}
       aria-current={isActive ? 'page' : undefined}
-      aria-description={status?.label}
+      aria-description={status ? healthState(status.label) : undefined}
     >
       <div className={styles.iconWrap}>
         <Icon className={styles.icon} />
@@ -156,6 +158,8 @@ export const NestedNavigationMenu = ({
   onNavigate?: ShellNavigationHandler
   onToggle: () => void
 }) => {
+  const t = useTranslations('shell.navigation')
+  const healthState = useTranslations('shell.health.state')
   const listId = useId()
   const statuses = usePlatformHealth()
   const status = healthId && !(isOpen && hasChildWithSameHealth(healthId, items)) ? statuses[healthId] : undefined
@@ -166,7 +170,7 @@ export const NestedNavigationMenu = ({
   const toggleProps = {
     type: 'button',
     onClick: onToggle,
-    'aria-label': isOpen ? `Collapse ${label} menu` : `Expand ${label} menu`,
+    'aria-label': isOpen ? t('collapseGroup', { label }) : t('expandGroup', { label }),
     'aria-expanded': isOpen,
     'aria-controls': isOpen ? listId : undefined
   } as const
@@ -200,7 +204,7 @@ export const NestedNavigationMenu = ({
               className={cn(styles.item, 'min-w-0 flex-1', linkActive && styles.activeItem)}
               onNavigate={handleShellLink(onNavigate, href, label)}
               aria-current={linkActive ? 'page' : undefined}
-              aria-description={status?.label}
+              aria-description={status ? healthState(status.label) : undefined}
             >
               {labelContent}
               <NavigationHealth status={status} />
@@ -237,7 +241,7 @@ export const NestedNavigationMenu = ({
           hidden
           id={`${listId}-status`}
         >
-          {status.label}
+          {healthState(status.label)}
         </span>
       ) : null}
       <Visible when={isOpen && items.length > 0}>
@@ -267,7 +271,7 @@ export const NestedNavigationMenu = ({
                     )}
                     onNavigate={handleShellLink(onNavigate, itemHref, name)}
                     aria-current={isActivePath(itemHref) ? 'page' : undefined}
-                    aria-description={itemStatus?.label}
+                    aria-description={itemStatus ? healthState(itemStatus.label) : undefined}
                   >
                     <div className={styles.nestedIconWrap}>
                       <Icon className={styles.nestedIcon} />

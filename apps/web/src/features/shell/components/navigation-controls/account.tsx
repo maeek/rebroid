@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { IconArrowLeft, IconChevronDown, IconChevronRight, IconLogout, IconSunMoon } from '@tabler/icons-react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
+import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import {
   DropdownMenu,
@@ -31,6 +32,7 @@ export const NavigationAccount = ({
   popupPosition: NavigationPopupPosition
   showName?: boolean
 }) => {
+  const t = useTranslations('shell.account')
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
   const selectedTheme = accountThemeOptions.find(option => option.value === (theme ?? 'dark'))
@@ -84,7 +86,7 @@ export const NavigationAccount = ({
     >
       <DropdownMenuTrigger
         ref={accountTrigger}
-        aria-label={showName && initialUser.name ? `Account: ${initialUser.name}` : 'Account'}
+        aria-label={showName && initialUser.name ? t('named', { name: initialUser.name }) : t('title')}
         className={cn(
           'group/account touch-control inline-flex h-10 shrink-0 items-center rounded-control text-foreground hover:bg-control-hover hover:text-foreground data-[popup-open]:bg-control-hover',
           showName ? 'w-full min-w-0 gap-2 px-2 text-left text-sm' : 'w-10 justify-center',
@@ -94,7 +96,7 @@ export const NavigationAccount = ({
         <AccountAvatar user={initialUser} />
         {showName ? (
           <>
-            <span className='min-w-0 flex-1 truncate'>{initialUser.name || 'Account'}</span>
+            <span className='min-w-0 flex-1 truncate'>{initialUser.name || t('title')}</span>
             <IconChevronDown
               aria-hidden='true'
               className='size-3.5 shrink-0 text-foreground-muted motion-safe:transition-transform group-data-[popup-open]/account:rotate-180'
@@ -119,48 +121,48 @@ export const NavigationAccount = ({
         {showTheme ? (
           <>
             <DropdownMenuItem
-              aria-label='Back to account menu'
+              aria-label={t('backToMenu')}
               className='min-h-8'
               closeOnClick={false}
               onClick={showAccountMenu}
             >
-              <IconArrowLeft className='size-3.5 text-foreground-muted' /> Theme
+              <IconArrowLeft className='size-3.5 text-foreground-muted' /> {t('theme')}
             </DropdownMenuItem>
             <DropdownMenuRadioGroup
-              aria-label='Theme'
+              aria-label={t('theme')}
               value={selectedTheme?.value}
               onValueChange={value => {
                 const pickedTheme = accountThemeOptions.find(option => option.value === value)
                 if (pickedTheme) setTheme(pickedTheme.value)
               }}
             >
-              {accountThemeOptions.map(({ value, label }) => (
+              {accountThemeOptions.map(({ value }) => (
                 <DropdownMenuRadioItem
                   key={value}
                   value={value}
                   closeOnClick={false}
                   className='min-h-8'
                 >
-                  <AccountThemeSwatch theme={value} /> {label}
+                  <AccountThemeSwatch theme={value} /> {t(`themes.${value}`)}
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
           </>
         ) : (
           <>
-            {accountDestinations.map(({ href, label, Icon }) => (
+            {accountDestinations.map(({ href, labelKey, Icon }) => (
               <DropdownMenuItem
                 asChild
                 key={href}
               >
                 <Link href={href}>
-                  <Icon className='size-3.5 text-foreground-muted' /> {label}
+                  <Icon className='size-3.5 text-foreground-muted' /> {t(labelKey)}
                 </Link>
               </DropdownMenuItem>
             ))}
             <DropdownMenuItem
               ref={themeItem}
-              label='Theme'
+              label={t('theme')}
               closeOnClick={false}
               onClick={() => setShowTheme(true)}
               onKeyDown={event => {
@@ -170,13 +172,15 @@ export const NavigationAccount = ({
                 }
               }}
             >
-              <IconSunMoon className='size-3.5 text-foreground-muted' /> Theme
-              <span className='ml-auto text-foreground-muted'>{selectedTheme?.label}</span>
+              <IconSunMoon className='size-3.5 text-foreground-muted' /> {t('theme')}
+              <span className='ml-auto text-foreground-muted'>
+                {selectedTheme ? t(`themes.${selectedTheme.value}`) : null}
+              </span>
               <IconChevronRight className='size-3.5 text-foreground-muted' />
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => void signOut({ redirect: true })}>
-              <IconLogout className='size-3.5 text-foreground-muted' /> Log out
+              <IconLogout className='size-3.5 text-foreground-muted' /> {t('logOut')}
             </DropdownMenuItem>
           </>
         )}

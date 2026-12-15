@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
@@ -35,6 +36,7 @@ export const ProtectedShell = ({
   initialRecentApps?: RecentApp[]
   pollNavigation?: boolean
 }) => {
+  const t = useTranslations('shell')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(initialSidebarCollapsed)
   const [animateSidebar, setAnimateSidebar] = useState(false)
   const isDesktop = useDesktopViewport()
@@ -89,7 +91,7 @@ export const ProtectedShell = ({
         href='#main-content'
         className='sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-control focus:bg-surface-editor focus:px-4 focus:py-2 focus:text-primary focus:outline-2 focus:outline-ring'
       >
-        Skip to main content
+        {t('skipToContent')}
       </a>
       {navigation}
       {isDesktop !== false ? shortcuts : null}

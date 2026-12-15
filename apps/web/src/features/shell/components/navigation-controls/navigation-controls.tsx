@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { InstallAppItem } from '../../pwa-install/install-app-item'
 import { NavigationAccount } from './account'
@@ -6,6 +7,7 @@ import { navigationPopupPositions } from './popup-position'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
 export const NavigationControls = ({ user, placement }: { user: ShellUser; placement: 'sidebar' | 'rail' }) => {
+  const t = useTranslations('shell.navigation')
   const compact = placement === 'rail'
   return (
     <div className={cn('flex shrink-0 flex-col', compact && 'w-16 items-center')}>
@@ -15,7 +17,7 @@ export const NavigationControls = ({ user, placement }: { user: ShellUser; place
       />
       <div
         role='group'
-        aria-label='Navigation controls'
+        aria-label={t('controls')}
         className={cn(
           'flex shrink-0 items-center',
           compact ? 'w-16 flex-col-reverse justify-center gap-1 py-3' : 'gap-1 px-3 py-3'

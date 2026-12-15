@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconArrowLeft } from '@tabler/icons-react'
 import { signIn } from 'next-auth/react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -22,6 +23,7 @@ export default function LoginCard({
   returnTo?: string
   navigate?: (path: string) => void
 }) {
+  const t = useTranslations('auth.login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const passwordInput = useRef<HTMLInputElement>(null)
@@ -34,11 +36,7 @@ export default function LoginCard({
 
   const verifying = step !== 'credentials'
   const recovering = step === 'recovery'
-  const codeLabel = recovering ? 'Recovery code' : 'Authenticator code'
-
-  const codeInstructions = recovering
-    ? 'Enter one of your saved recovery codes.'
-    : 'Enter the code from your authenticator app.'
+  const codeKind = recovering ? 'recovery' : 'authenticator'
 
   useEffect(() => {
     if (step !== 'credentials') codeInput.current?.focus()
@@ -53,9 +51,7 @@ export default function LoginCard({
     })
 
     if (result?.error) {
-      throw new Error(
-        verifying ? `The ${codeLabel.toLowerCase()} is incorrect.` : 'The username or password is incorrect.'
-      )
+      throw new Error(verifying ? t(`code.${codeKind}.incorrect`) : t('incorrectCredentials'))
     }
 
     navigate(
@@ -67,7 +63,7 @@ export default function LoginCard({
 
   const submitCredentials = async () => {
     if (!username || !password) {
-      setError('Enter your username and password.')
+      setError(t('missingCredentials'))
       return
     }
 
@@ -82,7 +78,7 @@ export default function LoginCard({
       }
       await completeSignIn(undefined, result.passwordChangeRequired)
     } catch (submitError) {
-      setError(getDisplayErrorMessage(submitError, 'Login failed. Refresh the page and try again.'))
+      setError(getDisplayErrorMessage(submitError, t('failed')))
     } finally {
       setIsSubmitting(false)
     }
@@ -90,7 +86,7 @@ export default function LoginCard({
 
   const submitMfaCode = async () => {
     if (!mfaCode.trim()) {
-      setError(`Enter your ${codeLabel.toLowerCase()}.`)
+      setError(t(`code.${codeKind}.missing`))
       return
     }
     setIsSubmitting(true)
@@ -98,7 +94,7 @@ export default function LoginCard({
     try {
       await completeSignIn(mfaCode, requiresPasswordChange)
     } catch (submitError) {
-      setError(getDisplayErrorMessage(submitError, `Could not verify the ${codeLabel.toLowerCase()}.`))
+      setError(getDisplayErrorMessage(submitError, t(`code.${codeKind}.failed`)))
     } finally {
       setIsSubmitting(false)
     }
@@ -113,8 +109,8 @@ export default function LoginCard({
 
   return (
     <AuthPanel
-      title={verifying ? 'Verify your identity' : 'Sign in'}
-      description={verifying ? codeInstructions : 'Continue to your Rebroid workspace.'}
+      title={verifying ? t('verifyTitle') : t('title')}
+      description={verifying ? t(`code.${codeKind}.instructions`) : t('description')}
     >
       <form
         className='grid gap-5'
@@ -128,7 +124,7 @@ export default function LoginCard({
           <>
             <FormField
               layout='vertical'
-              label='Username'
+              label={t('username')}
             >
               <Input
                 className='h-11'
@@ -146,7 +142,7 @@ export default function LoginCard({
             </FormField>
             <FormField
               layout='vertical'
-              label='Password'
+              label={t('password')}
             >
               <Input
                 className='h-11'
@@ -163,7 +159,7 @@ export default function LoginCard({
         ) : (
           <FormField
             layout='vertical'
-            label={codeLabel}
+            label={t(`code.${codeKind}.label`)}
           >
             <Input
               className='h-11'
@@ -192,10 +188,10 @@ export default function LoginCard({
             className='h-11'
             type='submit'
             pending={isSubmitting}
-            pendingLabel={verifying ? 'Verifying…' : 'Signing in…'}
+            pendingLabel={verifying ? t('verifyPending') : t('submitPending')}
             size='lg'
           >
-            {verifying ? 'Verify' : 'Sign in'}
+            {verifying ? t('verify') : t('submit')}
           </MutationButton>
           {verifying && (
             <Button
@@ -208,7 +204,7 @@ export default function LoginCard({
                 setError(null)
               }}
             >
-              {recovering ? 'Use authenticator instead' : 'Use a recovery code'}
+              {recovering ? t('useAuthenticator') : t('useRecoveryCode')}
             </Button>
           )}
           {verifying ? (
@@ -219,7 +215,7 @@ export default function LoginCard({
               onClick={returnToCredentials}
             >
               <IconArrowLeft className='size-4' />
-              Use another account
+              {t('useAnotherAccount')}
             </Button>
           ) : null}
         </div>

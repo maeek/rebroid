@@ -2,6 +2,7 @@
 
 import { IconLayoutSidebarLeftExpand, IconLayoutSidebarLeftCollapse } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { focusRingClassName } from '@/components/ui/surface'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -14,6 +15,7 @@ import type { ShellUser } from '@/shared/contracts/shell-user'
 import styles from '@/shared/ui/branding/rebroid-wordmark.module.css'
 
 const sidebarId = 'desktop-navigation'
+const productName = 'Rebroid'
 
 export default function Sidebar({
   initialUser,
@@ -26,12 +28,13 @@ export default function Sidebar({
   onToggle: () => void
   recentAppsQuery: RecentAppsQuery
 }) {
-  const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+  const t = useTranslations('shell.navigation')
+  const toggleLabel = collapsed ? t('expandSidebar') : t('collapseSidebar')
   const ToggleIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse
   const home = (
     <Link
       href='/devices'
-      aria-label='Rebroid'
+      aria-label={productName}
       className={cn(
         'touch-control inline-flex h-(--page-header-control-size) min-w-0 items-center rounded-control px-1.5',
         focusRingClassName,
@@ -47,7 +50,7 @@ export default function Sidebar({
           collapsed ? 'max-w-0 opacity-0' : 'ml-2 max-w-32 opacity-100'
         )}
       >
-        Rebroid
+        {productName}
       </span>
     </Link>
   )
@@ -55,7 +58,7 @@ export default function Sidebar({
   return (
     <aside
       id={sidebarId}
-      aria-label='Primary navigation'
+      aria-label={t('primary')}
       className='group/sidebar [&_:focus-visible]:outline-solid [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-ring fixed inset-y-[var(--shell-sidebar-inset)] left-[var(--shell-sidebar-inset)] z-40 hidden w-(--shell-sidebar-width) flex-col rounded-panel bg-surface-navigation transition-[width] duration-[var(--shell-sidebar-duration)] ease-out lg:flex motion-reduce:transition-none'
     >
       <div className='relative h-[calc(var(--page-header-control-size)+2*var(--page-header-top-inset))] shrink-0'>
@@ -67,7 +70,7 @@ export default function Sidebar({
         >
           {collapsed ? (
             <NavigationHint
-              label='Rebroid'
+              label={productName}
               side='bottom'
             >
               {home}

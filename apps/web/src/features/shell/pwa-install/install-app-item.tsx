@@ -1,14 +1,13 @@
 'use client'
 
 import { IconDownload, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { NavigationHint } from '../components/navigation-hint'
 import { variantStyles } from '../components/protected-navigation-config'
 import { usePwaInstall } from './pwa-install-prompt'
-
-const installLabel = 'Install app'
 
 /**
  * A quiet offer to install Rebroid, shown only while the browser has an install prompt ready. It renders nothing
@@ -21,6 +20,8 @@ export const InstallAppItem = ({
   variant: 'sidebar' | 'rail' | 'drawer'
   className?: string
 }) => {
+  const t = useTranslations('shell.install')
+  const installLabel = t('action')
   const { available, install, dismiss } = usePwaInstall()
   if (!available) return null
 
@@ -66,7 +67,7 @@ export const InstallAppItem = ({
         variant='ghost'
         size='icon-sm'
         className={cn('text-foreground-muted', variant === 'drawer' && 'size-11')}
-        aria-label='Dismiss install offer'
+        aria-label={t('dismiss')}
         onClick={dismiss}
       >
         <IconX aria-hidden='true' />

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { signOut } from 'next-auth/react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { FormField } from '@/components/ui/form-field'
@@ -15,6 +16,7 @@ import { AuthPanel } from './auth-panel'
 
 /** `required` explains that the account policy requires setup before the console opens. */
 export function MfaSetupPanel({ required = false }: { required?: boolean }) {
+  const t = useTranslations('auth.mfaSetup')
   const [mfaPassword, setMfaPassword] = useState('')
   const [mfaCode, setMfaCode] = useState('')
   const [mfaSecret, setMfaSecret] = useState<string | null>(null)
@@ -29,7 +31,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
       setMfaPassword('')
       setMfaCode('')
     } catch (error) {
-      toast({ title: 'Could not start MFA setup', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: t('startFailed'), ...failureToastFields(error), variant: 'danger' })
     } finally {
       setIsUpdatingMfa(false)
     }
@@ -42,9 +44,9 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
       setMfaSecret(null)
       setMfaCode('')
       setRecoveryCodes(result.recoveryCodes)
-      toast({ title: 'Multi-factor authentication enabled', variant: 'success' })
+      toast({ title: t('enabled'), variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not enable MFA', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: t('enableFailed'), ...failureToastFields(error), variant: 'danger' })
     } finally {
       setIsUpdatingMfa(false)
     }
@@ -53,27 +55,25 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
   if (recoveryCodes.length)
     return (
       <AuthPanel
-        title='Save your recovery codes'
-        description='Keep these codes somewhere safe before signing in again. Each code works once.'
+        title={t('recovery.title')}
+        description={t('recovery.description')}
       >
         <pre className='text-sm'>{recoveryCodes.join('\n')}</pre>
         <CopyButton
           value={recoveryCodes.join('\n')}
-          label='Copy recovery codes'
+          label={t('recovery.copy')}
         />
-        <Button onClick={() => window.location.replace('/login')}>I saved my codes. Sign in again</Button>
+        <Button onClick={() => window.location.replace('/login')}>{t('recovery.done')}</Button>
       </AuthPanel>
     )
 
   return (
     <AuthPanel
-      title='Set up multi-factor authentication'
+      title={t('title')}
       description={
         <>
-          {required ? 'Your administrator requires multi-factor authentication before you continue. ' : null}
-          {mfaSecret
-            ? 'Add this key to your authenticator app, then enter its six-digit code.'
-            : 'Enter your current password to connect an authenticator app.'}
+          {required ? `${t('required')} ` : null}
+          {mfaSecret ? t('addKey') : t('enterPassword')}
         </>
       }
     >
@@ -89,7 +89,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
             <code className='break-all'>{mfaSecret}</code>
             <FormField
               layout='vertical'
-              label='Authentication code'
+              label={t('code')}
             >
               <Input
                 required
@@ -103,7 +103,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
         ) : (
           <FormField
             layout='vertical'
-            label='Current password'
+            label={t('currentPassword')}
           >
             <Input
               required
@@ -117,10 +117,10 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
         <MutationButton
           type='submit'
           pending={isUpdatingMfa}
-          pendingLabel={mfaSecret ? 'Verifying…' : 'Starting setup…'}
+          pendingLabel={mfaSecret ? t('verifyPending') : t('continuePending')}
           disabled={mfaSecret ? !mfaCode : !mfaPassword}
         >
-          {mfaSecret ? 'Verify and enable' : 'Continue'}
+          {mfaSecret ? t('verify') : t('continue')}
         </MutationButton>
         {required ? (
           <Button
@@ -129,7 +129,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
             disabled={isUpdatingMfa}
             onClick={() => void signOut({ callbackUrl: '/login', redirect: true })}
           >
-            Sign out
+            {t('signOut')}
           </Button>
         ) : null}
       </form>

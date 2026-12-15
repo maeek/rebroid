@@ -7,6 +7,7 @@ import {
   resetNotificationInbox,
   type InboxNotification
 } from '@/shared/model/notifications/notification-inbox'
+import { renderWithLocale } from '@/test/i18n'
 import { groupNotificationsByDay, NotificationBell } from './notification-bell'
 import { navigationPopupPositions } from './popup-position'
 
@@ -107,5 +108,18 @@ describe('NotificationBell', () => {
 
     expect(await screen.findByText('tablet stopped during startup')).toBeTruthy()
     expect(screen.getByText('1 new')).toBeTruthy()
+  })
+
+  it.each([
+    [2, 'Powiadomienia, 2 nieprzeczytane', '2 nowe'],
+    [5, 'Powiadomienia, 5 nieprzeczytanych', '5 nowych']
+  ])('counts %i unread notifications with the Polish plural', async (count, trigger, badge) => {
+    for (let index = 0; index < count; index += 1) recordNotification({ title: `Run ${index}`, tone: 'info' })
+    renderWithLocale(<NotificationBell popupPosition={navigationPopupPositions.sidebarEnd} />, 'pl')
+
+    fireEvent.click(screen.getByRole('button', { name: trigger }))
+
+    expect(await screen.findByText(badge)).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Dzisiaj' })).toBeTruthy()
   })
 })

@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { IconArrowUpRight, IconCompass, IconSearch } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { sendBff } from '@/lib/http/bff'
@@ -92,6 +93,7 @@ const asOption = (item: WorkspaceSearchItem): LocalSearchItem => ({
 })
 
 export function WorkspaceSearchPopup(props: Props) {
+  const t = useTranslations('shell.search')
   const { opener } = props
   const input = useRef<HTMLInputElement>(null)
   const [viewport, setViewport] = useState<{ height: number; top: number }>()
@@ -132,7 +134,7 @@ export function WorkspaceSearchPopup(props: Props) {
         ' flex max-h-[85dvh] flex-col gap-0 overflow-hidden p-0 max-sm:fixed max-sm:inset-x-2 max-sm:top-[var(--search-top,0.5rem)] max-sm:w-auto sm:max-w-[40rem] sm:self-start sm:mt-[min(12dvh,7rem)] sm:p-0'
       }
     >
-      <DialogTitle className='sr-only'>Search workspace</DialogTitle>
+      <DialogTitle className='sr-only'>{t('title')}</DialogTitle>
       <WorkspaceSearchContent
         {...props}
         input={input}
@@ -151,6 +153,7 @@ export function WorkspaceSearchContent({
   input,
   shortcuts
 }: Omit<Props, 'opener'> & { input: RefObject<HTMLInputElement | null>; shortcuts?: ReactNode }) {
+  const t = useTranslations('shell.search')
   const router = useRouter()
   const id = useId()
   const [params] = useState(() => location.search.slice(1))
@@ -278,7 +281,7 @@ export function WorkspaceSearchContent({
           ref={input}
           type='text'
           role='combobox'
-          aria-label='Search workspace'
+          aria-label={t('title')}
           aria-expanded={!inDrawer || Boolean(term)}
           aria-controls={id}
           aria-autocomplete='list'
@@ -289,7 +292,7 @@ export function WorkspaceSearchContent({
           inputMode='search'
           enterKeyHint='go'
           maxLength={200}
-          placeholder='Search Rebroid…'
+          placeholder={t('placeholder')}
           value={query}
           onChange={event => {
             setQuery(event.target.value)
@@ -308,7 +311,7 @@ export function WorkspaceSearchContent({
                 input.current?.focus()
               }}
             >
-              Clear
+              {t('clear')}
             </Button>
           )
         ) : (
@@ -319,7 +322,7 @@ export function WorkspaceSearchContent({
             className='min-h-11'
             onClick={onClose}
           >
-            Close
+            {t('close')}
           </Button>
         )}
       </div>
@@ -333,7 +336,7 @@ export function WorkspaceSearchContent({
       )}
       {(!inDrawer || term) && scopes.length > 1 && (
         <label className='flex shrink-0 items-center gap-2 px-4 pt-2 text-sm text-foreground-muted'>
-          Search in
+          {t('searchIn')}
           <select
             className='min-h-11 max-w-full rounded-control bg-surface-band px-2 text-foreground'
             value={scopeIndex}
@@ -362,28 +365,32 @@ export function WorkspaceSearchContent({
         <div
           id={id}
           role='listbox'
-          aria-label='Search results'
+          aria-label={t('results')}
         >
-          {group(scope.label === 'This page' ? 'On this page' : 'In ' + scope.label, localResults, 0)}
+          {group(
+            scope.label === t('thisPage') ? t('onThisPage') : t('inScope', { scope: scope.label }),
+            localResults,
+            0
+          )}
           {!localResults.length && (
             <p
               role='presentation'
               className='px-3 py-2 text-sm text-foreground-muted'
             >
-              {remote.localPending ? 'Searching…' : 'No matching items on this page.'}
+              {remote.localPending ? t('searching') : t('noLocalMatches')}
             </p>
           )}
-          {other.length > 0 && group('Elsewhere in Rebroid', other, localResults.length, true)}
+          {other.length > 0 && group(t('elsewhere'), other, localResults.length, true)}
         </div>
         {remote.partial && (
           <div className='flex items-center justify-between gap-2 px-3 text-xs text-foreground-muted'>
-            Some results could not be loaded.
+            {t('partial')}
             <Button
               variant='ghost'
               size='sm'
               onClick={remote.retry}
             >
-              Retry
+              {t('retry')}
             </Button>
           </div>
         )}
@@ -392,7 +399,7 @@ export function WorkspaceSearchContent({
         role='status'
         className='sr-only'
       >
-        {(!inDrawer || term) && (remote.pending ? 'Searching' : all.length + ' results')}
+        {(!inDrawer || term) && (remote.pending ? t('statusSearching') : t('statusResults', { count: all.length }))}
       </span>
       {term && ((scope.apply && !scope.disabled) || !globalEnabled) && (
         <div className='flex shrink-0 flex-wrap justify-end gap-1 border-t border-surface-border px-3 py-2'>
@@ -402,7 +409,7 @@ export function WorkspaceSearchContent({
               size='sm'
               onClick={() => setBroaden(true)}
             >
-              Search workspace too
+              {t('searchWorkspaceToo')}
             </Button>
           )}
           {scope.apply && !scope.disabled && (
@@ -412,9 +419,7 @@ export function WorkspaceSearchContent({
               className='min-h-11 min-w-0 max-w-full'
               onClick={() => perform(() => scope.apply?.(term))}
             >
-              <span className='truncate'>
-                Filter {scope.label} by “{term}”
-              </span>
+              <span className='truncate'>{t('filterBy', { scope: scope.label, term })}</span>
             </Button>
           )}
         </div>

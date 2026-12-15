@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { IconCirclePlus } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +19,7 @@ import {
   type NavigationItem
 } from './protected-navigation-config'
 import { NavLink } from './protected-navigation-parts'
+import { useNavigationLabels } from './use-navigation-labels'
 
 export const NavigationRail = ({
   entries,
@@ -29,6 +31,7 @@ export const NavigationRail = ({
   const railId = useId()
   const styles = variantStyles.rail
   const statuses = usePlatformHealth()
+  const t = useTranslations('shell.health')
 
   return (
     <DropdownMenu<NavigationGroup> modal={false}>
@@ -55,7 +58,7 @@ export const NavigationRail = ({
                 if (!entry.href) return null
                 return (
                   <NavLink
-                    key={entry.label}
+                    key={entry.id}
                     href={entry.href}
                     label={entry.label}
                     healthId={entry.healthId}
@@ -69,7 +72,7 @@ export const NavigationRail = ({
                 (entry.href && isActivePath(entry.href)) || entry.items.some(item => isActivePath(item.href))
               const status = entry.healthId ? statuses[entry.healthId] : undefined
               return (
-                <li key={entry.label}>
+                <li key={entry.id}>
                   <DropdownMenuTrigger
                     asChild
                     payload={entry}
@@ -102,7 +105,7 @@ export const NavigationRail = ({
                       hidden
                       id={`${railId}-${entry.healthId}`}
                     >
-                      {status.label}. {status.description}
+                      {t('summary', { state: t(`state.${status.label}`), description: status.description })}
                     </span>
                   ) : null}
                 </li>
@@ -137,10 +140,15 @@ const NavigationRailItems = ({
 }) => {
   const styles = variantStyles.rail
   const statuses = usePlatformHealth()
+  const healthState = useTranslations('shell.health.state')
+  const labels = useNavigationLabels()
   const issue = group.healthId ? statuses[group.healthId] : undefined
   const overviewHealthId = hasChildWithSameHealth(group.healthId, group.items) ? undefined : group.healthId
   const items = group.href
-    ? [{ name: 'Overview', href: group.href, Icon: group.Icon, healthId: overviewHealthId }, ...group.items]
+    ? [
+        { name: labels.page('overview'), href: group.href, Icon: group.Icon, healthId: overviewHealthId },
+        ...group.items
+      ]
     : group.items
   const shortcuts = items.flatMap(item => (item.shortcut ? [item.shortcut] : []))
   return (
@@ -165,7 +173,7 @@ const NavigationRailItems = ({
             <Link
               href={href}
               aria-current={active ? 'page' : undefined}
-              aria-description={status?.label}
+              aria-description={status ? healthState(status.label) : undefined}
             >
               <ItemIcon className={styles.icon} />
               {name}

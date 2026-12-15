@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ProtectedLayout from '@/app/(protected)/layout'
 import { getAuthenticatedUser } from '@/server/auth/authorization'
 import { requiredPasswordChangePath } from '@/shared/model/auth-return-path'
+import { withIntl } from '@/test/intl-provider'
 import { loadFeatureFlags } from './features'
 import type { PublicUser } from '@/shared/contracts/auth-user'
 import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
@@ -69,7 +70,8 @@ describe('protected layout feature reads', () => {
     const manifest = Promise.withResolvers<FeatureFlagManifest | null>()
     vi.mocked(loadFeatureFlags).mockReturnValue(manifest.promise)
     const result = await ProtectedLayout({ children: <h1>Preferences</h1> })
-    expect(renderToStaticMarkup(result)).toContain('<h1>Preferences</h1>')
+    const EnglishIntl = withIntl('en')
+    expect(renderToStaticMarkup(<EnglishIntl>{result}</EnglishIntl>)).toContain('<h1>Preferences</h1>')
     manifest.resolve(null)
   })
 

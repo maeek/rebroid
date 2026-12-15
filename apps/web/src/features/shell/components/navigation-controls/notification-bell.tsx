@@ -11,14 +11,14 @@ import {
   IconTrash,
   type Icon
 } from '@tabler/icons-react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { StateTransition } from '@/components/ui/state-transition'
 import { focusRingClassName } from '@/components/ui/surface'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMinuteClock } from '@/hooks/use-minute-clock'
-import { formatClockTime } from '@/lib/format'
-import { formatRelativeTime } from '@/lib/relative-time'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import {
   clearNotifications,
@@ -54,8 +54,6 @@ const toneTextClassNames: Record<NotificationTone, string> = {
   danger: 'text-danger'
 }
 
-const exactFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-
 type DayGroup = 'Today' | 'Yesterday' | 'Earlier'
 
 const startOfDay = (time: number) => new Date(time).setHours(0, 0, 0, 0)
@@ -82,6 +80,7 @@ export const groupNotificationsByDay = (items: readonly InboxNotification[], now
 
 /** Unread marker for entry points that open the inbox indirectly, such as the mobile More button. */
 export const NotificationUnreadDot = ({ className }: { className?: string }) => {
+  const t = useTranslations('shell.notifications')
   const { unread } = useNotificationInbox()
   if (unread === 0) return null
   return (
@@ -93,7 +92,7 @@ export const NotificationUnreadDot = ({ className }: { className?: string }) => 
           className
         )}
       />
-      <span className='sr-only'>, unread notifications</span>
+      <span className='sr-only'>{t('unreadHint')}</span>
     </>
   )
 }
@@ -128,15 +127,17 @@ const HeaderAction = ({
 )
 
 const NotificationTime = ({ createdAt, now }: { createdAt: number; now: number | null }) => {
+  const format = useFormatters()
+  const intl = useFormatter()
   // The clock is floored to the minute, so a notice from the last few seconds can be newer than it.
-  const relative = now === null ? undefined : formatRelativeTime(createdAt, Math.max(now, createdAt))
+  const relative = now === null ? undefined : format.relativeTime(createdAt, Math.max(now, createdAt))
   return (
     <time
       dateTime={new Date(createdAt).toISOString()}
-      title={exactFormat.format(createdAt)}
+      title={intl.dateTime(createdAt, 'short')}
       className='shrink-0 text-xs whitespace-nowrap tabular-nums text-foreground-muted'
     >
-      {relative ?? formatClockTime(createdAt)}
+      {relative ?? format.clockTime(createdAt)}
     </time>
   )
 }
@@ -150,6 +151,7 @@ const NotificationRow = ({
   now: number | null
   entering: boolean
 }) => {
+  const t = useTranslations('shell.notifications')
   const Glyph = toneIcons[item.tone]
   return (
     <li
@@ -175,7 +177,7 @@ const NotificationRow = ({
         <div className='flex items-center gap-2'>
           <p className={cn('min-w-0 flex-1 text-sm leading-5', item.read ? 'text-foreground/80' : 'font-medium')}>
             {item.title}
-            {item.read ? null : <span className='sr-only'> (unread)</span>}
+            {item.read ? null : <span className='sr-only'> {t('unread')}</span>}
           </p>
           <span
             aria-hidden='true'
@@ -193,6 +195,7 @@ const NotificationRow = ({
 }
 
 const NotificationList = ({ items }: { items: readonly InboxNotification[] }) => {
+  const t = useTranslations('shell.notifications.day')
   const now = useMinuteClock()
   // Rows already in the inbox when it opened appear with the popup; only arrivals while it is open fade in.
   const [initialIds] = useState(() => new Set(items.map(item => item.id)))
@@ -201,7 +204,7 @@ const NotificationList = ({ items }: { items: readonly InboxNotification[] }) =>
       {groupNotificationsByDay(items, now).map(group => (
         <section key={group.label ?? 'all'}>
           {group.label ? (
-            <h3 className='px-4 pt-2.5 pb-1 text-xs leading-4 text-foreground-muted'>{group.label}</h3>
+            <h3 className='px-4 pt-2.5 pb-1 text-xs leading-4 text-foreground-muted'>{t(group.label)}</h3>
           ) : null}
           <ul className='grid gap-0.5'>
             {group.items.map(item => (
@@ -219,29 +222,32 @@ const NotificationList = ({ items }: { items: readonly InboxNotification[] }) =>
   )
 }
 
-const EmptyInbox = () => (
-  <div className='flex flex-col items-center gap-3 px-8 pt-5 pb-8 text-center'>
-    <span
-      aria-hidden='true'
-      className='relative flex size-12 items-center justify-center rounded-panel bg-control text-foreground-muted ring-6 ring-foreground/3'
-    >
-      <IconBell
-        className='size-5.5'
-        stroke={1.75}
-      />
-      <span className='absolute -end-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full bg-success text-success-foreground ring-3 ring-surface-elevated'>
-        <IconCheck
-          className='size-3'
-          stroke={3}
+const EmptyInbox = () => {
+  const t = useTranslations('shell.notifications')
+  return (
+    <div className='flex flex-col items-center gap-3 px-8 pt-5 pb-8 text-center'>
+      <span
+        aria-hidden='true'
+        className='relative flex size-12 items-center justify-center rounded-panel bg-control text-foreground-muted ring-6 ring-foreground/3'
+      >
+        <IconBell
+          className='size-5.5'
+          stroke={1.75}
         />
+        <span className='absolute -end-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full bg-success text-success-foreground ring-3 ring-surface-elevated'>
+          <IconCheck
+            className='size-3'
+            stroke={3}
+          />
+        </span>
       </span>
-    </span>
-    <div className='grid gap-1'>
-      <p className='text-sm font-medium'>You&apos;re all caught up</p>
-      <p className='text-sm text-foreground-muted'>Errors and background results you miss show up here.</p>
+      <div className='grid gap-1'>
+        <p className='text-sm font-medium'>{t('emptyTitle')}</p>
+        <p className='text-sm text-foreground-muted'>{t('emptyDescription')}</p>
+      </div>
     </div>
-  </div>
-)
+  )
+}
 
 export const NotificationBell = ({
   popupPosition,
@@ -250,6 +256,7 @@ export const NotificationBell = ({
   popupPosition: NavigationPopupPosition
   className?: string
 }) => {
+  const t = useTranslations('shell.notifications')
   const { items, unread } = useNotificationInbox()
   const popupRef = useRef<HTMLDivElement>(null)
   const clearRef = useRef<HTMLButtonElement>(null)
@@ -261,7 +268,7 @@ export const NotificationBell = ({
       }}
     >
       <PopoverTrigger
-        aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+        aria-label={t('trigger', { unread })}
         className={cn(
           'touch-control relative inline-flex size-10 shrink-0 items-center justify-center rounded-control text-foreground-muted hover:bg-control-hover hover:text-foreground data-[popup-open]:bg-control-hover',
           focusRingClassName,
@@ -286,17 +293,17 @@ export const NotificationBell = ({
         className='flex max-h-[min(28rem,var(--available-height))] w-[min(22rem,calc(100vw-1rem))] flex-col p-0'
       >
         <div className='flex min-h-12 shrink-0 items-center gap-2 py-2 ps-4 pe-2'>
-          <h2 className='text-sm font-medium'>Notifications</h2>
+          <h2 className='text-sm font-medium'>{t('title')}</h2>
           {unread > 0 ? (
             <span className='rounded-control bg-primary/14 px-2 text-xs leading-5 font-medium text-primary'>
-              {unread} new
+              {t('newCount', { count: unread })}
             </span>
           ) : null}
           {items.length > 0 ? (
             <div className='ms-auto flex items-center gap-0.5'>
               {unread > 0 ? (
                 <HeaderAction
-                  label='Mark all as read'
+                  label={t('markAllRead')}
                   icon={IconChecks}
                   onClick={() => {
                     markNotificationsRead()
@@ -306,7 +313,7 @@ export const NotificationBell = ({
                 />
               ) : null}
               <HeaderAction
-                label='Clear all'
+                label={t('clearAll')}
                 icon={IconTrash}
                 buttonRef={clearRef}
                 onClick={() => {

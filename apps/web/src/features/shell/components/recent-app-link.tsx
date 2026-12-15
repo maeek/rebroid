@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { RowActions, RowActionButton } from '@/components/ui/row-actions'
@@ -50,6 +51,7 @@ export const RecentAppLink = ({
   onClose?: () => void
   onStarted: () => void
 }) => {
+  const t = useTranslations('shell.recentApp')
   const styles = variantStyles[variant]
   const router = useRouter()
   const linkRef = useRef<HTMLAnchorElement>(null)
@@ -62,9 +64,9 @@ export const RecentAppLink = ({
   const { isCloning, openAppAsMe } = useOpenAppAsMe()
   const [contextOpen, setContextOpen] = useState(false)
   const status = isStarting ? 'provisioning' : app.status
-  const statusLabel = isStarting ? 'Starting' : (app.statusLabel ?? app.status)
+  const statusLabel = isStarting ? t('starting') : (app.statusLabel ?? app.status)
   const showStatus =
-    status === 'running' || status === 'provisioning' || status === 'removing' || statusLabel === 'Stopping'
+    status === 'running' || status === 'provisioning' || status === 'removing' || app.statusLabel === 'Stopping'
   const canStart = app.canStart && isAppStartable(app.status)
   const canStop = app.canStop && app.status === 'running'
   const rail = variant === 'rail'
@@ -107,7 +109,7 @@ export const RecentAppLink = ({
       notifyRecentAppsUpdated()
     } catch (error) {
       toast({
-        title: 'Could not remove app from recent',
+        title: t('removeFailed'),
         ...failureToastFields(error),
         variant: 'danger'
       })
@@ -126,7 +128,7 @@ export const RecentAppLink = ({
       notifyRecentAppsUpdated()
     } catch (error) {
       toast({
-        title: 'Could not stop app',
+        title: t('stopFailed'),
         ...failureToastFields(error),
         variant: 'danger'
       })
@@ -195,7 +197,9 @@ export const RecentAppLink = ({
     )
   } else if (rail) {
     entry = (
-      <NavigationHint label={showStatus && statusLabel ? `${label} · ${statusLabel}` : label}>{trigger}</NavigationHint>
+      <NavigationHint label={showStatus && statusLabel ? t('withStatus', { label, status: statusLabel }) : label}>
+        {trigger}
+      </NavigationHint>
     )
   }
 
@@ -207,21 +211,25 @@ export const RecentAppLink = ({
     >
       <ContextMenu onOpenChange={setContextOpen}>
         {entry}
-        <ContextMenuContent aria-label={`Actions for ${label}`}>
+        <ContextMenuContent aria-label={t('actionsFor', { label })}>
           <ContextMenuItem asChild>
             <Link
               href={href}
               onNavigate={handleShellLink(onNavigate, href, label)}
             >
-              <IconAppWindow /> {app.ownerDisplayName ? 'View device' : 'Open device'}
+              <IconAppWindow /> {app.ownerDisplayName ? t('viewDevice') : t('openDevice')}
             </Link>
           </ContextMenuItem>
           <ContextMenuItem asChild>
             <Link
               href={detailHref}
-              onNavigate={handleShellLink(onNavigate, detailHref, app.connectionHref ? 'Connection' : 'Configuration')}
+              onNavigate={handleShellLink(
+                onNavigate,
+                detailHref,
+                app.connectionHref ? t('connection') : t('configuration')
+              )}
             >
-              <IconSettings /> {app.connectionHref ? 'Connection' : 'Configuration'}
+              <IconSettings /> {app.connectionHref ? t('connection') : t('configuration')}
             </Link>
           </ContextMenuItem>
           {canStart ? (
@@ -229,12 +237,12 @@ export const RecentAppLink = ({
               disabled={isStarting}
               onSelect={() => void startAndOpen()}
             >
-              <IconPlayerPlayFilled /> Start app
+              <IconPlayerPlayFilled /> {t('start')}
             </ContextMenuItem>
           ) : null}
           {canStop ? (
             <ContextMenuItem onSelect={() => setStopDialogOpen(true)}>
-              <IconPlayerStopFilled /> Stop app…
+              <IconPlayerStopFilled /> {t('stop')}
             </ContextMenuItem>
           ) : null}
           {app.canClone ? (
@@ -242,25 +250,25 @@ export const RecentAppLink = ({
               disabled={isCloning}
               onSelect={() => void openAppAsMe(app.id, onClose)}
             >
-              <IconCopy /> Copy to my apps
+              <IconCopy /> {t('copyToMine')}
             </ContextMenuItem>
           ) : null}
           <ContextMenuItem
             disabled={isDismissing}
             onSelect={() => void removeFromRecent()}
           >
-            <IconHistoryOff /> Remove from recent
+            <IconHistoryOff /> {t('removeFromRecent')}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
       <ConfirmMutationDialog
         open={stopDialogOpen}
-        title={`Stop ${app.name}?`}
+        title={t('stopTitle', { name: app.name })}
         description={stop.description}
         tone='warning'
-        confirmLabel='Stop app'
+        confirmLabel={t('stopConfirm')}
         confirmDisabled={!canStop || stop.checking}
-        pendingLabel='Stopping…'
+        pendingLabel={t('stopPending')}
         pending={isStopping}
         finalFocus={linkRef}
         onOpenChange={setStopDialogOpen}
@@ -277,7 +285,7 @@ export const RecentAppLink = ({
       <Visible when={!rail && canStart && !isStarting}>
         <RowActions className='mr-0.5'>
           <RowActionButton
-            label={`Start ${app.name}`}
+            label={t('startNamed', { name: app.name })}
             className='size-7 rounded-full text-foreground-muted'
             onClick={() => void startAndOpen()}
           >

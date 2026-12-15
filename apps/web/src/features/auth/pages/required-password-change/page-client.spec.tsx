@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { skipRequiredPasswordChangeAction } from '@/server/users/actions/complete-required-password-change-action'
 import { actionOk } from '@/shared/actions/action-result'
+import { renderWithLocale } from '@/test/i18n'
 import { RequiredPasswordChangePageClient } from './page-client'
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), refresh: vi.fn() }))
@@ -55,4 +56,22 @@ it('shows Restore from backup only when the entry offers it', () => {
     />
   )
   expect(screen.queryByRole('button', { name: 'Restore from backup' })).not.toBeInTheDocument()
+})
+
+it.each([
+  [2, 'Użyj co najmniej 2 znaków.'],
+  [8, 'Użyj co najmniej 8 znaków.'],
+  [22, 'Użyj co najmniej 22 znaków.']
+])('states a minimum of %i characters in Polish', (passwordMinimumLength, hint) => {
+  renderWithLocale(
+    <RequiredPasswordChangePageClient
+      {...props}
+      passwordMinimumLength={passwordMinimumLength}
+      canSkip={false}
+    />,
+    'pl'
+  )
+
+  expect(screen.getByText(hint)).toBeInTheDocument()
+  expect(screen.getByText('Admin, ustaw nowe hasło, aby kontynuować.')).toBeInTheDocument()
 })

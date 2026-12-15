@@ -60,10 +60,11 @@ export const ConsoleShellPreview = ({
               section={{ label: 'Docker' }}
               trail={[{ label: 'Containers', href: '/runtime/containers' }]}
               title={'rebroid-runtime-' + 'inventory-worker-'.repeat(8)}
+              // Fixture content for the shell layout preview; it is not product copy.
               actions={
                 <>
-                  <Button variant='secondary'>Stop</Button>
-                  <Button variant='danger'>Remove</Button>
+                  <Button variant='secondary'>{'Stop'}</Button>
+                  <Button variant='danger'>{'Remove'}</Button>
                 </>
               }
             />

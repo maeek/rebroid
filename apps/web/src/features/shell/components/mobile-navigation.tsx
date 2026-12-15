@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, useTransition, type CSSProperties, t
 import { IconArrowLeft, IconBookmarks, IconChevronRight, IconDots, IconLoader2, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { Surface } from '@/components/ui/surface'
@@ -21,8 +22,11 @@ import { NotificationBell, NotificationUnreadDot } from './navigation-controls/n
 import { navigationPopupPositions } from './navigation-controls/popup-position'
 import { ProtectedNavigation, type RecentAppsQuery } from './protected-navigation'
 import { workspaceDestinations, workspaceDestinationActive } from './protected-navigation-config'
+import { useNavigationLabels } from './use-navigation-labels'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 import styles from '@/shared/ui/branding/rebroid-wordmark.module.css'
+
+const productName = 'Rebroid'
 
 export const MobileNavigation = ({
   user,
@@ -40,6 +44,8 @@ export const MobileNavigation = ({
   /** Hold the Shortcuts tab's place until the viewport is known, so the other tabs do not slide over. */
   shortcutsPending?: boolean
 }) => {
+  const t = useTranslations('shell')
+  const labels = useNavigationLabels()
   const [open, setOpen] = useState(false)
   const [showAccount, setShowAccount] = useState(false)
   const [pendingDestination, setPendingDestination] = useState<string>()
@@ -51,7 +57,7 @@ export const MobileNavigation = ({
   const close = () => setOpen(false)
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
-  const destinations = workspaceDestinations(user, isFeatureEnabled('feature.workflows'), 'bottom-bar')
+  const destinations = workspaceDestinations(user, isFeatureEnabled('feature.workflows'), labels, 'bottom-bar')
 
   const activeIndex = destinations.findIndex(item => workspaceDestinationActive(pathname, item.href))
 
@@ -78,7 +84,7 @@ export const MobileNavigation = ({
   return (
     <nav
       data-mobile-shell-chrome
-      aria-label='Mobile navigation'
+      aria-label={t('navigation.mobile')}
       style={
         {
           '--destination-count': destinations.length + (shortcuts || shortcutsPending ? 2 : 1),
@@ -104,7 +110,7 @@ export const MobileNavigation = ({
             aria-hidden='true'
             className='size-4 shrink-0 motion-safe:animate-spin'
           />
-          <span className='truncate'>Opening {pendingDestination}…</span>
+          <span className='truncate'>{t('mobile.opening', { destination: pendingDestination })}</span>
         </Surface>
       ) : null}
       {destinations.map(({ href, Icon, name }, index) => {
@@ -133,7 +139,7 @@ export const MobileNavigation = ({
         >
           <MobileNavigationLabel
             icon={IconBookmarks}
-            label='Shortcuts'
+            label={t('mobile.shortcuts')}
           />
         </span>
       ) : null}
@@ -159,7 +165,7 @@ export const MobileNavigation = ({
         >
           <MobileNavigationLabel
             icon={IconDots}
-            label='More'
+            label={t('mobile.more')}
           />
           <NotificationUnreadDot className='top-1.5 left-1/2 ms-2.5' />
         </DrawerTrigger>
@@ -173,7 +179,7 @@ export const MobileNavigation = ({
                   variant='ghost'
                   size='icon-md'
                   className='size-11'
-                  aria-label='Back to More'
+                  aria-label={t('mobile.backToMore')}
                   onClick={() => setShowAccount(false)}
                 >
                   <IconArrowLeft
@@ -183,15 +189,13 @@ export const MobileNavigation = ({
                 </Button>
               ) : null}
               <DrawerTitle
-                aria-label={showAccount ? undefined : 'Navigation'}
+                aria-label={showAccount ? undefined : t('mobile.navigationTitle')}
                 className={showAccount ? undefined : styles.wordmark}
               >
-                {showAccount ? 'Account' : 'Rebroid'}
+                {showAccount ? t('account.title') : productName}
               </DrawerTitle>
               <DrawerDescription className='sr-only'>
-                {showAccount
-                  ? 'Manage your preferences, theme, and sign-in.'
-                  : 'Navigate between devices, workflows and account settings.'}
+                {showAccount ? t('mobile.accountDescription') : t('mobile.navigationDescription')}
               </DrawerDescription>
               <NotificationBell
                 popupPosition={navigationPopupPositions.drawer}
@@ -202,7 +206,7 @@ export const MobileNavigation = ({
                 variant='ghost'
                 size='icon-md'
                 className='size-11'
-                aria-label='Close navigation'
+                aria-label={t('mobile.close')}
                 onClick={close}
               >
                 <IconX
@@ -222,13 +226,13 @@ export const MobileNavigation = ({
                     type='button'
                     variant='secondary'
                     className='h-auto min-h-14 w-full justify-start px-2.5 text-left'
-                    aria-label={user.name ? `Account: ${user.name}` : 'Account'}
+                    aria-label={user.name ? t('account.named', { name: user.name }) : t('account.title')}
                     onClick={() => setShowAccount(true)}
                   >
                     <AccountAvatar user={user} />
                     <span className='flex min-w-0 flex-1 flex-col'>
                       {user.name ? <span className='truncate'>{user.name}</span> : null}
-                      <span className={cn(user.name && 'text-xs text-foreground-muted')}>Account</span>
+                      <span className={cn(user.name && 'text-xs text-foreground-muted')}>{t('account.title')}</span>
                     </span>
                     <IconChevronRight
                       className='size-4 text-foreground-muted'

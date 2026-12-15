@@ -1,5 +1,6 @@
 import { useCallback, useRef, type ReactElement } from 'react'
 import { IconAlertTriangle, IconClock, IconHelp, IconMinus, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { NavigationHealthStatus } from './platform-health-context'
@@ -24,6 +25,7 @@ export const NavigationHealth = ({
   status?: NavigationHealthStatus
   compact?: boolean
 }) => {
+  const healthState = useTranslations('shell.health.state')
   if (!status) return null
   const Icon = icons[status.label]
   if (compact) {
@@ -42,7 +44,7 @@ export const NavigationHealth = ({
       className='ml-auto inline-flex shrink-0 items-center gap-1 text-xs font-normal text-foreground-muted'
     >
       <Icon className={cn('size-3.5', tones[status.tone])} />
-      {status.label}
+      {healthState(status.label)}
     </span>
   )
 }

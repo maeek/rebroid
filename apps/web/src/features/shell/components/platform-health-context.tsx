@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getBff } from '@/lib/http/bff'
 import {
@@ -12,14 +13,22 @@ import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
 
 export type NavigationHealthId = 'system' | 'display' | 'firewall' | 'docker' | 'ocr'
 type ServiceState = ReturnType<typeof serviceHealthState>
-export type NavigationHealthStatus =
-  Exclude<ServiceState, { label: 'Healthy' }> | { label: 'Checking'; tone: 'neutral'; description: string }
+type ServiceIssue = Exclude<ServiceState, { label: 'Healthy' }>
+export type NavigationHealthStatus = {
+  label: ServiceIssue['label'] | 'Checking'
+  tone: ServiceIssue['tone']
+  description: string
+}
 
-const checking = { label: 'Checking', tone: 'neutral', description: 'Waiting for the first health check.' } as const
+type HealthDescriptions = { checking: string; unknown: string; degraded: string }
 
-const getSystemStatus = (health?: OrchestratorHealth, error?: unknown): NavigationHealthStatus | undefined => {
-  if (error) return { label: 'Unknown', tone: 'warning', description: 'Service health could not be checked.' }
-  if (!health) return checking
+const getSystemStatus = (
+  descriptions: HealthDescriptions,
+  health?: OrchestratorHealth,
+  error?: unknown
+): NavigationHealthStatus | undefined => {
+  if (error) return { label: 'Unknown', tone: 'warning', description: descriptions.unknown }
+  if (!health) return { label: 'Checking', tone: 'neutral', description: descriptions.checking }
   if (!health.services.orchestrator.ok) {
     return { label: 'Offline', tone: 'danger', description: health.services.orchestrator.message }
   }
@@ -31,13 +40,16 @@ const getSystemStatus = (health?: OrchestratorHealth, error?: unknown): Navigati
   return {
     label: 'Degraded',
     tone: 'warning',
-    description: [...new Set(reasons)].join(' ') || 'One or more platform health checks failed.'
+    description: [...new Set(reasons)].join(' ') || descriptions.degraded
   }
 }
 
 const PlatformHealthContext = createContext<Partial<Record<NavigationHealthId, NavigationHealthStatus>>>({})
 
 export const PlatformHealthProvider = ({ polling, children }: { polling: boolean; children: ReactNode }) => {
+  const t = useTranslations('shell.health')
+  const descriptions = { checking: t('checking'), unknown: t('unknown'), degraded: t('degraded') }
+  const checking = { label: 'Checking', tone: 'neutral', description: descriptions.checking } as const
   const { data, error } = usePollingQuery<OrchestratorHealth>(
     'orchestrator:health',
     ({ signal }) => getBff<OrchestratorHealth>('/api/bff/platform/health', signal),
@@ -50,7 +62,7 @@ export const PlatformHealthProvider = ({ polling, children }: { polling: boolean
     return state.label === 'Healthy' ? undefined : state
   }
   const statuses = {
-    system: getSystemStatus(health, error),
+    system: getSystemStatus(descriptions, health, error),
     display: serviceIssue(health?.services.display),
     firewall: serviceIssue(health?.services.firewall),
     docker: serviceIssue(health && dockerRuntimeHealth(health)),

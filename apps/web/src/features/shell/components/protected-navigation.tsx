@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { IconCalendarTime, IconHistory, IconLayoutDashboard, IconSchema } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import {
@@ -22,6 +23,7 @@ import {
 } from './protected-navigation-config'
 import { NavLink, NestedNavigationMenu, SectionHeader } from './protected-navigation-parts'
 import { RecentAppLink } from './recent-app-link'
+import { useNavigationLabels } from './use-navigation-labels'
 import type { ShellNavigationHandler } from './shell-navigation-handler'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 import type { ShellUser } from '@/shared/contracts/shell-user'
@@ -41,18 +43,20 @@ export function ProtectedNavigation({
   onNavigate?: ShellNavigationHandler
   onClose?: () => void
 }) {
+  const t = useTranslations('shell.navigation')
+  const labels = useNavigationLabels()
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
   const expanded = useNavigationExpansion()
-  const items = workspaceDestinations(initialUser, isFeatureEnabled('feature.workflows'))
-  const groups = administrationSections(initialUser, isFeatureEnabled).map(group => ({
+  const items = workspaceDestinations(initialUser, isFeatureEnabled('feature.workflows'), labels)
+  const groups = administrationSections(initialUser, isFeatureEnabled, labels).map(group => ({
     ...group,
     items: group.items.filter(item => item.href !== group.href && item.href !== '/platform')
   }))
-  const workflow = items.find(item => item.name === 'Workflows')
-  const admin = items.find(item => item.name === 'Administration')
+  const workflow = items.find(item => item.href.startsWith('/automations'))
+  const admin = items.find(item => item.href.startsWith('/admin'))
   const active = (href: string) => adminDestinationActive(pathname, href)
-  const activeGroup = groups.find(group => group.items.some(item => active(item.href)))?.label
+  const activeGroup = groups.find(group => group.items.some(item => active(item.href)))?.id
   // The group that opened for the current page stays open after the person moves on.
   useEffect(() => {
     if (activeGroup) openUntouchedNavigationGroup(activeGroup)
@@ -78,17 +82,19 @@ export function ProtectedNavigation({
   return (
     <div className={styles.root}>
       {initialUser.isPlatformAdmin && (
-        <ul className={styles.list}>{link({ name: 'Overview', href: '/platform', Icon: IconLayoutDashboard })}</ul>
+        <ul className={styles.list}>
+          {link({ name: labels.page('overview'), href: '/platform', Icon: IconLayoutDashboard })}
+        </ul>
       )}
       <SectionHeader
-        title='Devices'
+        title={t('sections.devices')}
         variant={variant}
         actionHref={initialUser.canCreateApp || enrollment ? '/devices/new' : undefined}
-        actionLabel='Add device'
+        actionLabel={t('addDevice')}
         onNavigate={onNavigate}
       />
       <ul className={styles.list}>
-        {link({ ...items[0], name: 'All devices' }, pathname === '/devices')}
+        {link({ ...items[0], name: labels.page('allDevices') }, pathname === '/devices')}
         {recentAppsQuery?.data
           ?.filter(app => !app.connectionHref || isFeatureEnabled('feature.external-devices'))
           .map(app => (
@@ -107,21 +113,24 @@ export function ProtectedNavigation({
       {workflow && (
         <>
           <SectionHeader
-            title='Automations'
+            title={t('sections.automations')}
             variant={variant}
           />
           <ul className={styles.list}>
             {workflow.href === '/automations' ? (
               <>
                 {link(
-                  { ...workflow, shortcut: { label: 'Create workflow', href: '/automations/create' } },
+                  { ...workflow, shortcut: { label: t('createWorkflow'), href: '/automations/create' } },
                   isNavigationDestinationActive(pathname, '/automations') && !allTriggers && !allRuns
                 )}
-                {link({ name: 'All triggers', href: '/automations/triggers', Icon: IconCalendarTime }, allTriggers)}
-                {link({ name: 'Run history', href: '/automations/runs', Icon: IconHistory }, allRuns)}
+                {link(
+                  { name: labels.page('allTriggers'), href: '/automations/triggers', Icon: IconCalendarTime },
+                  allTriggers
+                )}
+                {link({ name: labels.page('runHistory'), href: '/automations/runs', Icon: IconHistory }, allRuns)}
               </>
             ) : (
-              link({ name: 'Active runs', href: workflow.href, Icon: IconSchema }, allRuns)
+              link({ name: labels.page('activeRuns'), href: workflow.href, Icon: IconSchema }, allRuns)
             )}
           </ul>
         </>
@@ -129,7 +138,7 @@ export function ProtectedNavigation({
       {admin && (
         <>
           <SectionHeader
-            title='Administration'
+            title={t('sections.administration')}
             variant={variant}
           />
           {variant === 'rail' ? (
@@ -140,20 +149,20 @@ export function ProtectedNavigation({
           ) : (
             <ul
               className={styles.list}
-              aria-label='Administration sections'
+              aria-label={t('administrationSections')}
             >
               {groups.map(group => {
-                const isOpen = expanded[group.label] ?? group.items.some(item => active(item.href))
+                const isOpen = expanded[group.id] ?? group.items.some(item => active(item.href))
                 if (!initialUser.isPlatformAdmin) return group.items.map(item => link(item))
                 return (
                   <NestedNavigationMenu
-                    key={group.label}
+                    key={group.id}
                     {...group}
                     variant={variant}
                     isOpen={isOpen}
                     isActivePath={active}
                     onNavigate={onNavigate}
-                    onToggle={() => setNavigationGroupExpanded(group.label, !isOpen)}
+                    onToggle={() => setNavigationGroupExpanded(group.id, !isOpen)}
                   />
                 )
               })}
