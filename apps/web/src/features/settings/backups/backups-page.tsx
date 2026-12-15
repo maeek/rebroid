@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { IconPlus, IconUpload } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
@@ -27,10 +28,8 @@ const loadEstimate: LoadBackupEstimate = (options, signal) =>
 /** After the restart every session is gone; sign-in returns here, where the restore result waits. */
 const signInAfterRestore = () => window.location.assign(authPageHref('/login', '/platform/backups'))
 
-const description =
-  'Back up accounts, devices, workflows and settings to a file on the host. To restore a backup, choose Restore in its row actions.'
-
 export function BackupsPage({ loading = false, ...initial }: BackupsOverview & { loading?: boolean }) {
+  const t = useTranslations('settingsBackups.page')
   const controller = useBackupsController(initial)
   const { activeJob, upload } = controller
   const [createOpen, setCreateOpen] = useState(false)
@@ -63,9 +62,9 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
     <StandardPage className='gap-2'>
       <CompactPageHeader
         inlineActions
-        section={{ label: 'Administration' }}
-        title='Backups'
-        description={description}
+        section={{ label: t('section') }}
+        title={t('title')}
+        description={t('description')}
         actions={
           <>
             <input
@@ -84,13 +83,13 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
             <PageHeaderActionButton
               variant='outline'
               icon={IconUpload}
-              label='Upload'
+              label={t('upload')}
               disabled={loading || upload !== null}
               onClick={() => fileInput.current?.click()}
             />
             <PageHeaderActionButton
               icon={IconPlus}
-              label='Create backup'
+              label={t('createBackup')}
               disabled={loading || activeJob !== null}
               onClick={() => setCreateOpen(true)}
             />
@@ -114,22 +113,22 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
         {upload ? (
           <Notice
             tone='info'
-            title={`Uploading ${upload.fileName}`}
-            description={`${upload.percent}% sent. Keep this page open until the upload finishes.`}
+            title={t('uploadingTitle', { fileName: upload.fileName })}
+            description={t('uploadingDescription', { percent: upload.percent })}
             actions={
               <Button
                 size='sm'
                 variant='outline'
                 onClick={controller.cancelUpload}
               >
-                Cancel upload
+                {t('cancelUpload')}
               </Button>
             }
           >
             <OperationProgress
               className='mt-1'
               value={upload.percent}
-              label='Upload progress'
+              label={t('uploadProgress')}
             />
           </Notice>
         ) : null}

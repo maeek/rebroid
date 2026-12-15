@@ -1,15 +1,16 @@
+import { useTranslations } from 'next-intl'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { ResourceLink } from '@/shared/ui/resource-link'
 
-export const PlatformRuntimeHeader = () => (
-  <CompactPageHeader
-    section={{ label: 'Administration', href: '/admin' }}
-    title='Android defaults'
-    description={
-      <>
-        Apply to every Android app that doesn’t override them. Viewer and list settings are in{' '}
-        <ResourceLink href='/platform/console'>Viewer defaults</ResourceLink>.
-      </>
-    }
-  />
-)
+export const PlatformRuntimeHeader = () => {
+  const t = useTranslations('settingsOrchestrator')
+  return (
+    <CompactPageHeader
+      section={{ label: t('section'), href: '/admin' }}
+      title={t('runtime.title')}
+      description={t.rich('runtime.description', {
+        link: chunks => <ResourceLink href='/platform/console'>{chunks}</ResourceLink>
+      })}
+    />
+  )
+}

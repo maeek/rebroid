@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,8 +20,7 @@ import { OperationProgress } from '@/components/ui/operation-progress'
 import { Section } from '@/components/ui/section'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { formatBytes } from '@/lib/format-bytes'
-import { countLabel } from '@/lib/plural'
+import { useFormatters } from '@/lib/use-formatters'
 import {
   restoreConfirmationText,
   type RestorePreflightProgress,
@@ -34,10 +34,12 @@ import {
   restoreFits,
   restoreSpaceShortfall,
   restorePreflightFailure,
-  restoreSpaceNeeded
+  restoreSpaceNeeded,
+  type BackupsTranslator,
+  RestorePreflightFailure
 } from './model/restore-presentation'
 import type { RestoreApi } from './model/restore-api'
-import type { RestorePreflightFailure } from './model/restore-presentation'
+import type { Formatters } from '@/lib/formatters'
 
 type Step =
   | { kind: 'passphrase'; failure?: RestorePreflightFailure }
@@ -74,65 +76,65 @@ const ReportSection = ({
 )
 
 const notEnoughSpace = (
+  t: BackupsTranslator,
+  formatters: Formatters,
   space: RestorePreflightReport['space'],
   shortfall: ReturnType<typeof restoreSpaceShortfall>,
   keepCurrentDeviceData: boolean
 ) => {
   if (shortfall === 'files')
-    return (
-      `The backups or uploads directory has no room for the replaced files ` +
-      `(${formatBytes(space.preRestoreCopyBytes ?? 0)}) and uploaded APKs (${formatBytes(space.apkBytes)}). ` +
-      'Free space on the host, then check the backup again.'
-    )
-  return keepCurrentDeviceData
-    ? 'The restored device data and the copy of current data do not fit. Turn off Keep current device data, or free space on the host.'
-    : 'The restored device data does not fit. Free space on the host, then check the backup again.'
+    return t('restoreDialog.notEnoughFiles', {
+      replaced: formatters.bytes(space.preRestoreCopyBytes ?? 0),
+      apks: formatters.bytes(space.apkBytes)
+    })
+  return keepCurrentDeviceData ? t('restoreDialog.notEnoughKeeping') : t('restoreDialog.notEnoughDeviceData')
 }
 
-const volumesFree = (space: RestorePreflightReport['space']) =>
-  space.volumesFreeBytes === null ? 'free space unknown' : `${formatBytes(space.volumesFreeBytes)} free`
+const volumesFree = (t: BackupsTranslator, formatters: Formatters, space: RestorePreflightReport['space']) =>
+  space.volumesFreeBytes === null
+    ? t('restoreDialog.report.freeUnknown')
+    : t('restoreDialog.report.free', { size: formatters.bytes(space.volumesFreeBytes) })
 
 const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
+  const tBackups = useTranslations('settingsBackups')
+  const t = useTranslations('settingsBackups.restoreDialog.report')
+  const formatters = useFormatters()
   const { backup, devices, externalDevices, devicesOnlyHere, runningDevices, space, warnings } = report
   const warningLines = [
-    ...(warnings.apiTokens > 0
-      ? [
-          `${countLabel(warnings.apiTokens, 'API token', 'API tokens')} in the backup will work again, including any revoked since it was made.`
-        ]
-      : []),
-    ...warnings.imagesToRebuild.map(device => `${device.name} needs its runtime image rebuilt (${device.image}).`),
-    ...warnings.skippedDevices.map(device => `${device.name} is not in the backup: ${device.message}`),
-    ...warnings.reattachDevices.map(device => `${device.name} must be attached again.`),
-    ...(warnings.egressRoutes ?? []).map(route => egressRouteWarning(route, 'before'))
+    ...(warnings.apiTokens > 0 ? [t('apiTokens', { count: warnings.apiTokens })] : []),
+    ...warnings.imagesToRebuild.map(device => t('imageRebuild', { name: device.name, image: device.image })),
+    ...warnings.skippedDevices.map(device => t('skippedDevice', { name: device.name, message: device.message })),
+    ...warnings.reattachDevices.map(device => t('reattach', { name: device.name })),
+    ...(warnings.egressRoutes ?? []).map(route => egressRouteWarning(tBackups, route, 'before'))
   ]
   return (
     <div className='grid gap-5'>
       <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm'>
-        <dt className='text-foreground-muted'>Created</dt>
+        <dt className='text-foreground-muted'>{t('created')}</dt>
         <dd>{formatBackupTime(backup.createdAt)}</dd>
-        <dt className='text-foreground-muted'>Made by</dt>
+        <dt className='text-foreground-muted'>{t('madeBy')}</dt>
         <dd>{backup.rebroidVersion}</dd>
-        <dt className='text-foreground-muted'>Contents</dt>
+        <dt className='text-foreground-muted'>{t('contents')}</dt>
         <dd>{backupContentsSummary(backup.options)}</dd>
-        <dt className='text-foreground-muted'>Passphrase</dt>
-        <dd>{backup.passphraseProtected ? 'Protects the keys' : 'None, the keys are not protected'}</dd>
+        <dt className='text-foreground-muted'>{t('passphrase')}</dt>
+        <dd>{backup.passphraseProtected ? t('passphraseProtected') : t('passphraseNone')}</dd>
       </dl>
       <ReportSection
-        title={`Devices in the backup (${devices.length + externalDevices.length})`}
-        description='They replace the devices on this instance and start stopped.'
+        title={t('devicesTitle', { count: devices.length + externalDevices.length })}
+        description={t('devicesDescription')}
       >
         {devices.length + externalDevices.length > 0 ? (
-          <NameList label='Devices in the backup'>
+          <NameList label={t('devicesList')}>
             {devices.map(device => (
               <li key={device.id}>
                 <span className='font-medium'>{device.name}</span>
-                {device.dataIncluded ? null : <span className='text-foreground-muted'> · without device data</span>}
+                {device.dataIncluded ? null : <span className='text-foreground-muted'>{t('withoutData')}</span>}
               </li>
             ))}
             {externalDevices.map(device => (
               <li key={device.id}>
                 <span className='font-medium'>{device.name}</span>
-                <span className='text-foreground-muted'> · external, attach again after the restore</span>
+                <span className='text-foreground-muted'>{t('external')}</span>
               </li>
             ))}
           </NameList>
@@ -140,10 +142,10 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
       </ReportSection>
       {devicesOnlyHere.length > 0 ? (
         <ReportSection
-          title={`Only on this instance (${devicesOnlyHere.length})`}
-          description='Rebroid stops tracking these devices. Their data volumes are kept on the host.'
+          title={t('onlyHereTitle', { count: devicesOnlyHere.length })}
+          description={t('onlyHereDescription')}
         >
-          <NameList label='Devices only on this instance'>
+          <NameList label={t('onlyHereList')}>
             {devicesOnlyHere.map(device => (
               <li
                 key={device.id}
@@ -157,10 +159,10 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
       ) : null}
       {runningDevices.length > 0 ? (
         <ReportSection
-          title={`Running devices to stop (${runningDevices.length})`}
-          description='Running work finishes first, then they stop. Unsaved work in them is lost.'
+          title={t('runningTitle', { count: runningDevices.length })}
+          description={t('runningDescription')}
         >
-          <NameList label='Running devices to stop'>
+          <NameList label={t('runningList')}>
             {runningDevices.map(device => (
               <li
                 key={device.id}
@@ -173,13 +175,15 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
         </ReportSection>
       ) : null}
       <p className='text-sm text-foreground-muted tabular-nums'>
-        Device data in the backup takes at least {formatBytes(space.restoredVolumeBytes)} · {volumesFree(space)} for
-        device data
+        {t('space', {
+          size: formatters.bytes(space.restoredVolumeBytes),
+          free: volumesFree(tBackups, formatters, space)
+        })}
       </p>
       {warningLines.length > 0 ? (
         <Notice
           tone='warning'
-          title='Check after the restore'
+          title={t('warningsTitle')}
         >
           <ul className='grid gap-0.5 text-foreground-muted'>
             {warningLines.map(line => (
@@ -199,25 +203,27 @@ const CheckingBackup = ({
   progress: RestorePreflightProgress | undefined
   children: ReactNode
 }) => {
-  const { label, percent, detail } = restoreCheckProgress(progress)
+  const tBackups = useTranslations('settingsBackups')
+  const t = useTranslations('settingsBackups.restoreDialog')
+  const formatters = useFormatters()
+  const { label, percent, detail } = restoreCheckProgress(tBackups, formatters.bytes, progress)
   return (
     <div className='grid gap-4'>
       <Notice
         tone='info'
-        title='Checking the backup'
-        description='Rebroid reads every file in the backup and upgrades a copy of its databases while everything keeps running. Nothing changes until you confirm.'
+        title={t('checkingTitle')}
+        description={t('checkingDescription')}
       >
         <div
           className='mt-1 grid gap-1'
           aria-live='polite'
         >
           <p className='text-foreground tabular-nums'>
-            {label}
-            {percent === null ? '…' : ` · ${percent}%`}
+            {percent === null ? t('checkingPending', { label }) : t('checkingPercent', { label, percent })}
           </p>
           <OperationProgress
             value={percent}
-            label='Check progress'
+            label={t('checkProgress')}
           />
           {detail ? <p className='text-foreground-muted tabular-nums'>{detail}</p> : null}
         </div>
@@ -249,6 +255,9 @@ export const RestoreBackupDialog = ({
   onOpenChange: (open: boolean) => void
   onRestoreStarted: () => void
 }) => {
+  const tBackups = useTranslations('settingsBackups')
+  const t = useTranslations('settingsBackups.restoreDialog')
+  const formatters = useFormatters()
   const failureText = useFailureText()
   const [step, setStep] = useState<Step>({ kind: 'passphrase' })
   const [passphrase, setPassphrase] = useState('')
@@ -293,12 +302,12 @@ export const RestoreBackupDialog = ({
           setStep({ kind: 'review', preflightId, report: preflight.report })
           return
         }
-        const result = restorePreflightFailure(preflight.error)
+        const result = restorePreflightFailure(tBackups, preflight.error)
         setStep(result.retryPassphrase ? { kind: 'passphrase', failure: result } : { kind: 'failed', failure: result })
       } catch (error) {
         if (controller.signal.aborted) return
-        const description = failureText.message(error, 'The backup check stopped answering.')
-        setStep({ kind: 'failed', failure: { title: 'Could not check the backup', description } })
+        const description = failureText.message(error, t('stoppedAnswering'))
+        setStep({ kind: 'failed', failure: { title: t('checkFailedTitle'), description } })
       }
     }
     void poll()
@@ -306,7 +315,7 @@ export const RestoreBackupDialog = ({
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [failureText, api, preflightId, pollIntervalMs])
+  }, [failureText, t, tBackups, api, preflightId, pollIntervalMs])
 
   const passphraseFailure = step.kind === 'passphrase' ? step.failure : undefined
   // A backup without a passphrase asks for none, unless the check says otherwise.
@@ -322,7 +331,7 @@ export const RestoreBackupDialog = ({
       const preflight = await api.startPreflight({ fileName, passphrase: asksPassphrase ? passphrase : '' })
       setStep({ kind: 'checking', preflightId: preflight.id })
     } catch (error) {
-      setFailure(failureText.message(error, 'Could not check the backup.'))
+      setFailure(failureText.message(error, t('checkFailed')))
     } finally {
       setPending(false)
     }
@@ -331,9 +340,11 @@ export const RestoreBackupDialog = ({
   const report = step.kind === 'review' || step.kind === 'confirm' ? step.report : null
   const fits = report !== null && restoreFits(report.space, keepCurrentDeviceData)
 
-  const needed = report ? formatBytes(restoreSpaceNeeded(report.space, keepCurrentDeviceData)) : ''
   const spaceNeed = report
-    ? `With this choice the restore needs at least ${needed} of ${volumesFree(report.space)} for device data.`
+    ? t('spaceNeed', {
+        needed: formatters.bytes(restoreSpaceNeeded(report.space, keepCurrentDeviceData)),
+        free: volumesFree(tBackups, formatters, report.space)
+      })
     : ''
   const shortfall = report ? restoreSpaceShortfall(report.space, keepCurrentDeviceData) : null
 
@@ -345,7 +356,7 @@ export const RestoreBackupDialog = ({
       await api.requestRestore({ preflightId: step.preflightId, keepCurrentDeviceData, password, confirmation })
       onRestoreStarted()
     } catch (error) {
-      setFailure(failureText.message(error, 'Could not start the restore.'))
+      setFailure(failureText.message(error, t('restoreFailed')))
       setPending(false)
     }
   }
@@ -357,7 +368,7 @@ export const RestoreBackupDialog = ({
         variant='ghost'
         disabled={pending}
       >
-        Cancel
+        {t('cancel')}
       </Button>
     </DialogClose>
   )
@@ -365,7 +376,7 @@ export const RestoreBackupDialog = ({
   const failureNotice = failure ? (
     <Notice
       tone='danger'
-      title={step.kind === 'confirm' ? 'Could not start the restore' : 'Could not check the backup'}
+      title={step.kind === 'confirm' ? t('restoreFailedTitle') : t('checkFailedTitle')}
       description={failure}
     />
   ) : null
@@ -380,7 +391,7 @@ export const RestoreBackupDialog = ({
         initialFocus={step.kind === 'passphrase' && asksPassphrase ? passphraseInput : undefined}
       >
         <DialogHeader>
-          <DialogTitle>{step.kind === 'confirm' ? 'Confirm restore' : 'Restore backup'}</DialogTitle>
+          <DialogTitle>{step.kind === 'confirm' ? t('confirmTitle') : t('title')}</DialogTitle>
           <DialogDescription className='[overflow-wrap:anywhere]'>{fileName}</DialogDescription>
         </DialogHeader>
         {step.kind === 'passphrase' ? (
@@ -392,19 +403,13 @@ export const RestoreBackupDialog = ({
               void startCheck()
             }}
           >
-            <p className='text-sm text-foreground-muted'>
-              Rebroid checks the backup while everything keeps running. Nothing changes until you confirm.
-            </p>
+            <p className='text-sm text-foreground-muted'>{t('intro')}</p>
             {asksPassphrase ? (
               <FormField
-                label='Passphrase'
+                label={t('passphrase')}
                 layout='vertical'
                 required={passphraseRequired}
-                description={
-                  passphraseRequired
-                    ? 'The passphrase set when the backup was created.'
-                    : 'The passphrase set when the backup was created. Leave it empty if the backup has none.'
-                }
+                description={passphraseRequired ? t('passphraseRequired') : t('passphraseOptional')}
                 error={step.failure?.description}
               >
                 <Input
@@ -416,7 +421,7 @@ export const RestoreBackupDialog = ({
                 />
               </FormField>
             ) : (
-              <p className='text-sm'>This backup has no passphrase, so none is needed to restore it.</p>
+              <p className='text-sm'>{t('noPassphrase')}</p>
             )}
             {failureNotice}
             <DialogFooter>
@@ -424,10 +429,10 @@ export const RestoreBackupDialog = ({
               <MutationButton
                 type='submit'
                 pending={pending}
-                pendingLabel='Checking…'
+                pendingLabel={t('checking')}
                 disabled={!canCheck}
               >
-                Check backup
+                {t('checkBackup')}
               </MutationButton>
             </DialogFooter>
           </form>
@@ -438,7 +443,7 @@ export const RestoreBackupDialog = ({
             <Notice
               tone='danger'
               title={step.failure.title}
-              description={`${step.failure.description} Nothing was changed.`}
+              description={t('nothingChanged', { description: step.failure.description })}
             />
             <DialogFooter>
               {cancel}
@@ -447,7 +452,7 @@ export const RestoreBackupDialog = ({
                 variant='outline'
                 onClick={() => setStep({ kind: 'passphrase' })}
               >
-                Check again
+                {t('checkAgain')}
               </Button>
             </DialogFooter>
           </div>
@@ -461,7 +466,7 @@ export const RestoreBackupDialog = ({
                 type='button'
                 onClick={() => setStep({ ...step, kind: 'confirm' })}
               >
-                Continue
+                {t('continue')}
               </Button>
             </DialogFooter>
           </div>
@@ -475,14 +480,11 @@ export const RestoreBackupDialog = ({
               void restore()
             }}
           >
-            <p className='text-sm text-foreground-muted'>
-              Rebroid stops every device, restarts and applies the backup. The console is unavailable until it is back,
-              and everyone is signed out.
-            </p>
+            <p className='text-sm text-foreground-muted'>{t('confirmIntro')}</p>
             <FormField
-              label='Keep current device data'
+              label={t('keepDeviceData')}
               layout='horizontal'
-              description={`Copies the device data the restore replaces first, so it can be rolled back. ${spaceNeed}`}
+              description={t('keepDeviceDataDescription', { spaceNeed })}
             >
               <Switch
                 checked={keepCurrentDeviceData}
@@ -493,20 +495,20 @@ export const RestoreBackupDialog = ({
             {keepCurrentDeviceData ? null : (
               <Notice
                 tone='warning'
-                title='Device data cannot be rolled back'
-                description='Current device data is replaced without a copy. If the restore fails or you change your mind, it cannot be rolled back.'
+                title={t('noRollbackTitle')}
+                description={t('noRollbackDescription')}
               />
             )}
             {fits || !report ? null : (
               <Notice
                 tone='danger'
-                title='Not enough space'
-                description={notEnoughSpace(report.space, shortfall, keepCurrentDeviceData)}
+                title={t('notEnoughSpace')}
+                description={notEnoughSpace(tBackups, formatters, report.space, shortfall, keepCurrentDeviceData)}
               />
             )}
             <div className='grid items-start gap-4 sm:grid-cols-2'>
               <FormField
-                label='Your password'
+                label={t('password')}
                 layout='vertical'
                 required
               >
@@ -519,14 +521,13 @@ export const RestoreBackupDialog = ({
                 />
               </FormField>
               <FormField
-                label='Confirmation text'
+                label={t('confirmationText')}
                 layout='vertical'
                 required
-                description={
-                  <>
-                    Enter <code className='font-medium text-foreground'>{restoreConfirmationText}</code> to confirm.
-                  </>
-                }
+                description={t.rich('confirmationDescription', {
+                  text: restoreConfirmationText,
+                  code: chunks => <code className='font-medium text-foreground'>{chunks}</code>
+                })}
               >
                 <Input
                   autoComplete='off'
@@ -546,16 +547,16 @@ export const RestoreBackupDialog = ({
                 disabled={pending}
                 onClick={() => setStep({ ...step, kind: 'review' })}
               >
-                Back
+                {t('back')}
               </Button>
               <MutationButton
                 type='submit'
                 variant='danger'
                 pending={pending}
-                pendingLabel='Starting…'
+                pendingLabel={t('starting')}
                 disabled={!fits || !password || confirmation !== restoreConfirmationText}
               >
-                Restore backup
+                {t('restoreBackup')}
               </MutationButton>
             </DialogFooter>
           </form>

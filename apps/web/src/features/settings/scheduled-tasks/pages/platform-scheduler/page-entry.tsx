@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { ScheduledTasksPage } from '../../scheduled-tasks-page/scheduled-tasks-page'
 import { loadPlatformSchedulerPageData } from './page-data.server'
@@ -6,12 +7,16 @@ export async function PlatformSchedulerPageEntry() {
   const result = await loadPlatformSchedulerPageData()
 
   if (!result.ok) {
+    const [t, tShell] = await Promise.all([
+      getTranslations('settingsScheduledTasks.page'),
+      getTranslations('shell.navigation.sections')
+    ])
     return (
       <PlatformRouteUnavailable
         requestId={result.requestId}
-        title='Maintenance tasks'
-        description='Docker cleanup, data retention and integrity checks. Run any task now or on its schedule.'
-        section={{ label: 'Administration' }}
+        title={t('title')}
+        description={t('description')}
+        section={{ label: tShell('administration') }}
       />
     )
   }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { IconRestore } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
@@ -7,10 +8,10 @@ import { DetailFields } from '@/shared/ui/detail-fields'
 import { OverflowText } from '@/shared/ui/overflow-text'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
-import { castingDetailLabels, formatHealthDetail } from './casting-sidecar-utils'
+import { castingDetailKeys, formatHealthDetail, type CastingDetailKey } from './casting-sidecar-utils'
 import type { ServiceHealth } from '@/shared/contracts/diagnostics'
 
-const connectionKeys = ['containerName', 'image', 'port', 'publishedHostPort']
+const connectionKeys: CastingDetailKey[] = ['containerName', 'image', 'port', 'publishedHostPort']
 const copyableKeys = new Set(['containerName', 'image', 'containerId'])
 
 export const CastingSidecarServiceSection = ({
@@ -28,39 +29,38 @@ export const CastingSidecarServiceSection = ({
   activeSessionCount: number | null
   onRestart: () => Promise<void>
 }) => {
+  const t = useTranslations('settingsCasting.service')
   const [confirming, setConfirming] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const details = health.details ?? {}
   const missing = health.status === 'offline' && typeof details.autoStart === 'boolean'
   const unavailable = missing && details.autoStart === false
   const stopped = !health.ok && (details.containerStatus === 'exited' || details.containerStatus === 'created')
-  let label = 'Restart display service'
-  let pendingLabel = 'Restarting…'
+  let label = t('restart')
+  let pendingLabel = t('restarting')
   if (missing) {
-    label = 'Create display service'
-    pendingLabel = 'Creating…'
+    label = t('create')
+    pendingLabel = t('creating')
   } else if (stopped) {
-    label = 'Start display service'
-    pendingLabel = 'Starting…'
+    label = t('start')
+    pendingLabel = t('starting')
   }
-  let impact = 'The active viewer count is unavailable. Restarting disconnects any connected viewers.'
+  let impact = t('impactUnknown')
   if (missing) {
-    impact = unavailable
-      ? 'Enable display service autostart in your deployment configuration to create the service.'
-      : 'The service container is missing. Create it to make managed devices available in the viewer.'
+    impact = unavailable ? t('impactAutostartOff') : t('impactMissing')
   } else if (stopped) {
-    impact = 'The display service is stopped. Start it so viewers can connect to managed devices.'
+    impact = t('impactStopped')
   } else if (activeSessionCount === 0) {
-    impact = 'No active viewer sessions were reported.'
+    impact = t('impactNoSessions')
   } else if (activeSessionCount !== null) {
-    impact = `Restarting disconnects ${activeSessionCount} active viewer session${activeSessionCount === 1 ? '' : 's'}.`
+    impact = t('impactSessions', { count: activeSessionCount })
   }
   const restart = async () => {
     await onRestart()
     setConfirming(false)
   }
   const containerName = typeof details.containerName === 'string' ? details.containerName : undefined
-  const diagnosticKeys = Object.keys(castingDetailLabels).filter(key => !connectionKeys.includes(key) && key in details)
+  const diagnosticKeys = castingDetailKeys.filter(key => !connectionKeys.includes(key) && key in details)
   const fields = [...connectionKeys, ...diagnosticKeys].map(key => {
     if (key === 'containerName' && containerId && containerName) {
       return serviceContainerField({ id: containerId, name: containerName })
@@ -68,9 +68,12 @@ export const CastingSidecarServiceSection = ({
 
     const value = details[key]
     const code = copyableKeys.has(key)
-    const text = key === 'publishedHostPort' && value === null ? 'Not published' : formatHealthDetail(value)
+    const text =
+      key === 'publishedHostPort' && value === null
+        ? t('notPublished')
+        : formatHealthDetail(value, { none: t('none'), yes: t('yes'), no: t('no') })
     return {
-      label: castingDetailLabels[key],
+      label: t(`details.${key}`),
       value: key === 'publishedHostPort' && text ? <OverflowText value={text} /> : text,
       code,
       copyValue: code && typeof value === 'string' ? value : undefined
@@ -80,8 +83,8 @@ export const CastingSidecarServiceSection = ({
   return (
     <Section
       surface='panel'
-      title='Managed display connection'
-      description='Managed by your deployment configuration.'
+      title={t('title')}
+      description={t('description')}
       contentClassName='gap-6'
     >
       <DetailFields
@@ -117,7 +120,7 @@ export const CastingSidecarServiceSection = ({
         onOpenChange={setConfirming}
         finalFocus={triggerRef}
         tone='warning'
-        title={label + '?'}
+        title={t('confirmTitle', { action: label })}
         description={impact}
         confirmLabel={label}
         confirmDisabled={unavailable || loading || (busy !== null && busy !== 'restart')}

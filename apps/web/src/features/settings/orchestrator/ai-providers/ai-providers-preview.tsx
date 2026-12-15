@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { IconDeviceFloppy } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
@@ -44,6 +45,7 @@ const remoteModels = [
 const noop = () => undefined
 
 export const AiProvidersPreview = ({ view }: { view: 'list' | 'models' | 'connection' }) => {
+  const t = useTranslations('settingsOrchestrator')
   const [provider, setProvider] = useState(initialProvider)
   const [savedProvider, setSavedProvider] = useState(initialProvider)
   const dirty = JSON.stringify(normalizeProviderForm(provider)) !== JSON.stringify(normalizeProviderForm(savedProvider))
@@ -56,7 +58,7 @@ export const AiProvidersPreview = ({ view }: { view: 'list' | 'models' | 'connec
     return (
       <>
         <AiProvidersPageLayout
-          actions={<Button onClick={() => setCreating(createProviderDraft())}>Add provider</Button>}
+          actions={<Button onClick={() => setCreating(createProviderDraft())}>{t('ai.addProvider')}</Button>}
           providers={
             <ProvidersGrid
               providers={[provider]}
@@ -73,8 +75,8 @@ export const AiProvidersPreview = ({ view }: { view: 'list' | 'models' | 'connec
           suggestions={
             <FormField
               controlId='preview-context'
-              label='Context suggestions'
-              description='Generate prompt suggestions in app sessions. Changes save immediately.'
+              label={t('ai.suggestions.label')}
+              description={t('ai.suggestions.description')}
               layout='vertical'
             >
               <Switch
@@ -110,12 +112,12 @@ export const AiProvidersPreview = ({ view }: { view: 'list' | 'models' | 'connec
             />
             <MutationButton
               disabled={!dirty}
-              pendingLabel='Saving…'
+              pendingLabel={t('saving')}
               success={false}
               onClick={() => setSavedProvider(provider)}
             >
               <IconDeviceFloppy className='size-4' />
-              Save
+              {t('save')}
             </MutationButton>
           </>
         }
