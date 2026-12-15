@@ -8,7 +8,7 @@ import { StateTransition } from '@/components/ui/state-transition'
 import { AppIconSkeleton } from '@/features/applications/components/app-icon-skeleton'
 import { MobileDeviceActionSlot } from '@/features/applications/detail/mobile-device-action-slot'
 import { cn } from '@/lib/utils'
-import { getAppStatusLabel, getAppStatusTone } from '@/shared/model/applications/app-status-label'
+import { getAppStatusKey, getAppStatusLabel, getAppStatusTone } from '@/shared/model/applications/app-status-label'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
@@ -69,7 +69,7 @@ export const AppViewerHeading = ({
           )}
           {showStatusBadge && app && !loading ? (
             <Badge
-              variant={getAppStatusTone(app.status, statusLabel)}
+              variant={getAppStatusTone(app.status, getAppStatusKey(app.status, app.lifecycleStage))}
               className={cn(
                 'max-w-full whitespace-normal max-sm:px-2 max-sm:py-0 max-sm:text-2xs/3.5',
                 app.status === 'error' && 'border-danger/40 bg-danger/22 text-foreground shadow-none hover:bg-danger/22'

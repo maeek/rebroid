@@ -1,12 +1,9 @@
 'use client'
 
 import { useContext } from 'react'
+import { useTranslations } from 'next-intl'
 import { getRuntimeTools } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tool-definitions'
-import {
-  appResourceHref,
-  appResourceLabels,
-  type AppResourceView
-} from '@/shared/model/applications/app-resource-links'
+import { appResourceHref, type AppResourceView } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { resolveAppDiagnosticsAccess } from '@/shared/permissions/applications'
 import { canConfigureEgress } from '@/shared/permissions/network'
@@ -41,6 +38,7 @@ export const AppResourceNavigation = ({
   isForeignOwnedApp: boolean
   canViewAuditActivity?: boolean
 }) => {
+  const t = useTranslations('applications.detail')
   const viewerButton = useContext(MobileDeviceViewerButton)
   const { isFeatureEnabled } = useFeatureFlags()
   const aiAgentAvailable = useAiAgentAvailable()
@@ -55,14 +53,14 @@ export const AppResourceNavigation = ({
 
   return (
     <ResourceNavigation
-      label='App sections'
+      label={t('navigation.label')}
       leadingAction={viewerButton}
       preserveScroll
       items={appTabs
         .filter(view => visibleViews.has(view))
         .map(view => ({
           id: view,
-          label: appResourceLabels[view],
+          label: t(`views.${view}`),
           href: loading ? undefined : appResourceHref(appId, view),
           current: active === view || (view === 'configuration' && active === 'profiles')
         }))}

@@ -2,14 +2,15 @@
 
 import { useId, useRef, type RefObject } from 'react'
 import { IconFile, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FileDropZone } from '@/components/ui/file-drop-zone'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
-import { apkAudienceLabels } from './catalog-audience'
+import type { ApkAudience } from './catalog-audience'
 
-export type UploadDraft = { files: File[]; audience: keyof typeof apkAudienceLabels }
+export type UploadDraft = { files: File[]; audience: ApkAudience }
 
 export function ApkUploadDialog({
   draft,
@@ -26,6 +27,8 @@ export function ApkUploadDialog({
   finalFocus: RefObject<HTMLButtonElement | null>
   onConfirm: (files: File[], shared: boolean) => void
 }) {
+  const t = useTranslations('applications.apks.upload.dialog')
+  const tAudience = useTranslations('applications.apks.audience')
   const input = useRef<HTMLInputElement>(null)
   const choose = useRef<HTMLButtonElement>(null)
   const audienceHeading = useId()
@@ -48,8 +51,8 @@ export function ApkUploadDialog({
         finalFocus={finalFocus}
       >
         <DialogHeader>
-          <DialogTitle>Upload APK</DialogTitle>
-          <DialogDescription>Choose Android app packages to add to your library.</DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <FileDropZone
           onFiles={addFiles}
@@ -60,7 +63,7 @@ export function ApkUploadDialog({
               ref={input}
               type='file'
               accept='.apk,application/vnd.android.package-archive'
-              aria-label='APK files'
+              aria-label={t('filesInput')}
               multiple
               hidden
               onChange={event => {
@@ -73,13 +76,13 @@ export function ApkUploadDialog({
               variant='outline'
               onClick={() => input.current?.click()}
             >
-              {files.length ? 'Add files' : 'Choose files'}
+              {files.length ? t('addFiles') : t('chooseFiles')}
             </Button>
-            <span className='text-xs text-foreground-muted'>or drop .apk files here</span>
+            <span className='text-xs text-foreground-muted'>{t('dropHint')}</span>
           </div>
           {files.length > 0 && (
             <ul
-              aria-label='Selected files'
+              aria-label={t('selectedFiles')}
               className='scrollbar-thin max-h-40 min-w-0 divide-y divide-surface-border overflow-y-auto overscroll-contain'
             >
               {files.map((file, i) => (
@@ -97,15 +100,13 @@ export function ApkUploadDialog({
                   >
                     {file.name}
                     {!file.name.toLowerCase().endsWith('.apk') && (
-                      <span className='block text-xs text-danger'>
-                        Requires an .apk file. This file will be skipped.
-                      </span>
+                      <span className='block text-xs text-danger'>{t('notApk')}</span>
                     )}
                   </span>
                   <Button
                     variant='ghost'
                     size='icon-sm'
-                    aria-label={`Remove ${file.name}`}
+                    aria-label={t('remove', { name: file.name })}
                     onClick={() =>
                       draft && setDraft({ ...draft, files: files.filter((_, position) => position !== i) })
                     }
@@ -122,7 +123,7 @@ export function ApkUploadDialog({
             id={audienceHeading}
             className='text-sm font-medium'
           >
-            Who can use these files?
+            {t('audienceHeading')}
           </h3>
           {canUpload && canPublish ? (
             <RadioGroup
@@ -133,22 +134,18 @@ export function ApkUploadDialog({
               }}
               className='grid gap-1'
             >
-              <RadioOption value='account'>{apkAudienceLabels.account}</RadioOption>
-              <RadioOption value='shared'>{apkAudienceLabels.shared}</RadioOption>
+              <RadioOption value='account'>{tAudience('account')}</RadioOption>
+              <RadioOption value='shared'>{tAudience('shared')}</RadioOption>
             </RadioGroup>
           ) : null}
-          <p className='text-sm text-foreground-muted'>
-            {shared
-              ? 'Everyone with APK library access can use these files on their devices.'
-              : 'Only you can use these files from your library.'}
-          </p>
+          <p className='text-sm text-foreground-muted'>{shared ? t('sharedDescription') : t('privateDescription')}</p>
         </div>
         <DialogActions
           cancelVariant='outline'
           onCancel={() => setDraft(null)}
           disabled={!draft || !valid || (shared ? !canPublish : !canUpload)}
           onSubmit={() => onConfirm(files, shared)}
-          submitLabel={shared ? 'Upload and share' : 'Upload privately'}
+          submitLabel={shared ? t('submitShared') : t('submitPrivate')}
         />
       </DialogContent>
     </Dialog>

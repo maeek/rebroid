@@ -3,31 +3,20 @@
 import { Fragment, type ReactNode } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
 import { applyApplicationPowerAcknowledgement } from '@/features/applications/domain/app-mapper'
-import {
-  failureCodeLabel,
-  failureOperationLabel,
-  failureStageLabel,
-  presentApplicationFailure,
-  type ApplicationFailureAction
-} from '@/features/applications/model/application-failure'
+import { useApplicationFailureText } from '@/features/applications/model/application-failure'
 import { useApplicationActionRunner } from '@/hooks/use-application-action-runner'
 import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AndroidApplicationFailure } from '@/shared/contracts/application'
-
-const configurationLinks: Record<Exclude<ApplicationFailureAction, 'start'>, string> = {
-  edit_runtime: 'Edit runtime',
-  edit_resources: 'Edit resources',
-  open_configuration: 'Open configuration'
-}
 
 const StartAgainButton = ({ app, startBlocked }: { app: AppDefinition; startBlocked: boolean }) => {
   const { canStartCurrentApp, setApp } = useApplicationViewerApp()
@@ -49,18 +38,19 @@ const StartAppButton = ({
   setApp: ReturnType<typeof useApplicationViewerApp>['setApp']
   disabled?: boolean
 }) => {
+  const t = useTranslations('applications.detail.failure')
   const { isRunningAction, runAction } = useApplicationActionRunner()
   const start = () =>
     runAction(async () => {
       const command = unwrapActionResult(await requestApplicationStartAction(app.id))
       setApp(current => (current?.id === app.id ? applyApplicationPowerAcknowledgement(current, command) : current))
-    }, 'Could not start app')
+    }, t('startError'))
 
   return (
     <MutationButton
       size='sm'
       pending={isRunningAction}
-      pendingLabel='Starting…'
+      pendingLabel={t('starting')}
       disabled={disabled}
       onClick={() => void start()}
     >
@@ -68,20 +58,26 @@ const StartAppButton = ({
         aria-hidden
         className='size-4'
       />
-      Start app
+      {t('start')}
     </MutationButton>
   )
 }
 
-const failureSummary = (failure: AndroidApplicationFailure) =>
+type FailureTranslator = ReturnType<typeof useTranslations<'applications.detail.failure'>>
+
+const failureSummary = (
+  t: FailureTranslator,
+  labels: ReturnType<typeof useApplicationFailureText>,
+  failure: AndroidApplicationFailure
+) =>
   [
-    `Operation: ${failureOperationLabel(failure.operation)}`,
-    failure.stage ? `Stage: ${failureStageLabel(failure.stage)}` : null,
-    `Code: ${failure.code}`,
-    failure.exitCode === null ? null : `Exit code: ${failure.exitCode}`,
-    `When: ${failure.occurredAt}`,
-    failure.cause ? `Earlier failure: ${failure.cause.code} (${failure.cause.occurredAt})` : null,
-    failure.technical ? `Technical message: ${failure.technical}` : null
+    `${t('operation')}: ${labels.operationLabel(failure.operation)}`,
+    failure.stage ? `${t('stage')}: ${labels.stageLabel(failure.stage)}` : null,
+    `${t('code')}: ${failure.code}`,
+    failure.exitCode === null ? null : `${t('exitCode')}: ${failure.exitCode}`,
+    `${t('when')}: ${failure.occurredAt}`,
+    failure.cause ? `${t('earlierFailure')}: ${failure.cause.code} (${failure.cause.occurredAt})` : null,
+    failure.technical ? `${t('technicalMessage')}: ${failure.technical}` : null
   ]
     .filter(Boolean)
     .join('\n')
@@ -94,40 +90,47 @@ const DetailRow = ({ label, children }: { label: string; children: ReactNode }) 
 )
 
 /** Labelled facts about a failure, for the notice's details disclosure. */
-const ApplicationFailureDetails = ({ failure }: { failure: AndroidApplicationFailure }) => (
-  <div className='grid gap-2'>
-    <dl className='grid gap-1'>
-      <DetailRow label='Operation'>{failureOperationLabel(failure.operation)}</DetailRow>
-      {failure.stage ? <DetailRow label='Stage'>{failureStageLabel(failure.stage)}</DetailRow> : null}
-      <DetailRow label='Cause'>
-        {failureCodeLabel(failure.code)} <span className='font-mono'>({failure.code})</span>
-      </DetailRow>
-      {failure.exitCode === null ? null : <DetailRow label='Exit code'>{failure.exitCode}</DetailRow>}
-      <DetailRow label='When'>
-        <DateTimeValue
-          value={failure.occurredAt}
-          showSeconds
-        />
-      </DetailRow>
-      {failure.cause ? (
-        <DetailRow label='Earlier failure'>
-          {failureCodeLabel(failure.cause.code)} during {failureOperationLabel(failure.cause.operation).toLowerCase()}
+const ApplicationFailureDetails = ({ failure }: { failure: AndroidApplicationFailure }) => {
+  const t = useTranslations('applications.detail.failure')
+  const labels = useApplicationFailureText()
+  return (
+    <div className='grid gap-2'>
+      <dl className='grid gap-1'>
+        <DetailRow label={t('operation')}>{labels.operationLabel(failure.operation)}</DetailRow>
+        {failure.stage ? <DetailRow label={t('stage')}>{labels.stageLabel(failure.stage)}</DetailRow> : null}
+        <DetailRow label={t('cause')}>
+          {labels.codeLabel(failure.code)} <span className='font-mono'>{`(${failure.code})`}</span>
         </DetailRow>
-      ) : null}
-      {failure.technical ? (
-        <DetailRow label='Technical message'>
-          <span className='font-mono'>{failure.technical}</span>
+        {failure.exitCode === null ? null : <DetailRow label={t('exitCode')}>{failure.exitCode}</DetailRow>}
+        <DetailRow label={t('when')}>
+          <DateTimeValue
+            value={failure.occurredAt}
+            showSeconds
+          />
         </DetailRow>
-      ) : null}
-    </dl>
-    <CopyButton
-      className='w-fit'
-      size='sm'
-      value={failureSummary(failure)}
-      label='Copy details'
-    />
-  </div>
-)
+        {failure.cause ? (
+          <DetailRow label={t('earlierFailure')}>
+            {t('earlierFailureValue', {
+              code: labels.codeLabel(failure.cause.code),
+              operation: labels.operationLabel(failure.cause.operation).toLowerCase()
+            })}
+          </DetailRow>
+        ) : null}
+        {failure.technical ? (
+          <DetailRow label={t('technicalMessage')}>
+            <span className='font-mono'>{failure.technical}</span>
+          </DetailRow>
+        ) : null}
+      </dl>
+      <CopyButton
+        className='w-fit'
+        size='sm'
+        value={failureSummary(t, labels, failure)}
+        label={t('copyDetails')}
+      />
+    </div>
+  )
+}
 
 type FailureNoticeProps = {
   app: Pick<AppDefinition, 'id' | 'failure' | 'containerArgs'>
@@ -138,7 +141,9 @@ type FailureNoticeProps = {
 
 /** A failed app's notice: what happened, what to do next, and the facts on demand. */
 const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: FailureNoticeProps) => {
-  const presentation = presentApplicationFailure(app.failure, {
+  const t = useTranslations('applications.detail.failure')
+  const failureText = useApplicationFailureText()
+  const presentation = failureText.present(app.failure, {
     hasContainerCommand: Boolean(app.containerArgs?.trim())
   })
   const configurationHref = `/devices/${encodeURIComponent(app.id)}?view=configuration`
@@ -161,7 +166,7 @@ const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: Failure
                 variant='outline'
                 size='sm'
               >
-                <Link href={configurationHref}>{configurationLinks[action]}</Link>
+                <Link href={configurationHref}>{t(`links.${action}`)}</Link>
               </Button>
             )
           )}
@@ -171,7 +176,7 @@ const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: Failure
               variant='ghost'
               size='sm'
             >
-              <Link href={`/devices/${encodeURIComponent(app.id)}?view=diagnostics`}>Inspect failure</Link>
+              <Link href={`/devices/${encodeURIComponent(app.id)}?view=diagnostics`}>{t('inspect')}</Link>
             </Button>
           ) : null}
         </>

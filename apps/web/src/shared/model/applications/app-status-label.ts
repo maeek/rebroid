@@ -13,6 +13,18 @@ const provisioningLabels: Partial<Record<AndroidApplicationLifecycleStage, strin
   apk_installing: 'Installing APK'
 }
 
+/**
+ * The stable id of the state an app shows: `error`, `stopping`, a provisioning stage such as `android_booting`,
+ * `provisioning`, or the status itself. The UI translates it as `applications.state.app.<id>`.
+ */
+export const getAppStatusKey = (status: AndroidApplicationStatus, stage: AndroidApplicationLifecycleStage): string => {
+  if (status === 'error') return 'error'
+  if (stage === 'stopping') return 'stopping'
+  if (status === 'provisioning') return stage in provisioningLabels ? stage : 'provisioning'
+  return status
+}
+
+/** The English label for an app's state, used where no translation exists (and on the server). */
 export const getAppStatusLabel = (status: AndroidApplicationStatus, stage: AndroidApplicationLifecycleStage) => {
   if (status === 'error') return 'Error'
   if (stage === 'stopping') return 'Stopping'
@@ -20,9 +32,10 @@ export const getAppStatusLabel = (status: AndroidApplicationStatus, stage: Andro
   return status.charAt(0).toUpperCase() + status.slice(1)
 }
 
-export const getAppStatusTone = (status: AndroidApplicationStatus, label?: string | null) => {
+/** The tone for an app's state. `statusKey` is the id from `getAppStatusKey`. */
+export const getAppStatusTone = (status: AndroidApplicationStatus, statusKey?: string | null) => {
   if (status === 'error') return 'danger'
-  if (status === 'provisioning' || status === 'removing' || label === 'Stopping') return 'info'
+  if (status === 'provisioning' || status === 'removing' || statusKey === 'stopping') return 'info'
   if (status === 'running') return 'success'
   return 'neutral'
 }

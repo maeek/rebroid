@@ -1,4 +1,6 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import {
   deriveAppsListSelection,
   fulfilledBulkDeleteAppIds,
@@ -7,6 +9,8 @@ import {
   summarizeBulkStopAppsResult
 } from './apps-list-selection'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'applications.list.bulkResult' })
 
 const app = (id: string, overrides: Partial<AppGalleryItem> = {}): AppGalleryItem =>
   ({
@@ -80,7 +84,7 @@ describe('apps list selection model', () => {
 
     expect(selection(true)).toEqual(['stopped-owned', 'failed-owned'])
     expect(selection(false)).toEqual([])
-    expect(summarizeBulkStartAppsResult([{ status: 'rejected', reason: new Error('limit') }])).toEqual({
+    expect(summarizeBulkStartAppsResult(t, [{ status: 'rejected', reason: new Error('limit') }])).toEqual({
       title: 'Some apps could not be started',
       description: '1 start request failed.',
       variant: 'danger'
@@ -117,19 +121,32 @@ describe('apps list selection model', () => {
       { status: 'rejected', reason: new Error('failed') }
     ] satisfies PromiseSettledResult<unknown>[]
 
-    expect(summarizeBulkStopAppsResult(fulfilledResults)).toEqual({ title: 'Stop requested for selected apps' })
-    expect(summarizeBulkStopAppsResult(mixedResults)).toEqual({
+    expect(summarizeBulkStopAppsResult(t, fulfilledResults)).toEqual({ title: 'Stop requested for selected apps' })
+    expect(summarizeBulkStopAppsResult(t, mixedResults)).toEqual({
       title: 'Some apps could not be stopped',
       description: '1 stop request failed.',
       variant: 'danger'
     })
-    expect(summarizeBulkDeleteAppsResult(fulfilledResults, ['app-1'])).toEqual({
+    expect(summarizeBulkDeleteAppsResult(t, fulfilledResults, ['app-1'])).toEqual({
       title: 'Removal requested for selected apps'
     })
-    expect(summarizeBulkDeleteAppsResult(mixedResults, ['app-1'])).toEqual({
+    expect(summarizeBulkDeleteAppsResult(t, mixedResults, ['app-1'])).toEqual({
       title: 'Some apps could not be deleted',
       description: '1 delete request failed.',
       variant: 'danger'
     })
+  })
+
+  it('counts failed requests with Polish plural forms', () => {
+    const pl = createTranslator({
+      locale: 'pl',
+      messages: loadMessages('pl'),
+      namespace: 'applications.list.bulkResult'
+    })
+    const failed = (count: number) =>
+      Array.from({ length: count }, (): PromiseSettledResult<unknown> => ({ status: 'rejected', reason: new Error() }))
+    expect(summarizeBulkStopAppsResult(pl, failed(1)).description).toBe('1 żądanie zatrzymania nie powiodło się.')
+    expect(summarizeBulkStopAppsResult(pl, failed(3)).description).toBe('3 żądania zatrzymania nie powiodły się.')
+    expect(summarizeBulkStopAppsResult(pl, failed(5)).description).toBe('5 żądań zatrzymania nie powiodło się.')
   })
 })

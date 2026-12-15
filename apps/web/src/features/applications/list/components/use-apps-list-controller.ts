@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { getAppsRefreshIntervalMs } from '@/features/applications/domain/refresh'
 import {
   applyGalleryPowerAcknowledgement,
@@ -17,7 +18,8 @@ import {
   fulfilledBulkDeleteAppIds,
   summarizeBulkDeleteAppsResult,
   summarizeBulkStartAppsResult,
-  summarizeBulkStopAppsResult
+  summarizeBulkStopAppsResult,
+  type BulkResultTranslator
 } from '@/features/applications/list/model/apps-list-selection'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -65,6 +67,8 @@ export const useAppsListController = ({
   appsLoadedAt?: number
   initialSettings: OrchestratorUiSettings
 }) => {
+  const t = useTranslations('applications.list')
+  const bulkResultT = useTranslations('applications.list.bulkResult')
   const failureText = useFailureText()
   const refreshOverrideTimeoutMs = 60_000
   const [apps, setApps] = useState(yourApps)
@@ -154,7 +158,7 @@ export const useAppsListController = ({
     } catch (error) {
       updateApp(app)
       toast({
-        title: 'Could not start app',
+        title: t('toast.startFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -170,7 +174,7 @@ export const useAppsListController = ({
     } catch (error) {
       updateApp(app)
       toast({
-        title: 'Could not stop app',
+        title: t('toast.stopFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -192,7 +196,7 @@ export const useAppsListController = ({
     } catch (error) {
       updateApp(app)
       toast({
-        title: 'Could not delete app',
+        title: t('toast.deleteFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -286,7 +290,7 @@ export const useAppsListController = ({
         notifyRecentAppsUpdated()
         router.refresh()
       }
-      toast(summarizeBulkRun(action, results))
+      toast(summarizeBulkRun(bulkResultT, action, results))
       finishBulkAction(requestedApps, results)
     } finally {
       bulkInFlight.current = false
@@ -376,8 +380,8 @@ const optimisticApps = {
   delete: optimisticRemovingApp
 } satisfies Record<BulkRunAction, (app: AppGalleryItem) => AppGalleryItem>
 
-const summarizeBulkRun = (action: BulkRunAction, results: PromiseSettledResult<string>[]) => {
-  if (action === 'start') return summarizeBulkStartAppsResult(results)
-  if (action === 'stop') return summarizeBulkStopAppsResult(results)
-  return summarizeBulkDeleteAppsResult(results, fulfilledBulkDeleteAppIds(results))
+const summarizeBulkRun = (t: BulkResultTranslator, action: BulkRunAction, results: PromiseSettledResult<string>[]) => {
+  if (action === 'start') return summarizeBulkStartAppsResult(t, results)
+  if (action === 'stop') return summarizeBulkStopAppsResult(t, results)
+  return summarizeBulkDeleteAppsResult(t, results, fulfilledBulkDeleteAppIds(results))
 }

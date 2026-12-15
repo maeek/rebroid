@@ -3,6 +3,7 @@
 import { createContext, useContext, useRef, useTransition, type ReactNode } from 'react'
 import { IconPlugConnectedX } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -12,6 +13,7 @@ import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 const DisconnectContext = createContext<{ pending: boolean; disconnect: () => void } | null>(null)
 
 export function DeviceDisconnectProvider({ deviceId, children }: { deviceId?: string; children: ReactNode }) {
+  const t = useTranslations('applications.externalDevices.disconnect')
   const failureText = useFailureText()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
@@ -25,8 +27,8 @@ export function DeviceDisconnectProvider({ deviceId, children }: { deviceId?: st
         router.refresh()
       } catch (error) {
         toast({
-          title: 'Could not disconnect the device',
-          ...failureText.toastFields(error, 'Check the connection and try again.'),
+          title: t('failedTitle'),
+          ...failureText.toastFields(error, t('failedFallback')),
           variant: 'danger'
         })
       } finally {
@@ -38,6 +40,7 @@ export function DeviceDisconnectProvider({ deviceId, children }: { deviceId?: st
 }
 
 export function DeviceDisconnectButton({ disabled, fallback }: { disabled?: boolean; fallback?: ReactNode }) {
+  const t = useTranslations('applications.externalDevices.disconnect')
   const action = useContext(DisconnectContext)
   if (!action) return fallback
   return (
@@ -45,11 +48,11 @@ export function DeviceDisconnectButton({ disabled, fallback }: { disabled?: bool
       variant='secondary'
       pending={action.pending}
       disabled={disabled || action.pending}
-      pendingLabel='Disconnecting…'
+      pendingLabel={t('pending')}
       onClick={action.disconnect}
     >
       <IconPlugConnectedX aria-hidden />
-      Disconnect
+      {t('action')}
     </MutationButton>
   )
 }

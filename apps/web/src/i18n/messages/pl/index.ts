@@ -1,4 +1,5 @@
 // One namespace per line. Add a namespace here and in every other locale's index.
+export { default as applications } from './applications.json'
 export { default as auth } from './auth.json'
 export { default as common } from './common.json'
 export { default as errors } from './errors.json'

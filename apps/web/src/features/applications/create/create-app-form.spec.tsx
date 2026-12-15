@@ -37,7 +37,10 @@ vi.mock('nextjs-toploader', () => ({
 vi.mock('@/server/orchestrator/applications/actions/configuration/create-update-actions', () => ({
   submitCreateApplicationAction: vi.fn()
 }))
-vi.mock('@/features/applications/apks/upload-apk-with-feedback', () => ({ uploadApkWithFeedback: vi.fn() }))
+vi.mock('@/features/applications/apks/upload-apk-with-feedback', () => {
+  const upload = vi.fn()
+  return { uploadApkWithFeedback: upload, useUploadApkWithFeedback: () => upload }
+})
 vi.mock('@/shared/model/media/icon-metadata', () => ({ optimizeIconFile: vi.fn() }))
 vi.mock('@/shared/model/settings/use-orchestrator-ui-settings', () => ({
   useOrchestratorUiSettings: (settings: unknown) => settings
@@ -626,10 +629,8 @@ describe('Create app import', () => {
       },
       importNotice: {
         fileName: 'signal.rebroid.yaml',
-        applied: ['name', 'network access'],
-        notApplied: [
-          { setting: 'spec.runtime.args', value: 'ro.foo=bar', reason: 'Your account cannot change runtime arguments.' }
-        ],
+        applied: ['name', 'network'],
+        notApplied: [{ setting: 'spec.runtime.args', value: 'ro.foo=bar', reason: 'args' }],
         missingApk: { fileName: 'Signal-7.21.apk', package: 'org.thoughtcrime.securesms' }
       }
     })

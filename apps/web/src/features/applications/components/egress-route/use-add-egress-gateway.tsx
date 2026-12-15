@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { AddEgressGatewayDialog } from '@/shared/ui/network/add-egress-gateway-dialog'
 import { useEgressRouteApi } from './egress-route-api'
@@ -25,6 +26,7 @@ export const useAddEgressGateway = (
   canManageGateways: boolean,
   onAdded: (option: EgressGatewayOption) => void
 ): InPlaceGatewayAdd => {
+  const t = useTranslations('applications.components.egressRoute.added')
   const { addGateway } = useEgressRouteApi()
   const [open, setOpen] = useState(false)
   const [added, setAdded] = useState<EgressGatewayOption[]>([])
@@ -46,8 +48,8 @@ export const useAddEgressGateway = (
           setAdded(current => [...current.filter(listed => listed.id !== option.id), option])
           onAdded(option)
           toast({
-            title: `${gateway.name} added`,
-            description: 'Rebroid is connecting to the container. It shows Connected once the tunnel is up.',
+            title: t('title', { name: gateway.name }),
+            description: t('description'),
             variant: 'success'
           })
         }}

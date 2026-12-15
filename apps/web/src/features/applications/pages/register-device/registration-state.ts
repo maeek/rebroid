@@ -9,11 +9,12 @@ export type RegistrationState = {
   selection: RegistrationTransport
   address: string
   port: string
-  addressError: string
+  addressInvalid: boolean
   candidates?: ExternalUsbCandidate[]
   candidateId: string
   pending?: RegistrationPending
-  pairingFeedback: string
+  /** The phone Wi-Fi pairing found, shown until the person edits the address or switches transport. */
+  paired?: { host: string; port?: string }
   showPairedSummary: boolean
   scanError: string
   tcpCheck?: ExternalTcpCheck['status']
@@ -42,20 +43,19 @@ export const initialRegistrationState = (canConnect: boolean): RegistrationState
   selection: canConnect ? 'wireless' : 'tcp',
   address: '',
   port: defaultTcpPort,
-  addressError: '',
+  addressInvalid: false,
   candidateId: '',
-  pairingFeedback: '',
   showPairedSummary: false,
   scanError: '',
   tcpCheckError: '',
   error: ''
 })
 
-const endpointCleared = { addressError: '', tcpCheck: undefined, tcpCheckError: '' }
+const endpointCleared = { addressInvalid: false, tcpCheck: undefined, tcpCheckError: '' }
 
 function chooseTransport(state: RegistrationState, selection: RegistrationTransport): RegistrationState {
-  if (selection === 'wireless') return { ...state, selection, pairingFeedback: '', error: '' }
-  if (selection === 'tcp') return { ...state, selection, showPairedSummary: false, pairingFeedback: '', error: '' }
+  if (selection === 'wireless') return { ...state, selection, paired: undefined, error: '' }
+  if (selection === 'tcp') return { ...state, selection, showPairedSummary: false, paired: undefined, error: '' }
   return { ...state, selection, error: '' }
 }
 
@@ -64,11 +64,6 @@ function start(state: RegistrationState, pending: RegistrationPending): Registra
   if (pending === 'register') return { ...state, pending, error: '' }
   if (pending === 'check') return { ...state, pending, tcpCheck: undefined, tcpCheckError: '' }
   return { ...state, pending, tcpCheckError: '' }
-}
-
-function pairedFeedback(host: string, port?: string) {
-  if (port) return `Paired with ${host}:${port}.`
-  return `Paired with ${host}. Enter the connection port on the main Wireless debugging screen.`
 }
 
 export function registrationReducer(state: RegistrationState, action: RegistrationAction): RegistrationState {
@@ -85,7 +80,7 @@ export function registrationReducer(state: RegistrationState, action: Registrati
         ...endpointCleared
       }
     case 'invalid-endpoint':
-      return { ...state, addressError: 'Enter an IPv4 address and a port from 1 to 65535.' }
+      return { ...state, addressInvalid: true }
     case 'paired':
       return {
         ...state,
@@ -95,10 +90,10 @@ export function registrationReducer(state: RegistrationState, action: Registrati
         error: '',
         selection: 'tcp',
         showPairedSummary: Boolean(action.port),
-        pairingFeedback: pairedFeedback(action.host, action.port)
+        paired: { host: action.host, port: action.port }
       }
     case 'edit-paired-address':
-      return { ...state, showPairedSummary: false, pairingFeedback: '' }
+      return { ...state, showPairedSummary: false, paired: undefined }
     case 'select-candidate':
       return { ...state, candidateId: action.candidateId }
     case 'start':

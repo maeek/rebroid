@@ -1,5 +1,6 @@
 import { isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
+import type { useTranslations } from 'next-intl'
 
 type AppsListBulkAction = 'stop' | 'delete'
 
@@ -51,47 +52,30 @@ export const fulfilledBulkDeleteAppIds = (results: PromiseSettledResult<string>[
     .filter((result): result is PromiseFulfilledResult<string> => result.status === 'fulfilled')
     .map(result => result.value)
 
-export const summarizeBulkStopAppsResult = (results: PromiseSettledResult<unknown>[]): AppsListOperationToast => {
-  const failedCount = results.filter(result => result.status === 'rejected').length
+/** Translates the bulk result toasts (`applications.list.bulkResult`). */
+export type BulkResultTranslator = ReturnType<typeof useTranslations<'applications.list.bulkResult'>>
 
-  if (failedCount > 0) {
-    return {
-      title: 'Some apps could not be stopped',
-      description: `${failedCount} stop ${failedCount === 1 ? 'request' : 'requests'} failed.`,
-      variant: 'danger'
-    }
-  }
+const summarize = (t: BulkResultTranslator, action: 'start' | 'stop' | 'delete', failedCount: number) =>
+  failedCount > 0
+    ? {
+        title: t(`${action}.failedTitle`),
+        description: t(`${action}.failedDescription`, { count: failedCount }),
+        variant: 'danger' as const
+      }
+    : { title: t(`${action}.requested`) }
 
-  return { title: 'Stop requested for selected apps' }
-}
+export const summarizeBulkStopAppsResult = (
+  t: BulkResultTranslator,
+  results: PromiseSettledResult<unknown>[]
+): AppsListOperationToast => summarize(t, 'stop', results.filter(result => result.status === 'rejected').length)
 
-export const summarizeBulkStartAppsResult = (results: PromiseSettledResult<unknown>[]): AppsListOperationToast => {
-  const failedCount = results.filter(result => result.status === 'rejected').length
-
-  if (failedCount > 0) {
-    return {
-      title: 'Some apps could not be started',
-      description: `${failedCount} start ${failedCount === 1 ? 'request' : 'requests'} failed.`,
-      variant: 'danger'
-    }
-  }
-
-  return { title: 'Start requested for selected apps' }
-}
+export const summarizeBulkStartAppsResult = (
+  t: BulkResultTranslator,
+  results: PromiseSettledResult<unknown>[]
+): AppsListOperationToast => summarize(t, 'start', results.filter(result => result.status === 'rejected').length)
 
 export const summarizeBulkDeleteAppsResult = (
+  t: BulkResultTranslator,
   results: PromiseSettledResult<unknown>[],
   removedIds: string[]
-): AppsListOperationToast => {
-  const failedCount = results.length - removedIds.length
-
-  if (failedCount > 0) {
-    return {
-      title: 'Some apps could not be deleted',
-      description: `${failedCount} delete ${failedCount === 1 ? 'request' : 'requests'} failed.`,
-      variant: 'danger'
-    }
-  }
-
-  return { title: 'Removal requested for selected apps' }
-}
+): AppsListOperationToast => summarize(t, 'delete', results.length - removedIds.length)

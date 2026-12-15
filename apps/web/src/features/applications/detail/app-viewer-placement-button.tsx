@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { IconLayoutNavbar, IconLayoutSidebarRight } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { ViewerPlacement } from '@/shared/model/settings/viewer-placement'
@@ -46,10 +47,11 @@ export const AppViewerPlacementButton = ({
   onPlacementChange: (placement: ViewerPlacement) => void
   disabled: boolean
 }) => {
+  const t = useTranslations('applications.detail.placement')
   const triggerRef = useRef<HTMLButtonElement>(null)
   const PlacementIcon = placementIcons[placement]
   const nextPlacement = placement === 'right' ? 'top' : 'right'
-  const label = nextPlacement === 'top' ? 'Move viewer to top' : 'Move viewer to the right'
+  const label = nextPlacement === 'top' ? t('moveTop') : t('moveRight')
 
   const switchPlacement = (restoreTriggerFocus = false) => {
     const scrollTop = window.scrollY

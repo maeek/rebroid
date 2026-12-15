@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -7,6 +8,7 @@ import { deleteApplicationProfileAction } from '@/server/orchestrator/applicatio
 import { unwrapActionResult } from '@/shared/actions/action-result'
 
 export const useRemoveApplicationProfile = () => {
+  const t = useTranslations('applications.manage.profiles')
   const failureText = useFailureText()
   const { app, setApp } = useApplicationViewerContext()
 
@@ -15,7 +17,7 @@ export const useRemoveApplicationProfile = () => {
     try {
       unwrapActionResult(await deleteApplicationProfileAction(app.id, profileName))
     } catch (error) {
-      toast({ title: 'Could not remove profile', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('removeErrorTitle'), ...failureText.toastFields(error), variant: 'danger' })
       throw error
     }
 
@@ -29,8 +31,8 @@ export const useRemoveApplicationProfile = () => {
       }
     })
     toast({
-      title: 'Profile removed',
-      description: `${profileName} was deleted with its saved data.`,
+      title: t('removedTitle'),
+      description: t('removedDescription', { name: profileName }),
       variant: 'success'
     })
   }

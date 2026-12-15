@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { applyRedroidDisplayContainerArgs } from '@rebroid/core/android/redroid-runtime'
+import { useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
@@ -19,31 +20,35 @@ type CreateAppRuntimeArgumentsProps = {
   argumentsError?: string
 }
 
+/** Example values, written as the runtime expects them in every language. */
+const placeholders = { redroid: 'androidboot.redroid_fps=30', container: 'sleep infinity' }
+
 /** The command Android starts with, read-only, in the same quiet style as other computed values. */
-const EffectiveArguments = ({ output }: { output: string }) => (
-  <div className='grid min-w-0 gap-1.5'>
-    <div className='flex min-w-0 items-center justify-between gap-3'>
-      <h3 className='text-sm leading-5 font-medium touch:text-base/6'>Effective arguments</h3>
-      <CopyButton
-        iconOnly
-        aria-label='Copy effective arguments'
-        value={output}
-        className='size-7 text-foreground-muted [&_svg]:size-3.5'
-      />
+const EffectiveArguments = ({ output }: { output: string }) => {
+  const t = useTranslations('applications.create.runtimeArguments')
+  return (
+    <div className='grid min-w-0 gap-1.5'>
+      <div className='flex min-w-0 items-center justify-between gap-3'>
+        <h3 className='text-sm leading-5 font-medium touch:text-base/6'>{t('effective')}</h3>
+        <CopyButton
+          iconOnly
+          aria-label={t('copyEffective')}
+          value={output}
+          className='size-7 text-foreground-muted [&_svg]:size-3.5'
+        />
+      </div>
+      <p className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>{t('effectiveHint')}</p>
+      <pre
+        tabIndex={0}
+        role='region'
+        aria-label={t('effective')}
+        className='m-0 max-h-64 min-w-0 overflow-auto rounded-control bg-surface-band/45 px-3 py-2 font-mono text-xs leading-6 whitespace-pre-wrap tabular-nums [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:text-sm/6'
+      >
+        <code>{output}</code>
+      </pre>
     </div>
-    <p className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>
-      Includes your overrides. GPU rendering is set in Administration → Android defaults and applies at startup.
-    </p>
-    <pre
-      tabIndex={0}
-      role='region'
-      aria-label='Effective arguments'
-      className='m-0 max-h-64 min-w-0 overflow-auto rounded-control bg-surface-band/45 px-3 py-2 font-mono text-xs leading-6 whitespace-pre-wrap tabular-nums [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none touch:text-sm/6'
-    >
-      <code>{output}</code>
-    </pre>
-  </div>
-)
+  )
+}
 
 /** Collapsed advanced row for runtime arguments, with the effective ReDroid command below the overrides. */
 export const CreateAppRuntimeArguments = ({
@@ -52,6 +57,7 @@ export const CreateAppRuntimeArguments = ({
   isRedroidRuntime,
   argumentsError
 }: CreateAppRuntimeArgumentsProps) => {
+  const t = useTranslations('applications.create.runtimeArguments')
   const argumentsSection = useRef<HTMLDetailsElement>(null)
   // Arguments the form starts with, such as those from an imported file, are worth seeing before Create.
   const [startsWithArguments] = useState(() =>
@@ -82,18 +88,14 @@ export const CreateAppRuntimeArguments = ({
           direction='right'
           className='size-4'
         />
-        Runtime arguments
+        {t('title')}
       </DisclosureSummary>
       <EditorFormContext.Provider value={false}>
         <div className='grid min-w-0 gap-4 pt-4'>
           <FormField
-            label={isRedroidRuntime ? 'Additional ReDroid arguments' : 'Container arguments'}
+            label={isRedroidRuntime ? t('redroidLabel') : t('containerLabel')}
             error={argumentsError}
-            description={
-              isRedroidRuntime
-                ? 'Override matching androidboot or property values, such as FPS or proxy settings. Managed ADB uses TCP port 5555.'
-                : 'Optional Docker Cmd override for images that would otherwise exit.'
-            }
+            description={isRedroidRuntime ? t('redroidHint') : t('containerHint')}
             layout='vertical'
             className={verticalSettingClassName}
           >
@@ -103,7 +105,7 @@ export const CreateAppRuntimeArguments = ({
               spellCheck={false}
               autoCapitalize='none'
               value={isRedroidRuntime ? values.redroidExtraArgs : values.customContainerArgs}
-              placeholder={isRedroidRuntime ? 'androidboot.redroid_fps=30' : 'sleep infinity'}
+              placeholder={isRedroidRuntime ? placeholders.redroid : placeholders.container}
               onChange={event => {
                 if (isRedroidRuntime) {
                   onChange({ redroidExtraArgs: event.target.value })

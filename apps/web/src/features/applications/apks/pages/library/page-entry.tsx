@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { ApkLibraryPageClient } from './page-client'
@@ -7,6 +8,7 @@ import { ApkLibraryPageLoading } from './page-skeleton'
 
 export async function ApkLibraryPageEntry() {
   await authorizeApkLibraryPage()
+  const t = await getTranslations('applications.apks.library')
   return (
     <Suspense fallback={<ApkLibraryPageLoading />}>
       <OrchestratorPageBoundary
@@ -14,10 +16,10 @@ export async function ApkLibraryPageEntry() {
         fallback={requestId => (
           <PlatformRouteUnavailable
             requestId={requestId}
-            title='APK review'
-            description='Could not load uploaded APKs.'
-            section={{ label: 'Administration', href: '/admin' }}
-            backAction={{ label: 'Go to devices', href: '/devices' }}
+            title={t('title')}
+            description={t('loadFailed')}
+            section={{ label: t('section'), href: '/admin' }}
+            backAction={{ label: t('backToDevices'), href: '/devices' }}
           />
         )}
       >

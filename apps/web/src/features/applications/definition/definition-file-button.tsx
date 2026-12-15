@@ -2,6 +2,7 @@
 
 import { useRef } from 'react'
 import { IconFileImport } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 
 /** Picks a device definition file. */
@@ -14,6 +15,7 @@ export const DefinitionFileButton = ({
   pending: boolean
   onFile: (file: File) => void
 }) => {
+  const t = useTranslations('applications.definition')
   const input = useRef<HTMLInputElement>(null)
   return (
     <>
@@ -22,7 +24,7 @@ export const DefinitionFileButton = ({
         type='file'
         accept='.yaml,.yml,application/yaml,text/yaml'
         className='hidden'
-        aria-label='Device definition file'
+        aria-label={t('file')}
         onChange={event => {
           const file = event.target.files?.[0]
           event.target.value = ''
@@ -36,7 +38,7 @@ export const DefinitionFileButton = ({
         onClick={() => input.current?.click()}
       >
         <IconFileImport aria-hidden />
-        {pending ? 'Importing…' : 'Import from file'}
+        {pending ? t('importing') : t('import')}
       </Button>
     </>
   )

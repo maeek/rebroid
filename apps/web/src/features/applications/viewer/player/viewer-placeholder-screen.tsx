@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { IconLoader2, IconPlayerPlay } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { Visible } from '@/components/ui/visible'
+import { useApplicationFailureText } from '@/features/applications/model/application-failure'
 import { ImagePullProgress } from '@/features/applications/viewer/components/image-pull-progress'
 import { getViewerPlaceholder } from '@/features/applications/viewer/player/viewer-placeholder'
 import { cn } from '@/lib/utils'
@@ -32,7 +33,11 @@ export const ViewerPlaceholderScreen = ({
   actions?: ReactNode
   role?: 'status' | 'alert'
 }) => {
-  const viewerPlaceholder = useMemo(() => placeholder ?? getViewerPlaceholder(app), [app, placeholder])
+  const failureText = useApplicationFailureText()
+  const viewerPlaceholder = useMemo(
+    () => placeholder ?? getViewerPlaceholder(app, failureText.present),
+    [app, placeholder, failureText]
+  )
   const provisioningSteps = app && !placeholder ? getProvisioningSteps(app) : null
 
   return (

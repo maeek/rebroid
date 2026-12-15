@@ -3,6 +3,7 @@
 import { Suspense, use, useContext } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
@@ -92,6 +93,7 @@ const DeviceSkeleton = () => {
 }
 
 const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children: React.ReactNode }) => {
+  const t = useTranslations('applications.detail.skeleton')
   return (
     <AppDeviceLayout
       view={view ?? 'overview'}
@@ -110,7 +112,7 @@ const LoadingAppLayout = ({ view, children }: { view?: AppResourceView; children
               <AppHeaderActionsRow>
                 <Button disabled>
                   <IconPlayerPlay className='size-4' />
-                  Start
+                  {t('start')}
                 </Button>
                 <AppActionsMenu />
               </AppHeaderActionsRow>
@@ -142,6 +144,7 @@ const AppOverviewSkeleton = ({ view }: { view?: 'overview' }) => (
 )
 
 export const AppManagePageSkeleton = () => {
+  const t = useTranslations('applications.manage')
   const values = getInitialCreateAppFormValues(defaultOrchestratorUiSettings)
   return (
     <LoadingAppLayout view='configuration'>
@@ -149,7 +152,7 @@ export const AppManagePageSkeleton = () => {
         <EditorPage className='gap-6 pb-16'>
           <EditorFormContext.Provider value={false}>
             <SettingsSections>
-              <SettingsSection title='Device'>
+              <SettingsSection title={t('form.sectionDevice')}>
                 <DeviceNameRow
                   name={values.name}
                   onNameChange={noop}
@@ -157,11 +160,11 @@ export const AppManagePageSkeleton = () => {
                   icon={{ iconPreview: null, autoExtractIcon: false, pending: false, onIconChange: noop }}
                 />
               </SettingsSection>
-              <SettingsSection title='App'>
+              <SettingsSection title={t('form.sectionApp')}>
                 <DeviceApkRow
                   uploadedApk={null}
-                  label='APK'
-                  description='A new APK installs the next time the device starts.'
+                  label={t('form.apkLabel')}
+                  description={t('form.apkNextStart')}
                   pendingApkName={null}
                   isUploadingApk={false}
                   apkUploadProgress={null}
@@ -172,12 +175,12 @@ export const AppManagePageSkeleton = () => {
                 />
               </SettingsSection>
               <SettingsSection
-                title='Android environment'
-                description='Image and display changes apply the next time the device starts. Its data is kept.'
+                title={t('environment.title')}
+                description={t('environment.description')}
               >
                 <SettingsField
-                  label='Android image'
-                  description='Container image used to boot Android.'
+                  label={t('environment.image')}
+                  description={t('environment.imageFallbackDescription')}
                   wide
                 >
                   <Skeleton className='touch-control h-9 w-full' />
@@ -189,13 +192,13 @@ export const AppManagePageSkeleton = () => {
                   disabled
                 />
                 <SettingsItem
-                  title='Outbound traffic'
-                  description='Approved destinations only.'
+                  title={t('environment.outboundTraffic')}
+                  description={t('environment.outboundApprovedOnly')}
                 >
                   <Skeleton className='touch-control h-8 w-20' />
                 </SettingsItem>
               </SettingsSection>
-              <SettingsSection title='Lifecycle and resources'>
+              <SettingsSection title={t('form.sectionLifecycle')}>
                 <SettingsBlock>
                   <AppLifecycleFields
                     disabled
@@ -241,6 +244,7 @@ export const AppPageSkeleton = ({ activity }: { activity?: React.ReactNode } = {
 )
 
 const AppRouteSkeleton = ({ activity }: { activity?: React.ReactNode }) => {
+  const t = useTranslations('applications.detail.home')
   const view = useSearchParams().get('view')
   if (view === 'configuration') return <AppManagePageSkeleton />
   if (view === 'network')
@@ -262,8 +266,8 @@ const AppRouteSkeleton = ({ activity }: { activity?: React.ReactNode }) => {
         <AppManageTechnicalDetails loading />
         <Section
           surface='band'
-          title='Application logs'
-          description='Inspect startup output and Android logs.'
+          title={t('logsTitle')}
+          description={t('logsDescription')}
         >
           <AppLogsLoading />
         </Section>

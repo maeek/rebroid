@@ -1,1 +1,2 @@
-export const apkAudienceLabels = { account: 'Only me', shared: 'All library users' } as const
+/** Who can use an uploaded APK. Labels are `applications.apks.audience.<id>`. */
+export type ApkAudience = 'account' | 'shared'
