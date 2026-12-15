@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { locales, sourceLocale } from '@/i18n/locales'
+import { locales } from '@/i18n/locales'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionInt, parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
@@ -13,7 +13,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { updateAccountPolicy } from '@/server/persistence/account-policy-repository'
 import { revokeAllAccountSessions } from '@/server/persistence/account-sessions-repository'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
-import { saveWebSettings } from '@/server/web-settings/store'
+import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
 import {
   accountPolicyInputOf,
   accountPolicyInputSchema,
@@ -75,15 +75,18 @@ export const saveAccountPolicyAction = async (input: AccountPolicy) =>
 
 export const restoreAccountPolicyDefaultsAction = async () =>
   runSafeAction(
-    () =>
-      savePolicy(
+    async () => {
+      // The default language is an instance setting the admin chose, so a reset keeps what is stored.
+      const { defaultLocale } = await getWebSettings()
+      return savePolicy(
         {
           ...defaultAccountPolicy,
           passwordMinimumLength: passwordMinimumLengthLimits.default,
-          defaultLocale: sourceLocale
+          defaultLocale
         },
         'reset'
-      ),
+      )
+    },
     { fallbackMessage: 'Could not restore the account policy.', logLabel: 'restoreAccountPolicyDefaultsAction failed' }
   )
 

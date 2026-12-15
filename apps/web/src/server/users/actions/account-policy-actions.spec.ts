@@ -1,8 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { requireAdmin } from '@/server/auth/authorization'
 import { updateAccountPolicy } from '@/server/persistence/account-policy-repository'
-import { saveWebSettings } from '@/server/web-settings/store'
+import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
 import { defaultAccountPolicy, type StoredAccountPolicy } from '@/shared/model/settings/account-policy'
+import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { restoreAccountPolicyDefaultsAction, saveAccountPolicyAction } from './account-policy-actions'
 import type { WebSettings } from '@/server/web-settings/types'
 
@@ -14,7 +15,7 @@ vi.mock('@/server/auth/user-store', () => ({ readUsersFile: async () => ({ users
 vi.mock('@/server/persistence/account-policy-repository', () => ({ updateAccountPolicy: vi.fn() }))
 vi.mock('@/server/persistence/account-sessions-repository', () => ({ revokeAllAccountSessions: vi.fn() }))
 vi.mock('@/server/users/viewer-revocation-job', () => ({}))
-vi.mock('@/server/web-settings/store', () => ({ saveWebSettings: vi.fn() }))
+vi.mock('@/server/web-settings/store', () => ({ getWebSettings: vi.fn(), saveWebSettings: vi.fn() }))
 
 const policy = { ...defaultAccountPolicy, defaultGroupIds: ['users'], passwordMinimumLength: 12 }
 
@@ -44,8 +45,12 @@ it('rejects an unsupported default language without saving anything', async () =
   expect(saveWebSettings).not.toHaveBeenCalled()
 })
 
-it('restores English as the default language', async () => {
+it('restores the policy defaults but keeps the stored default language', async () => {
+  vi.mocked(getWebSettings).mockResolvedValue({ passwordMinimumLength: 16, defaultLocale: 'pl' } as WebSettings)
   const result = await restoreAccountPolicyDefaultsAction()
-  expect(result).toMatchObject({ ok: true, data: { defaultLocale: 'en' } })
-  expect(saveWebSettings).toHaveBeenCalledWith(expect.objectContaining({ defaultLocale: 'en' }))
+  expect(result).toMatchObject({ ok: true, data: { defaultLocale: 'pl' } })
+  expect(saveWebSettings).toHaveBeenCalledExactlyOnceWith({
+    passwordMinimumLength: passwordMinimumLengthLimits.default,
+    defaultLocale: 'pl'
+  })
 })
