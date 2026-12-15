@@ -43,7 +43,7 @@ describe('profile photo saving', () => {
   it('previews locally and persists only when Save photo is pressed', async () => {
     mocks.save.mockResolvedValue(actionOk({ avatarDataUrl: replacement }))
     render(<Harness />)
-    expect(screen.getByRole('button', { name: 'Save photo' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save photo' })).toBeNull()
     choosePhoto()
     await waitFor(() => expect(screen.getByText('replacement.png')).toBeVisible())
     expect(mocks.save).not.toHaveBeenCalled()
@@ -62,7 +62,7 @@ describe('profile photo saving', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Leave preferences' }))
     fireEvent.click(screen.getByRole('button', { name: 'Open preferences' }))
     expect(screen.getByText('Current photo')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Save photo' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save photo' })).toBeNull()
     expect(mocks.save).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }))
     expect(screen.getByText('Using initials')).toBeVisible()
@@ -85,7 +85,7 @@ describe('profile photo saving', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
     expect(screen.queryByText('replacement.png')).toBeNull()
     expect(screen.getByText('Current photo')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Save photo' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save photo' })).toBeNull()
   })
 
   it('blocks saving during image preparation and duplicate submissions while saving', async () => {
@@ -105,7 +105,7 @@ describe('profile photo saving', () => {
     )
     render(<Harness />)
     choosePhoto()
-    expect(screen.getByRole('button', { name: 'Save photo' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save photo' })).toBeNull()
     prepared(replacement)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save photo' })).toBeEnabled())
     fireEvent.click(screen.getByRole('button', { name: 'Save photo' }))

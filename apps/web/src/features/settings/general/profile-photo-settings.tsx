@@ -5,13 +5,13 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Section } from '@/components/ui/section'
 import { UserAvatarInput } from '@/features/settings/general/user-avatar-input'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { updateCurrentProfileAction } from '@/server/users/actions/update-current-profile-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 
 export const ProfilePhotoSettings = ({
@@ -60,44 +60,40 @@ export const ProfilePhotoSettings = ({
       value={{ avatarDataUrl: draftAvatar }}
       baseline={loading ? undefined : { avatarDataUrl: savedAvatar }}
     >
-      <Section
-        surface='plain'
-        title={t('profile.title')}
-      >
+      <SettingsSection title={t('profile.title')}>
         <UserAvatarInput
           field='avatarDataUrl'
           name={name}
           avatar={draftAvatar}
+          description={editable ? undefined : t('profile.managedByAdministrator')}
           disabled={busy || !editable}
           onChange={setDraftAvatar}
           onPendingChange={setPreparing}
         />
-        {editable ? null : <p className='text-sm text-foreground-muted'>{t('profile.managedByAdministrator')}</p>}
-        <div
-          hidden={!editable}
-          className='flex flex-wrap gap-2'
-        >
-          <Button
-            type='button'
-            variant='ghost'
-            disabled={!dirty || busy}
-            onClick={() => setDraftAvatar(savedAvatar)}
-          >
-            {t('profile.discard')}
-          </Button>
-          <MutationButton
-            type='button'
-            disabled={!dirty || loading || preparing}
-            pending={saving}
-            animate
-            pendingLabel={t('profile.saving')}
-            success={saveFeedback.saved}
-            onClick={() => void savePhoto()}
-          >
-            {t('profile.save')}
-          </MutationButton>
-        </div>
-      </Section>
+        {editable && (dirty || saving || saveFeedback.saved) ? (
+          <SettingsBlock className='flex flex-wrap items-center justify-end gap-2'>
+            <Button
+              type='button'
+              variant='ghost'
+              disabled={!dirty || busy}
+              onClick={() => setDraftAvatar(savedAvatar)}
+            >
+              {t('profile.discard')}
+            </Button>
+            <MutationButton
+              type='button'
+              disabled={!dirty || loading || preparing}
+              pending={saving}
+              animate
+              pendingLabel={t('profile.saving')}
+              success={saveFeedback.saved}
+              onClick={() => void savePhoto()}
+            >
+              {t('profile.save')}
+            </MutationButton>
+          </SettingsBlock>
+        ) : null}
+      </SettingsSection>
       <UnsavedChangesGuard
         dirty={!loading && dirty}
         onDiscard={() => setDraftAvatar(savedAvatar)}

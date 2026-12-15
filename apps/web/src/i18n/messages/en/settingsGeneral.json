@@ -11,12 +11,12 @@
     "title": "Appearance",
     "theme": {
       "label": "Theme",
-      "description": "Applies immediately in this browser.",
-      "placeholder": "Select theme"
+      "description": "Applies immediately in this browser."
     },
     "viewerPlacement": {
       "label": "Viewer layout",
-      "description": "Choose where the viewer appears on wide screens. On narrow screens it sits above the page content.",
+      "description": "Choose where the viewer appears on wide screens.",
+      "narrowScreens": "On narrow screens it sits above the page content.",
       "options": {
         "right": "Viewer on the right",
         "top": "Viewer on top"
@@ -36,6 +36,9 @@
         "amber": "Amber"
       }
     }
+  },
+  "viewer": {
+    "title": "Viewer"
   },
   "profile": {
     "title": "Profile",

@@ -1,132 +1,177 @@
 'use client'
 
+import { useId, type ReactNode } from 'react'
+import { RadioGroup } from '@base-ui/react/radio-group'
+import { IconLayoutNavbar, IconLayoutSidebarRight } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
-import { FormField } from '@/components/ui/form-field'
-import { Section } from '@/components/ui/section'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { appThemeOptions } from '@/components/ui/theme-toggle'
 import { AccentColorPicker } from '@/features/settings/general/accent-color-picker'
 import { useHydrated } from '@/hooks/use-hydrated'
-import { viewerPlacementOptions } from '@/shared/model/settings/viewer-placement'
+import { viewerPlacementOptions, type ViewerPlacement } from '@/shared/model/settings/viewer-placement'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 import { LanguageSelect } from '@/shared/ui/language/language-select'
+import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { ThemePreview, ViewerLayoutPreview } from './appearance-previews'
+import { PreviewOptionCard, PreviewOptionCardPlaceholders, previewOptionGridClassName } from './preview-option-card'
 import type { Locale } from '@/i18n/locales'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
+
+/** A labelled row whose control fills the row under its label, such as a group of preview cards. */
+const PickerBlock = ({
+  label,
+  description,
+  children
+}: {
+  label: ReactNode
+  description: ReactNode
+  children: (ids: { labelId: string; descriptionId: string }) => ReactNode
+}) => {
+  const labelId = useId()
+  const descriptionId = useId()
+  return (
+    <SettingsBlock className='grid gap-3'>
+      <div className='grid min-w-0 gap-1'>
+        <p
+          id={labelId}
+          className='text-sm leading-5 font-medium touch:text-base/6'
+        >
+          {label}
+        </p>
+        <p
+          id={descriptionId}
+          className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'
+        >
+          {description}
+        </p>
+      </div>
+      {children({ labelId, descriptionId })}
+    </SettingsBlock>
+  )
+}
 
 export const AppearanceSettings = ({
   accentColor,
   onAccentColorChange,
-  locale,
-  onLocaleChange,
-  localeSaving = false,
   loading = false
 }: {
   accentColor: AccentColor
   onAccentColorChange: (color: AccentColor) => void
-  locale: Locale
-  onLocaleChange: (locale: Locale) => void
-  localeSaving?: boolean
   loading?: boolean
 }) => {
   const t = useTranslations('settingsGeneral')
   return (
-    <div
-      id='appearance'
-      className='scroll-mt-[calc(var(--console-top-inset)+1rem)]'
-    >
-      <Section
-        surface='plain'
-        title={t('appearance.title')}
-      >
-        <div className='grid gap-x-form-column gap-y-4 sm:grid-cols-2'>
-          <ThemeField loading={loading} />
-          <ViewerPlacementField loading={loading} />
-          <LanguageField
-            locale={locale}
-            onLocaleChange={onLocaleChange}
-            disabled={loading || localeSaving}
-          />
-        </div>
-        <AccentColorPicker
-          value={accentColor}
-          loading={loading}
-          onChange={onAccentColorChange}
-        />
-      </Section>
-    </div>
+    <SettingsSection title={t('appearance.title')}>
+      <ThemeField
+        accentColor={accentColor}
+        loading={loading}
+      />
+      <AccentColorPicker
+        value={accentColor}
+        loading={loading}
+        onChange={onAccentColorChange}
+      />
+    </SettingsSection>
   )
 }
 
-const ThemeField = ({ loading }: { loading: boolean }) => {
+const ThemeField = ({ accentColor, loading }: { accentColor: AccentColor; loading: boolean }) => {
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
   const hydrated = useHydrated()
   const t = useTranslations('settingsGeneral')
   const tUi = useTranslations('ui')
   return (
-    <FormField
+    <PickerBlock
       label={t('appearance.theme.label')}
       description={t('appearance.theme.description')}
-      layout='vertical'
     >
-      <Select
-        value={hydrated ? (theme ?? '') : ''}
-        onValueChange={setTheme}
-        disabled={loading || !hydrated}
-      >
-        <SelectTrigger className='w-full'>
-          <SelectValue placeholder={t('appearance.theme.placeholder')} />
-        </SelectTrigger>
-        <SelectContent>
-          {appThemeOptions.map(({ value }) => (
-            <SelectItem
-              key={value}
-              value={value}
-            >
-              {tUi(`theme.${value}`)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </FormField>
+      {({ labelId, descriptionId }) =>
+        loading ? (
+          <PreviewOptionCardPlaceholders count={appThemeOptions.length} />
+        ) : (
+          <RadioGroup
+            aria-labelledby={labelId}
+            aria-describedby={descriptionId}
+            // The stored theme is only known in the browser.
+            value={hydrated ? (theme ?? '') : ''}
+            disabled={!hydrated}
+            onValueChange={(value: string) => setTheme(value)}
+            className={previewOptionGridClassName}
+          >
+            {appThemeOptions.map(({ value, Icon }) => (
+              <PreviewOptionCard
+                key={value}
+                value={value}
+                icon={<Icon aria-hidden />}
+                title={tUi(`theme.${value}`)}
+                preview={
+                  <ThemePreview
+                    theme={value}
+                    accentColor={accentColor}
+                  />
+                }
+              />
+            ))}
+          </RadioGroup>
+        )
+      }
+    </PickerBlock>
   )
 }
 
-const ViewerPlacementField = ({ loading }: { loading: boolean }) => {
+const viewerPlacementIcons = {
+  right: IconLayoutSidebarRight,
+  top: IconLayoutNavbar
+} satisfies Record<ViewerPlacement, unknown>
+
+export const ViewerSettings = ({ loading = false }: { loading?: boolean }) => {
   const { placement, setPlacement } = useViewerPlacement()
   const t = useTranslations('settingsGeneral')
   return (
-    <FormField
-      label={t('appearance.viewerPlacement.label')}
-      description={t('appearance.viewerPlacement.description')}
-      layout='vertical'
-    >
-      <Select
-        value={placement}
-        onValueChange={setPlacement}
-        disabled={loading}
+    <SettingsSection title={t('viewer.title')}>
+      <PickerBlock
+        label={t('appearance.viewerPlacement.label')}
+        description={t('appearance.viewerPlacement.description')}
       >
-        <SelectTrigger className='w-full'>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {viewerPlacementOptions.map(({ value }) => (
-            <SelectItem
-              key={value}
-              value={value}
-            >
-              {t(`appearance.viewerPlacement.options.${value}`)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </FormField>
+        {({ labelId, descriptionId }) => (
+          <>
+            {loading ? (
+              <PreviewOptionCardPlaceholders count={viewerPlacementOptions.length} />
+            ) : (
+              <RadioGroup
+                aria-labelledby={labelId}
+                aria-describedby={descriptionId}
+                value={placement}
+                onValueChange={(value: ViewerPlacement) => setPlacement(value)}
+                className={previewOptionGridClassName}
+              >
+                {viewerPlacementOptions.map(({ value }) => {
+                  const Icon = viewerPlacementIcons[value]
+                  return (
+                    <PreviewOptionCard
+                      key={value}
+                      value={value}
+                      icon={<Icon aria-hidden />}
+                      title={t(`appearance.viewerPlacement.options.${value}`)}
+                      preview={<ViewerLayoutPreview placement={value} />}
+                    />
+                  )
+                })}
+              </RadioGroup>
+            )}
+            <p className='rounded-control bg-surface-band/45 px-3 py-2 text-xs leading-relaxed text-foreground-muted touch:text-sm/5'>
+              {t('appearance.viewerPlacement.narrowScreens')}
+            </p>
+          </>
+        )}
+      </PickerBlock>
+    </SettingsSection>
   )
 }
 
-const LanguageField = ({
+export const LanguageSettings = ({
   locale,
   onLocaleChange,
   disabled
@@ -138,16 +183,18 @@ const LanguageField = ({
   const tCommon = useTranslations('common')
   const t = useTranslations('settingsGeneral')
   return (
-    <FormField
-      label={tCommon('language.label')}
-      description={t('language.description')}
-      layout='vertical'
-    >
-      <LanguageSelect
-        value={locale}
-        onValueChange={onLocaleChange}
-        disabled={disabled}
-      />
-    </FormField>
+    <SettingsSection title={tCommon('language.label')}>
+      <SettingsField
+        label={tCommon('language.label')}
+        description={t('language.description')}
+      >
+        <LanguageSelect
+          value={locale}
+          onValueChange={onLocaleChange}
+          disabled={disabled}
+          className='w-60 max-w-full'
+        />
+      </SettingsField>
+    </SettingsSection>
   )
 }

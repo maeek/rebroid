@@ -11,12 +11,12 @@
     "title": "Wygląd",
     "theme": {
       "label": "Motyw",
-      "description": "Zmiana działa od razu w tej przeglądarce.",
-      "placeholder": "Wybierz motyw"
+      "description": "Zmiana działa od razu w tej przeglądarce."
     },
     "viewerPlacement": {
       "label": "Układ podglądu",
-      "description": "Wybierz, gdzie podgląd ma się wyświetlać na szerokich ekranach. Na wąskich ekranach jest nad treścią strony.",
+      "description": "Wybierz, gdzie podgląd ma się wyświetlać na szerokich ekranach.",
+      "narrowScreens": "Na wąskich ekranach jest nad treścią strony.",
       "options": {
         "right": "Podgląd po prawej",
         "top": "Podgląd u góry"
@@ -36,6 +36,9 @@
         "amber": "Bursztynowy"
       }
     }
+  },
+  "viewer": {
+    "title": "Podgląd"
   },
   "profile": {
     "title": "Profil",

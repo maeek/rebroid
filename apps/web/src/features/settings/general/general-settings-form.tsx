@@ -10,7 +10,8 @@ import { keepCurrentLocaleAction, updateCurrentLocaleAction } from '@/server/use
 import { updateCurrentAccentColorAction } from '@/server/users/actions/update-current-accent-color-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useAccentColorPreference } from '@/shared/model/theme/use-accent-color'
-import { AppearanceSettings } from './general-settings-fields'
+import { SettingsSections } from '@/shared/ui/settings/settings-layout'
+import { AppearanceSettings, LanguageSettings, ViewerSettings } from './general-settings-fields'
 import { GeneralSettingsLayout } from './general-settings-layout'
 import { ProfilePhotoSettings } from './profile-photo-settings'
 import type { Locale, LocaleSource } from '@/i18n/locales'
@@ -107,18 +108,18 @@ export const GeneralSettingsContent = ({
   loading?: boolean
 }) => (
   <GeneralSettingsLayout>
-    <AppearanceSettings
-      accentColor={accentColor}
-      onAccentColorChange={onAccentColorChange}
-      locale={locale}
-      onLocaleChange={onLocaleChange}
-      localeSaving={localeSaving}
-      loading={loading}
-    />
-    <div
-      id='profile'
-      className='scroll-mt-[calc(var(--console-top-inset)+1rem)]'
-    >
+    <SettingsSections>
+      <AppearanceSettings
+        accentColor={accentColor}
+        onAccentColorChange={onAccentColorChange}
+        loading={loading}
+      />
+      <ViewerSettings loading={loading} />
+      <LanguageSettings
+        locale={locale}
+        onLocaleChange={onLocaleChange}
+        disabled={loading || localeSaving}
+      />
       <ProfilePhotoSettings
         name={user.name}
         avatar={user.avatarDataUrl}
@@ -126,6 +127,6 @@ export const GeneralSettingsContent = ({
         onSaved={onAvatarSaved}
         loading={loading}
       />
-    </div>
+    </SettingsSections>
   </GeneralSettingsLayout>
 )
