@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { IconLogout } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -11,6 +12,7 @@ import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
+import { useFormatters } from '@/lib/use-formatters'
 import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -23,61 +25,64 @@ import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import type { AccountSession } from '@/shared/contracts/account-session'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const sessionLabel = (session: AccountSession) => `${session.browser} on ${session.operatingSystem}`
+type SessionsTranslator = ReturnType<typeof useTranslations<'settingsSecurity.sessions'>>
+
+const sessionLabel = (t: SessionsTranslator, session: AccountSession) =>
+  t('label', { browser: session.browser, os: session.operatingSystem })
 
 /** What the confirmation dialog signs out: every session, one row, or the selected rows (never the current one). */
 type SignOutTarget =
   { kind: 'all' } | { kind: 'one'; session: AccountSession } | { kind: 'selected'; sessions: AccountSession[] }
 
-const signOutCopy = (target: SignOutTarget | null, bulkLabel: string, bulkTarget: string) => {
+const signOutCopy = (t: SessionsTranslator, target: SignOutTarget | null, isAdminView: boolean) => {
   if (target?.kind === 'all') {
     return {
-      title: `${bulkLabel}?`,
-      description: `${bulkTarget} will return to sign-in and their Android viewers will disconnect.`,
-      confirmLabel: bulkLabel
+      title: isAdminView ? t('confirm.allTitle') : t('confirm.othersTitle'),
+      description: isAdminView ? t('confirm.allDescription') : t('confirm.othersDescription'),
+      confirmLabel: isAdminView ? t('signOutAll') : t('signOutOthers')
     }
   }
   if (target?.kind === 'selected') {
     return {
-      title: `Sign out ${target.sessions.length} sessions?`,
-      description: 'These browsers will return to sign-in and their Android viewers will disconnect.',
-      confirmLabel: 'Sign out sessions'
+      title: t('confirm.selectedTitle', { count: target.sessions.length }),
+      description: t('confirm.selectedDescription'),
+      confirmLabel: t('confirm.selectedConfirm')
     }
   }
   return {
-    title: `Sign out ${target ? sessionLabel(target.session) : 'this session'}?`,
-    description: 'This browser will return to sign-in and its Android viewers will disconnect.',
-    confirmLabel: 'Sign out session'
+    title: target ? t('confirm.oneTitle', { session: sessionLabel(t, target.session) }) : t('confirm.thisSessionTitle'),
+    description: t('confirm.oneDescription'),
+    confirmLabel: t('signOutSession')
   }
 }
 
-const sessionColumns: DataGridColumnDef<AccountSession>[] = [
+const sessionColumns = (t: SessionsTranslator): DataGridColumnDef<AccountSession>[] => [
   {
     id: 'browser',
-    accessorFn: sessionLabel,
-    header: 'Browser',
+    accessorFn: session => sessionLabel(t, session),
+    header: t('columns.browser'),
     size: 280,
     enableHiding: false,
-    meta: { compactSlot: 'title', label: 'Browser' },
+    meta: { compactSlot: 'title', label: t('columns.browser') },
     cell: ({ row }) => (
       <div className='flex min-w-0 flex-wrap items-center gap-2'>
-        <span className='font-medium'>{sessionLabel(row.original)}</span>
-        {row.original.current ? <Badge>This session</Badge> : null}
+        <span className='font-medium'>{sessionLabel(t, row.original)}</span>
+        {row.original.current ? <Badge>{t('current')}</Badge> : null}
       </div>
     )
   },
   {
     accessorKey: 'signedInAt',
-    header: 'Signed in',
+    header: t('columns.signedIn'),
     size: 176,
-    meta: { compactSlot: 'details', label: 'Signed in', showCompactLabel: true },
+    meta: { compactSlot: 'details', label: t('columns.signedIn'), showCompactLabel: true },
     cell: ({ row }) => <DataGridTime value={row.original.signedInAt} />
   },
   {
     accessorKey: 'lastActiveAt',
-    header: 'Last active',
+    header: t('columns.lastActive'),
     size: 176,
-    meta: { compactSlot: 'details', label: 'Last active', showCompactLabel: true },
+    meta: { compactSlot: 'details', label: t('columns.lastActive'), showCompactLabel: true },
     cell: ({ row }) => <DataGridTime value={row.original.lastActiveAt} />
   }
 ]
@@ -91,17 +96,19 @@ export const AccountSessionsSection = ({
   userId?: string | null
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsSecurity.sessions')
+  const formatters = useFormatters()
   const failureText = useFailureText()
   const router = useRouter()
+  const columns = useMemo(() => sessionColumns(t), [t])
   const [target, setTarget] = useState<SignOutTarget | null>(null)
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
   const isAdminView = userId !== undefined
-  const bulkLabel = isAdminView ? 'Sign out all sessions' : 'Sign out other sessions'
-  const bulkTarget = isAdminView ? 'All browsers signed in to this account' : 'Your other browsers'
-  const dialogCopy = signOutCopy(target, bulkLabel, bulkTarget)
+  const bulkLabel = isAdminView ? t('signOutAll') : t('signOutOthers')
+  const dialogCopy = signOutCopy(t, target, isAdminView)
   const {
     rows: visibleSessions,
     searchItems,
@@ -111,9 +118,9 @@ export const AccountSessionsSection = ({
     search,
     session => ({
       key: session.id,
-      title: sessionLabel(session),
-      detail: session.current ? 'This session' : 'Signed in ' + session.signedInAt,
-      keywords: sessionLabel(session)
+      title: sessionLabel(t, session),
+      detail: session.current ? t('current') : t('signedInAt', { time: formatters.dateTime(session.signedInAt) }),
+      keywords: sessionLabel(t, session)
     }),
     () => {
       setSearch('')
@@ -137,7 +144,7 @@ export const AccountSessionsSection = ({
         failureText,
         targets,
         session => revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: session.id }),
-        { successTitle: `${targets.length} sessions signed out`, failureTitle: 'Some sessions could not be signed out' }
+        { successTitle: t('signedOut', { count: targets.length }), failureTitle: t('someFailed') }
       )
       deselect(succeededIds)
       setTarget(null)
@@ -160,8 +167,7 @@ export const AccountSessionsSection = ({
       if (session) deselect(new Set([session.id]))
       setTarget(null)
       router.refresh()
-      if (count)
-        toast({ title: count === 1 ? 'Session signed out' : `${count} sessions signed out`, variant: 'success' })
+      if (count) toast({ title: t('signedOut', { count }), variant: 'success' })
     } catch (failure) {
       setError(failureText.message(failure))
     } finally {
@@ -172,13 +178,13 @@ export const AccountSessionsSection = ({
   return (
     <EditorFormContext.Provider value={false}>
       <DataGridWorkspace
-        sectionTitle='Active sessions'
+        sectionTitle={t('title')}
         search={{
           value: searchDraft,
           applied: search,
           locallyByDefault: true,
           scope: 'sessions',
-          placeholder: 'Search sessions',
+          placeholder: t('searchPlaceholder'),
           items: searchItems,
           onChange: setSearchDraft,
           onSubmit: setSearch
@@ -193,7 +199,7 @@ export const AccountSessionsSection = ({
               disabled={pending || selectedSessions.length === 0}
               onClick={confirmSelected}
             >
-              Sign out selected ({selectedSessions.length})
+              {t('signOutSelected', { count: selectedSessions.length })}
             </Button>
           )
         }}
@@ -209,9 +215,9 @@ export const AccountSessionsSection = ({
         }
       >
         <DataGrid
-          columns={sessionColumns}
+          columns={columns}
           data={visibleSessions}
-          virtualized={{ label: 'Account sessions', resetKey: search }}
+          virtualized={{ label: t('gridLabel'), resetKey: search }}
           focusRow={focusRow}
           getRowId={session => session.id}
           unfilteredCount={sessions.length}
@@ -226,14 +232,14 @@ export const AccountSessionsSection = ({
           emptyState={
             <DataGridEmptyState
               artwork='accounts'
-              title='No active sessions'
-              description='New sign-ins will appear here.'
+              title={t('empty.title')}
+              description={t('empty.description')}
             />
           }
           rowQuickAction={row =>
             row.original.current ? null : (
               <RowActionButton
-                label='Sign out session'
+                label={t('signOutSession')}
                 disabled={pending}
                 onClick={() => setTarget({ kind: 'one', session: row.original })}
               >
@@ -251,7 +257,7 @@ export const AccountSessionsSection = ({
                     onSelect={confirmSelected}
                   >
                     <IconLogout className='size-4' />
-                    Sign out selected ({selectedSessions.length})
+                    {t('signOutSelected', { count: selectedSessions.length })}
                   </ContextMenuItem>
                 ) : null}
                 <ContextMenuItem
@@ -259,7 +265,7 @@ export const AccountSessionsSection = ({
                   onSelect={() => setTarget({ kind: 'one', session: row.original })}
                 >
                   <IconLogout className='size-4' />
-                  Sign out session
+                  {t('signOutSession')}
                 </ContextMenuItem>
               </>
             )
@@ -271,7 +277,7 @@ export const AccountSessionsSection = ({
         title={dialogCopy.title}
         description={dialogCopy.description}
         confirmLabel={dialogCopy.confirmLabel}
-        pendingLabel='Signing out…'
+        pendingLabel={t('signingOut')}
         pending={pending}
         error={error}
         onConfirm={() => void revoke()}

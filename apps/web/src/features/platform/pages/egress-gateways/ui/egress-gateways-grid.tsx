@@ -2,17 +2,18 @@
 
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { IconInfoCircle, IconLink, IconPencil, IconPlugConnected, IconRefresh, IconTrash } from '@tabler/icons-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
-import { egressGatewayStatePresentation, exitLocationLabel } from '@/shared/model/network/egress-gateway-state'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { skippedDeleteTitle, skippedTestTitle } from '../egress-gateway-bulk-actions'
+import { egressStatePresentation, exitLocationText } from '../egress-gateway-text'
 import { BulkEgressGatewaysDialog } from './bulk-egress-gateways-dialog'
 import type { EgressGatewayBulkActions } from '../use-egress-gateway-bulk-actions'
 import type { EgressGateway } from '@/shared/contracts/egress-gateways'
@@ -44,8 +45,9 @@ const sortGateways = (gateways: EgressGateway[], sorting: SortingState) => {
 }
 
 const GatewayState = ({ gateway, testing }: { gateway: EgressGateway; testing: boolean }) => {
-  if (testing) return <DataGridStatus pulse>Testing…</DataGridStatus>
-  const state = egressGatewayStatePresentation(gateway.state)
+  const t = useTranslations('platformEgressGateways')
+  if (testing) return <DataGridStatus pulse>{t('actions.testing')}</DataGridStatus>
+  const state = egressStatePresentation(t, gateway.state)
   return (
     <DataGridStatus
       tone={state.tone}
@@ -59,7 +61,7 @@ const GatewayState = ({ gateway, testing }: { gateway: EgressGateway; testing: b
 
 /** What is happening and what to do next, cut to one line; the details dialog has all of it. */
 const StateReason = ({ gateway }: { gateway: EgressGateway }) => {
-  if (!gateway.stateReason) return <span className='text-foreground-subtle'>—</span>
+  if (!gateway.stateReason) return <span className='text-foreground-subtle'>{'—'}</span>
   return (
     <span
       className='block truncate text-foreground-muted'
@@ -71,8 +73,10 @@ const StateReason = ({ gateway }: { gateway: EgressGateway }) => {
 }
 
 const ExitLocation = ({ gateway }: { gateway: EgressGateway }) => {
-  const label = exitLocationLabel(gateway.lastExitIp, gateway.lastExitCountry)
-  if (!label) return <span className='text-foreground-muted'>Not tested</span>
+  const t = useTranslations('platformEgressGateways')
+  const locale = useLocale()
+  const label = exitLocationText(gateway.lastExitIp, gateway.lastExitCountry, locale)
+  if (!label) return <span className='text-foreground-muted'>{t('grid.notTested')}</span>
   return (
     <span className='grid min-w-0'>
       <span className='truncate tabular-nums'>{label}</span>
@@ -123,6 +127,8 @@ export const EgressGatewaysGrid = ({
   onRebuild: (gateway: EgressGateway) => void
   onDelete: (gateway: EgressGateway) => void
 }) => {
+  const t = useTranslations('platformEgressGateways')
+  const locale = useLocale()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -148,38 +154,43 @@ export const EgressGatewaysGrid = ({
     const hidden = [...selectedIds].filter(id => !listed.has(id))
     if (hidden.length > 0) deselect(new Set(hidden))
   }, [rows, selectedIds, deselect])
-  const testSkipped = skippedTestTitle(selected.length - bulk.testable.length)
-  const deleteSkipped = skippedDeleteTitle(selected.length - bulk.deletable.length)
+  const testSkipped = skippedTestTitle(t, selected.length - bulk.testable.length)
+  const deleteSkipped = skippedDeleteTitle(t, selected.length - bulk.deletable.length)
 
   const columns = useMemo<DataGridColumnDef<EgressGateway>[]>(
     () => [
       {
         id: 'name',
         accessorFn: gateway => gateway.name,
-        header: 'Gateway',
+        header: t('grid.columns.gateway'),
         size: 180,
         enableHiding: false,
-        meta: { compactSlot: 'title', mobile: 'title', label: 'Gateway', skeleton: { kind: 'text', width: 'w-32' } },
+        meta: {
+          compactSlot: 'title',
+          mobile: 'title',
+          label: t('grid.columns.gateway'),
+          skeleton: { kind: 'text', width: 'w-32' }
+        },
         cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
       },
       {
         id: 'container',
         accessorFn: gateway => gateway.containerName,
-        header: 'Container',
+        header: t('grid.columns.container'),
         size: 190,
-        meta: { mobile: 'subtitle', label: 'Container', skeleton: { kind: 'text', width: 'w-28' } },
+        meta: { mobile: 'subtitle', label: t('grid.columns.container'), skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) => <span className='truncate font-mono text-xs'>{row.original.containerName}</span>
       },
       {
         id: 'state',
-        accessorFn: gateway => egressGatewayStatePresentation(gateway.state).label,
-        header: 'State',
+        accessorFn: gateway => egressStatePresentation(t, gateway.state).label,
+        header: t('grid.columns.state'),
         size: 150,
         meta: {
           kind: 'status',
           compactSlot: 'status',
           mobile: 'trailing',
-          label: 'State',
+          label: t('grid.columns.state'),
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
@@ -192,44 +203,44 @@ export const EgressGatewaysGrid = ({
       {
         id: 'reason',
         accessorFn: gateway => gateway.stateReason ?? '',
-        header: 'Details',
+        header: t('grid.columns.details'),
         size: 280,
         enableSorting: false,
-        meta: { mobile: 'subtitle', label: 'Details', skeleton: { kind: 'text', width: 'w-48' } },
+        meta: { mobile: 'subtitle', label: t('grid.columns.details'), skeleton: { kind: 'text', width: 'w-48' } },
         cell: ({ row }) => <StateReason gateway={row.original} />
       },
       {
         id: 'exit',
-        accessorFn: gateway => exitLocationLabel(gateway.lastExitIp, gateway.lastExitCountry) ?? '',
-        header: 'Last exit IP',
+        accessorFn: gateway => exitLocationText(gateway.lastExitIp, gateway.lastExitCountry, locale) ?? '',
+        header: t('grid.columns.lastExitIp'),
         size: 180,
         enableSorting: false,
-        meta: { mobile: 'subtitle', label: 'Last exit IP', skeleton: { kind: 'stacked' } },
+        meta: { mobile: 'subtitle', label: t('grid.columns.lastExitIp'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => <ExitLocation gateway={row.original} />
       },
       {
         id: 'devices',
         accessorFn: gateway => gateway.deviceCount,
-        header: 'Devices',
+        header: t('grid.columns.devices'),
         size: 90,
-        meta: { kind: 'number', label: 'Devices', skeleton: { kind: 'text', width: 'w-6' } },
+        meta: { kind: 'number', label: t('grid.columns.devices'), skeleton: { kind: 'text', width: 'w-6' } },
         cell: ({ row }) => row.original.deviceCount
       }
     ],
-    [testingIds]
+    [t, locale, testingIds]
   )
 
   return (
     <Section
       surface='plain'
-      aria-label='Egress gateway list'
+      aria-label={t('grid.label')}
     >
       <DataGridWorkspace
         search={{
           value: searchDraft,
           applied: search,
           scope: 'gateways',
-          placeholder: 'Search gateways',
+          placeholder: t('grid.searchPlaceholder'),
           items: searchItems,
           onChange: setSearchDraft,
           onSubmit: setSearch
@@ -248,7 +259,7 @@ export const EgressGatewaysGrid = ({
                 onClick={() => void bulk.testSelected()}
               >
                 <IconPlugConnected className='size-4' />
-                Test
+                {t('grid.test')}
               </Button>
               <Button
                 type='button'
@@ -258,7 +269,7 @@ export const EgressGatewaysGrid = ({
                 onClick={bulk.askRebuild}
               >
                 <IconRefresh className='size-4' />
-                Rebuild
+                {t('grid.rebuild')}
               </Button>
               <Button
                 type='button'
@@ -269,7 +280,7 @@ export const EgressGatewaysGrid = ({
                 onClick={bulk.askDelete}
               >
                 <IconTrash className='size-4' />
-                Delete
+                {t('grid.delete')}
               </Button>
             </>
           )
@@ -288,24 +299,20 @@ export const EgressGatewaysGrid = ({
             setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
           }
           minWidth='60rem'
-          rowActivation={{ getLabel: gateway => `Details of ${gateway.name}`, onActivate: onOpen }}
+          rowActivation={{ getLabel: gateway => t('grid.rowDetails', { name: gateway.name }), onActivate: onOpen }}
           unfilteredCount={gateways.length}
           emptyState={
             <DataGridEmptyState
               artwork='network'
               artworkSize='page'
-              title='No egress gateways yet'
-              description={
-                canAdd
-                  ? 'Add a gateway to route device internet traffic through a VPN container you run.'
-                  : 'Gateways can be added once this host can route device traffic. The notice above says what is missing.'
-              }
-              actions={canAdd && onAdd ? [{ label: 'Add gateway', onClick: onAdd }] : undefined}
+              title={t('grid.emptyTitle')}
+              description={canAdd ? t('grid.emptyCanAdd') : t('grid.emptyCannotAdd')}
+              actions={canAdd && onAdd ? [{ label: t('actions.add'), onClick: onAdd }] : undefined}
             />
           }
           rowQuickAction={({ original: gateway }) => (
             <RowActionButton
-              label={`Test ${gateway.name}`}
+              label={t('grid.testRow', { name: gateway.name })}
               disabled={!canTestRow(gateway)}
               onClick={() => void bulk.testGateway(gateway)}
             >
@@ -321,14 +328,14 @@ export const EgressGatewaysGrid = ({
                     onSelect={() => void bulk.testSelected()}
                   >
                     <IconPlugConnected className='size-4' />
-                    Test selected ({bulk.testable.length})
+                    {t('grid.testSelected', { count: bulk.testable.length })}
                   </ContextMenuItem>
                   <ContextMenuItem
                     disabled={bulkBusy || bulk.rebuildable.length === 0}
                     onSelect={bulk.askRebuild}
                   >
                     <IconRefresh className='size-4' />
-                    Rebuild selected ({bulk.rebuildable.length})
+                    {t('grid.rebuildSelected', { count: bulk.rebuildable.length })}
                   </ContextMenuItem>
                   <ContextMenuItem
                     variant='danger'
@@ -336,7 +343,7 @@ export const EgressGatewaysGrid = ({
                     onSelect={bulk.askDelete}
                   >
                     <IconTrash className='size-4' />
-                    Delete selected ({bulk.deletable.length})
+                    {t('grid.deleteSelected', { count: bulk.deletable.length })}
                   </ContextMenuItem>
                 </>
               ) : null}
@@ -345,11 +352,11 @@ export const EgressGatewaysGrid = ({
                 onSelect={() => void bulk.testGateway(gateway)}
               >
                 <IconPlugConnected className='size-4' />
-                Test connection
+                {t('actions.testConnection')}
               </ContextMenuItem>
               <ContextMenuItem onSelect={() => onOpen(gateway)}>
                 <IconInfoCircle className='size-4' />
-                View details
+                {t('actions.viewDetails')}
               </ContextMenuItem>
               {gateway.problem === 'route-conflict' ? (
                 <ContextMenuItem
@@ -357,7 +364,7 @@ export const EgressGatewaysGrid = ({
                   onSelect={() => onAttach(gateway)}
                 >
                   <IconLink className='size-4' />
-                  Attach for me
+                  {t('actions.attachForMe')}
                 </ContextMenuItem>
               ) : null}
               <ContextMenuItem
@@ -365,11 +372,11 @@ export const EgressGatewaysGrid = ({
                 onSelect={() => onRebuild(gateway)}
               >
                 <IconRefresh className='size-4' />
-                Rebuild gateway
+                {t('actions.rebuildGateway')}
               </ContextMenuItem>
               <ContextMenuItem onSelect={() => onEdit(gateway)}>
                 <IconPencil className='size-4' />
-                Edit gateway
+                {t('actions.editGateway')}
               </ContextMenuItem>
               <ContextMenuItem
                 variant='danger'
@@ -377,7 +384,7 @@ export const EgressGatewaysGrid = ({
                 onSelect={() => onDelete(gateway)}
               >
                 <IconTrash className='size-4' />
-                Delete gateway
+                {t('actions.deleteGateway')}
               </ContextMenuItem>
             </>
           )}

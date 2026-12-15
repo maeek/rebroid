@@ -51,11 +51,7 @@
       "project_spend_limit_exceeded": "OpenAI project spend limit reached",
       "organization_usage_limit_exceeded": "OpenAI organization usage limit reached",
       "insufficient_quota": "OpenAI quota exceeded"
-    },
-    "billingNotice": "OpenAI rejected a model request on <when>{date} at {time} UTC</when>."
-  },
-  "androidRendering": {
-    "renderDeviceError": "Enter a DRM render device such as /dev/dri/renderD128."
+    }
   },
   "backup": {
     "phase": {

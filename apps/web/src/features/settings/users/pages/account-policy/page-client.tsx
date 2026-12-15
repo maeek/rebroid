@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { signOut } from 'next-auth/react'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -30,6 +31,8 @@ export const AccountPolicyPageClient = ({
   groups: AccountPolicyGroup[]
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsUsers')
+  const p = useTranslations('settingsUsers.accountPolicy')
   const failureText = useFailureText()
   const [policy, setPolicy] = useState(initialPolicy)
   const [committed, setCommitted] = useState(initialPolicy)
@@ -49,7 +52,7 @@ export const AccountPolicyPageClient = ({
       setCommitted(saved)
       saveFeedback.confirmSaved(JSON.stringify(saved))
     } catch (error) {
-      toast({ title: 'Could not save account policy', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: p('saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsSaving(false)
     }
@@ -62,9 +65,9 @@ export const AccountPolicyPageClient = ({
       setPolicy(saved)
       setCommitted(saved)
       setRestoreOpen(false)
-      toast({ title: 'Account policy defaults restored', variant: 'success' })
+      toast({ title: p('restored'), variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not restore account policy', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: p('restoreFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsSaving(false)
     }
@@ -76,7 +79,7 @@ export const AccountPolicyPageClient = ({
       unwrapActionResult(await signOutEveryoneAction())
       await signOut({ callbackUrl: '/login', redirect: true })
     } catch (error) {
-      toast({ title: 'Could not sign everyone out', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: p('signOutEveryone.failed'), ...failureText.toastFields(error), variant: 'danger' })
       setSigningOut(false)
     }
   }
@@ -88,9 +91,9 @@ export const AccountPolicyPageClient = ({
     >
       <StandardPage className='gap-2'>
         <CompactPageHeader
-          section={{ label: 'Users & groups' }}
-          title='Account policy'
-          description='Sign-in, password and session rules for every account, and defaults for new users.'
+          section={{ label: t('page.section') }}
+          title={p('title')}
+          description={p('description')}
         />
         <PageContent>
           <fieldset
@@ -120,10 +123,10 @@ export const AccountPolicyPageClient = ({
           onOpenChange={open => {
             if (!signingOut) setSignOutOpen(open)
           }}
-          title='Sign out everyone?'
-          description='Every user, including you, must sign in again. Open viewers close. API tokens keep working.'
-          confirmLabel='Sign out everyone'
-          pendingLabel='Signing out…'
+          title={p('signOutEveryone.confirmTitle')}
+          description={p('signOutEveryone.confirmDescription')}
+          confirmLabel={p('signOutEveryone.title')}
+          pendingLabel={p('signOutEveryone.pending')}
           pending={signingOut}
           onConfirm={() => void signOutEveryone()}
         />
@@ -132,10 +135,10 @@ export const AccountPolicyPageClient = ({
           onOpenChange={open => {
             if (!isSaving) setRestoreOpen(open)
           }}
-          title='Restore account policy defaults?'
-          description='This restores the default password, sign-in, session and new account rules for everyone.'
-          confirmLabel='Restore defaults'
-          pendingLabel='Restoring…'
+          title={p('reset.confirmTitle')}
+          description={p('reset.confirmDescription')}
+          confirmLabel={p('reset.confirmAction')}
+          pendingLabel={p('reset.pending')}
           pending={restoreOpen && isSaving}
           tone='warning'
           onConfirm={() => void restoreDefaults()}

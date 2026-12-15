@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { IconPencil, IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
@@ -41,6 +42,7 @@ export const ProvidersGrid = ({
   onEdit: (provider: AutomationAiProvider) => void
   onDelete: (provider: AutomationAiProvider) => void
 }) => {
+  const t = useTranslations('settingsOrchestrator.ai.providers')
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const aiLabels = useAiModelLabels()
@@ -48,10 +50,10 @@ export const ProvidersGrid = ({
     () => [
       {
         accessorKey: 'label',
-        header: 'Provider',
+        header: t('columns.provider'),
         size: 260,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: 'Provider', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('columns.provider'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <div className={`grid min-h-10 min-w-0 content-center ${styles.settingsStack}`}>
             <ResourceLink
@@ -66,9 +68,9 @@ export const ProvidersGrid = ({
       },
       {
         accessorKey: 'baseUrl',
-        header: 'Connection',
+        header: t('columns.connection'),
         size: 320,
-        meta: { label: 'Connection', skeleton: { kind: 'stacked' } },
+        meta: { label: t('columns.connection'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => {
           const { id, baseUrl, kind, billingIssue } = row.original
           const issue = billingIssues ? billingIssues.get(id) : billingIssue
@@ -88,23 +90,23 @@ export const ProvidersGrid = ({
       },
       {
         id: 'models',
-        header: 'Models',
+        header: t('columns.models'),
         size: 220,
-        meta: { compactSlot: 'details', label: 'Models', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'details', label: t('columns.models'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <div className='grid gap-1'>
-            <span className='text-sm'>{row.original.models.length} configured</span>
+            <span className='text-sm'>{t('configured', { count: row.original.models.length })}</span>
             <span className='text-xs text-foreground-muted'>
-              {row.original.models.filter(model => model.enabled).length} enabled
+              {t('enabledCount', { count: row.original.models.filter(model => model.enabled).length })}
             </span>
           </div>
         )
       },
       {
         accessorKey: 'enabled',
-        header: 'Status',
+        header: t('columns.status'),
         size: 140,
-        meta: { compactSlot: 'status', label: 'Status', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', label: t('columns.status'), skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <div className='flex min-h-10 items-center'>
             <ProviderStatusBadge enabled={row.original.enabled} />
@@ -113,9 +115,9 @@ export const ProvidersGrid = ({
       },
       {
         id: 'health',
-        header: 'Health',
+        header: t('columns.health'),
         size: 150,
-        meta: { compactSlot: 'details', label: 'Health', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'details', label: t('columns.health'), skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <div className='flex min-h-10 items-center'>
             <ProviderHealthBadge provider={row.original} />
@@ -123,7 +125,7 @@ export const ProvidersGrid = ({
         )
       }
     ],
-    [billingIssues, aiLabels]
+    [billingIssues, t, aiLabels]
   )
   const { rows: visibleProviders, searchItems } = useLocalGridSearch(providers, search, provider => ({
     key: provider.id,
@@ -136,8 +138,8 @@ export const ProvidersGrid = ({
   return (
     <Section
       surface='plain'
-      title='Providers'
-      description='Manage connections, registered models, and defaults for each provider.'
+      title={t('title')}
+      description={t('description')}
       contentClassName='gap-4'
     >
       <DataGridWorkspace
@@ -145,7 +147,7 @@ export const ProvidersGrid = ({
           value: searchDraft,
           applied: search,
           scope: 'aiProviders',
-          placeholder: 'Search AI providers',
+          placeholder: t('search'),
           items: searchItems,
           onChange: setSearchDraft,
           onSubmit: setSearch
@@ -160,7 +162,7 @@ export const ProvidersGrid = ({
                 disabled={busyId === 'bulk'}
                 onClick={onEnableSelected}
               >
-                Enable selected
+                {t('enableSelected')}
               </Button>
               <Button
                 type='button'
@@ -168,7 +170,7 @@ export const ProvidersGrid = ({
                 disabled={busyId === 'bulk'}
                 onClick={onDisableSelected}
               >
-                Disable selected
+                {t('disableSelected')}
               </Button>
               <Button
                 type='button'
@@ -176,7 +178,7 @@ export const ProvidersGrid = ({
                 disabled={busyId === 'bulk'}
                 onClick={onDeleteSelected}
               >
-                Delete selected
+                {t('deleteSelected')}
               </Button>
             </>
           )
@@ -186,7 +188,7 @@ export const ProvidersGrid = ({
         <DataGrid
           columns={columns}
           data={visibleProviders}
-          virtualized={{ fillPage: true, label: 'AI providers', resetKey: search }}
+          virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search }}
           getRowId={provider => provider.id}
           selection={{ selectedIds, onSelectedIdsChange }}
           minWidth='58rem'
@@ -195,8 +197,8 @@ export const ProvidersGrid = ({
             <DataGridEmptyState
               artwork='models'
               artworkSize='page'
-              title='No providers configured'
-              description='Add a provider to connect your models.'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
             />
           }
           rowContextMenu={row => {
@@ -210,13 +212,13 @@ export const ProvidersGrid = ({
                       disabled={busyId === 'bulk'}
                       onSelect={onEnableSelected}
                     >
-                      Enable selected ({selectedIds.size})
+                      {t('enableSelectedCount', { count: selectedIds.size })}
                     </ContextMenuItem>
                     <ContextMenuItem
                       disabled={busyId === 'bulk'}
                       onSelect={onDisableSelected}
                     >
-                      Disable selected ({selectedIds.size})
+                      {t('disableSelectedCount', { count: selectedIds.size })}
                     </ContextMenuItem>
                     <ContextMenuItem
                       className='text-danger focus:text-danger'
@@ -224,13 +226,13 @@ export const ProvidersGrid = ({
                       onSelect={onDeleteSelected}
                     >
                       <IconTrash className='size-4' />
-                      Delete selected ({selectedIds.size})
+                      {t('deleteSelectedCount', { count: selectedIds.size })}
                     </ContextMenuItem>
                   </>
                 ) : null}
                 <ContextMenuItem onSelect={() => onEdit(provider)}>
                   <IconPencil className='size-4' />
-                  Edit
+                  {t('edit')}
                 </ContextMenuItem>
                 <ContextMenuItem
                   className='text-danger focus:text-danger'
@@ -238,7 +240,7 @@ export const ProvidersGrid = ({
                   onSelect={() => onDelete(provider)}
                 >
                   <IconTrash className='size-4' />
-                  Delete
+                  {t('delete')}
                 </ContextMenuItem>
               </>
             )

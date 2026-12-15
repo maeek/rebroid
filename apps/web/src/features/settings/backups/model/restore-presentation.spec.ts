@@ -1,4 +1,7 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
+import { formatBytes, type FormatBytesPrecision } from '@/lib/format-bytes'
 import {
   restoreCheckProgress,
   restorePreflightFailure,
@@ -7,6 +10,8 @@ import {
   restoreSpaceShortfall
 } from './restore-presentation'
 import type { RestorePreflightReport, RestoreResult } from '@/shared/contracts/backups'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'settingsBackups' })
 
 const space: RestorePreflightReport['space'] = {
   stagingBytes: 1_000_000,
@@ -42,23 +47,29 @@ const result: RestoreResult = {
 describe('restoreCheckProgress', () => {
   it('shows how much of the backup has been checked', () => {
     expect(
-      restoreCheckProgress({ phase: 'verifying', bytesVerified: 512 * 1024 ** 2, totalBytes: 2 * 1024 ** 3 })
+      restoreCheckProgress(t, formatBytes, {
+        phase: 'verifying',
+        bytesVerified: 512 * 1024 ** 2,
+        totalBytes: 2 * 1024 ** 3
+      })
     ).toEqual({ label: 'Checking every file in the backup', percent: 25, detail: '512 MB of 2 GB checked' })
   })
 
   it('names the quick steps without a percentage', () => {
-    expect(restoreCheckProgress({ phase: 'opening_secrets', bytesVerified: 0, totalBytes: null })).toEqual({
+    expect(
+      restoreCheckProgress(t, formatBytes, { phase: 'opening_secrets', bytesVerified: 0, totalBytes: null })
+    ).toEqual({
       label: 'Opening the backup with the passphrase',
       percent: null,
       detail: null
     })
-    expect(restoreCheckProgress(undefined).label).toBe('Starting the check')
+    expect(restoreCheckProgress(t, formatBytes, undefined).label).toBe('Starting the check')
   })
 })
 
 describe('restorePreflightFailure', () => {
   it('asks for the passphrase again when it is wrong', () => {
-    expect(restorePreflightFailure({ code: 'wrong_passphrase', message: 'auth tag mismatch' })).toEqual({
+    expect(restorePreflightFailure(t, { code: 'wrong_passphrase', message: 'auth tag mismatch' })).toEqual({
       title: 'Wrong passphrase',
       description: 'The passphrase does not open this backup. Check it and try again.',
       retryPassphrase: true
@@ -66,7 +77,7 @@ describe('restorePreflightFailure', () => {
   })
 
   it('asks for the passphrase of a protected backup', () => {
-    expect(restorePreflightFailure({ code: 'passphrase_required', message: 'Needs it.' })).toEqual({
+    expect(restorePreflightFailure(t, { code: 'passphrase_required', message: 'Needs it.' })).toEqual({
       title: 'Passphrase needed',
       description: 'This backup is protected by a passphrase. Enter it and check again.',
       retryPassphrase: true
@@ -75,7 +86,7 @@ describe('restorePreflightFailure', () => {
 
   it('names the Rebroid version a newer backup needs', () => {
     expect(
-      restorePreflightFailure({
+      restorePreflightFailure(t, {
         code: 'backup_newer',
         message: 'raw detail',
         details: { requiredVersion: 'v0.9.1' }
@@ -84,15 +95,15 @@ describe('restorePreflightFailure', () => {
   })
 
   it('keeps raw failures out of the console', () => {
-    const failure = restorePreflightFailure({ code: 'preparer_failed', message: 'SQLITE_CORRUPT at /app/data/x' })
+    const failure = restorePreflightFailure(t, { code: 'preparer_failed', message: 'SQLITE_CORRUPT at /app/data/x' })
     expect(failure.description).not.toContain('SQLITE')
-    expect(restorePreflightFailure({ code: 'internal', message: 'stack trace' }).description).not.toContain('stack')
-    expect(restorePreflightFailure(undefined).title).toBe('Could not check the backup')
+    expect(restorePreflightFailure(t, { code: 'internal', message: 'stack trace' }).description).not.toContain('stack')
+    expect(restorePreflightFailure(t, undefined).title).toBe('Could not check the backup')
   })
 
   it('shows the authored explanation for keys set in the environment', () => {
     const message = 'This host sets MFA_ENCRYPTION_KEY in its environment. Remove it and restart before restoring.'
-    expect(restorePreflightFailure({ code: 'environment_keys', message }).description).toBe(message)
+    expect(restorePreflightFailure(t, { code: 'environment_keys', message }).description).toBe(message)
   })
 })
 
@@ -118,7 +129,7 @@ describe('restoreSpaceShortfall', () => {
 describe('restoreResultWarnings', () => {
   it('lists everything that still needs attention', () => {
     expect(
-      restoreResultWarnings({
+      restoreResultWarnings(t, {
         ...result,
         deviceDataRollbackAvailable: false,
         warnings: {
@@ -141,7 +152,7 @@ describe('restoreResultWarnings', () => {
 
   it('says which devices stay on an egress gateway and need its container to run here', () => {
     expect(
-      restoreResultWarnings({
+      restoreResultWarnings(t, {
         ...result,
         warnings: {
           ...result.warnings,
@@ -154,6 +165,25 @@ describe('restoreResultWarnings', () => {
   })
 
   it('has nothing to say about a clean restore', () => {
-    expect(restoreResultWarnings(result)).toEqual([])
+    expect(restoreResultWarnings(t, result)).toEqual([])
+  })
+})
+
+describe('restore check wording in Polish', () => {
+  const pl = createTranslator({ locale: 'pl', messages: loadMessages('pl'), namespace: 'settingsBackups' })
+  const bytes = (value: number, options: { precision?: FormatBytesPrecision } = {}) =>
+    formatBytes(value, { ...options, locale: 'pl' })
+
+  it('formats the checked size the Polish way', () => {
+    expect(
+      restoreCheckProgress(pl, bytes, { phase: 'verifying', bytesVerified: 1.5 * 1024 ** 3, totalBytes: 6 * 1024 ** 3 })
+        .detail
+    ).toBe('Sprawdzono 1,5 GB z 6 GB')
+  })
+
+  it('counts API tokens with Polish plural forms', () => {
+    expect(restoreResultWarnings(pl, { ...result, warnings: { ...result.warnings, apiTokens: 5 } })[0]).toMatch(
+      /^5 tokenów API z kopii zapasowej znów działa/
+    )
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import {
@@ -25,6 +26,7 @@ const DevicesStillRouted = ({
   devices: EgressRoutedDevice[]
   onClose: () => void
 }) => {
+  const t = useTranslations('platformEgressGateways')
   const [open, setOpen] = useState(true)
   return (
     <Dialog
@@ -40,13 +42,11 @@ const DevicesStillRouted = ({
         showCloseButton={false}
       >
         <DialogHeader>
-          <DialogTitle>{gateway.name} is still in use</DialogTitle>
-          <DialogDescription>
-            Set these devices to Direct or another gateway on their Network tab, then delete the gateway.
-          </DialogDescription>
+          <DialogTitle>{t('delete.inUseTitle', { name: gateway.name })}</DialogTitle>
+          <DialogDescription>{t('delete.inUseDescription')}</DialogDescription>
         </DialogHeader>
         <ul
-          aria-label='Devices using this gateway'
+          aria-label={t('delete.devicesLabel')}
           className='scrollbar-thin grid max-h-64 gap-1 overflow-y-auto text-sm'
         >
           {devices.map(device => (
@@ -61,7 +61,7 @@ const DevicesStillRouted = ({
             variant='secondary'
             onClick={() => setOpen(false)}
           >
-            Close
+            {t('actions.close')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -81,6 +81,7 @@ export const DeleteEgressGatewayDialog = ({
   onDeleted: (gateway: EgressGateway) => void
   onClosed: () => void
 }) => {
+  const t = useTranslations('platformEgressGateways')
   const [open, setOpen] = useState(true)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -119,11 +120,11 @@ export const DeleteEgressGatewayDialog = ({
   return (
     <ConfirmMutationDialog
       open={open}
-      title={`Delete ${gateway.name}?`}
-      description='Rebroid removes the egress network and the router it added to the container. The container itself keeps running.'
-      confirmLabel='Delete gateway'
+      title={t('delete.title', { name: gateway.name })}
+      description={t('delete.description')}
+      confirmLabel={t('actions.deleteGateway')}
       pending={pending}
-      pendingLabel='Deleting…'
+      pendingLabel={t('delete.pending')}
       error={error}
       onConfirm={() => void confirm()}
       onOpenChange={next => {

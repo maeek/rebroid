@@ -1,0 +1,191 @@
+{
+  "consoleDefaults": {
+    "header": {
+      "description": "Starting viewer and list settings for everyone. Android app settings are in <link>Android defaults</link>."
+    },
+    "toasts": {
+      "saveFailed": "Could not save settings",
+      "restored": "Viewer defaults restored",
+      "resetFailed": "Could not reset settings"
+    },
+    "restoreDialog": {
+      "title": "Restore viewer defaults?",
+      "description": "This restores the default app list refresh interval and streaming settings for everyone.",
+      "confirm": "Restore defaults",
+      "pending": "Restoring…"
+    },
+    "fields": {
+      "presets": {
+        "low-latency": "Low latency",
+        "balanced": "Balanced",
+        "high-quality": "High quality",
+        "bandwidth-saver": "Bandwidth saver"
+      },
+      "streamQuality": {
+        "title": "Stream quality",
+        "description": "Starting quality for new viewer sessions. Users can change it in their viewer.",
+        "always": "Always",
+        "facts": {
+          "nativeResolution": "Native resolution",
+          "frameRate": "60 fps",
+          "keyframeInterval": "Keyframe every second"
+        }
+      },
+      "preset": {
+        "label": "Preset",
+        "description": "Choosing a preset also sets its bitrate."
+      },
+      "bitrate": {
+        "label": "Bitrate",
+        "unit": "Mbps",
+        "custom": "Custom. The preset uses {bitrate} Mbps.",
+        "fromPreset": "Set by the preset. Change it to use a custom bitrate.",
+        "usePreset": "Use preset bitrate"
+      },
+      "viewerStart": {
+        "title": "Viewer starts with",
+        "description": "Per-session defaults. Users can switch these in the viewer.",
+        "keyboardCapture": {
+          "label": "Keyboard captured in fullscreen",
+          "description": "Shortcuts go to the device instead of the browser while in fullscreen."
+        },
+        "sound": {
+          "label": "Sound on",
+          "description": "Requested only when the stream supports audio."
+        }
+      },
+      "lists": {
+        "title": "Lists",
+        "description": "How the console keeps device and run lists current.",
+        "refreshInterval": {
+          "label": "List refresh interval",
+          "description": "Shorter intervals add load on the orchestrator.",
+          "unit": "seconds"
+        }
+      },
+      "reset": {
+        "title": "Reset",
+        "description": "Return every value on this page to its built-in default.",
+        "restoreTitle": "Restore viewer defaults",
+        "restoreDescription": "Discards unsaved edits and immediately restores these settings for everyone.",
+        "restoreAction": "Restore defaults…"
+      }
+    }
+  },
+  "overview": {
+    "unavailableTitle": "Overview",
+    "unavailableDescription": "Device health, recent activity, workflow runs and capacity.",
+    "addDevice": {
+      "chooser": "Add device",
+      "managed": "Create virtual device",
+      "external": "Connect existing device"
+    },
+    "alerts": {
+      "needsAttention": "Needs attention",
+      "inProgress": "In progress",
+      "tonePrefix": "{tone, select, danger {Problem} warning {Warning} other {In progress}}: ",
+      "service": {
+        "names": {
+          "display": "Display service",
+          "firewall": "Firewall agent",
+          "ocr": "OCR service",
+          "docker": "Docker"
+        },
+        "offline": "{service} offline",
+        "unhealthy": "{service} unhealthy"
+      },
+      "host": {
+        "cpu": {
+          "title": "Host CPU at {percent}%",
+          "detail": "Averaged over the last 10 seconds. Devices may respond slowly."
+        },
+        "memory": {
+          "title": "Host memory at {percent}%",
+          "detail": "{used} of {total} in use. Devices may not start."
+        },
+        "storage": {
+          "title": "Docker storage is low",
+          "detail": "{free} free. Devices, image pulls and backups fail when it runs out."
+        }
+      },
+      "backup": {
+        "queued": "Backup queued",
+        "running": "Backup in progress",
+        "failed": "Last backup failed",
+        "notRestarted": {
+          "title": "{count, plural, one {# device was} other {# devices were}} not started again after the backup",
+          "detail": "Start them from their device pages."
+        }
+      },
+      "ai": {
+        "detail": "AI steps and agents that use this provider fail until it is resolved.",
+        "issue": {
+          "credit_balance_exhausted": "OpenAI credits exhausted",
+          "organization_spend_limit_exceeded": "OpenAI organization spend limit reached",
+          "project_spend_limit_exceeded": "OpenAI project spend limit reached",
+          "organization_usage_limit_exceeded": "OpenAI organization usage limit reached",
+          "insufficient_quota": "OpenAI quota exceeded"
+        }
+      },
+      "gateway": {
+        "title": "{name}: {state}"
+      }
+    }
+  },
+  "features": {
+    "unavailableDescription": "Manage platform capabilities and their availability."
+  },
+  "docker": {
+    "orchestratorUnreachable": "The orchestrator could not be reached, so Docker health, operation limits, and diagnostics are unavailable. Refresh to check again."
+  },
+  "runtimeInventory": {
+    "containers": {
+      "title": "Containers",
+      "description": "View Rebroid-managed containers or switch to all Docker resources on this host."
+    },
+    "networks": {
+      "title": "Networks",
+      "description": "Docker networks visible to the platform, including application isolation networks."
+    },
+    "volumes": {
+      "title": "Volumes",
+      "description": "Docker volumes, including the device profile data Rebroid keeps. Sizes are from the last measurement."
+    },
+    "images": {
+      "title": "Images",
+      "description": "Local images available to application containers, custom runtimes, and platform sidecars."
+    }
+  },
+  "runtimeDetail": {
+    "missingDescription": "This resource may have been removed. Return to the list to find an available resource.",
+    "unavailableDescription": "Could not load the resource details. Try again or return to the list.",
+    "container": {
+      "title": "Container",
+      "headerDescription": "Container details could not be loaded.",
+      "notFound": "Container not found",
+      "unavailable": "Container details unavailable",
+      "back": "Back to containers"
+    },
+    "image": {
+      "title": "Image",
+      "headerDescription": "Image details could not be loaded.",
+      "notFound": "Image not found",
+      "unavailable": "Image details unavailable",
+      "back": "Back to images"
+    },
+    "network": {
+      "title": "Network",
+      "headerDescription": "Network details could not be loaded.",
+      "notFound": "Network not found",
+      "unavailable": "Network details unavailable",
+      "back": "Back to networks"
+    },
+    "volume": {
+      "title": "Volume",
+      "headerDescription": "Volume details could not be loaded.",
+      "notFound": "Volume not found",
+      "unavailable": "Volume details unavailable",
+      "back": "Back to volumes"
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "page": {
+    "section": "Administration",
+    "title": "Service logs",
+    "description": "Diagnostic output from Rebroid's own services, for troubleshooting. What people did is in the <link>Audit log</link>.",
+    "saveFailed": "Could not save the log levels",
+    "unavailableTitle": "Service logs unavailable",
+    "unavailableDescription": "The log levels could not be loaded from the orchestrator."
+  },
+  "services": {
+    "orchestrator": {
+      "label": "Orchestrator",
+      "role": "Devices, workflows and Docker",
+      "infoSummary": "Warnings, plus start-up, device, gateway and cleanup events.",
+      "debugSummary": "Info, plus every API request and background retries."
+    },
+    "web": {
+      "label": "Web console",
+      "role": "Pages and sign-in",
+      "infoSummary": "Warnings, plus first sign-in setup.",
+      "debugSummary": "Info, plus settings sync retries."
+    },
+    "display-sidecar": {
+      "label": "Display",
+      "role": "Device screen streaming",
+      "infoSummary": "Warnings, plus start-up and device checks.",
+      "debugSummary": "Info, plus every API request and each stream's connection steps."
+    },
+    "external-adb": {
+      "label": "External devices",
+      "role": "ADB broker for phones and VMs",
+      "infoSummary": "Warnings, plus start-up.",
+      "debugSummary": "Info, plus every API request and device verification steps."
+    },
+    "edge": {
+      "label": "HTTPS entry point",
+      "role": "nginx; requests only at Debug"
+    },
+    "ocr-sidecar": {
+      "label": "OCR",
+      "role": "Screen text for workflows"
+    },
+    "firewall-agent": {
+      "label": "Firewall agent",
+      "role": "Per-device outbound rules"
+    },
+    "egress-adapter": {
+      "label": "Egress adapters",
+      "role": "VPN gateway routing"
+    }
+  },
+  "levels": {
+    "error": "Errors",
+    "warn": "Warnings",
+    "info": "Info",
+    "debug": "Debug"
+  },
+  "levelSummary": {
+    "error": "Failures only.",
+    "warn": "Failures and problems it recovered from."
+  },
+  "levelFilters": {
+    "all": "All levels",
+    "info": "Info and above",
+    "warn": "Warnings and errors",
+    "error": "Errors only"
+  },
+  "windows": {
+    "all": "All time",
+    "last15Minutes": "Last 15 minutes",
+    "lastHour": "Last hour",
+    "last24Hours": "Last 24 hours"
+  },
+  "levelsSection": {
+    "title": "Log levels",
+    "description": "Applied within 30 seconds, without a restart.",
+    "levelControl": "{service} log level",
+    "showEntries": "Show entries",
+    "showServiceEntries": "Show {service} entries",
+    "stopped": "Stopped",
+    "missing": "Not deployed"
+  },
+  "deploymentSection": {
+    "title": "Set at deployment",
+    "description": "Change only with a restart.",
+    "startLevel": "Services start at {level}",
+    "override": "Set <code>REBROID_LOG_LEVEL</code> to override.",
+    "loading": "Loading",
+    "readOnly": ", read-only"
+  },
+  "entries": {
+    "title": "Entries",
+    "description": "Newest first.",
+    "views": {
+      "entries": "Entries",
+      "text": "Text"
+    },
+    "viewLabel": "Log view",
+    "live": "Live",
+    "paused": "Paused",
+    "goLive": "Go live",
+    "copy": "Copy entries",
+    "download": "Download entries",
+    "refresh": "Refresh entries",
+    "list": "Log entries",
+    "search": "Search entries",
+    "serviceFilter": "Service",
+    "allServices": "All services",
+    "levelFilter": "Level",
+    "windowFilter": "Time window",
+    "tailFilter": "Lines to read",
+    "lineCount": "{count, plural, one {# line} other {# lines}}",
+    "count": "{visible} of {total} entries",
+    "readAt": "read {time}",
+    "truncated": " · showing the newest {count}; narrow the filters for older ones",
+    "noLogs": "No logs to show.",
+    "noMatches": "No entries match these filters.",
+    "noEntriesInWindow": "{window, select, last15Minutes {No entries in the last 15 minutes.} lastHour {No entries in the last hour.} last24Hours {No entries in the last 24 hours.} other {No entries.}}",
+    "clearFilters": "Clear filters",
+    "readFailed": "Could not read the service logs",
+    "readFailedWithEntries": "Showing the entries read before. Refresh to try again.",
+    "readFailedRetry": "Refresh to try again.",
+    "unreadable": "Some services could not be read",
+    "loadFailed": "Could not load service logs."
+  },
+  "entry": {
+    "time": "Time",
+    "level": "Level",
+    "service": "Service",
+    "container": "Container",
+    "message": "Message",
+    "fields": "Fields",
+    "copyLine": "Copy line",
+    "notRecorded": "Not recorded",
+    "notStructured": "Not structured",
+    "unknownService": "Unknown"
+  }
+}

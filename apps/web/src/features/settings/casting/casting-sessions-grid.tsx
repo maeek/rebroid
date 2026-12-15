@@ -1,4 +1,5 @@
-import { formatDateLocale } from '@/lib/format'
+import { useTranslations } from 'next-intl'
+import { useFormatters } from '@/lib/use-formatters'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -10,18 +11,20 @@ import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 export const createCastingSessionColumns = ({
   appsById,
-  ownerNames
+  ownerNames,
+  t
 }: {
   appsById: Map<string, CastingApplication>
   ownerNames: Map<string, string>
+  t: ReturnType<typeof useTranslations<'settingsCasting.sessions'>>
 }): DataGridColumnDef<DisplaySidecarSession>[] => [
   {
     id: 'application',
     accessorFn: session => session.applicationId ?? '',
-    header: 'Device and user',
+    header: t('columns.deviceAndUser'),
     size: 352,
     enableHiding: false,
-    meta: { compactSlot: 'title', label: 'Device and user', skeleton: { kind: 'stacked' } },
+    meta: { compactSlot: 'title', label: t('columns.deviceAndUser'), skeleton: { kind: 'stacked' } },
     cell: ({ row }) => (
       <CastingSessionIdentity
         session={row.original}
@@ -33,36 +36,34 @@ export const createCastingSessionColumns = ({
   {
     id: 'id',
     accessorFn: session => session.id,
-    header: 'Session ID',
+    header: t('columns.sessionId'),
     size: 224,
-    meta: { label: 'Session ID' },
+    meta: { label: t('columns.sessionId') },
     cell: ({ row }) => <span className='truncate text-sm text-foreground-muted'>{row.original.id}</span>
   },
   {
     id: 'status',
     accessorFn: session => session.status,
-    header: 'Status',
+    header: t('columns.status'),
     size: 112,
-    meta: { compactSlot: 'status', label: 'Status', skeleton: { kind: 'badge' } },
+    meta: { compactSlot: 'status', label: t('columns.status'), skeleton: { kind: 'badge' } },
     cell: ({ row }) => <CastingSessionStatusBadge status={row.original.status} />
   },
   {
     id: 'lastActivityAt',
     accessorFn: session => session.lastActivityAt,
-    header: 'Last activity',
+    header: t('columns.lastActivity'),
     size: 192,
-    meta: { compactSlot: 'details', label: 'Last activity', showCompactLabel: true },
-    cell: ({ row }) => (
-      <span className='text-sm text-foreground-muted'>{formatDateLocale(row.original.lastActivityAt)}</span>
-    )
+    meta: { compactSlot: 'details', label: t('columns.lastActivity'), showCompactLabel: true },
+    cell: ({ row }) => <CastingSessionTime value={row.original.lastActivityAt} />
   },
   {
     id: 'expiresAt',
     accessorFn: session => session.expiresAt,
-    header: 'Expires',
+    header: t('columns.expires'),
     size: 192,
-    meta: { compactSlot: 'details', label: 'Expires', showCompactLabel: true },
-    cell: ({ row }) => <span className='text-sm text-foreground-muted'>{formatDateLocale(row.original.expiresAt)}</span>
+    meta: { compactSlot: 'details', label: t('columns.expires'), showCompactLabel: true },
+    cell: ({ row }) => <CastingSessionTime value={row.original.expiresAt} />
   }
 ]
 
@@ -77,6 +78,7 @@ const CastingSessionIdentity = ({
   ownerNames: Map<string, string>
   className?: string
 }) => {
+  const t = useTranslations('settingsCasting.sessions')
   const app = session.applicationId ? appsById.get(session.applicationId) : undefined
   const ownerId = sessionOwnerId(session, app)
 
@@ -94,7 +96,7 @@ const CastingSessionIdentity = ({
           {session.deviceName ?? app?.name ?? session.applicationId}
         </ResourceLink>
       ) : (
-        <span>Unassigned device</span>
+        <span>{t('unassignedDevice')}</span>
       )}
       {ownerId ? (
         <ResourceLink
@@ -104,18 +106,25 @@ const CastingSessionIdentity = ({
           {ownerNames.get(ownerId) ?? ownerId}
         </ResourceLink>
       ) : (
-        <span className='text-xs text-foreground-muted'>Unknown user</span>
+        <span className='text-xs text-foreground-muted'>{t('unknownUser')}</span>
       )}
     </div>
   )
 }
 
-const CastingSessionStatusBadge = ({ status }: { status: DisplaySidecarSession['status'] }) => (
-  <DataGridStatus
-    className='capitalize'
-    tone={status === 'active' ? 'success' : 'neutral'}
-    pulse={status === 'active'}
-  >
-    {status}
-  </DataGridStatus>
-)
+const CastingSessionTime = ({ value }: { value: string }) => {
+  const format = useFormatters()
+  return <span className='text-sm text-foreground-muted'>{format.dateTime(value)}</span>
+}
+
+const CastingSessionStatusBadge = ({ status }: { status: DisplaySidecarSession['status'] }) => {
+  const t = useTranslations('settingsCasting.sessions')
+  return (
+    <DataGridStatus
+      tone={status === 'active' ? 'success' : 'neutral'}
+      pulse={status === 'active'}
+    >
+      {t('statusValue', { status })}
+    </DataGridStatus>
+  )
+}

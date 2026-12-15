@@ -1,15 +1,12 @@
 import { useMemo } from 'react'
 import { IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import {
-  DataGridFilterSelect,
-  dataGridFilterChips,
-  dataGridFilterValueOptions
-} from '@/shared/ui/data-grid/data-grid-filter-select'
+import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { createCastingSessionColumns } from './casting-sessions-grid'
 import { activeStatuses } from './casting-sidecar-utils'
@@ -21,7 +18,7 @@ export const CastingSessionsSection = ({
   controller,
   applications,
   owners,
-  emptyDescription = 'Open an app in the viewer to start a session.'
+  emptyDescription
 }: {
   loading?: boolean
   controller: CastingSidecarController
@@ -29,6 +26,7 @@ export const CastingSessionsSection = ({
   owners: Array<{ id: string; name: string }>
   emptyDescription?: string
 }) => {
+  const t = useTranslations('settingsCasting.sessions')
   const {
     sessions,
     search,
@@ -54,7 +52,8 @@ export const CastingSessionsSection = ({
     endSessions
   } = controller
   const ownerNames = useMemo(() => new Map(owners.map(owner => [owner.id, owner.name])), [owners])
-  const columns = useMemo(() => createCastingSessionColumns({ appsById, ownerNames }), [appsById, ownerNames])
+  const columns = useMemo(() => createCastingSessionColumns({ appsById, ownerNames, t }), [appsById, ownerNames, t])
+  const statusLabel = (status: string) => t('statusValue', { status })
   const deviceNames = new Map(applications.map(device => [device.id, device.name]))
   for (const session of sessions) {
     if (session.provider === 'external' && session.applicationId) {
@@ -67,13 +66,13 @@ export const CastingSessionsSection = ({
   return (
     <>
       <DataGridWorkspace
-        sectionTitle='Sessions'
+        sectionTitle={t('title')}
         search={{
           value: search,
           applied: submittedSearch,
           locallyByDefault: true,
           scope: 'sessions',
-          placeholder: 'Search sessions',
+          placeholder: t('searchPlaceholder'),
           items: controller.searchItems,
           onChange: setSearch,
           onSubmit: value => setSubmittedSearch(value.trim())
@@ -83,42 +82,51 @@ export const CastingSessionsSection = ({
             <>
               <DataGridFilterSelect
                 id='casting-session-status'
-                label='Status'
+                label={t('status')}
                 value={statusFilter}
                 onChange={setStatusFilter}
-                allLabel='Any status'
-                options={dataGridFilterValueOptions(new Set(sessions.map(session => session.status)))}
+                allLabel={t('anyStatus')}
+                options={Array.from(new Set(sessions.map(session => session.status)), status => ({
+                  value: status,
+                  label: statusLabel(status)
+                }))}
               />
               <DataGridFilterSelect
                 id='casting-session-application'
-                label='Device'
+                label={t('device')}
                 value={applicationFilter}
                 onChange={setApplicationFilter}
-                allLabel='Any device'
+                allLabel={t('anyDevice')}
                 options={Array.from(deviceNames, ([id, name]) => ({ value: id, label: name }))}
               />
               <DataGridFilterSelect
                 id='casting-session-owner'
-                label='Owner'
+                label={t('owner')}
                 value={ownerFilter}
                 onChange={setOwnerFilter}
-                allLabel='Any owner'
+                allLabel={t('anyOwner')}
                 options={owners.map(owner => ({ value: owner.id, label: owner.name }))}
               />
             </>
           ),
           active: dataGridFilterChips([
-            { id: 'status', label: 'Status', value: statusFilter, onClear: () => setStatusFilter('all') },
+            {
+              id: 'status',
+              label: t('status'),
+              value: statusFilter,
+              valueLabel: statusLabel(statusFilter),
+              onClear: () => setStatusFilter('all')
+            },
             {
               id: 'application',
-              label: 'Device',
+              label: t('device'),
               value: applicationFilter,
               valueLabel: deviceNames.get(applicationFilter) ?? applicationFilter,
               onClear: () => setApplicationFilter('all')
             },
             {
               id: 'owner',
-              label: 'Owner',
+              label: t('owner'),
               value: ownerFilter,
               valueLabel: ownerNames.get(ownerFilter) ?? ownerFilter,
               onClear: () => setOwnerFilter('all')
@@ -139,7 +147,7 @@ export const CastingSessionsSection = ({
               disabled={busy !== null || !canEndSelected || selectedSessions.length === 0}
               onClick={() => setPendingEndSessions(selectedSessions)}
             >
-              End {selectedSessions.length || ''} session{selectedSessions.length === 1 ? '' : 's'}
+              {t('endSelected', { count: selectedSessions.length })}
             </Button>
           )
         }}
@@ -150,7 +158,7 @@ export const CastingSessionsSection = ({
           columns={columns}
           data={sortedSessions}
           virtualized={{
-            label: 'Casting sessions',
+            label: t('gridLabel'),
             resetKey: JSON.stringify([submittedSearch, statusFilter, applicationFilter, ownerFilter])
           }}
           focusRow={controller.focusRow}
@@ -162,8 +170,8 @@ export const CastingSessionsSection = ({
           emptyState={
             <DataGridEmptyState
               artwork='external-devices'
-              title='No viewer sessions'
-              description={emptyDescription}
+              title={t('emptyTitle')}
+              description={emptyDescription ?? t('emptyDescription')}
             />
           }
           rowContextMenu={row => {
@@ -176,7 +184,7 @@ export const CastingSessionsSection = ({
                     onSelect={() => setPendingEndSessions(selectedSessions)}
                   >
                     <IconTrash className='size-4' />
-                    End selected ({selectedSessions.length})
+                    {t('endSelectedMenu', { count: selectedSessions.length })}
                   </ContextMenuItem>
                 ) : null}
                 <ContextMenuItem
@@ -188,7 +196,7 @@ export const CastingSessionsSection = ({
                   onSelect={() => setPendingEndSessions([row.original])}
                 >
                   <IconTrash className='size-4' />
-                  End session
+                  {t('endSession')}
                 </ContextMenuItem>
               </>
             )
@@ -197,15 +205,11 @@ export const CastingSessionsSection = ({
       </DataGridWorkspace>
       <ConfirmMutationDialog
         open={pendingEndSessions.length > 0}
-        title={
-          pendingEndSessions.length === 1
-            ? 'End display session?'
-            : `End ${pendingEndSessions.length} display sessions?`
-        }
-        description='This disconnects the selected viewers. Their devices remain running.'
+        title={t('confirmTitle', { count: pendingEndSessions.length })}
+        description={t('confirmDescription')}
         tone='warning'
-        confirmLabel={pendingEndSessions.length === 1 ? 'End session' : 'End sessions'}
-        pendingLabel='Ending…'
+        confirmLabel={t('confirmLabel', { count: pendingEndSessions.length })}
+        pendingLabel={t('ending')}
         pending={busy !== null}
         confirmDisabled={!canEndPending}
         onOpenChange={open => {

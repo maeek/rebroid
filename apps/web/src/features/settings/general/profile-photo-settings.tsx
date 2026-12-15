@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -27,6 +28,7 @@ export const ProfilePhotoSettings = ({
   editable?: boolean
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsGeneral')
   const failureText = useFailureText()
   const [savedAvatar, setSavedAvatar] = useState(avatar)
   const [draftAvatar, setDraftAvatar] = useState(avatar)
@@ -47,7 +49,7 @@ export const ProfilePhotoSettings = ({
       saveFeedback.confirmSaved(user.avatarDataUrl)
       onSaved()
     } catch (error) {
-      toast({ title: 'Could not save profile photo', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('profile.saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setSaving(false)
     }
@@ -60,7 +62,7 @@ export const ProfilePhotoSettings = ({
     >
       <Section
         surface='plain'
-        title='Profile'
+        title={t('profile.title')}
       >
         <UserAvatarInput
           field='avatarDataUrl'
@@ -70,7 +72,7 @@ export const ProfilePhotoSettings = ({
           onChange={setDraftAvatar}
           onPendingChange={setPreparing}
         />
-        {editable ? null : <p className='text-sm text-foreground-muted'>Your administrator manages profile photos.</p>}
+        {editable ? null : <p className='text-sm text-foreground-muted'>{t('profile.managedByAdministrator')}</p>}
         <div
           hidden={!editable}
           className='flex flex-wrap gap-2'
@@ -81,18 +83,18 @@ export const ProfilePhotoSettings = ({
             disabled={!dirty || busy}
             onClick={() => setDraftAvatar(savedAvatar)}
           >
-            Discard changes
+            {t('profile.discard')}
           </Button>
           <MutationButton
             type='button'
             disabled={!dirty || loading || preparing}
             pending={saving}
             animate
-            pendingLabel='Saving…'
+            pendingLabel={t('profile.saving')}
             success={saveFeedback.saved}
             onClick={() => void savePhoto()}
           >
-            Save photo
+            {t('profile.save')}
           </MutationButton>
         </div>
       </Section>

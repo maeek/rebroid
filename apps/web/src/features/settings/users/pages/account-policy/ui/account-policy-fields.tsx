@@ -17,7 +17,8 @@ import {
   apiTokenExpiryOptions,
   idleTimeoutOptions,
   inactiveAccountOptions,
-  mfaRequirementOptions
+  mfaRequirements,
+  type PolicyPeriod
 } from '../account-policy-options'
 
 type NumberKey = {
@@ -56,14 +57,16 @@ export const AccountPolicyFields = ({
   loading?: boolean
 }) => {
   const t = useTranslations('settingsUsers')
+  const p = useTranslations('settingsUsers.accountPolicy')
+  type Unit = 'characters' | 'attempts' | 'minutes' | 'days' | 'sessions'
   /** `zeroLabel` shows instead of 0 for settings where 0 lifts the limit. */
-  const numberInput = (key: NumberKey, unit: string, limits: Limits, zeroLabel?: string) => {
+  const numberInput = (key: NumberKey, unit: Unit, limits: Limits, zeroLabel?: string) => {
     if (loading) return <Skeleton className={controlSkeletonClassName} />
     const value = policy[key]
     return (
       <InlineUnitInput
         inputMode='numeric'
-        unit={unit}
+        unit={p(`units.${unit}`, { count: value })}
         min={zeroLabel ? 1 : limits.min}
         max={limits.max}
         step={1}
@@ -88,6 +91,10 @@ export const AccountPolicyFields = ({
         onCheckedChange={checked => onPolicyChange({ [key]: checked })}
       />
     )
+
+  const periodLabel = ({ unit, count }: PolicyPeriod) => p(`period.${unit}`, { count })
+  const afterPeriodLabel = ({ unit, count }: PolicyPeriod) => p(`afterPeriod.${unit}`, { count })
+  const mfaRequirementOptions = mfaRequirements.map(value => ({ value, label: p(`mfa.options.${value}`) }))
 
   const select = (
     label: string,
@@ -124,59 +131,59 @@ export const AccountPolicyFields = ({
   return (
     <SettingsSections>
       <SettingsSection
-        title='Passwords'
-        description='Checked when someone sets or resets a password. Existing passwords keep working.'
+        title={p('passwords.title')}
+        description={p('passwords.description')}
       >
         <SettingsField
-          label='Minimum length'
+          label={p('passwords.minimumLength')}
           field='passwordMinimumLength'
-          description='Long passphrases are stronger than short complex passwords.'
+          description={p('passwords.minimumLengthHint')}
         >
-          {numberInput('passwordMinimumLength', 'characters', passwordMinimumLengthLimits, 'No minimum')}
+          {numberInput('passwordMinimumLength', 'characters', passwordMinimumLengthLimits, p('passwords.noMinimum'))}
         </SettingsField>
       </SettingsSection>
 
       <SettingsSection
-        title='Sign-in protection'
-        description='Limits repeated failed sign-ins. Blocked attempts are recorded in the audit log.'
+        title={p('signIn.title')}
+        description={p('signIn.description')}
       >
         <SettingsField
-          label='Lock after failed attempts'
+          label={p('signIn.lockoutAttempts')}
           field='lockoutAttempts'
-          description='Per account and network address. A successful sign-in clears the count.'
+          description={p('signIn.lockoutAttemptsHint')}
         >
           {numberInput('lockoutAttempts', 'attempts', accountPolicyLimits.lockoutAttempts)}
         </SettingsField>
         <SettingsField
-          label='Lockout window'
+          label={p('signIn.lockoutWindow')}
           field='lockoutWindowMinutes'
-          description='Failed attempts older than this no longer count.'
+          description={p('signIn.lockoutWindowHint')}
         >
           {numberInput('lockoutWindowMinutes', 'minutes', accountPolicyLimits.lockoutWindowMinutes)}
         </SettingsField>
         <SettingsField
-          label='Attempts per network address'
+          label={p('signIn.sourceAttemptLimit')}
           field='sourceAttemptLimit'
-          description='Across all accounts within the window. Slows down password guessing across many accounts.'
+          description={p('signIn.sourceAttemptLimitHint')}
         >
           {numberInput('sourceAttemptLimit', 'attempts', accountPolicyLimits.sourceAttemptLimit)}
         </SettingsField>
       </SettingsSection>
 
       <SettingsSection
-        title='Multi-factor authentication'
-        description='Users connect an authenticator app in their security preferences.'
+        title={p('mfa.title')}
+        description={p('mfa.description')}
       >
         <SettingsField
-          label='Require for'
+          label={p('mfa.requireFor')}
           field='mfaRequirement'
-          description='Required users cannot turn MFA off. Users without it must set it up before they continue.'
+          description={p('mfa.requireForHint')}
         >
           {loading ? (
             <SegmentedControlPlaceholder options={mfaRequirementOptions} />
           ) : (
             <SegmentedControl
-              aria-label='Require for'
+              aria-label={p('mfa.requireFor')}
               value={policy.mfaRequirement}
               options={mfaRequirementOptions}
               onValueChange={mfaRequirement => onPolicyChange({ mfaRequirement })}
@@ -185,9 +192,9 @@ export const AccountPolicyFields = ({
         </SettingsField>
         {policy.mfaRequirement === 'optional' ? null : (
           <SettingsField
-            label='Setup grace period'
+            label={p('mfa.gracePeriod')}
             field='mfaGraceDays'
-            description='How long users can keep working before setup is required. 0 requires it at their next visit.'
+            description={p('mfa.gracePeriodHint')}
           >
             {numberInput('mfaGraceDays', 'days', accountPolicyLimits.mfaGraceDays)}
           </SettingsField>
@@ -195,44 +202,40 @@ export const AccountPolicyFields = ({
       </SettingsSection>
 
       <SettingsSection
-        title='Sessions'
-        description={
-          <>
-            Users see and end their own sessions in{' '}
-            <ResourceLink href='/preferences/security'>Security preferences</ResourceLink>.
-          </>
-        }
+        title={p('sessions.title')}
+        description={p.rich('sessions.description', {
+          link: chunks => <ResourceLink href='/preferences/security'>{chunks}</ResourceLink>
+        })}
       >
         <SettingsField
-          label='Session lifetime'
+          label={p('sessions.lifetime')}
           field='sessionLifetimeDays'
-          description='Each visit extends the session to this long. Applies to new sign-ins and the next visit.'
+          description={p('sessions.lifetimeHint')}
         >
           {numberInput('sessionLifetimeDays', 'days', accountPolicyLimits.sessionLifetimeDays)}
         </SettingsField>
         <SettingsField
-          label='Sign out when idle'
+          label={p('sessions.idle')}
           field='sessionIdleTimeoutHours'
-          description='Ends sessions with no page loads or actions for this long.'
+          description={p('sessions.idleHint')}
         >
-          {select('Sign out when idle', policy.sessionIdleTimeoutHours, idleTimeoutOptions, hours =>
-            onPolicyChange({ sessionIdleTimeoutHours: hours as AccountPolicy['sessionIdleTimeoutHours'] })
+          {select(
+            p('sessions.idle'),
+            policy.sessionIdleTimeoutHours,
+            idleTimeoutOptions.map(option => ({ value: option.value, label: afterPeriodLabel(option.period) })),
+            hours => onPolicyChange({ sessionIdleTimeoutHours: hours as AccountPolicy['sessionIdleTimeoutHours'] })
           )}
         </SettingsField>
         <SettingsField
-          label='Sessions per user'
+          label={p('sessions.perUser')}
           field='maxSessionsPerUser'
-          description='Signing in beyond the limit ends that user’s least recently used session.'
+          description={p('sessions.perUserHint')}
         >
-          {numberInput('maxSessionsPerUser', 'sessions', accountPolicyLimits.maxSessionsPerUser, 'Unlimited')}
+          {numberInput('maxSessionsPerUser', 'sessions', accountPolicyLimits.maxSessionsPerUser, p('unlimited'))}
         </SettingsField>
         <SettingsItem
-          title='Sign out everyone'
-          description={
-            dirty
-              ? 'Save or discard your changes first.'
-              : 'Immediately ends every session and open viewer, including yours. API tokens keep working.'
-          }
+          title={p('signOutEveryone.title')}
+          description={dirty ? p('signOutEveryone.dirty') : p('signOutEveryone.description')}
         >
           <Button
             type='button'
@@ -241,29 +244,32 @@ export const AccountPolicyFields = ({
             disabled={loading || dirty || !onSignOutEveryone}
             onClick={onSignOutEveryone}
           >
-            Sign out everyone…
+            {p('signOutEveryone.action')}
           </Button>
         </SettingsItem>
       </SettingsSection>
 
       <SettingsSection
-        title='API tokens'
-        description='Personal tokens for scripts and the public API. Group permissions decide who can create them.'
+        title={p('apiTokens.title')}
+        description={p('apiTokens.description')}
       >
         <SettingsField
-          label='Longest token lifetime'
+          label={p('apiTokens.maxExpiry')}
           field='apiTokenMaxExpiryDays'
-          description='Existing tokens keep their expiry date.'
+          description={p('apiTokens.maxExpiryHint')}
         >
-          {select('Longest token lifetime', policy.apiTokenMaxExpiryDays, apiTokenExpiryOptions, days =>
-            onPolicyChange({ apiTokenMaxExpiryDays: days as AccountPolicy['apiTokenMaxExpiryDays'] })
+          {select(
+            p('apiTokens.maxExpiry'),
+            policy.apiTokenMaxExpiryDays,
+            apiTokenExpiryOptions.map(option => ({ value: option.value, label: periodLabel(option.period) })),
+            days => onPolicyChange({ apiTokenMaxExpiryDays: days as AccountPolicy['apiTokenMaxExpiryDays'] })
           )}
         </SettingsField>
       </SettingsSection>
 
       <SettingsSection
-        title='Users and groups'
-        description='Defaults for new accounts and what people can change on their own profile.'
+        title={p('usersGroups.title')}
+        description={p('usersGroups.description')}
       >
         <SettingsField
           label={t('accountPolicy.defaultLanguage.label')}
@@ -281,9 +287,9 @@ export const AccountPolicyFields = ({
           )}
         </SettingsField>
         <SettingsField
-          label='Default groups'
+          label={p('usersGroups.defaultGroups')}
           field='defaultGroupIds'
-          description='Preselected when you create a user. Accounts created through the API without groups join them.'
+          description={p('usersGroups.defaultGroupsHint')}
           wide
         >
           {loading ? (
@@ -297,23 +303,26 @@ export const AccountPolicyFields = ({
           )}
         </SettingsField>
         <SettingsField
-          label='New users change their password'
+          label={p('usersGroups.newUsersChangePassword')}
           field='newUsersChangePassword'
-          description='Asks for a new password at the first sign-in. Password resets by an administrator always ask.'
+          description={p('usersGroups.newUsersChangePasswordHint')}
         >
           {toggle('newUsersChangePassword')}
         </SettingsField>
         <SettingsField
-          label='Disable inactive accounts'
+          label={p('usersGroups.disableInactive')}
           field='disableInactiveAfterDays'
-          description='Checked every hour and at sign-in. Administrator accounts are never disabled automatically.'
+          description={p('usersGroups.disableInactiveHint')}
         >
-          {select('Disable inactive accounts', policy.disableInactiveAfterDays, inactiveAccountOptions, days =>
-            onPolicyChange({ disableInactiveAfterDays: days as AccountPolicy['disableInactiveAfterDays'] })
+          {select(
+            p('usersGroups.disableInactive'),
+            policy.disableInactiveAfterDays,
+            inactiveAccountOptions.map(option => ({ value: option.value, label: afterPeriodLabel(option.period) })),
+            days => onPolicyChange({ disableInactiveAfterDays: days as AccountPolicy['disableInactiveAfterDays'] })
           )}
         </SettingsField>
         <SettingsField
-          label='Users can change their profile photo'
+          label={p('usersGroups.editAvatar')}
           field='usersEditAvatar'
         >
           {toggle('usersEditAvatar')}
@@ -321,12 +330,12 @@ export const AccountPolicyFields = ({
       </SettingsSection>
 
       <SettingsSection
-        title='Reset'
-        description='Return every value on this page to its built-in default.'
+        title={p('reset.title')}
+        description={p('reset.description')}
       >
         <SettingsItem
-          title='Restore account policy defaults'
-          description='Discards unsaved edits and immediately restores these rules for every account.'
+          title={p('reset.restoreTitle')}
+          description={p('reset.restoreDescription')}
         >
           <Button
             type='button'
@@ -335,7 +344,7 @@ export const AccountPolicyFields = ({
             disabled={loading || !onRestore}
             onClick={onRestore}
           >
-            Restore defaults…
+            {p('reset.action')}
           </Button>
         </SettingsItem>
       </SettingsSection>

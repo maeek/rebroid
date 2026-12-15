@@ -29,41 +29,46 @@ export const AppearanceSettings = ({
   onLocaleChange: (locale: Locale) => void
   localeSaving?: boolean
   loading?: boolean
-}) => (
-  <div
-    id='appearance'
-    className='scroll-mt-[calc(var(--console-top-inset)+1rem)]'
-  >
-    <Section
-      surface='plain'
-      title='Appearance'
+}) => {
+  const t = useTranslations('settingsGeneral')
+  return (
+    <div
+      id='appearance'
+      className='scroll-mt-[calc(var(--console-top-inset)+1rem)]'
     >
-      <div className='grid gap-x-form-column gap-y-4 sm:grid-cols-2'>
-        <ThemeField loading={loading} />
-        <ViewerPlacementField loading={loading} />
-        <LanguageField
-          locale={locale}
-          onLocaleChange={onLocaleChange}
-          disabled={loading || localeSaving}
+      <Section
+        surface='plain'
+        title={t('appearance.title')}
+      >
+        <div className='grid gap-x-form-column gap-y-4 sm:grid-cols-2'>
+          <ThemeField loading={loading} />
+          <ViewerPlacementField loading={loading} />
+          <LanguageField
+            locale={locale}
+            onLocaleChange={onLocaleChange}
+            disabled={loading || localeSaving}
+          />
+        </div>
+        <AccentColorPicker
+          value={accentColor}
+          loading={loading}
+          onChange={onAccentColorChange}
         />
-      </div>
-      <AccentColorPicker
-        value={accentColor}
-        loading={loading}
-        onChange={onAccentColorChange}
-      />
-    </Section>
-  </div>
-)
+      </Section>
+    </div>
+  )
+}
 
 const ThemeField = ({ loading }: { loading: boolean }) => {
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
   const hydrated = useHydrated()
+  const t = useTranslations('settingsGeneral')
+  const tUi = useTranslations('ui')
   return (
     <FormField
-      label='Theme'
-      description='Applies immediately in this browser.'
+      label={t('appearance.theme.label')}
+      description={t('appearance.theme.description')}
       layout='vertical'
     >
       <Select
@@ -72,15 +77,15 @@ const ThemeField = ({ loading }: { loading: boolean }) => {
         disabled={loading || !hydrated}
       >
         <SelectTrigger className='w-full'>
-          <SelectValue placeholder='Select theme' />
+          <SelectValue placeholder={t('appearance.theme.placeholder')} />
         </SelectTrigger>
         <SelectContent>
-          {appThemeOptions.map(({ value, label }) => (
+          {appThemeOptions.map(({ value }) => (
             <SelectItem
               key={value}
               value={value}
             >
-              {label}
+              {tUi(`theme.${value}`)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -91,10 +96,11 @@ const ThemeField = ({ loading }: { loading: boolean }) => {
 
 const ViewerPlacementField = ({ loading }: { loading: boolean }) => {
   const { placement, setPlacement } = useViewerPlacement()
+  const t = useTranslations('settingsGeneral')
   return (
     <FormField
-      label='Viewer layout'
-      description='Choose where the viewer appears on wide screens. On narrow screens it sits above the page content.'
+      label={t('appearance.viewerPlacement.label')}
+      description={t('appearance.viewerPlacement.description')}
       layout='vertical'
     >
       <Select
@@ -106,12 +112,12 @@ const ViewerPlacementField = ({ loading }: { loading: boolean }) => {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {viewerPlacementOptions.map(({ value, label }) => (
+          {viewerPlacementOptions.map(({ value }) => (
             <SelectItem
               key={value}
               value={value}
             >
-              {label}
+              {t(`appearance.viewerPlacement.options.${value}`)}
             </SelectItem>
           ))}
         </SelectContent>

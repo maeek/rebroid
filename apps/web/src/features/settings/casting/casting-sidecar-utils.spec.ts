@@ -27,7 +27,7 @@ const sessions: DisplaySidecarSession[] = [
 
 describe('casting sidecar utils', () => {
   it('casts display sidecar errors to casting language', () => {
-    expect(castingErrorMessage(new Error('display sidecar failed'))).toBe('casting sidecar failed')
+    expect(castingErrorMessage(new Error('display sidecar failed'), 'Unknown error')).toBe('casting sidecar failed')
   })
 
   it('filters sessions by related app name', () => {

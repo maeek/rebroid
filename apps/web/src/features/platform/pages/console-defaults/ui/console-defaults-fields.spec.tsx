@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { renderWithLocale } from '@/test/i18n'
 import { ConsoleDefaultsFields } from './console-defaults-fields'
 
 const Settings = () => {
@@ -58,5 +59,13 @@ describe('Console defaults fields', () => {
     expect(screen.queryByRole('spinbutton')).toBeNull()
     expect(screen.getByRole('button', { name: 'Restore defaults…' })).toBeDisabled()
     expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('describes a custom bitrate with the preset bitrate in Polish number format', () => {
+    renderWithLocale(<Settings />, 'pl')
+    const bitrate = screen.getByRole('spinbutton', { name: 'Przepływność' })
+    fireEvent.click(screen.getByRole('radio', { name: 'Oszczędzanie transferu' }))
+    fireEvent.change(bitrate, { target: { value: '4' } })
+    expect(bitrate).toHaveAccessibleDescription(/Własna\. Ustawienie wstępne używa 1,5 Mb\/s\./)
   })
 })

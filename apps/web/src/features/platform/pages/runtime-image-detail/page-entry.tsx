@@ -1,7 +1,6 @@
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readPlatformResourceView } from '@/shared/model/platform/platform-resource-view'
-import { PageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { StandardPage } from '@/shared/ui/page/page-layout'
 import { RuntimeImageDetail } from '../../details/runtime-image-detail'
 import { RuntimeDetailUnavailable } from '../runtime-detail-unavailable'
 import { loadRuntimeImageDetailPageData } from './page-data.server'
@@ -31,21 +30,9 @@ export async function RuntimeImageDetailPageEntry({
   }
 
   return (
-    <StandardPage className='gap-2'>
-      <PageHeader
-        section={{ label: 'Docker' }}
-        trail={[{ label: 'Images', href: '/runtime/images' }]}
-        title='Image'
-        description='Image details could not be loaded.'
-      />
-      <PageContent>
-        <RuntimeDetailUnavailable
-          failure={result.failure}
-          resource='Image'
-          href='/runtime/images'
-          backLabel='Back to images'
-        />
-      </PageContent>
-    </StandardPage>
+    <RuntimeDetailUnavailable
+      failure={result.failure}
+      resource='image'
+    />
   )
 }

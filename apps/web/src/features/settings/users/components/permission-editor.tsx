@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { permissionCategories, permissionDefinitions, type PermissionMap } from '@/shared/permissions/permissions'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -17,9 +18,6 @@ import {
 import type { EffectiveAccess } from '@/shared/permissions/effective-access'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const getPermissionCategory = (permission: (typeof permissionDefinitions)[number]) =>
-  permissionCategories[permission.category]
-
 export const PermissionEditor = ({
   permissions = {},
   onChange,
@@ -33,8 +31,14 @@ export const PermissionEditor = ({
   disabled?: boolean
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsUsers')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('all')
+  const getPermissionCategory = (permission: (typeof permissionDefinitions)[number]) =>
+    t(`permissionCategory.${permission.category}`)
+  const permissionName = (permission: (typeof permissionDefinitions)[number]) => t(`permission.${permission.id}.name`)
+  const permissionDescription = (permission: (typeof permissionDefinitions)[number]) =>
+    t(`permission.${permission.id}.description`)
   const editable = onChange !== undefined
   const grantedCount = permissionDefinitions.filter(permission =>
     editable ? permissions[permission.id] === true : decisions[permission.id]?.allowed
@@ -51,9 +55,9 @@ export const PermissionEditor = ({
     search,
     permission => ({
       key: permission.id,
-      title: permission.name,
-      detail: getPermissionCategory(permission) + ' · ' + permission.description,
-      keywords: `${permission.name} ${permission.id} ${permission.description} ${getPermissionCategory(permission)} ${decisions[permission.id]?.groupName ?? ''}`
+      title: permissionName(permission),
+      detail: getPermissionCategory(permission) + ' · ' + permissionDescription(permission),
+      keywords: `${permissionName(permission)} ${permission.id} ${permissionDescription(permission)} ${getPermissionCategory(permission)} ${decisions[permission.id]?.groupName ?? ''}`
     }),
     () => setSearch('')
   )
@@ -62,7 +66,7 @@ export const PermissionEditor = ({
     () => [
       {
         id: 'permission',
-        header: 'Permission',
+        header: t('permissionEditor.permission'),
         size: 520,
         minSize: 260,
         enableSorting: false,
@@ -74,13 +78,13 @@ export const PermissionEditor = ({
         ? [
             {
               id: 'effective',
-              header: 'Effective access',
+              header: t('permissionEditor.effective'),
               size: 220,
               minSize: 160,
               enableSorting: false,
               enableHiding: false,
               meta: {
-                label: 'Effective access',
+                label: t('permissionEditor.effective'),
                 compactSlot: 'details' as const,
                 skeleton: { kind: 'stacked' as const }
               },
@@ -92,19 +96,23 @@ export const PermissionEditor = ({
         ? [
             {
               id: 'setting',
-              header: 'Group setting',
+              header: t('permissionEditor.setting'),
               size: 200,
               minSize: 180,
               enableResizing: false,
               enableSorting: false,
               enableHiding: false,
-              meta: { label: 'Group setting', compactSlot: 'details' as const, skeleton: { kind: 'text' as const } },
+              meta: {
+                label: t('permissionEditor.setting'),
+                compactSlot: 'details' as const,
+                skeleton: { kind: 'text' as const }
+              },
               cell: PermissionSettingCell
             }
           ]
         : [])
     ],
-    [editable]
+    [editable, t]
   )
   return (
     <PermissionEditorContext.Provider value={{ permissions, decisions, disabled, onChange }}>
@@ -123,9 +131,7 @@ export const PermissionEditor = ({
                 className='block h-5 w-64 max-w-full'
               />
             ) : (
-              <>
-                {grantedCount} of {permissionDefinitions.length} permissions granted
-              </>
+              t('permissionEditor.grantedCount', { granted: grantedCount, count: permissionDefinitions.length })
             )}
           </p>
         </div>
@@ -134,7 +140,7 @@ export const PermissionEditor = ({
             value: search,
             locallyByDefault: true,
             scope: 'permissions',
-            placeholder: 'Search permissions',
+            placeholder: t('permissionEditor.search'),
             items: searchItems,
             onChange: setSearch,
             onSubmit: () => undefined
@@ -142,13 +148,16 @@ export const PermissionEditor = ({
           disabled={loading || disabled}
           actions={
             <DataGridFilterSelect
-              label='Permission category'
+              label={t('permissionEditor.category')}
               className='w-52 max-w-full'
               value={category}
               disabled={loading || disabled}
               onChange={setCategory}
-              allLabel='All categories'
-              options={Object.entries(permissionCategories).map(([id, name]) => ({ value: id, label: name }))}
+              allLabel={t('permissionEditor.allCategories')}
+              options={Object.keys(permissionCategories).map(id => ({
+                value: id,
+                label: t(`permissionCategory.${id as keyof typeof permissionCategories}`)
+              }))}
             />
           }
         >
@@ -165,14 +174,14 @@ export const PermissionEditor = ({
             emptyState={
               <DataGridEmptyState
                 artwork='search'
-                title='No matching permissions'
+                title={t('permissionEditor.empty')}
                 filtered={Boolean(search.trim()) || category !== 'all'}
                 onReset={category !== 'all' ? () => setCategory('all') : undefined}
               />
             }
           />
         </DataGridWorkspace>
-        {editable ? <p className='text-xs text-foreground-muted'>Changes apply when you save.</p> : null}
+        {editable ? <p className='text-xs text-foreground-muted'>{t('permissionEditor.applyOnSave')}</p> : null}
       </div>
     </PermissionEditorContext.Provider>
   )

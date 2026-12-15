@@ -52,10 +52,10 @@ export const resolveDockerfileContextReferences = ({
 }): ResolvedContextReference[] => {
   return references.map(reference => {
     if (reference.state === 'ignored') {
-      return resolved(reference, 'ignored', reference.reason ?? 'Ignored by Dockerfile context import.', [], [])
+      return resolved(reference, 'ignored', [], [])
     }
     if (reference.state === 'unsupported' || !reference.contextPath) {
-      return resolved(reference, 'unsupported', reference.reason ?? 'Unsupported Dockerfile source.', [], [])
+      return resolved(reference, 'unsupported', [], [])
     }
 
     const path = reference.contextPath
@@ -76,7 +76,6 @@ export const resolveDockerfileContextReferences = ({
       return resolved(
         reference,
         'selected',
-        uploadedMatches.length === 1 ? 'Selected' : `${uploadedMatches.length} uploaded files selected`,
         uploadedMatches.map(file => file.id),
         []
       )
@@ -84,30 +83,21 @@ export const resolveDockerfileContextReferences = ({
 
     if (existingFileIds.length > 0 || localMatches.length > 0) {
       const uploadFiles = localMatches.map(file => ({ contextPath: file.contextPath, file: file.file }))
-      const parts: string[] = []
-      if (existingFileIds.length > 0) {
-        parts.push(`${existingFileIds.length} uploaded`)
-      }
-      if (uploadFiles.length > 0) {
-        parts.push(`${uploadFiles.length} local`)
-      }
-      return resolved(reference, 'uploadable', parts.join(', '), existingFileIds, uploadFiles)
+      return resolved(reference, 'uploadable', existingFileIds, uploadFiles)
     }
 
-    return resolved(reference, 'missing', 'Missing from selected context and local files', [], [])
+    return resolved(reference, 'missing', [], [])
   })
 }
 
 const resolved = (
   reference: DockerfileContextReference,
   status: ResolvedContextReferenceStatus,
-  message: string,
   existingFileIds: string[],
   uploadFiles: LocalBuildContextFile[]
 ): ResolvedContextReference => ({
   contextPath: reference.contextPath,
   existingFileIds,
-  message,
   reference,
   status,
   uploadFiles

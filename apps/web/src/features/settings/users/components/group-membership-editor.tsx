@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -27,8 +28,9 @@ export const GroupMembershipDialog = ({
   selectedGroupIds,
   onChange,
   disabled,
-  label = 'Edit membership'
+  label
 }: MembershipProps & { label?: string }) => {
+  const t = useTranslations('settingsUsers.membership')
   const titleRef = useRef<HTMLHeadingElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -46,7 +48,7 @@ export const GroupMembershipDialog = ({
         }}
       >
         <IconPlus className='size-4' />
-        {label}
+        {label ?? t('edit')}
       </Button>
       <Dialog
         open={open}
@@ -63,17 +65,15 @@ export const GroupMembershipDialog = ({
               ref={titleRef}
               tabIndex={-1}
             >
-              Edit group membership
+              {t('dialogTitle')}
             </DialogTitle>
-            <DialogDescription>
-              Choose groups for this user. You can adjust their priority in the Groups tab.
-            </DialogDescription>
+            <DialogDescription>{t('dialogDescription')}</DialogDescription>
           </DialogHeader>
           <FormField
             layout='vertical'
-            label='Groups'
+            label={t('groups')}
             modified={!fieldValuesEqual(selection, selectedGroupIds)}
-            description='Removing every group restores the default group. Choose Save User to apply membership changes to this account.'
+            description={t('groupsHint')}
           >
             <GroupMembershipPicker
               groups={groups}
@@ -90,7 +90,7 @@ export const GroupMembershipDialog = ({
               onChange(selection)
               setOpen(false)
             }}
-            submitLabel='Apply membership'
+            submitLabel={t('apply')}
           />
         </DialogContent>
       </Dialog>
@@ -105,6 +105,7 @@ export const GroupMembershipEditor = ({
   disabled = false,
   loading = false
 }: MembershipProps & { loading?: boolean }) => {
+  const t = useTranslations('settingsUsers.membership')
   const reorderRef = useRef<HTMLDivElement>(null)
   const { reportMove, announcement } = useReorderFeedback(reorderRef)
   const [search, setSearch] = useState('')
@@ -150,15 +151,14 @@ export const GroupMembershipEditor = ({
         className='text-sm text-foreground-muted'
         aria-live='polite'
       >
-        {selectedGroupIds.length} assigned {selectedGroupIds.length === 1 ? 'group' : 'groups'}. Changes apply when you
-        save.
+        {t('assignedCount', { count: selectedGroupIds.length })}
       </p>
       <DataGridWorkspace
         search={{
           value: search,
           locallyByDefault: true,
           scope: 'assignedGroups',
-          placeholder: 'Search assigned groups',
+          placeholder: t('search'),
           items: searchItems,
           onChange: setSearch,
           onSubmit: () => undefined
@@ -179,15 +179,15 @@ export const GroupMembershipEditor = ({
           onMove={move}
           onRemove={id => onChange(selectedGroupIds.filter(value => value !== id))}
           data={rows}
-          virtualized={{ label: 'Assigned groups', resetKey: query }}
+          virtualized={{ label: t('gridLabel'), resetKey: query }}
           focusRow={focusRow}
           getRowId={row => row.id}
           loading={loading && { rowCount: 3 }}
           emptyState={
             <DataGridEmptyState
               artwork='accounts'
-              title='No groups assigned'
-              description='Use Edit membership to assign groups and grant access.'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
             />
           }
         />

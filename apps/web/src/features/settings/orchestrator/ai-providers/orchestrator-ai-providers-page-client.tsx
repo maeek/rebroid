@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
@@ -38,6 +39,7 @@ export const OrchestratorAiProvidersPageClient = ({
   initialSettings: OrchestratorUiSettings
 }) => {
   const failureText = useFailureText()
+  const t = useTranslations('settingsOrchestrator.ai')
   const router = useRouter()
   const [providers, setProviders] = useState(initialProviders)
   const {
@@ -77,7 +79,7 @@ export const OrchestratorAiProvidersPageClient = ({
 
     const input = normalizeProviderForm(editingProvider)
     if (!input.id || !input.baseUrl || (input.kind === 'openai' && !input.apiKey)) {
-      setCreationError('Enter a provider ID, base URL, and an API key for OpenAI.')
+      setCreationError(t('create.incomplete'))
       return
     }
 
@@ -95,7 +97,7 @@ export const OrchestratorAiProvidersPageClient = ({
         return [...withoutCurrent, saved].sort((left, right) => left.label.localeCompare(right.label))
       })
       setEditingProvider(null)
-      toast({ title: 'AI provider created', variant: 'success' })
+      toast({ title: t('create.created'), variant: 'success' })
       router.push(`/platform/ai/${encodeURIComponent(saved.id)}`)
     } catch (error) {
       setCreationError(failureText.message(error))
@@ -115,8 +117,8 @@ export const OrchestratorAiProvidersPageClient = ({
         selected,
         provider => updateAutomationAiProviderAction(provider.id, { enabled }),
         {
-          successTitle: enabled ? 'Providers enabled' : 'Providers disabled',
-          failureTitle: 'Could not update all providers'
+          successTitle: enabled ? t('bulk.enabled') : t('bulk.disabled'),
+          failureTitle: t('bulk.updateFailed')
         }
       )
       const updated = new Map(
@@ -139,8 +141,8 @@ export const OrchestratorAiProvidersPageClient = ({
         pendingDeleteProviders,
         provider => deleteAutomationAiProviderAction(provider.id),
         {
-          successTitle: single ? 'AI provider deleted' : 'AI providers deleted',
-          failureTitle: single ? 'Could not delete AI provider' : 'Could not delete all AI providers'
+          successTitle: single ? t('bulk.deletedOne') : t('bulk.deletedMany'),
+          failureTitle: single ? t('bulk.deleteFailedOne') : t('bulk.deleteFailedMany')
         }
       )
       setProviders(current => current.filter(provider => !deletedIds.has(provider.id)))
@@ -161,7 +163,7 @@ export const OrchestratorAiProvidersPageClient = ({
       })
     } catch (error) {
       toast({
-        title: 'Could not save AI settings',
+        title: t('suggestions.saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -184,7 +186,7 @@ export const OrchestratorAiProvidersPageClient = ({
             onClick={openCreateDialog}
           >
             <IconPlus className='size-4' />
-            Add provider
+            {t('addProvider')}
           </Button>
         }
         providers={
@@ -206,8 +208,8 @@ export const OrchestratorAiProvidersPageClient = ({
         suggestions={
           <FormField
             controlId='ai-context-suggestions'
-            label='Context suggestions'
-            description='Generate prompt suggestions in app sessions. Changes save immediately.'
+            label={t('suggestions.label')}
+            description={t('suggestions.description')}
             layout='vertical'
           >
             <MutationSwitch
@@ -236,12 +238,14 @@ export const OrchestratorAiProvidersPageClient = ({
         open={pendingDeleteProviders.length > 0}
         title={
           pendingDeleteProviders.length === 1
-            ? `Delete “${pendingDeleteProviders[0]?.label}”?`
-            : `Delete ${pendingDeleteProviders.length} AI providers?`
+            ? t('deleteConfirm.titleOne', { name: pendingDeleteProviders[0]?.label ?? '' })
+            : t('deleteConfirm.titleMany', { count: pendingDeleteProviders.length })
         }
-        description='Rebroid deletes the provider settings and model assignments. Dependent automations may stop working until you configure another provider.'
-        confirmLabel={pendingDeleteProviders.length === 1 ? 'Delete provider' : 'Delete providers'}
-        pendingLabel='Deleting…'
+        description={t('deleteConfirm.description')}
+        confirmLabel={
+          pendingDeleteProviders.length === 1 ? t('deleteConfirm.confirmOne') : t('deleteConfirm.confirmMany')
+        }
+        pendingLabel={t('deleteConfirm.pending')}
         pending={busyId !== null}
         onOpenChange={open => {
           if (!open) setPendingDeleteProviders([])

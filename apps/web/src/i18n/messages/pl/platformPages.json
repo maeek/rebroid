@@ -1,0 +1,191 @@
+{
+  "consoleDefaults": {
+    "header": {
+      "description": "Początkowe ustawienia podglądu i list dla wszystkich. Ustawienia aplikacji Android znajdziesz w sekcji <link>Domyślne ustawienia Androida</link>."
+    },
+    "toasts": {
+      "saveFailed": "Nie udało się zapisać ustawień",
+      "restored": "Przywrócono domyślne ustawienia podglądu",
+      "resetFailed": "Nie udało się zresetować ustawień"
+    },
+    "restoreDialog": {
+      "title": "Przywrócić domyślne ustawienia podglądu?",
+      "description": "Przywraca domyślny interwał odświeżania listy aplikacji i ustawienia transmisji dla wszystkich.",
+      "confirm": "Przywróć domyślne",
+      "pending": "Przywracanie…"
+    },
+    "fields": {
+      "presets": {
+        "low-latency": "Niskie opóźnienie",
+        "balanced": "Zrównoważone",
+        "high-quality": "Wysoka jakość",
+        "bandwidth-saver": "Oszczędzanie transferu"
+      },
+      "streamQuality": {
+        "title": "Jakość transmisji",
+        "description": "Początkowa jakość nowych sesji podglądu. Użytkownicy mogą ją zmienić w swoim podglądzie.",
+        "always": "Zawsze",
+        "facts": {
+          "nativeResolution": "Natywna rozdzielczość",
+          "frameRate": "60 kl./s",
+          "keyframeInterval": "Klatka kluczowa co sekundę"
+        }
+      },
+      "preset": {
+        "label": "Ustawienie wstępne",
+        "description": "Wybranie ustawienia wstępnego ustawia też jego przepływność."
+      },
+      "bitrate": {
+        "label": "Przepływność",
+        "unit": "Mb/s",
+        "custom": "Własna. Ustawienie wstępne używa {bitrate} Mb/s.",
+        "fromPreset": "Określona przez ustawienie wstępne. Zmień ją, aby użyć własnej przepływności.",
+        "usePreset": "Użyj przepływności z ustawienia wstępnego"
+      },
+      "viewerStart": {
+        "title": "Podgląd uruchamia się z",
+        "description": "Ustawienia domyślne dla każdej sesji. Użytkownicy mogą je zmienić w podglądzie.",
+        "keyboardCapture": {
+          "label": "Przechwytywanie klawiatury na pełnym ekranie",
+          "description": "Na pełnym ekranie skróty trafiają do urządzenia zamiast do przeglądarki."
+        },
+        "sound": {
+          "label": "Dźwięk włączony",
+          "description": "Wymagany tylko wtedy, gdy transmisja obsługuje dźwięk."
+        }
+      },
+      "lists": {
+        "title": "Listy",
+        "description": "Jak konsola utrzymuje aktualność list urządzeń i uruchomień.",
+        "refreshInterval": {
+          "label": "Interwał odświeżania list",
+          "description": "Krótsze interwały zwiększają obciążenie orkiestratora.",
+          "unit": "s"
+        }
+      },
+      "reset": {
+        "title": "Resetowanie",
+        "description": "Przywraca każdą wartość na tej stronie do wbudowanej wartości domyślnej.",
+        "restoreTitle": "Przywróć domyślne ustawienia podglądu",
+        "restoreDescription": "Odrzuca niezapisane zmiany i od razu przywraca te ustawienia dla wszystkich.",
+        "restoreAction": "Przywróć domyślne…"
+      }
+    }
+  },
+  "overview": {
+    "unavailableTitle": "Przegląd",
+    "unavailableDescription": "Stan urządzeń, ostatnia aktywność, uruchomienia przepływów pracy i zasoby.",
+    "addDevice": {
+      "chooser": "Dodaj urządzenie",
+      "managed": "Utwórz urządzenie wirtualne",
+      "external": "Połącz istniejące urządzenie"
+    },
+    "alerts": {
+      "needsAttention": "Wymaga uwagi",
+      "inProgress": "W toku",
+      "tonePrefix": "{tone, select, danger {Problem} warning {Ostrzeżenie} other {W toku}}: ",
+      "service": {
+        "names": {
+          "display": "Usługa wyświetlania",
+          "firewall": "Agent zapory",
+          "ocr": "Usługa OCR",
+          "docker": "Docker"
+        },
+        "offline": "{service}: brak połączenia",
+        "unhealthy": "{service}: nieprawidłowe działanie"
+      },
+      "host": {
+        "cpu": {
+          "title": "Procesor hosta wykorzystany w {percent}%",
+          "detail": "Średnia z ostatnich 10 sekund. Urządzenia mogą reagować wolniej."
+        },
+        "memory": {
+          "title": "Pamięć hosta wykorzystana w {percent}%",
+          "detail": "W użyciu: {used} z {total}. Urządzenia mogą się nie uruchomić."
+        },
+        "storage": {
+          "title": "Mało miejsca na dane Dockera",
+          "detail": "Wolne: {free}. Gdy zabraknie miejsca, urządzenia, pobieranie obrazów i kopie zapasowe przestaną działać."
+        }
+      },
+      "backup": {
+        "queued": "Kopia zapasowa w kolejce",
+        "running": "Trwa tworzenie kopii zapasowej",
+        "failed": "Ostatnia kopia zapasowa nie powiodła się",
+        "notRestarted": {
+          "title": "{count, plural, one {# urządzenie nie zostało ponownie uruchomione} few {# urządzenia nie zostały ponownie uruchomione} many {# urządzeń nie zostało ponownie uruchomionych} other {# urządzenia nie zostało ponownie uruchomione}} po kopii zapasowej",
+          "detail": "Uruchom je ze stron urządzeń."
+        }
+      },
+      "ai": {
+        "detail": "Kroki AI i agenci korzystający z tego dostawcy nie będą działać, dopóki problem nie zostanie rozwiązany.",
+        "issue": {
+          "credit_balance_exhausted": "Wyczerpano kredyty OpenAI",
+          "organization_spend_limit_exceeded": "Osiągnięto limit wydatków organizacji OpenAI",
+          "project_spend_limit_exceeded": "Osiągnięto limit wydatków projektu OpenAI",
+          "organization_usage_limit_exceeded": "Osiągnięto limit zużycia organizacji OpenAI",
+          "insufficient_quota": "Przekroczono przydział OpenAI"
+        }
+      },
+      "gateway": {
+        "title": "{name}: {state}"
+      }
+    }
+  },
+  "features": {
+    "unavailableDescription": "Zarządzaj funkcjami platformy i ich dostępnością."
+  },
+  "docker": {
+    "orchestratorUnreachable": "Nie udało się połączyć z orkiestratorem, więc stan Dockera, limity operacji i diagnostyka są niedostępne. Odśwież, aby sprawdzić ponownie."
+  },
+  "runtimeInventory": {
+    "containers": {
+      "title": "Kontenery",
+      "description": "Przeglądaj kontenery zarządzane przez Rebroid lub przełącz się na wszystkie zasoby Dockera na tym hoście."
+    },
+    "networks": {
+      "title": "Sieci",
+      "description": "Sieci Dockera widoczne dla platformy, w tym sieci izolujące aplikacje."
+    },
+    "volumes": {
+      "title": "Wolumeny",
+      "description": "Wolumeny Dockera, w tym dane profili urządzeń przechowywane przez Rebroid. Rozmiary pochodzą z ostatniego pomiaru."
+    },
+    "images": {
+      "title": "Obrazy",
+      "description": "Lokalne obrazy dostępne dla kontenerów aplikacji, własnych środowisk uruchomieniowych i usług pomocniczych platformy."
+    }
+  },
+  "runtimeDetail": {
+    "missingDescription": "Ten zasób mógł zostać usunięty. Wróć do listy, aby znaleźć dostępny zasób.",
+    "unavailableDescription": "Nie udało się wczytać szczegółów zasobu. Spróbuj ponownie lub wróć do listy.",
+    "container": {
+      "title": "Kontener",
+      "headerDescription": "Nie udało się wczytać szczegółów kontenera.",
+      "notFound": "Nie znaleziono kontenera",
+      "unavailable": "Szczegóły kontenera są niedostępne",
+      "back": "Wróć do kontenerów"
+    },
+    "image": {
+      "title": "Obraz",
+      "headerDescription": "Nie udało się wczytać szczegółów obrazu.",
+      "notFound": "Nie znaleziono obrazu",
+      "unavailable": "Szczegóły obrazu są niedostępne",
+      "back": "Wróć do obrazów"
+    },
+    "network": {
+      "title": "Sieć",
+      "headerDescription": "Nie udało się wczytać szczegółów sieci.",
+      "notFound": "Nie znaleziono sieci",
+      "unavailable": "Szczegóły sieci są niedostępne",
+      "back": "Wróć do sieci"
+    },
+    "volume": {
+      "title": "Wolumen",
+      "headerDescription": "Nie udało się wczytać szczegółów wolumenu.",
+      "notFound": "Nie znaleziono wolumenu",
+      "unavailable": "Szczegóły wolumenu są niedostępne",
+      "back": "Wróć do wolumenów"
+    }
+  }
+}

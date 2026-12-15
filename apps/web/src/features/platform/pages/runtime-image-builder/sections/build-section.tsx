@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { BuildLogs } from '../ui/build-logs'
 import { BuildRunPanel } from '../ui/build-run-panel'
@@ -26,30 +27,33 @@ export const BuildSection = ({
   onCancelBuild,
   onSetAsDefault,
   loading = false
-}: BuildSectionProps) => (
-  <>
-    <BuildRunPanel
-      job={activeJob}
-      starting={starting}
-      contextUpload={contextUpload}
-      running={isActiveJobRunning}
-      cancelling={isCancelling}
-      settingDefault={isSettingDefault}
-      onCancel={onCancelBuild}
-      onSetAsDefault={onSetAsDefault}
-      createAppHref={`/devices/new?kind=managed&${new URLSearchParams({ image: activeJob?.targetImage ?? '' }).toString()}`}
-      loading={loading}
-    />
-    {activeJob && !starting ? (
-      <PlatformResourceSection
-        surface='plain'
-        title='Build logs'
-      >
-        <BuildLogs
-          job={activeJob}
-          running={isActiveJobRunning}
-        />
-      </PlatformResourceSection>
-    ) : null}
-  </>
-)
+}: BuildSectionProps) => {
+  const t = useTranslations('platformImageBuilder.logs')
+  return (
+    <>
+      <BuildRunPanel
+        job={activeJob}
+        starting={starting}
+        contextUpload={contextUpload}
+        running={isActiveJobRunning}
+        cancelling={isCancelling}
+        settingDefault={isSettingDefault}
+        onCancel={onCancelBuild}
+        onSetAsDefault={onSetAsDefault}
+        createAppHref={`/devices/new?kind=managed&${new URLSearchParams({ image: activeJob?.targetImage ?? '' }).toString()}`}
+        loading={loading}
+      />
+      {activeJob && !starting ? (
+        <PlatformResourceSection
+          surface='plain'
+          title={t('title')}
+        >
+          <BuildLogs
+            job={activeJob}
+            running={isActiveJobRunning}
+          />
+        </PlatformResourceSection>
+      ) : null}
+    </>
+  )
+}

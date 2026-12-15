@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { DockerMetricsDashboard } from '@/features/platform/metrics/docker-metrics-dashboard'
 import { DockerOperationLimitsSection } from '@/features/platform/services/docker-operation-limits-section'
 import { InfrastructureServiceLayout } from '@/features/platform/services/infrastructure-service-layout'
@@ -16,6 +17,7 @@ export const DockerOverviewPageClient = ({
   initialHealth: OrchestratorHealth | null
   requestId?: string
 }) => {
+  const t = useTranslations('platformPages.docker')
   const [refreshKey, setRefreshKey] = useState(0)
   const { isRefreshing: refreshing, refresh: refreshPage } = useRouterRefresh()
   const [metricsRefresh, setMetricsRefresh] = useState({ pending: false, succeeded: true })
@@ -43,9 +45,7 @@ export const DockerOverviewPageClient = ({
       health={canReadDiagnostics ? dockerRuntimeHealth(initialHealth) : undefined}
       healthNotice={{
         requestId,
-        description: canReadDiagnostics
-          ? undefined
-          : 'The orchestrator could not be reached, so Docker health, operation limits, and diagnostics are unavailable. Refresh to check again.'
+        description: canReadDiagnostics ? undefined : t('orchestratorUnreachable')
       }}
       diagnostics={
         canReadDiagnostics ? (

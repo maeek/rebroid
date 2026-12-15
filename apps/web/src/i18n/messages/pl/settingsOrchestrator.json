@@ -1,0 +1,363 @@
+{
+  "section": "Administracja",
+  "saving": "Zapisywanie…",
+  "save": "Zapisz",
+  "runtime": {
+    "title": "Ustawienia domyślne Androida",
+    "description": "Dotyczą każdej aplikacji Android, która ich nie nadpisuje. Ustawienia podglądu i list znajdziesz w sekcji <link>Ustawienia domyślne podglądu</link>.",
+    "formLabel": "Domyślne ustawienia środowiska",
+    "image": {
+      "title": "Obraz środowiska",
+      "description": "Obraz ReDroid używany przez nowe i ponownie uruchamiane aplikacje.",
+      "defaultImage": "Obraz domyślny",
+      "defaultImageDescription": "Używany, gdy aplikacja nie ma własnego obrazu. Wybierz obraz lokalny lub wpisz odwołanie.",
+      "registry": "Rejestr obrazów",
+      "registryDescription": "Opcjonalny prefiks dla nazw obrazów bez hosta rejestru, np. <code>registry.local:5000</code>.",
+      "registryPlaceholder": "Brak (Docker Hub)"
+    },
+    "rendering": {
+      "title": "Renderowanie",
+      "description": "Sposób, w jaki ReDroid rysuje aplikacje Android. Uruchomione aplikacje zachowują swój tryb do ponownego uruchomienia.",
+      "mode": "Tryb renderowania",
+      "modeDescription": "Tryb programowy działa wszędzie. GPU hosta jest szybszy i wymaga <link>konfiguracji hosta</link>.",
+      "software": "Programowy",
+      "host": "GPU hosta",
+      "device": "Urządzenie renderujące GPU",
+      "deviceDescription": "Węzeł renderowania DRM na hoście Linux, na którym działa Docker.",
+      "allMatch": "{count, plural, one {# środowisko jest zgodne} few {Wszystkie # środowiska są zgodne} many {Wszystkie # środowisk jest zgodnych} other {Wszystkie # środowiska są zgodne}}",
+      "needRestart": "{count, plural, one {# środowisko wymaga ponownego uruchomienia} few {# środowiska wymagają ponownego uruchomienia} many {# środowisk wymaga ponownego uruchomienia} other {# środowiska wymaga ponownego uruchomienia}}",
+      "notRecorded": "{count, plural, one {# środowisko bez zapisanego trybu} few {# środowiska bez zapisanego trybu} many {# środowisk bez zapisanego trybu} other {# środowiska bez zapisanego trybu}}",
+      "unverified": "Renderowanie sprzętowe nie zostało sprawdzone.",
+      "applyHint": "Zatrzymaj i uruchom aplikację, aby zastosować zapisany tryb. Trwałe profile zostaną zachowane.",
+      "renderDeviceError": "Wpisz urządzenie renderowania DRM, na przykład /dev/dri/renderD128."
+    },
+    "lifecycle": {
+      "title": "Cykl życia",
+      "description": "Kiedy bezczynne aplikacje są zatrzymywane i co usuwa zatrzymanie.",
+      "keepRunning": "Nie zatrzymuj urządzeń",
+      "keepRunningDescription": "Bezczynne aplikacje działają, dopóki ktoś ich nie zatrzyma. Aplikacje mogą to nadpisać.",
+      "stopAfter": "Zatrzymuj nieaktywne aplikacje po",
+      "stopAfterKeepRunning": "Wyłącz opcję Nie zatrzymuj urządzeń, aby ustawić limit czasu.",
+      "stopAfterDescription": "Aplikacje mogą to nadpisać.",
+      "minutes": "min",
+      "cleanupOnStop": "Zwalniaj zasoby Dockera po zatrzymaniu aplikacji",
+      "cleanupOnStopDescription": "Usuwa kontener, sieć i tymczasowe wolumeny aplikacji po ręcznym zatrzymaniu lub przekroczeniu limitu bezczynności. Trwałe profile zostaną zachowane."
+    },
+    "uploads": {
+      "title": "Przesyłanie",
+      "description": "Limity dla plików APK dodawanych do platformy.",
+      "maxApkSize": "Maks. rozmiar APK",
+      "maxApkSizeDescription": "Dotyczy każdego przesyłanego pliku APK."
+    },
+    "dockerCleanup": {
+      "title": "Czyszczenie Dockera",
+      "description": "Porządki na hoście Dockera wykonują się automatycznie.",
+      "itemTitle": "Obrazy, kontenery, sieci i wolumeny",
+      "itemDescription": "Uruchom czyszczenie teraz lub zaplanuj je w Zadaniach konserwacyjnych.",
+      "open": "Otwórz zadania konserwacyjne"
+    },
+    "danger": {
+      "title": "Strefa zagrożenia",
+      "description": "Ustawienia i działania, które usuwają dane.",
+      "removeData": "Usuwaj dane aplikacji przy jej usunięciu",
+      "removeDataDescription": "Trwała pamięć i zapisane pliki APK zostaną trwale usunięte. Wyłącz, aby je zachować.",
+      "restoreTitle": "Przywróć domyślne ustawienia środowiska",
+      "restoreDescription": "Odrzuca niezapisane zmiany i od razu przywraca wartości z tej strony oraz opcjonalne połączenia z usługami. Powyższe ustawienie danych aplikacji zostanie zachowane.",
+      "restore": "Przywróć domyślne…"
+    },
+    "saveFailed": "Nie udało się zapisać ustawień",
+    "restored": "Przywrócono domyślne ustawienia środowiska",
+    "restoreFailed": "Nie udało się przywrócić ustawień domyślnych",
+    "refreshFailedTitle": "Nie udało się odświeżyć domyślnych ustawień środowiska",
+    "refreshFailedDescription": "Wersja robocza zostanie zachowana. Ustawienia i konserwacja będą dostępne, gdy usługa środowiska odpowie.",
+    "renderingConfirm": {
+      "title": "Zapisać zmiany renderowania Androida?",
+      "description": "Zatrzymaj i uruchom odpowiednie aplikacje Redroid, aby zastosować nowe ustawienie. Zastąpienie kontenera może usunąć dane tymczasowe. Trwałe profile zostaną zachowane.",
+      "detailsLabel": "Jak przywrócić ADB",
+      "details": "Jeśli po uruchomieniu aplikacja nie może połączyć się z ADB, użyj opcji Uruchom ponownie usługę wyświetlania w Administracja → Przesyłanie obrazu, a następnie ponów próbę. Ponowne uruchomienie usługi przerywa aktywne sesje wyświetlania.",
+      "confirm": "Zapisz zmianę renderowania"
+    },
+    "restoreConfirm": {
+      "title": "Przywrócić domyślne ustawienia środowiska?",
+      "description": "Odrzuca niezapisane zmiany i od razu przywraca domyślne ustawienia nowych aplikacji, czyszczenia po zatrzymaniu, przesyłania APK i połączeń z usługami. Istniejące definicje aplikacji i zasada usuwania danych aplikacji zostaną zachowane.",
+      "confirm": "Przywróć domyślne",
+      "pending": "Przywracanie…"
+    },
+    "unavailable": {
+      "title": "Domyślne ustawienia środowiska są niedostępne",
+      "description": "Nie udało się wczytać ustawień środowiska. Sprawdź, czy orkiestrator i Docker są dostępne, i spróbuj ponownie.",
+      "back": "Przejdź do przeglądu"
+    }
+  },
+  "ai": {
+    "title": "AI",
+    "description": "Zarządzaj dostawcami modeli i automatyzacją wspieraną przez AI.",
+    "unavailableDescription": "Skonfiguruj dostawców OpenAI, Ollama i zgodnych z OpenAI, z których korzystają kroki automatyzacji AI.",
+    "providerTitle": "Dostawca AI",
+    "providerDescription": "Zarządzaj modelami dostawcy i ustawieniami połączenia.",
+    "addProvider": "Dodaj dostawcę",
+    "suggestions": {
+      "label": "Podpowiedzi kontekstowe",
+      "description": "Generuj podpowiedzi poleceń w sesjach aplikacji. Zmiany zapisują się od razu.",
+      "saveFailed": "Nie udało się zapisać ustawień AI"
+    },
+    "create": {
+      "incomplete": "Podaj identyfikator dostawcy, bazowy adres URL i klucz API dla OpenAI.",
+      "created": "Utworzono dostawcę AI"
+    },
+    "bulk": {
+      "enabled": "Włączono dostawców",
+      "disabled": "Wyłączono dostawców",
+      "updateFailed": "Nie udało się zaktualizować wszystkich dostawców",
+      "deletedOne": "Usunięto dostawcę AI",
+      "deletedMany": "Usunięto dostawców AI",
+      "deleteFailedOne": "Nie udało się usunąć dostawcy AI",
+      "deleteFailedMany": "Nie udało się usunąć wszystkich dostawców AI"
+    },
+    "deleteConfirm": {
+      "titleOne": "Usunąć „{name}”?",
+      "titleMany": "{count, plural, one {Usunąć # dostawcę AI?} few {Usunąć # dostawców AI?} many {Usunąć # dostawców AI?} other {Usunąć # dostawcy AI?}}",
+      "description": "Rebroid usunie ustawienia dostawcy i przypisania modeli. Zależne automatyzacje mogą przestać działać, dopóki nie skonfigurujesz innego dostawcy.",
+      "confirmOne": "Usuń dostawcę",
+      "confirmMany": "Usuń dostawców",
+      "pending": "Usuwanie…"
+    },
+    "billing": {
+      "rejected": "OpenAI odrzuciło żądanie modelu <time>{date}</time>."
+    },
+    "providers": {
+      "title": "Dostawcy",
+      "description": "Zarządzaj połączeniami, zarejestrowanymi modelami i ustawieniami domyślnymi każdego dostawcy.",
+      "search": "Szukaj dostawców AI",
+      "gridLabel": "Dostawcy AI",
+      "emptyTitle": "Brak skonfigurowanych dostawców",
+      "emptyDescription": "Dodaj dostawcę, aby połączyć swoje modele.",
+      "columns": {
+        "provider": "Dostawca",
+        "connection": "Połączenie",
+        "models": "Modele",
+        "status": "Stan",
+        "health": "Kondycja"
+      },
+      "configured": "{count, plural, one {# skonfigurowany} few {# skonfigurowane} many {# skonfigurowanych} other {# skonfigurowanego}}",
+      "enabledCount": "{count, plural, one {# włączony} few {# włączone} many {# włączonych} other {# włączonego}}",
+      "enableSelected": "Włącz zaznaczone",
+      "disableSelected": "Wyłącz zaznaczone",
+      "deleteSelected": "Usuń zaznaczone",
+      "enableSelectedCount": "Włącz zaznaczone ({count})",
+      "disableSelectedCount": "Wyłącz zaznaczone ({count})",
+      "deleteSelectedCount": "Usuń zaznaczone ({count})",
+      "edit": "Edytuj",
+      "delete": "Usuń"
+    },
+    "status": {
+      "enabled": "Włączony",
+      "disabled": "Wyłączony"
+    },
+    "health": {
+      "checking": "Sprawdzanie wybranego dostawcy i modelu...",
+      "notChecked": "Kondycja nie była jeszcze sprawdzana.",
+      "checkFailed": "Nie udało się sprawdzić dostawcy. Spróbuj ponownie.",
+      "check": "Sprawdź kondycję dostawcy AI",
+      "checkConnection": "Sprawdź połączenie",
+      "checkPending": "Sprawdzanie…"
+    },
+    "editor": {
+      "available": "Dostępny dla automatyzacji",
+      "disabled": "Wyłączony dla automatyzacji",
+      "navigation": "Nawigacja dostawcy AI",
+      "models": "Modele",
+      "connection": "Połączenie",
+      "unsaved": "Niezapisane zmiany"
+    },
+    "connection": {
+      "title": "Połączenie",
+      "description": "Połącz się z hostowanym API lub lokalnym serwerem modeli.",
+      "enabled": "Dostępny dla automatyzacji",
+      "enabledDescription": "Włączone modele pojawiają się w automatyzacji, gdy pasują ich zastosowania.",
+      "provider": "Dostawca",
+      "kinds": {
+        "openai": "OpenAI",
+        "ollama": "Ollama",
+        "openaiCompatible": "Serwer zgodny z OpenAI"
+      },
+      "apiKey": "Klucz API",
+      "apiKeySaved": "Zastąp zamaskowaną wartość, aby zmienić zapisany klucz.",
+      "apiKeyOpenAi": "Użyj klucza API OpenAI z projektu, który będzie uruchamiał Twoje przepływy pracy.",
+      "apiKeyOptional": "Opcjonalnie. Podaj klucz, jeśli Twój serwer go wymaga.",
+      "baseUrl": "Bazowy adres URL",
+      "baseUrlDescription": "Użyj adresu osiągalnego dla orkiestratora. Adresy serwerów zgodnych zwykle kończą się na /v1.",
+      "advanced": "Zaawansowane ustawienia połączenia",
+      "displayName": "Nazwa wyświetlana",
+      "providerId": "Identyfikator dostawcy",
+      "providerIdEdit": "Używany przez istniejące przepływy pracy.",
+      "providerIdCreate": "Stały identyfikator używany przez przepływy pracy.",
+      "protocol": "Protokół transportu",
+      "protocols": {
+        "openaiChatCompletions": "OpenAI Chat Completions",
+        "ollamaNativeChat": "Natywny czat Ollama"
+      },
+      "flavor": "Rodzaj serwera",
+      "flavors": {
+        "auto": "Wykryj automatycznie"
+      }
+    },
+    "dialog": {
+      "title": "Dodaj dostawcę AI",
+      "description": "Połącz dostawcę, aby tworzyć szkice przepływów pracy i używać AI w automatyzacjach.",
+      "starterModel": "Dodaj GPT-5.6 Luna",
+      "starterModelDescription": "Używaj modelu Luna do szkiców przepływów pracy. Wyłącz, aby wybrać inny model po połączeniu.",
+      "chooseLater": "Wybierz model po połączeniu z serwerem.",
+      "connectFailed": "Nie udało się połączyć z dostawcą",
+      "connecting": "Łączenie…",
+      "connectOpenAi": "Połącz z OpenAI",
+      "connect": "Połącz dostawcę"
+    },
+    "purposes": {
+      "legend": "Używaj tego modelu do",
+      "hint": "Przypisz zastosowania obsługiwane przez model. Przypisania nie dodają modelowi nowych możliwości.",
+      "none": "Brak przypisanego zastosowania",
+      "controller": {
+        "label": "Sterowanie urządzeniem",
+        "description": "Wybiera i wykonuje działania na urządzeniach z Androidem."
+      },
+      "planner": {
+        "label": "Planowanie",
+        "description": "Planuje kroki automatyzacji. Dostępny także do sterowania urządzeniem."
+      },
+      "vision": {
+        "label": "Rozumienie ekranu",
+        "description": "Interpretuje zrzuty ekranu na potrzeby automatyzacji."
+      }
+    },
+    "defaults": {
+      "title": "Domyślne według zastosowania",
+      "description": "Używane w obrębie tego dostawcy, gdy automatyzacja nie wybiera konkretnego modelu. Zapisz, aby zastosować zmiany.",
+      "loading": "Wczytywanie modeli…",
+      "none": "Brak przypisanego włączonego modelu"
+    },
+    "models": {
+      "title": "Modele",
+      "description": "Wybierz model, aby edytować jego nazwę lub zastosowania.",
+      "add": "Dodaj model",
+      "saveFirst": "Zapisz lub odrzuć zmiany przed dodaniem modelu lub sprawdzeniem kondycji.",
+      "checkingDownloads": "Sprawdzanie pobierania modeli…",
+      "downloadsFailed": "Nie udało się sprawdzić aktywnych pobrań",
+      "downloads": "Pobierane modele",
+      "search": "Szukaj modeli lub zastosowań",
+      "gridLabel": "Modele dostawcy",
+      "emptyTitle": "Nie dodano modeli",
+      "emptyDescription": "Dodaj model tego dostawcy, aby udostępnić go automatyzacji.",
+      "columns": {
+        "model": "Model",
+        "purposes": "Zastosowanie",
+        "enabled": "Włączony",
+        "health": "Kondycja"
+      },
+      "enable": "Włącz {name}",
+      "disable": "Wyłącz {name}",
+      "enableSelected": "Włącz zaznaczone",
+      "disableSelected": "Wyłącz zaznaczone",
+      "removeSelected": "Usuń zaznaczone",
+      "enableSelectedCount": "Włącz zaznaczone ({count})",
+      "disableSelectedCount": "Wyłącz zaznaczone ({count})",
+      "removeSelectedCount": "Usuń zaznaczone ({count})",
+      "edit": "Edytuj model",
+      "retryDownload": "Ponów pobieranie",
+      "download": "Pobierz lub zaktualizuj model",
+      "remove": "Usuń z dostawcy"
+    },
+    "addModel": {
+      "title": "Dodaj model",
+      "descriptionOpenAi": "Wybierz model ze swojego projektu OpenAI. Dodanie zapisuje się od razu.",
+      "description": "Zarejestruj model u tego dostawcy. Dodanie zapisuje się od razu.",
+      "source": "Źródło modelu",
+      "sources": {
+        "available": "Dostępny u dostawcy",
+        "manual": "Wpisz identyfikator modelu",
+        "download": "Pobierz przez Ollama"
+      },
+      "available": "Dostępny model",
+      "availableDescription": "Szukaj modeli zgłoszonych przez zapisane połączenie z dostawcą. Skonfigurowane modele są pomijane.",
+      "loadingAvailable": "Wczytywanie dostępnych modeli…",
+      "searchAvailable": "Szukaj dostępnych modeli",
+      "refresh": "Odśwież dostępne modele",
+      "noneFound": "Nie znaleziono nieskonfigurowanych modeli. Zamiast tego wpisz dokładny identyfikator modelu.",
+      "noneFoundOllama": "Nie znaleziono nieskonfigurowanych modeli. Zamiast tego wpisz dokładny identyfikator modelu lub pobierz model.",
+      "modelId": "Identyfikator modelu",
+      "duplicate": "Ten model jest już skonfigurowany.",
+      "modelIdDownload": "Dokładna nazwa i tag modelu Ollama. Pobieranie odbywa się w tle.",
+      "modelIdManual": "Użyj dokładnego identyfikatora akceptowanego przez dostawcę. Model nie zostanie pobrany.",
+      "modelIdPlaceholder": "Identyfikator modelu wraz z tagiem",
+      "displayName": "Nazwa wyświetlana",
+      "displayNameDescription": "Opcjonalna nazwa widoczna przy wyborze modelu.",
+      "displayNameOptional": "Nazwa wyświetlana (opcjonalnie)",
+      "downloadNotice": "Ollama doda ten model do planowania i sterowania urządzeniem. Postęp pobierania pojawi się na liście modeli.",
+      "options": "Opcje modelu",
+      "optionsDescription": "Domyślnie dostępny do planowania i sterowania urządzeniem.",
+      "startingDownload": "Rozpoczynanie pobierania…",
+      "adding": "Dodawanie modelu…",
+      "downloadAndAdd": "Pobierz i dodaj",
+      "submit": "Dodaj model"
+    },
+    "download": {
+      "queued": "W kolejce",
+      "downloading": "Pobieranie",
+      "downloaded": "Pobrano",
+      "failed": "Niepowodzenie",
+      "progress": "Postęp pobierania {model}"
+    },
+    "modelSettings": {
+      "title": "Ustawienia modelu",
+      "description": "Wybierz, jak Rebroid ma używać tego modelu. Zmiany zostaną zastosowane po zapisaniu dostawcy.",
+      "displayName": "Nazwa wyświetlana",
+      "customInstructions": "Własne instrukcje",
+      "advanced": "Zaawansowane ustawienia generowania",
+      "advancedDescription": "Użyj nadpisań obsługiwanych przez Twój serwer.",
+      "systemPrompt": "Polecenie systemowe",
+      "systemPromptDescription": "Opcjonalne instrukcje dla tego modelu przy tworzeniu szkiców lub uruchamianiu automatyzacji.",
+      "thinkingMode": "Tryb myślenia",
+      "thinkingModeOllama": "Wybierz, czy model ma się zastanawiać przed odpowiedzią.",
+      "thinkingModeCompatible": "Ogranicz lub wyłącz rozumowanie na zgodnych serwerach.",
+      "thinkingModes": {
+        "disabled": "Wyłączony",
+        "enabled": "Włączony",
+        "bounded": "Ograniczony",
+        "providerDefault": "Domyślny dostawcy"
+      },
+      "reasoningBudget": "Budżet rozumowania",
+      "reasoningBudgetDescription": "Maksymalna liczba ukrytych tokenów rozumowania w trybie ograniczonym.",
+      "temperature": "Temperatura",
+      "temperatureDescription": "Losowość próbkowania od 0 do 2.",
+      "topP": "Top P",
+      "topPDescription": "Wartość próbkowania jądrowego od 0 do 1.",
+      "topK": "Top K",
+      "topKDescription": "Limit próbkowania top-k w Ollama.",
+      "contextLength": "Długość kontekstu",
+      "contextLengthDescription": "Opcja num_ctx w Ollama.",
+      "repeatPenalty": "Kara za powtórzenia",
+      "repeatPenaltyDescription": "Opcja repeat_penalty w Ollama.",
+      "seed": "Ziarno",
+      "seedDescription": "Opcjonalne ziarno dla powtarzalnych wyników.",
+      "keepAlive": "Utrzymywanie w pamięci",
+      "keepAliveDescription": "Wartość keep_alive w Ollama, np. 5m, 1h lub -1.",
+      "done": "Gotowe"
+    },
+    "toasts": {
+      "modelIdRequired": "Identyfikator modelu jest wymagany",
+      "selectModel": "Wybierz lub wpisz model przed jego dodaniem.",
+      "enterOllamaModel": "Wpisz nazwę modelu Ollama do pobrania.",
+      "modelExists": "Model już istnieje",
+      "modelAdded": "Dodano model AI",
+      "addFailed": "Nie udało się dodać modelu AI",
+      "modelDownloaded": "Pobrano model AI",
+      "downloadFailed": "Nie udało się pobrać modelu AI",
+      "downloadStarted": "Rozpoczęto pobieranie modelu AI",
+      "listFailed": "Nie udało się pobrać listy modeli dostawcy.",
+      "saveFirst": "Zapisz lub odrzuć zmiany przed pobraniem modelu.",
+      "incomplete": "Dane dostawcy są niekompletne",
+      "incompleteDescription": "Identyfikator dostawcy i bazowy adres URL są wymagane.",
+      "saveFailed": "Nie udało się zapisać dostawcy AI"
+    }
+  }
+}

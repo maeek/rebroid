@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { getAuditMessages } from '@/server/audit/audit-messages'
 import { auditFiltersFromSearchParams, auditSortFromSearchParams } from '@/server/audit/query'
 import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -31,10 +32,11 @@ export const POST = (request: Request) =>
       filters.resourceId = deviceId
     }
     const { events } = listAuditEvents(filters, { page: 1, pageSize: 8, sorting: auditSortFromSearchParams(values) })
+    const audit = await getAuditMessages()
     return events.map(event => ({
       id: event.id,
-      title: auditActionLabel(event.action),
-      detail: [auditActorLabel(event), auditTargetLabel(event), event.createdAt].join(' · ')
+      title: auditActionLabel(event.action, audit),
+      detail: [auditActorLabel(event, audit), auditTargetLabel(event, audit), event.createdAt].join(' · ')
     }))
   })
 

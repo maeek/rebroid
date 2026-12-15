@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -26,31 +27,34 @@ export const PreferencesSecurityPageClient = ({
   tokenScopes?: ApiTokenScope[]
   sessions?: AccountSession[]
   loading?: boolean
-}) => (
-  <EditorPage className='gap-2'>
-    <PageHeader
-      section={{ label: 'Preferences' }}
-      title='Security'
-      description='Manage your password, multi-factor authentication, and active sessions.'
-    />
-    <PageContent>
-      <div className='grid min-w-0 gap-x-form-column gap-y-6 lg:grid-cols-2'>
-        <AccountPasswordSettings loading={loading} />
-        <AccountMfaSettings
-          initialEnabled={mfaEnabled}
-          required={mfaRequired}
+}) => {
+  const t = useTranslations('settingsSecurity.page')
+  return (
+    <EditorPage className='gap-2'>
+      <PageHeader
+        section={{ label: t('section') }}
+        title={t('title')}
+        description={t('description')}
+      />
+      <PageContent>
+        <div className='grid min-w-0 gap-x-form-column gap-y-6 lg:grid-cols-2'>
+          <AccountPasswordSettings loading={loading} />
+          <AccountMfaSettings
+            initialEnabled={mfaEnabled}
+            required={mfaRequired}
+            loading={loading}
+          />
+        </div>
+        <AccountApiTokens
+          tokens={apiTokens}
+          scopes={tokenScopes}
+          maxExpiryDays={tokenMaxExpiryDays}
+        />
+        <AccountSessionsSection
+          sessions={sessions}
           loading={loading}
         />
-      </div>
-      <AccountApiTokens
-        tokens={apiTokens}
-        scopes={tokenScopes}
-        maxExpiryDays={tokenMaxExpiryDays}
-      />
-      <AccountSessionsSection
-        sessions={sessions}
-        loading={loading}
-      />
-    </PageContent>
-  </EditorPage>
-)
+      </PageContent>
+    </EditorPage>
+  )
+}

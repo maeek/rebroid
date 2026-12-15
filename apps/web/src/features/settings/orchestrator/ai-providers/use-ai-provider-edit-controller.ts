@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
@@ -53,6 +55,8 @@ const controllerPlannerRoles = (): AutomationAiProviderModelRole[] => ['controll
 
 export const useAiProviderEditController = (initialProvider: AutomationAiProvider) => {
   const router = useRouter()
+  const t = useTranslations('settingsOrchestrator.ai.toasts')
+  const failureText = useFailureText()
   const [provider, setProvider] = useState<ProviderFormState>(() => structuredClone(initialProvider))
   const [savedProvider, setSavedProvider] = useState(initialProvider)
   const saveFeedback = useSaveFeedback(JSON.stringify(provider))
@@ -118,8 +122,8 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
       const normalizedModelId = modelId.trim()
       if (!normalizedModelId) {
         toast({
-          title: 'Model ID is required',
-          description: 'Select or enter a model before adding it.',
+          title: t('modelIdRequired'),
+          description: t('selectModel'),
           variant: 'danger'
         })
         return false
@@ -127,7 +131,7 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
 
       if (provider.models.some(model => model.id === normalizedModelId)) {
         toast({
-          title: 'Model already exists',
+          title: t('modelExists'),
           description: normalizedModelId,
           variant: 'danger'
         })
@@ -151,21 +155,17 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
           models: normalizeModelDefaults([...current.models, savedModel])
         }))
         setSavedProvider(current => ({ ...current, models: normalizeModelDefaults([...current.models, savedModel]) }))
-        toast({ title: 'AI model added', description: normalizedModelId, variant: 'success' })
+        toast({ title: t('modelAdded'), description: normalizedModelId, variant: 'success' })
         router.refresh()
         return true
       } catch (error) {
-        toast({
-          title: 'Could not add AI model',
-          description: error instanceof Error ? error.message : 'Unknown error',
-          variant: 'danger'
-        })
+        toast({ title: t('addFailed'), ...failureText.toastFields(error), variant: 'danger' })
         return false
       } finally {
         mutationInFlight.current = false
       }
     },
-    [initialProvider.id, isDirty, provider.models, router]
+    [failureText, initialProvider.id, isDirty, provider.models, router, t]
   )
 
   const downloadsQuery = useQuery({
@@ -222,11 +222,11 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
         if (next.status === 'completed') {
           setProvider(current => appendDownloadedModel(current, next.modelId, next.label))
           setSavedProvider(current => appendDownloadedModel(current, next.modelId, next.label))
-          toast({ title: 'AI model downloaded', description: next.modelId, variant: 'success' })
+          toast({ title: t('modelDownloaded'), description: next.modelId, variant: 'success' })
           router.refresh()
         }
         if (next.status === 'failed')
-          toast({ title: 'Could not download AI model', description: next.message, variant: 'danger' })
+          toast({ title: t('downloadFailed'), description: next.message, variant: 'danger' })
       }
     }
   })
@@ -238,19 +238,19 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
       setRemoteModels(await listAutomationAiProviderRemoteModelsAction(initialProvider.id))
     } catch (error) {
       setRemoteModels([])
-      setRemoteModelsError(error instanceof Error ? error.message : 'Could not list provider models.')
+      setRemoteModelsError(failureText.message(error, t('listFailed')))
     } finally {
       setIsLoadingRemoteModels(false)
     }
-  }, [initialProvider.id])
+  }, [failureText, initialProvider.id, t])
 
   const downloadModel = async (modelId: string, label?: string) => {
-    if (isDirty || mutationInFlight.current) throw new Error('Save or discard changes before downloading a model.')
+    if (isDirty || mutationInFlight.current) throw new Error(t('saveFirst'))
     const normalizedModelId = modelId.trim()
     if (!normalizedModelId) {
       toast({
-        title: 'Model ID is required',
-        description: 'Enter the Ollama model name to download.',
+        title: t('modelIdRequired'),
+        description: t('enterOllamaModel'),
         variant: 'danger'
       })
       return
@@ -264,13 +264,9 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
         label: label?.trim() || undefined
       })
       setTrackedDownloads(current => ({ ...current, [job.modelId]: job }))
-      toast({ title: 'AI model download started', description: normalizedModelId, variant: 'success' })
+      toast({ title: t('downloadStarted'), description: normalizedModelId, variant: 'success' })
     } catch (error) {
-      toast({
-        title: 'Could not download AI model',
-        description: error instanceof Error ? error.message : 'Unknown error',
-        variant: 'danger'
-      })
+      toast({ title: t('downloadFailed'), ...failureText.toastFields(error), variant: 'danger' })
       throw error
     } finally {
       mutationInFlight.current = false
@@ -283,8 +279,8 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
     const input = normalizeProviderForm(provider)
     if (!input.id || !input.baseUrl) {
       toast({
-        title: 'Provider is incomplete',
-        description: 'Provider ID and base URL are required.',
+        title: t('incomplete'),
+        description: t('incompleteDescription'),
         variant: 'danger'
       })
       return
@@ -306,11 +302,7 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
       }
       return saved
     } catch (error) {
-      toast({
-        title: 'Could not save AI provider',
-        description: error instanceof Error ? error.message : 'Unknown error',
-        variant: 'danger'
-      })
+      toast({ title: t('saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       mutationInFlight.current = false
       setIsSaving(false)

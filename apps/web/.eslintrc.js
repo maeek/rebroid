@@ -12,8 +12,17 @@ const translatedFolders = [
   'src/features/help',
   'src/features/shortcuts',
   'src/hooks',
+  'src/features/settings/activity',
+  'src/features/settings/users',
+  'src/features/settings/security',
   'src/features/automations/pages',
-  'src/features/automations/step-trial'
+  'src/features/automations/step-trial',
+  'src/features/settings/orchestrator',
+  'src/features/settings/casting',
+  'src/features/settings/backups',
+  'src/features/settings/general',
+  'src/features/settings/scheduled-tasks',
+  'src/features/platform/pages'
 ]
 
 const hardCodedCopyRules = {

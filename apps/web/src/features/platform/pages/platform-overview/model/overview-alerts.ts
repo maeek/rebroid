@@ -1,19 +1,24 @@
 import { formatBytes } from '@/lib/format-bytes'
-import { countLabel } from '@/lib/plural'
 import { activeBackupJob, backupJobProgress, recentBackupOutcome } from '@/shared/model/backups/backup-presentation'
 import { dockerRuntimeHealth, type DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
-import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
-import type { OpenAiBillingIssue } from '@/shared/contracts/ai-provider'
+import { egressStatePresentation } from '../../egress-gateways/egress-gateway-text'
+import type { EgressGatewayTranslator } from '../../egress-gateways/egress-gateway-translator'
+import type { Locale } from '@/i18n/locales'
 import type { BackupJob } from '@/shared/contracts/backups'
 import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
+import type { useTranslations } from 'next-intl'
 
-export type OverviewAlertTone = 'danger' | 'warning' | 'info'
-
-/** The translated labels the alerts need, supplied by the page so this model stays language-neutral. */
-export type OverviewAlertLabels = {
-  billingIssue: (code: OpenAiBillingIssue['code']) => string
+/** The alert messages and the language their numbers are written in. */
+export type OverviewAlertText = {
+  t: ReturnType<typeof useTranslations<'platformPages.overview.alerts'>>
+  /** The egress gateway page's messages, for gateway states. */
+  egress: EgressGatewayTranslator
+  locale: Locale
+  /** The running backup's progress line, from the backup presentation hook. */
   backupProgress: (job: BackupJob, now: number) => string
 }
+
+export type OverviewAlertTone = 'danger' | 'warning' | 'info'
 
 export type OverviewAlert = {
   id: string
@@ -34,28 +39,29 @@ const storageDangerBytes = 2 * 1024 ** 3
 const systemHealthHref = '/platform/services'
 
 const services = [
-  { key: 'display', name: 'Display service', href: '/platform/casting' },
-  { key: 'firewall', name: 'Firewall agent', href: '/security/firewall' },
-  { key: 'ocr', name: 'OCR service', href: '/platform/ocr' },
-  { key: 'docker', name: 'Docker', href: '/runtime/docker' }
+  { key: 'display', href: '/platform/casting' },
+  { key: 'firewall', href: '/security/firewall' },
+  { key: 'ocr', href: '/platform/ocr' },
+  { key: 'docker', href: '/runtime/docker' }
 ] as const
 
 const serviceAlert = (
   service: (typeof services)[number],
-  health: DisplayServiceHealth | undefined
+  health: DisplayServiceHealth | undefined,
+  { t }: OverviewAlertText
 ): OverviewAlert | null => {
   if (!health || health.ok || health.status === 'disabled' || health.status === 'healthy') return null
   const offline = health.status === 'offline'
   return {
     id: `service:${service.key}`,
     tone: offline ? 'danger' : 'warning',
-    title: `${service.name} ${offline ? 'offline' : 'unhealthy'}`,
+    title: t(offline ? 'service.offline' : 'service.unhealthy', { service: t(`service.names.${service.key}`) }),
     detail: health.message.trim() || undefined,
     href: service.href
   }
 }
 
-const serviceAlerts = (health: OverviewAlertInputs['health']) => {
+const serviceAlerts = (health: OverviewAlertInputs['health'], text: OverviewAlertText) => {
   if (!health) return []
   const byKey = {
     display: health.display,
@@ -63,21 +69,23 @@ const serviceAlerts = (health: OverviewAlertInputs['health']) => {
     ocr: health.ocr,
     docker: dockerRuntimeHealth({ services: health })
   }
-  return services.map(service => serviceAlert(service, byKey[service.key]))
+  return services.map(service => serviceAlert(service, byKey[service.key], text))
 }
 
-const percent = (value: number) => `${Math.round(value)}%`
-const bytes = (value: number) => formatBytes(value, { precision: 'compact' })
-
-const hostAlerts = ({ host, dockerFreeBytes }: OverviewAlertInputs): (OverviewAlert | null)[] => {
+const hostAlerts = (
+  { host, dockerFreeBytes }: OverviewAlertInputs,
+  { t, locale }: OverviewAlertText
+): (OverviewAlert | null)[] => {
+  const percent = (value: number) => Math.round(value)
+  const bytes = (value: number) => formatBytes(value, { precision: 'compact', locale })
   const memoryPercent = host?.memoryTotalBytes ? (host.memoryUsedBytes / host.memoryTotalBytes) * 100 : null
   return [
     host?.cpuPercent != null && host.cpuPercent >= cpuWarningPercent
       ? {
           id: 'host:cpu',
           tone: 'warning',
-          title: `Host CPU at ${percent(host.cpuPercent)}`,
-          detail: 'Averaged over the last 10 seconds. Devices may respond slowly.',
+          title: t('host.cpu.title', { percent: percent(host.cpuPercent) }),
+          detail: t('host.cpu.detail'),
           href: systemHealthHref
         }
       : null,
@@ -85,8 +93,8 @@ const hostAlerts = ({ host, dockerFreeBytes }: OverviewAlertInputs): (OverviewAl
       ? {
           id: 'host:memory',
           tone: 'warning',
-          title: `Host memory at ${percent(memoryPercent)}`,
-          detail: `${bytes(host.memoryUsedBytes)} of ${bytes(host.memoryTotalBytes)} in use. Devices may not start.`,
+          title: t('host.memory.title', { percent: percent(memoryPercent) }),
+          detail: t('host.memory.detail', { used: bytes(host.memoryUsedBytes), total: bytes(host.memoryTotalBytes) }),
           href: systemHealthHref
         }
       : null,
@@ -94,8 +102,8 @@ const hostAlerts = ({ host, dockerFreeBytes }: OverviewAlertInputs): (OverviewAl
       ? {
           id: 'host:storage',
           tone: dockerFreeBytes < storageDangerBytes ? 'danger' : 'warning',
-          title: 'Docker storage is low',
-          detail: `${bytes(dockerFreeBytes)} free. Devices, image pulls and backups fail when it runs out.`,
+          title: t('host.storage.title'),
+          detail: t('host.storage.detail', { free: bytes(dockerFreeBytes) }),
           href: systemHealthHref
         }
       : null
@@ -105,7 +113,7 @@ const hostAlerts = ({ host, dockerFreeBytes }: OverviewAlertInputs): (OverviewAl
 const backupAlerts = (
   jobs: OverviewAlertInputs['backupJobs'],
   now: number,
-  labels: OverviewAlertLabels
+  { t, backupProgress }: OverviewAlertText
 ): (OverviewAlert | null)[] => {
   if (!jobs) return []
   const active = activeBackupJob(jobs)
@@ -114,8 +122,8 @@ const backupAlerts = (
       {
         id: `backup:${active.id}`,
         tone: 'info',
-        title: active.status === 'queued' ? 'Backup queued' : 'Backup in progress',
-        detail: labels.backupProgress(active, now),
+        title: active.status === 'queued' ? t('backup.queued') : t('backup.running'),
+        detail: backupProgress(active, now),
         href: '/platform/backups',
         progress: backupJobProgress(active)
       }
@@ -126,7 +134,7 @@ const backupAlerts = (
       {
         id: `backup:${outcome.id}`,
         tone: 'danger',
-        title: 'Last backup failed',
+        title: t('backup.failed'),
         detail: outcome.error?.trim() || undefined,
         href: '/platform/backups'
       }
@@ -137,33 +145,36 @@ const backupAlerts = (
       {
         id: `backup:${outcome.id}:not-restarted`,
         tone: 'warning',
-        title: `${countLabel(notRestarted, 'device was', 'devices were')} not started again after the backup`,
-        detail: 'Start them from their device pages.',
+        title: t('backup.notRestarted.title', { count: notRestarted }),
+        detail: t('backup.notRestarted.detail'),
         href: '/platform/backups'
       }
     ]
   return []
 }
 
-const aiAlerts = (issues: OverviewAlertInputs['aiBillingIssues'], labels: OverviewAlertLabels): OverviewAlert[] =>
+const aiAlerts = (issues: OverviewAlertInputs['aiBillingIssues'], { t }: OverviewAlertText): OverviewAlert[] =>
   (issues ?? []).map(({ providerId, issue }) => ({
     id: `ai:${providerId}`,
     tone: 'warning',
-    title: labels.billingIssue(issue.code),
-    detail: 'AI steps and agents that use this provider fail until it is resolved.',
+    title: t(`ai.issue.${issue.code}`),
+    detail: t('ai.detail'),
     href: `/platform/ai/${encodeURIComponent(providerId)}`
   }))
 
-const gatewayAlerts = (gateways: OverviewAlertInputs['egressGateways']): OverviewAlert[] =>
+const gatewayAlerts = (
+  gateways: OverviewAlertInputs['egressGateways'],
+  { t, egress }: OverviewAlertText
+): OverviewAlert[] =>
   (gateways ?? []).flatMap(gateway => {
-    const state = egressGatewayStatePresentation(gateway.state)
+    const state = egressStatePresentation(egress, gateway.state)
     // Reconnecting settles by itself; it only matters when it does not.
     if (state.routesTraffic || gateway.state === 'reconnecting') return []
     return [
       {
         id: `egress:${gateway.id}`,
         tone: state.tone === 'danger' ? 'danger' : 'warning',
-        title: `${gateway.name}: ${state.label.toLowerCase()}`,
+        title: t('gateway.title', { name: gateway.name, state: state.label }),
         detail: state.description,
         href: '/security/egress-gateways'
       } satisfies OverviewAlert
@@ -176,14 +187,14 @@ const toneOrder: Record<OverviewAlertTone, number> = { danger: 0, warning: 1, in
 export const buildOverviewAlerts = (
   inputs: OverviewAlertInputs,
   now: number,
-  labels: OverviewAlertLabels
+  text: OverviewAlertText
 ): OverviewAlert[] =>
   [
-    ...serviceAlerts(inputs.health),
-    ...hostAlerts(inputs),
-    ...backupAlerts(inputs.backupJobs, now, labels),
-    ...gatewayAlerts(inputs.egressGateways),
-    ...aiAlerts(inputs.aiBillingIssues, labels)
+    ...serviceAlerts(inputs.health, text),
+    ...hostAlerts(inputs, text),
+    ...backupAlerts(inputs.backupJobs, now, text),
+    ...gatewayAlerts(inputs.egressGateways, text),
+    ...aiAlerts(inputs.aiBillingIssues, text)
   ]
     .filter((alert): alert is OverviewAlert => alert !== null)
     .sort((left, right) => toneOrder[left.tone] - toneOrder[right.tone])
