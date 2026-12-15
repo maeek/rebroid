@@ -94,6 +94,7 @@ export const ActiveWorkflowRunsGrid = ({
       search={{
         value: search,
         applied: appliedSearch,
+        scope: 'activeRuns',
         placeholder: 'Search active runs',
         items: () =>
           runs.map(run => ({

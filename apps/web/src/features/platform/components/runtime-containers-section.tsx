@@ -125,6 +125,7 @@ export const RuntimeContainersSection = ({
           search={{
             value: search,
             applied: gridQuery.q ?? '',
+            scope: 'containers',
             placeholder: 'Search containers',
             items: () =>
               containersGrid.items.map(container => ({

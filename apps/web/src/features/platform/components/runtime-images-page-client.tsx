@@ -69,6 +69,7 @@ export const RuntimeImagesPageLoading = () => {
       <RuntimeInventoryLoadingSection
         actionLabels={['Remove selected']}
         columns={columns}
+        searchScope='images'
         searchPlaceholder='Search images'
       />
     </RuntimeImagesPage>

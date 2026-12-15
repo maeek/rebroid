@@ -147,7 +147,7 @@ export function OperatorApksClient({
         search={{
           value: search,
           items: searchApks,
-          scopeLabel: 'APK library',
+          scope: 'apkLibrary',
           placeholder: 'Search APKs',
           onChange: setSearch,
           onSubmit: setSearch

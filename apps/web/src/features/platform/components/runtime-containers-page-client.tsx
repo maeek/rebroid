@@ -37,6 +37,7 @@ export const RuntimeContainersPageLoading = () => {
       <RuntimeInventoryLoadingSection
         actionLabels={['Stop selected', 'Remove selected']}
         columns={columns}
+        searchScope='containers'
         searchPlaceholder='Search containers'
       />
     </RuntimeInventoryPage>

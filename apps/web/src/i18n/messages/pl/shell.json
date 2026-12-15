@@ -169,7 +169,30 @@
     "statusSearching": "Wyszukiwanie",
     "statusResults": "{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}",
     "searchWorkspaceToo": "Przeszukaj też obszar roboczy",
-    "filterBy": "Filtruj {scope} według „{term}”"
+    "filterBy": "Filtruj {scope} według „{term}”",
+    "categories": {
+      "devices": "Urządzenia",
+      "overview": "Przegląd",
+      "workflows": "Przepływy pracy",
+      "aiAgent": "Agent AI",
+      "files": "Pliki",
+      "activity": "Aktywność",
+      "configuration": "Konfiguracja",
+      "diagnostics": "Diagnostyka",
+      "network": "Sieć",
+      "connection": "Połączenie",
+      "profiles": "Profile",
+      "apkLibrary": "Biblioteka APK",
+      "schedules": "Harmonogramy",
+      "runs": "Uruchomienia",
+      "runHistory": "Historia uruchomień",
+      "containers": "Kontenery",
+      "images": "Obrazy",
+      "networks": "Sieci",
+      "volumes": "Wolumeny",
+      "users": "Użytkownicy",
+      "groups": "Grupy"
+    }
   },
   "metadata": {
     "description": "Przestań kazać mi instalować twoje głupie aplikacje na telefonie!"

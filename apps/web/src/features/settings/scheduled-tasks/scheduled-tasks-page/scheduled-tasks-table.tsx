@@ -164,6 +164,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
           search={{
             value: searchDraft,
             applied: search,
+            scope: 'scheduledTasks',
             placeholder: 'Search scheduled tasks',
             items: searchItems,
             onChange: setSearchDraft,

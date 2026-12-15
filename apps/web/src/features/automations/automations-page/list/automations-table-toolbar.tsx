@@ -39,6 +39,7 @@ export const AutomationsTableToolbar = ({
     search={{
       applied: gridQuery.q ?? '',
       value: search,
+      scope: 'workflows',
       placeholder: 'Search workflows',
       items: () =>
         automationsPage.items.map(workflow => ({

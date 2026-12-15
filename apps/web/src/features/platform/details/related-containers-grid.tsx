@@ -137,6 +137,7 @@ export const RelatedContainersGrid = ({
       search={{
         value: searchDraft,
         applied: search,
+        scope: 'relatedContainers',
         placeholder: 'Search related containers',
         items: searchItems,
         onChange: setSearchDraft,

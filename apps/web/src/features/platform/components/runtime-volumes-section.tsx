@@ -304,6 +304,7 @@ export const RuntimeVolumesSection = ({
           search={{
             value: search,
             applied: gridQuery.q ?? '',
+            scope: 'volumes',
             placeholder: 'Search volumes',
             items: () =>
               grid.items.map(volume => ({

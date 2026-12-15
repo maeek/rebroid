@@ -1,6 +1,16 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject
+} from 'react'
 import { IconArrowUpRight, IconCompass, IconSearch } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -14,7 +24,12 @@ import {
   workspaceCatalogAreas,
   type WorkspaceSearchItem
 } from '@/shared/contracts/workspace-search'
-import { rankSearchItems, type LocalSearchItem, type SearchScope } from '@/shared/ui/workspace-search/search-context'
+import {
+  rankSearchItems,
+  searchCategoryForArea,
+  type LocalSearchItem,
+  type SearchScope
+} from '@/shared/ui/workspace-search/search-context'
 import { SearchResultArtwork } from './search-result-artwork'
 import { useWorkspaceResults } from './use-workspace-results'
 import motion from './workspace-search-motion.module.css'
@@ -29,6 +44,21 @@ type Props = {
   onClose: () => void
 }
 
+const asOption = (
+  item: WorkspaceSearchItem,
+  areaName: (area: WorkspaceSearchItem['area']) => string
+): LocalSearchItem => ({
+  ...item,
+  key: item.href,
+  detail: areaName(item.area) + ' · ' + item.detail
+})
+
+/** A workspace result's area, named in the active language. */
+const useAreaName = () => {
+  const t = useTranslations('shell.search.categories')
+  return useCallback((area: WorkspaceSearchItem['area']) => t(searchCategoryForArea(area)), [t])
+}
+
 function useRemoteResults(
   term: string,
   pathname: string,
@@ -40,7 +70,8 @@ function useRemoteResults(
   const [retry, setRetry] = useState(0)
   const [local, setLocal] = useState<{ key: string; items?: LocalSearchItem[] }>()
   const { loadItems } = scope
-  const exclude = workspaceCatalogAreas.find(area => area.toLowerCase() === scope.label.toLowerCase())
+  const areaName = useAreaName()
+  const exclude = workspaceCatalogAreas.find(area => searchCategoryForArea(area) === scope.category)
   const context = JSON.stringify([pathname, params, scopeIndex, exclude, retry])
   const key = JSON.stringify([term, context])
   const global = useWorkspaceResults(includeWorkspace ? term : '', context, exclude)
@@ -55,7 +86,7 @@ function useRemoteResults(
       const response = loadItems
         ? loadItems(term, signal)
         : sendBff<WorkspaceSearchItem[]>('/api/bff/search/page', { pathname, params, q: term }, 'POST', signal).then(
-            items => items.map(asOption)
+            items => items.map(item => asOption(item, areaName))
           )
       void response.then(
         items => {
@@ -74,7 +105,7 @@ function useRemoteResults(
       window.clearTimeout(timer)
       request.abort()
     }
-  }, [key, loadItems, needLocal, pathname, params, term])
+  }, [areaName, key, loadItems, needLocal, pathname, params, term])
   const here = needLocal && local?.key === key ? local : undefined
   return {
     local: here?.items,
@@ -85,12 +116,6 @@ function useRemoteResults(
     retry: () => setRetry(n => n + 1)
   }
 }
-
-const asOption = (item: WorkspaceSearchItem): LocalSearchItem => ({
-  ...item,
-  key: item.href,
-  detail: item.area + ' · ' + item.detail
-})
 
 export function WorkspaceSearchPopup(props: Props) {
   const t = useTranslations('shell.search')
@@ -165,6 +190,7 @@ export function WorkspaceSearchContent({
   const [broaden, setBroaden] = useState(false)
   const globalEnabled = !scope.localByDefault || broaden
   const term = query.trim()
+  const areaName = useAreaName()
   const remote = useRemoteResults(term, pathname, params, globalEnabled, scope, scopeIndex)
   const local = useMemo(() => {
     if (scope.disabled || (inDrawer && !term)) return []
@@ -174,8 +200,8 @@ export function WorkspaceSearchContent({
   const localResults = remote.local ?? local
   const used = new Set(localResults.map(item => item.href ?? item.key))
   const catalog = remote.global
-    .filter(item => item.area.toLowerCase() !== scope.label.toLowerCase())
-    .map(item => ({ ...asOption(item), keywords: term }))
+    .filter(item => searchCategoryForArea(item.area) !== scope.category)
+    .map(item => ({ ...asOption(item, areaName), keywords: term }))
   const other = globalEnabled
     ? rankSearchItems(
         [...catalog, ...pages].filter(item => item.href !== pathname && !used.has(item.href ?? item.key)),
@@ -230,7 +256,7 @@ export function WorkspaceSearchContent({
           <>
             <SearchResultArtwork
               item={item}
-              scope={elsewhere ? undefined : scope.label}
+              scope={elsewhere ? undefined : scope}
             />
             <span className='grid min-w-0 flex-1'>
               <span className='truncate text-sm font-medium max-sm:line-clamp-2 max-sm:whitespace-normal max-sm:[overflow-wrap:anywhere]'>

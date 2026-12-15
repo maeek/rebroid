@@ -196,6 +196,7 @@ export const ServicesGrid = ({
       search={{
         value: searchDraft,
         applied: search,
+        scope: 'services',
         placeholder: 'Search services',
         items: searchItems,
         onChange: setSearchDraft,

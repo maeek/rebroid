@@ -97,6 +97,7 @@ export const GroupsSection = ({
           search={{
             value: searchDraft,
             applied: search,
+            scope: 'groups',
             placeholder: 'Search groups',
             items: searchItems,
             onChange: setSearchDraft,

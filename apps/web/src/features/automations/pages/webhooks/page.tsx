@@ -145,6 +145,7 @@ export function WebhooksPage({
       search={{
         value: search,
         applied: appliedSearch,
+        scope: 'webhooks',
         placeholder: 'Search webhooks',
         items: () =>
           endpoints.map(endpoint => ({

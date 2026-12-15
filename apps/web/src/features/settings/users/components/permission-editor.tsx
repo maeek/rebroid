@@ -133,6 +133,7 @@ export const PermissionEditor = ({
           search={{
             value: search,
             locallyByDefault: true,
+            scope: 'permissions',
             placeholder: 'Search permissions',
             items: searchItems,
             onChange: setSearch,

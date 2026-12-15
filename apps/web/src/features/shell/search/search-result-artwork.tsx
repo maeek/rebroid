@@ -25,36 +25,50 @@ import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { cn } from '@/lib/utils'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
-import type { LocalSearchItem } from '@/shared/ui/workspace-search/search-context'
+import {
+  searchCategoryForArea,
+  type LocalSearchItem,
+  type SearchCategory,
+  type SearchScope
+} from '@/shared/ui/workspace-search/search-context'
 
-const icons: Readonly<Record<string, NonNullable<LocalSearchItem['Icon']>>> = {
-  Devices: IconDevices,
-  Overview: IconLayoutDashboard,
-  Workflows: IconSchema,
-  'AI agent': GradientSparklesIcon,
-  Files: IconFolder,
-  Activity: IconActivity,
-  Configuration: IconAdjustments,
-  Diagnostics: IconStethoscope,
-  Network: IconNetwork,
-  Connection: IconPlugConnected,
-  Profiles: IconUser,
-  'APK library': IconPackage,
-  Schedules: IconCalendarTime,
-  Runs: IconHistory,
-  'Run history': IconHistory,
-  Containers: IconBox,
-  Images: IconStack2,
-  Networks: IconNetwork,
-  Users: IconUser,
-  Groups: IconUsers
+const icons: Readonly<Partial<Record<SearchCategory, NonNullable<LocalSearchItem['Icon']>>>> = {
+  devices: IconDevices,
+  overview: IconLayoutDashboard,
+  workflows: IconSchema,
+  aiAgent: GradientSparklesIcon,
+  files: IconFolder,
+  activity: IconActivity,
+  configuration: IconAdjustments,
+  diagnostics: IconStethoscope,
+  network: IconNetwork,
+  connection: IconPlugConnected,
+  profiles: IconUser,
+  apkLibrary: IconPackage,
+  schedules: IconCalendarTime,
+  runs: IconHistory,
+  runHistory: IconHistory,
+  containers: IconBox,
+  images: IconStack2,
+  networks: IconNetwork,
+  users: IconUser,
+  groups: IconUsers
 }
 
-export function SearchResultArtwork({ item, scope }: { item: LocalSearchItem; scope?: string }) {
+export function SearchResultArtwork({
+  item,
+  scope
+}: {
+  item: LocalSearchItem
+  /** The page scope the result was found in; results from elsewhere have none. */
+  scope?: Pick<SearchScope, 'label' | 'category'>
+}) {
   const { artwork } = item
   const pageSection = item.navigation === 'section'
-  const category = pageSection ? item.title : (item.area ?? scope ?? '')
-  const categoryIcon = Object.hasOwn(icons, category) ? icons[category] : undefined
+  const category = pageSection
+    ? item.category
+    : (item.category ?? (item.area ? searchCategoryForArea(item.area) : undefined) ?? scope?.category)
+  const categoryIcon = category ? icons[category] : undefined
   const RowIcon = item.Icon ?? categoryIcon ?? (pageSection ? IconSection : IconFile)
   const isApk = artwork?.kind === 'apk'
   const Icon = isApk ? IconBrandAndroid : RowIcon

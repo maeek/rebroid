@@ -82,6 +82,7 @@ export const RuntimeNetworksSection = ({
           search={{
             value: search,
             applied: gridQuery.q ?? '',
+            scope: 'networks',
             placeholder: 'Search networks',
             items: () =>
               networksGrid.items.map(network => ({

@@ -185,6 +185,7 @@ export const FirewallSettings = ({
       search={{
         value: search,
         applied: submittedSearch,
+        scope: 'policies',
         placeholder: 'Search policies',
         items: searchItems,
         onChange: setSearch,

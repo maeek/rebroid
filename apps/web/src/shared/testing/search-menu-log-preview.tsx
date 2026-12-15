@@ -27,6 +27,7 @@ export const SearchMenuLogPreview = () => {
           <DataGridWorkspace
             search={{
               value: search,
+              scope: 'previewResources',
               placeholder: 'Search preview resources',
               onChange: setSearch,
               onSubmit: async value => {

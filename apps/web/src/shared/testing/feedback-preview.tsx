@@ -43,7 +43,7 @@ export const FeedbackPreview = () => {
           )}
         </Section>
         <DataGridWorkspace
-          search={{ value: search, placeholder: 'Search models', onChange: setSearch, onSubmit: setSearch }}
+          search={{ value: search, scope: 'models', placeholder: 'Search models', onChange: setSearch, onSubmit: setSearch }}
         >
           <DataGrid
             columns={[

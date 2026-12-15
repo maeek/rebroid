@@ -157,6 +157,7 @@ export const GroupMembershipEditor = ({
         search={{
           value: search,
           locallyByDefault: true,
+          scope: 'assignedGroups',
           placeholder: 'Search assigned groups',
           items: searchItems,
           onChange: setSearch,

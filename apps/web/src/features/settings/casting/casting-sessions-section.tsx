@@ -72,6 +72,7 @@ export const CastingSessionsSection = ({
           value: search,
           applied: submittedSearch,
           locallyByDefault: true,
+          scope: 'sessions',
           placeholder: 'Search sessions',
           items: controller.searchItems,
           onChange: setSearch,

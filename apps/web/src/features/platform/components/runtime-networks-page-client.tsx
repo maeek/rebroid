@@ -37,6 +37,7 @@ export const RuntimeNetworksPageLoading = () => {
       <RuntimeInventoryLoadingSection
         actionLabels={['Remove selected']}
         columns={columns}
+        searchScope='networks'
         searchPlaceholder='Search networks'
       />
     </RuntimeInventoryPage>

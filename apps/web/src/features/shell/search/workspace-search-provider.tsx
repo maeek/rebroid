@@ -12,7 +12,9 @@ import {
   DrawerSearchContext,
   WorkspaceSearchContext,
   type LocalSearchItem,
+  searchCategories,
   type RegisteredScope,
+  type SearchCategory,
   type WorkspaceSearchSession
 } from '@/shared/ui/workspace-search/search-context'
 import { administrationSections, workspaceDestinations } from '../components/protected-navigation-config'
@@ -20,7 +22,12 @@ import { useNavigationLabels } from '../components/use-navigation-labels'
 import { WorkspaceSearchPopup } from './workspace-search-dialog'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
-function pageSections(details: { onThisPage: string; pageSection: string }): LocalSearchItem[] {
+/** Headings and in-page links, with the search category whose translated name a title matches, for its icon. */
+function pageSections(details: {
+  onThisPage: string
+  pageSection: string
+  categoryOf: (title: string) => SearchCategory | undefined
+}): LocalSearchItem[] {
   const main = document.querySelector('main') ?? document.body
   return Array.from(main.querySelectorAll<HTMLElement>('h2,h3,nav a[href]')).flatMap<LocalSearchItem>((node, index) => {
     const title = node.textContent?.trim()
@@ -33,6 +40,7 @@ function pageSections(details: { onThisPage: string; pageSection: string }): Loc
           title,
           detail: details.onThisPage,
           navigation: 'section',
+          category: details.categoryOf(title),
           href: node.pathname + node.search + node.hash
         }
       ]
@@ -43,6 +51,7 @@ function pageSections(details: { onThisPage: string; pageSection: string }): Loc
         title,
         detail: details.pageSection,
         navigation: 'section',
+        category: details.categoryOf(title),
         open: () => {
           node.tabIndex = -1
           node.focus({ preventScroll: true })
@@ -55,6 +64,7 @@ function pageSections(details: { onThisPage: string; pageSection: string }): Loc
 
 export function WorkspaceSearchProvider({ children, user }: { children: ReactNode; user: ShellUser }) {
   const t = useTranslations('shell.search')
+  const categoryName = useTranslations('shell.search.categories')
   const labels = useNavigationLabels()
   const pathname = usePathname()
   const { isFeatureEnabled } = useFeatureFlags()
@@ -111,12 +121,18 @@ export function WorkspaceSearchProvider({ children, user }: { children: ReactNod
       return {
         pathname,
         opener,
-        sections: pageScopes.length ? [] : pageSections({ onThisPage: t('onThisPage'), pageSection: t('pageSection') }),
+        sections: pageScopes.length
+          ? []
+          : pageSections({
+              onThisPage: t('onThisPage'),
+              pageSection: t('pageSection'),
+              categoryOf: title => searchCategories.find(category => categoryName(category) === title)
+            }),
         scopes: pageScopes.length ? pageScopes : [{ label, value: '' }],
         initialScope: selected ? available.indexOf(selected) : 0
       }
     },
-    [gridReaders, pathname, scopes, t]
+    [categoryName, gridReaders, pathname, scopes, t]
   )
 
   const open = useCallback(

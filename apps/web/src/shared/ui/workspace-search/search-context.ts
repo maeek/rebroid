@@ -3,6 +3,50 @@
 import { createContext, useContext, useLayoutEffect, useRef, type ElementType, type RefObject } from 'react'
 import type { SearchArtwork, WorkspaceSearchItem } from '@/shared/contracts/workspace-search'
 
+/**
+ * What a search result or scope is about. It picks the result icon and, for catalog areas, which workspace results
+ * a page scope already covers. Its name is shown through `shell.search.categories.<category>`.
+ */
+export const searchCategories = [
+  'devices',
+  'overview',
+  'workflows',
+  'aiAgent',
+  'files',
+  'activity',
+  'configuration',
+  'diagnostics',
+  'network',
+  'connection',
+  'profiles',
+  'apkLibrary',
+  'schedules',
+  'runs',
+  'runHistory',
+  'containers',
+  'images',
+  'networks',
+  'volumes',
+  'users',
+  'groups'
+] as const
+export type SearchCategory = (typeof searchCategories)[number]
+
+const areaCategories = {
+  Devices: 'devices',
+  Workflows: 'workflows',
+  'APK library': 'apkLibrary',
+  Schedules: 'schedules',
+  Runs: 'runs',
+  Containers: 'containers',
+  Images: 'images',
+  Networks: 'networks',
+  Volumes: 'volumes'
+} as const satisfies Record<WorkspaceSearchItem['area'], SearchCategory>
+
+/** The category of a workspace result's area (an English identifier the server sends). */
+export const searchCategoryForArea = (area: WorkspaceSearchItem['area']): SearchCategory => areaCategories[area]
+
 export type LocalSearchItem = {
   key: string
   title: string
@@ -11,6 +55,7 @@ export type LocalSearchItem = {
   artwork?: SearchArtwork
   Icon?: ElementType<{ className?: string }>
   area?: WorkspaceSearchItem['area']
+  category?: SearchCategory
   keywords?: string
   href?: string
   open?: () => void
@@ -18,7 +63,9 @@ export type LocalSearchItem = {
 
 export type SearchScope = {
   localByDefault?: boolean
+  /** The scope's name, in the active language. */
   label: string
+  category?: SearchCategory
   value: string
   apply?: (query: string) => void
   disabled?: boolean

@@ -419,6 +419,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           search={{
             value: params.get('q') ?? '',
             items: searchDevices,
+            scope: 'devices',
             placeholder: 'Search devices',
             label: 'Search by device name, APK, or package',
             onChange: value => change('q', value),

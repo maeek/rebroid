@@ -244,6 +244,7 @@ export const ProviderModelsGrid = ({
         search={{
           value: searchDraft,
           applied: search,
+          scope: 'models',
           placeholder: 'Search models or purposes',
           items: searchItems,
           onChange: setSearchDraft,

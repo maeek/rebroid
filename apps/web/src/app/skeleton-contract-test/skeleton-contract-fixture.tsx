@@ -152,7 +152,7 @@ export const SkeletonContractFixture = ({ Charts }: { Charts: ComponentType<{ lo
         contentClassName='gap-4'
       >
         <DataGridWorkspace
-          search={{ value: '', placeholder: 'Search resources', onChange: () => undefined, onSubmit: () => undefined }}
+          search={{ value: '', scope: 'resources', placeholder: 'Search resources', onChange: () => undefined, onSubmit: () => undefined }}
           filter={{ content: <Input aria-label='Filter by state' /> }}
           selection={{
             count: selectedIds.size,

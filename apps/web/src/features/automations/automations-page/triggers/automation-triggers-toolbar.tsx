@@ -54,6 +54,7 @@ export const AutomationTriggersToolbar = ({
     search={{
       applied: gridQuery.q ?? '',
       value: search,
+      scope: 'schedules',
       placeholder: 'Search schedules',
       items: () =>
         triggersPage.items.map(schedule => ({

@@ -197,6 +197,7 @@ export const UsersGrid = ({
         search={{
           value: searchDraft,
           applied: search,
+          scope: 'users',
           placeholder: 'Search users',
           items: searchItems,
           onChange: setSearchDraft,

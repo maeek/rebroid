@@ -143,6 +143,7 @@ export const ProvidersGrid = ({
         search={{
           value: searchDraft,
           applied: search,
+          scope: 'aiProviders',
           placeholder: 'Search AI providers',
           items: searchItems,
           onChange: setSearchDraft,

@@ -79,6 +79,7 @@ export const RuntimeImagesSection = ({
           search={{
             value: search,
             applied: gridQuery.q ?? '',
+            scope: 'images',
             placeholder: 'Search images',
             items: () =>
               imagesGrid.items.map(image => ({

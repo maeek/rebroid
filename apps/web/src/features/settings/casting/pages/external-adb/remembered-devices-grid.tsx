@@ -209,6 +209,7 @@ export const RememberedDevicesGrid = ({
           value: searchDraft,
           applied: search,
           locallyByDefault: true,
+          scope: 'rememberedDevices',
           placeholder: 'Search remembered devices',
           items: searchItems,
           onChange: setSearchDraft,

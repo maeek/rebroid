@@ -177,6 +177,7 @@ export const AccountSessionsSection = ({
           value: searchDraft,
           applied: search,
           locallyByDefault: true,
+          scope: 'sessions',
           placeholder: 'Search sessions',
           items: searchItems,
           onChange: setSearchDraft,

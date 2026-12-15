@@ -193,7 +193,7 @@ export function AppWorkflowRunHistory({
           value: searchDraft,
           applied: search,
           placeholder: 'Search workflows or run IDs',
-          scopeLabel: 'Device run history',
+          scope: 'deviceRunHistory',
           items: () => pages.rows.map(searchHit),
           remoteItems: async (q, signal) => {
             if (!endpoint || !enabled || loading) return []

@@ -37,6 +37,7 @@ export const RuntimeVolumesPageLoading = () => {
       <RuntimeInventoryLoadingSection
         actionLabels={[]}
         columns={columns}
+        searchScope='volumes'
         searchPlaceholder='Search volumes'
       />
     </RuntimeInventoryPage>

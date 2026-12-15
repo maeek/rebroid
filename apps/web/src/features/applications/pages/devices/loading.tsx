@@ -42,6 +42,7 @@ export function DevicesLoading() {
       )}
       search={{
         value: params.get('q') ?? '',
+        scope: 'devices',
         placeholder: 'Search devices',
         label: 'Search by device name, APK, or package',
         onChange: noop,

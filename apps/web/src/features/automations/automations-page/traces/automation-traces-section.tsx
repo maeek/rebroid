@@ -223,7 +223,7 @@ export function AutomationTracesSection({
         applied: grid.query.q ?? '',
         value: grid.search,
         placeholder: 'Search runs, targets, or errors',
-        scopeLabel: 'Run history',
+        scope: 'runHistory',
         items: () =>
           runs.map(run => ({
             key: run.id,

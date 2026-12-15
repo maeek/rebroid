@@ -34,7 +34,7 @@ describe('grid feedback', () => {
     const reset = vi.fn()
     render(
       <DataGridWorkspace
-        search={{ value: 'missing app', placeholder: 'Search apps', onChange: searchDraft, onSubmit: search }}
+        search={{ value: 'missing app', scope: 'resources', placeholder: 'Search apps', onChange: searchDraft, onSubmit: search }}
         filter={{ active: [{ id: 'state', label: 'State', value: 'running', onRemove: vi.fn() }], onReset: reset }}
       >
         <DataGridEmptyState title='No apps yet' />
@@ -53,7 +53,7 @@ describe('grid feedback', () => {
   it('does not offer filter mutations during loading or show first-use actions for filtered results', () => {
     render(
       <DataGridWorkspace
-        search={{ value: 'missing', placeholder: 'Search', onChange: vi.fn(), onSubmit: vi.fn() }}
+        search={{ value: 'missing', scope: 'resources', placeholder: 'Search', onChange: vi.fn(), onSubmit: vi.fn() }}
         disabled
       >
         <DataGridEmptyState actions={[{ label: 'Add model', onClick: vi.fn() }]} />

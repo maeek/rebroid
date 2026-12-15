@@ -228,6 +228,7 @@ export const EgressGatewaysGrid = ({
         search={{
           value: searchDraft,
           applied: search,
+          scope: 'gateways',
           placeholder: 'Search gateways',
           items: searchItems,
           onChange: setSearchDraft,

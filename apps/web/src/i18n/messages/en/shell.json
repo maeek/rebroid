@@ -169,7 +169,30 @@
     "statusSearching": "Searching",
     "statusResults": "{count, plural, one {# result} other {# results}}",
     "searchWorkspaceToo": "Search workspace too",
-    "filterBy": "Filter {scope} by “{term}”"
+    "filterBy": "Filter {scope} by “{term}”",
+    "categories": {
+      "devices": "Devices",
+      "overview": "Overview",
+      "workflows": "Workflows",
+      "aiAgent": "AI agent",
+      "files": "Files",
+      "activity": "Activity",
+      "configuration": "Configuration",
+      "diagnostics": "Diagnostics",
+      "network": "Network",
+      "connection": "Connection",
+      "profiles": "Profiles",
+      "apkLibrary": "APK library",
+      "schedules": "Schedules",
+      "runs": "Runs",
+      "runHistory": "Run history",
+      "containers": "Containers",
+      "images": "Images",
+      "networks": "Networks",
+      "volumes": "Volumes",
+      "users": "Users",
+      "groups": "Groups"
+    }
   },
   "metadata": {
     "description": "Stop making me install your dumb apps on my phone!"

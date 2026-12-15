@@ -192,7 +192,7 @@ export const ApkLibraryPageClient = ({
         search={{
           value: search,
           applied: query,
-          scopeLabel: 'APK review',
+          scope: 'apkReview',
           placeholder: 'Search APKs',
           items: text =>
             filterLibraryEntries(data.entries, text, status, usage).map(entry => ({

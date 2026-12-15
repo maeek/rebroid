@@ -223,6 +223,7 @@ export const RuntimeFileList = ({
         search={{
           value: searchQuery,
           locallyByDefault: true,
+          scope: 'folder',
           placeholder: 'Search this folder',
           items: () =>
             folderEntries.map(entry => ({

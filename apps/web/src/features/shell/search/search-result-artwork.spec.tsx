@@ -1,0 +1,31 @@
+import { render } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { SearchResultArtwork } from './search-result-artwork'
+
+const icon = (container: HTMLElement) => container.querySelector('svg')?.getAttribute('class') ?? ''
+
+describe('SearchResultArtwork', () => {
+  it('uses the icon of the scope the result belongs to, whatever the scope is called', () => {
+    const { container } = render(
+      <SearchResultArtwork
+        item={{ key: 'a', title: 'Pixel', detail: '' }}
+        scope={{ label: 'Urządzenia', category: 'devices' }}
+      />
+    )
+    expect(icon(container)).toContain('tabler-icon-devices')
+  })
+
+  it("uses the icon of a workspace result's area", () => {
+    const { container } = render(
+      <SearchResultArtwork item={{ key: 'b', title: 'nightly', detail: '', area: 'Schedules' }} />
+    )
+    expect(icon(container)).toContain('tabler-icon-calendar-time')
+  })
+
+  it('uses the icon of a page section by its category, not its heading text', () => {
+    const { container } = render(
+      <SearchResultArtwork item={{ key: 'c', title: 'Pliki', detail: '', navigation: 'section', category: 'files' }} />
+    )
+    expect(icon(container)).toContain('tabler-icon-folder')
+  })
+})

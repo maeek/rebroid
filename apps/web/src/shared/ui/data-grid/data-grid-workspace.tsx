@@ -11,7 +11,8 @@ import { PendingHeaderFilter, WorkspaceHeaderContext } from '@/shared/ui/workspa
 import {
   SearchGridContext,
   useWorkspaceSearchScope,
-  type LocalSearchItem
+  type LocalSearchItem,
+  type SearchCategory
 } from '@/shared/ui/workspace-search/search-context'
 import { DataGridClearSelectionContext, useClearSelectionHandle } from './data-grid-clear-selection'
 import { DataGridEmptyContext } from './data-grid-empty-state'
@@ -30,13 +31,50 @@ export type DataGridFilterEntry = {
 
 export type DataGridPageLayout = (toolbar: ReactNode, content: ReactNode) => ReactNode
 
+/** What a grid lists, as the workspace search names it, and the search category it belongs to, if any. */
+const searchScopes = {
+  activeRuns: undefined,
+  aiProviders: undefined,
+  apkLibrary: 'apkLibrary',
+  apkReview: undefined,
+  assignedGroups: undefined,
+  auditLog: undefined,
+  containers: 'containers',
+  deviceActivity: undefined,
+  deviceRunHistory: undefined,
+  devices: 'devices',
+  folder: undefined,
+  gateways: undefined,
+  groups: 'groups',
+  images: 'images',
+  models: undefined,
+  networks: 'networks',
+  permissions: undefined,
+  policies: undefined,
+  previewResources: undefined,
+  relatedContainers: undefined,
+  rememberedDevices: undefined,
+  resources: undefined,
+  runHistory: 'runHistory',
+  scheduledTasks: undefined,
+  schedules: 'schedules',
+  services: undefined,
+  sessions: undefined,
+  users: 'users',
+  volumes: 'volumes',
+  webhooks: undefined,
+  workflows: 'workflows'
+} as const satisfies Record<string, SearchCategory | undefined>
+export type DataGridSearchScope = keyof typeof searchScopes
+
 /** The grid's text search: the draft in the field, the applied query, and how the workspace search finds rows. */
 type DataGridWorkspaceSearch = {
   value: string
   applied?: string
   placeholder: string
   label?: string
-  scopeLabel?: string
+  /** What the grid lists, named by the workspace search as "In {scope}" (sharedUi.dataGrid.scopes). */
+  scope: DataGridSearchScope
   locallyByDefault?: boolean
   items?: (query: string) => LocalSearchItem[]
   remoteItems?: (query: string, signal: AbortSignal) => Promise<LocalSearchItem[]>
@@ -123,7 +161,7 @@ export const DataGridWorkspace = ({
     applied: appliedSearch = search,
     placeholder: searchPlaceholder,
     label: searchLabel,
-    scopeLabel: searchScopeLabel,
+    scope: searchScope,
     locallyByDefault: searchLocallyByDefault,
     items: searchItems,
     remoteItems: searchRemoteItems,
@@ -173,10 +211,10 @@ export const DataGridWorkspace = ({
   const hasSelection = selectionMode || selectedCount > 0
   const clearSelection = useClearSelectionHandle()
   const compact = toolbarLayout === 'compact'
-  const scopeName = searchPlaceholder.replace(/^Search\s+/i, '')
   const { anchorRef, filterHost } = useWorkspaceSearchScope({
     localByDefault: searchLocallyByDefault,
-    label: searchScopeLabel ?? scopeName.charAt(0).toUpperCase() + scopeName.slice(1),
+    label: t(`scopes.${searchScope}`),
+    category: searchScopes[searchScope],
     value: appliedSearch,
     disabled,
     apply: applyText,

@@ -1,16 +1,40 @@
-import { useState } from 'react'
+import { useState, type ReactElement } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { DataGrid } from './data-grid'
 import { DataGridEmptyState } from './data-grid-empty-state'
 import { DataGridSelectionSlot } from './data-grid-selection-bar'
 import { DataGridWorkspace } from './data-grid-workspace'
+import { renderWithLocale } from '@/test/i18n'
+import { WorkspaceSearchContext, type RegisteredScope } from '@/shared/ui/workspace-search/search-context'
+
+const registeredScope = (renderer: (ui: ReactElement) => unknown, search: Parameters<typeof DataGridWorkspace>[0]['search']) => {
+  let scope: RegisteredScope | undefined
+  renderer(
+    <WorkspaceSearchContext.Provider
+      value={{
+        register: entry => {
+          scope = entry
+          return () => undefined
+        },
+        open: vi.fn(),
+        host: null,
+        gridReaders: new Map()
+      }}
+    >
+      <DataGridWorkspace search={search}>
+        <div>Grid content</div>
+      </DataGridWorkspace>
+    </WorkspaceSearchContext.Provider>
+  )
+  return scope!.read()
+}
 
 describe('DataGridWorkspace', () => {
   it('offers text filtering for a workspace without structured criteria', () => {
     render(
       <DataGridWorkspace
-        search={{ value: '', placeholder: 'Search related rows', onChange: () => undefined, onSubmit: () => undefined }}
+        search={{ value: '', scope: 'resources', placeholder: 'Search related rows', onChange: () => undefined, onSubmit: () => undefined }}
       >
         <div>Grid content</div>
       </DataGridWorkspace>
@@ -25,7 +49,7 @@ describe('DataGridWorkspace', () => {
   it('announces a pending query without replacing rows or moving keyboard focus', () => {
     const workspace = (updating: boolean, row: string) => (
       <DataGridWorkspace
-        search={{ value: '', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
+        search={{ value: '', scope: 'resources', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
         updating={updating}
       >
         <button type='button'>{row}</button>
@@ -50,7 +74,7 @@ describe('DataGridWorkspace', () => {
     const renderWorkspace = (appliedSearch: string) => (
       <DataGridWorkspace
         search={{
-          value: 'typing',
+          value: 'typing', scope: 'resources',
           applied: appliedSearch,
           placeholder: 'Search rows',
           onChange: () => undefined,
@@ -72,7 +96,7 @@ describe('DataGridWorkspace', () => {
   it('opens filters without replacing the grid and restores focus on dismissal', async () => {
     render(
       <DataGridWorkspace
-        search={{ value: '', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
+        search={{ value: '', scope: 'resources', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
         filter={{ content: <div>State filter</div>, title: 'Filter rows', onReset: () => undefined }}
       >
         <div>Grid content</div>
@@ -94,7 +118,7 @@ describe('DataGridWorkspace', () => {
     const onRemove = vi.fn()
     render(
       <DataGridWorkspace
-        search={{ value: '', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
+        search={{ value: '', scope: 'resources', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
         filter={{
           content: <div>State filter</div>,
           active: [{ id: 'state', label: 'State', value: 'running', onRemove }],
@@ -118,7 +142,7 @@ describe('DataGridWorkspace', () => {
       const [selectedIds, setSelectedIds] = useState(new Set(['a']))
       return (
         <DataGridWorkspace
-          search={{ value: '', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
+          search={{ value: '', scope: 'resources', placeholder: 'Search rows', onChange: () => undefined, onSubmit: () => undefined }}
           selection={{ count: selectedIds.size, actions: <button type='button'>Stop selected</button> }}
         >
           <DataGrid
@@ -137,5 +161,29 @@ describe('DataGridWorkspace', () => {
     fireEvent.click(within(bar).getByRole('button', { name: 'Clear selection' }))
     expect(screen.queryByText('1 selected')).toBeNull()
     expect(bar).not.toHaveAttribute('data-mobile-chrome-takeover')
+  })
+
+  it('names its workspace search scope from the declared scope, not the placeholder', () => {
+    const search = {
+      value: '',
+      placeholder: 'Find a phone',
+      scope: 'devices',
+      onChange: () => undefined,
+      onSubmit: () => undefined
+    } as const
+    expect(registeredScope(render, search)).toMatchObject({ label: 'Devices', category: 'devices' })
+  })
+
+  it('names its workspace search scope in the active language', () => {
+    const search = {
+      value: '',
+      placeholder: 'Szukaj',
+      scope: 'scheduledTasks',
+      onChange: () => undefined,
+      onSubmit: () => undefined
+    } as const
+    const scope = registeredScope(ui => renderWithLocale(ui, 'pl'), search)
+    expect(scope.label).toBe('Zaplanowane zadania')
+    expect(scope.category).toBeUndefined()
   })
 })

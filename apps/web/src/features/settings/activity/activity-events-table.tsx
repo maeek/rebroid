@@ -61,7 +61,7 @@ const ActivityEventsContent = () => {
             locallyByDefault: true,
             placeholder: application ? 'Search activity' : 'Search audit log',
             label: 'Search actor, action, resource, or details',
-            scopeLabel: application ? 'Device activity' : 'Audit log',
+            scope: application ? 'deviceActivity' : 'auditLog',
             items: () =>
               controller.rows.map(event => ({
                 key: String(event.id),
