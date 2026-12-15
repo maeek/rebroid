@@ -28,13 +28,13 @@ export const UserAccountSections = ({
   return (
     <div className='grid min-w-0 gap-6'>
       <Section
-        title='Identity'
+        title={t('identity.title')}
         surface='plain'
       >
         <div className='grid gap-x-form-column gap-y-4 sm:grid-cols-2'>
           <FormField
             layout='vertical'
-            label='Username'
+            label={t('identity.username')}
             field='username'
             required
           >
@@ -47,7 +47,7 @@ export const UserAccountSections = ({
           </FormField>
           <FormField
             layout='vertical'
-            label='Display name'
+            label={t('identity.displayName')}
             field='name'
           >
             <Input
@@ -71,14 +71,14 @@ export const UserAccountSections = ({
         </div>
       </Section>
       <Section
-        title='Password'
+        title={t('identity.password')}
         surface='plain'
       >
         <FormField
           layout='vertical'
-          label='New password'
+          label={t('identity.newPassword')}
           field='password'
-          description='Leave empty to keep the current password. A reset requires a change at the next sign-in.'
+          description={t('identity.newPasswordHint')}
         >
           <Input
             value={draft?.password ?? ''}
@@ -89,14 +89,14 @@ export const UserAccountSections = ({
         </FormField>
       </Section>
       <Section
-        title='Account status'
+        title={t('identity.status')}
         surface='plain'
       >
         <FormField
           layout='vertical'
-          label='Active account'
+          label={t('identity.active')}
           field='disabled'
-          description='Allow this user to sign in.'
+          description={t('identity.activeHint')}
         >
           <Switch
             disabled={disabled}
@@ -106,7 +106,7 @@ export const UserAccountSections = ({
         </FormField>
       </Section>
       <Section
-        title='Appearance'
+        title={t('identity.appearance')}
         surface='plain'
       >
         <UserAvatarInput
@@ -130,46 +130,49 @@ export const GroupDetailsSections = ({
   draft?: GroupDraft
   onChange?: (patch: Partial<GroupDraft>) => void
   disabled?: boolean
-}) => (
-  <div className='grid min-w-0 gap-6'>
-    <Section
-      title='Group details'
-      surface='plain'
-    >
-      <div className='grid gap-x-form-column gap-y-4 sm:grid-cols-2'>
+}) => {
+  const t = useTranslations('settingsUsers.groupDetails')
+  return (
+    <div className='grid min-w-0 gap-6'>
+      <Section
+        title={t('title')}
+        surface='plain'
+      >
+        <div className='grid gap-x-form-column gap-y-4 sm:grid-cols-2'>
+          <FormField
+            layout='vertical'
+            label={t('name')}
+            field='name'
+            description={t('nameHint')}
+            required
+          >
+            <Input
+              value={draft?.name ?? ''}
+              disabled={disabled}
+              required
+              onChange={event => onChange?.({ name: event.target.value })}
+            />
+          </FormField>
+        </div>
+      </Section>
+      <Section
+        title={t('notes')}
+        surface='plain'
+      >
         <FormField
           layout='vertical'
-          label='Name'
-          field='name'
-          description='A recognizable name for this group.'
-          required
+          label={t('description')}
+          field='description'
+          description={t('descriptionHint')}
         >
-          <Input
-            value={draft?.name ?? ''}
+          <Textarea
+            value={draft?.description ?? ''}
             disabled={disabled}
-            required
-            onChange={event => onChange?.({ name: event.target.value })}
+            rows={3}
+            onChange={event => onChange?.({ description: event.target.value })}
           />
         </FormField>
-      </div>
-    </Section>
-    <Section
-      title='Notes'
-      surface='plain'
-    >
-      <FormField
-        layout='vertical'
-        label='Description'
-        field='description'
-        description='Help administrators choose the right group for a user.'
-      >
-        <Textarea
-          value={draft?.description ?? ''}
-          disabled={disabled}
-          rows={3}
-          onChange={event => onChange?.({ description: event.target.value })}
-        />
-      </FormField>
-    </Section>
-  </div>
-)
+      </Section>
+    </div>
+  )
+}

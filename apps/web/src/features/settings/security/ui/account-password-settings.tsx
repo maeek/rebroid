@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { signOut } from 'next-auth/react'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -12,6 +13,7 @@ import { changeCurrentPasswordAction } from '@/server/users/actions/change-curre
 import { unwrapActionResult } from '@/shared/actions/action-result'
 
 export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean }) => {
+  const t = useTranslations('settingsSecurity.password')
   const failureText = useFailureText()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -29,11 +31,11 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
     setIsChangingPassword(true)
     try {
       unwrapActionResult(await changeCurrentPasswordAction({ currentPassword, newPassword }))
-      toast({ title: 'Password changed', description: 'Log in again with your new password.', variant: 'success' })
+      toast({ title: t('changedTitle'), description: t('changedDescription'), variant: 'success' })
       await signOut({ callbackUrl: '/login', redirect: true })
     } catch (error) {
       toast({
-        title: 'Could not change password',
+        title: t('failed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -45,11 +47,11 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
   return (
     <Section
       surface='plain'
-      title='Change password'
-      description='Confirm your current password before setting a new one.'
+      title={t('title')}
+      description={t('description')}
     >
       <FormField
-        label='Current password'
+        label={t('current')}
         layout='vertical'
       >
         <Input
@@ -62,7 +64,7 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
       </FormField>
       <div className='grid min-w-0 gap-x-form-column gap-y-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'>
         <FormField
-          label='New password'
+          label={t('new')}
           layout='vertical'
         >
           <Input
@@ -77,9 +79,9 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
           />
         </FormField>
         <FormField
-          label='Confirm new password'
+          label={t('confirm')}
           layout='vertical'
-          error={mismatch ? 'Enter the same new password in both fields.' : undefined}
+          error={mismatch ? t('mismatch') : undefined}
         >
           <Input
             type='password'
@@ -98,11 +100,11 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
         className='self-start'
         variant='secondary'
         pending={isChangingPassword}
-        pendingLabel='Changing password…'
+        pendingLabel={t('pending')}
         disabled={loading || !currentPassword || !newPassword || !confirmNewPassword}
         onClick={() => void changePassword()}
       >
-        Change password
+        {t('submit')}
       </MutationButton>
     </Section>
   )

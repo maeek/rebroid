@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { signOut } from 'next-auth/react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -22,6 +23,7 @@ export const AccountMfaSettings = ({
   required?: boolean
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsSecurity.mfa')
   const failureText = useFailureText()
   const [mfaPassword, setMfaPassword] = useState('')
   const [mfaCode, setMfaCode] = useState('')
@@ -32,13 +34,13 @@ export const AccountMfaSettings = ({
     try {
       unwrapActionResult(await disableMfaAction({ currentPassword: mfaPassword, code: mfaCode }))
       toast({
-        title: 'Multi-factor authentication disabled',
-        description: 'Log in again to continue.',
+        title: t('disabledTitle'),
+        description: t('disabledDescription'),
         variant: 'success'
       })
       await signOut({ callbackUrl: '/login', redirect: true })
     } catch (error) {
-      toast({ title: 'Could not disable MFA', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('disableFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsUpdatingMfa(false)
     }
@@ -47,16 +49,14 @@ export const AccountMfaSettings = ({
   return (
     <Section
       surface='plain'
-      title='Multi-factor authentication'
-      description='Use an authenticator app. Each recovery code works once.'
+      title={t('title')}
+      description={t('description')}
     >
-      {initialEnabled && required ? (
-        <p className='text-sm text-foreground-muted'>On. Your administrator requires multi-factor authentication.</p>
-      ) : null}
+      {initialEnabled && required ? <p className='text-sm text-foreground-muted'>{t('requiredNotice')}</p> : null}
       {initialEnabled && !required ? (
         <>
           <FormField
-            label='Current password'
+            label={t('currentPassword')}
             layout='vertical'
           >
             <Input
@@ -68,7 +68,7 @@ export const AccountMfaSettings = ({
             />
           </FormField>
           <FormField
-            label='Authentication or recovery code'
+            label={t('code')}
             layout='vertical'
           >
             <Input
@@ -82,11 +82,11 @@ export const AccountMfaSettings = ({
             className='self-start'
             variant='secondary'
             pending={isUpdatingMfa}
-            pendingLabel='Disabling…'
+            pendingLabel={t('disabling')}
             disabled={loading || !mfaPassword || !mfaCode}
             onClick={() => void disableMfa()}
           >
-            Disable MFA
+            {t('disable')}
           </MutationButton>
         </>
       ) : null}
@@ -97,7 +97,7 @@ export const AccountMfaSettings = ({
           disabled={loading}
           asChild={!loading}
         >
-          {loading ? 'Set up MFA' : <a href='/account/mfa-setup'>Set up MFA</a>}
+          {loading ? t('setUp') : <a href='/account/mfa-setup'>{t('setUp')}</a>}
         </Button>
       )}
     </Section>

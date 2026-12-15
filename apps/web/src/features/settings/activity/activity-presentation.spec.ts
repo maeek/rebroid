@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import plAudit from '@/i18n/messages/pl/audit.json'
 import {
   auditActionLabel,
   auditActorLabel,
+  auditMessageLookup,
   auditValueLabel,
   auditTargetLabel
 } from '@/shared/model/audit-event-presentation'
@@ -16,7 +18,7 @@ describe('audit event presentation', () => {
   })
 
   it('keeps unknown actions readable without hiding new vocabulary', () => {
-    expect(auditActionLabel('application.apk.update')).toBe('Application APK update')
+    expect(auditActionLabel('application.widget.update')).toBe('Application widget update')
     expect(auditValueLabel('future_event.type')).toBe('Future event type')
     expect(auditActionLabel('constructor')).toBe('Constructor')
   })
@@ -38,5 +40,18 @@ describe('audit event presentation', () => {
   it('uses the actor name with safe fallbacks', () => {
     expect(auditActorLabel(previewAuditEvent)).toBe('Alex Morgan')
     expect(auditActorLabel({ ...previewAuditEvent, actorLabel: '', actorUserId: null })).toBe('System')
+  })
+
+  it('uses the translation for known codes and the generated English label for the rest', () => {
+    const polish = auditMessageLookup(plAudit)
+    expect(auditActionLabel('auth.login.success', polish)).toBe('Logowanie')
+    expect(auditActionLabel('application.start', polish)).toBe('Uruchomienie aplikacji')
+    expect(auditActionLabel('application.widget.update', polish)).toBe('Application widget update')
+    expect(auditActionLabel('auth.login', polish)).toBe('Auth login')
+    expect(auditValueLabel('failure', polish)).toBe('Niepowodzenie')
+    expect(auditTargetLabel({ ...previewAuditEvent, resourceLabel: null, resourceType: 'feature_flags' }, polish)).toBe(
+      'Funkcje platformy'
+    )
+    expect(auditActorLabel({ ...previewAuditEvent, actorLabel: '', actorUserId: null }, polish)).toBe('System')
   })
 })
