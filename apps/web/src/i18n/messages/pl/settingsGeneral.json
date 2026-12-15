@@ -2,5 +2,60 @@
   "language": {
     "description": "Menu, etykiety, daty i liczby są wyświetlane w tym języku. Ustawienie jest zapisywane na Twoim koncie.",
     "saveFailed": "Nie udało się zapisać języka"
+  },
+  "page": {
+    "title": "Ogólne",
+    "description": "Dostosuj wygląd, układ podglądu i zdjęcie profilowe."
+  },
+  "appearance": {
+    "title": "Wygląd",
+    "theme": {
+      "label": "Motyw",
+      "description": "Zmiana działa od razu w tej przeglądarce.",
+      "placeholder": "Wybierz motyw"
+    },
+    "viewerPlacement": {
+      "label": "Układ podglądu",
+      "description": "Wybierz, gdzie podgląd ma się wyświetlać na szerokich ekranach. Na wąskich ekranach jest nad treścią strony.",
+      "options": {
+        "right": "Podgląd po prawej",
+        "top": "Podgląd u góry"
+      }
+    },
+    "accent": {
+      "label": "Kolor akcentu",
+      "description": "Tego koloru używają główne akcje, wyróżnienia i akcenty nawigacji.",
+      "saveFailed": "Nie udało się zapisać koloru akcentu",
+      "colors": {
+        "blue": "Niebieski",
+        "cyan": "Cyjan",
+        "green": "Zielony",
+        "purple": "Fioletowy",
+        "pink": "Różowy",
+        "red": "Czerwony",
+        "amber": "Bursztynowy"
+      }
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "managedByAdministrator": "Zdjęciami profilowymi zarządza administrator.",
+    "discard": "Odrzuć zmiany",
+    "save": "Zapisz zdjęcie",
+    "saving": "Zapisywanie…",
+    "saveFailed": "Nie udało się zapisać zdjęcia profilowego"
+  },
+  "avatar": {
+    "label": "Zdjęcie profilowe",
+    "description": "PNG, JPEG lub WebP, do 5 MB. Przycięte do kwadratu. Zmiany obowiązują po zapisaniu.",
+    "unsupportedFile": "Wybierz obraz PNG, JPEG lub WebP o rozmiarze do 5 MB.",
+    "prepareFailed": "Nie udało się przygotować zdjęcia. Spróbuj innego obrazu.",
+    "alt": "Zdjęcie profilowe: {name}",
+    "altUnnamed": "Zdjęcie profilowe użytkownika",
+    "choose": "Wybierz zdjęcie",
+    "preparing": "Przygotowywanie…",
+    "current": "Bieżące zdjęcie",
+    "initials": "Używane są inicjały",
+    "remove": "Usuń zdjęcie"
   }
 }

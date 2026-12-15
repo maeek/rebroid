@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
@@ -11,25 +12,26 @@ type UserDetailPageEntryProps = {
 
 export default async function UserDetailPageEntry({ params }: UserDetailPageEntryProps) {
   const { id } = await params
+  const t = await getTranslations('settingsUsers')
   const { user, groups, sessions } = await getUserDetailPageData(id)
 
   if (!user) {
     return (
       <StandardPage className='gap-2'>
         <PageHeader
-          section={{ label: 'Users & groups' }}
-          trail={[{ label: 'Users', href: '/security/users' }]}
-          title='User'
+          section={{ label: t('page.section') }}
+          trail={[{ label: t('page.users'), href: '/security/users' }]}
+          title={t('page.user')}
         />
         <PageContent>
           <StateView
             scope='page'
             kind='not-found'
-            title='User not found'
-            description='The account may have been removed or the link may be stale.'
+            title={t('notFound.userTitle')}
+            description={t('notFound.userDescription')}
             actions={[
               {
-                label: 'Back to users',
+                label: t('notFound.userBack'),
                 href: '/security/users'
               }
             ]}

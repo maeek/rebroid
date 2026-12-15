@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
@@ -24,6 +25,7 @@ export const ProviderDialog = ({
   onClose: () => void
   onSave: () => void
 }) => {
+  const t = useTranslations('settingsOrchestrator.ai.dialog')
   const { payload: provider, onOpenChangeComplete } = useDialogPayload(currentProvider)
   const openAi = provider?.kind === 'openai'
 
@@ -40,8 +42,8 @@ export const ProviderDialog = ({
         className='max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg'
       >
         <DialogHeader>
-          <DialogTitle>Add AI provider</DialogTitle>
-          <DialogDescription>Connect a provider to draft workflows and use AI in automations.</DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <form
           className='grid min-w-0 gap-5'
@@ -64,8 +66,8 @@ export const ProviderDialog = ({
               {openAi ? (
                 <FormField
                   controlId='provider-create-starter-model'
-                  label='Add GPT-5.6 Luna'
-                  description='Use Luna for workflow drafts. Turn this off to choose a different model after connecting.'
+                  label={t('starterModel')}
+                  description={t('starterModelDescription')}
                   layout='horizontal'
                 >
                   <Switch
@@ -74,22 +76,22 @@ export const ProviderDialog = ({
                   />
                 </FormField>
               ) : (
-                <p className='text-sm text-foreground-muted'>Choose a model after connecting to your server.</p>
+                <p className='text-sm text-foreground-muted'>{t('chooseLater')}</p>
               )}
             </fieldset>
           ) : null}
           {error ? (
             <Notice
               tone='danger'
-              title='Could not connect provider'
+              title={t('connectFailed')}
               description={error}
             />
           ) : null}
           <DialogActions
             pending={isSaving}
-            pendingLabel='Connecting…'
+            pendingLabel={t('connecting')}
             disabled={!provider?.id.trim() || !provider.baseUrl.trim() || (openAi && !provider.apiKey?.trim())}
-            submitLabel={openAi ? 'Connect OpenAI' : 'Connect provider'}
+            submitLabel={openAi ? t('connectOpenAi') : t('connect')}
           />
         </form>
       </DialogContent>

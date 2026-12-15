@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ComponentProps } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -26,7 +27,7 @@ export type Issued = { endpoint: WebhookEndpoint; capability: string }
 export type FinalFocus = ComponentProps<typeof DialogContent>['finalFocus']
 export function WebhookUrlDialog({
   url,
-  continueLabel = 'Done',
+  continueLabel,
   onClose,
   finalFocus
 }: {
@@ -35,6 +36,7 @@ export function WebhookUrlDialog({
   onClose: () => void
   finalFocus?: FinalFocus
 }) {
+  const t = useTranslations('automationPages.webhooks.urlDialog')
   return (
     <Dialog
       open={Boolean(url)}
@@ -44,16 +46,16 @@ export function WebhookUrlDialog({
     >
       <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
-          <DialogTitle>Copy webhook URL</DialogTitle>
-          <DialogDescription>Save this URL in your integration. Anyone with it can send an event.</DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <SecretReveal value={url} />
         <DialogFooter>
           <CopyButton
             value={url}
-            label='Copy URL'
+            label={t('copy')}
           />
-          <Button onClick={onClose}>{continueLabel}</Button>
+          <Button onClick={onClose}>{continueLabel ?? t('done')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -62,6 +64,7 @@ export function WebhookUrlDialog({
 
 export type WebhookChange = {
   label: string
+  title: string
   description: string
   confirm: () => Promise<void>
   disabled?: boolean
@@ -79,6 +82,7 @@ export function WebhookChangeDialog({
   finalFocus: FinalFocus
   onClosed?: () => void
 }) {
+  const t = useTranslations('automationPages.webhooks')
   const failureText = useFailureText()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -106,10 +110,10 @@ export function WebhookChangeDialog({
         onClosed?.()
       }}
       finalFocus={finalFocus}
-      title={change ? change.label + '?' : ''}
+      title={change?.title ?? ''}
       description={change?.description}
       confirmLabel={change?.label ?? ''}
-      pendingLabel='Saving…'
+      pendingLabel={t('saving')}
       pending={pending}
       error={error}
       tone={change?.danger ? 'danger' : 'warning'}
@@ -127,6 +131,7 @@ export function RenameWebhookDialog({
   onClosed: () => void
   finalFocus: FinalFocus
 }) {
+  const t = useTranslations('automationPages.webhooks')
   const failureText = useFailureText()
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -163,8 +168,8 @@ export function RenameWebhookDialog({
         finalFocus={finalFocus}
       >
         <DialogHeader>
-          <DialogTitle>Rename webhook</DialogTitle>
-          <DialogDescription>Choose a new name for “{endpoint.name}”.</DialogDescription>
+          <DialogTitle>{t('rename.title')}</DialogTitle>
+          <DialogDescription>{t('rename.description', { name: endpoint.name })}</DialogDescription>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -175,7 +180,7 @@ export function RenameWebhookDialog({
         >
           <FormField
             layout='vertical'
-            label='Name'
+            label={t('create.name')}
             required
           >
             <Input
@@ -199,8 +204,8 @@ export function RenameWebhookDialog({
             onCancel={() => setOpen(false)}
             disabled={!name.trim() || name.trim() === endpoint.name}
             pending={pending}
-            pendingLabel='Saving…'
-            submitLabel='Save name'
+            pendingLabel={t('saving')}
+            submitLabel={t('rename.save')}
           />
         </form>
       </DialogContent>

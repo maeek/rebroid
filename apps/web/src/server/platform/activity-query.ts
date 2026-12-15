@@ -1,4 +1,5 @@
 import 'server-only'
+import { getAuditMessages } from '@/server/audit/audit-messages'
 import { requireAdmin } from '@/server/auth/authorization'
 import { listAuditEvents } from '@/server/persistence/audit-repository'
 import { auditActionLabel, auditActorLabel } from '@/shared/model/audit-event-presentation'
@@ -10,6 +11,7 @@ const quietCategories = new Set(['auth'])
 
 export const getPlatformActivity = async (): Promise<PlatformActivityItem[]> => {
   await requireAdmin('api')
+  const audit = await getAuditMessages()
   const { events } = listAuditEvents({}, { page: 1, pageSize: 50, sorting: [{ id: 'createdAt', desc: true }] })
   return events
     .filter(event => !quietCategories.has(event.category))
@@ -18,8 +20,8 @@ export const getPlatformActivity = async (): Promise<PlatformActivityItem[]> => 
       id: event.id,
       action: event.action,
       category: event.category,
-      title: auditActionLabel(event.action),
-      actor: auditActorLabel(event),
+      title: auditActionLabel(event.action, audit),
+      actor: auditActorLabel(event, audit),
       target: event.resourceLabel?.trim() || null,
       outcome: event.outcome,
       createdAt: event.createdAt

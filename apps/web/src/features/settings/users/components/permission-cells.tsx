@@ -1,5 +1,6 @@
 import { createContext, useContext, useId } from 'react'
 import { IconCheck, IconMinus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { setPermissionDecision } from '../model/permission-access'
@@ -20,6 +21,7 @@ const PermissionSetting = ({
   disabled: boolean
   onChange: (permissions: PermissionMap) => void
 }) => {
+  const t = useTranslations('settingsUsers')
   const labelId = useId()
   const overridden = permissions[permission.id] !== undefined
   let setting = 'unset'
@@ -31,7 +33,7 @@ const PermissionSetting = ({
         id={`${labelId}-description`}
         className='sr-only'
       >
-        {permission.description}
+        {t(`permission.${permission.id}.description`)}
       </span>
       <Select
         value={setting}
@@ -40,15 +42,15 @@ const PermissionSetting = ({
       >
         <SelectTrigger
           className='w-full'
-          aria-label={`Set ${permission.name}`}
+          aria-label={t('permissionEditor.set', { name: t(`permission.${permission.id}.name`) })}
           aria-describedby={`${labelId}-description`}
         >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value='unset'>Not set</SelectItem>
-          <SelectItem value='allow'>Grant</SelectItem>
-          <SelectItem value='deny'>Deny</SelectItem>
+          <SelectItem value='unset'>{t('permissionEditor.unset')}</SelectItem>
+          <SelectItem value='allow'>{t('permissionEditor.allow')}</SelectItem>
+          <SelectItem value='deny'>{t('permissionEditor.deny')}</SelectItem>
         </SelectContent>
       </Select>
     </div>
@@ -56,6 +58,7 @@ const PermissionSetting = ({
 }
 
 const PermissionEffectiveAccess = ({ decision }: { decision?: EffectivePermissionDecision }) => {
+  const t = useTranslations('settingsUsers.permissionEditor')
   const enabled = decision?.allowed ?? false
   return (
     <div className='grid gap-1'>
@@ -71,10 +74,10 @@ const PermissionEffectiveAccess = ({ decision }: { decision?: EffectivePermissio
             className='size-4 text-foreground-muted'
           />
         )}
-        {enabled ? 'Granted' : 'Not granted'}
+        {enabled ? t('granted') : t('notGranted')}
       </span>
       <span className='break-words text-xs text-foreground-muted'>
-        {decision ? `From ${decision.groupName}` : 'Not granted by a group'}
+        {decision ? t('fromGroup', { group: decision.groupName }) : t('noGroup')}
       </span>
     </div>
   )
@@ -92,14 +95,17 @@ const usePermissionEditor = () => {
   if (!context) throw new Error('Permission cells require an editor context.')
   return context
 }
-export const PermissionIdentityCell = ({ row }: DataGridCellContext<PermissionDefinition, unknown>) => (
-  <div className='grid gap-1'>
-    <span className='font-normal'>
-      <DraftFieldLabel field={['permissions', row.original.id]}>{row.original.name}</DraftFieldLabel>
-    </span>
-    <span className='break-words text-xs leading-5 text-foreground-muted'>{row.original.description}</span>
-  </div>
-)
+export const PermissionIdentityCell = ({ row }: DataGridCellContext<PermissionDefinition, unknown>) => {
+  const t = useTranslations('settingsUsers.permission')
+  return (
+    <div className='grid gap-1'>
+      <span className='font-normal'>
+        <DraftFieldLabel field={['permissions', row.original.id]}>{t(`${row.original.id}.name`)}</DraftFieldLabel>
+      </span>
+      <span className='break-words text-xs leading-5 text-foreground-muted'>{t(`${row.original.id}.description`)}</span>
+    </div>
+  )
+}
 export const PermissionEffectiveCell = ({ row }: DataGridCellContext<PermissionDefinition, unknown>) => {
   const { decisions } = usePermissionEditor()
   return <PermissionEffectiveAccess decision={decisions[row.original.id]} />

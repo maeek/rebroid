@@ -53,6 +53,7 @@ const useLanguagePreference = (savedLocale: Locale) => {
 }
 
 export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
+  const t = useTranslations('settingsGeneral')
   const failureText = useFailureText()
   const router = useRouter()
   const saveAccentColor = useCallback(async (nextAccentColor: AccentColor) => {
@@ -63,7 +64,7 @@ export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
     saveAccentColor,
     onSaveError: error =>
       toast({
-        title: 'Could not save accent color',
+        title: t('appearance.accent.saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { renderWithLocale } from '@/test/i18n'
 import { CastingSidecarServiceSection } from './casting-sidecar-service-section'
 import type { ServiceHealth } from '@/shared/contracts/diagnostics'
 
@@ -57,5 +58,23 @@ describe('display service restart', () => {
       />
     )
     expect(screen.getByRole('button', { name: 'Start display service' })).toBeEnabled()
+  })
+
+  it.each([
+    [1, 'Ponowne uruchomienie rozłączy 1 aktywną sesję podglądu.'],
+    [3, 'Ponowne uruchomienie rozłączy 3 aktywne sesje podglądu.'],
+    [5, 'Ponowne uruchomienie rozłączy 5 aktywnych sesji podglądu.']
+  ] as const)('states the impact of %s sessions with Polish plurals', (activeSessionCount, message) => {
+    renderWithLocale(
+      <CastingSidecarServiceSection
+        health={health}
+        busy={null}
+        onRestart={vi.fn()}
+        activeSessionCount={activeSessionCount}
+      />,
+      'pl'
+    )
+    expect(screen.getByText(message)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Uruchom ponownie usługę wyświetlania' })).toBeVisible()
   })
 })

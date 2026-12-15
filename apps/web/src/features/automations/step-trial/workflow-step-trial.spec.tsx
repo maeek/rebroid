@@ -5,6 +5,7 @@ import { getBff } from '@/lib/http/bff'
 import { runAutomationStepAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { readPendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { completeViewerPointPick, getViewerPointHint } from '@/shared/model/viewer-point-hint'
+import { renderWithLocale } from '@/test/i18n'
 import { WorkflowStepTrial } from './workflow-step-trial'
 import type { AutomationCommand, AutomationRun } from '@/shared/contracts/automation'
 
@@ -109,5 +110,34 @@ describe('WorkflowStepTrial', () => {
     renderTrial(false)
     expect(await screen.findByText('Start the device to try steps')).toBeVisible()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Run step' })).toBeDisabled())
+  })
+
+  it('reports the tried step and its time in the active language', async () => {
+    vi.mocked(runAutomationStepAction).mockResolvedValue(run('running'))
+    vi.mocked(getBff).mockImplementation(async (url: string) => {
+      if (url.startsWith('/api/bff/automations/step-commands'))
+        return { ownerUserId: 'owner-1', commands: [tapCommand] }
+      return {
+        ...run('success'),
+        stepResults: [{ ...run('success').stepResults[0], completedAt: '2026-12-14T10:00:01.600Z' }]
+      }
+    })
+    renderWithLocale(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <WorkflowStepTrial
+          deviceId='device-1'
+          external={false}
+          ready
+        />
+      </QueryClientProvider>,
+      'pl'
+    )
+
+    const runButton = await screen.findByRole('button', { name: 'Uruchom krok' })
+    await waitFor(() => expect(runButton).toBeEnabled())
+    fireEvent.click(runButton)
+
+    expect(await screen.findByText('Zaliczony')).toBeVisible()
+    expect(screen.getByText('1,5 s')).toBeVisible()
   })
 })

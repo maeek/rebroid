@@ -8,6 +8,7 @@ import {
 } from '@/server/orchestrator/automations/webhook-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
+import { renderWithLocale } from '@/test/i18n'
 import { WebhooksPage, WebhooksPageSkeleton } from './page'
 
 const { push, refresh } = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }))
@@ -294,4 +295,37 @@ it('closes the bulk confirmation when every selected webhook disappears', async 
   selectRow('Deploy')
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(deleteWebhookAction).not.toHaveBeenCalled()
+})
+
+it('shows webhook states and bulk counts in Polish', async () => {
+  renderWithLocale(
+    <WebhooksPage
+      enabled
+      endpoints={[
+        summary('release', 'Release', true),
+        summary('deploy', 'Deploy', true),
+        summary('old', 'Old', false),
+        summary('nightly', 'Nightly', false),
+        summary('beta', 'Beta', false)
+      ]}
+    />,
+    'pl'
+  )
+  const row = (name: string) => screen.getByRole('row', { name: `Otwórz ${name}` })
+  expect(row('Release')).toHaveTextContent('Włączony')
+  expect(row('Old')).toHaveTextContent('Wyłączony')
+  const select = (name: string) => fireEvent.click(within(row(name)).getAllByRole('checkbox')[0])
+
+  select('Release')
+  select('Deploy')
+  fireEvent.click(screen.getByRole('button', { name: 'Usuń' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Usunąć 2 webhooki?' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Anuluj' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+  select('Old')
+  select('Nightly')
+  select('Beta')
+  fireEvent.click(screen.getByRole('button', { name: 'Usuń' }))
+  expect(await screen.findByRole('dialog', { name: 'Usunąć 5 webhooków?' })).toBeVisible()
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,7 +16,7 @@ import { DeliverySettings } from './delivery-settings'
 import { WebhookDeliveriesGrid, WebhookListenersGrid } from './editor-grids'
 import { RemoveListener } from './endpoint-actions'
 import { WebhookListenerDialog } from './listener-dialog'
-import { useWebhookStatusTime, webhookStatus } from './webhook-status'
+import { useWebhookStateLabel, useWebhookStatusTime, webhookState } from './webhook-status'
 import type { TriggerApplication } from '../../automations-page/triggers/automation-trigger-resource-options'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { WebhookDelivery, WebhookEndpoint } from '@/shared/contracts/webhooks'
@@ -32,6 +33,8 @@ type WebhookEditorData = {
 }
 
 function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
+  const t = useTranslations('automationPages')
+  const stateLabel = useWebhookStateLabel()
   const router = useRouter()
   const {
     endpoint,
@@ -45,7 +48,7 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
   } = data ?? {}
   const name = endpoint?.name
   const now = useWebhookStatusTime(endpoint ? [endpoint] : [])
-  const status = endpoint && webhookStatus(endpoint, now)
+  const status = endpoint && webhookState(endpoint, now)
   const workflowNames = new Map(workflows.map(item => [item.id, item.name]))
   const targetNames = new Map(targets.map(item => [item.id, item.name]))
   const listenersById = new Map(endpoint?.listeners.map(listener => [listener.id, listener]))
@@ -62,9 +65,9 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
         <PageBreadcrumbRow className='hidden sm:flex'>
           <PageBreadcrumbs
             items={[
-              { label: 'Automations' },
-              { label: 'Webhooks', href: '/automations/webhooks' },
-              { label: name ?? 'Webhook' }
+              { label: t('sections.automations') },
+              { label: t('routes.webhooks'), href: '/automations/webhooks' },
+              { label: name ?? t('routes.webhook') }
             ]}
           />
         </PageBreadcrumbRow>
@@ -74,7 +77,7 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
         >
           <PageBackLink
             href='/automations/webhooks'
-            label='Back to webhooks'
+            label={t('webhooks.editor.back')}
             className='sm:hidden'
           />
           <h1 className='min-w-0 text-lg font-medium [overflow-wrap:anywhere] sm:text-3xl'>
@@ -83,14 +86,14 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
             ) : (
               <EditableTitle
                 title={name}
-                label='Webhook name'
+                label={t('webhooks.editor.name')}
                 maxLength={100}
                 onRename={onRename}
               />
             )}
           </h1>
           {endpoint ? (
-            <Badge variant={status === 'Enabled' ? 'success' : 'neutral'}>{status}</Badge>
+            <Badge variant={status === 'enabled' ? 'success' : 'neutral'}>{status && stateLabel(status)}</Badge>
           ) : (
             <Skeleton className='h-5 w-16 shrink-0' />
           )}
@@ -103,7 +106,7 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
         />
         <Section
           surface='plain'
-          title='Listeners'
+          title={t('webhooks.editor.listeners')}
           actions={
             data ? (
               canRun && (
@@ -146,10 +149,10 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
         </Section>
         <Section
           surface='plain'
-          title='Recent deliveries'
+          title={t('webhooks.editor.recentDeliveries')}
           actions={
             <WorkflowListRefresh
-              label='Refresh deliveries'
+              label={t('webhooks.editor.refreshDeliveries')}
               version={data?.deliveries}
               variant='ghost'
               className='max-sm:size-11'
@@ -163,23 +166,21 @@ function WebhookEditorLayout({ data }: { data?: WebhookEditorData }) {
             reviewBindings={outcome => {
               const listener = listenersById.get(outcome.listenerId)
               if (!listener || listener.workflowId !== outcome.workflowId) {
-                return <span className='text-xs text-foreground-muted'>Listener removed</span>
+                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.listenerRemoved')}</span>
               }
               if (!endpoint || !enabled)
-                return <span className='text-xs text-foreground-muted'>Workflows are disabled</span>
+                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.workflowsDisabled')}</span>
               if (!canRun)
-                return (
-                  <span className='text-xs text-foreground-muted'>Run workflows permission required to review</span>
-                )
+                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.runPermission')}</span>
               const workflow = workflows.find(item => item.id === listener.workflowId)
               const target = targets.find(item => item.id === listener.targetDeviceId)
               if (workflow?.inputRevision === undefined || !target)
-                return <span className='text-xs text-foreground-muted'>Workflow or target unavailable</span>
+                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.unavailable')}</span>
               if (
                 (listener.startPolicy === 'start-if-needed' && !canStart) ||
                 (listener.profileMode && !canSwitchProfile)
               ) {
-                return <span className='text-xs text-foreground-muted'>Device permissions required to review</span>
+                return <span className='text-xs text-foreground-muted'>{t('webhooks.review.devicePermission')}</span>
               }
               return (
                 <div className='grid justify-items-end'>

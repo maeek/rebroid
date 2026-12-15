@@ -1,4 +1,5 @@
 import { IconCalendarStats, IconDotsVertical, IconDownload, IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -7,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { auditExportLimit } from '@/shared/model/audit-export'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -29,13 +31,16 @@ export const ActivityEventsRefresh = () => {
 }
 
 export const ActivityEventsActions = () => {
+  const t = useTranslations('settingsActivity.toolbar')
+  const { number } = useFormatters()
   const controller = useActivityController()
   const { application, loading, result } = useActivityData()
 
   const busy = loading || controller.isNavigating || controller.isPurging || controller.isSavingRetention
   const limitedExport = result.total > auditExportLimit
   const iconOnNarrow = application && !limitedExport
-  const exportLabel = limitedExport ? `Export first ${auditExportLimit.toLocaleString('en-US')}` : 'Export CSV'
+  const exportLimit = number(auditExportLimit)
+  const exportLabel = limitedExport ? t('exportFirst', { limit: exportLimit }) : t('exportCsv')
   const exportContent = (
     <>
       <IconDownload
@@ -50,7 +55,7 @@ export const ActivityEventsActions = () => {
       <Button
         aria-label={exportLabel}
         className={cn(iconOnNarrow && styles.appExport)}
-        title={`Export up to ${auditExportLimit.toLocaleString('en-US')} matching events in the current sort order`}
+        title={t('exportTitle', { limit: exportLimit })}
         variant='secondary'
         asChild={!busy}
         disabled={busy}
@@ -64,7 +69,7 @@ export const ActivityEventsActions = () => {
               disabled={busy}
               variant='secondary'
               size='icon-md'
-              aria-label='Activity actions'
+              aria-label={t('actions')}
             >
               <IconDotsVertical className='size-4' />
             </Button>
@@ -72,7 +77,7 @@ export const ActivityEventsActions = () => {
           <DropdownMenuContent align='end'>
             <DropdownMenuItem onClick={() => controller.setRetentionOpen(true)}>
               <IconCalendarStats className='size-4' />
-              Retention settings
+              {t('retentionSettings')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -80,7 +85,7 @@ export const ActivityEventsActions = () => {
               onClick={() => controller.setPurgeOpen(true)}
             >
               <IconTrash className='size-4' />
-              Purge all logs
+              {t('purgeAll')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

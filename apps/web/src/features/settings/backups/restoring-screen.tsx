@@ -1,17 +1,12 @@
 'use client'
 
 import { useEffect, useEffectEvent, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { nextRestoreProgress, type RestoreProgress } from './model/restore-progress'
 import type { RestoreApi } from './model/restore-api'
-
-const phaseText: Record<'quiescing' | 'restarting' | 'back', string> = {
-  quiescing: 'Waiting for running work to finish and stopping devices.',
-  restarting: 'Rebroid is restarting and applying the backup. This page opens sign-in when it is back.',
-  back: 'Rebroid is back. Opening sign-in…'
-}
 
 const isSettled = (progress: RestoreProgress) => progress.phase === 'back' || progress.phase === 'blocked'
 
@@ -51,7 +46,7 @@ export const RestoringScreen = ({
   intervalMs = 3000,
   onBack,
   onBlockedClose,
-  blockedCloseLabel = 'Back to backups'
+  blockedCloseLabel
 }: {
   observe: RestoreApi['observe']
   intervalMs?: number
@@ -60,6 +55,7 @@ export const RestoringScreen = ({
   onBlockedClose: () => void
   blockedCloseLabel?: string
 }) => {
+  const t = useTranslations('settingsBackups.restoring')
   const progress = useRestoreProgress(observe, intervalMs)
   const back = useEffectEvent(onBack)
   useEffect(() => {
@@ -69,33 +65,42 @@ export const RestoringScreen = ({
   return (
     <div className='grid w-full max-w-xl gap-6'>
       <div className='grid gap-1'>
-        <h1 className='text-2xl font-medium tracking-tight sm:text-3xl'>Restoring backup</h1>
-        <p className='text-sm text-foreground-muted'>
-          Keep this page open. Everyone is signed out when the restore is applied.
-        </p>
+        <h1 className='text-2xl font-medium tracking-tight sm:text-3xl'>{t('title')}</h1>
+        <p className='text-sm text-foreground-muted'>{t('description')}</p>
       </div>
       {progress.phase === 'blocked' ? (
         <Notice
           tone='danger'
-          title='Restore stopped'
-          description={`${progress.blockedBy.name ? `${progress.blockedBy.name}: ` : ''}${progress.blockedBy.message} Rebroid did not restart, nothing was restored and ${progress.blockedBy.devicesNotRestarted?.length ? 'the other ' : ''}stopped devices were started again.`}
+          title={t('stopped')}
+          description={t(
+            progress.blockedBy.devicesNotRestarted?.length ? 'blockedOthersDescription' : 'blockedDescription',
+            {
+              reason: progress.blockedBy.name
+                ? t('blockedBy', { name: progress.blockedBy.name, message: progress.blockedBy.message })
+                : progress.blockedBy.message
+            }
+          )}
           actions={
             <Button
               size='sm'
               variant='outline'
               onClick={onBlockedClose}
             >
-              {blockedCloseLabel}
+              {blockedCloseLabel ?? t('backToBackups')}
             </Button>
           }
         >
           {progress.blockedBy.devicesNotRestarted?.length ? (
             <>
-              <p className='mt-1'>Some stopped devices could not be started again:</p>
+              <p className='mt-1'>{t('notRestarted')}</p>
               <ul className='mt-1 grid gap-0.5 text-foreground-muted'>
                 {progress.blockedBy.devicesNotRestarted.map(device => (
                   <li key={device.deviceId}>
-                    <span className='font-medium text-foreground'>{device.name}</span>: {device.message}
+                    {t.rich('deviceMessage', {
+                      name: device.name,
+                      message: device.message,
+                      strong: chunks => <span className='font-medium text-foreground'>{chunks}</span>
+                    })}
                   </li>
                 ))}
               </ul>
@@ -105,13 +110,13 @@ export const RestoringScreen = ({
       ) : (
         <Notice
           tone='info'
-          title={progress.phase === 'quiescing' ? 'Stopping devices' : 'Restarting Rebroid'}
-          description={phaseText[progress.phase]}
+          title={progress.phase === 'quiescing' ? t('stoppingDevices') : t('restarting')}
+          description={t(`phase.${progress.phase}`)}
         >
           <OperationProgress
             className='mt-1'
             value={null}
-            label='Restore progress'
+            label={t('progress')}
           />
         </Notice>
       )}

@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
@@ -9,13 +10,22 @@ import { StateView } from '@/shared/ui/state-view'
 import type { WebhookDelivery, WebhookListener } from '@/shared/contracts/webhooks'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
+type DeliveryStatus = WebhookDelivery['outcomes'][number]['status']
+
+/** @deprecated English only. Use `useDeliveryStatusLabel`. */
 export const deliveryStatusLabels = {
   queued: 'Run queued',
   target_busy: 'Target busy',
   invalid_inputs: 'Invalid inputs',
   workflow_changed: 'Skipped because the workflow changed',
   unavailable: 'Unavailable'
-} satisfies Record<WebhookDelivery['outcomes'][number]['status'], string>
+} satisfies Record<DeliveryStatus, string>
+
+/** What a delivery did for one listener, in the active language. */
+export function useDeliveryStatusLabel() {
+  const t = useTranslations('automationPages.webhooks.deliveryStatus')
+  return (status: DeliveryStatus) => t(status)
+}
 
 export function WebhookListenersGrid({
   listeners,
@@ -30,14 +40,15 @@ export function WebhookListenersGrid({
   actions: (listener: WebhookListener) => ReactNode
   loading: boolean
 }) {
+  const t = useTranslations('automationPages.webhooks')
   const columns: DataGridColumnDef<WebhookListener>[] = [
     {
       id: 'workflow',
       accessorFn: listener => workflowNames.get(listener.workflowId) ?? listener.workflowId,
-      header: 'Workflow',
+      header: t('listeners.workflow'),
       size: 225,
       enableHiding: false,
-      meta: { label: 'Workflow', compactSlot: 'title', skeleton: { kind: 'text' } },
+      meta: { label: t('listeners.workflow'), compactSlot: 'title', skeleton: { kind: 'text' } },
       cell: ({ getValue, row }) => (
         <ResourceLink href={'/automations/' + encodeURIComponent(row.original.workflowId)}>
           {getValue<string>()}
@@ -47,26 +58,34 @@ export function WebhookListenersGrid({
     {
       id: 'target',
       accessorFn: listener => targetNames.get(listener.targetDeviceId) ?? listener.targetDeviceId,
-      header: 'Target device',
+      header: t('listeners.target'),
       size: 200,
-      meta: { label: 'Target device', compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'text' } },
+      meta: {
+        label: t('listeners.target'),
+        compactSlot: 'details',
+        showCompactLabel: true,
+        skeleton: { kind: 'text' }
+      },
       cell: ({ getValue }) => <span className='[overflow-wrap:anywhere]'>{getValue<string>()}</span>
     },
     {
       id: 'mappings',
-      header: 'Input mappings',
+      header: t('listeners.mappings'),
       size: 250,
-      meta: { label: 'Input mappings', compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'text' } },
+      meta: {
+        label: t('listeners.mappings'),
+        compactSlot: 'details',
+        showCompactLabel: true,
+        skeleton: { kind: 'text' }
+      },
       cell: ({ row: { original } }) => {
         const mappings = Object.entries(original.mappings)
-        if (!mappings.length) return <span className='text-foreground-muted'>None</span>
+        if (!mappings.length) return <span className='text-foreground-muted'>{t('listeners.noMappings')}</span>
         return (
           <ul className='grid gap-1'>
             {mappings.map(([key, path]) => (
               <li key={key}>
-                <code className='break-all text-xs'>
-                  {key} ← {path}
-                </code>
+                <code className='break-all text-xs'>{`${key} ← ${path}`}</code>
               </li>
             ))}
           </ul>
@@ -75,11 +94,11 @@ export function WebhookListenersGrid({
     },
     {
       id: 'actions',
-      header: 'Actions',
+      header: t('listeners.actions'),
       size: 136,
       enableHiding: false,
       enableResizing: false,
-      meta: { label: 'Actions', compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
+      meta: { label: t('listeners.actions'), compactSlot: 'control', skeleton: { kind: 'text', width: 'w-12' } },
       cell: ({ row: { original } }) => <div className='inline-flex items-center gap-1'>{actions(original)}</div>
     }
   ]
@@ -88,7 +107,7 @@ export function WebhookListenersGrid({
       columns={columns}
       data={listeners}
       getRowId={listener => listener.id}
-      virtualized={{ label: 'Webhook listeners' }}
+      virtualized={{ label: t('listeners.gridLabel') }}
       loading={loading ? { rowCount: 2 } : false}
       minWidth='44rem'
       emptyState={
@@ -96,8 +115,8 @@ export function WebhookListenersGrid({
           scope='section'
           kind='empty'
           artwork='workflow'
-          title='No listeners yet'
-          description='Listeners connect this endpoint to workflows and target devices.'
+          title={t('listeners.emptyTitle')}
+          description={t('listeners.emptyDescription')}
         />
       }
     />
@@ -117,30 +136,32 @@ export function WebhookDeliveriesGrid({
   workflowNames: ReadonlyMap<string, string>
   loading: boolean
 }) {
+  const t = useTranslations('automationPages.webhooks')
+  const statusLabel = useDeliveryStatusLabel()
   const columns: DataGridColumnDef<WebhookDelivery>[] = [
     {
       accessorKey: 'createdAt',
-      header: 'Received',
+      header: t('deliveries.received'),
       size: 185,
       enableHiding: false,
-      meta: { label: 'Received', compactSlot: 'title', skeleton: { kind: 'text' } },
+      meta: { label: t('deliveries.received'), compactSlot: 'title', skeleton: { kind: 'text' } },
       cell: ({ row: { original } }) => <DataGridTime value={original.createdAt} />
     },
     {
       accessorKey: 'id',
-      header: 'Delivery ID',
+      header: t('deliveries.id'),
       size: 200,
-      meta: { label: 'Delivery ID', compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'text' } },
+      meta: { label: t('deliveries.id'), compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'text' } },
       cell: ({ row: { original } }) => (
         <code className='select-all break-all text-xs text-foreground-muted'>{original.id}</code>
       )
     },
     {
       id: 'outcomes',
-      header: 'Listener outcomes',
+      header: t('deliveries.outcomes'),
       size: 392,
       meta: {
-        label: 'Listener outcomes',
+        label: t('deliveries.outcomes'),
         compactSlot: 'details',
         showCompactLabel: true,
         skeleton: { kind: 'stacked' }
@@ -158,7 +179,7 @@ export function WebhookDeliveriesGrid({
                     {workflowNames.get(outcome.workflowId) ?? outcome.workflowId}
                   </span>
                   <span className='text-xs text-foreground-muted'>
-                    {deliveryStatusLabels[outcome.status]}
+                    {statusLabel(outcome.status)}
                     {outcome.targetDeviceId &&
                       ' · ' + (targetNames?.get(outcome.targetDeviceId) ?? outcome.targetDeviceId)}
                   </span>
@@ -169,14 +190,14 @@ export function WebhookDeliveriesGrid({
                     href={workflowTraceHref(outcome.workflowId, outcome.runId)}
                     className='inline-flex min-h-11 shrink-0 items-center'
                   >
-                    Open run
+                    {t('deliveries.openRun')}
                   </ResourceLink>
                 )}
               </li>
             ))}
           </ul>
         ) : (
-          <span className='text-foreground-muted'>No active listeners</span>
+          <span className='text-foreground-muted'>{t('deliveries.noListeners')}</span>
         )
     }
   ]
@@ -185,7 +206,7 @@ export function WebhookDeliveriesGrid({
       columns={columns}
       data={deliveries}
       getRowId={delivery => delivery.id}
-      virtualized={{ label: 'Webhook deliveries' }}
+      virtualized={{ label: t('deliveries.gridLabel') }}
       loading={loading ? { rowCount: 2 } : false}
       minWidth='44rem'
       emptyState={
@@ -193,8 +214,8 @@ export function WebhookDeliveriesGrid({
           scope='section'
           kind='empty'
           artwork='activity'
-          title='No deliveries yet'
-          description='Incoming events and their listener outcomes appear here.'
+          title={t('deliveries.emptyTitle')}
+          description={t('deliveries.emptyDescription')}
         />
       }
     />
