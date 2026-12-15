@@ -10,7 +10,9 @@ const translatedFolders = [
   'src/shared/ui',
   'src/features/settings/activity',
   'src/features/settings/users',
-  'src/features/settings/security'
+  'src/features/settings/security',
+  'src/features/automations/pages',
+  'src/features/automations/step-trial'
 ]
 
 const hardCodedCopyRules = {
