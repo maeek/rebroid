@@ -17,6 +17,7 @@ import {
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
+import { DetailFieldRow } from '@/shared/ui/detail-fields'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { egressComposeSnippet } from '../egress-gateway-setup'
 import { egressStatePresentation, exitLocationText } from '../egress-gateway-text'
@@ -27,13 +28,6 @@ import type { EgressGateway } from '@/shared/contracts/egress-gateways'
 export type EgressGatewayDetailsStep = 'overview' | 'setup' | 'manual'
 
 const Code = ({ children }: { children: ReactNode }) => <code className='font-mono text-xs'>{children}</code>
-
-const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className='grid min-w-0 content-start gap-0.5'>
-    <dt className='text-xs text-foreground-muted'>{label}</dt>
-    <dd className='min-w-0 text-sm [overflow-wrap:anywhere]'>{children}</dd>
-  </div>
-)
 
 /** The dialog's content area: the drawer has no padding of its own and scrolls inside. */
 const StepBody = ({ children }: { children: ReactNode }) => {
@@ -53,41 +47,56 @@ const ContainerName = ({ gateway, canViewContainers }: { gateway: EgressGateway;
   )
 }
 
+const Muted = ({ children }: { children: ReactNode }) => <span className='text-foreground-muted'>{children}</span>
+
+/** The gateway's state first, labelled like every other fact, then where its traffic goes. */
 const GatewayFacts = ({ gateway, canViewContainers }: { gateway: EgressGateway; canViewContainers: boolean }) => {
-  const t = useTranslations('platformEgressGateways.details')
+  const t = useTranslations('platformEgressGateways')
   const locale = useLocale()
+  const state = egressStatePresentation(t, gateway.state)
   const exit = exitLocationText(gateway.lastExitIp, gateway.lastExitCountry, locale)
   return (
     <dl
-      aria-label={t('factsLabel')}
-      className='grid grid-cols-1 gap-x-6 gap-y-3 rounded-control border border-surface-border/60 p-3 sm:grid-cols-2'
+      aria-label={t('details.factsLabel')}
+      className='grid min-w-0 gap-x-6 gap-y-4 sm:grid-cols-2'
     >
-      <Fact label={t('container')}>
+      <DetailFieldRow label={t('details.status')}>
+        <DataGridStatus
+          tone={state.tone}
+          pulse={gateway.state === 'reconnecting'}
+        >
+          {state.label}
+        </DataGridStatus>
+      </DetailFieldRow>
+      <DetailFieldRow label={t('details.devices')}>{gateway.deviceCount}</DetailFieldRow>
+      <DetailFieldRow
+        label={t('details.container')}
+        copyValue={gateway.containerName}
+      >
         <ContainerName
           gateway={gateway}
           canViewContainers={canViewContainers}
         />
-      </Fact>
-      <Fact label={t('composeService')}>
-        {gateway.composeService ? (
-          <Code>{gateway.composeService}</Code>
-        ) : (
-          <span className='text-foreground-muted'>{t('none')}</span>
-        )}
-      </Fact>
-      <Fact label={t('egressNetwork')}>
+      </DetailFieldRow>
+      <DetailFieldRow label={t('details.composeService')}>
+        {gateway.composeService ? <Code>{gateway.composeService}</Code> : <Muted>{t('details.none')}</Muted>}
+      </DetailFieldRow>
+      <DetailFieldRow
+        label={t('details.egressNetwork')}
+        copyValue={gateway.egressNetworkName}
+      >
         <Code>{gateway.egressNetworkName}</Code>
-      </Fact>
-      <Fact label={t('gatewayAddress')}>
-        {gateway.gatewayIp ? (
-          <Code>{gateway.gatewayIp}</Code>
-        ) : (
-          <span className='text-foreground-muted'>{t('notAssigned')}</span>
-        )}
-      </Fact>
-      <Fact label={t('lastExitIp')}>{exit ?? <span className='text-foreground-muted'>{t('notTested')}</span>}</Fact>
-      <Fact label={t('devices')}>{gateway.deviceCount}</Fact>
-      <Fact label={t('keepAttached')}>{gateway.keepAttached ? t('on') : t('off')}</Fact>
+      </DetailFieldRow>
+      <DetailFieldRow
+        label={t('details.gatewayAddress')}
+        copyValue={gateway.gatewayIp ?? undefined}
+      >
+        {gateway.gatewayIp ? <Code>{gateway.gatewayIp}</Code> : <Muted>{t('details.notAssigned')}</Muted>}
+      </DetailFieldRow>
+      <DetailFieldRow label={t('details.lastExitIp')}>{exit ?? <Muted>{t('details.notTested')}</Muted>}</DetailFieldRow>
+      <DetailFieldRow label={t('details.keepAttached')}>
+        {gateway.keepAttached ? t('details.on') : t('details.off')}
+      </DetailFieldRow>
     </dl>
   )
 }
@@ -178,6 +187,69 @@ const ManualSetup = ({ gateway }: { gateway: EgressGateway }) => {
 }
 
 /**
+ * Changes to the gateway on the left, quiet, and the check on the right. The dialog closes from its corner button;
+ * the drawer has none, so it gets its own Close.
+ */
+const OverviewActions = ({
+  canRepair,
+  canTest,
+  testing,
+  onClose,
+  onEdit,
+  onRebuild,
+  onTest
+}: {
+  canRepair: boolean
+  canTest: boolean
+  testing: boolean
+  onClose: () => void
+  onEdit: () => void
+  onRebuild: () => void
+  onTest: () => void
+}) => {
+  const t = useTranslations('platformEgressGateways.actions')
+  const drawer = useResponsiveDialogMode() === 'drawer'
+  return (
+    <DialogFooter className='flex-col-reverse items-stretch sm:flex-row sm:items-center sm:justify-between'>
+      <div className='grid grid-cols-2 gap-2 sm:flex'>
+        <Button
+          type='button'
+          variant='ghost'
+          onClick={onEdit}
+        >
+          {t('editGateway')}
+        </Button>
+        <Button
+          type='button'
+          variant='ghost'
+          disabled={!canRepair}
+          onClick={onRebuild}
+        >
+          {t('rebuildGateway')}
+        </Button>
+      </div>
+      <Button
+        type='button'
+        disabled={!canTest || testing}
+        onClick={onTest}
+      >
+        {testing ? t('testing') : t('testConnection')}
+      </Button>
+      {drawer ? (
+        <Button
+          type='button'
+          variant='secondary'
+          className='order-first'
+          onClick={onClose}
+        >
+          {t('close')}
+        </Button>
+      ) : null}
+    </DialogFooter>
+  )
+}
+
+/**
  * The state's reason in full. A route conflict's reason says to use Attach for me, so while Rebroid cannot attach,
  * it says to attach manually instead.
  */
@@ -256,16 +328,9 @@ export const EgressGatewayDetailsDialog = ({
       >
         <StepBody>
           <DialogHeader>
-            <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 pe-8'>
-              <ResponsiveDialogTitle className='min-w-0 truncate'>{gateway.name}</ResponsiveDialogTitle>
-              <DataGridStatus
-                tone={state.tone}
-                pulse={gateway.state === 'reconnecting'}
-                className='text-xs'
-              >
-                {state.label}
-              </DataGridStatus>
-            </div>
+            <ResponsiveDialogTitle className='min-w-0 pe-8 [overflow-wrap:anywhere]'>
+              {gateway.name}
+            </ResponsiveDialogTitle>
             <ResponsiveDialogDescription>{stepDescription(t, gateway, shown)}</ResponsiveDialogDescription>
           </DialogHeader>
 
@@ -274,7 +339,7 @@ export const EgressGatewayDetailsDialog = ({
               {gateway.stateReason || needsSetup ? (
                 <Notice
                   tone={noticeToneFor(state.tone)}
-                  title={needsSetup ? t('details.setupRequired') : state.label}
+                  title={needsSetup ? t('details.setupRequired') : undefined}
                   description={reasonText(t, gateway, canRepair)}
                   actions={
                     needsSetup ? (
@@ -317,59 +382,35 @@ export const EgressGatewayDetailsDialog = ({
 
           {shown === 'manual' ? <ManualSetup gateway={gateway} /> : null}
 
-          <DialogFooter>
-            {shown === 'overview' ? (
-              <>
+          {shown === 'overview' ? (
+            <OverviewActions
+              canRepair={canRepair}
+              canTest={canTest}
+              testing={testing}
+              onClose={() => setOpen(false)}
+              onEdit={() => closeThen(onEdit)}
+              onRebuild={() => closeThen(onRebuild)}
+              onTest={onTest}
+            />
+          ) : (
+            <DialogFooter>
+              <Button
+                type='button'
+                variant='secondary'
+                onClick={() => setStep(shown === 'manual' ? 'setup' : 'overview')}
+              >
+                {t('actions.back')}
+              </Button>
+              {shown === 'manual' ? (
                 <Button
                   type='button'
-                  variant='secondary'
                   onClick={() => setOpen(false)}
                 >
-                  {t('actions.close')}
+                  {t('actions.done')}
                 </Button>
-                <Button
-                  type='button'
-                  variant='outline'
-                  onClick={() => closeThen(onEdit)}
-                >
-                  {t('actions.editGateway')}
-                </Button>
-                <Button
-                  type='button'
-                  variant='outline'
-                  disabled={!canRepair}
-                  onClick={() => closeThen(onRebuild)}
-                >
-                  {t('actions.rebuildGateway')}
-                </Button>
-                <Button
-                  type='button'
-                  disabled={!canTest || testing}
-                  onClick={onTest}
-                >
-                  {testing ? t('actions.testing') : t('actions.testConnection')}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  type='button'
-                  variant='secondary'
-                  onClick={() => setStep(shown === 'manual' ? 'setup' : 'overview')}
-                >
-                  {t('actions.back')}
-                </Button>
-                {shown === 'manual' ? (
-                  <Button
-                    type='button'
-                    onClick={() => setOpen(false)}
-                  >
-                    {t('actions.done')}
-                  </Button>
-                ) : null}
-              </>
-            )}
-          </DialogFooter>
+              ) : null}
+            </DialogFooter>
+          )}
         </StepBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

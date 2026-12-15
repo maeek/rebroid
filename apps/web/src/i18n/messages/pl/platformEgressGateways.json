@@ -98,6 +98,7 @@
   },
   "details": {
     "factsLabel": "Szczegóły bramy",
+    "status": "Stan",
     "container": "Kontener",
     "composeService": "Usługa Compose",
     "none": "Brak",

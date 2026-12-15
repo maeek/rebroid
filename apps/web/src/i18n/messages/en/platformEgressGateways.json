@@ -98,6 +98,7 @@
   },
   "details": {
     "factsLabel": "Gateway details",
+    "status": "Status",
     "container": "Container",
     "composeService": "Compose service",
     "none": "None",
