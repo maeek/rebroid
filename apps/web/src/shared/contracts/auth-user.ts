@@ -1,3 +1,4 @@
+import type { Locale, LocaleSource } from '@/i18n/locales'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
 import type { PermissionMap, ResourceQuota } from '@/shared/permissions/permissions'
 
@@ -30,6 +31,8 @@ export interface PublicUser {
   sessionVersion: number
   avatarDataUrl: string | null
   accentColor: AccentColor
+  locale: Locale
+  localeSource: LocaleSource
   effectivePermissions: PermissionMap
   effectiveQuotas: ResourceQuota
   createdAt: string
@@ -50,4 +53,5 @@ export interface UserEditorInput {
   disabled?: boolean
   avatarDataUrl?: string | null
   accentColor?: AccentColor
+  locale?: Locale
 }

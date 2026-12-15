@@ -1,7 +1,4 @@
-import { isSupportedLocale, type Locale, sourceLocale } from './locales'
-
-/** Where a user's stored language came from: the instance default, or the user's own choice. */
-type LocaleSource = 'default' | 'user'
+import { isSupportedLocale, type Locale, type LocaleSource, sourceLocale } from './locales'
 
 type RequestLocaleInput = {
   userLocale?: string | null

@@ -5,6 +5,7 @@ import {
   writeUsersFileToDatabase
 } from '@/server/persistence/users-repository'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
+import { getWebSettings } from '@/server/web-settings/store'
 import { defaultAccentColor } from '@/shared/model/theme/accent-color'
 import { administratorsGroupId } from '@/shared/permissions/effective-access'
 import { reauthorizeApiToken } from './api-tokens'
@@ -34,6 +35,8 @@ const defaultAdminUser = async (): Promise<StoredUser> => {
     sessionVersion: 1,
     avatarDataUrl: null,
     accentColor: defaultAccentColor,
+    locale: (await getWebSettings()).defaultLocale,
+    localeSource: 'default',
     passwordHash: await hashPassword(initialPassword),
     mfaSecretEncrypted: null,
     mfaRecoveryCodeHashes: [],

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { locales, type Locale } from '@/i18n/locales'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { viewerStreamingPresets, type ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
@@ -26,6 +27,7 @@ export interface WebSettingsResponse {
   aiContextualSuggestionsEnabled: boolean
   auditRetentionDays: number
   passwordMinimumLength: number
+  defaultLocale: Locale
 }
 
 /** Bounds of the settings the web service stores. */
@@ -57,7 +59,8 @@ export const webSettingsSchema = z.object({
   defaultViewerSoundEnabled: z.boolean(),
   aiContextualSuggestionsEnabled: z.boolean(),
   auditRetentionDays: intInRange(webSettingsLimits.auditRetentionDays),
-  passwordMinimumLength: intInRange(passwordMinimumLengthLimits)
+  passwordMinimumLength: intInRange(passwordMinimumLengthLimits),
+  defaultLocale: z.enum(locales)
 })
 
 export const runtimeSettingsSchema = z.object({

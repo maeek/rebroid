@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import 'server-only'
 import { z } from 'zod'
+import { localeSources, supportedLocaleOr } from '@/i18n/locales'
 import { groupPermissionsSchema, groupQuotaSchema, type StoredUser, type UsersFile } from '@/server/auth/user-model'
 import { normalizeGroupQuota } from '@/shared/permissions/permissions'
 import { getDatabase } from './database'
@@ -32,6 +33,8 @@ interface UserRow {
   group_ids_json: string
   created_at: string
   updated_at: string
+  locale: string
+  locale_source: string
 }
 
 export const readUserDisplayNames = (userIds: readonly string[]) => {
@@ -74,6 +77,8 @@ const decodeUser = (row: UserRow): StoredUser => ({
   sessionVersion: row.session_version,
   avatarDataUrl: row.avatar_data_url,
   accentColor: row.accent_color,
+  locale: supportedLocaleOr(row.locale),
+  localeSource: localeSources.find(source => source === row.locale_source) ?? 'default',
   passwordHash: row.password_hash,
   mfaSecretEncrypted: row.mfa_secret_encrypted,
   mfaRecoveryCodeHashes: stringList.parse(JSON.parse(row.mfa_recovery_codes_json)),
@@ -153,7 +158,7 @@ export const writeUsersFileToDatabase = (file: UsersFile, revocation?: ViewerRev
       'INSERT INTO groups (id, name, description, permissions_json, quotas_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET name = excluded.name, description = excluded.description, permissions_json = excluded.permissions_json, quotas_json = excluded.quotas_json, created_at = excluded.created_at, updated_at = excluded.updated_at'
     )
     const insertUser = client.prepare(
-      'INSERT INTO users (id, username, name, disabled, password_change_required, session_version, avatar_data_url, accent_color, password_hash, mfa_secret_encrypted, mfa_recovery_codes_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET username = excluded.username, name = excluded.name, disabled = excluded.disabled, password_change_required = excluded.password_change_required, session_version = excluded.session_version, avatar_data_url = excluded.avatar_data_url, accent_color = excluded.accent_color, password_hash = excluded.password_hash, mfa_secret_encrypted = excluded.mfa_secret_encrypted, mfa_recovery_codes_json = excluded.mfa_recovery_codes_json, created_at = excluded.created_at, updated_at = excluded.updated_at'
+      'INSERT INTO users (id, username, name, disabled, password_change_required, session_version, avatar_data_url, accent_color, password_hash, mfa_secret_encrypted, mfa_recovery_codes_json, created_at, updated_at, locale, locale_source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET username = excluded.username, name = excluded.name, disabled = excluded.disabled, password_change_required = excluded.password_change_required, session_version = excluded.session_version, avatar_data_url = excluded.avatar_data_url, accent_color = excluded.accent_color, password_hash = excluded.password_hash, mfa_secret_encrypted = excluded.mfa_secret_encrypted, mfa_recovery_codes_json = excluded.mfa_recovery_codes_json, created_at = excluded.created_at, updated_at = excluded.updated_at, locale = excluded.locale, locale_source = excluded.locale_source'
     )
     const insertMembership = client.prepare(
       'INSERT INTO group_memberships (user_id, group_id, position) VALUES (?, ?, ?)'
@@ -189,7 +194,9 @@ export const writeUsersFileToDatabase = (file: UsersFile, revocation?: ViewerRev
           user.mfaSecretEncrypted,
           JSON.stringify(user.mfaRecoveryCodeHashes),
           user.createdAt,
-          user.updatedAt
+          user.updatedAt,
+          user.locale,
+          user.localeSource
         )
       if (!isDeepStrictEqual(oldGroupIds, groupIds)) {
         deleteMembership.run(user.id)

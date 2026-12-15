@@ -94,6 +94,8 @@ export const toPublicUser = (file: UsersFile, user: StoredUser): PublicUser => {
     sessionVersion: user.sessionVersion,
     avatarDataUrl: user.avatarDataUrl,
     accentColor: user.accentColor,
+    locale: user.locale,
+    localeSource: user.localeSource,
     effectivePermissions,
     effectiveQuotas: quotas,
     createdAt: user.createdAt,

@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/locales'
 import type { ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
 
 export interface WebSettings {
@@ -13,4 +14,5 @@ export interface WebSettings {
   aiContextualSuggestionsEnabled: boolean
   auditRetentionDays: number
   passwordMinimumLength: number
+  defaultLocale: Locale
 }

@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { locales } from '@/i18n/locales'
 import { parseActionInput as parseValidatedActionInput } from '@/server/actions/validated-action'
 import { isAccentColor, type AccentColor } from '@/shared/model/theme/accent-color'
 import { groupPermissionsSchema, groupQuotaSchema } from './user-model'
@@ -23,7 +24,8 @@ export const userEditorInputSchema = z.object({
   disabled: z.boolean().optional(),
   // The services cap the decoded image at 2 MiB, which is about 2.8 MB once base64 encoded.
   avatarDataUrl: z.string().max(3_000_000).nullable().optional(),
-  accentColor: accentColorSchema.optional()
+  accentColor: accentColorSchema.optional(),
+  locale: z.enum(locales).optional()
 })
 
 export const createUserInputSchema = userEditorInputSchema.extend({

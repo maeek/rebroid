@@ -1,3 +1,4 @@
+import { supportedLocaleOr } from '@/i18n/locales'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import {
   readSettingsDocument,
@@ -59,7 +60,8 @@ const normalize = (value: Partial<WebSettings>): WebSettings => ({
   ),
   passwordMinimumLength: isPasswordMinimumLength(value.passwordMinimumLength)
     ? value.passwordMinimumLength
-    : defaultWebSettings.passwordMinimumLength
+    : defaultWebSettings.passwordMinimumLength,
+  defaultLocale: supportedLocaleOr(value.defaultLocale, defaultWebSettings.defaultLocale)
 })
 
 export const getWebSettings = () =>

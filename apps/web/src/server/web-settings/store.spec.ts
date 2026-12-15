@@ -37,3 +37,13 @@ it('clamps stored values to the shared limits and drops unknown presets', async 
     defaultViewerBitrateMbps: 32
   })
 })
+
+it('keeps a supported default language and falls back to English for anything else', async () => {
+  vi.mocked(readSettingsDocument).mockReturnValueOnce({ defaultLocale: 'pl' })
+  await expect(getWebSettings()).resolves.toMatchObject({ defaultLocale: 'pl' })
+
+  for (const defaultLocale of ['de', 'pl-PL', 42, null]) {
+    vi.mocked(readSettingsDocument).mockReturnValueOnce({ defaultLocale })
+    await expect(getWebSettings()).resolves.toMatchObject({ defaultLocale: 'en' })
+  }
+})
