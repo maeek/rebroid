@@ -193,5 +193,31 @@
     "routeSplit": "Sieć {network} jest podłączona; nic nie zostało uruchomione ponownie.",
     "newAdapter": "Rebroid uruchomił nowy adapter wyjściowy.",
     "alreadyAttached": "Kontener {container} był już podłączony do sieci {network}."
+  },
+  "state": {
+    "connected": {
+      "label": "Połączona",
+      "description": "Kontener VPN działa, a urządzenia na tej bramie łączą się z internetem przez niego."
+    },
+    "reconnecting": {
+      "label": "Łączenie ponowne",
+      "description": "Rebroid łączy się z kontenerem VPN. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki połączenie nie zostanie nawiązane."
+    },
+    "container-stopped": {
+      "label": "Kontener zatrzymany",
+      "description": "Kontener VPN nie działa. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki nie zostanie uruchomiony."
+    },
+    "tunnel-down": {
+      "label": "Tunel nieaktywny",
+      "description": "Kontener VPN działa, ale jego tunel jest nieaktywny. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki tunel nie wróci."
+    },
+    "setup-required": {
+      "label": "Wymagana konfiguracja",
+      "description": "Rebroid nie może podłączyć kontenera VPN, dopóki nie zmienisz konfiguracji. Do tego czasu urządzenia na tej bramie nie mają dostępu do internetu."
+    },
+    "failed": {
+      "label": "Błąd",
+      "description": "Rebroid nie mógł skonfigurować bramy i ponawia próby. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki się nie połączy."
+    }
   }
 }

@@ -193,5 +193,31 @@
     "routeSplit": "Network {network} is attached; nothing was restarted.",
     "newAdapter": "Rebroid started a new egress adapter.",
     "alreadyAttached": "{container} was already attached to network {network}."
+  },
+  "state": {
+    "connected": {
+      "label": "Connected",
+      "description": "The VPN container is running and devices on this gateway reach the internet through it."
+    },
+    "reconnecting": {
+      "label": "Reconnecting",
+      "description": "Rebroid is connecting to the VPN container. Devices on this gateway have no internet until it connects."
+    },
+    "container-stopped": {
+      "label": "Container stopped",
+      "description": "The VPN container is not running. Devices on this gateway have no internet until it runs."
+    },
+    "tunnel-down": {
+      "label": "Tunnel down",
+      "description": "The VPN container is running but its tunnel is down. Devices on this gateway have no internet until it is back."
+    },
+    "setup-required": {
+      "label": "Setup required",
+      "description": "Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then."
+    },
+    "failed": {
+      "label": "Failing",
+      "description": "Rebroid could not set up the gateway and keeps retrying. Devices on this gateway have no internet until it connects."
+    }
   }
 }

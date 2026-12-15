@@ -1,13 +1,13 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { ActionResultError, type ActionResult } from '@/shared/actions/action-result'
-import { exitCountryName } from '@/shared/model/network/egress-gateway-state'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { canDeleteGateway, canTestGateway, type EgressGatewayBulkConfirmation } from './egress-gateway-bulk-actions'
+import { exitCountryNameIn } from './egress-gateway-text'
 import type { EgressGatewaysApi } from './egress-gateways-api'
 import type { EgressGateway, EgressGatewayExitIpTest } from '@/shared/contracts/egress-gateways'
 
@@ -45,6 +45,7 @@ export const useEgressGatewayBulkActions = ({
   onTested: (gateway: EgressGateway, test: EgressGatewayExitIpTest) => void
 }) => {
   const t = useTranslations('platformEgressGateways')
+  const locale = useLocale()
   const failureText = useFailureText()
   const [active, setActive] = useState<{ kind: EgressGatewayBulkPending; ids: ReadonlySet<string> } | null>(null)
   const [singleTestIds, setSingleTestIds] = useState(noIds)
@@ -147,7 +148,7 @@ export const useEgressGatewayBulkActions = ({
       }
       const { exitIp, country } = result.data
       onTested(gateway, result.data)
-      const countryName = exitCountryName(country)
+      const countryName = exitCountryNameIn(country, locale)
       toast({
         title: t('toasts.testedTitle', { name: gateway.name }),
         description: countryName

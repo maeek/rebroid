@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
@@ -16,10 +16,10 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
-import { egressGatewayStatePresentation, exitLocationLabel } from '@/shared/model/network/egress-gateway-state'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { egressComposeSnippet } from '../egress-gateway-setup'
+import { egressStatePresentation, exitLocationText } from '../egress-gateway-text'
 import type { EgressGatewayTranslator } from '../egress-gateway-translator'
 import type { EgressGateway } from '@/shared/contracts/egress-gateways'
 
@@ -55,7 +55,8 @@ const ContainerName = ({ gateway, canViewContainers }: { gateway: EgressGateway;
 
 const GatewayFacts = ({ gateway, canViewContainers }: { gateway: EgressGateway; canViewContainers: boolean }) => {
   const t = useTranslations('platformEgressGateways.details')
-  const exit = exitLocationLabel(gateway.lastExitIp, gateway.lastExitCountry)
+  const locale = useLocale()
+  const exit = exitLocationText(gateway.lastExitIp, gateway.lastExitCountry, locale)
   return (
     <dl
       aria-label={t('factsLabel')}
@@ -189,7 +190,7 @@ const reasonText = (t: EgressGatewayTranslator, gateway: EgressGateway, canRepai
 const stepDescription = (t: EgressGatewayTranslator, gateway: EgressGateway, step: EgressGatewayDetailsStep) => {
   if (step === 'setup') return t('details.setupStep', { network: gateway.egressNetworkName })
   if (step === 'manual') return t('details.manualStep')
-  return egressGatewayStatePresentation(gateway.state).description
+  return egressStatePresentation(t, gateway.state).description
 }
 
 /**
@@ -237,7 +238,7 @@ export const EgressGatewayDetailsDialog = ({
   }
   // A gateway fixed while the dialog is open has no setup left to show.
   const shown = needsSetup ? step : 'overview'
-  const state = egressGatewayStatePresentation(gateway.state)
+  const state = egressStatePresentation(t, gateway.state)
 
   return (
     <ResponsiveDialog

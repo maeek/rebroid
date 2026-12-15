@@ -118,7 +118,17 @@
         }
       },
       "ai": {
-        "detail": "AI steps and agents that use this provider fail until it is resolved."
+        "detail": "AI steps and agents that use this provider fail until it is resolved.",
+        "issue": {
+          "credit_balance_exhausted": "OpenAI credits exhausted",
+          "organization_spend_limit_exceeded": "OpenAI organization spend limit reached",
+          "project_spend_limit_exceeded": "OpenAI project spend limit reached",
+          "organization_usage_limit_exceeded": "OpenAI organization usage limit reached",
+          "insufficient_quota": "OpenAI quota exceeded"
+        }
+      },
+      "gateway": {
+        "title": "{name}: {state}"
       }
     }
   },

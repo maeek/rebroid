@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
-import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
+import { egressStatePresentation } from '../egress-gateway-text'
 import { KeepAttachedField } from './keep-attached-field'
 import type { EgressGatewayTranslator } from '../egress-gateway-translator'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
@@ -290,7 +290,7 @@ export const AttachEgressGatewayDialog = ({
           title={mode === 'attach' ? t('attach.attachFinishingTitle') : t('attach.rebuildFinishingTitle')}
           description={unsettledDescription(
             t,
-            egressGatewayStatePresentation(gateway.state).label,
+            egressStatePresentation(t, gateway.state).label,
             gateway,
             mode,
             unsettled

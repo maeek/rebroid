@@ -2,18 +2,18 @@
 
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { IconInfoCircle, IconLink, IconPencil, IconPlugConnected, IconRefresh, IconTrash } from '@tabler/icons-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
-import { egressGatewayStatePresentation, exitLocationLabel } from '@/shared/model/network/egress-gateway-state'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { skippedDeleteTitle, skippedTestTitle } from '../egress-gateway-bulk-actions'
+import { egressStatePresentation, exitLocationText } from '../egress-gateway-text'
 import { BulkEgressGatewaysDialog } from './bulk-egress-gateways-dialog'
 import type { EgressGatewayBulkActions } from '../use-egress-gateway-bulk-actions'
 import type { EgressGateway } from '@/shared/contracts/egress-gateways'
@@ -47,7 +47,7 @@ const sortGateways = (gateways: EgressGateway[], sorting: SortingState) => {
 const GatewayState = ({ gateway, testing }: { gateway: EgressGateway; testing: boolean }) => {
   const t = useTranslations('platformEgressGateways')
   if (testing) return <DataGridStatus pulse>{t('actions.testing')}</DataGridStatus>
-  const state = egressGatewayStatePresentation(gateway.state)
+  const state = egressStatePresentation(t, gateway.state)
   return (
     <DataGridStatus
       tone={state.tone}
@@ -74,7 +74,8 @@ const StateReason = ({ gateway }: { gateway: EgressGateway }) => {
 
 const ExitLocation = ({ gateway }: { gateway: EgressGateway }) => {
   const t = useTranslations('platformEgressGateways')
-  const label = exitLocationLabel(gateway.lastExitIp, gateway.lastExitCountry)
+  const locale = useLocale()
+  const label = exitLocationText(gateway.lastExitIp, gateway.lastExitCountry, locale)
   if (!label) return <span className='text-foreground-muted'>{t('grid.notTested')}</span>
   return (
     <span className='grid min-w-0'>
@@ -127,6 +128,7 @@ export const EgressGatewaysGrid = ({
   onDelete: (gateway: EgressGateway) => void
 }) => {
   const t = useTranslations('platformEgressGateways')
+  const locale = useLocale()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -181,7 +183,7 @@ export const EgressGatewaysGrid = ({
       },
       {
         id: 'state',
-        accessorFn: gateway => egressGatewayStatePresentation(gateway.state).label,
+        accessorFn: gateway => egressStatePresentation(t, gateway.state).label,
         header: t('grid.columns.state'),
         size: 150,
         meta: {
@@ -209,7 +211,7 @@ export const EgressGatewaysGrid = ({
       },
       {
         id: 'exit',
-        accessorFn: gateway => exitLocationLabel(gateway.lastExitIp, gateway.lastExitCountry) ?? '',
+        accessorFn: gateway => exitLocationText(gateway.lastExitIp, gateway.lastExitCountry, locale) ?? '',
         header: t('grid.columns.lastExitIp'),
         size: 180,
         enableSorting: false,
@@ -225,7 +227,7 @@ export const EgressGatewaysGrid = ({
         cell: ({ row }) => row.original.deviceCount
       }
     ],
-    [t, testingIds]
+    [t, locale, testingIds]
   )
 
   return (

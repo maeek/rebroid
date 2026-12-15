@@ -118,7 +118,17 @@
         }
       },
       "ai": {
-        "detail": "Kroki AI i agenci korzystający z tego dostawcy nie będą działać, dopóki problem nie zostanie rozwiązany."
+        "detail": "Kroki AI i agenci korzystający z tego dostawcy nie będą działać, dopóki problem nie zostanie rozwiązany.",
+        "issue": {
+          "credit_balance_exhausted": "Wyczerpano kredyty OpenAI",
+          "organization_spend_limit_exceeded": "Osiągnięto limit wydatków organizacji OpenAI",
+          "project_spend_limit_exceeded": "Osiągnięto limit wydatków projektu OpenAI",
+          "organization_usage_limit_exceeded": "Osiągnięto limit zużycia organizacji OpenAI",
+          "insufficient_quota": "Przekroczono przydział OpenAI"
+        }
+      },
+      "gateway": {
+        "title": "{name}: {state}"
       }
     }
   },

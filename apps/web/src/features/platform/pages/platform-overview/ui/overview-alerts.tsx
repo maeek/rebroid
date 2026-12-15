@@ -110,6 +110,7 @@ const OverviewAlertsList = ({ alerts }: { alerts: readonly OverviewAlert[] }) =>
 export const OverviewAlerts = ({ initialInputs }: { initialInputs: OverviewAlertInputs | null }) => {
   const reportSummary = useContext(OverviewAlertSummaryContext)
   const t = useTranslations('platformPages.overview.alerts')
+  const egress = useTranslations('platformEgressGateways')
   const activeLocale = useLocale()
   const locale = isSupportedLocale(activeLocale) ? activeLocale : sourceLocale
   const { data } = useQuery({
@@ -123,8 +124,8 @@ export const OverviewAlerts = ({ initialInputs }: { initialInputs: OverviewAlert
   })
   // Measured against when the inputs were read, so the server and the browser render the same list.
   const alerts = useMemo(
-    () => (data ? buildOverviewAlerts(data, Date.parse(data.collectedAt), { t, locale }) : []),
-    [data, t, locale]
+    () => (data ? buildOverviewAlerts(data, Date.parse(data.collectedAt), { t, egress, locale }) : []),
+    [data, t, egress, locale]
   )
   const summary = summarize(alerts)
 

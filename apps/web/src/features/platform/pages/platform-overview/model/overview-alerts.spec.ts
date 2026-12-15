@@ -8,7 +8,8 @@ import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
 
 const text = (locale: Locale) => ({
   locale,
-  t: createTranslator({ locale, messages: loadMessages(locale), namespace: 'platformPages.overview.alerts' })
+  t: createTranslator({ locale, messages: loadMessages(locale), namespace: 'platformPages.overview.alerts' }),
+  egress: createTranslator({ locale, messages: loadMessages(locale), namespace: 'platformEgressGateways' })
 })
 const buildOverviewAlerts = (value: OverviewAlertInputs, at: number) => buildAlerts(value, at, text('en'))
 
@@ -146,7 +147,7 @@ describe('overview alerts', () => {
           ]
         })
       )
-    ).toEqual(['Sweden VPN: tunnel down', 'OpenAI quota exceeded'])
+    ).toEqual(['Sweden VPN: Tunnel down', 'OpenAI quota exceeded'])
   })
 
   it('skips sources that could not be read', () => {

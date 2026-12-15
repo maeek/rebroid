@@ -1,5 +1,4 @@
 import { formatBytes } from '@/lib/format-bytes'
-import { aiBillingIssueLabel } from '@/shared/model/ai/ai-billing-issue'
 import {
   activeBackupJob,
   backupJobProgress,
@@ -7,7 +6,8 @@ import {
   recentBackupOutcome
 } from '@/shared/model/backups/backup-presentation'
 import { dockerRuntimeHealth, type DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
-import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
+import { egressStatePresentation } from '../../egress-gateways/egress-gateway-text'
+import type { EgressGatewayTranslator } from '../../egress-gateways/egress-gateway-translator'
 import type { Locale } from '@/i18n/locales'
 import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
 import type { useTranslations } from 'next-intl'
@@ -15,6 +15,8 @@ import type { useTranslations } from 'next-intl'
 /** The alert messages and the language their numbers are written in. */
 export type OverviewAlertText = {
   t: ReturnType<typeof useTranslations<'platformPages.overview.alerts'>>
+  /** The egress gateway page's messages, for gateway states. */
+  egress: EgressGatewayTranslator
   locale: Locale
 }
 
@@ -157,21 +159,24 @@ const aiAlerts = (issues: OverviewAlertInputs['aiBillingIssues'], { t }: Overvie
   (issues ?? []).map(({ providerId, issue }) => ({
     id: `ai:${providerId}`,
     tone: 'warning',
-    title: aiBillingIssueLabel(issue.code),
+    title: t(`ai.issue.${issue.code}`),
     detail: t('ai.detail'),
     href: `/platform/ai/${encodeURIComponent(providerId)}`
   }))
 
-const gatewayAlerts = (gateways: OverviewAlertInputs['egressGateways']): OverviewAlert[] =>
+const gatewayAlerts = (
+  gateways: OverviewAlertInputs['egressGateways'],
+  { t, egress }: OverviewAlertText
+): OverviewAlert[] =>
   (gateways ?? []).flatMap(gateway => {
-    const state = egressGatewayStatePresentation(gateway.state)
+    const state = egressStatePresentation(egress, gateway.state)
     // Reconnecting settles by itself; it only matters when it does not.
     if (state.routesTraffic || gateway.state === 'reconnecting') return []
     return [
       {
         id: `egress:${gateway.id}`,
         tone: state.tone === 'danger' ? 'danger' : 'warning',
-        title: `${gateway.name}: ${state.label.toLowerCase()}`,
+        title: t('gateway.title', { name: gateway.name, state: state.label }),
         detail: state.description,
         href: '/security/egress-gateways'
       } satisfies OverviewAlert
@@ -190,7 +195,7 @@ export const buildOverviewAlerts = (
     ...serviceAlerts(inputs.health, text),
     ...hostAlerts(inputs, text),
     ...backupAlerts(inputs.backupJobs, now, text),
-    ...gatewayAlerts(inputs.egressGateways),
+    ...gatewayAlerts(inputs.egressGateways, text),
     ...aiAlerts(inputs.aiBillingIssues, text)
   ]
     .filter((alert): alert is OverviewAlert => alert !== null)
