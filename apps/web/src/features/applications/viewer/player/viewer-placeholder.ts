@@ -1,8 +1,8 @@
 import type { ComponentType } from 'react'
 import { IconAlertTriangle, IconLoader2, IconPlayerPlay } from '@tabler/icons-react'
 import { presentApplicationFailure } from '@/features/applications/model/application-failure'
-import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 
 export type ViewerPlaceholder = {
   title: string

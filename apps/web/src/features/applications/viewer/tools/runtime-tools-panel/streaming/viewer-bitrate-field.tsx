@@ -16,23 +16,23 @@ export const ViewerBitrateField = ({
 }) => {
   const t = useTranslations('viewer.streaming.settings')
   return (
-  <FormField
-    field={field}
-    layout='vertical'
-    label={t('bitrate')}
-    description={t('bitrateDescription')}
-  >
-    <NumberSliderField
-      loading={loading}
-      value={value}
-      min={1}
-      max={32}
-      step={0.5}
-      suffix=' Mbps'
-      layout='side-by-side'
-      rangeLabel={t('bitrateRange')}
-      onValueChange={onValueChange}
-    />
-  </FormField>
+    <FormField
+      field={field}
+      layout='vertical'
+      label={t('bitrate')}
+      description={t('bitrateDescription')}
+    >
+      <NumberSliderField
+        loading={loading}
+        value={value}
+        min={1}
+        max={32}
+        step={0.5}
+        suffix=' Mbps'
+        layout='side-by-side'
+        rangeLabel={t('bitrateRange')}
+        onValueChange={onValueChange}
+      />
+    </FormField>
   )
 }

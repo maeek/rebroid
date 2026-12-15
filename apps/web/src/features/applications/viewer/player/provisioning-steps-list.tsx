@@ -70,9 +70,7 @@ export const ProvisioningStepsList = ({ app, steps }: { app: AppDefinition; step
               aria-hidden='true'
               className={styles.fill}
             />
-            <span className='sr-only'>
-              {t(`stepState.${step.state}`, { label: t(`steps.${step.id}.label`) })}
-            </span>
+            <span className='sr-only'>{t(`stepState.${step.state}`, { label: t(`steps.${step.id}.label`) })}</span>
           </li>
         ))}
       </ol>

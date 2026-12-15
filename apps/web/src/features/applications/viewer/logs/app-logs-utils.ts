@@ -1,5 +1,5 @@
-import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 
 export type LogSource = 'orchestrator' | 'container' | 'adb'
 

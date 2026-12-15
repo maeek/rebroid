@@ -22,38 +22,38 @@ export const AppLogsControls = ({
 }: AppLogsControlsProps) => {
   const t = useTranslations('viewer.logs')
   return (
-  <>
-    <span className='flex items-center gap-1.5 text-xs text-foreground-muted'>
-      <span aria-hidden>{t('source')}</span>
-      <Select
-        value={source}
-        onValueChange={onSourceChange}
-      >
-        <SelectTrigger
-          aria-label={t('sourceLabel')}
-          className='h-8 w-fit min-w-44'
+    <>
+      <span className='flex items-center gap-1.5 text-xs text-foreground-muted'>
+        <span aria-hidden>{t('source')}</span>
+        <Select
+          value={source}
+          onValueChange={onSourceChange}
         >
-          <SelectValue>{t(`sources.${source}`)}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value='orchestrator'>{t('sources.orchestrator')}</SelectItem>
-          <SelectItem value='container'>{t('sources.container')}</SelectItem>
-          <SelectItem value='adb'>{t('sources.adb')}</SelectItem>
-        </SelectContent>
-      </Select>
-    </span>
-    <LogsToggleButton
-      pressed={isLive}
-      disabled={sourceUnavailable}
-      onClick={() => onLiveChange(!isLive)}
-    >
-      <StatusDot
-        tone={isLive ? 'primary' : 'neutral'}
-        size='sm'
-        pulse={isLive}
-      />
-      {t('live')}
-    </LogsToggleButton>
-  </>
+          <SelectTrigger
+            aria-label={t('sourceLabel')}
+            className='h-8 w-fit min-w-44'
+          >
+            <SelectValue>{t(`sources.${source}`)}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value='orchestrator'>{t('sources.orchestrator')}</SelectItem>
+            <SelectItem value='container'>{t('sources.container')}</SelectItem>
+            <SelectItem value='adb'>{t('sources.adb')}</SelectItem>
+          </SelectContent>
+        </Select>
+      </span>
+      <LogsToggleButton
+        pressed={isLive}
+        disabled={sourceUnavailable}
+        onClick={() => onLiveChange(!isLive)}
+      >
+        <StatusDot
+          tone={isLive ? 'primary' : 'neutral'}
+          size='sm'
+          pulse={isLive}
+        />
+        {t('live')}
+      </LogsToggleButton>
+    </>
   )
 }

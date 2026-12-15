@@ -1,8 +1,8 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { externalDeviceBffPath, type ExternalDevice, ExternalViewerGrant } from '@/shared/contracts/external-device'

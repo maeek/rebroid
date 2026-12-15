@@ -11,7 +11,8 @@ const graphHeight = 64
 const redrawIntervalMs = 1_000
 
 /** Graph titles and legend entries are `viewer.streaming.graphs.<key>`. */
-type GraphLabel = 'frameRate' | 'presented' | 'source' | 'bitrate' | 'droppedFrames' | 'relay' | 'queue' | 'jitter' | 'network' | 'rtt'
+type GraphLabel =
+  'frameRate' | 'presented' | 'source' | 'bitrate' | 'droppedFrames' | 'relay' | 'queue' | 'jitter' | 'network' | 'rtt'
 type LegendEntry = { label: GraphLabel; secondary?: boolean }
 type GraphRow = { kind: StreamGraphKind; title: GraphLabel; legend?: LegendEntry[] }
 

@@ -126,7 +126,12 @@ describe('automatic diagnostic logs', () => {
     await advance()
     expect(result.current.isLive).toBe(false)
     expect(toast).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ title: 'Could not load logs', detail: message, requestId: 'logs-ref', variant: 'danger' })
+      expect.objectContaining({
+        title: 'Could not load logs',
+        detail: message,
+        requestId: 'logs-ref',
+        variant: 'danger'
+      })
     )
     expect(readApplicationLogs).toHaveBeenCalledTimes(2)
     await advance(9000)

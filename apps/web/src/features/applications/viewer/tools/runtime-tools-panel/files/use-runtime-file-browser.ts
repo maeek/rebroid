@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -30,6 +31,7 @@ const runtimeFilesUrl = (appId: string, path: string) => {
 }
 
 export const useRuntimeFileBrowser = (appId: string, scope: string) => {
+  const t = useTranslations('viewer.files.toasts')
   const failureText = useFailureText()
   const queryClient = useQueryClient()
   const [currentPath, setCurrentPath] = useState(runtimeDownloadsPath)
@@ -102,17 +104,17 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
         const created = unwrapActionResult(await createApplicationRuntimeDirectoryAction(appId, currentPath, name))
         updateParentCache(currentPath, current => [...current, created])
         toast({
-          title: 'Folder created',
-          description: `${created.name} is available in ${currentPath}.`,
+          title: t('created'),
+          description: t('createdDescription', { name: created.name, path: currentPath }),
           variant: 'success'
         })
         return true
       } catch (error) {
-        failureText.toast('Could not create folder', error)
+        failureText.toast(t('createFailed'), error)
         return false
       }
     },
-    [failureText, appId, currentPath, updateParentCache]
+    [failureText, appId, currentPath, t, updateParentCache]
   )
 
   const renameFile = useCallback(
@@ -126,14 +128,14 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
         if (entry.type === 'directory') {
           void queryClient.invalidateQueries({ queryKey: ['runtime-files', scope] })
         }
-        toast({ title: 'Item renamed', description: `${entry.name} is now ${renamed.name}.` })
+        toast({ title: t('renamed'), description: t('renamedDescription', { from: entry.name, to: renamed.name }) })
         return renamed
       } catch (error) {
-        failureText.toast('Could not rename item', error)
+        failureText.toast(t('renameFailed'), error)
         return null
       }
     },
-    [failureText, appId, scope, currentPath, queryClient, updateParentCache]
+    [failureText, appId, scope, currentPath, queryClient, t, updateParentCache]
   )
 
   const deleteFile = useCallback(
@@ -146,17 +148,17 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
           void queryClient.invalidateQueries({ queryKey: ['runtime-files', scope] })
         }
         toast({
-          title: 'Item deleted',
-          description: `${entry.name} was permanently deleted.`,
+          title: t('deleted', { count: 1 }),
+          description: t('deletedDescription', { name: entry.name }),
           variant: 'success'
         })
         return true
       } catch (error) {
-        failureText.toast('Could not delete item', error)
+        failureText.toast(t('deleteFailed'), error)
         return false
       }
     },
-    [failureText, appId, scope, currentPath, queryClient, updateParentCache]
+    [failureText, appId, scope, currentPath, queryClient, t, updateParentCache]
   )
 
   /** Deletes each entry with its own request, reports one summary and keeps the entries that failed selected. */
@@ -169,8 +171,8 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
         items,
         ({ entry }) => deleteApplicationRuntimeFileAction(appId, entry.path),
         {
-          successTitle: entries.length === 1 ? 'Item deleted' : `${entries.length} items deleted`,
-          failureTitle: 'Some items could not be deleted'
+          successTitle: t('deleted', { count: entries.length }),
+          failureTitle: t('bulkDeleteFailed')
         }
       )
       updateParentCache(folder, current => current.filter(candidate => !succeededIds.has(candidate.path)))
@@ -179,7 +181,7 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
       void queryClient.invalidateQueries({ queryKey: ['runtime-files', scope] })
       return succeededIds
     },
-    [failureText, appId, scope, currentPath, deselect, queryClient, updateParentCache]
+    [failureText, appId, scope, currentPath, deselect, queryClient, t, updateParentCache]
   )
 
   const downloadFile = useCallback(
@@ -197,13 +199,13 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
         )
         downloadDataUrl(download.dataUrl, download.name)
       } catch (error) {
-        failureText.toast('Could not download file', error)
+        failureText.toast(t('downloadFailed'), error)
       } finally {
         inFlight.delete(key)
         setPendingDownloads(new Map(inFlight))
       }
     },
-    [failureText, appId]
+    [failureText, appId, t]
   )
   const isDownloading = useCallback((path: string) => pendingDownloads.has(path), [pendingDownloads])
 

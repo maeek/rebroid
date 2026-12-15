@@ -12,13 +12,14 @@ import {
   IconTrash
 } from '@tabler/icons-react'
 import { functionalUpdate } from '@tanstack/react-table'
+import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { formatDateLocale } from '@/lib/format'
+import { useFormatters } from '@/lib/use-formatters'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid, type DataGridRowFocus } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -33,7 +34,6 @@ import type { RefreshResult } from '@/hooks/use-refresh-confirmation'
 import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const sortLabels = { name: 'Name', size: 'Size', modified: 'Modified' } satisfies Record<RuntimeFileSort, string>
 const sortFields: RuntimeFileSort[] = ['name', 'size', 'modified']
 const sortDirectionArrow = { asc: ' ↑', desc: ' ↓' } satisfies Record<RuntimeFileSortDirection, string>
 const getRowId = (entry: ApplicationRuntimeFile) => entry.path
@@ -104,6 +104,9 @@ export const RuntimeFileList = ({
   const selectedEntries = bulkSelection ? files.filter(entry => bulkSelection.selectedIds.has(entry.path)) : []
   const focusRequest = focus?.request
   const onFocusRestored = focus?.onRestored
+  const t = useTranslations('viewer.files')
+  const locale = useLocale()
+  const formatters = useFormatters()
   const listRef = useRef<HTMLDivElement>(null)
   const [listWidth, setListWidth] = useState(0)
   const compact = listWidth > 0 && listWidth < 560
@@ -138,7 +141,7 @@ export const RuntimeFileList = ({
       {
         id: 'name',
         accessorKey: 'name',
-        header: 'Name',
+        header: t('columns.name'),
         size: nameWidth,
         sortDescFirst: false,
         enableHiding: false,
@@ -172,12 +175,12 @@ export const RuntimeFileList = ({
               <span className='grid min-w-0'>
                 <span className='truncate'>{entry.name}</span>
                 {isDownloading?.(entry.path) ? (
-                  <span className='text-xs font-normal text-foreground-muted'>Preparing download…</span>
+                  <span className='text-xs font-normal text-foreground-muted'>{t('preparingDownload')}</span>
                 ) : null}
                 {compact ? (
                   <span className='truncate text-xs font-normal text-foreground-muted'>
-                    {runtimeFileEntryDetail(entry)}
-                    {entry.modifiedAt ? ` · ${formatDateLocale(entry.modifiedAt)}` : ''}
+                    {runtimeFileEntryDetail(t, entry, locale)}
+                    {entry.modifiedAt ? ` · ${formatters.dateTime(entry.modifiedAt)}` : ''}
                   </span>
                 ) : null}
               </span>
@@ -188,28 +191,28 @@ export const RuntimeFileList = ({
       {
         id: 'size',
         accessorKey: 'sizeBytes',
-        header: 'Size',
+        header: t('columns.size'),
         size: 100,
         meta: { kind: 'bytes' },
         cell: ({ row: { original: entry } }) => (
           <span className='text-foreground-muted'>
-            {entry.type === 'directory' && entry.itemCount === null ? '—' : runtimeFileEntryDetail(entry)}
+            {entry.type === 'directory' && entry.itemCount === null ? '—' : runtimeFileEntryDetail(t, entry, locale)}
           </span>
         )
       },
       {
         id: 'modified',
         accessorKey: 'modifiedAt',
-        header: 'Modified',
+        header: t('columns.modified'),
         size: 192,
         cell: ({ row }) => (
           <span className='whitespace-nowrap text-foreground-muted'>
-            {row.original.modifiedAt ? formatDateLocale(row.original.modifiedAt) : '—'}
+            {formatters.dateTime(row.original.modifiedAt)}
           </span>
         )
       }
     ],
-    [compact, files, isDownloading, nameWidth, onOpen, onPrefetch]
+    [compact, files, formatters, isDownloading, locale, nameWidth, onOpen, onPrefetch, t]
   )
   const sorting = [{ id: sort, desc: sortDirection === 'desc' }]
 
@@ -223,12 +226,12 @@ export const RuntimeFileList = ({
         search={{
           value: searchQuery,
           locallyByDefault: true,
-          placeholder: 'Search this folder',
+          placeholder: t('searchPlaceholder'),
           items: () =>
             folderEntries.map(entry => ({
               key: entry.path,
               title: entry.name,
-              detail: entry.type === 'directory' ? 'Folder' : 'File',
+              detail: entry.type === 'directory' ? t('folder') : t('inspector.file'),
               open: () => onOpen(entry)
             })),
           onChange: onSearchChange,
@@ -247,7 +250,7 @@ export const RuntimeFileList = ({
                     onClick={() => onDeleteMany(selectedEntries)}
                   >
                     <IconTrash className='size-4' />
-                    Delete selected
+                    {t('deleteSelected')}
                   </Button>
                 )
               }
@@ -262,10 +265,10 @@ export const RuntimeFileList = ({
                     type='button'
                     size='sm'
                     variant='ghost'
-                    aria-label={`Sort by ${sortLabels[sort]}, ${sortDirection === 'asc' ? 'ascending' : 'descending'}`}
+                    aria-label={t('sortLabel', { field: t(`columns.${sort}`), direction: sortDirection })}
                   >
                     <IconArrowsSort className='size-4' />
-                    Sort
+                    {t('sort')}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align='end'>
@@ -274,7 +277,7 @@ export const RuntimeFileList = ({
                       key={field}
                       onClick={() => onSort(field, field === sort && sortDirection === 'asc' ? 'desc' : 'asc')}
                     >
-                      {sortLabels[field]}
+                      {t(`columns.${field}`)}
                       {field === sort ? sortDirectionArrow[sortDirection] : ''}
                     </DropdownMenuItem>
                   ))}
@@ -286,7 +289,7 @@ export const RuntimeFileList = ({
               variant='ghost'
               disabled={loading}
               isRefreshing={refreshing}
-              pendingLabel='Refreshing…'
+              pendingLabel={t('refreshing')}
               refreshResult={refreshResult}
               onRefresh={onRefresh}
             />
@@ -296,7 +299,7 @@ export const RuntimeFileList = ({
         <DataGrid
           columns={compact ? columns.slice(0, 1) : columns}
           data={files}
-          virtualized={{ label: 'Folder entries', resetKey: searchQuery }}
+          virtualized={{ label: t('entriesLabel'), resetKey: searchQuery }}
           focusRow={focusRow}
           getRowId={getRowId}
           loading={loading}
@@ -316,17 +319,17 @@ export const RuntimeFileList = ({
                   onSelect={() => onDownload(entry)}
                 >
                   <IconDownload className='size-4' />
-                  {isDownloading?.(entry.path) ? 'Preparing download…' : 'Download'}
+                  {isDownloading?.(entry.path) ? t('preparingDownload') : t('download')}
                 </ContextMenuItem>
               ) : (
                 <ContextMenuItem onSelect={() => onOpen(entry)}>
-                  <IconFolderOpen className='size-4' /> Open folder
+                  <IconFolderOpen className='size-4' /> {t('openFolder')}
                 </ContextMenuItem>
               )}
               {canManageFiles ? (
                 <>
                   <ContextMenuItem onSelect={() => onRename(entry)}>
-                    <IconPencil className='size-4' /> Rename
+                    <IconPencil className='size-4' /> {t('rename.submit')}
                   </ContextMenuItem>
                   {onDeleteMany && bulkSelection?.selectedIds.has(entry.path) && selectedEntries.length > 1 ? (
                     <ContextMenuItem
@@ -334,14 +337,14 @@ export const RuntimeFileList = ({
                       disabled={bulkSelection.disabled}
                       onSelect={() => onDeleteMany(selectedEntries)}
                     >
-                      <IconTrash className='size-4' /> Delete selected ({selectedEntries.length})
+                      <IconTrash className='size-4' /> {t('deleteSelectedCount', { count: selectedEntries.length })}
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem
                     variant='danger'
                     onSelect={() => onDelete(entry)}
                   >
-                    <IconTrash className='size-4' /> Delete
+                    <IconTrash className='size-4' /> {t('deleteAction')}
                   </ContextMenuItem>
                 </>
               ) : null}
@@ -351,7 +354,7 @@ export const RuntimeFileList = ({
             if (entry.type !== 'file') {
               return (
                 <RowActionButton
-                  label={`Open ${entry.name}`}
+                  label={t('openNamed', { name: entry.name })}
                   onClick={() => onOpen(entry)}
                 >
                   <IconFolderOpen
@@ -361,7 +364,7 @@ export const RuntimeFileList = ({
                 </RowActionButton>
               )
             }
-            const label = `Download ${entry.name}`
+            const label = t('downloadNamed', { name: entry.name })
             return (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -371,7 +374,7 @@ export const RuntimeFileList = ({
                     size='icon-sm'
                     aria-label={label}
                     pending={isDownloading?.(entry.path)}
-                    pendingLabel={<span className='sr-only'>Preparing download…</span>}
+                    pendingLabel={<span className='sr-only'>{t('preparingDownload')}</span>}
                     onClick={() => onDownload(entry)}
                   >
                     <IconDownload
@@ -389,16 +392,16 @@ export const RuntimeFileList = ({
               <StateView
                 scope='grid'
                 kind='error'
-                title='Could not load this folder'
+                title={t('loadFailed')}
                 description={error.message}
-                actions={[{ label: 'Try again', onClick: onRefresh }]}
+                actions={[{ label: t('tryAgain'), onClick: onRefresh }]}
               />
             ) : (
               <DataGridEmptyState
                 artwork='files'
-                title='This folder is empty'
-                description='Upload or drop files here, or choose another location.'
-                actions={onUpload ? [{ label: 'Upload files', onClick: onUpload }] : undefined}
+                title={t('empty.title')}
+                description={t('empty.description')}
+                actions={onUpload ? [{ label: t('uploadFiles'), onClick: onUpload }] : undefined}
               />
             )
           }

@@ -387,6 +387,141 @@
     "unavailable": "Tool unavailable",
     "unavailableDescription": "This tool is unavailable for your account or disabled by the platform."
   },
+  "files": {
+    "folder": "Folder",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "nameErrors": {
+      "empty": "Enter a name.",
+      "reserved": "Choose a different name.",
+      "separator": "Names cannot contain path separators.",
+      "control": "Names cannot contain control characters.",
+      "tooLong": "Names cannot exceed {max} characters."
+    },
+    "locations": {
+      "downloads": "Downloads",
+      "internal": "Internal storage",
+      "appData": "App data",
+      "pictures": "Pictures",
+      "movies": "Movies",
+      "dcim": "DCIM",
+      "documents": "Documents"
+    },
+    "locationsLabel": "File locations",
+    "moreFolders": "More folders",
+    "currentFolder": "Current folder",
+    "newFolder": "New folder",
+    "uploadFiles": "Upload files",
+    "saving": "Saving…",
+    "create": {
+      "title": "Create folder",
+      "description": "Create a folder in the current runtime directory.",
+      "label": "Folder name"
+    },
+    "rename": {
+      "title": "Rename item",
+      "description": "Rename this item without moving it to another directory.",
+      "label": "New name",
+      "submit": "Rename"
+    },
+    "delete": {
+      "folderTitle": "Delete folder?",
+      "fileTitle": "Delete file?",
+      "folderDescription": "Permanently delete “{path}” and everything inside it.",
+      "fileDescription": "Permanently delete “{path}”.",
+      "confirm": "Delete permanently",
+      "pending": "Deleting…",
+      "bulkTitle": "{count, plural, one {Delete # item?} other {Delete # items?}}",
+      "bulkDescription": "{count, plural, one {Permanently delete # item.} other {Permanently delete # items.}}",
+      "bulkWithFolders": "{count, plural, one {Permanently delete # item.} other {Permanently delete # items.}} Folders are deleted with everything inside them.",
+      "showItems": "Show items"
+    },
+    "inspector": {
+      "title": "File details",
+      "description": "Preview and actions for the selected file.",
+      "fileDetails": "File details",
+      "previewAlt": "Preview of {name}",
+      "path": "Path",
+      "type": "Type",
+      "file": "File",
+      "size": "Size",
+      "modified": "Modified",
+      "unknown": "Unknown"
+    },
+    "preparingDownload": "Preparing download…",
+    "download": "Download",
+    "deleteAction": "Delete",
+    "columns": {
+      "name": "Name",
+      "size": "Size",
+      "modified": "Modified"
+    },
+    "searchPlaceholder": "Search this folder",
+    "deleteSelected": "Delete selected",
+    "deleteSelectedCount": "Delete selected ({count})",
+    "sortLabel": "Sort by {field}, {direction, select, asc {ascending} other {descending}}",
+    "sort": "Sort",
+    "refreshing": "Refreshing…",
+    "entriesLabel": "Folder entries",
+    "openFolder": "Open folder",
+    "openNamed": "Open {name}",
+    "downloadNamed": "Download {name}",
+    "loadFailed": "Could not load this folder",
+    "tryAgain": "Try again",
+    "empty": {
+      "title": "This folder is empty",
+      "description": "Upload or drop files here, or choose another location."
+    },
+    "unavailable": {
+      "title": "Runtime files are unavailable",
+      "description": "Start the application to browse its runtime data volume."
+    },
+    "status": {
+      "preparingMany": "Preparing {count} downloads.",
+      "preparingOne": "Preparing download for {name}.",
+      "entries": "{count, plural, one {# entry} other {# entries}} in {path}.",
+      "entriesRefreshing": "{count, plural, one {# entry} other {# entries}} in {path}, refreshing.",
+      "loading": "Loading {path}."
+    },
+    "destination": "Destination: {path}",
+    "uploads": {
+      "title": "Upload queue",
+      "active": "{count, plural, one {# upload in progress} other {# uploads in progress}}",
+      "cancel": "Cancel {name}",
+      "retry": "Retry",
+      "skip": "Skip",
+      "replace": "Replace",
+      "dismiss": "Dismiss {name}",
+      "progressLabel": "Upload progress for {name}",
+      "status": {
+        "processing": "Processing…",
+        "progress": "{value, number, percent}",
+        "conflict": "File already exists",
+        "failed": "Failed",
+        "completed": "Complete",
+        "canceled": "Canceled",
+        "queued": "Queued"
+      },
+      "errors": {
+        "failed": "File upload failed.",
+        "invalidResponse": "The upload service returned an invalid response.",
+        "timedOut": "File upload timed out.",
+        "tooLarge": "File upload exceeds the {limit} MB limit."
+      }
+    },
+    "toasts": {
+      "created": "Folder created",
+      "createdDescription": "{name} is available in {path}.",
+      "createFailed": "Could not create folder",
+      "renamed": "Item renamed",
+      "renamedDescription": "{from} is now {to}.",
+      "renameFailed": "Could not rename item",
+      "deleted": "{count, plural, one {Item deleted} other {# items deleted}}",
+      "deletedDescription": "{name} was permanently deleted.",
+      "deleteFailed": "Could not delete item",
+      "bulkDeleteFailed": "Some items could not be deleted",
+      "downloadFailed": "Could not download file"
+    }
+  },
   "streaming": {
     "status": {
       "live": "Live",

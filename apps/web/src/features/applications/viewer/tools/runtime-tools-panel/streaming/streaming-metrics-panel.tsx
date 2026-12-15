@@ -295,25 +295,25 @@ const StreamingDiagnostics = ({ metrics }: { metrics: ViewerStreamMetricsV4 }) =
 const IntervalLegend = () => {
   const t = useTranslations('viewer.streaming.legend')
   return (
-  <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted'>
-    <span className='flex items-center gap-1.5'>
-      <span
-        aria-hidden='true'
-        className='inline-block size-3 rounded-[3px] border border-surface-border text-foreground-muted'
-        style={{
-          backgroundImage: 'repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px)'
-        }}
-      />
-      {t('idle')}
-    </span>
-    <span className='flex items-center gap-1.5'>
-      <span
-        aria-hidden='true'
-        className='inline-block size-3 rounded-[3px] bg-danger/25'
-      />
-      {t('stalled')}
-    </span>
-  </div>
+    <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted'>
+      <span className='flex items-center gap-1.5'>
+        <span
+          aria-hidden='true'
+          className='inline-block size-3 rounded-[3px] border border-surface-border text-foreground-muted'
+          style={{
+            backgroundImage: 'repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px)'
+          }}
+        />
+        {t('idle')}
+      </span>
+      <span className='flex items-center gap-1.5'>
+        <span
+          aria-hidden='true'
+          className='inline-block size-3 rounded-[3px] bg-danger/25'
+        />
+        {t('stalled')}
+      </span>
+    </div>
   )
 }
 

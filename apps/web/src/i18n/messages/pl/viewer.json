@@ -387,6 +387,141 @@
     "unavailable": "Narzędzie niedostępne",
     "unavailableDescription": "To narzędzie jest niedostępne dla Twojego konta lub zostało wyłączone przez platformę."
   },
+  "files": {
+    "folder": "Folder",
+    "items": "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}",
+    "nameErrors": {
+      "empty": "Wpisz nazwę.",
+      "reserved": "Wybierz inną nazwę.",
+      "separator": "Nazwa nie może zawierać separatorów ścieżki.",
+      "control": "Nazwa nie może zawierać znaków sterujących.",
+      "tooLong": "Nazwa nie może przekraczać {max} znaków."
+    },
+    "locations": {
+      "downloads": "Pobrane",
+      "internal": "Pamięć wewnętrzna",
+      "appData": "Dane aplikacji",
+      "pictures": "Obrazy",
+      "movies": "Filmy",
+      "dcim": "DCIM",
+      "documents": "Dokumenty"
+    },
+    "locationsLabel": "Lokalizacje plików",
+    "moreFolders": "Więcej folderów",
+    "currentFolder": "Bieżący folder",
+    "newFolder": "Nowy folder",
+    "uploadFiles": "Prześlij pliki",
+    "saving": "Zapisywanie…",
+    "create": {
+      "title": "Utwórz folder",
+      "description": "Utwórz folder w bieżącym katalogu środowiska.",
+      "label": "Nazwa folderu"
+    },
+    "rename": {
+      "title": "Zmień nazwę",
+      "description": "Zmień nazwę tego elementu bez przenoszenia go do innego katalogu.",
+      "label": "Nowa nazwa",
+      "submit": "Zmień nazwę"
+    },
+    "delete": {
+      "folderTitle": "Usunąć folder?",
+      "fileTitle": "Usunąć plik?",
+      "folderDescription": "Trwale usuń „{path}” wraz z całą zawartością.",
+      "fileDescription": "Trwale usuń „{path}”.",
+      "confirm": "Usuń trwale",
+      "pending": "Usuwanie…",
+      "bulkTitle": "{count, plural, one {Usunąć # element?} few {Usunąć # elementy?} many {Usunąć # elementów?} other {Usunąć # elementu?}}",
+      "bulkDescription": "{count, plural, one {Trwale usuń # element.} few {Trwale usuń # elementy.} many {Trwale usuń # elementów.} other {Trwale usuń # elementu.}}",
+      "bulkWithFolders": "{count, plural, one {Trwale usuń # element.} few {Trwale usuń # elementy.} many {Trwale usuń # elementów.} other {Trwale usuń # elementu.}} Foldery zostaną usunięte wraz z całą zawartością.",
+      "showItems": "Pokaż elementy"
+    },
+    "inspector": {
+      "title": "Szczegóły pliku",
+      "description": "Podgląd i działania dla wybranego pliku.",
+      "fileDetails": "Szczegóły pliku",
+      "previewAlt": "Podgląd pliku {name}",
+      "path": "Ścieżka",
+      "type": "Typ",
+      "file": "Plik",
+      "size": "Rozmiar",
+      "modified": "Zmodyfikowano",
+      "unknown": "Nieznana"
+    },
+    "preparingDownload": "Przygotowywanie pobierania…",
+    "download": "Pobierz",
+    "deleteAction": "Usuń",
+    "columns": {
+      "name": "Nazwa",
+      "size": "Rozmiar",
+      "modified": "Zmodyfikowano"
+    },
+    "searchPlaceholder": "Szukaj w tym folderze",
+    "deleteSelected": "Usuń zaznaczone",
+    "deleteSelectedCount": "Usuń zaznaczone ({count})",
+    "sortLabel": "Sortuj według: {field}, {direction, select, asc {rosnąco} other {malejąco}}",
+    "sort": "Sortuj",
+    "refreshing": "Odświeżanie…",
+    "entriesLabel": "Zawartość folderu",
+    "openFolder": "Otwórz folder",
+    "openNamed": "Otwórz {name}",
+    "downloadNamed": "Pobierz {name}",
+    "loadFailed": "Nie udało się wczytać tego folderu",
+    "tryAgain": "Spróbuj ponownie",
+    "empty": {
+      "title": "Ten folder jest pusty",
+      "description": "Prześlij lub upuść tu pliki albo wybierz inną lokalizację."
+    },
+    "unavailable": {
+      "title": "Pliki środowiska są niedostępne",
+      "description": "Uruchom aplikację, aby przeglądać wolumin danych jej środowiska."
+    },
+    "status": {
+      "preparingMany": "Przygotowywanie pobierania plików: {count}.",
+      "preparingOne": "Przygotowywanie pobierania pliku {name}.",
+      "entries": "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}} w {path}.",
+      "entriesRefreshing": "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}} w {path}, odświeżanie.",
+      "loading": "Wczytywanie {path}."
+    },
+    "destination": "Miejsce docelowe: {path}",
+    "uploads": {
+      "title": "Kolejka przesyłania",
+      "active": "{count, plural, one {# przesyłanie w toku} few {# przesyłania w toku} many {# przesyłań w toku} other {# przesyłania w toku}}",
+      "cancel": "Anuluj {name}",
+      "retry": "Ponów",
+      "skip": "Pomiń",
+      "replace": "Zastąp",
+      "dismiss": "Odrzuć {name}",
+      "progressLabel": "Postęp przesyłania pliku {name}",
+      "status": {
+        "processing": "Przetwarzanie…",
+        "progress": "{value, number, percent}",
+        "conflict": "Plik już istnieje",
+        "failed": "Niepowodzenie",
+        "completed": "Ukończono",
+        "canceled": "Anulowano",
+        "queued": "W kolejce"
+      },
+      "errors": {
+        "failed": "Przesyłanie pliku nie powiodło się.",
+        "invalidResponse": "Usługa przesyłania zwróciła nieprawidłową odpowiedź.",
+        "timedOut": "Przekroczono czas przesyłania pliku.",
+        "tooLarge": "Plik przekracza limit {limit} MB."
+      }
+    },
+    "toasts": {
+      "created": "Utworzono folder",
+      "createdDescription": "{name} jest dostępny w {path}.",
+      "createFailed": "Nie udało się utworzyć folderu",
+      "renamed": "Zmieniono nazwę",
+      "renamedDescription": "{from} nazywa się teraz {to}.",
+      "renameFailed": "Nie udało się zmienić nazwy",
+      "deleted": "{count, plural, one {Usunięto element} few {Usunięto # elementy} many {Usunięto # elementów} other {Usunięto # elementu}}",
+      "deletedDescription": "{name} został trwale usunięty.",
+      "deleteFailed": "Nie udało się usunąć elementu",
+      "bulkDeleteFailed": "Nie udało się usunąć niektórych elementów",
+      "downloadFailed": "Nie udało się pobrać pliku"
+    }
+  },
   "streaming": {
     "status": {
       "live": "Na żywo",
