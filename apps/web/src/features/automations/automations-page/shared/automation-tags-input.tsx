@@ -3,6 +3,7 @@
 import { type InputHTMLAttributes, type KeyboardEvent, type ReactNode, useState } from 'react'
 import { DEFAULT_AUTOMATION_TAG_COLOR, type AutomationTag } from '@rebroid/core/automation/definition'
 import { IconPalette, IconTrash, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -14,7 +15,7 @@ import { automationTagStyle, createAutomationTag, isHexColor } from './automatio
 
 export function AutomationTagsInput({
   id,
-  label = 'Tags',
+  label,
   description,
   value,
   onChange
@@ -25,6 +26,7 @@ export function AutomationTagsInput({
   value: AutomationTag[]
   onChange: (tags: AutomationTag[]) => void
 }) {
+  const t = useTranslations('automationWorkflows.tags')
   const [draft, setDraft] = useState('')
   const [openTag, setOpenTag] = useState<string | null>(null)
 
@@ -69,7 +71,7 @@ export function AutomationTagsInput({
   return (
     <FormField
       controlId={id}
-      label={label}
+      label={label ?? t('label')}
       field='tags'
       description={description}
       layout='vertical'
@@ -115,6 +117,7 @@ export function AutomationTagsInput({
 }
 
 function TagInputControl({ children, ...props }: InputHTMLAttributes<HTMLInputElement> & { children: ReactNode }) {
+  const t = useTranslations('automationWorkflows.tags')
   return (
     <div
       className={cn(
@@ -127,7 +130,7 @@ function TagInputControl({ children, ...props }: InputHTMLAttributes<HTMLInputEl
         {...props}
         className='h-6 min-w-34 flex-1 bg-transparent text-sm touch:text-base/6 text-foreground outline-none placeholder:text-foreground-muted'
         maxLength={48}
-        placeholder='Add tag and press Enter'
+        placeholder={t('addPlaceholder')}
       />
     </div>
   )
@@ -144,6 +147,7 @@ function TagEditor({
   onRemove: () => void
   onClose: () => void
 }) {
+  const t = useTranslations('automationWorkflows.tags')
   const [name, setName] = useState(tag.name)
   const [color, setColor] = useState(tag.color || DEFAULT_AUTOMATION_TAG_COLOR)
   const colorValid = isHexColor(color)
@@ -162,20 +166,20 @@ function TagEditor({
     <div className='grid gap-3'>
       <div className='flex items-center justify-between gap-3'>
         <div className='min-w-0'>
-          <div className='truncate text-sm font-medium'>Tag settings</div>
+          <div className='truncate text-sm font-medium'>{t('settingsTitle')}</div>
           <div className='truncate text-xs text-foreground-muted'>{tag.name}</div>
         </div>
         <button
           type='button'
           className='rounded-full p-1 text-foreground-muted hover:bg-surface-band/70 hover:text-foreground'
-          aria-label='Close tag settings'
+          aria-label={t('closeSettings')}
           onClick={onClose}
         >
           <IconX className='size-4' />
         </button>
       </div>
       <FormField
-        label='Name'
+        label={t('name')}
         layout='vertical'
       >
         <Input
@@ -192,13 +196,13 @@ function TagEditor({
         />
       </FormField>
       <div className='grid gap-2'>
-        <Label>Color</Label>
+        <Label>{t('color')}</Label>
         <div className='grid grid-cols-[2.5rem_minmax(0,1fr)] gap-2'>
           <input
             type='color'
             value={colorValid ? color : DEFAULT_AUTOMATION_TAG_COLOR}
             className='h-9 w-10 rounded-control border border-control-border bg-control p-1'
-            aria-label='Tag color'
+            aria-label={t('colorPicker')}
             onChange={event => {
               setColor(event.target.value)
               onChange({ color: event.target.value })
@@ -206,9 +210,9 @@ function TagEditor({
           />
           <Input
             value={color}
-            aria-label='Tag color hex value'
+            aria-label={t('colorHex')}
             aria-invalid={!colorValid}
-            placeholder='#64748b'
+            placeholder={DEFAULT_AUTOMATION_TAG_COLOR}
             onBlur={applyColor}
             onChange={event => setColor(event.target.value)}
             onKeyDown={event => {
@@ -219,7 +223,7 @@ function TagEditor({
             }}
           />
         </div>
-        {!colorValid ? <p className='text-xs text-danger'>Use a #RRGGBB hex value.</p> : null}
+        {!colorValid ? <p className='text-xs text-danger'>{t('colorInvalid')}</p> : null}
       </div>
       <Button
         type='button'
@@ -228,7 +232,7 @@ function TagEditor({
         onClick={onRemove}
       >
         <IconTrash className='size-4' />
-        Remove tag
+        {t('remove')}
       </Button>
     </div>
   )

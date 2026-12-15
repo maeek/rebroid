@@ -2,13 +2,14 @@
 
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useRefreshAction } from '@/hooks/use-refresh-action'
-import { formatBytes } from '@/lib/format-bytes'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
+import { useFormatters } from '@/lib/use-formatters'
 import { apkSearchArtwork } from '@/shared/contracts/workspace-search'
 import { isApplicationId } from '@/shared/model/application-id'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -26,9 +27,10 @@ import {
   statusFilters,
   usageFilters
 } from './model/library-grid'
+import { useExclusionText } from './model/use-exclusion-text'
 import { ApkLibraryActionDialog, type PendingLibraryAction } from './ui/library-action-dialog'
 import { ApkLibraryBulkActions } from './ui/library-bulk-actions'
-import { apkLibraryColumns } from './ui/library-columns'
+import { useApkLibraryColumns } from './ui/library-columns'
 import { ApkLibraryFilter } from './ui/library-filter'
 import { ApkLibraryInspector } from './ui/library-inspector'
 import type {
@@ -56,7 +58,18 @@ export const ApkLibraryPageClient = ({
   initialData: ApkLibraryData
   loading?: boolean
 }) => {
+  const t = useTranslations('applications.apks.library')
+  const tFilter = useTranslations('applications.apks.filter')
   const failureText = useFailureText()
+  const formatters = useFormatters()
+  const exclusionText = useExclusionText()
+  const columns = useApkLibraryColumns()
+  const statusOptions = {
+    all: tFilter('status.all'),
+    ready: tFilter('status.ready'),
+    blocked: tFilter('status.blocked')
+  }
+  const usageOptions = { all: tFilter('usage.all'), unused: tFilter('usage.unused'), used: tFilter('usage.used') }
   const params = useSearchParams()
   const query = params.get('q') ?? ''
   const status = readLibraryFilter(params.get('status'), statusFilters, 'all')
@@ -99,7 +112,7 @@ export const ApkLibraryPageClient = ({
       setData(next)
       setReadError(undefined)
     } catch (error) {
-      setReadError(failureText.message(error, 'Could not refresh the APK review.'))
+      setReadError(failureText.message(error, t('refreshFailed')))
     }
   })
 
@@ -147,29 +160,31 @@ export const ApkLibraryPageClient = ({
       const details = [
         ...action.entries.flatMap(entry => {
           const exclusion = getActionExclusion(entry, action.action, scope)
-          return exclusion ? [`${entryLabel(entry)} · ${exclusion}`] : []
+          return exclusion ? [t('skippedEntry', { name: entryLabel(entry), reason: exclusionText(exclusion) })] : []
         }),
         ...updated.skipped.map(item => {
           const entry = action.entries.find(candidate => candidate.id === item.id)
-          return `${entry ? entryLabel(entry) : 'APK'} · ${item.reason}`
+          return t('skippedEntry', { name: entry ? entryLabel(entry) : t('unknownApk'), reason: item.reason })
         })
       ]
       const byPackage = action.action !== 'delete' && scope === 'package'
       const count = byPackage
         ? new Set(eligible.filter(entry => changedIds.has(entry.id)).map(entry => entry.packageName)).size
         : updated.changed.length
-      const singular = byPackage ? 'package' : 'APK'
-      const noun = count === 1 ? singular : `${singular}s`
+      const target = byPackage ? 'package' : 'apk'
       const message = {
-        block: `${count} ${noun} blocked.`,
-        unblock: `${count} ${noun} unblocked.`,
-        delete: `${count} ${count === 1 ? 'file' : 'files'} deleted · ${formatBytes(updated.bytesFreed)} freed.`
+        block: t('result.blocked', { count, target }),
+        unblock: t('result.unblocked', { count, target }),
+        delete: t('result.deleted', { count, size: formatters.bytes(updated.bytesFreed) })
       }[action.action]
-      setResult({ message: details.length ? `${message} ${details.length} skipped.` : message, details })
+      setResult({
+        message: details.length ? t('result.withSkipped', { message, count: details.length }) : message,
+        details
+      })
       await refresh()
       setAction(null)
     } catch (error) {
-      setActionError(failureText.message(error, 'The APK operation failed.'))
+      setActionError(failureText.message(error, t('actionFailed')))
     } finally {
       mutationLock.current = false
       setWorking(false)
@@ -193,7 +208,7 @@ export const ApkLibraryPageClient = ({
           value: search,
           applied: query,
           scope: 'apkReview',
-          placeholder: 'Search APKs',
+          placeholder: t('search'),
           items: text =>
             filterLibraryEntries(data.entries, text, status, usage).map(entry => ({
               key: entry.id,
@@ -210,28 +225,28 @@ export const ApkLibraryPageClient = ({
           content: (
             <>
               <ApkLibraryFilter
-                label='Status'
+                label={tFilter('status.label')}
                 value={status}
-                options={statusFilters}
+                options={statusOptions}
                 onChange={value => updateFilters({ status: value })}
               />
               <ApkLibraryFilter
-                label='Usage'
+                label={tFilter('usage.label')}
                 value={usage}
-                options={usageFilters}
+                options={usageOptions}
                 onChange={value => updateFilters({ usage: value })}
               />
             </>
           ),
-          title: 'Filter APKs',
+          title: t('filterTitle'),
           active: [
             ...(status === 'all'
               ? []
               : [
                   {
                     id: 'status',
-                    label: 'Status',
-                    value: statusFilters[status],
+                    label: tFilter('status.label'),
+                    value: statusOptions[status],
                     onRemove: () => updateFilters({ status: 'all' })
                   }
                 ]),
@@ -240,8 +255,8 @@ export const ApkLibraryPageClient = ({
               : [
                   {
                     id: 'usage',
-                    label: 'Usage',
-                    value: usageFilters[usage],
+                    label: tFilter('usage.label'),
+                    value: usageOptions[usage],
                     onRemove: () => updateFilters({ usage: 'all' })
                   }
                 ])
@@ -265,7 +280,7 @@ export const ApkLibraryPageClient = ({
         disabled={busy}
         refresh={
           <PlatformPageRefreshButton
-            label='Refresh APK review'
+            label={t('refresh')}
             disabled={loading || working}
             isRefreshing={refreshing}
             refreshResult={{ version: data, succeeded: !readError }}
@@ -275,7 +290,7 @@ export const ApkLibraryPageClient = ({
         notice={
           <>
             {canManage && filtered.length > maxSelectedApks ? (
-              <p className='text-sm text-foreground-muted'>Select up to {maxSelectedApks} APKs per operation.</p>
+              <p className='text-sm text-foreground-muted'>{t('selectionLimit', { max: maxSelectedApks })}</p>
             ) : null}
             {readError && filtered.length > 0 ? (
               <Notice
@@ -302,9 +317,9 @@ export const ApkLibraryPageClient = ({
       >
         <DataGrid
           loading={loading ? { selectable: true } : false}
-          columns={apkLibraryColumns}
+          columns={columns}
           data={filtered}
-          virtualized={{ fillPage: true, label: 'APK review', resetKey: JSON.stringify([query, status, usage]) }}
+          virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([query, status, usage]) }}
           getRowId={getRowId}
           selection={
             canManage
@@ -312,14 +327,14 @@ export const ApkLibraryPageClient = ({
               : undefined
           }
           rowActivation={{
-            getLabel: entry => `Review ${entryLabel(entry)}`,
+            getLabel: entry => t('review', { name: entryLabel(entry) }),
             onActivate: inspect
           }}
           emptyState={
             <ApkListEmptyState
               readError={readError}
-              title='No APKs to review'
-              description='When someone uploads an Android package, its inspection results appear here.'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
             />
           }
         />

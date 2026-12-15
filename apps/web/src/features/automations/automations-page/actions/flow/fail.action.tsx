@@ -5,7 +5,7 @@ export const failAction = createTextAction({
   category: 'Flow',
   iconKey: 'alert',
   field: 'reason',
-  fieldLabel: 'Failure message',
-  fieldDescription: 'Ends the run and shows this message in its results.',
+  fieldLabel: 'flow.failLabel',
+  fieldDescription: 'flow.failDescription',
   multiline: true
 })

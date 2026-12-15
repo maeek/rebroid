@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useMemo, useTransition, type ReactNode } 
 import { IconListCheck, IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { ImportDefinitionButton } from '@/features/applications/definition/import-definition-button'
@@ -28,20 +29,16 @@ import { AvailabilityNotice } from '../external-devices/availability-notice'
 import { ExternalDeviceInventoryTile } from './external-device-tile'
 import {
   deviceAction,
-  managementLabels,
   packageMatch,
   matchesInventory,
   readFilters,
-  sortOptions,
   defaultSort,
-  sourceOptions,
-  statusOptions,
-  statusForDevice,
+  isInventoryChoice,
   titleForDevice,
-  ownershipOptions,
   type ExternalInventory
 } from './inventory-model'
 import { InventoryRow } from './inventory-row'
+import { useInventoryText } from './inventory-text'
 import type { getAppsListPageData } from '../apps-list/page-data.server'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 
@@ -56,12 +53,15 @@ type Props = {
   externalError: boolean
 }
 export function DeviceInventory({ managed, external, externalError, openedAt }: Props) {
+  const t = useTranslations('applications.devices')
+  const text = useInventoryText()
   const router = useRouter()
   const [retrying, retry] = useTransition()
   const params = useSearchParams()
   const filters = useMemo(() => readFilters(params), [params])
   const gallery = params.get('view') !== 'list'
-  const sort = Object.hasOwn(sortOptions, params.get('sort') ?? '') ? params.get('sort')! : defaultSort
+  const requestedSort = params.get('sort') ?? ''
+  const sort = isInventoryChoice('sort', requestedSort) ? requestedSort : defaultSort
   const userId = managed.currentOwnerUserId
   const inventoryFilter = useCallback(
     (app: AppGalleryItem) => matchesInventory(app, filters, userId),
@@ -109,15 +109,15 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
   }
   const managedPage = groupPage('page', managedRows.length)
   const externalPage = groupPage('externalPage', externalRows.length)
-  const searchDevices = (text: string) => {
-    const query = text.trim()
+  const searchDevices = (searchText: string) => {
+    const query = searchText.trim()
     const scope = { ...filters, query }
     const candidates = query ? [...allApps, ...(external?.devices ?? [])] : rows
     return candidates
       .filter(device => matchesInventory(device, scope, userId))
       .map(device => {
         const href = titleForDevice(device)
-        const detail = packageMatch(device, query) ?? statusForDevice(device)
+        const detail = text.packageMatch(packageMatch(device, query)) ?? text.status(device)
         const keywords = [device.id]
         if (device.kind === 'managed') {
           keywords.push(device.apkLabel ?? '', device.apkPackageName ?? '', device.ownerDisplayName ?? '')
@@ -127,7 +127,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           href,
           title: device.name,
           artwork: device.kind === 'managed' ? managedDeviceSearchArtwork(device.icon) : externalDeviceSearchArtwork,
-          detail: [managementLabels[device.kind], detail, device.id.slice(-8)].join(' · '),
+          detail: [text.source(device.kind), detail, device.id.slice(-8)].join(' · '),
           keywords: keywords.join(' ')
         }
       })
@@ -175,21 +175,18 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
       disabled={retrying}
       onClick={retryInventory}
     >
-      {retrying ? 'Retrying…' : 'Retry'}
+      {retrying ? t('retrying') : t('retry')}
     </Button>
   )
   const unavailable = managedUnavailable || externalError
-  let unavailableTitle = 'External devices could not be loaded'
-  if (managedUnavailable)
-    unavailableTitle = externalError ? 'Device list unavailable' : 'Virtual devices could not be loaded'
+  let unavailableTitle = t('unavailable.external')
+  if (managedUnavailable) unavailableTitle = externalError ? t('unavailable.all') : t('unavailable.managed')
   const hasInventory = hasApps || (external?.devices.length ?? 0) > 0
   const firstUse = !hasInventory && !unavailable
-  let emptyDescription = 'Devices you can access will appear here.'
-  if (add?.href === '/devices/new')
-    emptyDescription = 'Create a virtual Android device or connect a phone or VM you already use.'
-  else if (add?.href.endsWith('kind=managed'))
-    emptyDescription = 'Create a virtual Android device for your work. You can choose an APK to install.'
-  else if (add) emptyDescription = 'Connect an Android phone or VM you already have.'
+  let emptyDescription = t('empty.description')
+  if (add?.href === '/devices/new') emptyDescription = t('empty.descriptionAny')
+  else if (add?.href.endsWith('kind=managed')) emptyDescription = t('empty.descriptionManaged')
+  else if (add) emptyDescription = t('empty.descriptionExternal')
   const resetFilters = (includeSearch = false) => {
     const url = new URL(window.location.href)
     for (const key of ['source', 'status', 'owner', 'sort', 'page', 'externalPage']) url.searchParams.delete(key)
@@ -227,15 +224,15 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           canUse={owned && access.canConnect && access.externalEnabled}
           canPreview={!!external?.canPreview}
           identifier={identifier}
-          primaryAction={primary.href ? { label: primary.label, href: primary.href } : undefined}
+          primaryAction={primary.href ? { label: text.action(primary.action), href: primary.href } : undefined}
           inactive={c.isManaging}
         />
       )
-    const match = packageMatch(device, filters.query)
+    const match = text.packageMatch(packageMatch(device, filters.query))
     return (
       <DeviceGalleryTile key={'managed:' + device.id}>
         <AppsListItem
-          liveScreenHref={primary.label === 'Open live screen' ? primary.href : null}
+          liveScreenHref={primary.action === 'openLiveScreen' ? primary.href : null}
           app={device}
           detail={
             identifier ? [device.apkLabel ?? device.apkPackageName, identifier].filter(Boolean).join(' · ') : undefined
@@ -270,7 +267,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
   const pagination = (label: string, { page, total, key }: typeof managedPage) =>
     total > 1 && (
       <nav
-        aria-label={label + ' pages'}
+        aria-label={t('pagination.label', { section: label })}
         className='flex items-center justify-end gap-3 text-sm'
       >
         <Button
@@ -279,41 +276,40 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           disabled={page === 1}
           onClick={() => change(key, String(page - 1))}
         >
-          Previous
+          {t('pagination.previous')}
         </Button>
-        Page {page} of {total}
+        {t('pagination.page', { page, total })}
         <Button
           size='sm'
           variant='secondary'
           disabled={page === total}
           onClick={() => change(key, String(page + 1))}
         >
-          Next
+          {t('pagination.next')}
         </Button>
       </nav>
     )
   const filterDefinitions = [
     ...(external || externalError
-      ? [{ label: 'Management', param: 'source', value: filters.source, choices: sourceOptions }]
+      ? [{ label: t('filters.source.label'), param: 'source', value: filters.source, choices: text.choices.source }]
       : []),
-    { label: 'Status', param: 'status', value: filters.status, choices: statusOptions },
+    { label: t('filters.status.label'), param: 'status', value: filters.status, choices: text.choices.status },
     ...(managed.canFilterByOwner
-      ? [{ label: 'Ownership', param: 'owner', value: filters.owner, choices: ownershipOptions }]
+      ? [{ label: t('filters.owner.label'), param: 'owner', value: filters.owner, choices: text.choices.owner }]
       : []),
-    { label: 'Sort by', param: 'sort', value: sort, choices: sortOptions },
-    { label: 'View', param: 'view', value: gallery ? 'gallery' : 'list', choices: { gallery: 'Gallery', list: 'List' } }
+    { label: t('filters.sort.label'), param: 'sort', value: sort, choices: text.choices.sort },
+    { label: t('filters.view.label'), param: 'view', value: gallery ? 'gallery' : 'list', choices: text.choices.view }
   ]
   const renderPage = (toolbar: ReactNode, results: ReactNode) => (
     <StandardPage>
       <PageHeader
-        section={{ label: 'Devices' }}
+        section={{ label: t('title') }}
         compact
-        title='Devices'
+        title={t('title')}
         subtitle={
           hasInventory && (
             <p role='status'>
-              {rows.length} {rows.length === 1 ? 'device' : 'devices'}
-              {unavailable ? ' in available results' : ''}
+              {unavailable ? t('countAvailable', { count: rows.length }) : t('count', { count: rows.length })}
             </p>
           )
         }
@@ -326,12 +322,12 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                 {add.href === connectDeviceHref ? (
                   <ConnectDeviceLink>
                     <IconPlus aria-hidden />
-                    {add.label}
+                    {text.addDevice(add)}
                   </ConnectDeviceLink>
                 ) : (
                   <Link href={add.href}>
                     <IconPlus aria-hidden />
-                    {add.label}
+                    {text.addDevice(add)}
                   </Link>
                 )}
               </Button>
@@ -351,8 +347,8 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
             (hasInventory ? (
               <Notice
                 tone='warning'
-                title={managedUnavailable && externalError ? 'Device list could not be refreshed' : unavailableTitle}
-                description='Showing available devices. Status may be out of date.'
+                title={managedUnavailable && externalError ? t('unavailable.refreshFailed') : unavailableTitle}
+                description={t('unavailable.partialDescription')}
                 actions={retryButton}
               />
             ) : (
@@ -361,8 +357,10 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                 kind='unavailable'
                 headingLevel={2}
                 title={unavailableTitle}
-                description='Try again to load the device list.'
-                actions={[{ label: 'Retry', pending: retrying, pendingLabel: 'Retrying…', onClick: retryInventory }]}
+                description={t('unavailable.description')}
+                actions={[
+                  { label: t('retry'), pending: retrying, pendingLabel: t('retrying'), onClick: retryInventory }
+                ]}
               />
             ))}
           {external?.availability.status && external.availability.status !== 'available' && (
@@ -378,7 +376,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
               headingLevel={2}
               artwork='inventory'
               artworkSize='page'
-              title='No devices yet'
+              title={t('empty.title')}
               description={emptyDescription}
             />
           )}
@@ -398,13 +396,13 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
         <Button
           variant={c.isManaging ? 'ghost' : 'outline'}
           size='sm'
-          aria-label={c.isManaging ? 'Done' : 'Select virtual devices'}
+          aria-label={c.isManaging ? t('selection.done') : t('selection.selectManaged')}
           aria-pressed={c.isManaging}
           disabled={c.isBulkWorking}
           onClick={c.isManaging ? c.exitManageMode : () => c.startManaging()}
         >
           {!c.isManaging && <IconListCheck aria-hidden />}
-          {c.isManaging ? 'Done' : 'Select'}
+          {c.isManaging ? t('selection.done') : t('selection.select')}
         </Button>
       }
     >
@@ -419,16 +417,16 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           search={{
             value: params.get('q') ?? '',
             items: searchDevices,
+            placeholder: t('search.placeholder'),
+            label: t('search.label'),
             scope: 'devices',
-            placeholder: 'Search devices',
-            label: 'Search by device name, APK, or package',
             onChange: value => change('q', value),
             onSubmit: value => change('q', value)
           }}
           filter={{
-            button: { label: 'Filter & sort' },
-            title: 'Filter and sort devices',
-            description: 'Changes apply immediately.',
+            button: { label: t('filters.button') },
+            title: t('filters.title'),
+            description: t('filters.description'),
             content: filterDefinitions.map(filter => (
               <GalleryChoices
                 key={filter.param}
@@ -451,7 +449,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           }}
           refresh={
             <PlatformPageRefreshButton
-              label='Refresh devices'
+              label={t('refresh')}
               isRefreshing={retrying}
               refreshResult={{ version: managed, succeeded: !managed.orchestratorError && !externalError }}
               onRefresh={() => retry(() => router.refresh())}
@@ -460,19 +458,19 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           toolbarLayout='compact'
         >
           <div
-            aria-label='Device results'
+            aria-label={t('results')}
             role='region'
             className='grid min-w-0 gap-7'
           >
             {gallery && (rows.length > 0 || managed.canCreate || canConnectMore) && (
               <section
-                aria-label='Devices'
+                aria-label={t('title')}
                 className='@container/gallery grid min-w-0 gap-3'
               >
-                <h2 className='sr-only'>All devices</h2>
+                <h2 className='sr-only'>{t('allDevices')}</h2>
                 {canSelect && <div className='flex min-w-0'>{selectionBar(null)}</div>}
                 <DeviceGallery
-                  label='Devices'
+                  label={t('title')}
                   pack={sort === 'smart'}
                   items={[
                     ...galleryItems(rows),
@@ -484,7 +482,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                             node: (
                               <AddDeviceTile
                                 href='/devices/new?kind=managed'
-                                label='New virtual device'
+                                label={t('addTile.managed')}
                               />
                             )
                           }
@@ -498,7 +496,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                             node: (
                               <AddDeviceTile
                                 href={connectDeviceHref}
-                                label='Connect a phone'
+                                label={t('addTile.external')}
                               />
                             )
                           }
@@ -510,33 +508,33 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
             )}
             {!gallery && managedRows.length > 0 && (
               <section
-                aria-label='Virtual devices'
+                aria-label={t('sections.managed')}
                 className='grid min-w-0 gap-3'
               >
                 {canSelect ? (
-                  selectionBar(<h2 className='font-medium'>Virtual devices</h2>)
+                  selectionBar(<h2 className='font-medium'>{t('sections.managed')}</h2>)
                 ) : (
-                  <h2 className='font-medium'>Virtual devices</h2>
+                  <h2 className='font-medium'>{t('sections.managed')}</h2>
                 )}
                 <ul className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'>
                   {managedRows.slice(managedPage.start, managedPage.end).map(renderDevice)}
                 </ul>
-                {pagination('Virtual devices', managedPage)}
+                {pagination(t('sections.managed'), managedPage)}
               </section>
             )}
             {!gallery && externalRows.length > 0 && (
               <section
-                aria-label='External devices'
+                aria-label={t('sections.external')}
                 className='grid min-w-0 gap-3'
               >
-                <h2 className='font-medium'>External devices</h2>
+                <h2 className='font-medium'>{t('sections.external')}</h2>
                 <ul
-                  aria-label='External devices'
+                  aria-label={t('sections.external')}
                   className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'
                 >
                   {externalRows.slice(externalPage.start, externalPage.end).map(renderDevice)}
                 </ul>
-                {pagination('External devices', externalPage)}
+                {pagination(t('sections.external'), externalPage)}
               </section>
             )}
             {!rows.length && (
@@ -546,9 +544,9 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                 artwork='search'
                 artworkSize='panel'
                 headingLevel={2}
-                title={unavailable ? 'No matches in the available devices' : 'No matching devices'}
-                description='Try another device name, APK, or package, or clear the current filters.'
-                actions={[{ label: 'Clear search and filters', onClick: () => resetFilters(true), variant: 'ghost' }]}
+                title={unavailable ? t('noResults.titleAvailable') : t('noResults.title')}
+                description={t('noResults.description')}
+                actions={[{ label: t('noResults.clear'), onClick: () => resetFilters(true), variant: 'ghost' }]}
               />
             )}
           </div>

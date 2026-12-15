@@ -1,17 +1,13 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
-import { formatBytes } from '@/lib/format-bytes'
-import {
-  availableBlockScopes,
-  blockRuleValue,
-  entryLabel,
-  getActionExclusion,
-  scopeLabels
-} from '../model/library-grid'
+import { useFormatters } from '@/lib/use-formatters'
+import { availableBlockScopes, blockRuleValue, entryLabel, getActionExclusion } from '../model/library-grid'
+import { useExclusionText } from '../model/use-exclusion-text'
 import type { ApkBlockScope, ApkLibraryAction, ApkLibraryEntry } from '@/shared/contracts/apk-library'
 
 export type PendingLibraryAction = { action: ApkLibraryAction; entries: ApkLibraryEntry[] }
@@ -39,6 +35,11 @@ export const ApkLibraryActionDialog = ({
   close: () => void
   confirm: () => void
 }) => {
+  const t = useTranslations('applications.apks.library.actionDialog')
+  const tAction = useTranslations('applications.apks.action')
+  const tScope = useTranslations('applications.apks.scope')
+  const exclusionText = useExclusionText()
+  const formatters = useFormatters()
   const action = pendingAction?.action ?? 'delete'
   const selected = pendingAction?.entries ?? []
   const skipped = selected.flatMap(entry => {
@@ -51,20 +52,16 @@ export const ApkLibraryActionDialog = ({
   const affected = action === 'delete' ? eligible : entries.filter(entry => targets.has(blockRuleValue(entry, scope)))
   const apps = new Map(affected.flatMap(entry => entry.apps.map(app => [app.id, app.name])))
   const bytes = eligible.reduce((sum, entry) => sum + (entry.sizeBytes ?? 0), 0)
-  const label = { block: 'Block APKs', unblock: 'Unblock APKs', delete: 'Delete files' }[action]
-  const description = {
-    block: 'Block future uploads and installs across Rebroid. Existing installations stay on devices.',
-    unblock: 'Remove the selected type of block. Other matching rules can still block the APK.',
-    delete: 'Permanently remove unused files and their upload records. Existing blocks stay in effect.'
-  }[action]
+  const label = tAction(action)
+  const description = t(`description.${action}`)
 
   return (
     <ConfirmMutationDialog
       open={Boolean(pendingAction)}
-      title={`${label}?`}
+      title={t('title', { action: label })}
       description={description}
       confirmLabel={label}
-      pendingLabel='Applying…'
+      pendingLabel={t('pending')}
       pending={pending}
       tone={action === 'unblock' ? 'warning' : 'danger'}
       confirmDisabled={!eligible.length || (action === 'block' && !reason.trim())}
@@ -76,7 +73,7 @@ export const ApkLibraryActionDialog = ({
     >
       {action !== 'delete' ? (
         <RadioGroup
-          aria-label='Block scope'
+          aria-label={t('scope')}
           value={scope}
           onValueChange={setScope}
           disabled={pending}
@@ -87,8 +84,8 @@ export const ApkLibraryActionDialog = ({
             disabled={!scopes.includes('sha256')}
           >
             <span className='grid gap-1 py-2'>
-              <span>{scopeLabels.sha256}</span>
-              <span className='text-xs text-foreground-muted'>Matches only the selected file checksum.</span>
+              <span>{tScope('sha256')}</span>
+              <span className='text-xs text-foreground-muted'>{t('scopeHint.sha256')}</span>
             </span>
           </RadioOption>
           <RadioOption
@@ -96,15 +93,15 @@ export const ApkLibraryActionDialog = ({
             disabled={!scopes.includes('package')}
           >
             <span className='grid gap-1 py-2'>
-              <span>{scopeLabels.package}</span>
-              <span className='text-xs text-foreground-muted'>Matches every version and signer of that package.</span>
+              <span>{tScope('package')}</span>
+              <span className='text-xs text-foreground-muted'>{t('scopeHint.package')}</span>
             </span>
           </RadioOption>
         </RadioGroup>
       ) : null}
       {action === 'block' ? (
         <FormField
-          label='Reason'
+          label={t('reason')}
           layout='vertical'
           required
         >
@@ -121,23 +118,22 @@ export const ApkLibraryActionDialog = ({
       ) : null}
       {action !== 'delete' && targets.size ? (
         <p className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>
-          {targets.size} {scope === 'package' ? 'package names' : 'file checksums'}
-          {scope === 'package' ? ` · ${Array.from(targets).join(', ')}` : ''}
+          {scope === 'package'
+            ? t('packageTargets', { count: targets.size, names: Array.from(targets).join(', ') })
+            : t('checksumTargets', { count: targets.size })}
         </p>
       ) : null}
       {action === 'block' && scope === 'package' && affected.length ? (
-        <p className='text-sm text-foreground-muted'>
-          {affected.length} {affected.length === 1 ? 'library entry matches' : 'library entries match'} this scope.
-        </p>
+        <p className='text-sm text-foreground-muted'>{t('matchingEntries', { count: affected.length })}</p>
       ) : null}
       {action === 'block' && apps.size ? (
         <p className='text-sm text-foreground-muted [overflow-wrap:anywhere]'>
-          Devices that will need a replacement APK for future installs: {Array.from(apps.values()).join(', ')}.
+          {t('affectedDevices', { devices: Array.from(apps.values()).join(', ') })}
         </p>
       ) : null}
       {action === 'delete' && eligible.length ? (
         <p className='text-sm text-foreground-muted'>
-          {eligible.length} {eligible.length === 1 ? 'file' : 'files'} · {formatBytes(bytes)} to reclaim
+          {t('reclaim', { count: eligible.length, size: formatters.bytes(bytes) })}
         </p>
       ) : null}
       {eligible.length ? (
@@ -149,12 +145,10 @@ export const ApkLibraryActionDialog = ({
       ) : null}
       {skipped.length ? (
         <div className='grid gap-1 text-sm [overflow-wrap:anywhere]'>
-          <p className='font-medium'>Will be skipped</p>
+          <p className='font-medium'>{t('skipped')}</p>
           <ul className='grid gap-1 pl-4 list-disc text-foreground-muted'>
             {skipped.map(({ entry, exclusion }) => (
-              <li key={entry.id}>
-                {entryLabel(entry)} · {exclusion}
-              </li>
+              <li key={entry.id}>{t('skippedEntry', { name: entryLabel(entry), reason: exclusionText(exclusion) })}</li>
             ))}
           </ul>
         </div>

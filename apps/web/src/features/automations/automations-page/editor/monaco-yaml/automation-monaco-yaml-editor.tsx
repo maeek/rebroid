@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
+import { useCatalogLabel } from '@/i18n/catalog'
 import { registerMonacoWorkers } from '@/lib/monaco/register-monaco-workers'
 import { cn } from '@/lib/utils'
 import {
@@ -24,7 +26,7 @@ export function AutomationMonacoYamlEditor({
   schema,
   modelUri = defaultModelUri,
   className,
-  ariaLabel = 'Automation YAML',
+  ariaLabel: ariaLabelProp,
   onChange,
   onValidationChange
 }: {
@@ -37,6 +39,9 @@ export function AutomationMonacoYamlEditor({
   onChange: (value: string) => void
   onValidationChange?: (valid: boolean, messages: string[]) => void
 }) {
+  const t = useTranslations('automationEditor.yaml')
+  const catalogLabel = useCatalogLabel()
+  const ariaLabel = ariaLabelProp ?? t('editorLabel')
   const { resolvedTheme } = useTheme()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null)
@@ -48,6 +53,16 @@ export function AutomationMonacoYamlEditor({
   const [status, setStatus] = useState<CodeEditorStatus>('loading')
   const unavailable = status === 'unavailable'
   const resolvedCommands = useMemo(() => commands ?? [], [commands])
+  // Completions show action names and descriptions in the active language.
+  const localizedCommands = useMemo(
+    () =>
+      resolvedCommands.map(command => ({
+        ...command,
+        label: catalogLabel('action', command.uses, command.label),
+        description: catalogLabel('actionDescription', command.uses, command.description)
+      })),
+    [catalogLabel, resolvedCommands]
+  )
   const resolvedSchema = useMemo(() => schema ?? buildAutomationYamlSchema(commands ?? []), [commands, schema])
   const monacoTheme = resolvedTheme === 'light' ? 'vs' : 'vs-dark'
   const themeRef = useRef(monacoTheme)
@@ -128,7 +143,8 @@ export function AutomationMonacoYamlEditor({
               monaco,
               model,
               commands: resolvedCommands,
-              schema: resolvedSchema
+              schema: resolvedSchema,
+              t
             })
           )
         }
@@ -151,8 +167,9 @@ export function AutomationMonacoYamlEditor({
           'yaml',
           createAutomationYamlCompletionProvider({
             monaco,
-            commands: resolvedCommands,
-            schema: resolvedSchema
+            commands: localizedCommands,
+            schema: resolvedSchema,
+            t
           })
         )
         contentDisposable = model.onDidChangeContent(() => {
@@ -202,7 +219,7 @@ export function AutomationMonacoYamlEditor({
       modelRef.current = null
       monacoRef.current = null
     }
-  }, [ariaLabel, modelUri, resolvedCommands, resolvedSchema, unavailable])
+  }, [ariaLabel, localizedCommands, modelUri, resolvedCommands, resolvedSchema, t, unavailable])
 
   useEffect(() => {
     const model = modelRef.current

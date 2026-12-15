@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
 import { sendBff } from '@/lib/http/bff'
@@ -24,6 +25,7 @@ export function ExternalViewerControls({
   attachmentId: string
   children: ReactNode
 }) {
+  const t = useTranslations('applications.externalViewer.actionFailed')
   const controls = useDisplayViewerControls()
   const [pending, setPending] = useState('')
   const lifetime = useRef<AbortController | null>(null)
@@ -65,8 +67,8 @@ export function ExternalViewerControls({
     } catch {
       if (signal.aborted) return
       toast({
-        title: 'Device action failed',
-        description: 'Check the device connection and try again.',
+        title: t('title'),
+        description: t('description'),
         variant: 'danger'
       })
     } finally {

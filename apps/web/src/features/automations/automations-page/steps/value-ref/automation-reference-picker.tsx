@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { AutomationLiteralValueEditor } from '../editors/automation-literal-value-editor'
@@ -25,22 +26,24 @@ export function AutomationReferencePicker({
   stepOptions: AutomationStepReferenceOption[]
   onChange: (value: AutomationValueRef) => void
 }) {
+  const t = useTranslations('automationSteps.reference')
+  const groupLabels = { 'Run context': t('runContext'), 'Previous steps': t('previousSteps') }
   const references = buildReferenceOptions(stepOptions)
   const selectedId = value.source === 'literal' ? 'literal' : referenceOptionId(value)
   const options = [
-    { value: 'literal', label: 'Enter a value', group: 'Literal' },
+    { value: 'literal', label: t('enterValue'), group: t('literal') },
     ...references.map(reference => ({
       value: reference.id,
       label: reference.label,
-      group: reference.group,
+      group: groupLabels[reference.group],
       description: reference.type === 'unknown' ? undefined : reference.type
     }))
   ]
   if (!options.some(option => option.value === selectedId)) {
     options.push({
       value: selectedId,
-      label: `${valueRefLabel(value, stepOptions)} (unavailable)`,
-      group: 'Previous steps'
+      label: t('unavailable', { value: valueRefLabel(value, stepOptions) }),
+      group: groupLabels['Previous steps']
     })
   }
   return (
@@ -53,7 +56,7 @@ export function AutomationReferencePicker({
         <SingleSelectCombobox
           options={options}
           value={selectedId}
-          placeholder='Find a value or output'
+          placeholder={t('placeholder')}
           onValueChange={nextId => {
             if (nextId === 'literal') {
               if (value.source !== 'literal') onChange({ source: 'literal', value: '' })
@@ -66,7 +69,7 @@ export function AutomationReferencePicker({
       {value.source === 'literal' ? (
         <AutomationLiteralValueEditor
           id={`${id}-literal`}
-          label='Entered value'
+          label={t('enteredValue')}
           value={value.value}
           onChange={literal => onChange({ source: 'literal', value: literal })}
         />

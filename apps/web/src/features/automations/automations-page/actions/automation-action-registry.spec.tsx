@@ -1,5 +1,8 @@
+import { renderHook } from '@testing-library/react'
+import { useTranslations } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
+import { withIntl } from '@/test/intl-provider'
 import { buildYaml, defaultStep, definitionToForm } from '../editor/builder-utils'
 import {
   getAutomationActionDefinition,
@@ -9,6 +12,8 @@ import {
   normalizeActionInput,
   summarizeActionInput
 } from './action-registry'
+
+const englishActionTranslator = () => renderHook(() => useTranslations('automationActions')).result.current
 
 const knownV1Uses = [
   'ai.run',
@@ -86,10 +91,19 @@ describe('automation action registry', () => {
   })
 
   it('summarizes malformed or empty inputs without throwing', () => {
+    const t = englishActionTranslator()
     for (const uses of knownV1Uses) {
-      expect(() => summarizeActionInput(uses, {})).not.toThrow()
-      expect(typeof summarizeActionInput(uses, {})).toBe('string')
+      expect(() => summarizeActionInput(t, uses, {})).not.toThrow()
+      expect(typeof summarizeActionInput(t, uses, {})).toBe('string')
     }
+  })
+
+  it('summarizes in the active language with plural forms', () => {
+    const t = renderHook(() => useTranslations('automationActions'), { wrapper: withIntl('pl') }).result.current
+    expect(summarizeActionInput(t, 'android.inputText', { text: 'abcde' })).toBe('5 znaków')
+    expect(summarizeActionInput(t, 'android.inputText', { text: 'ab' })).toBe('2 znaki')
+    expect(summarizeActionInput(t, 'android.wait', { durationMs: 1500 })).toBe('Czekaj 1,5 s')
+    expect(summarizeActionInput(t, 'debug.log', { message: 'Gotowe' })).toBe('6 znaków')
   })
 
   it('normalizes imported swipe inputs to backend fields', () => {

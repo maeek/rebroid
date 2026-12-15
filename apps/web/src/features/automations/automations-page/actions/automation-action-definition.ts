@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { AutomationCommand } from '@/shared/contracts/automation'
+import type { MessageKeys, Messages, NestedKeyOf, useTranslations } from 'next-intl'
 
 export type AutomationActionCategory =
   'Device' | 'Touch' | 'Text' | 'Files' | 'Network' | 'Assertions' | 'Flow' | 'Debug' | 'Vision' | 'AI'
@@ -31,6 +32,15 @@ export type AutomationActionIconKey =
   | 'trash'
   | 'x'
 
+/** Translator for the `automationActions` namespace, passed to non-React helpers such as `summary`. */
+export type AutomationActionTranslator = ReturnType<typeof useTranslations<'automationActions'>>
+
+/** A message key in the `automationActions` namespace, resolved when the editor or summary renders. */
+export type AutomationActionMessageKey = MessageKeys<
+  Messages['automationActions'],
+  NestedKeyOf<Messages['automationActions']>
+>
+
 export interface AutomationActionEditorProps {
   command?: AutomationCommand
   commands: AutomationCommand[]
@@ -51,6 +61,6 @@ export interface AutomationActionDefinition {
   normalizeInput?: (input: Record<string, unknown>) => Record<string, unknown>
   fromBackendInput?: (input: Record<string, unknown>) => Record<string, unknown>
   toBackendInput?: (input: Record<string, unknown>, uiState: Record<string, unknown>) => Record<string, unknown>
-  summary: (input: Record<string, unknown>) => string
+  summary: (input: Record<string, unknown>, t: AutomationActionTranslator) => string
   renderEditor: (props: AutomationActionEditorProps) => ReactNode
 }

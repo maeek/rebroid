@@ -1,12 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
 import { AutomationActionField } from '../../steps/value-ref/automation-input-bindings'
 import { SelectField } from '../shared/action-fields'
 import { booleanInputValue } from '../shared/input-values'
-import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
+import type {
+  AutomationActionDefinition,
+  AutomationActionEditorProps,
+  AutomationActionTranslator
+} from '../automation-action-definition'
 import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 
 const directValue = '__direct__'
@@ -18,11 +22,16 @@ const gatewayValue = (input: Record<string, unknown>) => {
   return undefined
 }
 
+/** ICU select keys cannot contain hyphens, so `tunnel-down` is looked up as `tunnelDown`. */
+const stateKey = (state: string) => state.replace(/-(\w)/g, (_match: string, letter: string) => letter.toUpperCase())
+
 const findOption = (options: EgressGatewayOption[], gateway: string) =>
   options.find(option => option.id === gateway) ?? options.find(option => option.name === gateway)
 
 type GatewayOptions =
-  { status: 'loading' } | { status: 'loaded'; options: EgressGatewayOption[] } | { status: 'failed'; message: string }
+  | { status: 'loading' }
+  | { status: 'loaded'; options: EgressGatewayOption[] }
+  | { status: 'failed'; message: string | null }
 
 const useGatewayOptions = () => {
   const [state, setState] = useState<GatewayOptions>({ status: 'loading' })
@@ -37,7 +46,7 @@ const useGatewayOptions = () => {
         )
       })
       .catch(() => {
-        if (active) setState({ status: 'failed', message: 'Could not load egress gateways.' })
+        if (active) setState({ status: 'failed', message: null })
       })
     return () => {
       active = false
@@ -47,32 +56,36 @@ const useGatewayOptions = () => {
 }
 
 /** The problem with the chosen gateway, if the picker can tell. */
-const egressGatewayIssue = (gateway: string | null | undefined, options: GatewayOptions) => {
+const egressGatewayIssue = (
+  t: AutomationActionTranslator,
+  gateway: string | null | undefined,
+  options: GatewayOptions
+) => {
   if (!gateway || options.status !== 'loaded') return undefined
   const option = findOption(options.options, gateway)
-  if (!option) return `No egress gateway is named “${gateway}”. Runs fail until you choose another one.`
+  if (!option) return t('egressGateway.notFoundIssue', { gateway })
   if (option.state === 'connected') return undefined
-  const state = egressGatewayStatePresentation(option.state).label.toLowerCase()
-  return `${option.name} is ${state}. The step waits up to a minute for it to connect.`
+  return t('egressGateway.notConnectedIssue', { name: option.name, state: stateKey(option.state) })
 }
 
 function SetEgressGatewayEditor({ input, patchInput }: AutomationActionEditorProps) {
+  const t = useTranslations('automationActions')
   const options = useGatewayOptions()
   const gateway = gatewayValue(input)
   const loaded = options.status === 'loaded' ? options.options : []
   const current = typeof gateway === 'string' ? findOption(loaded, gateway) : undefined
   const missing = typeof gateway === 'string' && !current
-  let description = 'The device returns to its previous route when the run ends, is canceled or the server restarts.'
-  if (options.status === 'failed') description = options.message
-  else if (options.status === 'loading') description = 'Loading egress gateways…'
+  let description = t('egressGateway.restoreHint')
+  if (options.status === 'failed') description = options.message ?? t('egressGateway.loadFailed')
+  else if (options.status === 'loading') description = t('egressGateway.loading')
 
   return (
     <div className='grid gap-3'>
       <AutomationActionField
         field='gateway'
-        label='Internet route'
+        label={t('egressGateway.route')}
         description={description}
-        error={egressGatewayIssue(gateway, options)}
+        error={egressGatewayIssue(t, gateway, options)}
       >
         <Select
           value={gateway === null ? directValue : (current?.name ?? gateway ?? '')}
@@ -82,12 +95,12 @@ function SetEgressGatewayEditor({ input, patchInput }: AutomationActionEditorPro
         >
           <SelectTrigger
             className='w-full'
-            aria-label='Internet route'
+            aria-label={t('egressGateway.route')}
           >
-            <SelectValue placeholder='Choose a route' />
+            <SelectValue placeholder={t('egressGateway.choose')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={directValue}>Direct</SelectItem>
+            <SelectItem value={directValue}>{t('egressGateway.direct')}</SelectItem>
             {loaded.map(option => (
               <SelectItem
                 key={option.id}
@@ -95,21 +108,21 @@ function SetEgressGatewayEditor({ input, patchInput }: AutomationActionEditorPro
               >
                 {option.state === 'connected'
                   ? option.name
-                  : `${option.name} · ${egressGatewayStatePresentation(option.state).label}`}
+                  : `${option.name} · ${t('egressGateway.stateLabel', { state: stateKey(option.state) })}`}
               </SelectItem>
             ))}
-            {missing && gateway && <SelectItem value={gateway}>{gateway} · Not found</SelectItem>}
+            {missing && gateway && <SelectItem value={gateway}>{t('egressGateway.notFound', { gateway })}</SelectItem>}
           </SelectContent>
         </Select>
       </AutomationActionField>
       {gateway !== null && (
         <SelectField
           field='waitForExitIpChange'
-          label='Finish when'
+          label={t('egressGateway.finishWhen')}
           value={booleanInputValue(input, 'waitForExitIpChange') ? 'exit-ip' : 'connected'}
           options={[
-            { value: 'connected', label: 'The gateway is connected' },
-            { value: 'exit-ip', label: 'The exit IP has changed' }
+            { value: 'connected', label: t('egressGateway.connected') },
+            { value: 'exit-ip', label: t('egressGateway.exitIp') }
           ]}
           onChange={value => patchInput({ waitForExitIpChange: value === 'exit-ip' })}
         />
@@ -127,13 +140,13 @@ export const setEgressGatewayAction: AutomationActionDefinition = {
     const gateway = gatewayValue(input) ?? null
     return { gateway, waitForExitIpChange: gateway !== null && booleanInputValue(input, 'waitForExitIpChange') }
   },
-  summary: input => {
+  summary: (input, t) => {
     const gateway = gatewayValue(input)
-    if (gateway === null) return 'Route Direct for this run'
-    if (gateway === undefined) return 'Route through the bound gateway'
+    if (gateway === null) return t('egressGateway.summaryDirect')
+    if (gateway === undefined) return t('egressGateway.summaryBound')
     return booleanInputValue(input, 'waitForExitIpChange')
-      ? `Route through ${gateway}, then wait for a new exit IP`
-      : `Route through ${gateway} for this run`
+      ? t('egressGateway.summaryWait', { gateway })
+      : t('egressGateway.summaryRoute', { gateway })
   },
   renderEditor: props => <SetEgressGatewayEditor {...props} />
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,7 +18,6 @@ import { Notice } from '@/components/ui/notice'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useWorkflowTargetOptions, WorkflowTargetField, workflowTargetChoice } from './workflow-target-field'
 
 export function RunWorkflowOnDevice({
@@ -25,7 +25,7 @@ export function RunWorkflowOnDevice({
   disabled,
   open: controlledOpen,
   onOpenChange,
-  label = 'Run on device…',
+  label,
   onNavigate
 }: {
   workflow: { id: string; name: string }
@@ -35,6 +35,7 @@ export function RunWorkflowOnDevice({
   disabled?: boolean
   onNavigate?: (href: string) => void
 }) {
+  const t = useTranslations('automationWorkflows.runOnDevice')
   const [localOpen, setLocalOpen] = useState(false)
   const open = controlledOpen ?? localOpen
   const setOpen = onOpenChange ?? setLocalOpen
@@ -55,7 +56,7 @@ export function RunWorkflowOnDevice({
             aria-hidden
             className='size-4'
           />
-          {label}
+          {label ?? t('button')}
         </Button>
       </DialogTrigger>
       <WorkflowDevicePicker
@@ -76,13 +77,12 @@ export function WorkflowDevicePicker({
   close: () => void
   onNavigate?: (href: string) => void
 }) {
+  const t = useTranslations('automationWorkflows.runOnDevice')
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Run on device</DialogTitle>
-        <DialogDescription>
-          Choose where to run “{workflow.name}”. You can review its inputs before starting.
-        </DialogDescription>
+        <DialogTitle>{t('title')}</DialogTitle>
+        <DialogDescription>{t('description', { name: workflow.name })}</DialogDescription>
       </DialogHeader>
       <WorkflowDeviceChoices
         workflowId={workflow.id}
@@ -102,6 +102,7 @@ function WorkflowDeviceChoices({
   close: () => void
   onNavigate?: (href: string) => void
 }) {
+  const t = useTranslations('automationWorkflows')
   const router = useRouter()
   const [choice, setChoice] = useState('')
   const options = useWorkflowTargetOptions(['workflow-run-targets', workflowId])
@@ -123,20 +124,20 @@ function WorkflowDeviceChoices({
         options={options}
         value={choice}
         onValueChange={setChoice}
-        label='Target device'
-        placeholder='Choose a target'
-        unavailable={runnable ? null : <Notice>This workflow is no longer available to run.</Notice>}
+        label={t('runOnDevice.targetLabel')}
+        placeholder={t('runOnDevice.targetPlaceholder')}
+        unavailable={runnable ? null : <Notice>{t('runOnDevice.unavailable')}</Notice>}
         empty={
           <Notice
-            title='No devices available'
-            description='You need a target you own before starting this workflow.'
+            title={t('runOnDevice.noDevicesTitle')}
+            description={t('runOnDevice.noDevicesDescription')}
           >
             <Button
               type='button'
               variant='outline'
               onClick={() => navigate('/devices?source=managed')}
             >
-              {inventoryLabels.managed}
+              {t('inventory.managed')}
             </Button>
             {options.data?.canBrowseExternal && (
               <Button
@@ -144,14 +145,14 @@ function WorkflowDeviceChoices({
                 variant='outline'
                 onClick={() => navigate('/devices?source=external')}
               >
-                {inventoryLabels.external}
+                {t('inventory.external')}
               </Button>
             )}
           </Notice>
         }
       />
       <DialogActions
-        submitLabel='Review run'
+        submitLabel={t('runOnDevice.review')}
         disabled={!target || !runnable || options.isFetching || !!options.error}
         onSubmit={continueToDevice}
       />

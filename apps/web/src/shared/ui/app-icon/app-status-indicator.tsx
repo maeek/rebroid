@@ -6,16 +6,19 @@ import type { RecentApp } from '@/shared/contracts/recent-app'
 
 export const AppStatusIndicator = ({
   status,
+  statusKey,
   label,
   variant = 'label',
   className
 }: {
   status: NonNullable<RecentApp['status']>
+  /** The state's id from `getAppStatusKey`, which sets the tone (a stopping app is shown as busy). */
+  statusKey?: string | null
   label: string
   variant?: 'label' | 'icon' | 'dot' | 'text'
   className?: string
 }) => {
-  const tone = getAppStatusTone(status, label)
+  const tone = getAppStatusTone(status, statusKey)
   if (variant === 'text') {
     return (
       <span

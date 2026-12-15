@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { NumberField, SelectField, TextField } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import { DurationField } from '../shared/duration-field'
@@ -9,7 +10,54 @@ import {
   numberInputValue,
   stringInputValue
 } from '../shared/input-values'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
+
+/** An example value, the same in every language. */
+const packagePrefixExample = 'com.example…'
+
+function ListPackagesEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
+  const t = useTranslations('automationActions')
+  return (
+    <div className='grid gap-3'>
+      <TextField
+        field='query'
+        label={t('listPackages.filter')}
+        placeholder={packagePrefixExample}
+        value={stringInputValue(input, 'query')}
+        onChange={value => patchInput({ query: value })}
+      />
+      <SelectField
+        field='includeSystem'
+        label={t('listPackages.set')}
+        value={booleanInputValue(input, 'includeSystem', false) ? 'all' : 'third-party'}
+        options={[
+          { value: 'third-party', label: t('listPackages.thirdParty') },
+          { value: 'all', label: t('listPackages.all') }
+        ]}
+        onChange={value => patchInput({ includeSystem: value === 'all' })}
+      />
+      <AdvancedActionFields
+        label={t('listPackages.advanced')}
+        summary={input.timeoutMs !== undefined && input.timeoutMs !== 10000 ? t('fields.customTimeout') : undefined}
+      >
+        <NumberField
+          field='maxResults'
+          label={t('fields.maxResults')}
+          value={numberInputValue(input, 'maxResults', 50)}
+          onChange={value => patchInput({ maxResults: value })}
+        />
+        <DurationField
+          input={input}
+          field='timeoutMs'
+          label={t('fields.timeout')}
+          fallback={10000}
+          min={100}
+          patchInput={patchInput}
+        />
+      </AdvancedActionFields>
+    </div>
+  )
+}
 
 export const listPackagesAction: AutomationActionDefinition = {
   uses: 'android.listPackages',
@@ -22,48 +70,14 @@ export const listPackagesAction: AutomationActionDefinition = {
     ...normalizeNumberInput(input, 'maxResults', 50),
     ...normalizeNumberInput(input, 'timeoutMs', 10000)
   }),
-  summary: input => {
+  summary: (input, t) => {
     const query = stringInputValue(input, 'query')
-    return query ? `query: ${query}` : 'installed packages'
+    return query ? t('listPackages.summaryQuery', { query }) : t('listPackages.summaryAll')
   },
   renderEditor: ({ input, patchInput }) => (
-    <div className='grid gap-3'>
-      <TextField
-        field='query'
-        label='Filter package IDs'
-        placeholder='com.example…'
-        value={stringInputValue(input, 'query')}
-        onChange={value => patchInput({ query: value })}
-      />
-      <SelectField
-        field='includeSystem'
-        label='Package set'
-        value={booleanInputValue(input, 'includeSystem', false) ? 'all' : 'third-party'}
-        options={[
-          { value: 'third-party', label: 'Third-party' },
-          { value: 'all', label: 'All packages' }
-        ]}
-        onChange={value => patchInput({ includeSystem: value === 'all' })}
-      />
-      <AdvancedActionFields
-        label='Result limit and timeout'
-        summary={input.timeoutMs !== undefined && input.timeoutMs !== 10000 ? 'Custom timeout' : undefined}
-      >
-        <NumberField
-          field='maxResults'
-          label='Max results'
-          value={numberInputValue(input, 'maxResults', 50)}
-          onChange={value => patchInput({ maxResults: value })}
-        />
-        <DurationField
-          input={input}
-          field='timeoutMs'
-          label='Timeout'
-          fallback={10000}
-          min={100}
-          patchInput={patchInput}
-        />
-      </AdvancedActionFields>
-    </div>
+    <ListPackagesEditor
+      input={input}
+      patchInput={patchInput}
+    />
   )
 }

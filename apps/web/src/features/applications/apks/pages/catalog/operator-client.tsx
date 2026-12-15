@@ -4,17 +4,17 @@ import { useRef, useState } from 'react'
 import { IconUpload } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useRefreshAction } from '@/hooks/use-refresh-action'
-import { formatBytes } from '@/lib/format-bytes'
 import { getBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
+import { useFormatters } from '@/lib/use-formatters'
 import { apkSearchArtwork } from '@/shared/contracts/workspace-search'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -23,14 +23,13 @@ import { PageHeader } from '@/shared/ui/page/page-header'
 import { StandardPage, PageContent } from '@/shared/ui/page/page-layout'
 import { ApkListEmptyState } from '../apk-list-empty-state'
 import { ApkLibraryFilter } from '../library/ui/library-filter'
-import { apkAudienceLabels } from './catalog-audience'
 import { ApkLibraryDropOverlay } from './catalog-drop-overlay'
 import { ApkUploadDialog, type UploadDraft } from './catalog-upload-dialog'
 import { ApkLibraryUploadQueue, useLibraryUploads } from './catalog-upload-queue'
-import { catalogColumns } from './operator-columns'
+import { useCatalogColumns } from './operator-columns'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
 
-const scopes = { all: 'All APKs', ...apkAudienceLabels } as const
+type Scope = 'all' | 'account' | 'shared'
 const getRowId = (row: ApkChoice) => row.id
 const inspect = (apk: string | null) => {
   const url = new URL(window.location.href)
@@ -52,10 +51,19 @@ export function OperatorApksClient({
   canPublish?: boolean
   loading?: boolean
 }) {
+  const t = useTranslations('applications.apks.catalog')
+  const tAudience = useTranslations('applications.apks.audience')
   const failureText = useFailureText()
+  const formatters = useFormatters()
+  const columns = useCatalogColumns()
+  const scopes: Record<Scope, string> = {
+    all: t('allApks'),
+    account: tAudience('account'),
+    shared: tAudience('shared')
+  }
   const [rows, setRows] = useState(entries)
   const [search, setSearch] = useState('')
-  const [scope, setScope] = useState<keyof typeof scopes>('all')
+  const [scope, setScope] = useState<Scope>('all')
   const [draft, setDraft] = useState<UploadDraft | null>(null)
   const uploadTrigger = useRef<HTMLButtonElement>(null)
   const mayUpload = canUpload || canPublish
@@ -70,7 +78,7 @@ export function OperatorApksClient({
       setRows(await getBff<ApkChoice[]>('/api/bff/apks'))
       setError(undefined)
     } catch (cause) {
-      setError(failureText.message(cause, 'Could not refresh the APK library.'))
+      setError(failureText.message(cause, t('refreshFailed')))
     }
   })
   const uploads = useLibraryUploads(refresh)
@@ -84,9 +92,9 @@ export function OperatorApksClient({
     )
   }
   const filtered = matchingApks(search)
-  let emptyDescription = 'Your saved packages and APKs shared by an administrator appear here.'
-  if (rows.length) emptyDescription = 'Try another search or availability filter.'
-  else if (mayUpload) emptyDescription = 'Save Android app packages here to use on your devices.'
+  let emptyDescription = t('empty.description')
+  if (rows.length) emptyDescription = t('empty.noMatchesDescription')
+  else if (mayUpload) emptyDescription = t('empty.uploadDescription')
   const searchApks = (text: string) => {
     const query = text.trim().toLowerCase()
     return matchingApks(query).map(row => {
@@ -113,7 +121,7 @@ export function OperatorApksClient({
             className='gap-2'
           >
             <PageHeader
-              title='APK library'
+              title={t('title')}
               breadcrumbTools={toolbar}
               actions={
                 <>
@@ -124,7 +132,7 @@ export function OperatorApksClient({
                       onClick={() => startUpload([])}
                     >
                       <IconUpload aria-hidden />
-                      Upload APK
+                      {t('upload')}
                     </Button>
                   )}
                 </>
@@ -148,14 +156,14 @@ export function OperatorApksClient({
           value: search,
           items: searchApks,
           scope: 'apkLibrary',
-          placeholder: 'Search APKs',
+          placeholder: t('search'),
           onChange: setSearch,
           onSubmit: setSearch
         }}
         filter={{
           content: (
             <ApkLibraryFilter
-              label='Availability'
+              label={t('availability')}
               value={scope}
               options={scopes}
               onChange={setScope}
@@ -164,13 +172,13 @@ export function OperatorApksClient({
           active:
             scope === 'all'
               ? []
-              : [{ id: 'scope', label: 'Availability', value: scopes[scope], onRemove: () => setScope('all') }],
+              : [{ id: 'scope', label: t('availability'), value: scopes[scope], onRemove: () => setScope('all') }],
           onReset: () => setScope('all')
         }}
         disabled={loading}
         refresh={
           <PlatformPageRefreshButton
-            label='Refresh APK library'
+            label={t('refresh')}
             disabled={loading || uploads.pending}
             isRefreshing={refreshing}
             refreshResult={{ version: rows, succeeded: !error }}
@@ -182,32 +190,32 @@ export function OperatorApksClient({
             {error && rows.length > 0 && (
               <Notice
                 tone='warning'
-                title='APK library could not be refreshed'
-                description='Showing your last loaded packages.'
+                title={t('staleTitle')}
+                description={t('staleDescription')}
                 details={error}
               />
             )}
             {selectedId && !selected && !loading && !error && (
               <Notice
                 tone='warning'
-                title='This APK is unavailable in your library.'
+                title={t('unavailable')}
               />
             )}
           </>
         }
       >
         <DataGrid
-          columns={catalogColumns}
+          columns={columns}
           data={filtered}
           getRowId={getRowId}
           loading={loading}
-          virtualized={{ fillPage: true, label: 'APK library', resetKey: JSON.stringify([scope, search]) }}
-          rowActivation={{ getLabel: row => `View ${row.originalName}`, onActivate: row => inspect(row.id) }}
+          virtualized={{ fillPage: true, label: t('title'), resetKey: JSON.stringify([scope, search]) }}
+          rowActivation={{ getLabel: row => t('view', { name: row.originalName }), onActivate: row => inspect(row.id) }}
           emptyState={
             <ApkListEmptyState
               readError={rows.length ? undefined : error}
-              retry={{ label: 'Retry', pending: refreshing, onClick: () => void refresh() }}
-              title={rows.length ? 'No matching APKs' : 'No APKs yet'}
+              retry={{ label: t('retry'), retry: true, pending: refreshing, onClick: () => void refresh() }}
+              title={rows.length ? t('empty.noMatchesTitle') : t('empty.title')}
               description={emptyDescription}
             />
           }
@@ -231,17 +239,15 @@ export function OperatorApksClient({
                   {details.displayName ?? details.originalName}
                 </SheetTitle>
                 <SheetDescription>
-                  {details.isShared
-                    ? 'Everyone with APK library access can use this file.'
-                    : 'Only you can use this file from your library.'}
+                  {details.isShared ? t('details.sharedDescription') : t('details.privateDescription')}
                 </SheetDescription>
               </SheetHeader>
               <DetailFields
-                title='File details'
+                title={t('details.title')}
                 fields={[
-                  { label: 'Filename', value: details.originalName, fullWidth: true },
-                  { label: 'Android package', value: details.packageName, code: true, fullWidth: true },
-                  { label: 'Size', value: formatBytes(details.sizeBytes) },
+                  { label: t('details.filename'), value: details.originalName, fullWidth: true },
+                  { label: t('details.package'), value: details.packageName, code: true, fullWidth: true },
+                  { label: t('details.size'), value: formatters.bytes(details.sizeBytes) },
                   { label: 'SHA-256', value: details.sha256, copyValue: details.sha256, code: true, fullWidth: true }
                 ]}
               />
@@ -251,7 +257,7 @@ export function OperatorApksClient({
                   className='self-start'
                 >
                   <Link href={`/devices/new?${new URLSearchParams({ kind: 'managed', apk: details.id })}`}>
-                    {inventoryLabels.fromApk}
+                    {t('createWithApk')}
                   </Link>
                 </Button>
               )}

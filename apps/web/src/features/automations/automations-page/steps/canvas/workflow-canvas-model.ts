@@ -98,17 +98,38 @@ const flowEdges = (from: Exit[], target: string, insert?: StepInsert): CanvasEdg
     ...(insert ? { insert } : {})
   }))
 
-const caseLabel = (value: unknown) => `= ${JSON.stringify(value) ?? 'unset'}`
+/** The words on connections, in the active language. */
+export type CanvasLabels = {
+  then: string
+  otherwise: string
+  eachTime: string
+  repeat: string
+  unset: string
+  outcome: Record<CanvasOutcome, string>
+  jumps: (count: number) => string
+}
 
-const branchLabels = (step: AutomationStepForm): string[] => {
-  if (step.kind === 'condition') return ['Then', 'Otherwise']
-  if (step.kind === 'switch') return [...step.cases.map(item => caseLabel(item.value)), 'Otherwise']
-  if (step.kind === 'repeat') return ['Each time']
+export const englishCanvasLabels: CanvasLabels = {
+  then: 'Then',
+  otherwise: 'Otherwise',
+  eachTime: 'Each time',
+  repeat: 'Repeat',
+  unset: 'unset',
+  outcome: { success: 'Succeeded', failure: 'Failed', timeout: 'Timed out' },
+  jumps: count => `up to ${count}×`
+}
+
+const caseLabel = (labels: CanvasLabels, value: unknown) => `= ${JSON.stringify(value) ?? labels.unset}`
+
+const branchLabels = (labels: CanvasLabels, step: AutomationStepForm): string[] => {
+  if (step.kind === 'condition') return [labels.then, labels.otherwise]
+  if (step.kind === 'switch') return [...step.cases.map(item => caseLabel(labels, item.value)), labels.otherwise]
+  if (step.kind === 'repeat') return [labels.eachTime]
   return []
 }
 
 /** Lays out one list below the exits that lead into it. */
-const layoutList = (steps: AutomationStepForm[], listId: string, incoming: Exit[]): Group => {
+const layoutList = (labels: CanvasLabels, steps: AutomationStepForm[], listId: string, incoming: Exit[]): Group => {
   if (steps.length === 0) {
     const id = `add:${listId}`
     return {
@@ -135,7 +156,7 @@ const layoutList = (steps: AutomationStepForm[], listId: string, incoming: Exit[
   const edges: CanvasEdge[] = []
   let exits = incoming
   for (const [index, step] of steps.entries()) {
-    const group = layoutStep(step, listId, index)
+    const group = layoutStep(labels, step, listId, index)
     edges.push(...flowEdges(exits, group.entry, { listId, index }))
     groups.push(group)
     exits = group.exits
@@ -152,19 +173,19 @@ const layoutList = (steps: AutomationStepForm[], listId: string, incoming: Exit[
   return { nodes, edges, width, height: y - canvasSize.gapY, entry: groups[0].entry, exits }
 }
 
-const outcomeLabels: Record<CanvasOutcome, string> = { success: 'Succeeded', failure: 'Failed', timeout: 'Timed out' }
 const outcomeEndings = { onSuccess: 'success', onFailure: 'failure', onTimeout: 'timeout' } as const
 
 type OutcomeColumn = { group: Group | null; joins: boolean; append?: StepInsert; exit?: Exit }
 
 const outcomeColumn = (
+  labels: CanvasLabels,
   step: AutomationActionStepForm,
   key: keyof typeof outcomeEndings,
   outcome: NonNullable<AutomationActionStepForm['outcomes']>[keyof typeof outcomeEndings]
 ): OutcomeColumn => {
   const id = step.clientKey
   const ending = outcomeEndings[key]
-  const exit: Exit = { node: id, label: outcomeLabels[ending], outcome: ending, outcomeStepKey: id }
+  const exit: Exit = { node: id, label: labels.outcome[ending], outcome: ending, outcomeStepKey: id }
   if (outcome === undefined || outcome === 'continue') {
     // The success path joins directly; other endings pass a small node so their line stays apart.
     if (ending === 'success') return { group: null, joins: true, exit }
@@ -193,7 +214,7 @@ const outcomeColumn = (
   if (isOutcomeBranch(outcome)) {
     const branchId = outcomeListId(id, key)
     return {
-      group: layoutList(outcome.steps, branchId, [exit]),
+      group: layoutList(labels, outcome.steps, branchId, [exit]),
       joins: true,
       ...(outcome.steps.length ? { append: { listId: branchId, index: outcome.steps.length } } : {})
     }
@@ -227,14 +248,19 @@ const outcomeColumn = (
  * An action with outcomes: the success path continues straight down, and each other outcome takes its own column to
  * the right. A branch rejoins the flow below the step; stop and fail end in a terminal node.
  */
-const layoutActionOutcomes = (step: AutomationActionStepForm, listId: string, index: number): Group => {
+const layoutActionOutcomes = (
+  labels: CanvasLabels,
+  step: AutomationActionStepForm,
+  listId: string,
+  index: number
+): Group => {
   const id = step.clientKey
   const junctionId = `join:${id}`
   const entries = actionOutcomeEntries(step)
   const keys = entries.some(entry => entry.key === 'onSuccess')
     ? entries
     : [{ key: 'onSuccess' as const, outcome: undefined }, ...entries]
-  const columns = keys.map(({ key, outcome }) => outcomeColumn(step, key, outcome))
+  const columns = keys.map(({ key, outcome }) => outcomeColumn(labels, step, key, outcome))
   const columnWidth = (column: OutcomeColumn) => column.group?.width ?? canvasSize.stepWidth
   const branchTop = canvasSize.stepHeight + canvasSize.gapY
   const branchesHeight = Math.max(0, ...columns.map(column => column.group?.height ?? 0))
@@ -289,10 +315,10 @@ const layoutActionOutcomes = (step: AutomationActionStepForm, listId: string, in
   }
 }
 
-const layoutStep = (step: AutomationStepForm, listId: string, index: number): Group => {
+const layoutStep = (labels: CanvasLabels, step: AutomationStepForm, listId: string, index: number): Group => {
   const id = step.clientKey
   if (step.kind === 'action' && step.outcomes && Object.keys(step.outcomes).length > 0) {
-    return layoutActionOutcomes(step, listId, index)
+    return layoutActionOutcomes(labels, step, listId, index)
   }
   if (step.kind === 'action' || step.kind === 'ref') {
     const width = step.kind === 'ref' ? canvasSize.refWidth : canvasSize.stepWidth
@@ -307,10 +333,10 @@ const layoutStep = (step: AutomationStepForm, listId: string, index: number): Gr
     }
   }
 
-  const labels = branchLabels(step)
+  const branchNames = branchLabels(labels, step)
   const branches = nestedListsForStep(step).map((branch, branchIndex) => ({
     ...branch,
-    group: layoutList(branch.steps, branch.id, [{ node: id, label: labels[branchIndex] }])
+    group: layoutList(labels, branch.steps, branch.id, [{ node: id, label: branchNames[branchIndex] }])
   }))
   const branchesWidth =
     branches.reduce((total, branch) => total + branch.group.width, 0) + canvasSize.gapX * (branches.length - 1)
@@ -352,7 +378,7 @@ const layoutStep = (step: AutomationStepForm, listId: string, index: number): Gr
     x += branch.group.width + canvasSize.gapX
   }
   if (step.kind === 'repeat') {
-    edges.push({ id: `repeat:${id}`, source: junctionId, target: id, kind: 'repeat', label: 'Repeat' })
+    edges.push({ id: `repeat:${id}`, source: junctionId, target: id, kind: 'repeat', label: labels.repeat })
   }
 
   return {
@@ -365,8 +391,11 @@ const layoutStep = (step: AutomationStepForm, listId: string, index: number): Gr
   }
 }
 
-export const layoutWorkflowCanvas = (steps: AutomationStepForm[]): CanvasLayout => {
-  const body = layoutList(steps, ROOT_STEP_LIST_ID, [{ node: START_ID }])
+export const layoutWorkflowCanvas = (
+  steps: AutomationStepForm[],
+  labels: CanvasLabels = englishCanvasLabels
+): CanvasLayout => {
+  const body = layoutList(labels, steps, ROOT_STEP_LIST_ID, [{ node: START_ID }])
   const width = Math.max(body.width, canvasSize.startWidth, canvasSize.addWidth)
   const top = canvasSize.startHeight + canvasSize.gapY
   const appendTop = top + body.height + canvasSize.gapY
@@ -419,7 +448,7 @@ export const layoutWorkflowCanvas = (steps: AutomationStepForm[]): CanvasLayout 
       source: node.id,
       target,
       kind: 'jump',
-      label: `up to ${node.step.maxJumps}×`,
+      label: labels.jumps(node.step.maxJumps),
       refKey: node.id
     })
   }

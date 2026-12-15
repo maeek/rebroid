@@ -2,6 +2,7 @@
 
 import { IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -18,10 +19,11 @@ export function AutomationsListPage({
   canManageHistoryRetention = false,
   loading = false
 }: AutomationsListPageProps) {
+  const t = useTranslations('automationWorkflows')
   const createLabel = (
     <>
       <IconPlus className='size-4' />
-      New workflow
+      {t('list.newWorkflow')}
     </>
   )
 
@@ -38,9 +40,9 @@ export function AutomationsListPage({
           className='gap-2'
         >
           <CompactPageHeader
-            section={{ label: 'Automations' }}
-            title='Workflows'
-            description='Create reusable workflows and review their latest execution.'
+            section={{ label: t('section') }}
+            title={t('list.title')}
+            description={t('list.description')}
             breadcrumbTools={toolbar}
             actions={
               <>

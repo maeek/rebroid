@@ -163,6 +163,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
         .sort((a, b) => groupOrder(a.group) - groupOrder(b.group)),
     [commands, t]
   )
+  const tActions = useTranslations('automationActions')
   const [uses, setUses] = useState('')
   const selectedUses = uses || (commands.some(command => command.uses === preferredStep) ? preferredStep : '')
   const command = commands.find(item => item.uses === selectedUses)
@@ -206,7 +207,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
         id,
         uses: selectedUses,
         label: options.find(option => option.value === selectedUses)?.label ?? selectedUses,
-        summary: summarizeActionInput(selectedUses, input, command),
+        summary: summarizeActionInput(tActions, selectedUses, input, command),
         input,
         run: null
       },

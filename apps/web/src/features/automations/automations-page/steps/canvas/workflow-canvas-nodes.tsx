@@ -11,6 +11,7 @@ import {
   type Icon
 } from '@tabler/icons-react'
 import { type NodeProps } from '@xyflow/react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { WORKFLOW_START_KEY } from '../shared/automation-step-selection'
 import { WorkflowInputDeclarationsContext } from '../value-ref/automation-input-bindings'
@@ -39,6 +40,7 @@ function StartChip({ icon: ChipIcon, label, muted = false }: { icon: Icon; label
 
 /** How the workflow starts and the inputs it takes; selecting it opens them in the inspector. */
 function StartNodeView({ data }: NodeProps<CanvasFlowNode>) {
+  const t = useTranslations('automationSteps.start')
   const actions = useCanvasActions()
   const inputs = useContext(WorkflowInputDeclarationsContext)
   const { selected, startChips } = data
@@ -46,7 +48,7 @@ function StartNodeView({ data }: NodeProps<CanvasFlowNode>) {
     ...startChips.map(chip => ({
       key: `${chip.kind}:${chip.label}`,
       icon: chip.kind === 'schedule' ? IconClock : IconWebhook,
-      label: chip.paused ? `${chip.label} (paused)` : chip.label,
+      label: chip.paused ? t('paused', { label: chip.label }) : chip.label,
       muted: chip.paused
     })),
     ...inputs.map(input => ({ key: `input:${input.key}`, icon: IconVariable, label: input.key, muted: false }))
@@ -61,7 +63,7 @@ function StartNodeView({ data }: NodeProps<CanvasFlowNode>) {
       <button
         type='button'
         aria-pressed={selected}
-        aria-label='Edit how the workflow starts and its inputs'
+        aria-label={t('edit')}
         className={cn(
           'nopan grid size-full grid-rows-[3.25rem_minmax(0,1fr)] rounded-[1.25rem] border bg-[linear-gradient(to_bottom,color-mix(in_oklab,var(--color-primary)_12%,var(--color-surface-elevated)),var(--color-surface-elevated))] text-left shadow-control transition-[border-color,box-shadow] duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           selected ? 'border-primary ring-2 ring-primary/30' : 'border-primary/45 hover:border-primary/70'
@@ -76,9 +78,9 @@ function StartNodeView({ data }: NodeProps<CanvasFlowNode>) {
             />
           </span>
           <span className='grid min-w-0'>
-            <span className='truncate text-sm font-medium'>Start</span>
+            <span className='truncate text-sm font-medium'>{t('title')}</span>
             <span className='truncate text-xs text-foreground-muted'>
-              {startChips.length ? 'Manual and automatic starts' : 'Started manually'}
+              {startChips.length ? t('manualAndAutomatic') : t('manual')}
             </span>
           </span>
         </span>
@@ -93,10 +95,12 @@ function StartNodeView({ data }: NodeProps<CanvasFlowNode>) {
               />
             ))
           ) : (
-            <span className='truncate text-xs text-foreground-muted'>No inputs. Select to add one.</span>
+            <span className='truncate text-xs text-foreground-muted'>{t('noInputs')}</span>
           )}
           {chips.length > shown.length ? (
-            <span className='shrink-0 text-xs text-foreground-muted'>+{chips.length - shown.length}</span>
+            <span className='shrink-0 text-xs text-foreground-muted'>
+              {t('more', { count: chips.length - shown.length })}
+            </span>
           ) : null}
         </span>
       </button>
@@ -134,6 +138,7 @@ function AddNodeView({ data }: NodeProps<CanvasFlowNode>) {
 
 /** Where an outcome ends the run: stop it as finished, or fail it. */
 function EndNodeView({ data }: NodeProps<CanvasFlowNode>) {
+  const t = useTranslations('automationSteps.end')
   const actions = useCanvasActions()
   const node = data.node
   if (node.kind !== 'end') return null
@@ -154,7 +159,7 @@ function EndNodeView({ data }: NodeProps<CanvasFlowNode>) {
           aria-hidden
           className='size-3.5'
         />
-        {failing ? 'Fail run' : 'Stop run'}
+        {failing ? t('fail') : t('stop')}
       </button>
     </>
   )

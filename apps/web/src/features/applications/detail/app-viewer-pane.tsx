@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { IconShieldLock } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Visible } from '@/components/ui/visible'
 import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { DisplayViewerEmbed } from '@/features/applications/viewer/display/display-viewer-embed'
@@ -16,6 +17,7 @@ import { createViewerStreamMetrics } from './viewer-stream-metrics'
 import type { ObservedStreamIssue } from './viewer-stream-issue'
 
 export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'top' }) => {
+  const t = useTranslations('applications.detail.viewerPane')
   const {
     app,
     canAttach,
@@ -80,12 +82,8 @@ export const AppViewerPane = ({ placement = 'side' }: { placement?: 'side' | 'to
                 <StateView
                   kind='unavailable'
                   scope='grid'
-                  title='Live display is private'
-                  description={
-                    canCopyApp
-                      ? 'Use Copy to my apps to create a separate app with its own live display.'
-                      : 'Only the app owner can open this live display.'
-                  }
+                  title={t('privateTitle')}
+                  description={canCopyApp ? t('privateCopyDescription') : t('privateOwnerDescription')}
                   icon={<IconShieldLock />}
                   className='px-3 py-2'
                 />

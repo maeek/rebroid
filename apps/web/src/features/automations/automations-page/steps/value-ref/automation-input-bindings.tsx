@@ -8,6 +8,7 @@ import {
 } from '@rebroid/core/automation/command-registry'
 import { maxWorkflowInputs } from '@rebroid/core/automation/workflow-inputs'
 import { IconLink, IconLock, IconPlus, IconUnlink, IconVariable } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -57,6 +58,7 @@ type ActionFieldProps = {
 }
 
 export function AutomationActionField({ field, children, ...details }: ActionFieldProps) {
+  const t = useTranslations('automationSteps.binding')
   const { context, type } = useAutomationField(field)
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
@@ -91,8 +93,9 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
           .map(item => ({
             value: JSON.stringify([item.key]),
             label: item.key,
-            description: item.type === 'secret' ? 'Secret' : 'Text',
-            group: 'Workflow inputs',
+            description: item.type === 'secret' ? t('secret') : t('text'),
+            group: t('workflowInputs'),
+            inputType: item.type,
             binding: { $input: item.key }
           }))
       : []
@@ -106,6 +109,7 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
               label: output.label,
               description: output.description,
               group: step.label === step.id ? step.id : `${step.label} · ${step.id}`,
+              inputType: undefined,
               binding: { $ref: { source: 'stepOutput', stepId: step.id, outputKey: output.key } }
             }))
         )
@@ -120,8 +124,8 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
     onChange(binding)
     setOpen(false)
   }
-  let action = allowVariables ? 'Use input or output' : 'Use step output'
-  if (bound) action = 'Change source'
+  let actionKey: 'useInputOrOutput' | 'useOutput' | 'changeSource' = allowVariables ? 'useInputOrOutput' : 'useOutput'
+  if (bound) actionKey = 'changeSource'
   // Inputs are few and named by the author, so offer them right under the field instead of behind the picker.
   const quickInputs = allowVariables ? declarations.filter(item => item.type === 'text' || allowSecret).slice(0, 6) : []
   const canPick = allowVariables || stepOptions.some(step => step.outputs.some(output => output.type === type))
@@ -137,16 +141,16 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
           size='sm'
           id={triggerId}
           className='-my-1 text-xs text-primary'
-          aria-label={`${action} for ${details.label}`}
+          aria-label={t(`${actionKey}For`, { field: details.label })}
         >
           {allowVariables ? <IconVariable aria-hidden /> : <IconLink aria-hidden />}
-          {action}
+          {t(actionKey)}
         </Button>
       </PopoverTrigger>
       <PopoverContent
         align='end'
         className='grid w-80 max-w-[calc(100vw-2rem)] gap-1 p-2'
-        aria-label={`Value for ${details.label}`}
+        aria-label={t('valueFor', { field: details.label })}
         initialFocus={options.length ? () => document.getElementById(searchId) : undefined}
         finalFocus={() => (creating ? false : document.getElementById(triggerId))}
       >
@@ -154,8 +158,8 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
           <SingleSelectCombobox
             inline
             id={searchId}
-            aria-label={`Search sources for ${details.label}`}
-            placeholder={allowVariables ? 'Search variables and step outputs' : 'Search step outputs'}
+            aria-label={t('searchFor', { field: details.label })}
+            placeholder={allowVariables ? t('searchInputsAndOutputs') : t('searchOutputs')}
             options={options}
             value={selected}
             onValueChange={selection => {
@@ -165,9 +169,7 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
           />
         ) : (
           <p className='px-2 py-2 text-sm text-foreground-muted'>
-            {declarations.length
-              ? 'This field accepts text inputs.'
-              : 'Add a workflow input to set this value when the workflow runs.'}
+            {declarations.length ? t('acceptsTextInputs') : t('noInputs')}
           </p>
         )}
         {allowVariables && renderCreate && declarations.length < maxWorkflowInputs && (
@@ -181,7 +183,7 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
               setCreating(true)
             }}
           >
-            <IconPlus aria-hidden /> Add workflow input
+            <IconPlus aria-hidden /> {t('addInput')}
           </Button>
         )}
       </PopoverContent>
@@ -189,10 +191,12 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
   )
   const sourceLabel = workflowKey ?? selectedOption?.label ?? current?.outputKey
   let sourceType = selectedOption?.group
-  if (workflowKey && selectedOption) sourceType = `${selectedOption.description} input`
-  if (!selectedOption) sourceType = 'Unavailable'
+  if (workflowKey && selectedOption) {
+    sourceType = selectedOption.inputType === 'secret' ? t('secretInput') : t('textInput')
+  }
+  if (!selectedOption) sourceType = t('unavailable')
   const SourceIcon = workflowKey ? IconVariable : IconLink
-  const ValueIcon = workflowKey && selectedOption?.description === 'Secret' ? IconLock : SourceIcon
+  const ValueIcon = workflowKey && selectedOption?.inputType === 'secret' ? IconLock : SourceIcon
   return (
     <>
       <FormField
@@ -221,17 +225,17 @@ export function AutomationActionField({ field, children, ...details }: ActionFie
       {!bound && quickInputs.length > 0 ? (
         <div
           role='group'
-          aria-label={`Use a workflow input for ${details.label}`}
+          aria-label={t('quickInputsFor', { field: details.label })}
           className='-mt-1 flex min-w-0 flex-wrap items-center gap-1.5'
         >
-          <span className='text-xs text-foreground-muted'>Use input</span>
+          <span className='text-xs text-foreground-muted'>{t('useInput')}</span>
           {quickInputs.map(item => (
             <WorkflowVariableChip
               key={item.key}
               name={item.key}
               secret={item.type === 'secret'}
-              aria-label={`Use input ${item.key} for ${details.label}`}
-              title={`Use ${item.key} when the workflow runs`}
+              aria-label={t('useInputFor', { input: item.key, field: details.label })}
+              title={t('useInputTitle', { input: item.key })}
               onClick={() => bind({ $input: item.key })}
             />
           ))}
@@ -262,6 +266,7 @@ function BoundValue({
   id?: string
   'aria-describedby'?: string
 }) {
+  const t = useTranslations('automationSteps.binding')
   return (
     <div className='flex w-full min-w-0 items-center gap-1 rounded-control border border-control-border/35 bg-control pl-3'>
       <output
@@ -274,8 +279,8 @@ function BoundValue({
         type='button'
         variant='ghost'
         size='icon-md'
-        title='Use a fixed value'
-        aria-label={workflowKey ? `Use a fixed value for ${label}` : `Remove output reference for ${label}`}
+        title={t('useFixedValue')}
+        aria-label={workflowKey ? t('useFixedValueFor', { field: label }) : t('removeReferenceFor', { field: label })}
         onClick={() => {
           onRemove()
           const { id } = attributes

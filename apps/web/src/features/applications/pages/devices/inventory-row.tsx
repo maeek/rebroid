@@ -1,25 +1,19 @@
 'use client'
 import { IconDotsVertical } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
-import { exportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
+import { useExportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
 import { useAppsListContext } from '@/features/applications/list/components/apps-list-context'
-import { useFailureText } from '@/hooks/use-failure-text'
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
-import {
-  deviceAction,
-  managementLabels,
-  packageMatch,
-  statusForDevice,
-  titleForDevice,
-  type InventoryDevice
-} from './inventory-model'
+import { deviceAction, packageMatch, titleForDevice, type InventoryDevice } from './inventory-model'
+import { useInventoryText } from './inventory-text'
 
 export function InventoryRow({
   device,
@@ -36,13 +30,15 @@ export function InventoryRow({
   canStop: boolean
   canClone: boolean
 }) {
-  const failureText = useFailureText()
+  const t = useTranslations('applications.devices.row')
+  const text = useInventoryText()
+  const exportDefinition = useExportDeviceDefinition()
   const actions = useAppsListContext()
   const clone = useOpenAppAsMe()
   const managed = device.kind === 'managed'
   const owned = device.ownerUserId === access.userId
   const primary = deviceAction(device, access)
-  const match = packageMatch(device, query)
+  const match = text.packageMatch(packageMatch(device, query))
   const secondary = managed ? device.ownerDisplayName : device.transport.toUpperCase()
   const busy = managed && isAppInProgress(device.status, device.lifecycleStage)
   const selected = actions.selectedIds.has(device.id)
@@ -51,7 +47,7 @@ export function InventoryRow({
     <li className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 sm:flex-nowrap'>
       {managed && actions.isManaging && (
         <input
-          aria-label={`Select ${device.name} (${device.id.slice(-8)})`}
+          aria-label={t('select', { name: device.name, id: device.id.slice(-8) })}
           type='checkbox'
           className='size-4 accent-primary'
           disabled={actions.isBulkWorking}
@@ -79,12 +75,14 @@ export function InventoryRow({
           {managed && device.egressRoute ? <EgressRouteKey route={device.egressRoute} /> : null}
         </div>
         <div className='text-xs leading-5 text-foreground-muted'>
-          {managementLabels[device.kind]}
-          {secondary ? ` · ${secondary}` : ''} · <span className='font-mono'>{device.id.slice(-8)}</span>
+          {text.source(device.kind)}
+          {secondary ? ` · ${secondary}` : ''}
+          {' · '}
+          <span className='font-mono'>{device.id.slice(-8)}</span>
         </div>
         {match && <p className='break-all text-xs text-foreground-muted'>{match}</p>}
       </div>
-      <span className='text-xs text-foreground-muted'>{statusForDevice(device)}</span>
+      <span className='text-xs text-foreground-muted'>{text.status(device)}</span>
       <div className='flex items-center gap-1'>
         {primary.href ? (
           <Button
@@ -92,7 +90,7 @@ export function InventoryRow({
             size='sm'
             variant='secondary'
           >
-            <Link href={primary.href}>{primary.label}</Link>
+            <Link href={primary.href}>{text.action(primary.action)}</Link>
           </Button>
         ) : (
           managed && (
@@ -102,7 +100,7 @@ export function InventoryRow({
               disabled={actions.isBulkWorking}
               onClick={() => void actions.startApp(device)}
             >
-              Start
+              {text.action('start')}
             </Button>
           )
         )}
@@ -112,24 +110,24 @@ export function InventoryRow({
               <Button
                 size='icon-sm'
                 variant='ghost'
-                aria-label={`Actions for ${device.name}`}
+                aria-label={t('actionsFor', { name: device.name })}
               >
                 <IconDotsVertical />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align='end'>
               <DropdownMenuItem asChild>
-                <Link href={appResourceHref(device.id, 'configuration')}>Configuration</Link>
+                <Link href={appResourceHref(device.id, 'configuration')}>{t('configuration')}</Link>
               </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void exportDeviceDefinition(failureText, device.id)}>
-                Export definition
+              <DropdownMenuItem onSelect={() => void exportDefinition(device.id)}>
+                {t('exportDefinition')}
               </DropdownMenuItem>
               {canClone && !owned && (
                 <DropdownMenuItem
                   disabled={clone.isCloning}
                   onSelect={() => void clone.openAppAsMe(device.id)}
                 >
-                  Copy to my devices
+                  {t('copyToMine')}
                 </DropdownMenuItem>
               )}
               {canStop && owned && device.running && (
@@ -137,7 +135,7 @@ export function InventoryRow({
                   disabled={busy || actions.isBulkWorking}
                   onClick={() => actions.openPendingAppAction({ action: 'stop', app: device })}
                 >
-                  Stop…
+                  {t('stop')}
                 </DropdownMenuItem>
               )}
               {canDelete && (
@@ -145,7 +143,7 @@ export function InventoryRow({
                   disabled={device.status === 'removing' || actions.isBulkWorking}
                   onClick={() => actions.openPendingAppAction({ action: 'delete', app: device })}
                 >
-                  {device.status === 'provisioning' ? 'Cancel and delete…' : 'Delete…'}
+                  {device.status === 'provisioning' ? t('cancelAndDelete') : t('delete')}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>

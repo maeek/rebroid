@@ -5,6 +5,7 @@ import { externalDeviceChallengePath, isExternalAdbTcpEndpoint } from '@rebroid/
 import { IconDots } from '@tabler/icons-react'
 import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import {
@@ -69,6 +70,9 @@ export function ExternalDeviceConnection({
   onChange: (device: ExternalDevice) => void
   onForget: () => void
 }) {
+  const t = useTranslations('applications.externalDevices')
+  const tc = useTranslations('applications.externalDevices.connection')
+  const tCopy = useTranslations('applications.externalDevices.copy')
   const failureText = useFailureText()
   const queryClient = useQueryClient()
   const [newEndpoint, setNewEndpoint] = useState<string>()
@@ -108,7 +112,7 @@ export function ExternalDeviceConnection({
   const phoneVerification = enabled && verifying && canEnroll && attemptId && device.transport === 'tcp'
   const canCheck = enabled && (ready || (attemptId && (verifying || disconnected))) && (canEnroll || canConnect)
   const connectionFailed = disconnected && (state === 'offline' || Boolean(failure) || failedAction === 'connect')
-  const { title, help, recovery } = connectionCopy({
+  const { title, help, recovery } = connectionCopy(tCopy, {
     device,
     canEnroll,
     canOpen,
@@ -178,12 +182,10 @@ export function ExternalDeviceConnection({
       if (signal.aborted) return
       const conflict = cause instanceof ActionResultError && cause.failure.status === 409
       let message =
-        cause instanceof ActionResultError
-          ? cause.failure.message
-          : failureText.message(cause, 'Try again when the device service is available.')
+        cause instanceof ActionResultError ? cause.failure.message : failureText.message(cause, t('serviceFallback'))
       const uncertainDelivery = operation === 'send-code' && (conflict || !(cause instanceof ActionResultError))
       if (phoneCode && conflict) {
-        message = 'Verification did not complete. Check the six digits in the Shell notification and try again.'
+        message = tc('codeMismatch')
       }
       if ((action === 'verify' || action === 'request-code') && conflict) {
         // The attempt may have expired while the user was reading the phone.
@@ -229,16 +231,16 @@ export function ExternalDeviceConnection({
     if (phoneVerification && !pending && /^\d{6}$/.test(code)) submitCompletedCode()
   }, [phoneVerification, pending, code])
   let codeStatus = ''
-  if (pending === 'verify') codeStatus = 'Verifying code…'
-  else if (pending === 'send-code') codeStatus = 'Sending code…'
-  else if (delivery === 'unconfirmed') codeStatus = 'Delivery could not be confirmed. Enter the code if it arrived.'
-  else if (delivery === 'sent') codeStatus = 'Notification sent.'
+  if (pending === 'verify') codeStatus = tc('codeStatus.verifying')
+  else if (pending === 'send-code') codeStatus = tc('codeStatus.sending')
+  else if (delivery === 'unconfirmed') codeStatus = tc('codeStatus.unconfirmed')
+  else if (delivery === 'sent') codeStatus = tc('codeStatus.sent')
   const button = (action: string, label: string, proof?: ExternalDeviceVerificationProof, primary = false) => (
     <MutationButton
       type='button'
       variant={primary ? 'primary' : 'outline'}
       pending={pending === action}
-      pendingLabel='Working…'
+      pendingLabel={tc('working')}
       disabled={Boolean(pending)}
       onClick={() => void run(action, proof)}
     >
@@ -252,8 +254,8 @@ export function ExternalDeviceConnection({
           type='button'
           variant='secondary'
           size='icon-md'
-          aria-label='Device actions'
-          title='Device actions'
+          aria-label={tc('actions')}
+          title={tc('actions')}
           disabled={Boolean(pending)}
         >
           <IconDots aria-hidden />
@@ -261,18 +263,18 @@ export function ExternalDeviceConnection({
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         {!ready && canCheck ? (
-          <DropdownMenuItem onSelect={() => void run('refresh')}>Check connection</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void run('refresh')}>{tc('checkConnection')}</DropdownMenuItem>
         ) : null}
         {!ready && state !== 'disconnected' ? (
           <DropdownMenuItem onSelect={() => void run('disconnect')}>
-            {attemptId && !ready && state !== 'offline' ? 'Cancel connection' : 'Disconnect'}
+            {attemptId && !ready && state !== 'offline' ? tc('cancelConnection') : tc('disconnect')}
           </DropdownMenuItem>
         ) : null}
         {ready && canRemember && !device.remembered ? (
-          <DropdownMenuItem onSelect={() => setOfferRemember(true)}>Remember device…</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setOfferRemember(true)}>{tc('rememberDevice')}</DropdownMenuItem>
         ) : null}
         {device.remembered ? (
-          <DropdownMenuItem onSelect={() => void run('forget-trust')}>Stop remembering</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void run('forget-trust')}>{tc('stopRemembering')}</DropdownMenuItem>
         ) : null}
         {(!ready && (canCheck || state !== 'disconnected')) || (ready && canRemember) || device.remembered ? (
           <DropdownMenuSeparator />
@@ -281,7 +283,7 @@ export function ExternalDeviceConnection({
           className='text-danger'
           onSelect={() => updateInteraction({ error: undefined, forgetting: true })}
         >
-          Forget device…
+          {tc('forgetDevice')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -291,9 +293,7 @@ export function ExternalDeviceConnection({
       tone='danger'
       live='assertive'
       title={
-        failedAction === 'connect' || (!error && connectionFailed)
-          ? 'Could not connect to the device'
-          : 'Device action failed'
+        failedAction === 'connect' || (!error && connectionFailed) ? tc('connectFailedTitle') : tc('actionFailedTitle')
       }
       description={error ?? recovery}
       requestId={requestId}
@@ -304,8 +304,8 @@ export function ExternalDeviceConnection({
       <FormField
         layout='horizontal'
         surface='band'
-        label='Let workflows connect it'
-        description='Schedules, webhooks and shortcuts connect it while it is offline and disconnect it afterwards.'
+        label={t('workflowConnect.label')}
+        description={t('workflowConnect.description')}
       >
         <MutationSwitch
           feedback='before'
@@ -323,28 +323,28 @@ export function ExternalDeviceConnection({
           prefetch={false}
           href={externalDeviceViewerHref(device.id, attachmentId)}
         >
-          Open live screen
+          {tc('openLiveScreen')}
         </Link>
       </Button>
     ) : null
   return (
     <section
-      aria-label='Device connection setup'
+      aria-label={t('setup.label')}
       className={styles.setup}
     >
       {ready ? (
         <div className='grid gap-3'>
           <Notice
             tone={enabled ? 'success' : 'warning'}
-            title={enabled ? title : 'External device connections are unavailable'}
+            title={enabled ? title : tc('unavailableTitle')}
             description={enabled ? help : undefined}
             actions={
               <>
                 {openViewer}
-                {canCheck && button('refresh', 'Check connection')}
+                {canCheck && button('refresh', tc('checkConnection'))}
                 <DeviceDisconnectButton
                   disabled={Boolean(pending)}
-                  fallback={button('disconnect', 'Disconnect')}
+                  fallback={button('disconnect', tc('disconnect'))}
                 />
                 {deviceActions}
               </>
@@ -355,8 +355,8 @@ export function ExternalDeviceConnection({
           {rememberFailed && !device.remembered ? (
             <Notice
               tone='warning'
-              title='Device not remembered'
-              description='Rebroid could not save its secret on the device. You will verify it again next time.'
+              title={tc('notRememberedTitle')}
+              description={tc('notRememberedDescription')}
             />
           ) : null}
         </div>
@@ -373,7 +373,7 @@ export function ExternalDeviceConnection({
               {deviceActions}
             </div>
             {(!connectionFailed || !canOpen || !enabled || newEndpoint !== undefined) && (
-              <p className={styles.help}>{enabled ? help : 'External device connections are unavailable.'}</p>
+              <p className={styles.help}>{enabled ? help : tc('unavailable')}</p>
             )}
           </div>
           {actionError}
@@ -386,8 +386,8 @@ export function ExternalDeviceConnection({
               }}
             >
               <FormField
-                label='Verification code'
-                description='Enter or paste all six digits to verify automatically.'
+                label={tc('codeLabel')}
+                description={tc('codeDescription')}
                 error={codeError}
                 layout='vertical'
               >
@@ -416,7 +416,7 @@ export function ExternalDeviceConnection({
                     variant='outline'
                     disabled={Boolean(pending)}
                   >
-                    Try again
+                    {tc('tryAgain')}
                   </Button>
                 )}
                 <Button
@@ -426,7 +426,7 @@ export function ExternalDeviceConnection({
                   disabled={Boolean(pending)}
                   onClick={() => void run('verify', 'phone_code')}
                 >
-                  Resend code
+                  {tc('resendCode')}
                 </Button>
               </div>
             </form>
@@ -443,7 +443,7 @@ export function ExternalDeviceConnection({
             >
               {newEndpoint !== undefined && (
                 <FormField
-                  label='Current IP address and connection port'
+                  label={tc('newAddressLabel')}
                   layout='vertical'
                 >
                   <Input
@@ -458,12 +458,12 @@ export function ExternalDeviceConnection({
                 <MutationButton
                   type='submit'
                   pending={pending === 'connect'}
-                  pendingLabel='Connecting…'
+                  pendingLabel={tc('connecting')}
                   disabled={
                     Boolean(pending) || (newEndpoint !== undefined && !isExternalAdbTcpEndpoint(newEndpoint.trim()))
                   }
                 >
-                  {connectionFailed ? 'Retry connection' : 'Connect'}
+                  {connectionFailed ? tc('retryConnection') : tc('connect')}
                 </MutationButton>
                 {device.transport === 'tcp' && canEnroll && (
                   <Button
@@ -472,7 +472,7 @@ export function ExternalDeviceConnection({
                     disabled={Boolean(pending)}
                     onClick={() => setNewEndpoint(newEndpoint === undefined ? '' : undefined)}
                   >
-                    {newEndpoint === undefined ? 'Use a new address or port' : 'Use saved address'}
+                    {newEndpoint === undefined ? tc('useNewAddress') : tc('useSavedAddress')}
                   </Button>
                 )}
               </div>
@@ -480,41 +480,49 @@ export function ExternalDeviceConnection({
           )}
           <div className={styles.actions}>
             {canEnroll && enabled && verifying && device.transport === 'usb'
-              ? button('verify', 'Verify USB device', 'physical', true)
+              ? button('verify', tc('verifyUsb'), 'physical', true)
               : null}
             {enabled && canEnroll && state === 'awaiting_android_approval' && attemptId && !verification?.fingerprint
-              ? button('instructions', 'Show verification details')
+              ? button('instructions', tc('showVerificationDetails'))
               : null}
             {enabled && attemptId && !disconnected && !verifying && !ready && (canEnroll || canConnect)
-              ? button('refresh', 'Check connection', undefined, true)
+              ? button('refresh', tc('checkConnection'), undefined, true)
               : null}
           </div>
           {enabled && canEnroll && state === 'awaiting_android_approval' && verification?.fingerprint ? (
             <p className='break-all text-sm'>
-              Compare this fingerprint with Android before approving: <code>{verification.fingerprint}</code>
+              {tc.rich('compareFingerprint', {
+                fingerprint: verification.fingerprint,
+                code: chunks => <code>{chunks}</code>
+              })}
             </p>
           ) : null}
           {phoneVerification ? (
             <details className='text-sm'>
-              <summary className='w-fit cursor-pointer text-foreground-muted'>Other verification methods</summary>
+              <summary className='w-fit cursor-pointer text-foreground-muted'>{tc('otherMethods')}</summary>
               <div className='mt-3 grid justify-items-start gap-3'>
-                {!verification ? button('instructions', 'Show VM or Android prompt instructions') : null}
+                {!verification ? button('instructions', tc('showInstructions')) : null}
                 {verification?.challenge ? (
                   <>
                     <p className='break-words'>
-                      From the VM console, write <code>{verification.challenge}</code> to{' '}
-                      <code>{externalDeviceChallengePath}</code>.
+                      {tc.rich('vmChallenge', {
+                        challenge: verification.challenge,
+                        path: externalDeviceChallengePath,
+                        code: chunks => <code>{chunks}</code>
+                      })}
                     </p>
-                    {button('verify', 'Verify VM challenge', 'challenge')}
+                    {button('verify', tc('verifyVmChallenge'), 'challenge')}
                   </>
                 ) : null}
                 {verification?.androidPromptObserved && verification.fingerprint ? (
                   <>
                     <p className='break-all'>
-                      Compare this fingerprint with the Android debugging prompt:{' '}
-                      <code>{verification.fingerprint}</code>
+                      {tc.rich('comparePrompt', {
+                        fingerprint: verification.fingerprint,
+                        code: chunks => <code>{chunks}</code>
+                      })}
                     </p>
-                    {button('verify', 'Confirm matching Android prompt', 'android_prompt')}
+                    {button('verify', tc('confirmPrompt'), 'android_prompt')}
                   </>
                 ) : null}
               </div>
@@ -536,13 +544,13 @@ export function ExternalDeviceConnection({
         />
       ) : null}
       <ConfirmMutationDialog
-        title='Forget device'
-        description={`Remove ${device.name} from Rebroid and end its connection.`}
-        confirmLabel='Forget device'
+        title={tc('forget.title')}
+        description={tc('forget.description', { name: device.name })}
+        confirmLabel={tc('forget.confirm')}
         open={Boolean(forgetting)}
         onOpenChange={open => updateInteraction({ forgetting: open, error: undefined, failedAction: undefined })}
         pending={pending === 'forget'}
-        pendingLabel='Forgetting…'
+        pendingLabel={tc('forget.pending')}
         error={error}
         onConfirm={() => void run('forget')}
       />

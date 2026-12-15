@@ -13,6 +13,7 @@ import {
   IconTrash,
   type Icon
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -21,39 +22,47 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
+import { useFailureText, type FailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { type AutomationStepForm } from '../../editor/builder-utils'
 import { copyAutomationStepToClipboard } from '../shared/automation-step-clipboard'
+import { type StepsTranslator } from '../shared/automation-step-utils'
 import { useCanvasActions, type CanvasActions, type StepCanvasNode } from './workflow-canvas-actions'
 import styles from './workflow-canvas.module.css'
 import type { AutomationStepOutcomeKey } from '@rebroid/core/automation/definition'
 
-const copyStep = (step: AutomationStepForm) =>
+const copyStep = (t: StepsTranslator, failureText: FailureText, step: AutomationStepForm) =>
   void copyAutomationStepToClipboard(step)
-    .then(() => toast({ title: 'Block copied' }))
-    .catch(error =>
-      toast({
-        title: 'Could not copy block',
-        description: error instanceof Error ? error.message : 'Clipboard access failed.',
-        variant: 'danger'
-      })
-    )
+    .then(() => toast({ title: t('clipboard.copied') }))
+    .catch((error: unknown) => failureText.toast(t('clipboard.copyFailed'), error))
 
 type MenuItem = [label: string, icon: Icon, run: () => void, disabled?: boolean]
 
 /** Adds an outcome path to an action that has none for that ending yet. */
-const outcomeMenuItems = (node: StepCanvasNode, actions: CanvasActions): Array<MenuItem | 'separator'> => {
+const outcomeMenuItems = (
+  t: StepsTranslator,
+  node: StepCanvasNode,
+  actions: CanvasActions
+): Array<MenuItem | 'separator'> => {
   const { step } = node
   if (step.kind !== 'action') return []
   const missing = (key: AutomationStepOutcomeKey) => step.outcomes?.[key] === undefined
   const items: MenuItem[] = []
   if (missing('onFailure'))
-    items.push(['Add a path for failure', IconArrowFork, () => actions.setOutcome(node.id, 'onFailure', { steps: [] })])
+    items.push([
+      t('toolbar.addFailurePath'),
+      IconArrowFork,
+      () => actions.setOutcome(node.id, 'onFailure', { steps: [] })
+    ])
   if (missing('onTimeout'))
-    items.push(['Add a path for timeout', IconClock, () => actions.setOutcome(node.id, 'onTimeout', { steps: [] })])
+    items.push([t('toolbar.addTimeoutPath'), IconClock, () => actions.setOutcome(node.id, 'onTimeout', { steps: [] })])
   if (missing('onFailure'))
-    items.push(['Continue if it fails', IconArrowDown, () => actions.setOutcome(node.id, 'onFailure', 'continue')])
+    items.push([
+      t('toolbar.continueOnFailure'),
+      IconArrowDown,
+      () => actions.setOutcome(node.id, 'onFailure', 'continue')
+    ])
   return items.length ? [...items, 'separator'] : []
 }
 
@@ -91,36 +100,39 @@ function ToolbarButton({
 
 /** Duplicate, loop back and delete above a step on hover or selection; the rest sit in its menu. */
 export function StepToolbar({ node, canMoveDown }: { node: StepCanvasNode; canMoveDown: boolean }) {
+  const t = useTranslations('automationSteps')
+  const tCommon = useTranslations('common')
+  const failureText = useFailureText()
   const actions = useCanvasActions()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const items: Array<MenuItem | 'separator'> = [
-    ['Move step up', IconArrowUp, () => actions.moveStep(node, -1), node.index === 0],
-    ['Move step down', IconArrowDown, () => actions.moveStep(node, 1), !canMoveDown],
+    [t('stepMenu.moveUp'), IconArrowUp, () => actions.moveStep(node, -1), node.index === 0],
+    [t('stepMenu.moveDown'), IconArrowDown, () => actions.moveStep(node, 1), !canMoveDown],
     'separator',
-    ...outcomeMenuItems(node, actions),
-    ['Copy', IconCopy, () => copyStep(node.step)]
+    ...outcomeMenuItems(t, node, actions),
+    [tCommon('copy.action'), IconCopy, () => copyStep(t, failureText, node.step)]
   ]
   return (
     <div className={cn(styles.toolbar, 'absolute right-0 bottom-full pb-1.5')}>
       <div
         role='toolbar'
-        aria-label='Step actions'
+        aria-label={t('toolbar.label')}
         className='flex items-center gap-0.5 rounded-control bg-surface-navigation p-0.5 shadow-control'
       >
         <ToolbarButton
-          label='Duplicate'
+          label={t('stepMenu.duplicate')}
           icon={IconCopyPlus}
           run={() => actions.duplicate(node)}
         />
         {node.kind === 'step' ? (
           <ToolbarButton
-            label='Loop back from here'
+            label={t('toolbar.loopBack')}
             icon={IconArrowBackUp}
             run={() => actions.addLoopAfter(node)}
           />
         ) : null}
         <ToolbarButton
-          label='Delete'
+          label={t('toolbar.delete')}
           icon={IconTrash}
           danger
           run={() => actions.deleteStep(node)}
@@ -132,7 +144,7 @@ export function StepToolbar({ node, canMoveDown }: { node: StepCanvasNode; canMo
               type='button'
               variant='ghost'
               size='icon-sm'
-              aria-label='Step menu'
+              aria-label={t('toolbar.menu')}
               className='nopan nodrag size-7'
               onClick={event => {
                 event.stopPropagation()

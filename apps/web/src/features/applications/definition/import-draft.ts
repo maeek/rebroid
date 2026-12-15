@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { deviceDefinitionMaxBytes, deviceDefinitionTooLargeMessage } from './device-definition-limits'
-import type { DeviceDefinition } from './device-definition'
+import { deviceDefinitionMaxBytes, deviceDefinitionTooLarge } from './device-definition-limits'
+import type { DeviceDefinition, DeviceDefinitionError } from './device-definition'
 
 /** The picked file, kept as text so the create page parses it with the same limits as any other file. */
 export type ImportDraft = { fileName: string; text: string }
@@ -9,7 +9,7 @@ const storagePrefix = 'rebroid.device-import.'
 const draftSchema = z.object({ fileName: z.string(), text: z.string().max(deviceDefinitionMaxBytes) })
 
 export type DeviceDefinitionFileResult =
-  ({ ok: true; definition: DeviceDefinition } & ImportDraft) | { ok: false; error: string }
+  ({ ok: true; definition: DeviceDefinition } & ImportDraft) | { ok: false; error: DeviceDefinitionError }
 
 /**
  * Reads a picked file in the browser. Oversized files are refused before their contents are read. The parser
@@ -17,7 +17,7 @@ export type DeviceDefinitionFileResult =
  */
 export const readDeviceDefinitionFile = async (file: File): Promise<DeviceDefinitionFileResult> => {
   if (file.size > deviceDefinitionMaxBytes) {
-    return { ok: false, error: deviceDefinitionTooLargeMessage }
+    return { ok: false, error: deviceDefinitionTooLarge }
   }
   const [text, { parseDeviceDefinition }] = await Promise.all([file.text(), import('./device-definition')])
   const parsed = parseDeviceDefinition(text)

@@ -11,8 +11,14 @@ import {
   triggerFormUpdatePayload
 } from './automation-triggers-page-model'
 import type { TriggerFormState } from './automation-trigger-types'
+import type { ScheduleNaming } from './automation-triggers-page-model'
 import type { AndroidApplication } from '@/shared/contracts/application'
 import type { AutomationOption, AutomationTrigger } from '@/shared/contracts/automation'
+
+const naming: ScheduleNaming = {
+  named: (workflow: string, target: string) => `${workflow} on ${target}`,
+  untitled: 'New workflow schedule'
+}
 
 const automation: AutomationOption = {
   id: 'automation-1',
@@ -59,7 +65,7 @@ const trigger = (id = 'trigger-1', overrides: Partial<AutomationTrigger> = {}): 
 
 describe('automation triggers page model', () => {
   it('creates default form state from the selected workflow and device', () => {
-    expect(newTriggerFormState({ automation, app: app() })).toMatchObject({
+    expect(newTriggerFormState({ naming, automation, app: app() })).toMatchObject({
       name: 'Daily smoke test on Pixel 9',
       automationId: 'automation-1',
       targetDeviceId: 'app-1',
@@ -70,20 +76,20 @@ describe('automation triggers page model', () => {
       schedule: defaultSchedule,
       startPolicy: 'start-if-needed'
     })
-    expect(defaultTriggerName(undefined, undefined)).toBe('New workflow schedule')
+    expect(defaultTriggerName(naming, undefined, undefined)).toBe('New workflow schedule')
   })
 
   it('applies the managed startup default after choosing a device and preserves explicit managed settings', () => {
     const external = { id: 'phone', name: 'Phone', transport: 'usb' as const, verified: true }
-    const empty = newTriggerFormState({ automation, app: undefined })
+    const empty = newTriggerFormState({ naming, automation, app: undefined })
     expect(empty.targetDeviceId).toBe('')
-    const managed = applyTriggerTargetApplication(empty, 'app-1', app())
+    const managed = applyTriggerTargetApplication(naming, empty, 'app-1', app())
     expect(managed.startPolicy).toBe('start-if-needed')
     const optedOut = { ...managed, startPolicy: 'require-running' as const }
-    expect(applyTriggerTargetApplication(optedOut, 'app-2', app('app-2')).startPolicy).toBe('require-running')
-    const phone = applyTriggerTargetApplication(managed, external.id, external)
+    expect(applyTriggerTargetApplication(naming, optedOut, 'app-2', app('app-2')).startPolicy).toBe('require-running')
+    const phone = applyTriggerTargetApplication(naming, managed, external.id, external)
     expect(phone.startPolicy).toBe('require-running')
-    expect(applyTriggerTargetApplication(phone, 'app-1', app()).startPolicy).toBe('start-if-needed')
+    expect(applyTriggerTargetApplication(naming, phone, 'app-1', app()).startPolicy).toBe('start-if-needed')
   })
 
   it('hydrates edit form state from trigger data and app defaults', () => {
@@ -125,7 +131,7 @@ describe('automation triggers page model', () => {
   })
 
   it('updates target application profile defaults in an existing form', () => {
-    const form = newTriggerFormState({ automation, app: app('app-1') })
+    const form = newTriggerFormState({ naming, automation, app: app('app-1') })
     const nextApp = app('app-2', {
       storage: {
         volumeName: 'volume-app-2',
@@ -135,7 +141,7 @@ describe('automation triggers page model', () => {
       }
     } as unknown as Partial<AndroidApplication>)
 
-    expect(applyTriggerTargetApplication(form, 'app-2', nextApp)).toMatchObject({
+    expect(applyTriggerTargetApplication(naming, form, 'app-2', nextApp)).toMatchObject({
       targetDeviceId: 'app-2',
       profileMode: 'temporary',
       profileName: 'qa'
@@ -143,19 +149,21 @@ describe('automation triggers page model', () => {
   })
 
   it('keeps an automatically suggested name in sync without overwriting custom or saved names', () => {
-    const original = newTriggerFormState({ automation, app: app() })
+    const original = newTriggerFormState({ naming, automation, app: app() })
     const next = { ...automation, id: 'workflow-2', name: 'Evening check' }
-    expect(applyTriggerWorkflow(original, next, automation, app()).name).toBe('Evening check on Pixel 9')
-    expect(applyTriggerWorkflow({ ...original, name: 'My schedule' }, next, automation, app()).name).toBe('My schedule')
-    expect(applyTriggerWorkflow({ ...original, id: 'saved' }, next, automation, app()).name).toBe(original.name)
+    expect(applyTriggerWorkflow(naming, original, next, automation, app()).name).toBe('Evening check on Pixel 9')
+    expect(applyTriggerWorkflow(naming, { ...original, name: 'My schedule' }, next, automation, app()).name).toBe(
+      'My schedule'
+    )
+    expect(applyTriggerWorkflow(naming, { ...original, id: 'saved' }, next, automation, app()).name).toBe(original.name)
     expect(
-      applyTriggerTargetApplication(original, 'app-2', app('app-2', { name: 'Tablet' }), automation, app()).name
+      applyTriggerTargetApplication(naming, original, 'app-2', app('app-2', { name: 'Tablet' }), automation, app()).name
     ).toBe('Daily smoke test on Tablet')
   })
 
   it('builds save payloads with normalized names and profile fallback', () => {
     const form: TriggerFormState = {
-      ...newTriggerFormState({ automation, app: app() }),
+      ...newTriggerFormState({ naming, automation, app: app() }),
       name: '  Trim me  ',
       profileName: '   '
     }
@@ -187,7 +195,7 @@ describe('automation triggers page model', () => {
     expect(form.description).toBe('Morning stock check')
     expect(triggerFormSavePayload({ ...form, description: '  Updated notes  ' }).description).toBe('Updated notes')
     expect(triggerFormSavePayload({ ...form, description: '  ' }).description).toBeNull()
-    expect(newTriggerFormState({ automation, app: app() }).description).toBe('')
+    expect(newTriggerFormState({ naming, automation, app: app() }).description).toBe('')
   })
 
   it('builds compact trigger grid hrefs', () => {

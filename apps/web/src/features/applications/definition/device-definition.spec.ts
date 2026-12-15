@@ -1,8 +1,11 @@
 import { applyRedroidDisplayContainerArgs } from '@rebroid/core/android/redroid-runtime'
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import { applicationPreview } from '@/shared/testing/application-preview'
 import { buildCreateApplicationInput, getInitialCreateAppFormValues } from '../create/create-app-form-model'
 import {
+  describeDefinitionError,
   parseDeviceDefinition,
   serializeDeviceDefinition,
   toCreateFormValues,
@@ -12,6 +15,7 @@ import {
 import type { AndroidApplication } from '@/shared/contracts/application'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'applications.definition' })
 const header = 'apiVersion: rebroid.io/device/v1\nkind: ManagedDevice\n'
 const signal = `${header}metadata:
   name: Signal
@@ -135,7 +139,7 @@ describe('parseDeviceDefinition', () => {
   ])('rejects %s', (_case, text, message) => {
     const result = parseDeviceDefinition(text)
     expect(result.ok).toBe(false)
-    expect(result.ok ? '' : result.error).toMatch(message)
+    expect(result.ok ? '' : describeDefinitionError(t, result.error)).toMatch(message)
   })
 })
 
@@ -322,15 +326,15 @@ describe('toCreateFormValues', () => {
     }
     expect(formValues(definition).applied).toEqual([
       'name',
-      'Android image',
-      'runtime arguments',
-      'resource limits',
-      'network access',
-      'internet route',
-      'idle timeout'
+      'image',
+      'args',
+      'resources',
+      'network',
+      'route',
+      'timeout'
     ])
     const locked = { ...fullAccess, canChangeResources: false, canConfigureEgress: false, canChangeSessionLimit: false }
-    expect(formValues(definition, locked).applied).toEqual(['name', 'Android image', 'runtime arguments'])
+    expect(formValues(definition, locked).applied).toEqual(['name', 'image', 'args'])
   })
 
   it('fills the name, image, resources, idle timeout and network settings', () => {
@@ -416,26 +420,26 @@ describe('toCreateFormValues', () => {
       {
         setting: 'spec.runtime.image',
         value: 'custom/android',
-        reason: 'Your account cannot choose the Android image.'
+        reason: 'image'
       },
-      { setting: 'spec.runtime.args', value: 'ro.foo=bar', reason: 'Your account cannot change runtime arguments.' },
+      { setting: 'spec.runtime.args', value: 'ro.foo=bar', reason: 'args' },
       {
         setting: 'spec.runtime.resources.memoryMb',
         value: '2048',
-        reason: 'Your account cannot change resource limits.'
+        reason: 'resources'
       },
-      { setting: 'spec.runtime.resources.cpus', value: '2', reason: 'Your account cannot change resource limits.' },
+      { setting: 'spec.runtime.resources.cpus', value: '2', reason: 'resources' },
       {
         setting: 'spec.network.firewall',
         value: 'false',
-        reason: 'Your account cannot allow unrestricted internet access.'
+        reason: 'internet'
       },
       {
         setting: 'spec.network.allowInternet',
         value: 'true',
-        reason: 'Your account cannot allow unrestricted internet access.'
+        reason: 'internet'
       },
-      { setting: 'spec.session.idleTimeout', value: '15m', reason: 'Your account cannot change the idle timeout.' }
+      { setting: 'spec.session.idleTimeout', value: '15m', reason: 'session' }
     ])
   })
 
@@ -454,13 +458,13 @@ describe('toCreateFormValues', () => {
     const withoutFirewall = formValues({ network }, { ...fullAccess, firewallEnabled: false })
     expect(withoutFirewall.values).toEqual(defaults)
     expect(withoutFirewall.notApplied).toEqual([
-      { setting: 'spec.network.allowCidrs', value: '10.0.0.0/8', reason: 'The Firewall feature is off.' }
+      { setting: 'spec.network.allowCidrs', value: '10.0.0.0/8', reason: 'firewallOff' }
     ])
     expect(formValues({ network }, { ...fullAccess, canConfigureEgress: false }).notApplied).toEqual([
       {
         setting: 'spec.network.allowCidrs',
         value: '10.0.0.0/8',
-        reason: 'Your account cannot change network access.'
+        reason: 'network'
       }
     ])
   })
@@ -473,46 +477,21 @@ describe('egress gateway on import', () => {
     expect(formValues(routed)).toEqual({
       values: { ...defaults, egressGatewayId: 'gw-nl' },
       notApplied: [],
-      applied: ['internet route']
+      applied: ['route']
     })
   })
 
   it.each([
-    [
-      'no gateway has the name',
-      { network: { egressGateway: 'Mars relay' } },
-      fullAccess,
-      'No egress gateway has this name on this server. The device starts Direct.'
-    ],
-    [
-      'the gateways could not be read',
-      routed,
-      { ...fullAccess, egressGateways: null },
-      'Egress gateways could not be loaded. The device starts Direct.'
-    ],
-    [
-      'the feature is off',
-      routed,
-      { ...fullAccess, egressGatewaysEnabled: false },
-      'The Egress gateways feature is off. The device starts Direct.'
-    ],
-    [
-      'the account may not use gateways',
-      routed,
-      { ...fullAccess, canUseEgressGateways: false },
-      'Your account cannot use egress gateways. The device starts Direct.'
-    ],
-    [
-      'the account may not change network access',
-      routed,
-      { ...fullAccess, canConfigureEgress: false },
-      'Your account cannot change network access. The device starts Direct.'
-    ]
+    ['no gateway has the name', { network: { egressGateway: 'Mars relay' } }, fullAccess, 'egressUnknown'],
+    ['the gateways could not be read', routed, { ...fullAccess, egressGateways: null }, 'egressUnread'],
+    ['the feature is off', routed, { ...fullAccess, egressGatewaysEnabled: false }, 'egressOff'],
+    ['the account may not use gateways', routed, { ...fullAccess, canUseEgressGateways: false }, 'egress'],
+    ['the account may not change network access', routed, { ...fullAccess, canConfigureEgress: false }, 'network']
   ])('starts Direct and says so when %s', (_case, definition, access, reason) => {
     const { values, notApplied } = formValues(definition, access)
     expect(values.egressGatewayId).toBeNull()
     expect(notApplied).toEqual([
-      { setting: 'spec.network.egressGateway', value: definition.network.egressGateway, reason }
+      { setting: 'spec.network.egressGateway', value: definition.network.egressGateway, reason, startsDirect: true }
     ])
   })
 })
@@ -520,7 +499,7 @@ describe('egress gateway on import', () => {
 describe('device definition round trip', () => {
   it('turns an exported device back into its original configuration', () => {
     const parsed = parseDeviceDefinition(serializeDeviceDefinition(storedDevice, 'ab'.repeat(32)))
-    if (!parsed.ok) throw new Error(parsed.error)
+    if (!parsed.ok) throw new Error(parsed.error.key)
     expect(parsed.definition.apk).toEqual({
       package: 'org.thoughtcrime.securesms',
       sha256: 'ab'.repeat(32),
@@ -528,7 +507,7 @@ describe('device definition round trip', () => {
     })
     expect(formValues(parsed.definition)).toEqual({
       notApplied: [],
-      applied: ['name', 'Android image', 'runtime arguments', 'resource limits', 'network access', 'idle timeout'],
+      applied: ['name', 'image', 'args', 'resources', 'network', 'timeout'],
       values: {
         ...defaults,
         name: 'Signal',
@@ -558,7 +537,7 @@ describe('device definition round trip', () => {
       }
     }
     const parsed = parseDeviceDefinition(serializeDeviceDefinition(device, null))
-    if (!parsed.ok) throw new Error(parsed.error)
+    if (!parsed.ok) throw new Error(parsed.error.key)
     const { values } = formValues(parsed.definition)
     expect(values.redroidDisplayProfileId).toBe('phone-qhd-19-5-9')
     const input = buildCreateApplicationInput({

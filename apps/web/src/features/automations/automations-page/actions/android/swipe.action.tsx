@@ -1,31 +1,20 @@
+import { useTranslations } from 'next-intl'
 import { NumberField } from '../shared/action-fields'
 import { numberInputValue } from '../shared/input-values'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
 
-export const swipeAction: AutomationActionDefinition = {
-  uses: 'android.swipe',
-  category: 'Touch',
-  iconKey: 'swipe',
-  defaultInput: () => ({ x1: 100, y1: 800, x2: 100, y2: 200, durationMs: 300 }),
-  normalizeInput: input => ({
-    x1: numberInputValue(input, 'x1', 100),
-    y1: numberInputValue(input, 'y1', 800),
-    x2: numberInputValue(input, 'x2', 100),
-    y2: numberInputValue(input, 'y2', 200),
-    durationMs: numberInputValue(input, 'durationMs', 300)
-  }),
-  summary: input =>
-    `(${numberInputValue(input, 'x1', 100)}, ${numberInputValue(input, 'y1', 800)}) → (${numberInputValue(input, 'x2', 100)}, ${numberInputValue(input, 'y2', 200)}) px`,
-  renderEditor: ({ input, patchInput }) => (
+function SwipeEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
+  const t = useTranslations('automationActions')
+  return (
     <div className='grid gap-4'>
-      <p className='text-sm text-foreground-muted'>Measured from the top-left corner of the Android display.</p>
+      <p className='text-sm text-foreground-muted'>{t('fields.fromTopLeft')}</p>
       <div className='grid grid-cols-2 gap-3'>
         {(
           [
-            ['x1', 'Start X', 100],
-            ['y1', 'Start Y', 800],
-            ['x2', 'End X', 100],
-            ['y2', 'End Y', 200]
+            ['x1', t('pixels.startX'), 100],
+            ['y1', t('pixels.startY'), 800],
+            ['x2', t('pixels.endX'), 100],
+            ['y2', t('pixels.endY'), 200]
           ] as const
         ).map(([field, label, fallback]) => (
           <NumberField
@@ -42,7 +31,7 @@ export const swipeAction: AutomationActionDefinition = {
       </div>
       <NumberField
         field='durationMs'
-        label='Duration'
+        label={t('fields.duration')}
         suffix='ms'
         min={50}
         max={5000}
@@ -51,5 +40,32 @@ export const swipeAction: AutomationActionDefinition = {
         onChange={durationMs => patchInput({ durationMs })}
       />
     </div>
+  )
+}
+
+export const swipeAction: AutomationActionDefinition = {
+  uses: 'android.swipe',
+  category: 'Touch',
+  iconKey: 'swipe',
+  defaultInput: () => ({ x1: 100, y1: 800, x2: 100, y2: 200, durationMs: 300 }),
+  normalizeInput: input => ({
+    x1: numberInputValue(input, 'x1', 100),
+    y1: numberInputValue(input, 'y1', 800),
+    x2: numberInputValue(input, 'x2', 100),
+    y2: numberInputValue(input, 'y2', 200),
+    durationMs: numberInputValue(input, 'durationMs', 300)
+  }),
+  summary: (input, t) =>
+    t('pixels.swipe', {
+      x1: numberInputValue(input, 'x1', 100),
+      y1: numberInputValue(input, 'y1', 800),
+      x2: numberInputValue(input, 'x2', 100),
+      y2: numberInputValue(input, 'y2', 200)
+    }),
+  renderEditor: ({ input, patchInput }) => (
+    <SwipeEditor
+      input={input}
+      patchInput={patchInput}
+    />
   )
 }

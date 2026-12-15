@@ -1,9 +1,10 @@
 import { useId, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { AppLifecycleFields } from '@/features/applications/components/app-lifecycle-fields'
 import { DefaultTag } from '@/features/applications/components/device-form/default-tag'
 import { DeviceDisplayRows } from '@/features/applications/components/device-form/device-display-rows'
-import { runtimeImageDescription } from '@/features/applications/components/device-form/runtime-image-description'
+import { useRuntimeImageDescription } from '@/features/applications/components/device-form/runtime-image-description'
 import { RuntimeImagePicker } from '@/shared/ui/runtime-image/runtime-image-picker'
 import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { CreateAppNetworking } from './create-app-networking'
@@ -43,20 +44,25 @@ type CreateAppEnvironmentSectionProps = {
   visibleErrors: Record<string, string[]>
 }
 
-const timeoutSummary = (seconds: string) => {
+type EnvironmentTranslator = ReturnType<typeof useTranslations<'applications.create.environment'>>
+
+const timeoutSummary = (t: EnvironmentTranslator, seconds: string) => {
   const value = Number(seconds)
   if (seconds.trim() === '' || !Number.isFinite(value)) return null
-  if (value < 0) return 'Keeps running when idle'
-  if (value === 0) return 'Stops as soon as it is idle'
-  if (value % 60 === 0) return `Stops after ${value / 60} min idle`
-  return `Stops after ${value} s idle`
+  if (value < 0) return t('timeout.keepsRunning')
+  if (value === 0) return t('timeout.stopsImmediately')
+  if (value % 60 === 0) return t('timeout.minutes', { minutes: value / 60 })
+  return t('timeout.seconds', { seconds: value })
 }
 
-const resourceSummary = (values: CreateAppFormValues) => {
+const resourceSummary = (t: EnvironmentTranslator, values: CreateAppFormValues) => {
   const memory = values.memoryLimitMb.trim()
   const cpu = values.cpuLimitCpus.trim()
-  if (!memory && !cpu) return 'Default RAM and CPU limits'
-  return [memory ? `${memory} MB RAM` : 'Default RAM', cpu ? `${cpu} CPU` : 'default CPU'].join(' · ')
+  if (!memory && !cpu) return t('resources.defaults')
+  return [
+    memory ? t('resources.memory', { memory }) : t('resources.defaultMemory'),
+    cpu ? t('resources.cpu', { cpu }) : t('resources.defaultCpu')
+  ].join(' · ')
 }
 
 /** Image, display, networking and limits, each a row set to the platform default until changed. */
@@ -82,6 +88,8 @@ export const CreateAppEnvironmentSection = ({
   fieldError,
   visibleErrors
 }: CreateAppEnvironmentSectionProps) => {
+  const t = useTranslations('applications.create.environment')
+  const describeRuntimeImage = useRuntimeImageDescription()
   const [limitsOpen, setLimitsOpen] = useState(false)
   const imageIsDefault = values.containerImage === defaults.containerImage
   const limitsId = useId()
@@ -89,26 +97,26 @@ export const CreateAppEnvironmentSection = ({
   const limitsHaveError = Object.values(lifecycle.errors).some(Boolean)
   const limitsExpanded = limitsOpen || limitsHaveError
   const limitsSummary = [
-    lifecycle.showSession ? timeoutSummary(values.inactivityTimeoutSeconds) : null,
-    lifecycle.showResources ? resourceSummary(values) : null
+    lifecycle.showSession ? timeoutSummary(t, values.inactivityTimeoutSeconds) : null,
+    lifecycle.showResources ? resourceSummary(t, values) : null
   ]
     .filter(Boolean)
     .join(' · ')
 
   return (
     <SettingsSection
-      title='Android environment'
-      description='Set to the platform defaults. Change only what this device needs.'
+      title={t('title')}
+      description={t('description')}
     >
       {canChangeBaseImage ? (
         <SettingsField
           label={
             <>
-              Android image
+              {t('image')}
               <DefaultTag show={imageIsDefault} />
             </>
           }
-          description={runtimeImageDescription(androidVersion, imageIncludesGooglePlay)}
+          description={describeRuntimeImage(androidVersion, imageIncludesGooglePlay)}
           error={fieldError('containerImage')}
           modified={!imageIsDefault}
           wide
@@ -121,8 +129,8 @@ export const CreateAppEnvironmentSection = ({
         </SettingsField>
       ) : (
         <SettingsItem
-          title='Android image'
-          description={runtimeImageDescription(androidVersion, imageIncludesGooglePlay)}
+          title={t('image')}
+          description={describeRuntimeImage(androidVersion, imageIncludesGooglePlay)}
         >
           <span className='font-mono text-xs [overflow-wrap:anywhere]'>{values.containerImage}</span>
         </SettingsItem>
@@ -138,8 +146,8 @@ export const CreateAppEnvironmentSection = ({
         />
       ) : (
         <SettingsItem
-          title='Display'
-          description={isRedroidRuntime ? 'Uses the default display.' : 'Set by the image.'}
+          title={t('display')}
+          description={isRedroidRuntime ? t('defaultDisplay') : t('displayFromImage')}
         />
       )}
 
@@ -161,7 +169,7 @@ export const CreateAppEnvironmentSection = ({
       {showLimits ? (
         <>
           <SettingsItem
-            title='Lifecycle and resources'
+            title={t('limits')}
             description={limitsSummary}
           >
             <Button
@@ -170,11 +178,11 @@ export const CreateAppEnvironmentSection = ({
               size='sm'
               aria-expanded={limitsExpanded}
               aria-controls={limitsId}
-              aria-label={limitsExpanded ? 'Hide lifecycle and resources' : 'Change lifecycle and resources'}
+              aria-label={limitsExpanded ? t('hideLimits') : t('changeLimits')}
               disabled={limitsHaveError && limitsExpanded}
               onClick={() => setLimitsOpen(open => !open)}
             >
-              {limitsExpanded ? 'Done' : 'Change'}
+              {limitsExpanded ? t('done') : t('change')}
             </Button>
           </SettingsItem>
           {/* Kept mounted while hidden: submit-time validation reads these inputs from the form. */}

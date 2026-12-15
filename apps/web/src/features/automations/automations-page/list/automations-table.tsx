@@ -5,6 +5,7 @@ import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { IconHistory, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Dialog } from '@/components/ui/dialog'
@@ -51,10 +52,6 @@ const WorkflowTags = ({ tags }: { tags: AutomationTag[] }) => {
   )
 }
 
-const workflowStepLabel = (count: number) => {
-  return `${count} ${count === 1 ? 'step' : 'steps'}`
-}
-
 export function AutomationsTable({
   renderPage,
   applications,
@@ -70,13 +67,14 @@ export function AutomationsTable({
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
 }) {
+  const t = useTranslations('automationWorkflows.list')
   const failureText = useFailureText()
   const router = useRouter()
   const pages = useAutomationGridPages({
     endpoint: '/api/bff/automations/workflows',
     page: automationsPage,
     gridQuery: committedQuery,
-    itemLabel: 'workflows'
+    itemLabel: t('itemPlural')
   })
   const grid = useResourceGridController({
     items: pages.rows,
@@ -108,8 +106,8 @@ export function AutomationsTable({
       items,
       item => deleteAutomationAction(item.id),
       {
-        successTitle: items.length === 1 ? 'Workflow deleted' : 'Selected workflows deleted',
-        failureTitle: 'Some workflows could not be deleted'
+        successTitle: t('deleted', { count: items.length }),
+        failureTitle: t('deleteFailed')
       }
     )
     grid.deselectItems(deletedIds)
@@ -125,11 +123,11 @@ export function AutomationsTable({
       {
         id: 'name',
         accessorFn: automation => automation.name,
-        header: 'Workflow',
+        header: t('columns.workflow'),
         size: 304,
         enableHiding: false,
         meta: {
-          label: 'Workflow',
+          label: t('columns.workflow'),
           compactSlot: 'title',
           skeleton: { kind: 'text', width: 'w-3/4' }
         },
@@ -158,16 +156,16 @@ export function AutomationsTable({
       },
       {
         id: 'apps',
-        header: 'Scheduled targets',
+        header: t('columns.scheduledTargets'),
         size: 176,
         enableSorting: false,
-        meta: { label: 'Scheduled targets', skeleton: { kind: 'text', width: 'w-36' } },
+        meta: { label: t('columns.scheduledTargets'), skeleton: { kind: 'text', width: 'w-36' } },
         cell: ({ row }) => {
           const targetIds = row.original.targetDeviceIds
           return (
             <div className='flex flex-wrap items-center gap-x-3 gap-y-1 text-sm'>
               {targetIds.length === 0 ? (
-                <span className='text-foreground-muted'>None scheduled</span>
+                <span className='text-foreground-muted'>{t('noneScheduled')}</span>
               ) : (
                 targetIds.map(id => {
                   const target = targetsById.get(id)
@@ -199,14 +197,14 @@ export function AutomationsTable({
       },
       {
         id: 'steps',
-        header: 'Steps',
+        header: t('columns.steps'),
         size: 96,
         enableSorting: false,
-        meta: { label: 'Steps', compactSlot: 'details', skeleton: { kind: 'text', width: 'w-20' } },
+        meta: { label: t('columns.steps'), compactSlot: 'details', skeleton: { kind: 'text', width: 'w-20' } },
         cell: ({ row }) => (
           <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
             <span className='text-sm tabular-nums text-foreground-muted'>
-              {workflowStepLabel(row.original.stepCount)}
+              {t('stepCount', { count: row.original.stepCount })}
             </span>
             <div className={styles.settingsOnly}>
               <WorkflowRunDetailsLink
@@ -221,18 +219,18 @@ export function AutomationsTable({
       },
       {
         id: 'runStatus',
-        header: 'Run status',
+        header: t('columns.runStatus'),
         size: 104,
         enableSorting: false,
-        meta: { label: 'Run status', compactSlot: 'status', skeleton: { kind: 'badge' } },
+        meta: { label: t('columns.runStatus'), compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => <WorkflowRunStatus status={row.original.lastStatus} />
       },
       {
         id: 'lastRunAt',
         accessorFn: automation => automation.lastRunAt ?? '',
-        header: 'Last run',
+        header: t('columns.lastRun'),
         size: 272,
-        meta: { label: 'Last run', compactSlot: 'sort', skeleton: { kind: 'text', width: 'w-28' } },
+        meta: { label: t('columns.lastRun'), compactSlot: 'sort', skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) => (
           <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
             <DataGridTime
@@ -249,7 +247,7 @@ export function AutomationsTable({
         )
       }
     ],
-    [targetsById]
+    [t, targetsById]
   )
 
   const { q, tag, status, targetDeviceId, lastRun } = committedQuery
@@ -276,8 +274,8 @@ export function AutomationsTable({
             headingLevel={2}
             artwork='workflow'
             artworkSize='page'
-            title='No workflows yet'
-            description='Create a workflow to reuse a sequence of device actions.'
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
           />
         ) : (
           <>
@@ -310,7 +308,7 @@ export function AutomationsTable({
                         onSelect={() => setBulkDeleteOpen(true)}
                       >
                         <IconTrash className='size-4' />
-                        Delete selected ({selectedAutomations.length})
+                        {t('deleteSelected', { count: selectedAutomations.length })}
                       </ContextMenuItem>
                     ) : null}
                     {canRun && (
@@ -319,7 +317,7 @@ export function AutomationsTable({
                         onSelect={() => chooseDevice(row.original)}
                       >
                         <IconPlayerPlay className='size-4' />
-                        Run on device…
+                        {t('runOnDevice')}
                       </ContextMenuItem>
                     )}
                     <ContextMenuItem
@@ -327,7 +325,7 @@ export function AutomationsTable({
                       onSelect={() => router.push(`/automations/${encodeURIComponent(row.original.id)}/traces`)}
                     >
                       <IconHistory className='size-4' />
-                      Run history
+                      {t('runHistory')}
                     </ContextMenuItem>
                     <ContextMenuItem
                       className='text-danger focus:text-danger'
@@ -335,7 +333,7 @@ export function AutomationsTable({
                       onSelect={() => setPendingDelete(row.original)}
                     >
                       <IconTrash className='size-4' />
-                      Delete
+                      {t('delete')}
                     </ContextMenuItem>
                   </>
                 )
@@ -343,7 +341,7 @@ export function AutomationsTable({
               rowQuickAction={({ original }) =>
                 canRun ? (
                   <RowActionButton
-                    label={`Run ${original.name} on device…`}
+                    label={t('runOnDeviceFor', { name: original.name })}
                     disabled={busy || loading}
                     onClick={() => chooseDevice(original)}
                   >
@@ -352,7 +350,7 @@ export function AutomationsTable({
                 ) : (
                   <RowActionButton
                     asChild
-                    label={`Run history for ${original.name}`}
+                    label={t('runHistoryFor', { name: original.name })}
                   >
                     <Link href={`/automations/${encodeURIComponent(original.id)}/traces`}>
                       <IconHistory className='size-4' />
@@ -364,7 +362,7 @@ export function AutomationsTable({
             {pages.loadMore ? null : (
               <DataGridPagination
                 loading={loading}
-                itemLabels={{ singular: 'workflow', plural: 'workflows' }}
+                itemLabels={{ singular: t('itemSingular'), plural: t('itemPlural') }}
                 totalItems={automationsPage.total}
                 pageIndex={automationsPage.page - 1}
                 pageSize={automationsPage.pageSize}
@@ -392,10 +390,10 @@ export function AutomationsTable({
       </Dialog>
       <ConfirmMutationDialog
         open={Boolean(pendingDelete)}
-        title={`Delete ${pendingDelete?.name ?? 'workflow'}?`}
-        description='Rebroid deletes the workflow and its schedules and keeps past runs.'
-        confirmLabel='Delete workflow'
-        pendingLabel='Deleting…'
+        title={pendingDelete ? t('deleteTitle', { name: pendingDelete.name }) : t('deleteTitleFallback')}
+        description={t('deleteDescription')}
+        confirmLabel={t('deleteConfirm')}
+        pendingLabel={t('deleting')}
         pending={busy}
         onOpenChange={open => !open && setPendingDelete(null)}
         onConfirm={() => {
@@ -404,10 +402,10 @@ export function AutomationsTable({
       />
       <ConfirmMutationDialog
         open={bulkDeleteOpen}
-        title={`Delete ${selectedAutomations.length} selected workflows?`}
-        description='Rebroid deletes the selected workflows and their schedules and keeps past runs.'
-        confirmLabel='Delete workflows'
-        pendingLabel='Deleting…'
+        title={t('bulkDeleteTitle', { count: selectedAutomations.length })}
+        description={t('bulkDeleteDescription')}
+        confirmLabel={t('bulkDeleteConfirm')}
+        pendingLabel={t('deleting')}
         pending={busy}
         onOpenChange={open => !open && setBulkDeleteOpen(false)}
         onConfirm={() => {

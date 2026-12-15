@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo, useRef } from 'react'
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { IconPlus } from '@tabler/icons-react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { DataGridPagination } from '@/shared/ui/data-grid/data-grid-pagination'
@@ -48,13 +49,14 @@ export function AutomationTriggersPage({
   canCreateApp = false,
   loading = false
 }: AutomationTriggersPageProps & { inline?: React.ReactNode }) {
+  const t = useTranslations('automationTriggers.page')
   const createRequested = useSearchParams()?.get('create') === '1'
   const mutationPendingRef = useRef(false)
   const pages = useAutomationGridPages({
     endpoint: '/api/bff/automations/triggers',
     page: triggersPage,
     gridQuery: committedQuery,
-    itemLabel: 'schedules'
+    itemLabel: t('itemPlural')
   })
   const grid = useResourceGridController({
     items: pages.rows,
@@ -133,9 +135,9 @@ export function AutomationTriggersPage({
           renderPage={(toolbar, content) => (
             <StandardPage gridToolbar>
               <CompactPageHeader
-                section={{ label: 'Automations' }}
-                title='Schedules'
-                description='Run a workflow automatically on a target device.'
+                section={{ label: t('section') }}
+                title={t('title')}
+                description={t('description')}
                 breadcrumbTools={toolbar}
                 actions={
                   <>
@@ -145,7 +147,7 @@ export function AutomationTriggersPage({
                         onClick={() => openCreate()}
                       >
                         <IconPlus className='size-4' />
-                        New schedule
+                        {t('newSchedule')}
                       </Button>
                     ) : undefined}
                   </>
@@ -207,20 +209,20 @@ export function AutomationTriggersPage({
 
       <ConfirmMutationDialog
         open={Boolean(pendingDelete)}
-        title={`Delete ${pendingDelete?.name ?? 'schedule'}?`}
-        description='Automatic runs from this schedule will stop.'
-        confirmLabel='Delete schedule'
-        pendingLabel='Deleting…'
+        title={pendingDelete ? t('deleteTitle', { name: pendingDelete.name }) : t('deleteTitleFallback')}
+        description={t('deleteDescription')}
+        confirmLabel={t('deleteConfirm')}
+        pendingLabel={t('deleting')}
         pending={Boolean(pendingDelete && busyId === pendingDelete.id)}
         onOpenChange={open => !open && setPendingDelete(null)}
         onConfirm={() => pendingDelete && void mutations.remove(pendingDelete)}
       />
       <ConfirmMutationDialog
         open={mutations.bulkDeleteOpen}
-        title={`Delete ${selectedTriggers.length} selected schedules?`}
-        description='Automatic runs from these schedules will stop.'
-        confirmLabel='Delete schedules'
-        pendingLabel='Deleting…'
+        title={t('bulkDeleteTitle', { count: selectedTriggers.length })}
+        description={t('bulkDeleteDescription')}
+        confirmLabel={t('bulkDeleteConfirm')}
+        pendingLabel={t('deleting')}
         pending={bulkPending === 'delete'}
         onOpenChange={open => !open && mutations.setBulkDeleteOpen(false)}
         onConfirm={() => void mutations.deleteSelected()}
@@ -229,10 +231,10 @@ export function AutomationTriggersPage({
       <ConfirmMutationDialog
         open={editor.state.discardOpen}
         onOpenChange={open => editor.dispatch({ type: 'discard-open-change', open })}
-        title='Discard schedule draft?'
-        description='Your changes to this schedule will be lost.'
-        cancelLabel='Keep editing'
-        confirmLabel='Discard draft'
+        title={t('discardTitle')}
+        description={t('discardDescription')}
+        cancelLabel={t('keepEditing')}
+        confirmLabel={t('discardConfirm')}
         onConfirm={() => editor.dispatch({ type: 'close' })}
       />
       <AutomationTriggerFormDialog

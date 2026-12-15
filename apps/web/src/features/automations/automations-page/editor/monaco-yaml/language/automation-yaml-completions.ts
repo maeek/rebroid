@@ -9,17 +9,21 @@ import {
   yamlScalar
 } from './automation-yaml-language-utils'
 import { commandStepSnippet, commandWithBlockSnippet } from './automation-yaml-snippets'
+import type { AutomationYamlTranslator } from './automation-yaml-text'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type * as Monaco from 'monaco-editor'
 
 export const createAutomationYamlCompletionProvider = ({
   monaco,
   commands,
-  schema
+  schema,
+  t
 }: {
   monaco: typeof Monaco
+  /** Commands with labels and descriptions already in the active language. */
   commands: AutomationCommand[]
   schema: JsonSchema
+  t: AutomationYamlTranslator
 }): Monaco.languages.CompletionItemProvider => ({
   triggerCharacters: [':', ' ', '.', '-'],
   provideCompletionItems(model, position) {
@@ -29,8 +33,8 @@ export const createAutomationYamlCompletionProvider = ({
     const range = completionRange(monaco, position, linePrefix)
     const suggestions = [
       ...usesSuggestions(monaco, context, position, commands),
-      ...stepSkeletonSuggestions(monaco, context, position, commands),
-      ...tagSkeletonSuggestions(monaco, context, position),
+      ...stepSkeletonSuggestions(t, monaco, context, position, commands),
+      ...tagSkeletonSuggestions(t, monaco, context, position),
       ...propertyValueSuggestions(monaco, model, position, root, linePrefix, range, commands, schema),
       ...propertyNameSuggestions(monaco, model, position, root, context, linePrefix, range, commands, schema)
     ]
@@ -73,6 +77,7 @@ const usesSuggestions = (
 }
 
 const stepSkeletonSuggestions = (
+  t: AutomationYamlTranslator,
   monaco: typeof Monaco,
   context: AutomationYamlCompletionContext,
   position: Monaco.Position,
@@ -87,7 +92,7 @@ const stepSkeletonSuggestions = (
   const commandSuggestions = commands.map((command, index) => ({
     label: command.uses,
     kind: monaco.languages.CompletionItemKind.Snippet,
-    detail: `Action step: ${command.label}`,
+    detail: t('actionStepDetail', { label: command.label }),
     documentation: command.description,
     filterText: `${command.uses} ${command.label}`,
     insertText: commandStepSnippet({ command, listIndent }),
@@ -99,9 +104,9 @@ const stepSkeletonSuggestions = (
   return [
     ...commandSuggestions,
     {
-      label: 'Condition step',
+      label: t('conditionStep'),
       kind: monaco.languages.CompletionItemKind.Snippet,
-      detail: 'Rebroid automation condition step',
+      detail: t('conditionStepDetail'),
       insertText: [
         '- id: ${1:condition-step}',
         `${childIndent}type: condition`,
@@ -120,9 +125,9 @@ const stepSkeletonSuggestions = (
       range
     },
     {
-      label: 'Repeat step',
+      label: t('repeatStep'),
       kind: monaco.languages.CompletionItemKind.Snippet,
-      detail: 'Rebroid automation repeat step',
+      detail: t('repeatStepDetail'),
       insertText: [
         '- id: ${1:repeat-step}',
         `${childIndent}type: repeat`,
@@ -136,9 +141,9 @@ const stepSkeletonSuggestions = (
       range
     },
     {
-      label: 'Go back step',
+      label: t('refStep'),
       kind: monaco.languages.CompletionItemKind.Snippet,
-      detail: 'Rebroid automation ref step: jump back to an earlier step',
+      detail: t('refStepDetail'),
       insertText: [
         '- id: ${1:go-back}',
         `${childIndent}type: ref`,
@@ -150,9 +155,9 @@ const stepSkeletonSuggestions = (
       range
     },
     {
-      label: 'Switch step',
+      label: t('switchStep'),
       kind: monaco.languages.CompletionItemKind.Snippet,
-      detail: 'Rebroid automation switch step',
+      detail: t('switchStepDetail'),
       insertText: [
         '- id: ${1:switch-step}',
         `${childIndent}type: switch`,
@@ -172,6 +177,7 @@ const stepSkeletonSuggestions = (
 }
 
 const tagSkeletonSuggestions = (
+  t: AutomationYamlTranslator,
   monaco: typeof Monaco,
   context: AutomationYamlCompletionContext,
   position: Monaco.Position
@@ -183,9 +189,9 @@ const tagSkeletonSuggestions = (
 
   return [
     {
-      label: 'Tag',
+      label: t('tag'),
       kind: monaco.languages.CompletionItemKind.Snippet,
-      detail: 'Automation tag with badge color',
+      detail: t('tagDetail'),
       insertText: ['- name: ${1:tag}', `${childIndent}color: '\${2:#64748b}'`].join('\n'),
       insertTextRules: snippetInsertTextRules(monaco),
       sortText: '0-tag',

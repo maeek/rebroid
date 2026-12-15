@@ -1,17 +1,19 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
 import { EgressRouteValue } from '@/features/applications/components/egress-route/egress-route-value'
-import { appOutboundAccessLabel } from '@/features/applications/domain/app-outbound-access'
+import { appOutboundAccessMode } from '@/features/applications/domain/app-outbound-access'
 import { AppManageTechnicalDetails } from '@/features/applications/manage/app-manage-technical-details'
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
 import { AppResourceUsage } from '@/features/applications/viewer/diagnostics/app-resource-usage'
 import { AppStartupTimings } from '@/features/applications/viewer/diagnostics/app-startup-timings'
 import { AppLogsContent } from '@/features/applications/viewer/logs/app-logs-content'
+import { useFormatters } from '@/lib/use-formatters'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { canBrowseApks, resolveAppDiagnosticsAccess } from '@/shared/permissions/applications'
@@ -44,6 +46,7 @@ export const AppResourceHome = ({
     startupFirstFrameAt,
     viewerStartup
   } = useApplicationViewerApp()
+  const t = useTranslations('applications.detail.home')
   const { canViewLogs, canViewDetails, canDiagnose } = resolveAppDiagnosticsAccess(permissions, isForeignOwnedApp)
   const { isFeatureEnabled } = useFeatureFlags()
 
@@ -75,8 +78,10 @@ export const AppResourceHome = ({
     >
       {isForeignOwnedApp ? (
         <Notice
-          title='Administrator view'
-          description={`Owned by ${app.ownerDisplayName ?? app.ownerUserId ?? 'another user'}. Runtime interaction is restricted.`}
+          title={t('adminViewTitle')}
+          description={t('adminViewDescription', {
+            owner: app.ownerDisplayName ?? app.ownerUserId ?? t('anotherUser')
+          })}
         />
       ) : null}
       {view === 'overview' ? (
@@ -96,8 +101,8 @@ export const AppResourceHome = ({
       {view === 'activity'
         ? (activity ?? (
             <Notice
-              title='Activity unavailable'
-              description='Audit activity is available to platform administrators.'
+              title={t('activityUnavailableTitle')}
+              description={t('activityUnavailableDescription')}
             />
           ))
         : null}
@@ -121,9 +126,9 @@ export const AppResourceHome = ({
           {canViewLogs ? (
             <Section
               surface='plain'
-              title='Application logs'
+              title={t('logsTitle')}
               className={editorSectionClassName}
-              description='Inspect startup output and Android logs.'
+              description={t('logsDescription')}
             >
               <AppLogsContent app={app} />
             </Section>
@@ -131,8 +136,8 @@ export const AppResourceHome = ({
           {!canDiagnose ? (
             <Notice
               tone='warning'
-              title='Diagnostics unavailable'
-              description='You do not have permission to inspect this app.'
+              title={t('diagnosticsUnavailableTitle')}
+              description={t('diagnosticsUnavailableDescription')}
             />
           ) : null}
         </div>
@@ -158,80 +163,95 @@ export const AppConfigurationSummary = ({
   /** Adds the Internet route line while the Egress gateways feature is on, or the device still uses a gateway. */
   showEgressRoute?: boolean
   loading?: boolean
-}) => (
-  <Section
-    surface='plain'
-    title='Configuration summary'
-    className={editorSectionClassName}
-  >
-    <DetailFields
-      loading={loading}
-      fields={[
-        { label: 'Name', value: app?.name },
-        {
-          label: 'APK',
-          value:
-            app?.uploadedApkId && app.apkOriginalName ? (
-              <span className='grid justify-items-start gap-1'>
-                {allowApkBrowsing ? (
-                  <ResourceLink href={`/apks?apk=${encodeURIComponent(app.uploadedApkId)}`}>
-                    {app.apkOriginalName}
-                  </ResourceLink>
-                ) : (
-                  app.apkOriginalName
-                )}
-                {canReviewApks && (
-                  <ResourceLink href={`/admin/apk-review?app=${encodeURIComponent(app.id)}`}>Review APK</ResourceLink>
-                )}
-              </span>
-            ) : (
-              (app?.apkOriginalName ?? 'No APK configured')
-            )
-        },
-        {
-          label: 'Runtime image',
-          value:
-            canViewInfrastructure && app?.containerImage ? (
-              <ResourceLink href={`/runtime/images/${encodeURIComponent(app?.containerImage)}`}>
-                {app?.containerImage}
-              </ResourceLink>
-            ) : (
-              app?.containerImage
-            )
-        },
-        { label: 'Profile', value: `${app?.profileName ?? 'default'} · ${app?.profileMode}` },
-        {
-          label: 'Memory limit',
-          value: app?.memoryLimitMb === null ? 'Runtime default' : `${app?.memoryLimitMb} MB`
-        },
-        {
-          label: 'CPU limit',
-          value: app?.cpuLimitCpus === null ? 'Runtime default' : `${app?.cpuLimitCpus} cores`
-        },
-        {
-          label: 'Outbound access',
-          value:
-            app &&
-            (allowEgressConfiguration ? (
-              <ResourceLink href={appResourceHref(app.id, 'network')}>{appOutboundAccessLabel(app)}</ResourceLink>
-            ) : (
-              appOutboundAccessLabel(app)
-            ))
-        },
-        ...(showEgressRoute
-          ? [
-              {
-                label: 'Internet route',
-                value: app && (
-                  <EgressRouteValue
-                    route={app.egressRoute}
-                    href={allowEgressConfiguration ? appResourceHref(app.id, 'network') : undefined}
-                  />
-                )
-              }
-            ]
-          : [])
-      ]}
-    />
-  </Section>
-)
+}) => {
+  const t = useTranslations('applications.detail.summary')
+  const format = useFormatters()
+  return (
+    <Section
+      surface='plain'
+      title={t('title')}
+      className={editorSectionClassName}
+    >
+      <DetailFields
+        loading={loading}
+        fields={[
+          { label: t('name'), value: app?.name },
+          {
+            label: t('apk'),
+            value:
+              app?.uploadedApkId && app.apkOriginalName ? (
+                <span className='grid justify-items-start gap-1'>
+                  {allowApkBrowsing ? (
+                    <ResourceLink href={`/apks?apk=${encodeURIComponent(app.uploadedApkId)}`}>
+                      {app.apkOriginalName}
+                    </ResourceLink>
+                  ) : (
+                    app.apkOriginalName
+                  )}
+                  {canReviewApks && (
+                    <ResourceLink href={`/admin/apk-review?app=${encodeURIComponent(app.id)}`}>
+                      {t('reviewApk')}
+                    </ResourceLink>
+                  )}
+                </span>
+              ) : (
+                (app?.apkOriginalName ?? t('noApk'))
+              )
+          },
+          {
+            label: t('runtimeImage'),
+            value:
+              canViewInfrastructure && app?.containerImage ? (
+                <ResourceLink href={`/runtime/images/${encodeURIComponent(app?.containerImage)}`}>
+                  {app?.containerImage}
+                </ResourceLink>
+              ) : (
+                app?.containerImage
+              )
+          },
+          {
+            label: t('profile'),
+            value: app && t('profileValue', { name: app.profileName ?? 'default', mode: app.profileMode })
+          },
+          {
+            label: t('memoryLimit'),
+            value:
+              app &&
+              (app.memoryLimitMb === null
+                ? t('runtimeDefault')
+                : t('memoryValue', { value: format.number(app.memoryLimitMb) }))
+          },
+          {
+            label: t('cpuLimit'),
+            value: app && (app.cpuLimitCpus === null ? t('runtimeDefault') : t('cpuValue', { count: app.cpuLimitCpus }))
+          },
+          {
+            label: t('outboundAccess'),
+            value:
+              app &&
+              (allowEgressConfiguration ? (
+                <ResourceLink href={appResourceHref(app.id, 'network')}>
+                  {t(`outboundModes.${appOutboundAccessMode(app)}`)}
+                </ResourceLink>
+              ) : (
+                t(`outboundModes.${appOutboundAccessMode(app)}`)
+              ))
+          },
+          ...(showEgressRoute
+            ? [
+                {
+                  label: t('internetRoute'),
+                  value: app && (
+                    <EgressRouteValue
+                      route={app.egressRoute}
+                      href={allowEgressConfiguration ? appResourceHref(app.id, 'network') : undefined}
+                    />
+                  )
+                }
+              ]
+            : [])
+        ]}
+      />
+    </Section>
+  )
+}

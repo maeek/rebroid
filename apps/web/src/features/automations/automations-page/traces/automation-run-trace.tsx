@@ -2,22 +2,33 @@
 
 import { useCallback, useState } from 'react'
 import { IconFileText, IconListCheck, IconListDetails, IconPlayerStop } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { TabsList, TabsPanel, TabsRoot, TabsTrigger } from '@/components/ui/tabs'
+import { useWorkflowStepLabel } from '@/i18n/catalog'
+import { useFormatters } from '@/lib/use-formatters'
 import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
-import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
-import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { AutomationRunEventsPanel } from '@/shared/ui/automation/automation-run-live-events'
 import { useWorkflowRunUpdates } from '@/shared/ui/automation/use-workflow-run-updates'
 import { WorkflowRunProgress } from '@/shared/ui/automation/workflow-run-progress'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
-import { AutomationRunSteps, elapsed } from './automation-run-steps'
+import { AutomationRunSteps, elapsedMs } from './automation-run-steps'
 import type { AutomationRun } from '@/shared/contracts/automation'
 
-const triggerLabels = { manual: 'Manual', schedule: 'Scheduled', webhook: 'Webhook', api: 'API' } as const
+type TraceTranslator = ReturnType<typeof useTranslations<'automationRuns.trace'>>
+
+/** The trigger of a run, or the draft label when it tested unsaved editor changes. */
+const runSourceLabel = (t: TraceTranslator, run: { trigger: string; draft?: boolean }) =>
+  run.draft ? t('draftTrigger') : t('trigger', { trigger: run.trigger })
+
+const runDuration = (format: ReturnType<typeof useFormatters>, start: string | null, end: string | null) => {
+  const ms = elapsedMs(start, end)
+  return ms === null ? '—' : format.duration(ms)
+}
+
 export function AutomationRunTrace({
   run,
   showTargetId,
@@ -27,6 +38,9 @@ export function AutomationRunTrace({
   showTargetId: boolean
   refresh: () => Promise<unknown>
 }) {
+  const t = useTranslations('automationRuns.trace')
+  const stepLabel = useWorkflowStepLabel()
+  const format = useFormatters()
   const [tab, setTab] = useState('summary')
   const [ocrStep, setOcrStep] = useState<{ stepId: string; path?: string | null }>()
   const [jumpToFailure, setJumpToFailure] = useState(false)
@@ -46,7 +60,7 @@ export function AutomationRunTrace({
       className='grid min-w-0 gap-6'
     >
       <TabsList
-        ariaLabel='Run details'
+        ariaLabel={t('tabsLabel')}
         variant='resource'
         actions={
           active ? (
@@ -55,10 +69,10 @@ export function AutomationRunTrace({
               variant='secondary'
               size='sm'
               pending={stopping}
-              pendingLabel='Stopping…'
+              pendingLabel={t('stopping')}
               onClick={() => void stop()}
             >
-              <IconPlayerStop className='size-4' /> Stop run
+              <IconPlayerStop className='size-4' /> {t('stop')}
             </MutationButton>
           ) : undefined
         }
@@ -67,25 +81,25 @@ export function AutomationRunTrace({
           value='summary'
           icon={<IconFileText className='size-4' />}
         >
-          Summary
+          {t('tabs.summary')}
         </TabsTrigger>
         <TabsTrigger
           value='steps'
           icon={<IconListCheck className='size-4' />}
         >
-          Steps
+          {t('tabs.steps')}
         </TabsTrigger>
         <TabsTrigger
           value='events'
           icon={<IconListDetails className='size-4' />}
         >
-          Events
+          {t('tabs.events')}
         </TabsTrigger>
       </TabsList>
       {stopError ? (
         <Notice
           tone='danger'
-          title='Could not stop the run'
+          title={t('stopFailed')}
         />
       ) : null}
       <TabsPanel
@@ -104,7 +118,7 @@ export function AutomationRunTrace({
         {run.status === 'failed' ? (
           <Notice
             tone='danger'
-            title={authorizationFailure?.title ?? 'Workflow run failed'}
+            title={authorizationFailure?.title ?? t('failed')}
             description={
               authorizationFailure?.description ??
               workflowRunFailureMessage(failedStep?.error ?? run.error, run.startedAt)
@@ -120,28 +134,33 @@ export function AutomationRunTrace({
                     setTab('steps')
                   }}
                 >
-                  View failed step
+                  {t('viewFailedStep')}
                 </Button>
               ) : undefined
             }
           >
             {failedStep ? (
-              <p>
-                Failed step {failureIndex + 1} · {workflowRunStepLabel(failedStep.uses)}
-              </p>
+              <p>{t('failedStep', { number: failureIndex + 1, label: stepLabel(failedStep.uses) })}</p>
             ) : null}
           </Notice>
         ) : null}
         <WorkflowRunSummaryPanel
           fields={[
-            { label: 'Run ID', value: run.id, copyValue: run.id, code: true },
+            { label: t('fields.runId'), value: run.id, copyValue: run.id, code: true },
             ...(run.failureRequestId
-              ? [{ label: 'Request ID', value: run.failureRequestId, copyValue: run.failureRequestId, code: true }]
+              ? [
+                  {
+                    label: t('fields.requestId'),
+                    value: run.failureRequestId,
+                    copyValue: run.failureRequestId,
+                    code: true
+                  }
+                ]
               : []),
             ...(showTargetId
               ? [
                   {
-                    label: 'Target device ID',
+                    label: t('fields.targetDeviceId'),
                     value: run.targetDeviceId,
                     copyValue: run.targetDeviceId,
                     code: true
@@ -152,13 +171,16 @@ export function AutomationRunTrace({
               ? []
               : [
                   {
-                    label: 'Profile',
-                    value: run.targetProfileMode === 'temporary' ? 'Temporary' : (run.targetProfileName ?? 'Default')
+                    label: t('fields.profile'),
+                    value:
+                      run.targetProfileMode === 'temporary'
+                        ? t('profileTemporary')
+                        : (run.targetProfileName ?? t('profileDefault'))
                   }
                 ]),
-            { label: 'Trigger', value: runTriggerLabel(run, triggerLabels) },
+            { label: t('fields.trigger'), value: runSourceLabel(t, run) },
             {
-              label: 'Created',
+              label: t('fields.created'),
               value: (
                 <DateTimeValue
                   value={run.createdAt}
@@ -169,7 +191,7 @@ export function AutomationRunTrace({
               )
             },
             {
-              label: 'Started',
+              label: t('fields.started'),
               value: (
                 <DateTimeValue
                   value={run.startedAt}
@@ -180,7 +202,7 @@ export function AutomationRunTrace({
               )
             },
             {
-              label: 'Finished',
+              label: t('fields.finished'),
               value: (
                 <DateTimeValue
                   value={run.completedAt}
@@ -190,7 +212,7 @@ export function AutomationRunTrace({
                 />
               )
             },
-            { label: 'Duration', value: elapsed(run.startedAt, run.completedAt) }
+            { label: t('fields.duration'), value: runDuration(format, run.startedAt, run.completedAt) }
           ]}
         />
       </TabsPanel>

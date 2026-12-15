@@ -13,6 +13,7 @@ import { resolveAppIconUrl } from '@/shared/model/media/image-url'
 import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
+import { useRecentAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import {
   DeviceFrame,
   DeviceFrameSkeleton,
@@ -26,7 +27,16 @@ import type { RecentApp } from '@/shared/contracts/recent-app'
 
 export type AppGalleryCardData = Pick<
   RecentApp,
-  'id' | 'name' | 'icon' | 'status' | 'statusLabel' | 'ownerDisplayName' | 'canClone' | 'canViewSnapshot' | 'external'
+  | 'id'
+  | 'name'
+  | 'icon'
+  | 'status'
+  | 'statusKey'
+  | 'statusLabel'
+  | 'ownerDisplayName'
+  | 'canClone'
+  | 'canViewSnapshot'
+  | 'external'
 > & {
   href?: string
   connectionHref?: string
@@ -51,6 +61,7 @@ function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
 
 export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => {
   const t = useTranslations('sharedUi.appCard')
+  const statusText = useRecentAppStatusLabel()
   return (
     <div className='flex min-h-[4.75rem] min-w-0 items-center gap-3 py-4 pl-4 pr-12 text-left touch:pr-14'>
       {app ? <RecentDeviceArtwork app={app} /> : <Skeleton className='size-10 shrink-0' />}
@@ -82,11 +93,12 @@ export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => {
             {app.status ? (
               <AppStatusIndicator
                 status={app.status}
-                label={app.statusLabel ?? app.status}
+                statusKey={app.statusKey}
+                label={statusText(app) ?? app.status}
               />
             ) : null}
             {!app.status && app.statusLabel ? (
-              <span className='truncate text-xs text-foreground-muted'>{app.statusLabel}</span>
+              <span className='truncate text-xs text-foreground-muted'>{statusText(app)}</span>
             ) : null}
           </div>
         </div>
@@ -173,6 +185,7 @@ function VirtualDeviceScreen({ app }: { app: AppGalleryCardData }) {
 
 export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
   const t = useTranslations('sharedUi.externalDevice')
+  const statusText = useRecentAppStatusLabel()
   if (!app)
     return (
       <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2'>
@@ -193,8 +206,8 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         />
       </div>
     )
-  const statusLabel = capitalize(app.statusLabel ?? app.status ?? '')
-  const tone = app.status ? getAppStatusTone(app.status, app.statusLabel) : 'neutral'
+  const statusLabel = capitalize(statusText(app) ?? '')
+  const tone = app.status ? getAppStatusTone(app.status, app.statusKey) : 'neutral'
   const detail = app.ownerDisplayName ?? app.detail
   return (
     <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2 text-center'>

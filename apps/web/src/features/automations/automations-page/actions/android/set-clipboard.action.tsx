@@ -5,8 +5,8 @@ export const setClipboardAction = createTextAction({
   category: 'Text',
   iconKey: 'message',
   field: 'text',
-  fieldLabel: 'Clipboard text',
-  fieldDescription: 'Replaces the Android clipboard contents.',
+  fieldLabel: 'clipboard.setLabel',
+  fieldDescription: 'clipboard.setDescription',
   maskSummary: true,
   multiline: true
 })

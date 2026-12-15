@@ -3,6 +3,7 @@
 import { useEffect, useId, useState } from 'react'
 import { IconClock, IconDotsVertical, IconPlus, IconWebhook } from '@tabler/icons-react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -16,11 +17,11 @@ import { toast } from '@/hooks/use-toast'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
-import { deliveryStatusLabels } from '../../pages/webhooks/editor-grids'
+import { useDeliveryStatusLabel } from '../../pages/webhooks/editor-grids'
 import { RemoveListener } from '../../pages/webhooks/endpoint-actions'
 import { WebhookListenerDialog } from '../../pages/webhooks/listener-dialog'
 import { webhookHref } from '../../pages/webhooks/webhook-href'
-import { useWebhookStatusTime, webhookStatus } from '../../pages/webhooks/webhook-status'
+import { useWebhookStateLabel, useWebhookStatusTime, webhookState } from '../../pages/webhooks/webhook-status'
 import { getScheduleCron } from '../triggers/automation-trigger-utils'
 import { AutomationTriggersPage, useInlineScheduleActions } from '../triggers/automation-triggers-page'
 import { AddTriggerDialog } from './webhook-trigger-dialog'
@@ -39,13 +40,14 @@ export function WorkflowStartSection({
   canRun: boolean
   dirty: boolean
 }) {
+  const t = useTranslations('automationEditor.starts')
   const router = useRouter()
   if (!starts.ok)
     return (
       <Notice
         tone='warning'
-        title='Could not load workflow triggers and latest run'
-        retry={{ onRetry: () => router.refresh(), label: 'Retry', variant: 'outline', placement: 'body' }}
+        title={t('loadFailed')}
+        retry={{ onRetry: () => router.refresh(), label: t('retry'), variant: 'outline', placement: 'body' }}
       />
     )
   const data = starts.data
@@ -95,6 +97,7 @@ function WorkflowStartSummary({
   canRun: boolean
   dirty: boolean
 }) {
+  const t = useTranslations('automationEditor.starts')
   const actions = useInlineScheduleActions()
   const [webhookOpen, setWebhookOpen] = useState(false)
   const [webhookKey, setWebhookKey] = useState(0)
@@ -115,6 +118,8 @@ function WorkflowStartSummary({
   }, [])
   const headingId = useId()
   const now = useWebhookStatusTime(data.endpoints)
+  const deliveryStatusLabel = useDeliveryStatusLabel()
+  const webhookStateLabel = useWebhookStateLabel()
   const { targets } = data
   const targetName = (id: string) => targets.find(item => item.id === id)?.name ?? id
   const listenerProps = {
@@ -140,13 +145,13 @@ function WorkflowStartSummary({
             <button
               type='button'
               className='min-w-0 truncate text-left text-sm font-medium hover:underline focus-visible:underline focus-visible:outline-none disabled:no-underline'
-              aria-label={`Edit schedule ${schedule.name}`}
+              aria-label={t('editScheduleNamed', { name: schedule.name })}
               disabled={actions.busy}
               onClick={() => actions.edit(schedule)}
             >
               {schedule.name}
             </button>
-            {!schedule.enabled && <span className='text-xs text-warning'>Paused</span>}
+            {!schedule.enabled && <span className='text-xs text-warning'>{t('paused')}</span>}
           </div>
           <div className='flex flex-wrap gap-x-1.5 text-xs text-foreground-muted'>
             <ScheduleValue
@@ -154,17 +159,22 @@ function WorkflowStartSummary({
               className='flex items-baseline gap-1'
             />
             <span>
-              · {targetName(schedule.targetDeviceId)} · {data.schedulerTimeZone ?? 'Scheduler time'}
+              {t('scheduleDetails', {
+                target: targetName(schedule.targetDeviceId),
+                zone: data.schedulerTimeZone ?? t('schedulerTime')
+              })}
             </span>
           </div>
           {schedule.enabled && schedule.nextRunAt && (
             <span className='text-xs text-foreground-muted'>
-              Next{' '}
-              <DateTimeValue
-                value={schedule.nextRunAt}
-                compact
-              />{' '}
-              (your time)
+              {t.rich('nextRun', {
+                time: () => (
+                  <DateTimeValue
+                    value={schedule.nextRunAt}
+                    compact
+                  />
+                )
+              })}
             </span>
           )}
         </div>
@@ -173,7 +183,7 @@ function WorkflowStartSummary({
             <Button
               size='icon-sm'
               variant='ghost'
-              aria-label={`Schedule actions for ${schedule.name}`}
+              aria-label={t('scheduleActions', { name: schedule.name })}
               disabled={actions.busy}
             >
               <IconDotsVertical
@@ -190,20 +200,20 @@ function WorkflowStartSummary({
               className='px-3 py-2'
               onSelect={() => actions.edit(schedule)}
             >
-              Edit schedule
+              {t('editSchedule')}
             </DropdownMenuItem>
             <DropdownMenuItem
               className='px-3 py-2'
               onSelect={() => void actions.toggle(schedule, !schedule.enabled)}
             >
-              {schedule.enabled ? 'Pause schedule' : 'Resume schedule'}
+              {schedule.enabled ? t('pauseSchedule') : t('resumeSchedule')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className='px-3 py-2 text-danger'
               onSelect={() => actions.remove(schedule)}
             >
-              Remove schedule
+              {t('removeSchedule')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -226,31 +236,33 @@ function WorkflowStartSummary({
             <div className='grid min-w-0 gap-1'>
               <div className='flex flex-wrap items-baseline gap-x-2'>
                 <strong className='text-sm font-medium'>{endpoint.name}</strong>
-                <span className='text-xs text-foreground-muted'>{webhookStatus(endpoint, now)}</span>
+                <span className='text-xs text-foreground-muted'>{webhookStateLabel(webhookState(endpoint, now))}</span>
               </div>
               <span className='text-xs text-foreground-muted'>
-                Incoming webhook · {targetName(listener.targetDeviceId)}
+                {t('incomingWebhook', { target: targetName(listener.targetDeviceId) })}
               </span>
               {Object.entries(listener.mappings).map(([key, path]) => (
                 <span
                   className='break-all text-xs'
                   key={key}
                 >
-                  {key} ← {path}
+                  {`${key} ← ${path}`}
                 </span>
               ))}
               {delivery && outcome && (
                 <span className='text-xs'>
-                  Latest delivery · {deliveryStatusLabels[outcome.status]} ·{' '}
-                  <DateTimeValue
-                    compact
-                    value={delivery.createdAt}
-                  />
+                  {t.rich('latestDelivery', {
+                    status: deliveryStatusLabel(outcome.status),
+                    time: () => (
+                      <DateTimeValue
+                        compact
+                        value={delivery.createdAt}
+                      />
+                    )
+                  })}
                 </span>
               )}
-              {listener.needsReview && (
-                <span className='text-xs text-warning'>Workflow changed. Review inputs before the next delivery.</span>
-              )}
+              {listener.needsReview && <span className='text-xs text-warning'>{t('needsReview')}</span>}
               {/* Compact text actions, aligned with the row text above them. */}
               <div className='flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm lg:pointer-fine:-ml-2 lg:pointer-fine:gap-x-1 lg:pointer-fine:[&_button]:h-8 lg:pointer-fine:[&_button]:px-2'>
                 {canRun && (
@@ -266,13 +278,13 @@ function WorkflowStartSummary({
                   endpointId={endpoint.id}
                   listenerId={listener.id}
                   name={workflow.name}
-                  label='Remove from this workflow'
+                  label={t('removeListener')}
                 />
                 <ResourceLink
                   className='px-2 py-1'
                   href={webhookHref(endpoint.id)}
                 >
-                  Manage shared webhook
+                  {t('manageWebhook')}
                 </ResourceLink>
               </div>
             </div>
@@ -291,7 +303,7 @@ function WorkflowStartSummary({
           id={headingId}
           className='font-medium touch:text-lg/6'
         >
-          When it runs
+          {t('title')}
         </h2>
         <Button
           size='sm'
@@ -302,14 +314,10 @@ function WorkflowStartSummary({
           }}
         >
           <IconPlus aria-hidden />
-          Add trigger
+          {t('addTrigger')}
         </Button>
         {rows.length === 0 && (
-          <p className='col-span-full text-sm text-foreground-muted'>
-            {canRun
-              ? 'Add a schedule or webhook to start this workflow automatically.'
-              : 'Add a schedule to start this workflow automatically.'}
-          </p>
+          <p className='col-span-full text-sm text-foreground-muted'>{canRun ? t('emptyWithWebhook') : t('empty')}</p>
         )}
       </div>
       <AddTriggerDialog
@@ -326,12 +334,12 @@ function WorkflowStartSummary({
         dirty={dirty}
         onAdded={() => {
           setExpanded(true)
-          toast({ title: 'Webhook trigger added', variant: 'success' })
+          toast({ title: t('webhookAdded'), variant: 'success' })
         }}
       />
       {reviewListener &&
         !data.endpoints.some(endpoint => endpoint.listeners.some(listener => listener.id === reviewListener)) && (
-          <Notice>The webhook connection has been removed.</Notice>
+          <Notice>{t('listenerRemoved')}</Notice>
         )}
       {rows.length > 0 && (
         <>
@@ -344,7 +352,7 @@ function WorkflowStartSummary({
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
             >
-              {expanded ? 'Show fewer triggers' : `Show all ${rows.length} triggers`}
+              {expanded ? t('showFewer') : t('showAll', { count: rows.length })}
             </Button>
           )}
         </>

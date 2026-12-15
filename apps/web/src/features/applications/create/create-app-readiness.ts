@@ -1,3 +1,5 @@
+import type { useTranslations } from 'next-intl'
+
 export type CreateAppReadinessTone = 'done' | 'todo' | 'working' | 'warning' | 'blocked' | 'optional'
 
 type CreateAppReadinessItem = {
@@ -27,80 +29,67 @@ export type CreateAppReadiness = {
   items: CreateAppReadinessItem[]
 }
 
-const fieldCount = (count: number) => (count === 1 ? '1 highlighted field' : `${count} highlighted fields`)
+export type CreateAppReadinessTranslator = ReturnType<typeof useTranslations<'applications.create.readiness'>>
+
+type NextStep = 'ready' | 'needsInternet' | 'addName' | 'fixFields' | 'uploading' | 'preparingIcon'
 
 /** Decides what still stands between the draft and Create, in the order the user should handle it. */
-export const getCreateAppReadiness = (input: CreateAppReadinessInput): CreateAppReadiness => {
+export const getCreateAppReadiness = (
+  t: CreateAppReadinessTranslator,
+  input: CreateAppReadinessInput
+): CreateAppReadiness => {
   const items: CreateAppReadinessItem[] = []
   const name = input.name.trim()
+  const count = input.invalidFieldCount
 
   items.push(
     input.nameValid
-      ? { id: 'name', tone: 'done', label: 'Name', detail: name }
-      : { id: 'name', tone: 'todo', label: 'Add a name', detail: 'required' }
+      ? { id: 'name', tone: 'done', label: t('name'), detail: name }
+      : { id: 'name', tone: 'todo', label: t('addName'), detail: t('required') }
   )
 
   if (input.apk.uploadingName) {
-    items.push({ id: 'apk', tone: 'working', label: 'APK is uploading', detail: input.apk.uploadingName })
+    items.push({ id: 'apk', tone: 'working', label: t('apkUploading'), detail: input.apk.uploadingName })
   } else if (input.apk.name) {
-    items.push({ id: 'apk', tone: 'done', label: 'Installs', detail: input.apk.name })
+    items.push({ id: 'apk', tone: 'done', label: t('installs'), detail: input.apk.name })
   } else {
-    items.push({ id: 'apk', tone: 'optional', label: 'No APK', detail: 'optional, install apps later' })
+    items.push({ id: 'apk', tone: 'optional', label: t('noApk'), detail: t('noApkDetail') })
   }
 
   if (input.apk.name && !input.apk.uploadingName) {
     if (input.googlePlay === 'included') {
-      items.push({ id: 'google-play', tone: 'done', label: 'Image includes Google Play services' })
+      items.push({ id: 'google-play', tone: 'done', label: t('googlePlayIncluded') })
     } else if (input.googlePlay === 'missing') {
-      items.push({
-        id: 'google-play',
-        tone: 'warning',
-        label: 'Image lacks Google Play services',
-        detail: 'the APK needs them'
-      })
+      items.push({ id: 'google-play', tone: 'warning', label: t('googlePlayMissing'), detail: t('googlePlayNeeded') })
     } else if (input.googlePlay === 'unconfirmed') {
       items.push({
         id: 'google-play',
         tone: 'warning',
-        label: 'Google Play services unconfirmed',
-        detail: 'the APK needs them'
+        label: t('googlePlayUnconfirmed'),
+        detail: t('googlePlayNeeded')
       })
     }
   }
 
-  if (input.iconPending) items.push({ id: 'icon', tone: 'working', label: 'Preparing the icon' })
+  if (input.iconPending) items.push({ id: 'icon', tone: 'working', label: t('preparingIcon') })
 
   if (input.needsInternetPermission) {
-    items.push({
-      id: 'internet',
-      tone: 'blocked',
-      label: 'Internet access needed',
-      detail: 'ask an administrator'
-    })
+    items.push({ id: 'internet', tone: 'blocked', label: t('internetNeeded'), detail: t('askAdministrator') })
   }
 
-  if (input.invalidFieldCount > 0) {
-    items.push({ id: 'fields', tone: 'blocked', label: `Fix ${fieldCount(input.invalidFieldCount)}` })
-  }
+  if (count > 0) items.push({ id: 'fields', tone: 'blocked', label: t('fixFields', { count }) })
 
-  let nextStep = 'Ready to create'
-  let hint = 'Ready to create'
-  if (input.needsInternetPermission) {
-    nextStep = 'Needs internet access'
-    hint = 'Ask an administrator for internet access'
-  } else if (!input.nameValid) {
-    nextStep = 'Add a name'
-    hint = 'Add a name to continue'
-  } else if (input.invalidFieldCount > 0) {
-    nextStep = `Fix ${fieldCount(input.invalidFieldCount)}`
-    hint = `Fix ${fieldCount(input.invalidFieldCount)} to continue`
-  } else if (input.apk.uploadingName) {
-    nextStep = 'Uploading the APK…'
-    hint = 'Waiting for the APK upload'
-  } else if (input.iconPending) {
-    nextStep = 'Preparing the icon…'
-    hint = 'Waiting for the icon'
-  }
+  let step: NextStep = 'ready'
+  if (input.needsInternetPermission) step = 'needsInternet'
+  else if (!input.nameValid) step = 'addName'
+  else if (count > 0) step = 'fixFields'
+  else if (input.apk.uploadingName) step = 'uploading'
+  else if (input.iconPending) step = 'preparingIcon'
 
-  return { ready: nextStep === 'Ready to create', nextStep, hint, items }
+  return {
+    ready: step === 'ready',
+    nextStep: t(`next.${step}`, { count }),
+    hint: t(`hint.${step}`, { count }),
+    items
+  }
 }

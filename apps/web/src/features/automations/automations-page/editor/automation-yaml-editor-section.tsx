@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { cn } from '@/lib/utils'
@@ -26,6 +27,7 @@ export function AutomationYamlEditorSection({
   onRetryValidation?: () => void
   className?: string
 }) {
+  const t = useTranslations('automationEditor.yaml')
   const errorRef = useRef<HTMLDivElement>(null)
   const displayedFocusRequest = useRef(errorFocusRequest)
   useEffect(() => {
@@ -36,7 +38,7 @@ export function AutomationYamlEditorSection({
 
   return (
     <section
-      aria-label='Workflow YAML'
+      aria-label={t('regionLabel')}
       className={cn(
         'grid min-h-0 min-w-0 flex-1 grid-rows-[minmax(0,1fr)] gap-2 has-[>footer]:grid-rows-[minmax(0,1fr)_auto]',
         className
@@ -57,7 +59,7 @@ export function AutomationYamlEditorSection({
               className='text-sm text-foreground-muted'
               role='status'
             >
-              Checking workflow YAML…
+              {t('checking')}
             </p>
           )}
           {error && (
@@ -79,7 +81,7 @@ export function AutomationYamlEditorSection({
                       variant='ghost'
                       onClick={onRetryValidation}
                     >
-                      Retry validation
+                      {t('retryValidation')}
                     </Button>
                   ) : null}
                 </div>

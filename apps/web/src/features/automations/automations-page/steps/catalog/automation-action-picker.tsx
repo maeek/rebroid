@@ -1,7 +1,10 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { useActionGroupLabel, useCatalogLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
+import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 export function AutomationActionPicker({
@@ -22,55 +25,56 @@ export function AutomationActionPicker({
   'aria-invalid'?: boolean
   'aria-label'?: string
 }) {
+  const t = useTranslations('automationSteps')
+  const label = useCatalogLabel()
+  const groupLabel = useActionGroupLabel()
   const actions = commands.map(command => {
-    const [group, label, keywords] = automationActionPresentation[command.uses] ?? [
-      'Device & apps',
+    const [group, englishLabel, keywords] = automationActionPresentation[command.uses] ?? [
+      'Device & apps' as const,
       command.label || command.uses
     ]
+    const translated = label('action', command.uses, englishLabel)
     return {
       value: command.uses,
-      label,
-      description: command.description,
+      label: translated,
+      description: label('actionDescription', command.uses, command.description),
       group,
-      keywords: [command.uses, command.label, keywords ?? '']
+      keywords: [command.uses, command.label, englishLabel, keywords ?? '']
     }
   })
-  const options = includeBlocks ? [...actions, ...blockOptions] : actions
+  const options = includeBlocks ? [...actions, ...blockOptions({ t, label })] : actions
   return (
     <SingleSelectCombobox
       {...attributes}
       value={value}
       onValueChange={onChange}
       inline={inline}
-      placeholder={includeBlocks ? 'Search steps' : 'Search actions'}
-      options={options.toSorted((left, right) => {
-        const groupOrder = automationActionGroups.indexOf(left.group) - automationActionGroups.indexOf(right.group)
-        if (groupOrder) return groupOrder
-        return Number(right.value === 'android.swipeNormalized') - Number(left.value === 'android.swipeNormalized')
-      })}
+      placeholder={includeBlocks ? t('picker.searchSteps') : t('picker.searchActions')}
+      options={options
+        .toSorted((left, right) => {
+          const groupOrder = automationActionGroups.indexOf(left.group) - automationActionGroups.indexOf(right.group)
+          if (groupOrder) return groupOrder
+          return Number(right.value === 'android.swipeNormalized') - Number(left.value === 'android.swipeNormalized')
+        })
+        .map(option => ({ ...option, group: groupLabel(option.group) }))}
     />
   )
 }
 
 export const workflowBlockChoices = ['condition', 'switch', 'repeat'] as const
 
-export const blockOptions = [
-  {
-    value: 'condition',
-    label: 'Condition',
-    description: 'Choose between Then and Otherwise.',
-    keywords: ['if', 'branch']
-  },
-  {
-    value: 'switch',
-    label: 'Switch',
-    description: 'Choose the first case that matches a value.',
-    keywords: ['case', 'branch']
-  },
-  {
-    value: 'repeat',
-    label: 'Repeat',
-    description: 'Run steps a fixed number of times or while a condition holds.',
-    keywords: ['loop', 'while']
-  }
-].map(option => ({ ...option, group: 'Flow control' as const }))
+const blockDefinitions = [
+  { value: 'condition', label: 'Condition', keywords: ['if', 'branch'] },
+  { value: 'switch', label: 'Switch', keywords: ['case', 'branch'] },
+  { value: 'repeat', label: 'Repeat', keywords: ['loop', 'while'] }
+] as const
+
+/** The flow-control blocks, labelled in the active language. English labels stay searchable. */
+export const blockOptions = ({ t, label }: { t: StepsTranslator; label: CatalogLabelFn }) =>
+  blockDefinitions.map(block => ({
+    value: block.value,
+    label: label('action', `flow.${block.value}`, block.label),
+    description: t(`blocks.${block.value}`),
+    keywords: [...block.keywords, block.label],
+    group: 'Flow control' as const
+  }))

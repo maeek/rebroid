@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { parse, stringify } from 'yaml'
 import { Notice } from '@/components/ui/notice'
 import { getActionUiStateFromInput, normalizeActionInput } from '../../actions/action-registry'
@@ -19,6 +20,7 @@ export function AutomationStepYamlEditor({
   command?: AutomationCommand
   onChange: (step: AutomationActionStepForm) => void
 }) {
+  const t = useTranslations('automationSteps.yaml')
   const [yaml, setYaml] = useState(() => stringify(parseStepInput(step), { lineWidth: 0 }).trimEnd())
   const [error, setError] = useState<string | null>(null)
   const schema = useMemo(() => buildAutomationActionInputYamlSchema(command), [command])
@@ -37,7 +39,8 @@ export function AutomationStepYamlEditor({
     try {
       const parsed = parse(nextYaml || '{}') as unknown
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('Step input must be a YAML object.')
+        setError(t('notAnObject'))
+        return
       }
       const normalized = normalizeActionInput(step.uses, parsed as Record<string, unknown>)
       const withJson = JSON.stringify(normalized, null, 2)
@@ -49,20 +52,20 @@ export function AutomationStepYamlEditor({
         uiState: { ...(step.uiState ?? {}), ...getActionUiStateFromInput(step.uses, normalized) }
       })
     } catch (parseError) {
-      setError(parseError instanceof Error ? parseError.message : 'Invalid YAML.')
+      setError(parseError instanceof Error ? parseError.message : t('invalid'))
     }
   }
 
   return (
     <div className='grid gap-3'>
       <div className='flex items-center gap-3'>
-        <div className='text-sm font-medium'>YAML input</div>
+        <div className='text-sm font-medium'>{t('title')}</div>
       </div>
       <AutomationMonacoYamlEditor
         value={yaml}
         schema={schema}
         modelUri={modelUri}
-        ariaLabel='Step input YAML'
+        ariaLabel={t('label')}
         className='h-44 !min-h-44'
         onChange={changeYaml}
         onValidationChange={(nextValid: boolean, messages: string[]) => {

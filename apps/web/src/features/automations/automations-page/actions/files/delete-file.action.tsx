@@ -5,7 +5,7 @@ export const deleteFileAction = createTextAction({
   category: 'Files',
   iconKey: 'trash',
   field: 'path',
-  fieldLabel: 'Android file path',
-  fieldDescription: 'Deletes this file on the workflow target when the step runs.',
+  fieldLabel: 'fields.androidFilePath',
+  fieldDescription: 'files.deleteDescription',
   placeholder: '/sdcard/Download/example.txt…'
 })

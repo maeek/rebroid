@@ -5,8 +5,8 @@ export const inputTextAction = createTextAction({
   category: 'Text',
   iconKey: 'text',
   field: 'text',
-  fieldLabel: 'Text to type',
-  fieldDescription: 'Types into the focused Android field.',
+  fieldLabel: 'inputText.label',
+  fieldDescription: 'inputText.description',
   maskSummary: true,
   multiline: true
 })

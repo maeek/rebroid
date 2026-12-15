@@ -1,7 +1,11 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import { createAutomationYamlCompletionProvider } from './automation-yaml-completions'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type * as Monaco from 'monaco-editor'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'automationEditor.yaml' })
 
 const monaco = {
   languages: {
@@ -338,7 +342,7 @@ describe('automation YAML completions', () => {
 })
 
 const complete = (value: string, lineNumber: number, column: number) => {
-  const provider = createAutomationYamlCompletionProvider({ monaco, commands, schema: {} })
+  const provider = createAutomationYamlCompletionProvider({ monaco, commands, schema: {}, t })
   const model = new TextModelStub(value)
   const readSource = vi.spyOn(model, 'getValue')
   const result = provider.provideCompletionItems(

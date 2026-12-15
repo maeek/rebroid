@@ -1,6 +1,13 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
-import { failureStageLabel, presentApplicationFailure } from './application-failure'
+import { loadMessages } from '@/i18n/load-messages'
+import { failureStageLabel, presentApplicationFailure as present } from './application-failure'
 import type { AndroidApplicationFailure } from '@/shared/contracts/application'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'applications.model.failure' })
+const presentApplicationFailure = (
+  ...args: Parameters<typeof present> extends [unknown, ...infer Rest] ? Rest : never
+) => present(t, ...args)
 
 const failure = (overrides: Partial<AndroidApplicationFailure>): AndroidApplicationFailure => ({
   code: 'unknown',
@@ -79,7 +86,7 @@ describe('application failure presentation', () => {
   })
 
   it('labels stages with the words used elsewhere in the console', () => {
-    expect(failureStageLabel('android_booting')).toBe('Booting Android')
-    expect(failureStageLabel('ready')).toBe('Ready')
+    expect(failureStageLabel(t, 'android_booting')).toBe('Booting Android')
+    expect(failureStageLabel(t, 'ready')).toBe('Ready')
   })
 })

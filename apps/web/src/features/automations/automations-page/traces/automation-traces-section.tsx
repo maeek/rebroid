@@ -3,21 +3,18 @@
 import { useMemo, type ReactNode } from 'react'
 import { parseAutomationGridSort } from '@rebroid/core/automation/grid-sort'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
+import { useFormatters } from '@/lib/use-formatters'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
-import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
-import {
-  DataGridFilterSelect,
-  dataGridFilterChips,
-  dataGridFilterValueOptions
-} from '@/shared/ui/data-grid/data-grid-filter-select'
+import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace, type DataGridPageLayout } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useResourceGridController } from '@/shared/ui/data-grid/use-resource-grid-controller'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -33,27 +30,26 @@ import type {
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
+const runStatuses = ['queued', 'running', 'success', 'failed', 'canceled'] as const
+const runTriggers = ['manual', 'schedule', 'webhook', 'api'] as const
+
 const durationMs = (run: AutomationRunHistoryRow) => {
   if (!run.startedAt || !run.completedAt) return null
   const value = new Date(run.completedAt).getTime() - new Date(run.startedAt).getTime()
   return Number.isFinite(value) && value >= 0 ? value : null
 }
 
-const durationLabel = (run: AutomationRunHistoryRow) => {
-  const value = durationMs(run)
-  if (value === null) return '-'
-  if (value < 1000) return `${value} ms`
+type HistoryTranslator = ReturnType<typeof useTranslations<'automationRuns.history'>>
 
-  return `${(value / 1000).toFixed(1)} s`
-}
+/** The trigger of a run, or the draft label when it tested unsaved editor changes. */
+const triggerLabel = (t: HistoryTranslator, run: { trigger: string; draft?: boolean }) =>
+  run.draft ? t('draftTrigger') : t('trigger', { trigger: run.trigger })
 
-const triggerLabel = (run: AutomationRunHistoryRow) => runTriggerLabel(run, { manual: 'Manual', schedule: 'Schedule' })
-
-const stepProgressLabel = (run: AutomationRunHistoryRow) => {
+const stepProgressLabel = (t: HistoryTranslator, run: AutomationRunHistoryRow) => {
   const { failedSteps: failed, completedSteps: completed } = run
-  if (failed > 0) return `${completed} completed, ${failed} failed`
+  if (failed > 0) return t('stepsCompletedFailed', { completed, failed })
 
-  return `${completed} completed`
+  return t('stepsCompleted', { completed })
 }
 
 export function AutomationTracesSection({
@@ -79,6 +75,8 @@ export function AutomationTracesSection({
   workflowNames?: Record<string, string>
   workflowId?: string
 }) {
+  const t = useTranslations('automationRuns.history')
+  const format = useFormatters()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const pageSize = gridQuery.pageSize ?? 50
@@ -121,10 +119,10 @@ export function AutomationTracesSection({
       {
         id: 'startedAt',
         accessorFn: run => run.startedAt ?? run.createdAt,
-        header: 'Run',
+        header: t('columns.run'),
         size: 176,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: 'Run', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('columns.run'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <div className={`grid justify-items-start gap-1 ${styles.settingsStack}`}>
             {workflowNames && (
@@ -133,7 +131,7 @@ export function AutomationTracesSection({
               </ResourceLink>
             )}
             <ResourceLink href={workflowTraceHref(workflowId ?? row.original.automationId, row.original.id)}>
-              Run {row.original.id.slice(0, 8)}
+              {t('runShort', { id: row.original.id.slice(0, 8) })}
             </ResourceLink>
             <DataGridTime value={row.original.startedAt ?? row.original.createdAt} />
           </div>
@@ -141,18 +139,22 @@ export function AutomationTracesSection({
       },
       {
         id: 'trigger',
-        accessorFn: triggerLabel,
-        header: 'Source',
+        accessorFn: run => triggerLabel(t, run),
+        header: t('columns.source'),
         size: 144,
-        meta: { compactSlot: 'details', label: 'Source', skeleton: { kind: 'text', width: 'w-24' } },
-        cell: ({ row }) => <span className='text-sm text-foreground-muted'>{triggerLabel(row.original)}</span>
+        meta: { compactSlot: 'details', label: t('columns.source'), skeleton: { kind: 'text', width: 'w-24' } },
+        cell: ({ row }) => <span className='text-sm text-foreground-muted'>{triggerLabel(t, row.original)}</span>
       },
       {
         id: 'target',
         accessorFn: run => applicationById.get(run.targetDeviceId)?.name ?? run.targetDeviceId,
-        header: 'Target',
+        header: t('columns.target'),
         size: 320,
-        meta: { compactSlot: 'details', label: 'Target', skeleton: { kind: 'stacked', secondaryHeight: 'h-5' } },
+        meta: {
+          compactSlot: 'details',
+          label: t('columns.target'),
+          skeleton: { kind: 'stacked', secondaryHeight: 'h-5' }
+        },
         cell: ({ row }) => {
           const application = applicationById.get(row.original.targetDeviceId)
           return (
@@ -168,8 +170,11 @@ export function AutomationTracesSection({
               </ResourceLink>
               <span className='truncate text-foreground-muted'>
                 {row.original.targetKind === 'external'
-                  ? 'External ADB'
-                  : `${row.original.targetProfileName ?? 'default'} / ${row.original.targetProfileMode ?? 'persistent'}`}
+                  ? t('externalAdb')
+                  : t('profile', {
+                      name: row.original.targetProfileName ?? 'default',
+                      mode: row.original.targetProfileMode ?? 'persistent'
+                    })}
               </span>
             </div>
           )
@@ -178,30 +183,33 @@ export function AutomationTracesSection({
       {
         id: 'steps',
         accessorFn: run => run.stepCount,
-        header: 'Steps',
+        header: t('columns.steps'),
         size: 160,
-        meta: { label: 'Steps', skeleton: { kind: 'text', width: 'w-24' } },
-        cell: ({ row }) => <span className='text-sm text-foreground-muted'>{stepProgressLabel(row.original)}</span>
+        meta: { label: t('columns.steps'), skeleton: { kind: 'text', width: 'w-24' } },
+        cell: ({ row }) => <span className='text-sm text-foreground-muted'>{stepProgressLabel(t, row.original)}</span>
       },
       {
         id: 'duration',
         accessorFn: run => durationMs(run) ?? -1,
-        header: 'Duration',
+        header: t('columns.duration'),
         size: 112,
         meta: {
           compactSlot: 'details',
-          label: 'Duration',
+          label: t('columns.duration'),
           showCompactLabel: true,
           skeleton: { kind: 'text', width: 'w-20' }
         },
-        cell: ({ row }) => <span className='text-sm text-foreground-muted'>{durationLabel(row.original)}</span>
+        cell: ({ row }) => {
+          const value = durationMs(row.original)
+          return <span className='text-sm text-foreground-muted'>{value === null ? '-' : format.duration(value)}</span>
+        }
       },
       {
         id: 'status',
         accessorFn: run => run.status,
-        header: 'Status',
+        header: t('columns.status'),
         size: 144,
-        meta: { compactSlot: 'status', label: 'Status', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', label: t('columns.status'), skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <div className='grid gap-1'>
             <AutomationRunStatusBadge
@@ -213,7 +221,7 @@ export function AutomationTracesSection({
         )
       }
     ],
-    [applicationById, workflowId, workflowNames]
+    [applicationById, format, t, workflowId, workflowNames]
   )
 
   const workspace = (
@@ -222,16 +230,16 @@ export function AutomationTracesSection({
       search={{
         applied: grid.query.q ?? '',
         value: grid.search,
-        placeholder: 'Search runs, targets, or errors',
+        placeholder: t('searchPlaceholder'),
         scope: 'runHistory',
         items: () =>
           runs.map(run => ({
             key: run.id,
-            title: 'Run ' + run.id,
+            title: t('runFull', { id: run.id }),
             detail: [
               workflowNames?.[run.automationId],
               applicationById.get(run.targetDeviceId)?.name ?? run.targetDeviceId,
-              run.status
+              t('status', { status: run.status })
             ]
               .filter(Boolean)
               .join(' · '),
@@ -244,34 +252,46 @@ export function AutomationTracesSection({
         content: (
           <>
             <DataGridFilterSelect
-              label='Status'
+              label={t('filters.status')}
               value={statusFilter}
               onChange={setStatusFilter}
-              allLabel='Any status'
-              options={dataGridFilterValueOptions(['queued', 'running', 'success', 'failed', 'canceled'])}
+              allLabel={t('filters.anyStatus')}
+              options={runStatuses.map(status => ({ value: status, label: t('status', { status }) }))}
             />
             <DataGridFilterSelect
-              label='Source'
+              label={t('filters.source')}
               value={sourceFilter}
               onChange={setSourceFilter}
-              allLabel='Any source'
-              options={dataGridFilterValueOptions(['manual', 'schedule', 'webhook', 'api'])}
+              allLabel={t('filters.anySource')}
+              options={runTriggers.map(trigger => ({ value: trigger, label: t('trigger', { trigger }) }))}
             />
             <DataGridFilterSelect
-              label='Target'
+              label={t('filters.target')}
               value={targetFilter}
               onChange={setTargetFilter}
-              allLabel='Any target'
+              allLabel={t('filters.anyTarget')}
               options={applications.map(application => ({ value: application.id, label: application.name }))}
             />
           </>
         ),
         active: dataGridFilterChips([
-          { id: 'status', label: 'Status', value: statusFilter, onClear: () => setStatusFilter('all') },
-          { id: 'source', label: 'Source', value: sourceFilter, onClear: () => setSourceFilter('all') },
+          {
+            id: 'status',
+            label: t('filters.status'),
+            value: statusFilter,
+            valueLabel: t('status', { status: statusFilter }),
+            onClear: () => setStatusFilter('all')
+          },
+          {
+            id: 'source',
+            label: t('filters.source'),
+            value: sourceFilter,
+            valueLabel: t('trigger', { trigger: sourceFilter }),
+            onClear: () => setSourceFilter('all')
+          },
           {
             id: 'target',
-            label: 'Target',
+            label: t('filters.target'),
             value: targetFilter,
             valueLabel: applicationById.get(targetFilter)?.name ?? targetFilter,
             onClear: () => setTargetFilter('all')
@@ -282,7 +302,7 @@ export function AutomationTracesSection({
       refresh={
         renderPage && (
           <WorkflowListRefresh
-            label='Refresh runs'
+            label={t('refresh')}
             version={runs}
             disabled={loading}
           />
@@ -307,13 +327,13 @@ export function AutomationTracesSection({
                 artwork='activity'
                 title={
                   gridQuery.q || gridQuery.trigger || gridQuery.targetDeviceId || gridQuery.status
-                    ? 'No matching runs'
-                    : 'No runs yet'
+                    ? t('emptyFilteredTitle')
+                    : t('emptyTitle')
                 }
                 description={
                   gridQuery.q || gridQuery.trigger || gridQuery.targetDeviceId || gridQuery.status
-                    ? 'Change your search or filters to find another run.'
-                    : 'Run this workflow on a device to record its first execution.'
+                    ? t('emptyFilteredDescription')
+                    : t('emptyDescription')
                 }
               />
             }
@@ -327,8 +347,8 @@ export function AutomationTracesSection({
   ) : (
     <Section
       surface='plain'
-      aria-label='Workflow executions'
-      description='Select a run to inspect its steps and recorded events.'
+      aria-label={t('sectionLabel')}
+      description={t('sectionDescription')}
     >
       {workspace}
     </Section>

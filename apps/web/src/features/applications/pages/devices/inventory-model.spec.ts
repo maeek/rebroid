@@ -19,20 +19,23 @@ describe('authorized device inventory', () => {
     expect(find('q=warehouse').map(device => device.kind)).toContain('managed')
     expect(find('q=warehouse').map(device => device.kind)).toContain('external')
     expect(find('q=stocktake&source=managed')).toEqual([managed.apps[0]])
-    expect(packageMatch(managed.apps[0], 'stocktake')).toBe('APK · Stocktake')
-    expect(packageMatch(managed.apps[0], 'org.warehouse')).toBe('Package · org.warehouse.stocktake')
+    expect(packageMatch(managed.apps[0], 'stocktake')).toEqual({ field: 'apk', value: 'Stocktake' })
+    expect(packageMatch(managed.apps[0], 'org.warehouse')).toEqual({
+      field: 'package',
+      value: 'org.warehouse.stocktake'
+    })
     expect(find('source=external&status=verification&owner=mine')).toEqual([external[2]])
     expect(find('source=external&owner=others')).toEqual([external[3]])
   })
   it('keeps Start, verified-screen, reconnect and verify actions distinct', () => {
-    expect(deviceAction(managed.apps[1], access)).toEqual({ label: 'Start', href: null })
-    expect(deviceAction(managed.apps[0], access).label).toBe('Open live screen')
+    expect(deviceAction(managed.apps[1], access)).toEqual({ action: 'start', href: null })
+    expect(deviceAction(managed.apps[0], access).action).toBe('openLiveScreen')
     expect(deviceAction(external[0], access).href).toContain('attachment=')
-    expect(deviceAction(external[1], access).label).toBe('Reconnect')
-    expect(deviceAction(external[2], access).label).toBe('Verify device')
-    expect(deviceAction(external[3], access).label).toBe('View details')
-    expect(deviceAction(external[0], { ...access, canConnect: false }).label).toBe('View details')
-    expect(deviceAction(external[2], { ...access, canEnroll: false }).label).toBe('View details')
+    expect(deviceAction(external[1], access).action).toBe('reconnect')
+    expect(deviceAction(external[2], access).action).toBe('verify')
+    expect(deviceAction(external[3], access).action).toBe('details')
+    expect(deviceAction(external[0], { ...access, canConnect: false }).action).toBe('details')
+    expect(deviceAction(external[2], { ...access, canEnroll: false }).action).toBe('details')
   })
   it('shows only authorized creation paths', () => {
     expect(addDeviceAction(true, true)?.label).toBe('Add device')

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
@@ -11,18 +12,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateIllustration } from '@/shared/ui/state-illustration'
 import artwork from './virtual-device-artwork.module.css'
 
-const paths = [
-  {
-    kind: 'managed',
-    title: 'Create virtual device',
-    description: 'Start a new Android environment managed by Rebroid. You can choose an APK to install.'
-  },
-  {
-    kind: 'external',
-    title: 'Connect existing device',
-    description: 'Register an Android phone or VM you already have, then verify its connection.'
-  }
-] as const
+const paths = [{ kind: 'managed' }, { kind: 'external' }] as const
 
 const cardClass = cn(
   panelSurfaceClassName,
@@ -77,76 +67,79 @@ const AddDeviceChooserLink = ({ kind, children }: { kind: (typeof paths)[number]
   )
 }
 
-export const AddDeviceChooser = ({ loading = false }: { loading?: boolean }) => (
-  <StandardPage>
-    <PageHeader
-      section={{ label: 'Devices', href: '/devices' }}
-      title='Add device'
-    />
-    <PageContent>
-      <div
-        aria-busy={loading || undefined}
-        aria-label='Device setup options'
-        role='group'
-        className='grid w-full max-w-[68rem] gap-3 sm:grid-cols-2 sm:gap-5'
-      >
-        {paths.map(path =>
-          loading ? (
-            <div
-              key={path.kind}
-              className={cardClass}
-              aria-hidden='true'
-            >
-              <div className={artworkClass}>
-                <Skeleton className='aspect-[7/4] w-full max-w-48 rounded-control' />
+export const AddDeviceChooser = ({ loading = false }: { loading?: boolean }) => {
+  const t = useTranslations('applications.devices')
+  return (
+    <StandardPage>
+      <PageHeader
+        section={{ label: t('title'), href: '/devices' }}
+        title={t('chooser.title')}
+      />
+      <PageContent>
+        <div
+          aria-busy={loading || undefined}
+          aria-label={t('chooser.options')}
+          role='group'
+          className='grid w-full max-w-[68rem] gap-3 sm:grid-cols-2 sm:gap-5'
+        >
+          {paths.map(path =>
+            loading ? (
+              <div
+                key={path.kind}
+                className={cardClass}
+                aria-hidden='true'
+              >
+                <div className={artworkClass}>
+                  <Skeleton className='aspect-[7/4] w-full max-w-48 rounded-control' />
+                </div>
+                <div className='grid gap-2'>
+                  <Skeleton className='h-5 w-36 max-w-full' />
+                  <Skeleton className='h-4 w-full' />
+                  <Skeleton className='h-4 w-2/3' />
+                </div>
+                <Skeleton className='size-4' />
               </div>
-              <div className='grid gap-2'>
-                <Skeleton className='h-5 w-36 max-w-full' />
-                <Skeleton className='h-4 w-full' />
-                <Skeleton className='h-4 w-2/3' />
-              </div>
-              <Skeleton className='size-4' />
-            </div>
-          ) : (
-            <AddDeviceChooserLink
-              key={path.kind}
-              kind={path.kind}
-            >
-              <span className={artworkClass}>
-                <span className='block w-full min-w-0 max-w-72'>
-                  {path.kind === 'managed' ? (
-                    <VirtualDeviceArtwork />
-                  ) : (
-                    <StateIllustration
-                      kind='external-devices'
-                      size='page'
-                    />
-                  )}
+            ) : (
+              <AddDeviceChooserLink
+                key={path.kind}
+                kind={path.kind}
+              >
+                <span className={artworkClass}>
+                  <span className='block w-full min-w-0 max-w-72'>
+                    {path.kind === 'managed' ? (
+                      <VirtualDeviceArtwork />
+                    ) : (
+                      <StateIllustration
+                        kind='external-devices'
+                        size='page'
+                      />
+                    )}
+                  </span>
                 </span>
-              </span>
-              <span className='grid min-w-0 gap-1'>
-                <strong
-                  id={`add-device-${path.kind}`}
-                  className='font-medium sm:text-lg'
-                >
-                  {path.title}
-                </strong>
-                <span
-                  id={`add-device-${path.kind}-description`}
-                  className='text-sm leading-5 text-foreground-muted'
-                >
-                  {path.description}
+                <span className='grid min-w-0 gap-1'>
+                  <strong
+                    id={`add-device-${path.kind}`}
+                    className='font-medium sm:text-lg'
+                  >
+                    {t(`chooser.${path.kind}.title`)}
+                  </strong>
+                  <span
+                    id={`add-device-${path.kind}-description`}
+                    className='text-sm leading-5 text-foreground-muted'
+                  >
+                    {t(`chooser.${path.kind}.description`)}
+                  </span>
                 </span>
-              </span>
-              <IconChevronRight
-                aria-hidden
-                className='size-4 text-foreground-muted group-hover:text-foreground'
-              />
-            </AddDeviceChooserLink>
-          )
-        )}
-      </div>
-    </PageContent>
-  </StandardPage>
-)
+                <IconChevronRight
+                  aria-hidden
+                  className='size-4 text-foreground-muted group-hover:text-foreground'
+                />
+              </AddDeviceChooserLink>
+            )
+          )}
+        </div>
+      </PageContent>
+    </StandardPage>
+  )
+}
 export const AddDeviceChooserLoading = () => <AddDeviceChooser loading />
