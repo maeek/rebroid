@@ -11,7 +11,7 @@ import {
   type ActionResult,
   type OperationErrorCode
 } from '@/shared/actions/action-result'
-import { orchestratorErrorMessage } from '@/shared/model/failures/orchestrator-error'
+import { orchestratorErrorMessage, orchestratorErrorMessageKey } from '@/shared/model/failures/orchestrator-error'
 
 const defaultActionFailureMessage = 'The action failed. Try again or check the server logs.'
 const unreachableOrchestratorMessage = 'Could not reach the orchestrator. Check the runtime service and try again.'
@@ -67,7 +67,9 @@ const safeMessageForActionError = (error: unknown, fallbackMessage: string): Saf
     if (isUnreachable(error))
       return { message: unreachableOrchestratorMessage, messageKey: 'errors.action.orchestratorUnreachable' }
     const message = orchestratorErrorMessage(error.details?.code, error.message)
-    return message === null ? fallback(fallbackMessage) : { message }
+    if (message === null) return fallback(fallbackMessage)
+    const messageKey = orchestratorErrorMessageKey(error.details?.code)
+    return messageKey ? { message, messageKey } : { message }
   }
   return fallback(fallbackMessage)
 }

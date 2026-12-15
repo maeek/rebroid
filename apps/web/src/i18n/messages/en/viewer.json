@@ -701,7 +701,8 @@
       "verifiedObservations": "Verified observations",
       "observation": "Observation {number}",
       "taskActivity": "Task activity",
-      "canceled": "Run canceled."
+      "canceled": "Run canceled.",
+      "continueTask": "Continue the task"
     },
     "status": {
       "waitingForHistory": "Waiting for chat history",
@@ -765,7 +766,26 @@
     "perception": {
       "inspected": "Inspected screen",
       "visionConfidence": "Vision confidence {percent}%.",
-      "visibleText": "Visible text: {values}"
+      "visibleText": "Visible text: {values}",
+      "summary": {
+        "ok": "ok",
+        "ui": "UI {status}",
+        "ocr": "OCR {status}",
+        "vision": "Vision: {kind}"
+      },
+      "rows": {
+        "uiXml": "UI XML",
+        "nodes": "{count, plural, one {# node} other {# nodes}}",
+        "detections": "{count, plural, one {# detection} other {# detections}}",
+        "textBoxes": "{count, plural, one {# text box} other {# text boxes}}",
+        "mode": "mode {mode}",
+        "ocr": "OCR",
+        "ocrAttempts": "OCR attempts",
+        "vision": "Vision",
+        "correction": "Correction",
+        "visibleText": "Visible text",
+        "affordances": "Affordances"
+      }
     },
     "tool": {
       "failed": "Tool failed",
@@ -785,6 +805,22 @@
       "reasoned": "Reasoned about the next step",
       "prepared": "Prepared the next step",
       "outputTokens": "{count, plural, one {# output token} other {# output tokens}}"
+    },
+    "planLabels": {
+      "currentScreen": "Current screen",
+      "goal": "Goal",
+      "nextMove": "Next move",
+      "nextMoves": "Next moves",
+      "firstAction": "First action",
+      "firstActionAttempted": "First action attempted",
+      "attempted": "Attempted",
+      "result": "Result",
+      "reason": "Reason",
+      "remaining": "Remaining",
+      "blocked": "Blocked",
+      "blocker": "Blocker",
+      "replan": "Replan",
+      "replanIf": "Replan if"
     }
   },
   "workflows": {

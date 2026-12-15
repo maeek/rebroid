@@ -192,6 +192,22 @@
       "volumes": "Volumes",
       "users": "Users",
       "groups": "Groups"
+    },
+    "server": {
+      "tooLong": "Search supports up to 200 characters.",
+      "managedDetail": "Managed by Rebroid · {status}",
+      "externalDetail": "External · {status}",
+      "workflowDetail": "Workflow",
+      "scheduleDetail": "Schedule",
+      "fields": {
+        "apk": "APK",
+        "package": "Package",
+        "owner": "Owner",
+        "file": "File",
+        "sha256": "SHA-256",
+        "description": "Description",
+        "tag": "Tag"
+      }
     }
   },
   "metadata": {

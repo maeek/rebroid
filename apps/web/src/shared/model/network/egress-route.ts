@@ -1,24 +1,6 @@
 import { LOCAL_NETWORK_CIDRS, normalizeIpv4Cidr } from '@rebroid/core/firewall/policy'
 import { egressGatewayStatePresentation } from './egress-gateway-state'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
-import type { EgressGatewayState } from '@/shared/contracts/egress-gateways'
-
-/** @deprecated English only. Use `useEgressRouteLabels().direct` from `@/shared/ui/network/use-egress-route-labels`. */
-export const directRouteLabel = 'Direct'
-
-/**
- * "Sweden VPN · Connected", or "Direct" for a device that uses the server's own connection.
- * @deprecated English only. Use `useEgressRouteLabels().routeSummary`.
- */
-export const egressRouteSummary = (route: AndroidEgressRoute | null) =>
-  route ? egressGatewayOptionLabel({ name: route.gatewayName, state: route.state }) : directRouteLabel
-
-/**
- * A gateway in a picker or a summary: its name and state.
- * @deprecated English only. Use `useEgressRouteLabels().option`.
- */
-const egressGatewayOptionLabel = ({ name, state }: { name: string; state: EgressGatewayState }) =>
-  `${name} · ${egressGatewayStatePresentation(state).label}`
 
 /** Whether a routed device has no internet right now because its gateway carries no traffic. */
 export const egressRouteDown = (route: AndroidEgressRoute | null) =>

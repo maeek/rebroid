@@ -6,12 +6,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Notice } from '@/components/ui/notice'
+import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
-import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
@@ -62,8 +62,9 @@ export const AppWorkflowRunSummary = ({
 }) => {
   const t = useTranslations('viewer.workflows')
   const formatters = useFormatters()
+  const stepLabel = useWorkflowStepLabel()
   const others = (recent ?? []).filter(item => item.id !== run.id)
-  const outcome = workflowRunOutcome(run, others, t)
+  const outcome = workflowRunOutcome(run, others, t, formatters.locale)
   const failedStep = run.stepResults[outcome.failedIndex]
   const authorizationFailure = workflowAuthorizationFailure(run.failureCode)
   const active = isActiveRunStatus(run.status)
@@ -71,7 +72,7 @@ export const AppWorkflowRunSummary = ({
     run.targetProfileMode === 'temporary'
       ? t('summary.profile.temporary')
       : t('summary.profile.named', { name: run.targetProfileName ?? t('summary.profile.default') })
-  const recentLabel = recent ? recentRunsLabel(recent, run.id, t) : null
+  const recentLabel = recent ? recentRunsLabel(recent, run.id, t, formatters.locale) : null
 
   return (
     <div className='grid min-w-0 gap-4'>
@@ -85,9 +86,7 @@ export const AppWorkflowRunSummary = ({
         <Notice
           title={
             authorizationFailure?.title ??
-            (failedStep
-              ? t('summary.stepFailed', { step: workflowRunStepLabel(failedStep.uses) })
-              : t('summary.couldNotStart'))
+            (failedStep ? t('summary.stepFailed', { step: stepLabel(failedStep.uses) }) : t('summary.couldNotStart'))
           }
           description={
             authorizationFailure?.description ??
@@ -124,13 +123,13 @@ export const AppWorkflowRunSummary = ({
             >
               <StepStatusIcon status={step.status} />
               <span className={cn('min-w-0', step.parentStepId && 'pl-4')}>
-                <span className='font-medium text-foreground'>{workflowRunStepLabel(step.uses)}</span>
+                <span className='font-medium text-foreground'>{stepLabel(step.uses)}</span>
                 <span className='text-foreground-muted'>{` · ${step.stepId}`}</span>
                 {step.status === 'skipped' ? (
                   <span className='mt-0.5 block text-xs text-foreground-muted'>{t('summary.skipped')}</span>
                 ) : null}
               </span>
-              <span className='text-foreground-muted tabular-nums'>{stepElapsed(step)}</span>
+              <span className='text-foreground-muted tabular-nums'>{stepElapsed(step, formatters.locale)}</span>
             </li>
           ))}
         </ol>

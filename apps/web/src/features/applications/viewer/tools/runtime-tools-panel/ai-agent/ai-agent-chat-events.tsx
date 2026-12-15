@@ -63,7 +63,7 @@ export const ChatTurnView = ({
   const activity = timelineItems.filter(
     item => !failures.includes(item) && !evidence.some(observation => observation === item)
   )
-  const plan = planForTurn(turn)
+  const plan = planForTurn(turn, t('continueTask'))
   const isWorking = chatTurnIsWorking(turn)
   const hasFinalResponse = chatTurnHasFinalResponse(turn)
   const renderItem = (item: EventTimelineItem) => {

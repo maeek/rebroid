@@ -10,13 +10,6 @@ import type { ViewerSettings } from '../../viewer/settings/viewer-settings'
 import type { ExternalViewerDisplay } from '@rebroid/core/android/android-device'
 import type { DisplayFrameSize } from '@rebroid/core/android/viewer-stream'
 
-// Untranslated surface names for callers that do not pass a name yet.
-const fallbackSurfaceNames: Record<ExternalViewerDisplay, string> = {
-  phone: 'Device screen',
-  dex: 'DeX desktop',
-  second: 'Second display'
-}
-
 /** The name of each display in the active language. */
 export function useExternalViewerDisplayName() {
   const t = useTranslations('applications.externalViewer')
@@ -91,14 +84,14 @@ export const externalViewerSurface = ({
   settings: ViewerSettings
   webrtcEnabled: boolean
   /** The surface name in the active language; see `useExternalViewerSurfaceName`. */
-  name?: string
+  name: string
 }) => {
   const session = grant.session
   return {
     id: 'main',
     surfaceId: 'main',
     kind: 'main' as const,
-    name: name ?? fallbackSurfaceNames[display],
+    name,
     sessionId: session.id,
     clipboardPrefix: '/external-display' as const,
     displaySize: session.displaySize ?? size,

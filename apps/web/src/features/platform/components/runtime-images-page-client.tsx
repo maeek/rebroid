@@ -65,7 +65,8 @@ const RuntimeImagesPage = ({
 
 export const RuntimeImagesPageLoading = () => {
   const t = useTranslations('platform')
-  const columns = useMemo(() => createImageColumns(t), [t])
+  const tUsage = useTranslations('platform.images')
+  const columns = useMemo(() => createImageColumns(t, tUsage), [t, tUsage])
   return (
     <RuntimeImagesPage>
       <RuntimeImagePullForm loading />

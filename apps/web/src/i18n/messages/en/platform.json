@@ -231,7 +231,10 @@
         "present_unverified": "Spoofing unverified",
         "verified": "Spoofing verified"
       }
-    }
+    },
+    "usageDevices": "{count, plural, one {# device} other {# devices}}",
+    "usageContainers": "{count, plural, one {# container} other {# containers}}",
+    "usageContainersUnknown": "Containers unknown"
   },
   "imagePull": {
     "title": "Pull image",

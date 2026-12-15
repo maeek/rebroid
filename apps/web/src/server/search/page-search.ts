@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import 'server-only'
 import { assertPlatformAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -69,6 +70,7 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
     throw new PublicActionError('Workflow search is unavailable.', { code: 'upstream_unavailable', status: 503 })
   if (!isFeatureEffective(flags, 'feature.workflows'))
     throw new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
+  const t = await getTranslations('shell.search.server')
   if (path === '/automations') {
     const { items } = await orchestratorAutomationsClient.listGrid(
       user.ownerUserId,
@@ -77,7 +79,7 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
     return items.map(workflow => ({
       area: 'Workflows',
       title: workflow.name,
-      detail: workflow.description || 'Workflow',
+      detail: workflow.description || t('workflowDetail'),
       href: `/automations/${encodeURIComponent(workflow.id)}`
     }))
   }
@@ -89,7 +91,7 @@ async function workflowItems(path: string, params: PageParams, user: User): Prom
     return items.map(schedule => ({
       area: 'Schedules',
       title: schedule.name,
-      detail: schedule.description || 'Schedule',
+      detail: schedule.description || t('scheduleDetail'),
       href: `/automations/${encodeURIComponent(schedule.automationId)}#schedule-${encodeURIComponent(schedule.id)}`
     }))
   }

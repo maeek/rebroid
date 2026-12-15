@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useCopyAction } from '@/hooks/use-copy-action'
+import { useWorkflowStepLabel } from '@/i18n/catalog'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
@@ -56,6 +57,7 @@ function useRecordedSummaryText() {
 
 const recordedStepColumns = (
   t: RecorderText,
+  stepLabel: (uses: string) => string,
   summaryText: (summary: RecordedSummary) => string
 ): DataGridColumnDef<RecordedStep>[] => [
   {
@@ -72,7 +74,7 @@ const recordedStepColumns = (
     enableHiding: false,
     meta: { label: t('columns.step'), compactSlot: 'title' },
     cell: ({ row }) => (
-      <span className='font-medium'>{row.original.longPress ? t('longPress') : row.original.label}</span>
+      <span className='font-medium'>{row.original.longPress ? t('longPress') : stepLabel(row.original.uses)}</span>
     )
   },
   {
@@ -90,6 +92,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
   const ts = useTranslations('automationPages.stepTrial')
   const formatters = useFormatters()
   const summaryText = useRecordedSummaryText()
+  const stepLabel = useWorkflowStepLabel()
   const router = useRouter()
   const owner = useQuery({
     queryKey: ['workflow-step-commands', external],
@@ -109,7 +112,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
   const [steps, setSteps] = useState<RecordedStep[]>([])
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(steps)
   const canRecord = ready && recording
-  const columns = useMemo(() => recordedStepColumns(t, summaryText), [t, summaryText])
+  const columns = useMemo(() => recordedStepColumns(t, stepLabel, summaryText), [t, stepLabel, summaryText])
 
   useEffect(() => {
     if (!canRecord) return

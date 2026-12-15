@@ -8,6 +8,7 @@ import { Section } from '@/components/ui/section'
 import { usePhoneViewport } from '@/hooks/use-phone-viewport'
 import { useRefreshAction } from '@/hooks/use-refresh-action'
 import { getBff } from '@/lib/http/bff'
+import { useFormatters } from '@/lib/use-formatters'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { runTriggerLabel } from '@/shared/model/workflow-run-draft'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -21,6 +22,7 @@ import { useAppendedPages } from '@/shared/ui/data-grid/use-appended-pages'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import { workflowRunDuration, workflowRunTriggerLabels, type WorkflowTranslator } from './app-workflow-run-presentation'
+import type { Locale } from '@/i18n/locales'
 import type {
   ApplicationWorkflowRunPage,
   ApplicationWorkflowRunRow
@@ -32,6 +34,7 @@ const pageSize = 25
 
 const runColumns = (
   t: WorkflowTranslator,
+  locale: Locale,
   href: (id: string) => string,
   onOpen: (id: string) => void
 ): DataGridColumnDef<ApplicationWorkflowRunRow>[] => [
@@ -103,7 +106,7 @@ const runColumns = (
       skeleton: { kind: 'text', width: 'w-12' }
     },
     cell: ({ row: { original: run } }) => (
-      <span className='tabular-nums'>{workflowRunDuration(run.startedAt, run.completedAt)}</span>
+      <span className='tabular-nums'>{workflowRunDuration(run.startedAt, run.completedAt, locale)}</span>
     )
   }
 ]
@@ -127,6 +130,7 @@ export function AppWorkflowRunHistory({
   onOpen: (id: string) => void
 }) {
   const t = useTranslations('viewer.workflows')
+  const formatters = useFormatters()
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
@@ -221,7 +225,7 @@ export function AppWorkflowRunHistory({
         }
       >
         <DataGrid
-          columns={runColumns(t, href, onOpen)}
+          columns={runColumns(t, formatters.locale, href, onOpen)}
           data={pages.rows}
           loadMore={pages.loadMore}
           getRowId={run => run.id}

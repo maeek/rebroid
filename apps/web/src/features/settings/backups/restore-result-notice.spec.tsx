@@ -30,7 +30,7 @@ describe('RestoreResultNotice', () => {
       />
     )
     expect(screen.getByText('Backup restored')).toBeInTheDocument()
-    expect(screen.getByText(/2026-12-12 10:00 UTC/)).toBeInTheDocument()
+    expect(screen.getByText(/Dec 12, 2026, 10:00:00 AM/)).toBeInTheDocument()
     expect(screen.getByText(/pre-restore-20261213T100000Z/)).toBeInTheDocument()
   })
 

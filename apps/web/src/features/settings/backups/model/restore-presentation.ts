@@ -1,4 +1,3 @@
-import { formatUtcDate, formatUtcTime } from '@/lib/format'
 import type { Formatters } from '@/lib/formatters'
 import type {
   RestorePreflightError,
@@ -92,7 +91,8 @@ export const restoreCheckProgress = (
 }
 
 /** A backup or restore time, the same on the server and in every browser. */
-export const formatBackupTime = (value: string) => `${formatUtcDate(value)} ${formatUtcTime(value).slice(0, 5)} UTC`
+/** The backup's creation time in the reader's language and time zone. */
+export const formatBackupTime = (value: string, formatters: Formatters) => formatters.dateTime(value)
 
 /** Whether the restore fits on the Docker volume filesystem with the chosen device data option. */
 export const restoreFits = (space: RestorePreflightReport['space'], keepCurrentDeviceData: boolean) =>

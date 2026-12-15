@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
@@ -32,6 +32,7 @@ const runtimeFilesUrl = (appId: string, path: string) => {
 
 export const useRuntimeFileBrowser = (appId: string, scope: string) => {
   const t = useTranslations('viewer.files.toasts')
+  const locale = useLocale()
   const failureText = useFailureText()
   const queryClient = useQueryClient()
   const [currentPath, setCurrentPath] = useState(runtimeDownloadsPath)
@@ -56,9 +57,10 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
         files: filesQuery.data ?? [],
         query: searchQuery,
         sort,
-        direction: sortDirection
+        direction: sortDirection,
+        locale
       }),
-    [filesQuery.data, searchQuery, sort, sortDirection]
+    [filesQuery.data, searchQuery, sort, sortDirection, locale]
   )
   // Only listed entries stay selected, so a search never hides an entry that a bulk action would still delete.
   const selectionRows = useMemo(() => files.map(entry => ({ id: entry.path })), [files])

@@ -6,12 +6,12 @@ import { useTheme } from 'next-themes'
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from '@/components/ui/dropdown-menu'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 
-/** `label` is the English name; screens show `ui.theme.<value>`. */
+/** Screens show the label for each value from `ui.theme.<value>`. */
 export const appThemeOptions = [
-  { value: 'light', label: 'Light', Icon: IconSun },
-  { value: 'dark', label: 'Dark', Icon: IconMoon },
-  { value: 'oled', label: 'OLED', Icon: IconDeviceMobile },
-  { value: 'system', label: 'System', Icon: IconSunMoon }
+  { value: 'light', Icon: IconSun },
+  { value: 'dark', Icon: IconMoon },
+  { value: 'oled', Icon: IconDeviceMobile },
+  { value: 'system', Icon: IconSunMoon }
 ] as const
 
 export const ThemeMenuItems = () => {

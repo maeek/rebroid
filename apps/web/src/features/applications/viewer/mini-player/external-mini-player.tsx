@@ -9,7 +9,11 @@ import { externalDeviceBffPath, type ExternalDevice, ExternalViewerGrant } from 
 import { externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { useExternalViewerDisplay } from '../../pages/external-viewer/external-viewer-display'
-import { externalViewerSurface, useExternalViewerGrant } from '../../pages/external-viewer/external-viewer-stream'
+import {
+  externalViewerSurface,
+  useExternalViewerGrant,
+  useExternalViewerSurfaceName
+} from '../../pages/external-viewer/external-viewer-stream'
 import { DisplayViewerFrame } from '../display/display-viewer-frame'
 import { ViewerStreamOverlay } from '../display/display-viewer-shell/surface/viewer-stream-overlay'
 import { loadViewerSettings } from '../settings/viewer-settings'
@@ -86,6 +90,7 @@ function ExternalMiniStream({
   const phoneSize = device.connection.displaySize ?? { width: 9, height: 20 }
   const size = display === 'phone' ? phoneSize : { width: 16, height: 9 }
   const { grant, failure } = useExternalViewerGrant(device.id, attachmentId, display)
+  const surfaceName = useExternalViewerSurfaceName()
   const [settings] = useState(() => ({ ...loadViewerSettings(), soundEnabled: false }))
   const { isFeatureEnabled } = useFeatureFlags()
   const [expanded, setExpanded] = useState(false)
@@ -103,7 +108,8 @@ function ExternalMiniStream({
     grant,
     size,
     settings,
-    webrtcEnabled: isFeatureEnabled('feature.display-webrtc')
+    webrtcEnabled: isFeatureEnabled('feature.display-webrtc'),
+    name: surfaceName(display)
   })
   const shown = stream.size ?? surface.displaySize
   const viewerHref = externalDeviceViewerHref(device.id, attachmentId)

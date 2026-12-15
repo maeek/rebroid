@@ -66,9 +66,13 @@ describe('downloads tools section model', () => {
     ]
 
     expect(
-      filterAndSortRuntimeFiles({ files, query: 'alp', sort: 'name', direction: 'asc' }).map(file => file.name)
+      filterAndSortRuntimeFiles({ files, query: 'alp', sort: 'name', direction: 'asc', locale: 'en' }).map(
+        file => file.name
+      )
     ).toEqual(['Alpha', 'ALPINE.png'])
-    expect(filterAndSortRuntimeFiles({ files, query: '', sort: 'size', direction: 'desc' })[0]?.name).toBe('Alpha')
+    expect(
+      filterAndSortRuntimeFiles({ files, query: '', sort: 'size', direction: 'desc', locale: 'en' })[0]?.name
+    ).toBe('Alpha')
   })
 
   it('preserves natural ordering, nulls and stable ties across all file views without mutating the response', () => {
@@ -89,7 +93,7 @@ describe('downloads tools section model', () => {
     }
     for (const sort of ['name', 'size', 'modified'] as const) {
       for (const direction of ['asc', 'desc'] as const) {
-        expect(filterAndSortRuntimeFiles({ files, query: '', sort, direction })).toEqual(
+        expect(filterAndSortRuntimeFiles({ files, query: '', sort, direction, locale: 'en' })).toEqual(
           expected[sort][direction].map(index => files[index])
         )
       }

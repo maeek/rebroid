@@ -1,13 +1,13 @@
 export const accentColorChangeEvent = 'rebroid-accent-color-change'
 
 export const accentColorPresets = [
-  { id: 'blue', label: 'Blue', swatch: '206 100% 48%' },
-  { id: 'cyan', label: 'Cyan', swatch: '190 95% 46%' },
-  { id: 'green', label: 'Green', swatch: '154 68% 42%' },
-  { id: 'purple', label: 'Purple', swatch: '262 76% 58%' },
-  { id: 'pink', label: 'Pink', swatch: '330 78% 56%' },
-  { id: 'red', label: 'Red', swatch: '0 74% 54%' },
-  { id: 'amber', label: 'Amber', swatch: '34 94% 50%' }
+  { id: 'blue', swatch: '206 100% 48%' },
+  { id: 'cyan', swatch: '190 95% 46%' },
+  { id: 'green', swatch: '154 68% 42%' },
+  { id: 'purple', swatch: '262 76% 58%' },
+  { id: 'pink', swatch: '330 78% 56%' },
+  { id: 'red', swatch: '0 74% 54%' },
+  { id: 'amber', swatch: '34 94% 50%' }
 ] as const
 
 export type AccentColor = (typeof accentColorPresets)[number]['id']

@@ -1,14 +1,13 @@
 // Compares every locale's message namespaces with English, the source locale.
 // Keys or namespaces that exist only in a translation are missing from English and fail the check.
-// Keys missing from a translation are warnings until the Polish completion phase makes them blocking.
-// Usage: node scripts/check-i18n-messages.mjs [--strict]   (--strict also fails on missing translations)
+// Keys or namespaces missing from a translation fail the check too, so untranslated text cannot ship.
+// Usage: node scripts/check-i18n-messages.mjs
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const messagesDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/i18n/messages')
 const sourceLocale = 'en'
-const strict = process.argv.includes('--strict')
 
 const namespaces = locale =>
   readdirSync(path.join(messagesDir, locale))
@@ -31,7 +30,6 @@ const keys = (locale, namespace) =>
   )
 
 const errors = []
-const warnings = []
 const locales = readdirSync(messagesDir, { withFileTypes: true })
   .filter(entry => entry.isDirectory())
   .map(entry => entry.name)
@@ -53,16 +51,15 @@ for (const locale of locales.filter(name => name !== sourceLocale)) {
   for (const namespace of sourceNamespaces) {
     const source = keys(sourceLocale, namespace)
     if (!translated.includes(namespace)) {
-      warnings.push(`${locale} is missing the ${namespace} namespace (${source.size} keys)`)
+      errors.push(`${locale} is missing the ${namespace} namespace (${source.size} keys)`)
       continue
     }
     const target = keys(locale, namespace)
     for (const key of target) if (!source.has(key)) errors.push(`${locale} has "${key}", which English lacks`)
-    for (const key of source) if (!target.has(key)) warnings.push(`${locale} is missing "${key}"`)
+    for (const key of source) if (!target.has(key)) errors.push(`${locale} is missing "${key}"`)
   }
 }
 
-for (const warning of warnings) console.warn(`warning: ${warning}`)
 for (const error of errors) console.error(`error: ${error}`)
-if (errors.length > 0 || (strict && warnings.length > 0)) process.exit(1)
-console.warn(`i18n messages: ${locales.length} locales checked, ${warnings.length} warnings.`)
+if (errors.length > 0) process.exit(1)
+console.warn(`i18n messages: ${locales.length} locales checked, all keys present.`)

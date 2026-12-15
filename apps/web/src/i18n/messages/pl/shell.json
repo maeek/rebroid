@@ -192,6 +192,22 @@
       "volumes": "Wolumeny",
       "users": "Użytkownicy",
       "groups": "Grupy"
+    },
+    "server": {
+      "tooLong": "Wyszukiwanie obsługuje do 200 znaków.",
+      "managedDetail": "Zarządzane przez Rebroid · {status}",
+      "externalDetail": "Zewnętrzne · {status}",
+      "workflowDetail": "Przepływ pracy",
+      "scheduleDetail": "Harmonogram",
+      "fields": {
+        "apk": "APK",
+        "package": "Pakiet",
+        "owner": "Właściciel",
+        "file": "Plik",
+        "sha256": "SHA-256",
+        "description": "Opis",
+        "tag": "Tag"
+      }
     }
   },
   "metadata": {

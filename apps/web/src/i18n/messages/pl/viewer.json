@@ -701,7 +701,8 @@
       "verifiedObservations": "Zweryfikowane obserwacje",
       "observation": "Obserwacja {number}",
       "taskActivity": "Aktywność zadania",
-      "canceled": "Uruchomienie anulowane."
+      "canceled": "Uruchomienie anulowane.",
+      "continueTask": "Kontynuuj zadanie"
     },
     "status": {
       "waitingForHistory": "Oczekiwanie na historię czatu",
@@ -765,7 +766,26 @@
     "perception": {
       "inspected": "Sprawdzony ekran",
       "visionConfidence": "Pewność rozpoznania: {percent}%.",
-      "visibleText": "Widoczny tekst: {values}"
+      "visibleText": "Widoczny tekst: {values}",
+      "summary": {
+        "ok": "ok",
+        "ui": "UI {status}",
+        "ocr": "OCR {status}",
+        "vision": "Wizja: {kind}"
+      },
+      "rows": {
+        "uiXml": "XML interfejsu",
+        "nodes": "{count, plural, one {# węzeł} few {# węzły} many {# węzłów} other {# węzła}}",
+        "detections": "{count, plural, one {# wykrycie} few {# wykrycia} many {# wykryć} other {# wykrycia}}",
+        "textBoxes": "{count, plural, one {# obszar tekstu} few {# obszary tekstu} many {# obszarów tekstu} other {# obszaru tekstu}}",
+        "mode": "tryb {mode}",
+        "ocr": "OCR",
+        "ocrAttempts": "Próby OCR",
+        "vision": "Wizja",
+        "correction": "Korekta",
+        "visibleText": "Widoczny tekst",
+        "affordances": "Elementy interaktywne"
+      }
     },
     "tool": {
       "failed": "Narzędzie zakończyło się błędem",
@@ -785,6 +805,22 @@
       "reasoned": "Rozważono następny krok",
       "prepared": "Przygotowano następny krok",
       "outputTokens": "{count, plural, one {# token wyjściowy} few {# tokeny wyjściowe} many {# tokenów wyjściowych} other {# tokena wyjściowego}}"
+    },
+    "planLabels": {
+      "currentScreen": "Bieżący ekran",
+      "goal": "Cel",
+      "nextMove": "Następny ruch",
+      "nextMoves": "Kolejne ruchy",
+      "firstAction": "Pierwsze działanie",
+      "firstActionAttempted": "Podjęte pierwsze działanie",
+      "attempted": "Podjęte",
+      "result": "Wynik",
+      "reason": "Powód",
+      "remaining": "Pozostało",
+      "blocked": "Zablokowane",
+      "blocker": "Blokada",
+      "replan": "Ponowne planowanie",
+      "replanIf": "Zaplanuj ponownie, jeśli"
     }
   },
   "workflows": {

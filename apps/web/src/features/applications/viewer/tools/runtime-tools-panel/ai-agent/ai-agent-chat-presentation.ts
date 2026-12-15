@@ -20,14 +20,18 @@ const markdownPlanLine = /^\s*(?:[-*]|\d+[.)])\s+(?:\*\*)?([^:*]+)(?:\*\*)?:?\s*
 const latestPlanEvent = (events: AutomationRunEvent[]) =>
   [...events].reverse().find(event => event.type === 'ai.plan.proposed' || event.type === 'ai.plan.updated') ?? null
 
-export const parseAgentPlan = (message: string, status: ChatTurnStatus | 'blocked' | 'completed'): AgentPlanStep[] => {
+export const parseAgentPlan = (
+  message: string,
+  status: ChatTurnStatus | 'blocked' | 'completed',
+  continueLabel: string
+): AgentPlanStep[] => {
   const steps = message.split(/\r?\n/).flatMap((line, index) => {
     const structured = line.match(structuredPlanLine)
     if (structured) {
       return [
         {
           id: structured[2]?.trim() || `step-${index + 1}`,
-          label: structured[3]?.trim() || 'Continue the task',
+          label: structured[3]?.trim() || continueLabel,
           evidence: structured[4]?.trim() || null,
           status: structured[1]?.toLowerCase() === 'completed' ? ('completed' as const) : ('pending' as const)
         }
@@ -54,14 +58,14 @@ export const parseAgentPlan = (message: string, status: ChatTurnStatus | 'blocke
   return steps
 }
 
-export const planForTurn = (turn: ChatTurn) => {
+export const planForTurn = (turn: ChatTurn, continueLabel: string) => {
   const event = latestPlanEvent(turn.events)
   if (!event) return null
   const result = finalAiRunEvent(turn.events)
   let status: ChatTurnStatus | 'blocked' | 'completed' = turn.status
   if (result?.data.status === 'blocked' || result?.data.completed === false) status = 'blocked'
   else if (result?.data.completed === true) status = 'completed'
-  return { event, steps: parseAgentPlan(event.message, status) }
+  return { event, steps: parseAgentPlan(event.message, status, continueLabel) }
 }
 
 export const nonPlanEvents = (events: AutomationRunEvent[]) =>

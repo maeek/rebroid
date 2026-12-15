@@ -8,6 +8,14 @@ const sources = vi.hoisted(() => ({
   networks: vi.fn(),
   volumes: vi.fn()
 }))
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl')
+  const { loadMessages } = await import('@/i18n/load-messages')
+  return {
+    getTranslations: (namespace?: string) =>
+      Promise.resolve(createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: namespace as never }))
+  }
+})
 vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: sources.manifest }))
 vi.mock('@/server/orchestrator/automations/client', () => ({
   orchestratorAutomationsClient: { listGrid: sources.listGrid }

@@ -12,15 +12,6 @@ import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features
 
 type DeliveryStatus = WebhookDelivery['outcomes'][number]['status']
 
-/** @deprecated English only. Use `useDeliveryStatusLabel`. */
-export const deliveryStatusLabels = {
-  queued: 'Run queued',
-  target_busy: 'Target busy',
-  invalid_inputs: 'Invalid inputs',
-  workflow_changed: 'Skipped because the workflow changed',
-  unavailable: 'Unavailable'
-} satisfies Record<DeliveryStatus, string>
-
 /** What a delivery did for one listener, in the active language. */
 export function useDeliveryStatusLabel() {
   const t = useTranslations('automationPages.webhooks.deliveryStatus')

@@ -112,7 +112,7 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
     <div className='grid gap-5'>
       <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm'>
         <dt className='text-foreground-muted'>{t('created')}</dt>
-        <dd>{formatBackupTime(backup.createdAt)}</dd>
+        <dd>{formatBackupTime(backup.createdAt, formatters)}</dd>
         <dt className='text-foreground-muted'>{t('madeBy')}</dt>
         <dd>{backup.rebroidVersion}</dd>
         <dt className='text-foreground-muted'>{t('contents')}</dt>

@@ -64,18 +64,20 @@ export const filterAndSortRuntimeFiles = ({
   files,
   query,
   sort,
-  direction
+  direction,
+  locale
 }: {
   files: ApplicationRuntimeFile[]
   query: string
   sort: RuntimeFileSort
   direction: RuntimeFileSortDirection
+  locale: Locale
 }) => {
   const normalizedQuery = query.trim().toLocaleLowerCase()
   const matches = normalizedQuery
     ? files.filter(file => file.name.toLocaleLowerCase().includes(normalizedQuery))
     : [...files]
-  const { compare } = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+  const { compare } = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
   const field = sortField[sort]
   return matches.sort((left, right) => {
     if (left.type !== right.type) return left.type === 'directory' ? -1 : 1

@@ -1,4 +1,3 @@
-import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 import type { RecordedPoint, RecordedViewerInput } from '@rebroid/core/android/viewer-input-recording'
 
 /** What a recorded step does, for the active language to describe. */
@@ -14,7 +13,6 @@ export type RecordedSummary =
 export type RecordedStep = {
   id: string
   uses: string
-  label: string
   /** A swipe that stays on one point, shown as a long press. */
   longPress: boolean
   summary: RecordedSummary
@@ -54,7 +52,6 @@ const step = (
 ): RecordedStep => ({
   id: `recorded-${++nextId}`,
   uses,
-  label: workflowRunStepLabel(uses),
   longPress,
   summary,
   input,

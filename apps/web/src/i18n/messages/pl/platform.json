@@ -231,7 +231,10 @@
         "present_unverified": "Spoofing niezweryfikowany",
         "verified": "Spoofing zweryfikowany"
       }
-    }
+    },
+    "usageDevices": "{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}",
+    "usageContainers": "{count, plural, one {# kontener} few {# kontenery} many {# kontenerów} other {# kontenera}}",
+    "usageContainersUnknown": "Kontenery nieznane"
   },
   "imagePull": {
     "title": "Pobierz obraz",

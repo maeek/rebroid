@@ -15,8 +15,8 @@ type UploadApkWithFeedbackOptions = {
   onProgress?: (progress: number) => void
   onTransfer?: (transfer: UploadTransfer) => void
   onError?: (message: string) => void
-  /** Translates the feedback; `useUploadApkWithFeedback()` passes it. English without it. */
-  t?: ApkUploadTranslator
+  /** Translates the feedback; `useUploadApkWithFeedback()` passes it. */
+  t: ApkUploadTranslator
 }
 
 export const uploadApkWithFeedback = async ({
@@ -30,18 +30,15 @@ export const uploadApkWithFeedback = async ({
 }: UploadApkWithFeedbackOptions): Promise<UploadedApk | null> => {
   if (!isFileWithinApkLimit(file, maxApkUploadSizeMb)) {
     const limit = apkSizeLabel(maxApkUploadSizeMb)
-    const title = t ? t('tooLarge') : 'APK is too large'
-    const description = t ? t('tooLargeDescription', { limit }) : `The configured upload limit is ${limit}.`
-    if (onError) onError(t ? t('tooLargeInline', { limit }) : `${title}. ${description}`)
-    else toast({ title, description, variant: 'danger' })
+    if (onError) onError(t('tooLargeInline', { limit }))
+    else toast({ title: t('tooLarge'), description: t('tooLargeDescription', { limit }), variant: 'danger' })
     return null
   }
 
   try {
-    return await uploadApkWithProgress({ file, onProgress, onTransfer, ...(t && { failureMessage: t('failed') }) })
+    return await uploadApkWithProgress({ file, onProgress, onTransfer, failureMessage: t('failed') })
   } catch (error) {
-    const fallback = t ? t('retry') : 'Try uploading the APK again.'
-    const description = error instanceof Error ? error.message : fallback
+    const description = error instanceof Error ? error.message : t('retry')
     if (onError) onError(description)
     else toast({ title: errorTitle, description, variant: 'danger' })
     return null

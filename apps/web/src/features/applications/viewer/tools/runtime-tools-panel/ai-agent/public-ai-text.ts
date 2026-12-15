@@ -1,22 +1,62 @@
 const fencedJsonPattern = /^```(?:json)?\s*([\s\S]*?)\s*```$/i
-const publicPlanLabels = new Map([
-  ['current screen', 'Current screen'],
-  ['goal', 'Goal'],
-  ['next move', 'Next move'],
-  ['next moves', 'Next moves'],
-  ['first action', 'First action'],
-  ['first action attempted', 'First action attempted'],
-  ['attempted', 'Attempted'],
-  ['result', 'Result'],
-  ['reason', 'Reason'],
-  ['remaining', 'Remaining'],
-  ['blocked', 'Blocked'],
-  ['blocker', 'Blocker'],
-  ['replan', 'Replan'],
-  ['replan if', 'Replan if']
+const publicPlanLabelIds = new Map<string, PublicPlanLabelId>([
+  ['current screen', 'currentScreen'],
+  ['goal', 'goal'],
+  ['next move', 'nextMove'],
+  ['next moves', 'nextMoves'],
+  ['first action', 'firstAction'],
+  ['first action attempted', 'firstActionAttempted'],
+  ['attempted', 'attempted'],
+  ['result', 'result'],
+  ['reason', 'reason'],
+  ['remaining', 'remaining'],
+  ['blocked', 'blocked'],
+  ['blocker', 'blocker'],
+  ['replan', 'replan'],
+  ['replan if', 'replanIf']
 ])
 
-export const normalizePublicAiText = (text: string, maxLength = 4_000) => {
+/** The heading for a plan label that the assistant wrote in English, in the active language. */
+export type PublicPlanLabel = (id: PublicPlanLabelId) => string
+export type PublicPlanLabelId =
+  | 'currentScreen'
+  | 'goal'
+  | 'nextMove'
+  | 'nextMoves'
+  | 'firstAction'
+  | 'firstActionAttempted'
+  | 'attempted'
+  | 'result'
+  | 'reason'
+  | 'remaining'
+  | 'blocked'
+  | 'blocker'
+  | 'replan'
+  | 'replanIf'
+
+/** The English headings, used when no translator is passed. */
+const englishPlanLabels: Record<PublicPlanLabelId, string> = {
+  currentScreen: 'Current screen',
+  goal: 'Goal',
+  nextMove: 'Next move',
+  nextMoves: 'Next moves',
+  firstAction: 'First action',
+  firstActionAttempted: 'First action attempted',
+  attempted: 'Attempted',
+  result: 'Result',
+  reason: 'Reason',
+  remaining: 'Remaining',
+  blocked: 'Blocked',
+  blocker: 'Blocker',
+  replan: 'Replan',
+  replanIf: 'Replan if'
+}
+
+export const normalizePublicAiText = (
+  text: string,
+  maxLength = 4_000,
+  planLabel: PublicPlanLabel = id => englishPlanLabels[id]
+) => {
   const trimmed = text.trim()
   if (!trimmed) return ''
 
@@ -29,7 +69,7 @@ export const normalizePublicAiText = (text: string, maxLength = 4_000) => {
   const lineMarkdown = jsonLinesToMarkdown(trimmed)
   if (lineMarkdown) return truncate(lineMarkdown, maxLength)
 
-  const planMarkdown = publicPlanLinesToMarkdown(trimmed)
+  const planMarkdown = publicPlanLinesToMarkdown(trimmed, planLabel)
   if (planMarkdown) return truncate(planMarkdown, maxLength)
 
   return truncate(trimmed, maxLength)
@@ -66,7 +106,7 @@ const looksLikeJson = (text: string) => {
   return (trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))
 }
 
-const publicPlanLinesToMarkdown = (text: string) => {
+const publicPlanLinesToMarkdown = (text: string, planLabel: PublicPlanLabel) => {
   const lines = text
     .split(/\r?\n/)
     .map(line => line.trim())
@@ -75,7 +115,7 @@ const publicPlanLinesToMarkdown = (text: string) => {
 
   let recognized = 0
   const itemText = lines.map(line => {
-    const parsed = parsePlanLine(line)
+    const parsed = parsePlanLine(line, planLabel)
     if (!parsed) return line
     recognized += 1
     return `- **${parsed.label}:** ${parsed.value}`
@@ -85,7 +125,7 @@ const publicPlanLinesToMarkdown = (text: string) => {
   return itemText.join('\n')
 }
 
-const parsePlanLine = (line: string) => {
+const parsePlanLine = (line: string, planLabel: PublicPlanLabel) => {
   const candidate = line.replace(/^[-*]\s+/, '').trim()
   const boldMatch =
     candidate.match(/^\*\*([^*:\n]{2,48})\*\*:\s*(.+)$/) ?? candidate.match(/^\*\*([^*:\n]{2,48}):\*\*\s*(.+)$/)
@@ -94,9 +134,9 @@ const parsePlanLine = (line: string) => {
   const value = (boldMatch?.[2] ?? plainMatch?.[2] ?? '').trim()
   if (!label || !value) return null
 
-  const normalizedLabel = publicPlanLabels.get(normalizeLabel(label))
-  if (!normalizedLabel) return null
-  return { label: normalizedLabel, value }
+  const id = publicPlanLabelIds.get(normalizeLabel(label))
+  if (!id) return null
+  return { label: planLabel(id), value }
 }
 
 const normalizeLabel = (label: string) => label.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase()

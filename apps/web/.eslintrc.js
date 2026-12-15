@@ -1,45 +1,20 @@
 const path = require('path')
 const { defaultConditionNames } = require('eslint-import-resolver-typescript')
 
-// Folders whose copy goes through next-intl. Hard-coded JSX text and text in accessible-name or placeholder
-// attributes fail lint there. Add a folder, such as 'src/features/help', once its strings are translated.
-const translatedFolders = [
-  'src/features/shell',
-  'src/features/auth',
-  'src/components',
-  'src/shared/ui',
-  'src/app',
-  'src/features/help',
-  'src/features/shortcuts',
-  'src/hooks',
-  'src/features/platform/components',
-  'src/features/platform/details',
-  'src/features/platform/features',
-  'src/features/platform/hooks',
-  'src/features/platform/metrics',
-  'src/features/platform/services',
-  'src/features/platform/system',
-  'src/features/automations/automations-page',
-  'src/features/applications/!(viewer)',
-  'src/features/settings/activity',
-  'src/features/settings/users',
-  'src/features/settings/security',
-  'src/features/automations/pages',
-  'src/features/automations/step-trial',
-  'src/features/settings/orchestrator',
-  'src/features/settings/casting',
-  'src/features/settings/backups',
-  'src/features/settings/general',
-  'src/features/settings/scheduled-tasks',
-  'src/features/platform/pages',
-  'src/features/applications/viewer'
-]
-
+// All web copy goes through next-intl. Specs, the skeleton-contract route and the preview fixtures
+// (`src/shared/testing`) are developer-only and may stay English.
 const hardCodedCopyRules = {
-  files: translatedFolders.flatMap(folder => [`${folder}/**/*.tsx`]),
-  excludedFiles: ['*.spec.tsx', 'src/app/skeleton-contract-test/**'],
+  files: ['src/**/*.tsx'],
+  excludedFiles: ['*.spec.tsx', 'src/app/skeleton-contract-test/**', 'src/shared/testing/**', '**/*-fixture*.tsx'],
   rules: {
-    'react/jsx-no-literals': ['error', { noStrings: false, ignoreProps: true }],
+    'react/jsx-no-literals': [
+      'error',
+      {
+        noStrings: false,
+        ignoreProps: true,
+        allowedStrings: ['·', '•', '×', '–', '—', '…', '→', '←', '↑', '↓', '/', '|', '+', '-', '%', ':', '*', '#', '✓']
+      }
+    ],
     'no-restricted-syntax': [
       'error',
       {
@@ -66,7 +41,7 @@ module.exports = {
   ],
   plugins: ['react', 'prettier', '@typescript-eslint', 'jsx-a11y', 'import', 'react-hooks', 'testing-library'],
   overrides: [
-    ...(translatedFolders.length > 0 ? [hardCodedCopyRules] : []),
+    hardCodedCopyRules,
     {
       files: ['*.ts', '*.tsx'],
       excludedFiles: ['*.spec.ts', '*.spec.tsx'],

@@ -1,10 +1,13 @@
 import { hasPermission, type PermissionMap } from '@/shared/permissions/permissions'
 
-/** The one way to add a device this account may use: both kinds open the chooser, otherwise the allowed kind. */
+/**
+ * The one way to add a device this account may use: both kinds open the chooser, otherwise the allowed kind. The
+ * caller words the button, so the link carries no label.
+ */
 export function addDeviceAction(canCreate: boolean, canEnroll: boolean) {
-  if (canCreate && canEnroll) return { label: 'Add device', href: '/devices/new' }
-  if (canCreate) return { label: 'Create virtual device', href: '/devices/new?kind=managed' }
-  if (canEnroll) return { label: 'Connect existing device', href: '/devices/new?kind=external' }
+  if (canCreate && canEnroll) return { href: '/devices/new' }
+  if (canCreate) return { href: '/devices/new?kind=managed' }
+  if (canEnroll) return { href: '/devices/new?kind=external' }
   return null
 }
 

@@ -1,3 +1,5 @@
+import { sourceLocale, type Locale } from '@/i18n/locales'
+import { formatDuration } from '@/lib/format-duration'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
@@ -12,16 +14,6 @@ export const workflowRunTriggerLabels = (t: WorkflowTranslator): Record<Automati
   schedule: t('trigger.schedule')
 })
 
-export const workflowRunDuration = (startedAt: string | null, completedAt: string | null) => {
-  if (!startedAt || !completedAt) return '—'
-  const milliseconds = Date.parse(completedAt) - Date.parse(startedAt)
-  if (!Number.isFinite(milliseconds) || milliseconds < 0) return '—'
-  if (milliseconds < 1000) return '<1 s'
-  const seconds = Math.floor(milliseconds / 1000)
-  if (seconds < 60) return `${seconds} s`
-  return `${Math.floor(seconds / 60)} m ${seconds % 60} s`
-}
-
 type TimedRun = { status: string; startedAt: string | null; completedAt: string | null }
 type StepResult = ApplicationWorkflowRun['stepResults'][number]
 
@@ -31,15 +23,17 @@ const elapsedMs = (startedAt: string | null | undefined, completedAt: string | n
   return Number.isFinite(milliseconds) && milliseconds >= 0 ? milliseconds : null
 }
 
-/** A short duration with a decimal under ten seconds, where step timings differ the most. */
-export const formatElapsed = (milliseconds: number | null) => {
+/**
+ * A short duration in the reader's language: "250 ms", a decimal under ten seconds ("1.5 s"), then whole seconds
+ * and minutes ("3 min").
+ */
+export const formatElapsed = (milliseconds: number | null, locale: Locale = sourceLocale) => {
   if (milliseconds === null) return '—'
-  if (milliseconds < 100) return `${Math.round(milliseconds)} ms`
-  if (milliseconds < 10_000) return `${(milliseconds / 1000).toFixed(1)} s`
-  const seconds = Math.round(milliseconds / 1000)
-  if (seconds < 60) return `${seconds} s`
-  return `${Math.floor(seconds / 60)} m ${seconds % 60} s`
+  return formatDuration(milliseconds, { wholeSecondsFrom: 10_000, minutesFrom: 60_000, locale })
 }
+
+export const workflowRunDuration = (startedAt: string | null, completedAt: string | null, locale?: Locale) =>
+  formatElapsed(elapsedMs(startedAt, completedAt), locale)
 
 const median = (values: number[]) => {
   if (!values.length) return null
@@ -49,7 +43,7 @@ const median = (values: number[]) => {
 }
 
 /** How this run's time compares with the usual time of the other finished runs. */
-const paceLabel = (run: TimedRun, others: TimedRun[], t: WorkflowTranslator) => {
+const paceLabel = (run: TimedRun, others: TimedRun[], t: WorkflowTranslator, locale: Locale) => {
   const duration = elapsedMs(run.startedAt, run.completedAt)
   const usual = median(
     others
@@ -58,8 +52,8 @@ const paceLabel = (run: TimedRun, others: TimedRun[], t: WorkflowTranslator) => 
       .filter(value => value !== null)
   )
   if (duration === null || usual === null || usual < 500) return null
-  if (duration > usual * 1.5) return t('outcome.slowerThanUsual', { usual: formatElapsed(usual) })
-  if (duration < usual * 0.67) return t('outcome.fasterThanUsual', { usual: formatElapsed(usual) })
+  if (duration > usual * 1.5) return t('outcome.slowerThanUsual', { usual: formatElapsed(usual, locale) })
+  if (duration < usual * 0.67) return t('outcome.fasterThanUsual', { usual: formatElapsed(usual, locale) })
   return t('outcome.aboutAsFast')
 }
 
@@ -68,15 +62,16 @@ export type RunOutcome = { headline: string; detail: string | null; failedIndex:
 export const workflowRunOutcome = (
   run: ApplicationWorkflowRun,
   recent: TimedRun[],
-  t: WorkflowTranslator
+  t: WorkflowTranslator,
+  locale: Locale = sourceLocale
 ): RunOutcome => {
   const steps = run.stepResults
   const failedIndex = steps.findIndex(step => step.status === 'failed')
   const passed = steps.filter(step => step.status === 'success').length
-  const duration = formatElapsed(elapsedMs(run.startedAt, run.completedAt))
+  const duration = formatElapsed(elapsedMs(run.startedAt, run.completedAt), locale)
   const stepsWord = (count: number) => t('outcome.steps', { count })
   if (run.status === 'success') {
-    const pace = paceLabel(run, recent, t)
+    const pace = paceLabel(run, recent, t, locale)
     return {
       headline: steps.length
         ? t('outcome.allPassed', { steps: stepsWord(steps.length), duration })
@@ -108,7 +103,12 @@ export const workflowRunOutcome = (
 }
 
 /** One line on the workflow's recent runs on this device, newest first. */
-export const recentRunsLabel = (runs: (TimedRun & { id: string })[], currentId: string, t: WorkflowTranslator) => {
+export const recentRunsLabel = (
+  runs: (TimedRun & { id: string })[],
+  currentId: string,
+  t: WorkflowTranslator,
+  locale: Locale = sourceLocale
+) => {
   const finished = runs.filter(run => !isActiveRunStatus(run.status))
   if (finished.length < 2) return null
   const current = finished.findIndex(run => run.id === currentId)
@@ -121,7 +121,8 @@ export const recentRunsLabel = (runs: (TimedRun & { id: string })[], currentId: 
   const passed = finished.filter(run => run.status === 'success').length
   const usual = median(finished.map(run => elapsedMs(run.startedAt, run.completedAt)).filter(value => value !== null))
   const summary = t('outcome.passedOfTotal', { passed, total: finished.length })
-  return usual === null ? summary : `${summary}${t('outcome.median', { duration: formatElapsed(usual) })}`
+  return usual === null ? summary : `${summary}${t('outcome.median', { duration: formatElapsed(usual, locale) })}`
 }
 
-export const stepElapsed = (step: StepResult) => formatElapsed(elapsedMs(step.startedAt, step.completedAt))
+export const stepElapsed = (step: StepResult, locale: Locale = sourceLocale) =>
+  formatElapsed(elapsedMs(step.startedAt, step.completedAt), locale)

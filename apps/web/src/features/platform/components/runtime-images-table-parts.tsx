@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFormatters } from '@/lib/use-formatters'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
-import { imageUsage, imageUsageSummary } from '@/shared/model/runtime-image/image-usage'
+import { imageUsage, imageUsageSummary, type ImageUsageTranslator } from '@/shared/model/runtime-image/image-usage'
 import { DataGridId, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImageBadges } from './runtime-image-badges'
@@ -77,7 +77,10 @@ const ImageSizeCell = ({ bytes }: { bytes: number }) => {
   return <span className='text-sm text-foreground-muted'>{format.bytes(bytes)}</span>
 }
 
-export const createImageColumns = (t: PlatformTranslator): DataGridColumnDef<PlatformInventoryImage>[] => [
+export const createImageColumns = (
+  t: PlatformTranslator,
+  tUsage: ImageUsageTranslator
+): DataGridColumnDef<PlatformInventoryImage>[] => [
   {
     id: 'name',
     accessorFn: image => imageDisplayName(image),
@@ -130,7 +133,7 @@ export const createImageColumns = (t: PlatformTranslator): DataGridColumnDef<Pla
   },
   {
     id: 'containers',
-    accessorFn: image => imageUsageSummary(image),
+    accessorFn: image => imageUsageSummary(image, tUsage),
     header: t('images.columns.usedBy'),
     size: 208,
     meta: {

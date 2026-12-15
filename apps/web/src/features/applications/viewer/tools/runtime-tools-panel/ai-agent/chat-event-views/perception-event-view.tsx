@@ -88,7 +88,7 @@ export const PerceptionDisclosure = ({
   includeObservationValues?: boolean
 }) => {
   const t = useTranslations('viewer.ai.perception')
-  const summary = perceptionSummary(data)
+  const summary = perceptionSummary(data, t)
   return (
     <Disclosure
       className='group overflow-hidden rounded-control bg-surface-editor text-xs text-foreground-muted'
@@ -130,7 +130,7 @@ export const PerceptionEventView = ({ item, id }: { item: PerceptionTimelineItem
     ...item.observed.data,
     ...item.summary?.data
   }
-  const summary = perceptionSummary(data)
+  const summary = perceptionSummary(data, t)
   return (
     <div className='text-xs text-foreground-muted'>
       <Disclosure
@@ -181,18 +181,22 @@ const textRow = (key: string, value: string, format: 'inline' | 'pre' = 'inline'
 )
 
 const PerceptionRows = ({ data }: { data: Record<string, unknown> }) => {
+  const t = useTranslations('viewer.ai.perception')
   const rows: ReactNode[] = []
   const uiStatus = typeof data.uiStatus === 'string' ? data.uiStatus : ''
   const uiError = typeof data.uiError === 'string' ? data.uiError : ''
   const uiNodes = typeof data.uiNodes === 'number' ? data.uiNodes : null
   const uiDetections = typeof data.uiDetectionCount === 'number' ? data.uiDetectionCount : null
   if (uiStatus && uiStatus !== 'unavailable') {
+    const details = [
+      uiStatus,
+      uiNodes !== null ? t('rows.nodes', { count: uiNodes }) : '',
+      uiDetections !== null ? t('rows.detections', { count: uiDetections }) : ''
+    ].filter(Boolean)
     rows.push(
       textRow(
-        'UI XML',
-        `${uiStatus}${uiNodes !== null ? `, nodes ${uiNodes}` : ''}${
-          uiDetections !== null ? `, detections ${uiDetections}` : ''
-        }${uiError ? `: ${uiError}` : ''}`,
+        t('rows.uiXml'),
+        `${details.join(', ')}${uiError ? `: ${uiError}` : ''}`,
         uiError.length > 120 ? 'pre' : 'inline'
       )
     )
@@ -201,38 +205,38 @@ const PerceptionRows = ({ data }: { data: Record<string, unknown> }) => {
   const ocrStatus = typeof data.ocrStatus === 'string' ? data.ocrStatus : ''
   if (ocrStatus && ocrStatus !== 'unavailable') {
     const count = typeof data.ocrTextCount === 'number' ? data.ocrTextCount : 0
-    const mode = typeof data.ocrPreprocessingMode === 'string' ? `, mode ${data.ocrPreprocessingMode}` : ''
+    const mode =
+      typeof data.ocrPreprocessingMode === 'string' ? t('rows.mode', { mode: data.ocrPreprocessingMode }) : ''
     const error = typeof data.ocrError === 'string' ? `: ${data.ocrError}` : ''
-    rows.push(
-      textRow('OCR', `${ocrStatus}, ${count} text box(es)${mode}${error}`, error.length > 120 ? 'pre' : 'inline')
-    )
+    const details = [ocrStatus, t('rows.textBoxes', { count }), mode].filter(Boolean)
+    rows.push(textRow(t('rows.ocr'), `${details.join(', ')}${error}`, error.length > 120 ? 'pre' : 'inline'))
   }
 
   if (Array.isArray(data.ocrPreprocessingAttempts) && data.ocrPreprocessingAttempts.length > 0) {
-    rows.push(textRow('OCR attempts', JSON.stringify(data.ocrPreprocessingAttempts), 'pre'))
+    rows.push(textRow(t('rows.ocrAttempts'), JSON.stringify(data.ocrPreprocessingAttempts), 'pre'))
   }
 
   const screenKind = typeof data.screenKind === 'string' ? data.screenKind : ''
   const confidence = typeof data.visionConfidence === 'number' ? `${Math.round(data.visionConfidence * 100)}%` : ''
   if (screenKind || confidence) {
-    rows.push(textRow('vision', [screenKind, confidence].filter(Boolean).join(', ')))
+    rows.push(textRow(t('rows.vision'), [screenKind, confidence].filter(Boolean).join(', ')))
   }
 
   const correction = typeof data.screenKindCorrectionReason === 'string' ? data.screenKindCorrectionReason : ''
   if (correction) {
-    rows.push(textRow('correction', correction))
+    rows.push(textRow(t('rows.correction'), correction))
   }
 
   const visibleText = Array.isArray(data.visibleText)
     ? data.visibleText.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
     : []
   if (visibleText.length > 0) {
-    rows.push(textRow('visible text', visibleText.slice(0, 20).join(', '), 'pre'))
+    rows.push(textRow(t('rows.visibleText'), visibleText.slice(0, 20).join(', '), 'pre'))
   }
 
   const affordances = typeof data.visualAffordances === 'string' ? data.visualAffordances.trim() : ''
   if (affordances) {
-    rows.push(textRow('affordances', affordances, 'pre'))
+    rows.push(textRow(t('rows.affordances'), affordances, 'pre'))
   }
 
   return <>{rows}</>

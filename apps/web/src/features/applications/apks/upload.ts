@@ -13,7 +13,7 @@ type UploadApkOptions = {
   signal?: AbortSignal
   destination?: 'library' | 'account'
   /** Shown when the upload fails without a server message. */
-  failureMessage?: string
+  failureMessage: string
 }
 
 const requestSavedApk = async (file: File, signal: AbortSignal): Promise<UploadedApk | null> => {
@@ -49,7 +49,7 @@ export const uploadApkWithProgress = async ({
   onTransfer,
   signal,
   destination,
-  failureMessage = 'APK upload failed.'
+  failureMessage
 }: UploadApkOptions) => {
   if (!destination) {
     const saved = await findSavedApk(file)

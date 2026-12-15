@@ -44,8 +44,8 @@ export const UserAvatarInput = ({
       const prepared = await optimizeIconFile(file)
       onChange(prepared)
       setSelection({ filename: file.name, avatar: prepared })
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('avatar.prepareFailed'))
+    } catch {
+      setError(t('avatar.prepareFailed'))
     } finally {
       setPending(false)
       onPendingChange?.(false)

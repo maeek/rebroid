@@ -1,7 +1,9 @@
-import { countLabel } from '@/lib/plural'
 import type { PlatformInventoryImage } from '@/shared/contracts/platform'
+import type { useTranslations } from 'next-intl'
 
 type ImageUsageSource = Pick<PlatformInventoryImage, 'containers' | 'applications'>
+
+export type ImageUsageTranslator = ReturnType<typeof useTranslations<'platform.images'>>
 
 /**
  * Whether anything still needs the image. A device keeps its configured image after its container is removed
@@ -14,12 +16,12 @@ export const imageUsage = (image: ImageUsageSource): 'in-use' | 'unused' | 'unkn
 }
 
 /** One line for what uses the image: devices first, then containers. */
-export const imageUsageSummary = (image: ImageUsageSource) => {
+export const imageUsageSummary = (image: ImageUsageSource, t: ImageUsageTranslator) => {
   const usage = imageUsage(image)
-  if (usage === 'unused') return 'Not in use'
+  if (usage === 'unused') return t('notInUse')
   const parts: string[] = []
-  if (image.applications.length) parts.push(countLabel(image.applications.length, 'device'))
-  if (image.containers > 0) parts.push(countLabel(image.containers, 'container'))
-  if (image.containers < 0) parts.push('containers unknown')
+  if (image.applications.length) parts.push(t('usageDevices', { count: image.applications.length }))
+  if (image.containers > 0) parts.push(t('usageContainers', { count: image.containers }))
+  if (image.containers < 0) parts.push(t('usageContainersUnknown'))
   return parts.join(' · ')
 }

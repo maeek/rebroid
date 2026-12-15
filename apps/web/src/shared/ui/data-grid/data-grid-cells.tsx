@@ -6,7 +6,6 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMinuteClock } from '@/hooks/use-minute-clock'
-import { formatUtcDate } from '@/lib/format'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import type { BadgeTone } from '@/components/ui/badge'
@@ -45,7 +44,7 @@ export function DataGridTime({
       title={now === null ? undefined : intl.dateTime(date, { dateStyle: 'medium', timeStyle: 'medium' })}
       className={cn('whitespace-nowrap text-sm tabular-nums text-foreground-muted', className)}
     >
-      {relative ?? formatUtcDate(date)}
+      {relative ?? format.dateTime(date)}
     </time>
   )
 }

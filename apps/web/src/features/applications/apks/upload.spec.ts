@@ -26,7 +26,9 @@ it('reuses an exact match without sending the APK body', async () => {
   vi.mocked(uploadFormDataWithProgress).mockResolvedValue(saved)
   const onProgress = vi.fn()
 
-  await expect(uploadApkWithProgress({ file: file(), onProgress })).resolves.toEqual(saved)
+  await expect(
+    uploadApkWithProgress({ file: file(), onProgress, failureMessage: 'APK upload failed.' })
+  ).resolves.toEqual(saved)
   expect(fetchLookup).toHaveBeenCalledWith(`/api/apks/lookup?sha256=${sha256}`, expect.any(Object))
   expect(uploadFormDataWithProgress).not.toHaveBeenCalled()
   expect(onProgress).toHaveBeenCalledWith(100)
@@ -37,7 +39,7 @@ it.each([null, { ...saved, sha256: 'different' }])('streams a file without an ex
   vi.mocked(uploadFormDataWithProgress).mockResolvedValue(saved)
   const apk = file()
 
-  await expect(uploadApkWithProgress({ file: apk })).resolves.toEqual(saved)
+  await expect(uploadApkWithProgress({ file: apk, failureMessage: 'APK upload failed.' })).resolves.toEqual(saved)
   const { body, url } = vi.mocked(uploadFormDataWithProgress).mock.calls[0][0]
   expect(url).toBe('/api/apks/upload')
   expect(body.get('apk')).toBe(apk)
@@ -47,7 +49,7 @@ it('uploads normally when lookup is unavailable', async () => {
   fetchLookup.mockRejectedValue(new Error('Lookup unavailable'))
   vi.mocked(uploadFormDataWithProgress).mockResolvedValue(saved)
 
-  await expect(uploadApkWithProgress({ file: file() })).resolves.toEqual(saved)
+  await expect(uploadApkWithProgress({ file: file(), failureMessage: 'APK upload failed.' })).resolves.toEqual(saved)
   expect(uploadFormDataWithProgress).toHaveBeenCalledOnce()
 })
 
@@ -59,7 +61,7 @@ it('starts streaming when the lookup budget expires during the local file read',
   vi.spyOn(AbortSignal, 'timeout').mockReturnValue(deadline.signal)
   vi.mocked(uploadFormDataWithProgress).mockResolvedValue(saved)
 
-  const upload = uploadApkWithProgress({ file: apk })
+  const upload = uploadApkWithProgress({ file: apk, failureMessage: 'APK upload failed.' })
   expect(uploadFormDataWithProgress).not.toHaveBeenCalled()
   deadline.abort()
   await expect(upload).resolves.toEqual(saved)
@@ -74,7 +76,7 @@ it('avoids buffering APKs over the browser hashing limit', async () => {
   const read = vi.spyOn(apk, 'arrayBuffer')
   vi.mocked(uploadFormDataWithProgress).mockResolvedValue(saved)
 
-  await expect(uploadApkWithProgress({ file: apk })).resolves.toEqual(saved)
+  await expect(uploadApkWithProgress({ file: apk, failureMessage: 'APK upload failed.' })).resolves.toEqual(saved)
   expect(read).not.toHaveBeenCalled()
   expect(fetchLookup).not.toHaveBeenCalled()
   expect(uploadFormDataWithProgress).toHaveBeenCalledOnce()

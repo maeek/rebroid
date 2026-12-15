@@ -13,13 +13,18 @@ import { userService } from '@/server/auth/user'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { getRequestId } from '@/server/observability/request-id'
 import { deleteWebMaintenance, enqueueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
-import { isOrchestratorErrorCode, orchestratorErrorMessage } from '@/shared/model/failures/orchestrator-error'
+import {
+  isOrchestratorErrorCode,
+  orchestratorErrorMessage,
+  orchestratorErrorMessageKey
+} from '@/shared/model/failures/orchestrator-error'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../current-user'
 import { requireFeature } from '../features'
 import { OrchestratorRequestError } from '../request'
 import { externalDeviceClient } from './client'
 import { loadExternalViewer, runExternalViewerTool } from './viewer'
+import type { MessageKey } from '@/i18n/message-key'
 import type { OperationErrorCode } from '@/shared/actions/action-result'
 import type { OrchestratorErrorCode } from '@/shared/contracts/orchestrator-error'
 
@@ -257,41 +262,60 @@ export const operateExternalDevice = async (id: string, readInput: () => Promise
   return operate({ id, actor, input: input.data })
 }
 
-const externalDevicesUnavailable =
+type ExternalMessage = { text: string; key: MessageKey }
+
+/** A web-authored broker message, with its translation. */
+const externalMessage = (key: string, text: string): ExternalMessage => ({
+  text,
+  key: `errors.external.${key}` as MessageKey
+})
+const externalDevicesUnavailable = externalMessage(
+  'unavailable',
   'External devices are unavailable. Check Feature management and the broker deployment.'
+)
 
 /**
  * How broker failures reach the operator. Without a message, the shared
  * orchestrator error catalog words the failure.
  */
 const brokerFailures: Partial<
-  Record<OrchestratorErrorCode, { code: OperationErrorCode; status: number; message?: string }>
+  Record<OrchestratorErrorCode, { code: OperationErrorCode; status: number; message?: ExternalMessage }>
 > = {
   open_app_quota_exceeded: {
     code: 'conflict',
     status: 409,
-    message: 'Open device limit reached. Disconnect or stop a device first.'
+    message: externalMessage('quotaReached', 'Open device limit reached. Disconnect or stop a device first.')
   },
   feature_disabled: { code: 'conflict', status: 409, message: externalDevicesUnavailable },
   feature_unsupported: { code: 'conflict', status: 409, message: externalDevicesUnavailable },
   external_adb_endpoint_forbidden: {
     code: 'external_endpoint_not_allowed',
     status: 400,
-    message: 'An administrator must allow this address in External ADB.'
+    message: externalMessage('endpointForbidden', 'An administrator must allow this address in External ADB.')
   },
   external_device_trust_disabled: { code: 'forbidden', status: 403 },
-  external_adb_already_registered: { code: 'conflict', status: 409, message: 'This device is already registered.' },
+  external_adb_already_registered: {
+    code: 'conflict',
+    status: 409,
+    message: externalMessage('alreadyRegistered', 'This device is already registered.')
+  },
   external_adb_broker_outdated: { code: 'conflict', status: 409 },
   external_desktop_unavailable: { code: 'conflict', status: 409 }
 }
 
-const brokerStatusFailures: Partial<Record<number, { code: OperationErrorCode; message: string }>> = {
-  404: { code: 'not_found', message: 'External device not found.' },
+const brokerStatusFailures: Partial<Record<number, { code: OperationErrorCode; message: ExternalMessage }>> = {
+  404: { code: 'not_found', message: externalMessage('notFound', 'External device not found.') },
   503: {
     code: 'upstream_unavailable',
-    message: orchestratorErrorMessage('external_adb_broker_unavailable', '') ?? 'External ADB is unavailable.'
+    message: {
+      text: orchestratorErrorMessage('external_adb_broker_unavailable', '') ?? 'External ADB is unavailable.',
+      key: 'errors.orchestrator.external_adb_broker_unavailable'
+    }
   },
-  409: { code: 'conflict', message: 'Check the current device connection and verification details.' }
+  409: {
+    code: 'conflict',
+    message: externalMessage('connectionChanged', 'Check the current device connection and verification details.')
+  }
 }
 
 function translateBrokerFailure(error: unknown): never {
@@ -299,10 +323,29 @@ function translateBrokerFailure(error: unknown): never {
   const code = error.details?.code
   const failure = isOrchestratorErrorCode(code) ? brokerFailures[code] : undefined
   if (failure) {
-    const message = failure.message ?? orchestratorErrorMessage(code, error.message)
-    if (message) throw new PublicActionError(message, { code: failure.code, status: failure.status })
+    if (failure.message) {
+      throw new PublicActionError(failure.message.text, {
+        code: failure.code,
+        status: failure.status,
+        messageKey: failure.message.key
+      })
+    }
+    const message = orchestratorErrorMessage(code, error.message)
+    const messageKey = orchestratorErrorMessageKey(code)
+    if (message) {
+      throw new PublicActionError(message, {
+        code: failure.code,
+        status: failure.status,
+        ...(messageKey && { messageKey })
+      })
+    }
   }
   const statusFailure = brokerStatusFailures[error.status]
-  if (statusFailure) throw new PublicActionError(statusFailure.message, { ...statusFailure, status: error.status })
+  if (statusFailure)
+    throw new PublicActionError(statusFailure.message.text, {
+      code: statusFailure.code,
+      status: error.status,
+      messageKey: statusFailure.message.key
+    })
   throw error
 }

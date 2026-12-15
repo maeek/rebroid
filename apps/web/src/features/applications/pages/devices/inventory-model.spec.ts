@@ -38,7 +38,7 @@ describe('authorized device inventory', () => {
     expect(deviceAction(external[2], { ...access, canEnroll: false }).action).toBe('details')
   })
   it('shows only authorized creation paths', () => {
-    expect(addDeviceAction(true, true)?.label).toBe('Add device')
+    expect(addDeviceAction(true, true)?.href).toBe('/devices/new')
     expect(addDeviceAction(true, false)?.href).toBe('/devices/new?kind=managed')
     expect(addDeviceAction(false, true)?.href).toBe('/devices/new?kind=external')
     expect(addDeviceAction(false, false)).toBeNull()

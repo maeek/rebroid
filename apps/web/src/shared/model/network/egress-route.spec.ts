@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { egressRouteDown, egressRouteSummary, reachesOnlyLocalAddresses } from './egress-route'
+import { egressRouteDown, reachesOnlyLocalAddresses } from './egress-route'
 
 describe('egress route presentation', () => {
-  it('names the route with the gateway state, or Direct', () => {
-    expect(egressRouteSummary(null)).toBe('Direct')
-    expect(egressRouteSummary({ gatewayId: 'gw', gatewayName: 'Sweden VPN', state: 'connected' })).toBe(
-      'Sweden VPN · Connected'
-    )
-    expect(egressRouteSummary({ gatewayId: 'gw', gatewayName: 'Office', state: 'container-stopped' })).toBe(
-      'Office · Container stopped'
-    )
-  })
-
   it('treats a gateway that carries no traffic as down', () => {
     expect(egressRouteDown(null)).toBe(false)
     expect(egressRouteDown({ gatewayId: 'gw', gatewayName: 'VPN', state: 'connected' })).toBe(false)

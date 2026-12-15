@@ -8,7 +8,7 @@ import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { compareAppNames } from '@/shared/model/applications/app-sort'
 import { getAppStatusKey, getAppStatusLabel } from '@/shared/model/applications/app-status-label'
-import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
+import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { navigationAppsLimit } from '@/shared/model/recent-apps/recent-apps'
 import { canAccessExternalDevices } from '@/shared/permissions/external-devices'
@@ -102,7 +102,7 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
         openedAt,
         href: externalDeviceHref(id),
         connectionHref: externalDeviceHref(id, 'connection'),
-        statusLabel: externalDeviceStatusLabel[device.connection.state],
+        statusLabel: null,
         kindLabel: device.transport === 'usb' ? 'External USB' : 'External TCP',
         external: { state: device.connection.state, transport: device.transport },
         displaySize: device.connection.displaySize ?? null

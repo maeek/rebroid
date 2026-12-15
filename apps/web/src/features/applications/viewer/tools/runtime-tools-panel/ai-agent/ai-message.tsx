@@ -98,18 +98,21 @@ export const AiAssistantMarkdownText = ({
   text: string
   muted?: boolean
   cursor?: ReactNode
-}) => (
-  <div className={cn('min-w-0 wrap-anywhere text-sm leading-6', muted ? 'text-foreground-muted' : 'text-foreground')}>
-    <Markdown
-      skipHtml
-      remarkPlugins={[remarkGfm]}
-      components={markdownComponents}
-    >
-      {normalizePublicAiText(text)}
-    </Markdown>
-    {cursor}
-  </div>
-)
+}) => {
+  const planLabel = useTranslations('viewer.ai.planLabels')
+  return (
+    <div className={cn('min-w-0 wrap-anywhere text-sm leading-6', muted ? 'text-foreground-muted' : 'text-foreground')}>
+      <Markdown
+        skipHtml
+        remarkPlugins={[remarkGfm]}
+        components={markdownComponents}
+      >
+        {normalizePublicAiText(text, undefined, id => planLabel(id))}
+      </Markdown>
+      {cursor}
+    </div>
+  )
+}
 
 export const AiToolDetails = ({ children, className }: { children: ReactNode; className?: string }) => (
   <dl className={cn('grid max-w-full gap-2 text-xs leading-5 text-foreground-muted', className)}>{children}</dl>

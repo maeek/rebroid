@@ -64,7 +64,8 @@ export const RuntimeImagesSection = ({
     refresh
   })
 
-  const columns = useMemo(() => createImageColumns(t), [t])
+  const tUsage = useTranslations('platform.images')
+  const columns = useMemo(() => createImageColumns(t, tUsage), [t, tUsage])
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformImagesGridQuery>(pushGridParams)
   const usageLabels = {
     'in-use': t('filters.images.inUse'),

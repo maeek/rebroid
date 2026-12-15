@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/i18n/message-key'
 import type { OrchestratorErrorCode } from '@/shared/contracts/orchestrator-error'
 
 /**
@@ -101,6 +102,15 @@ const knownCodes = new Set<string>(Object.keys(orchestratorErrors))
 
 export const isOrchestratorErrorCode = (value: unknown): value is OrchestratorErrorCode =>
   typeof value === 'string' && knownCodes.has(value)
+
+/**
+ * The `errors.orchestrator.<code>` message that words a replaced code in the active language. Null when the
+ * orchestrator message passes through as written, or when the caller's fallback describes the outcome.
+ */
+export const orchestratorErrorMessageKey = (code: unknown): MessageKey | null => {
+  if (!isOrchestratorErrorCode(code) || typeof orchestratorErrors[code] !== 'string') return null
+  return `errors.orchestrator.${code}` as MessageKey
+}
 
 /** Codes whose orchestrator message the console shows as written. */
 export const passthroughOrchestratorErrorCodes = (Object.keys(orchestratorErrors) as OrchestratorErrorCode[]).filter(

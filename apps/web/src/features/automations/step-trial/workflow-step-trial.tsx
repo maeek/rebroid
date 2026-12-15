@@ -13,6 +13,7 @@ import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useCopyAction } from '@/hooks/use-copy-action'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useActionGroupLabel, useCatalogLabel } from '@/i18n/catalog'
 import { type Formatters } from '@/lib/formatters'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
@@ -58,19 +59,25 @@ const pollLimitMs = 6 * 60_000
 
 type StepCommands = { ownerUserId: string; commands: AutomationCommand[] }
 
-/** The editor's own name and group for a step, so both list it the same way. */
-const stepOption = (command: AutomationCommand, otherGroup: string) => {
-  const [group, label, keywords] = automationActionPresentation[command.uses] ?? []
+/** The editor's own name and group for a step, so both list it the same way, in the active language. */
+const stepOption = (
+  command: AutomationCommand,
+  label: ReturnType<typeof useCatalogLabel>,
+  groupLabel: ReturnType<typeof useActionGroupLabel>,
+  otherGroup: string
+) => {
+  const [group, englishLabel, keywords] = automationActionPresentation[command.uses] ?? []
   return {
     value: command.uses,
-    label: label ?? command.label,
-    description: command.description,
+    label: label('action', command.uses, englishLabel ?? command.label),
+    description: label('actionDescription', command.uses, command.description),
     keywords: [command.uses, ...(keywords ? [keywords] : [])],
-    group: group ?? otherGroup
+    group: group ? groupLabel(group) : otherGroup
   }
 }
 
-const groupOrder = (group: string) => {
+const groupOrder = (uses: string) => {
+  const group = automationActionPresentation[uses]?.[0]
   const index = automationActionGroups.findIndex(item => item === group)
   return index === -1 ? automationActionGroups.length : index
 }
@@ -156,12 +163,14 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     () => (commandsQuery.data?.commands ?? []).filter(command => !command.uses.startsWith('flow.')),
     [commandsQuery.data]
   )
+  const catalogLabel = useCatalogLabel()
+  const groupLabel = useActionGroupLabel()
   const options = useMemo(
     () =>
       commands
-        .map(command => stepOption(command, t('otherGroup')))
-        .sort((a, b) => groupOrder(a.group) - groupOrder(b.group)),
-    [commands, t]
+        .toSorted((a, b) => groupOrder(a.uses) - groupOrder(b.uses))
+        .map(command => stepOption(command, catalogLabel, groupLabel, t('otherGroup'))),
+    [commands, catalogLabel, groupLabel, t]
   )
   const tActions = useTranslations('automationActions')
   const [uses, setUses] = useState('')

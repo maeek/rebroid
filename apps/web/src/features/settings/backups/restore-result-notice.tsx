@@ -3,13 +3,15 @@
 import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
+import { useFormatters } from '@/lib/use-formatters'
 import { formatBackupTime, restoreResultWarnings, type BackupsTranslator } from './model/restore-presentation'
+import type { Formatters } from '@/lib/formatters'
 import type { RestoreResult } from '@/shared/contracts/backups'
 
-const restoredFrom = (t: BackupsTranslator, { backup }: RestoreResult) =>
+const restoredFrom = (t: BackupsTranslator, formatters: Formatters, { backup }: RestoreResult) =>
   t('restoreResult.restoredFrom', {
     fileName: backup.fileName,
-    createdAt: formatBackupTime(backup.createdAt),
+    createdAt: formatBackupTime(backup.createdAt, formatters),
     version: backup.rebroidVersion
   })
 
@@ -24,6 +26,7 @@ export const RestoreResultNotice = ({
   onDismiss: () => void
 }) => {
   const t = useTranslations('settingsBackups')
+  const formatters = useFormatters()
   const dismiss = (
     <MutationButton
       size='sm'
@@ -47,13 +50,13 @@ export const RestoreResultNotice = ({
         actions={dismiss}
       >
         <p className='text-foreground-muted'>
-          {t('restoreResult.triedToRestore', { source: restoredFrom(t, result) })}
+          {t('restoreResult.triedToRestore', { source: restoredFrom(t, formatters, result) })}
         </p>
       </Notice>
     )
   }
   const warnings = restoreResultWarnings(t, result)
-  const source = restoredFrom(t, result)
+  const source = restoredFrom(t, formatters, result)
   return (
     <Notice
       tone={warnings.length ? 'warning' : 'success'}

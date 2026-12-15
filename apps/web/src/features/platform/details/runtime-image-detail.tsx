@@ -178,6 +178,7 @@ export const RuntimeImageDetail = ({
 const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
   const t = useTranslations('platformDetails')
   const tImage = useTranslations('platformDetails.image')
+  const tUsage = useTranslations('platform.images')
   const tCommon = useTranslations('common.values')
   const formatters = useFormatters()
   const { image, relatedContainers } = details
@@ -253,7 +254,7 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
 
       <PlatformDetailPanel
         title={tImage('usedBy')}
-        summary={imageUsageSummary(image)}
+        summary={imageUsageSummary(image, tUsage)}
       >
         {image.applications.length ? (
           <section className='grid gap-2'>
@@ -385,6 +386,7 @@ export const RuntimeImagePageContent = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformDetails')
+  const tUsage = useTranslations('platform.images')
   const image = details?.image
   return (
     <>
@@ -401,8 +403,8 @@ export const RuntimeImagePageContent = ({
               <span>
                 {'· '}
                 {imageUsage(image) === 'in-use'
-                  ? t('image.inUse', { summary: imageUsageSummary(image) })
-                  : imageUsageSummary(image)}
+                  ? t('image.inUse', { summary: imageUsageSummary(image, tUsage) })
+                  : imageUsageSummary(image, tUsage)}
               </span>
             ) : null}
           </span>

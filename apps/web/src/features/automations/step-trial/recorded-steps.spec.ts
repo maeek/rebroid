@@ -15,21 +15,21 @@ describe('recorded steps', () => {
       [{ kind: 'swipe', start: { x: 0.5, y: 0.8 }, end: { x: 0.5, y: 0.2 }, durationMs: 240 }, 200],
       [{ kind: 'command', command: 'home' }, 300]
     ])
-    expect(steps.map(({ uses, label, longPress, input }) => ({ uses, label, longPress, input }))).toEqual([
-      { uses: 'android.tapNormalized', label: 'Tap relative position', longPress: false, input: { x: 0.05, y: 0.05 } },
+    expect(steps.map(({ uses, longPress, input }) => ({ uses, longPress, input }))).toEqual([
+      { uses: 'android.tapNormalized', longPress: false, input: { x: 0.05, y: 0.05 } },
       {
         uses: 'android.swipeNormalized',
-        label: 'Swipe',
+
         longPress: true,
         input: { start: { x: 0.5, y: 0.5 }, end: { x: 0.5, y: 0.5 }, durationMs: 800 }
       },
       {
         uses: 'android.swipeNormalized',
-        label: 'Swipe',
+
         longPress: false,
         input: { start: { x: 0.5, y: 0.8 }, end: { x: 0.5, y: 0.2 }, durationMs: 240 }
       },
-      { uses: 'android.viewerCommand', label: 'Device control', longPress: false, input: { command: 'home' } }
+      { uses: 'android.viewerCommand', longPress: false, input: { command: 'home' } }
     ])
     expect(steps.map(item => item.summary)).toEqual([
       { kind: 'point', point: { x: 0.05, y: 0.05 } },

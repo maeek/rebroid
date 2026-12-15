@@ -1,19 +1,5 @@
 import { sourceLocale, type Locale } from '@/i18n/locales'
 
-/**
- * A count with its English noun, such as "1 container" or "3 containers". The plural defaults to the singular plus
- * "s". `locale` groups the count's digits, such as "12,040 errors".
- *
- * @deprecated English only. Use an ICU plural message instead:
- * `"{count, plural, one {# container} other {# containers}}"`.
- */
-export const countLabel = (
-  count: number,
-  singular: string,
-  plural = `${singular}s`,
-  { locale }: { locale?: Locale } = {}
-) => `${locale ? new Intl.NumberFormat(locale).format(count) : count} ${count === 1 ? singular : plural}`
-
 const pluralRules = new Map<Locale, Intl.PluralRules>()
 
 /**
