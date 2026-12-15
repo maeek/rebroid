@@ -3,7 +3,19 @@ const { defaultConditionNames } = require('eslint-import-resolver-typescript')
 
 // Folders whose copy goes through next-intl. Hard-coded JSX text and text in accessible-name or placeholder
 // attributes fail lint there. Add a folder, such as 'src/features/help', once its strings are translated.
-const translatedFolders = ['src/features/shell', 'src/features/auth', 'src/components', 'src/shared/ui']
+const translatedFolders = [
+  'src/features/shell',
+  'src/features/auth',
+  'src/components',
+  'src/shared/ui',
+  'src/features/platform/components',
+  'src/features/platform/details',
+  'src/features/platform/features',
+  'src/features/platform/hooks',
+  'src/features/platform/metrics',
+  'src/features/platform/services',
+  'src/features/platform/system'
+]
 
 const hardCodedCopyRules = {
   files: translatedFolders.flatMap(folder => [`${folder}/**/*.tsx`]),
