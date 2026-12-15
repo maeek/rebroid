@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { externalDeviceTrustDurations, type ExternalDeviceTrustDuration } from '@rebroid/core/android/android-device'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
@@ -14,8 +15,6 @@ import { RememberedDevicesGrid } from './remembered-devices-grid'
 import type { ExternalDevice, ExternalDeviceTrustPolicy } from '@/shared/contracts/external-device'
 
 const noExpiry = 'never'
-const durationLabel = (days: ExternalDeviceTrustDuration) => (days === 365 ? '1 year' : `${days} days`)
-
 const noDevices: ExternalDevice[] = []
 
 export const RememberedDevicesSection = ({
@@ -30,6 +29,9 @@ export const RememberedDevicesSection = ({
   owners?: Array<{ id: string; name: string }>
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsCasting.rememberedPolicy')
+  const tCasting = useTranslations('settingsCasting')
+  const durationLabel = (days: ExternalDeviceTrustDuration) => (days === 365 ? t('oneYear') : t('duration', { days }))
   const [policy, setPolicy] = useState(initialPolicy)
   const [pending, setPending] = useState<'enabled' | 'days'>()
   const [saved, setSaved] = useState<'enabled' | 'days'>()
@@ -44,14 +46,14 @@ export const RememberedDevicesSection = ({
     try {
       const result = await updateExternalDeviceTrustPolicyAction(next)
       if (!result.ok) {
-        setError(`${result.error.message} Reference ${result.requestId}.`)
+        setError(tCasting('failureWithReference', { message: result.error.message, requestId: result.requestId }))
         return
       }
       setPolicy(result.data)
       setSaved(field)
       setConfirmingOff(false)
     } catch {
-      setError('Could not save the remembered device policy. Try again.')
+      setError(t('saveFailed'))
     } finally {
       setPending(undefined)
     }
@@ -61,16 +63,16 @@ export const RememberedDevicesSection = ({
     <>
       <Section
         surface='panel'
-        title='Remembered device policy'
-        description='People who verify a device can choose to skip verification when they connect to it again.'
+        title={t('title')}
+        description={t('description')}
         contentClassName='gap-4'
       >
         {policy ? (
           <>
             <FormField
               layout='horizontal'
-              label='Allow remembered devices'
-              description='Rebroid saves a secret on the device and checks it on each connection. Anyone with shell access to the device can read it.'
+              label={t('allowLabel')}
+              description={t('allowDescription')}
             >
               <MutationSwitch
                 feedback='before'
@@ -85,8 +87,8 @@ export const RememberedDevicesSection = ({
             </FormField>
             <FormField
               layout='horizontal'
-              label='Remember for'
-              description='Changing this also applies to devices that are already remembered.'
+              label={t('durationLabel')}
+              description={t('durationDescription')}
             >
               <Select
                 value={policy.days === null ? noExpiry : String(policy.days)}
@@ -113,7 +115,7 @@ export const RememberedDevicesSection = ({
                       {durationLabel(days)}
                     </SelectItem>
                   ))}
-                  <SelectItem value={noExpiry}>Until forgotten</SelectItem>
+                  <SelectItem value={noExpiry}>{t('untilForgotten')}</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
@@ -121,7 +123,7 @@ export const RememberedDevicesSection = ({
               <Notice
                 tone='danger'
                 live='assertive'
-                title='Policy not saved'
+                title={t('notSaved')}
                 description={error}
               />
             ) : null}
@@ -130,10 +132,10 @@ export const RememberedDevicesSection = ({
           <Skeleton className='h-20 w-full rounded-control' />
         )}
         <ConfirmMutationDialog
-          title='Turn off remembered devices?'
-          description='Every remembered device will ask for verification on its next connection. Current connections stay open.'
-          confirmLabel='Turn off'
-          pendingLabel='Turning off…'
+          title={t('turnOffTitle')}
+          description={t('turnOffDescription')}
+          confirmLabel={t('turnOff')}
+          pendingLabel={t('turningOff')}
           pending={pending === 'enabled'}
           open={confirmingOff}
           error={error}

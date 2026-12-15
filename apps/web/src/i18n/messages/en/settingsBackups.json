@@ -1,0 +1,328 @@
+{
+  "page": {
+    "title": "Backups",
+    "section": "Administration",
+    "description": "Back up accounts, devices, workflows and settings to a file on the host. To restore a backup, choose Restore in its row actions.",
+    "unavailableDescription": "Back up accounts, devices, workflows and settings to a file on the host, and download it.",
+    "upload": "Upload",
+    "createBackup": "Create backup",
+    "uploadingTitle": "Uploading {fileName}",
+    "uploadingDescription": "{percent}% sent. Keep this page open until the upload finishes.",
+    "cancelUpload": "Cancel upload",
+    "uploadProgress": "Upload progress"
+  },
+  "toasts": {
+    "cancelled": "Backup cancelled",
+    "cancelFailed": "Could not cancel the backup",
+    "deleted": "Backup deleted",
+    "deletedMany": "Selected backups deleted",
+    "deleteManyFailed": "Some backups could not be deleted",
+    "uploaded": "Backup uploaded",
+    "uploadedDescription": "{fileName} is in the list. Choose Restore in its row actions to restore it.",
+    "uploadFailed": "Could not upload the backup",
+    "dismissRestoreFailed": "Could not dismiss the restore result"
+  },
+  "upload": {
+    "failed": "Could not upload the backup.",
+    "forbidden": "You cannot upload backups. Sign in again as a platform administrator."
+  },
+  "grid": {
+    "columns": {
+      "backup": "Backup",
+      "created": "Created",
+      "size": "Size",
+      "version": "Version",
+      "skipped": "Skipped",
+      "skippedDevices": "Skipped devices"
+    },
+    "download": "Download {fileName}",
+    "downloadAction": "Download",
+    "new": "New",
+    "newBackup": "New backup",
+    "notReadable": "Not a readable Rebroid backup",
+    "noPassphrase": " · No passphrase",
+    "skippedNone": "None",
+    "skippedCount": "{count, plural, one {# device} other {# devices}}",
+    "stoppedDevices": "{count, plural, one {# device stopped until it ends} other {# devices stopped until it ends}}",
+    "queued": "Backup queued",
+    "creating": "Creating backup",
+    "progress": "Backup progress",
+    "failed": "Backup failed",
+    "writeFailed": "The backup could not be written.",
+    "noPartialFile": "{reason} No partial file was kept.",
+    "sizeSoFar": "{size} so far",
+    "dismissFailed": "Dismiss failed backup",
+    "cancelBackup": "Cancel backup",
+    "dismiss": "Dismiss",
+    "restore": "Restore",
+    "deleteSelectedCount": "Delete selected ({count})",
+    "deleteSelected": "Delete selected",
+    "delete": "Delete",
+    "emptyTitle": "No backups yet",
+    "emptyDescription": "Create a backup, or upload one made on another host.",
+    "deleteFailed": "Could not delete the backup.",
+    "deleteTitle": "{count, plural, one {Delete this backup?} other {Delete # backups?}}",
+    "deleteConfirm": "{count, plural, one {Delete backup} other {Delete backups}}",
+    "deleting": "Deleting…",
+    "deleteOneDescription": "{fileName} is removed from the backups directory. This cannot be undone.",
+    "deleteManyDescription": "They are removed from the backups directory. This cannot be undone.",
+    "deleteDescription": "The backup is removed from the backups directory. This cannot be undone.",
+    "percent": "{percent}%"
+  },
+  "jobNotice": {
+    "dismiss": "Dismiss",
+    "notRestarted": "{count, plural, one {# device was not started again} other {# devices were not started again}}",
+    "cancelledNotRestarted": "Backup cancelled; {devices}",
+    "createdNotRestarted": "Backup created; {devices}",
+    "failed": "Backup failed",
+    "notRestartedList": "{devices}:",
+    "deviceMessage": "<strong>{name}</strong>: {message}"
+  },
+  "restoreResult": {
+    "dismiss": "Dismiss",
+    "dismissing": "Dismissing…",
+    "restoredFrom": "{fileName}, made {createdAt} by Rebroid {version}.",
+    "failedRolledBack": "Restore failed and was rolled back",
+    "failed": "Restore failed",
+    "didNotFinish": "The restore did not finish.",
+    "rolledBackDescription": "{error} Rebroid started on the state it had before the restore.",
+    "failedDescription": "{error} Check the orchestrator logs.",
+    "triedToRestore": "Tried to restore {source}",
+    "restoredWithWarnings": "Backup restored with warnings",
+    "restored": "Backup restored",
+    "restoredDescription": "Restored {source}",
+    "restoredKeptDescription": "Restored {source} The replaced state is kept in {folder} in the backups directory.",
+    "warnings": {
+      "apiTokens": "{count, plural, one {# API token from the backup is valid again, including any revoked since it was made. Revoke it if you no longer use it.} other {# API tokens from the backup are valid again, including any revoked since it was made. Revoke the ones you no longer use.}}",
+      "imageRebuild": "{name} needs its runtime image rebuilt ({image}).",
+      "skippedDevice": "{name} was not in the backup: {message}",
+      "reattach": "{name} must be attached again.",
+      "untrackedVolume": "Rebroid no longer tracks volume {volume}. It was left in place.",
+      "noRollback": "Device data was replaced without a copy, so it cannot be rolled back."
+    },
+    "egressRoute": {
+      "before": "{name} will stay on egress gateway {gateway} and has no internet until container {container} runs on this host.",
+      "after": "{name} stays on egress gateway {gateway} and has no internet until container {container} runs on this host."
+    }
+  },
+  "restoring": {
+    "title": "Restoring backup",
+    "description": "Keep this page open. Everyone is signed out when the restore is applied.",
+    "stopped": "Restore stopped",
+    "blockedBy": "{name}: {message}",
+    "blockedDescription": "{reason} Rebroid did not restart, nothing was restored and stopped devices were started again.",
+    "blockedOthersDescription": "{reason} Rebroid did not restart, nothing was restored and the other stopped devices were started again.",
+    "notRestarted": "Some stopped devices could not be started again:",
+    "backToBackups": "Back to backups",
+    "backToSetup": "Back to setup",
+    "stoppingDevices": "Stopping devices",
+    "restarting": "Restarting Rebroid",
+    "progress": "Restore progress",
+    "phase": {
+      "quiescing": "Waiting for running work to finish and stopping devices.",
+      "restarting": "Rebroid is restarting and applying the backup. This page opens sign-in when it is back.",
+      "back": "Rebroid is back. Opening sign-in…"
+    },
+    "deviceMessage": "<strong>{name}</strong>: {message}"
+  },
+  "createForm": {
+    "errors": {
+      "passphraseTooShort": "{minimum, plural, one {Use at least # character.} other {Use at least # characters.}}",
+      "passphraseMismatch": "The passphrases do not match.",
+      "noDevices": "Choose at least one device.",
+      "space": "This backup will not fit in the backups directory. Free some space or include less."
+    },
+    "names": {
+      "andMore": "{names} and {count} more",
+      "and": "{names} and {last}"
+    },
+    "running": {
+      "none": "No device in this backup is running.",
+      "stop": "{count, plural, one {{names} stops once its running work finishes, and starts again when its data is copied.} other {{names} stop once their running work finishes, and start again when their data is copied.}}",
+      "skip": "{count, plural, one {{names} is running, so its data is left out. Stop it first to include it.} other {{names} are running, so their data is left out. Stop them first to include it.}}"
+    }
+  },
+  "createDialog": {
+    "title": "Create backup",
+    "description": "Accounts, devices, workflows and settings are always included. The backup runs in the background and is saved in the backups directory on the host, ready to download.",
+    "estimateFailed": "Could not estimate the backup size.",
+    "startFailed": "Could not start the backup.",
+    "contents": "Contents",
+    "deviceData": "Device data",
+    "deviceDataDescription": "Copies each device's Android data. Without it, devices come back empty after a restore.",
+    "skipUserFiles": "Skip user files",
+    "skipUserFilesDescription": "Leaves out Downloads, photos, videos and music. App data, including Android/data, obb and media, is kept.",
+    "profiles": "Profiles",
+    "profilesAll": "All saved profiles",
+    "profilesActive": "Active profile only",
+    "runningDevices": "Running devices",
+    "runningDevicesDescription": "Devices in the backup can't start while their data is copied.",
+    "runningSkip": "Skip them",
+    "runningStop": "Stop, then start again",
+    "devices": "Devices",
+    "everyDevice": "Every device",
+    "chosenDevices": "Chosen devices",
+    "devicesToInclude": "Devices to include",
+    "noDevices": "There are no devices.",
+    "loadingDevices": "Loading devices…",
+    "deviceRunning": "Running · ",
+    "sizeUnknown": "size unknown",
+    "apks": "Uploaded APKs",
+    "apksDescription": "Keeps the APK library and reinstalls working after a restore.",
+    "adbKey": "External ADB key",
+    "adbKeyDescription": "Phones you already authorized will not ask again after a restore.",
+    "passphraseSection": "Passphrase",
+    "passphraseSectionDescription": "Optional. Protects the keys in the backup. If you set one, you need it to restore; it cannot be recovered.",
+    "passphrase": "Passphrase",
+    "confirmPassphrase": "Confirm passphrase",
+    "estimating": "Estimating the backup size…",
+    "freeUnknown": "free space unknown",
+    "free": "{size} free",
+    "estimate": "Estimated size {size} · {free} in the backups directory",
+    "estimateUpdating": "Estimated size (updating) {size} · {free} in the backups directory",
+    "estimateFailedTitle": "Could not estimate the backup size",
+    "estimateFailedDescription": "{error} Rebroid checks the free space again when the backup starts, and refuses a backup that does not fit.",
+    "notEnoughSpace": "Not enough space",
+    "keepPrivate": "Keep the backup file private",
+    "keepPrivateDescription": "The passphrase protects only the keys. Anyone with the file can read accounts, workflows, settings and device data.",
+    "noPassphraseTitle": "No passphrase: keep the backup file private",
+    "noPassphraseDescription": "Without a passphrase the keys are stored unprotected. Anyone with the file gets the keys too, along with accounts, workflows, settings and device data.",
+    "startFailedTitle": "Could not start the backup",
+    "starting": "Starting…"
+  },
+  "check": {
+    "failed": {
+      "generic": {
+        "title": "Could not check the backup",
+        "description": "Rebroid could not check this backup. Nothing was changed. Check the orchestrator logs, then try again."
+      },
+      "archiveInvalid": {
+        "title": "Backup is damaged",
+        "description": "The file is not a readable Rebroid backup."
+      },
+      "unknownFormat": {
+        "title": "Unknown backup format",
+        "description": "This Rebroid cannot read the format of this backup. Update Rebroid, then try again."
+      },
+      "checksumMismatch": {
+        "title": "Backup is damaged",
+        "description": "A file in the backup does not match its checksum. Copy the backup again, then retry."
+      },
+      "insufficientSpace": {
+        "title": "Not enough space",
+        "description": "There is not enough free space in the backups directory to check this backup."
+      },
+      "preparerFailed": {
+        "title": "Backup cannot be prepared",
+        "description": "The backup's databases could not be upgraded for this Rebroid. Check the orchestrator logs."
+      },
+      "passphraseRequired": {
+        "title": "Passphrase needed",
+        "description": "This backup is protected by a passphrase. Enter it and check again."
+      },
+      "wrongPassphrase": {
+        "title": "Wrong passphrase",
+        "description": "The passphrase does not open this backup. Check it and try again."
+      },
+      "backupNewer": {
+        "title": "Backup is newer than this Rebroid",
+        "description": "This backup was made by a newer Rebroid. Update this instance to {version} or later, then restore it.",
+        "descriptionUnknown": "This backup was made by a newer Rebroid. Update this instance to the version that made it or later, then restore it."
+      },
+      "environmentKeys": {
+        "title": "Keys are set in the environment"
+      }
+    },
+    "phase": {
+      "starting": "Starting the check",
+      "opening_secrets": "Opening the backup with the passphrase",
+      "checking_compatibility": "Checking that this Rebroid can restore it",
+      "verifying": "Checking every file in the backup",
+      "preparing_web": "Preparing a copy of the accounts database",
+      "preparing_orchestrator": "Preparing a copy of the devices and workflows database",
+      "recording": "Saving the checked files",
+      "reporting": "Comparing the backup with this instance"
+    },
+    "detail": "{verified} of {total} checked"
+  },
+  "restoreDialog": {
+    "title": "Restore backup",
+    "confirmTitle": "Confirm restore",
+    "cancel": "Cancel",
+    "stoppedAnswering": "The backup check stopped answering.",
+    "checkFailed": "Could not check the backup.",
+    "checkFailedTitle": "Could not check the backup",
+    "restoreFailed": "Could not start the restore.",
+    "restoreFailedTitle": "Could not start the restore",
+    "intro": "Rebroid checks the backup while everything keeps running. Nothing changes until you confirm.",
+    "passphrase": "Passphrase",
+    "passphraseRequired": "The passphrase set when the backup was created.",
+    "passphraseOptional": "The passphrase set when the backup was created. Leave it empty if the backup has none.",
+    "noPassphrase": "This backup has no passphrase, so none is needed to restore it.",
+    "checking": "Checking…",
+    "checkBackup": "Check backup",
+    "nothingChanged": "{description} Nothing was changed.",
+    "checkAgain": "Check again",
+    "continue": "Continue",
+    "confirmIntro": "Rebroid stops every device, restarts and applies the backup. The console is unavailable until it is back, and everyone is signed out.",
+    "keepDeviceData": "Keep current device data",
+    "keepDeviceDataDescription": "Copies the device data the restore replaces first, so it can be rolled back. {spaceNeed}",
+    "spaceNeed": "With this choice the restore needs at least {needed} of {free} for device data.",
+    "noRollbackTitle": "Device data cannot be rolled back",
+    "noRollbackDescription": "Current device data is replaced without a copy. If the restore fails or you change your mind, it cannot be rolled back.",
+    "notEnoughSpace": "Not enough space",
+    "notEnoughFiles": "The backups or uploads directory has no room for the replaced files ({replaced}) and uploaded APKs ({apks}). Free space on the host, then check the backup again.",
+    "notEnoughKeeping": "The restored device data and the copy of current data do not fit. Turn off Keep current device data, or free space on the host.",
+    "notEnoughDeviceData": "The restored device data does not fit. Free space on the host, then check the backup again.",
+    "password": "Your password",
+    "confirmationText": "Confirmation text",
+    "confirmationDescription": "Enter <code>{text}</code> to confirm.",
+    "back": "Back",
+    "starting": "Starting…",
+    "restoreBackup": "Restore backup",
+    "checkingTitle": "Checking the backup",
+    "checkingDescription": "Rebroid reads every file in the backup and upgrades a copy of its databases while everything keeps running. Nothing changes until you confirm.",
+    "checkingPercent": "{label} · {percent}%",
+    "checkingPending": "{label}…",
+    "checkProgress": "Check progress",
+    "report": {
+      "created": "Created",
+      "madeBy": "Made by",
+      "contents": "Contents",
+      "passphrase": "Passphrase",
+      "passphraseProtected": "Protects the keys",
+      "passphraseNone": "None, the keys are not protected",
+      "devicesTitle": "Devices in the backup ({count})",
+      "devicesDescription": "They replace the devices on this instance and start stopped.",
+      "devicesList": "Devices in the backup",
+      "withoutData": " · without device data",
+      "external": " · external, attach again after the restore",
+      "onlyHereTitle": "Only on this instance ({count})",
+      "onlyHereDescription": "Rebroid stops tracking these devices. Their data volumes are kept on the host.",
+      "onlyHereList": "Devices only on this instance",
+      "runningTitle": "Running devices to stop ({count})",
+      "runningDescription": "Running work finishes first, then they stop. Unsaved work in them is lost.",
+      "runningList": "Running devices to stop",
+      "space": "Device data in the backup takes at least {size} · {free} for device data",
+      "freeUnknown": "free space unknown",
+      "free": "{size} free",
+      "warningsTitle": "Check after the restore",
+      "apiTokens": "{count, plural, one {# API token in the backup will work again, including any revoked since it was made.} other {# API tokens in the backup will work again, including any revoked since it was made.}}",
+      "imageRebuild": "{name} needs its runtime image rebuilt ({image}).",
+      "skippedDevice": "{name} is not in the backup: {message}",
+      "reattach": "{name} must be attached again."
+    }
+  },
+  "setup": {
+    "uploadFailed": "Could not upload the backup.",
+    "heading": "Moving from another host?",
+    "description": "Restore a backup to bring back its accounts, devices, workflows and settings. Its own accounts replace this one.",
+    "uploadingTitle": "Uploading {fileName}",
+    "uploadingDescription": "{percent}% sent. Keep this page open.",
+    "cancelUpload": "Cancel upload",
+    "uploadProgress": "Upload progress",
+    "restoreFromBackup": "Restore from backup",
+    "checkAgain": "Check {fileName} again",
+    "uploadFailedTitle": "Could not upload the backup"
+  }
+}

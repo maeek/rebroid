@@ -1,0 +1,133 @@
+{
+  "page": {
+    "title": "Zadania konserwacyjne",
+    "description": "Czyszczenie Dockera, przechowywanie danych i kontrole integralności. Uruchom dowolne zadanie teraz lub zgodnie z harmonogramem.",
+    "descriptionWithSummary": "Czyszczenie Dockera, przechowywanie danych i kontrole integralności. {total, plural, one {# zadanie} few {# zadania} many {# zadań} other {# zadania}} · zaplanowane: {enabled} · wstrzymane: {paused}.",
+    "newTask": "Nowe zadanie",
+    "failedTitle": "{count, plural, one {# zadanie nie powiodło się przy ostatnim uruchomieniu} few {# zadania nie powiodły się przy ostatnim uruchomieniu} many {# zadań nie powiodło się przy ostatnim uruchomieniu} other {# zadania nie powiodło się przy ostatnim uruchomieniu}}",
+    "failedDescription": "Otwórz nieudany wynik w kolumnie Ostatnie uruchomienie, aby sprawdzić, co poszło nie tak."
+  },
+  "groups": {
+    "docker": "Czyszczenie Dockera",
+    "retention": "Przechowywanie danych",
+    "integrity": "Integralność",
+    "custom": "Zadania niestandardowe"
+  },
+  "columns": {
+    "task": "Zadanie",
+    "enabled": "Włączone",
+    "schedule": "Harmonogram",
+    "nextRun": "Następne uruchomienie",
+    "lastRun": "Ostatnie uruchomienie",
+    "runNow": "Uruchom teraz"
+  },
+  "row": {
+    "builtIn": "Wbudowane",
+    "custom": "Niestandardowe",
+    "retentionDays": "{days, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+    "runsEveryCleanup": "uruchamia wszystkie czyszczenia Dockera",
+    "enable": "Włącz zadanie {name}",
+    "disable": "Wyłącz zadanie {name}",
+    "run": "Uruchom teraz zadanie {name}",
+    "runNow": "Uruchom teraz",
+    "noScheduledRun": "Brak zaplanowanego uruchomienia"
+  },
+  "lastRun": {
+    "running": "Trwa…",
+    "runningTask": "Trwa zadanie {name}",
+    "neverRun": "Nigdy nie uruchomiono",
+    "failed": "Niepowodzenie",
+    "viewFailed": "Pokaż nieudane uruchomienie zadania {name}",
+    "failedTitle": "Ostatnie uruchomienie nie powiodło się",
+    "runTime": "Czas uruchomienia",
+    "failureDetails": "Szczegóły błędu",
+    "noErrorDetails": "Nie zapisano szczegółów błędu.",
+    "success": "Powodzenie"
+  },
+  "table": {
+    "searchPlaceholder": "Szukaj zaplanowanych zadań",
+    "filterTitle": "Filtruj zaplanowane zadania",
+    "kind": "Rodzaj",
+    "anyKind": "Dowolny rodzaj",
+    "state": "Stan",
+    "anyState": "Dowolny stan",
+    "enabled": "Włączone",
+    "paused": "Wstrzymane",
+    "lastResult": "Ostatni wynik",
+    "result": "Wynik",
+    "anyResult": "Dowolny wynik",
+    "runProgress": "Ukończono {settled} z {total}",
+    "runProgressStatus": "Ukończono {settled} z {total} zadań konserwacyjnych.",
+    "run": "Uruchom",
+    "enable": "Włącz",
+    "disable": "Wyłącz",
+    "delete": "Usuń",
+    "gridLabel": "Zaplanowane zadania",
+    "emptyTitle": "Brak zaplanowanych zadań",
+    "emptyDescription": "Utwórz zadanie, aby wykonywać konserwację według harmonogramu.",
+    "runSelected": "Uruchom wybrane ({count})",
+    "enableSelected": "Włącz wybrane ({count})",
+    "disableSelected": "Wyłącz wybrane ({count})",
+    "deleteSelected": "Usuń wybrane ({count})",
+    "edit": "Edytuj",
+    "runNow": "Uruchom teraz",
+    "runTitle": "Uruchomić teraz zadanie „{name}”?",
+    "runTitleGeneric": "Uruchomić zadanie teraz?",
+    "runConfirmation": {
+      "prune_volumes": "Trwale usuń wolumeny Dockera, do których nie odwołuje się żaden kontener. Mogą one nadal zawierać zapisane dane aplikacji.",
+      "prune_containers": "Usuń wszystkie zatrzymane kontenery na hoście Dockera, również te spoza Rebroid. Spowoduje to usunięcie ich zapisywalnych danych.",
+      "prune_all": "Usuń zatrzymane kontenery, nieużywane obrazy bez tagów, nieużywane sieci i nieużywane wolumeny na całym hoście Dockera, również poza Rebroid. Dane w usuniętych kontenerach i wolumenach zostaną utracone. Przesłane pliki APK zostaną zachowane."
+    },
+    "deleteTitleOne": "Usunąć zadanie „{name}”?",
+    "deleteTitleMany": "Usunąć {count, plural, one {# zaplanowane zadanie} few {# zaplanowane zadania} many {# zaplanowanych zadań} other {# zaplanowanego zadania}}?",
+    "deleteDescription": "Rebroid usunie harmonogram i ustawienia zadania, ale zachowa wcześniejsze uruchomienia.",
+    "deleteConfirm": "{count, plural, one {Usuń zadanie} other {Usuń zadania}}",
+    "deleting": "Usuwanie…",
+    "bulk": {
+      "ranTitle": "Ukończono wybrane zadania",
+      "runFailedTitle": "Nie udało się uruchomić wszystkich wybranych zadań",
+      "enabledTitle": "Włączono wybrane zadania",
+      "disabledTitle": "Wyłączono wybrane zadania",
+      "updateFailedTitle": "Nie udało się zaktualizować wszystkich wybranych zadań",
+      "deletedTitle": "Usunięto wybrane zadania",
+      "deleteFailedTitle": "Nie udało się usunąć wszystkich wybranych zadań"
+    }
+  },
+  "form": {
+    "editTitle": "Edytuj zaplanowane zadanie",
+    "newTitle": "Nowe zaplanowane zadanie",
+    "editDescription": "Zmień harmonogram i dostępność tego zadania konserwacyjnego.",
+    "newDescription": "Utwórz cykliczne zadanie konserwacyjne z prostym harmonogramem.",
+    "detailsTitle": "Szczegóły zadania",
+    "name": "Nazwa",
+    "namePlaceholder": "Nocne czyszczenie",
+    "action": "Działanie",
+    "enabled": "Włączone",
+    "enabledDescription": "Uruchamiaj automatycznie według tego harmonogramu.",
+    "danglingOnly": "Tylko obrazy bez tagów",
+    "retention": {
+      "clean_runtime_logs": "Usuwaj logi starsze niż",
+      "clean_workflow_history": "Przechowuj zakończone uruchomienia przepływów pracy przez",
+      "clean_image_build_history": "Przechowuj ukończone kompilacje obrazów przez"
+    },
+    "workflowHistoryDescription": "Zadanie usuwa wygasłe uruchomienia, wyniki kroków i zdarzenia zgodnie ze swoim harmonogramem.",
+    "days": "dni",
+    "saving": "Zapisywanie zmian…",
+    "creating": "Tworzenie zadania…",
+    "save": "Zapisz zmiany",
+    "create": "Utwórz zadanie"
+  },
+  "controller": {
+    "updated": "Zaktualizowano zaplanowane zadanie",
+    "created": "Utworzono zaplanowane zadanie",
+    "saveFailed": "Nie udało się zapisać zaplanowanego zadania",
+    "updateFailed": "Nie udało się zaktualizować zaplanowanego zadania",
+    "alreadyRunningError": "Zadanie {name} jest już uruchomione.",
+    "alreadyRunning": "Już uruchomione",
+    "runReportedFailure": "Zadanie zgłosiło nieudane uruchomienie. Sprawdź jego ostatni wynik.",
+    "completed": "Ukończono zaplanowane zadanie",
+    "runFailed": "Nie udało się uruchomić zaplanowanego zadania",
+    "deleted": "Usunięto zaplanowane zadanie",
+    "deleteFailed": "Nie udało się usunąć zaplanowanego zadania"
+  }
+}

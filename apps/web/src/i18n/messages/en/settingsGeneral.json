@@ -2,5 +2,60 @@
   "language": {
     "description": "Menus, labels, dates and numbers use this language. Saved to your account.",
     "saveFailed": "Could not save the language"
+  },
+  "page": {
+    "title": "General",
+    "description": "Personalize your appearance, viewer layout, and profile photo."
+  },
+  "appearance": {
+    "title": "Appearance",
+    "theme": {
+      "label": "Theme",
+      "description": "Applies immediately in this browser.",
+      "placeholder": "Select theme"
+    },
+    "viewerPlacement": {
+      "label": "Viewer layout",
+      "description": "Choose where the viewer appears on wide screens. On narrow screens it sits above the page content.",
+      "options": {
+        "right": "Viewer on the right",
+        "top": "Viewer on top"
+      }
+    },
+    "accent": {
+      "label": "Accent color",
+      "description": "Primary actions, highlights, and navigation accents use this color.",
+      "saveFailed": "Could not save accent color",
+      "colors": {
+        "blue": "Blue",
+        "cyan": "Cyan",
+        "green": "Green",
+        "purple": "Purple",
+        "pink": "Pink",
+        "red": "Red",
+        "amber": "Amber"
+      }
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "managedByAdministrator": "Your administrator manages profile photos.",
+    "discard": "Discard changes",
+    "save": "Save photo",
+    "saving": "Saving…",
+    "saveFailed": "Could not save profile photo"
+  },
+  "avatar": {
+    "label": "Profile photo",
+    "description": "PNG, JPEG, or WebP, up to 5 MB. Cropped to a square. Changes apply when you save.",
+    "unsupportedFile": "Choose a PNG, JPEG, or WebP image up to 5 MB.",
+    "prepareFailed": "Could not prepare the photo. Try another image.",
+    "alt": "{name} profile photo",
+    "altUnnamed": "User profile photo",
+    "choose": "Choose photo",
+    "preparing": "Preparing…",
+    "current": "Current photo",
+    "initials": "Using initials",
+    "remove": "Remove photo"
   }
 }

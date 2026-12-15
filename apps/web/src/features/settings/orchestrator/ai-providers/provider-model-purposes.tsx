@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
 import { modelPurposes, normalizeModelRoles } from './provider-model-usage'
@@ -13,6 +14,7 @@ export const ProviderModelPurposes = ({
   onChange: (roles: AutomationAiProviderModelRole[]) => void
   disabled?: boolean
 }) => {
+  const t = useTranslations('settingsOrchestrator.ai.purposes')
   const id = useId()
   return (
     <fieldset
@@ -20,9 +22,9 @@ export const ProviderModelPurposes = ({
       disabled={disabled}
     >
       <legend className='mb-3 text-sm font-medium'>
-        <DraftFieldLabel field='roles'>Use this model for</DraftFieldLabel>
+        <DraftFieldLabel field='roles'>{t('legend')}</DraftFieldLabel>
       </legend>
-      {modelPurposes.map(({ role, label, description }) => (
+      {modelPurposes.map(({ role }) => (
         <label
           htmlFor={`${id}-${role}`}
           key={role}
@@ -42,14 +44,12 @@ export const ProviderModelPurposes = ({
             }
           />
           <span className='grid gap-1'>
-            <span className='font-medium'>{label}</span>
-            <span className='text-xs text-foreground-muted'>{description}</span>
+            <span className='font-medium'>{t(`${role}.label`)}</span>
+            <span className='text-xs text-foreground-muted'>{t(`${role}.description`)}</span>
           </span>
         </label>
       ))}
-      <p className='text-xs text-foreground-muted'>
-        Assign purposes supported by the model. These assignments do not add model capabilities.
-      </p>
+      <p className='text-xs text-foreground-muted'>{t('hint')}</p>
     </fieldset>
   )
 }

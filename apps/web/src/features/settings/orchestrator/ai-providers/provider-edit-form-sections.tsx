@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Section } from '@/components/ui/section'
 import { Switch } from '@/components/ui/switch'
@@ -19,36 +20,39 @@ export const ProviderConnectionSection = ({
   containerId?: string
   onChange: (patch: Partial<ProviderFormState>) => void
   disabled?: boolean
-}) => (
-  <Section
-    surface='plain'
-    title='Connection'
-    description='Connect to a hosted API or a local model server.'
-  >
-    {billingIssue ? <ProviderBillingIssueNotice issue={billingIssue} /> : null}
-    <fieldset
-      disabled={disabled}
-      className='grid min-w-0 gap-6'
+}) => {
+  const t = useTranslations('settingsOrchestrator.ai.connection')
+  return (
+    <Section
+      surface='plain'
+      title={t('title')}
+      description={t('description')}
     >
-      <FormField
-        controlId='provider-edit-enabled'
-        label='Available for automation'
-        field='enabled'
-        description='Enabled models appear in automation when their purposes match.'
-        layout='vertical'
+      {billingIssue ? <ProviderBillingIssueNotice issue={billingIssue} /> : null}
+      <fieldset
+        disabled={disabled}
+        className='grid min-w-0 gap-6'
       >
-        <Switch
-          checked={provider.enabled}
-          disabled={disabled}
-          onCheckedChange={enabled => onChange({ enabled })}
+        <FormField
+          controlId='provider-edit-enabled'
+          label={t('enabled')}
+          field='enabled'
+          description={t('enabledDescription')}
+          layout='vertical'
+        >
+          <Switch
+            checked={provider.enabled}
+            disabled={disabled}
+            onCheckedChange={enabled => onChange({ enabled })}
+          />
+        </FormField>
+        <ProviderConnectionFields
+          provider={provider}
+          mode='edit'
+          onChange={onChange}
         />
-      </FormField>
-      <ProviderConnectionFields
-        provider={provider}
-        mode='edit'
-        onChange={onChange}
-      />
-    </fieldset>
-    <ServiceConnectionLinks containerId={containerId} />
-  </Section>
-)
+      </fieldset>
+      <ServiceConnectionLinks containerId={containerId} />
+    </Section>
+  )
+}

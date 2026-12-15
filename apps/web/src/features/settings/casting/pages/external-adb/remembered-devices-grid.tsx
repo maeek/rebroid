@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { IconShieldOff } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -47,18 +48,6 @@ const sortDevices = (devices: ExternalDevice[], sorting: SortingState, owners: R
   })
 }
 
-const forgetCopy = (devices: readonly ExternalDevice[]) => {
-  const count = devices.length
-  return {
-    title: count === 1 ? `Stop remembering ${devices[0].name}?` : `Stop remembering ${count} devices?`,
-    description:
-      (count === 1 ? 'The device asks' : 'Each device asks') +
-      ' for verification on its next connection, and workflows can no longer connect to it on their own. ' +
-      'Current connections stay open.',
-    confirmLabel: count === 1 ? 'Stop remembering' : `Stop remembering ${count} devices`
-  }
-}
-
 /**
  * Remembered devices of every account. Administrators can stop remembering them one at a time or in bulk, which has
  * the same effect as the owner's own Stop remembering.
@@ -73,6 +62,8 @@ export const RememberedDevicesGrid = ({
   owners: Array<{ id: string; name: string }>
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsCasting.remembered')
+  const tCasting = useTranslations('settingsCasting')
   const [devices, setDevices] = useState(initialDevices ?? [])
   useValueChange([initialDevices], () => setDevices(initialDevices ?? []))
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
@@ -107,59 +98,68 @@ export const RememberedDevicesGrid = ({
       {
         id: 'name',
         accessorFn: device => device.name,
-        header: 'Device',
+        header: t('columns.device'),
         size: 220,
         enableHiding: false,
-        meta: { compactSlot: 'title', mobile: 'title', label: 'Device', skeleton: { kind: 'text', width: 'w-32' } },
+        meta: {
+          compactSlot: 'title',
+          mobile: 'title',
+          label: t('columns.device'),
+          skeleton: { kind: 'text', width: 'w-32' }
+        },
         cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
       },
       {
         id: 'owner',
         accessorFn: device => ownerName(ownerNames, device),
-        header: 'Owner',
+        header: t('columns.owner'),
         size: 180,
-        meta: { mobile: 'subtitle', label: 'Owner', skeleton: { kind: 'text', width: 'w-24' } },
+        meta: { mobile: 'subtitle', label: t('columns.owner'), skeleton: { kind: 'text', width: 'w-24' } },
         cell: ({ row }) => <span className='truncate'>{ownerName(ownerNames, row.original)}</span>
       },
       {
         id: 'transport',
         accessorFn: device => transportLabel[device.transport],
-        header: 'Connection',
+        header: t('columns.connection'),
         size: 110,
-        meta: { mobile: 'trailing', label: 'Connection', skeleton: { kind: 'text', width: 'w-10' } },
+        meta: { mobile: 'trailing', label: t('columns.connection'), skeleton: { kind: 'text', width: 'w-10' } },
         cell: ({ row }) => transportLabel[row.original.transport]
       },
       {
         id: 'until',
         accessorFn: device => device.rememberedUntil ?? '',
-        header: 'Remembered until',
+        header: t('columns.rememberedUntil'),
         size: 170,
         meta: {
           kind: 'time',
           compactSlot: 'details',
           showCompactLabel: true,
-          label: 'Remembered until',
+          label: t('columns.rememberedUntil'),
           skeleton: { kind: 'text', width: 'w-20' }
         },
         cell: ({ row }) =>
           row.original.rememberedUntil ? (
             <DataGridTime value={row.original.rememberedUntil} />
           ) : (
-            <span className='text-foreground-muted'>Until forgotten</span>
+            <span className='text-foreground-muted'>{t('untilForgotten')}</span>
           )
       },
       {
         id: 'workflows',
-        accessorFn: device => (device.unattendedConnect ? 'Allowed' : 'Not allowed'),
-        header: 'Workflow connections',
+        accessorFn: device => (device.unattendedConnect ? t('allowed') : t('notAllowed')),
+        header: t('columns.workflows'),
         size: 170,
         enableSorting: false,
-        meta: { compactSlot: 'details', showCompactLabel: true, label: 'Workflow connections' },
+        meta: { compactSlot: 'details', showCompactLabel: true, label: t('columns.workflows') },
         cell: ({ row }) =>
-          row.original.unattendedConnect ? 'Allowed' : <span className='text-foreground-muted'>Not allowed</span>
+          row.original.unattendedConnect ? (
+            t('allowed')
+          ) : (
+            <span className='text-foreground-muted'>{t('notAllowed')}</span>
+          )
       }
     ],
-    [ownerNames]
+    [ownerNames, t]
   )
 
   const ask = (devicesToForget: ExternalDevice[]) => {
@@ -171,7 +171,7 @@ export const RememberedDevicesGrid = ({
   const forget = async () => {
     if (pending || !target.length) return
     if (target.length > maxForgottenAtOnce) {
-      setError(`Select up to ${maxForgottenAtOnce} devices at a time.`)
+      setError(t('tooMany', { max: maxForgottenAtOnce }))
       return
     }
     setPending(true)
@@ -179,7 +179,7 @@ export const RememberedDevicesGrid = ({
     try {
       const result = await forgetRememberedExternalDevicesAction({ ids: target.map(device => device.id) })
       if (!result.ok) {
-        setError(`${result.error.message} Reference ${result.requestId}.`)
+        setError(tCasting('failureWithReference', { message: result.error.message, requestId: result.requestId }))
         return
       }
       // A device missing from the result was removed meanwhile, so it is not remembered either.
@@ -188,28 +188,40 @@ export const RememberedDevicesGrid = ({
       deselect(forgotten)
       toast({
         variant: 'success',
-        title: target.length === 1 ? `${target[0].name} is no longer remembered` : `${target.length} devices forgotten`,
-        description: 'They ask for verification on their next connection.'
+        title:
+          target.length === 1
+            ? t('forgottenOne', { name: target[0].name })
+            : t('forgottenMany', { count: target.length }),
+        description: t('forgottenDescription')
       })
       setTarget([])
     } catch {
-      setError('Could not stop remembering the devices. Try again.')
+      setError(t('forgetFailed'))
     } finally {
       setPending(false)
     }
   }
 
-  const copy = target.length ? forgetCopy(target) : null
+  const copy = target.length
+    ? {
+        title:
+          target.length === 1
+            ? t('confirmTitleOne', { name: target[0].name })
+            : t('confirmTitleMany', { count: target.length }),
+        description: t('confirmDescription', { count: target.length }),
+        confirmLabel: target.length === 1 ? t('stop') : t('confirmLabelMany', { count: target.length })
+      }
+    : null
 
   return (
     <>
       <DataGridWorkspace
-        sectionTitle='Remembered devices'
+        sectionTitle={t('title')}
         search={{
           value: searchDraft,
           applied: search,
           locallyByDefault: true,
-          placeholder: 'Search remembered devices',
+          placeholder: t('searchPlaceholder'),
           items: searchItems,
           onChange: setSearchDraft,
           onSubmit: setSearch
@@ -219,8 +231,8 @@ export const RememberedDevicesGrid = ({
           unavailable ? (
             <Notice
               tone='warning'
-              title='Remembered devices unavailable'
-              description='Rebroid could not list remembered devices. Refresh to try again.'
+              title={t('unavailableTitle')}
+              description={t('unavailableDescription')}
             />
           ) : null
         }
@@ -235,7 +247,7 @@ export const RememberedDevicesGrid = ({
               onClick={() => ask(selected)}
             >
               <IconShieldOff className='size-4' />
-              Stop remembering ({selected.length})
+              {t('stopSelected', { count: selected.length })}
             </Button>
           )
         }}
@@ -261,13 +273,13 @@ export const RememberedDevicesGrid = ({
           emptyState={
             <DataGridEmptyState
               artwork='external-devices'
-              title='No remembered devices'
-              description='Devices appear here when someone verifies them and chooses to remember them.'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
             />
           }
           rowQuickAction={({ original: device }) => (
             <RowActionButton
-              label={`Stop remembering ${device.name}`}
+              label={t('stopDevice', { name: device.name })}
               disabled={pending}
               onClick={() => ask([device])}
             >
@@ -283,7 +295,7 @@ export const RememberedDevicesGrid = ({
                   onSelect={() => ask(selected)}
                 >
                   <IconShieldOff className='size-4' />
-                  Stop remembering selected ({selected.length})
+                  {t('stopSelectedMenu', { count: selected.length })}
                 </ContextMenuItem>
               ) : null}
               <ContextMenuItem
@@ -292,7 +304,7 @@ export const RememberedDevicesGrid = ({
                 onSelect={() => ask([device])}
               >
                 <IconShieldOff className='size-4' />
-                Stop remembering
+                {t('stop')}
               </ContextMenuItem>
             </>
           )}
@@ -302,8 +314,8 @@ export const RememberedDevicesGrid = ({
         open={copy !== null}
         title={copy?.title}
         description={copy?.description}
-        confirmLabel={copy?.confirmLabel ?? 'Stop remembering'}
-        pendingLabel='Forgetting…'
+        confirmLabel={copy?.confirmLabel ?? t('stop')}
+        pendingLabel={t('forgetting')}
         pending={pending}
         error={error}
         onOpenChange={open => {
@@ -316,7 +328,7 @@ export const RememberedDevicesGrid = ({
       >
         {target.length > 1 ? (
           <ul
-            aria-label='Devices to forget'
+            aria-label={t('listLabel')}
             className='scrollbar-thin grid max-h-48 gap-1 overflow-y-auto rounded-control border border-surface-border/60 p-2 text-sm'
           >
             {target.map(device => (

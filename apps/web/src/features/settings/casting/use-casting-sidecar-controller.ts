@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -40,6 +41,8 @@ export const useCastingSidecarController = ({
   refreshKey: number
   onRefreshComplete?: (succeeded: boolean) => void
 }) => {
+  const t = useTranslations('settingsCasting.controller')
+  const tStatus = useTranslations('settingsCasting.sessions')
   const failureText = useFailureText()
   const [health, setHealth] = useState(initialHealth)
   const lastRefreshKey = useRef(0)
@@ -76,7 +79,7 @@ export const useCastingSidecarController = ({
       return {
         key: session.id,
         title: session.deviceName ?? app?.name ?? session.id,
-        detail: session.status + ' · ' + session.id,
+        detail: tStatus('statusValue', { status: session.status }) + ' · ' + session.id,
         keywords: sessionSearchText(session, app)
       }
     },
@@ -114,15 +117,15 @@ export const useCastingSidecarController = ({
       succeeded = true
     } catch (error) {
       toast({
-        title: 'Could not load casting sessions',
-        description: castingErrorMessage(error),
+        title: t('loadFailed'),
+        description: castingErrorMessage(error, t('unknownError')),
         variant: 'danger'
       })
     } finally {
       setBusy(null)
       onRefreshComplete?.(succeeded)
     }
-  }, [onRefreshComplete, readHealth, updateDisplayState])
+  }, [onRefreshComplete, readHealth, t, updateDisplayState])
 
   useEffect(() => {
     if (refreshKey > 0 && refreshKey !== lastRefreshKey.current) {
@@ -138,10 +141,10 @@ export const useCastingSidecarController = ({
       const result = await repairDisplaySidecarAction().catch(() => null)
       if (!result || (!result.ok && result.error.code === 'upstream_unavailable')) {
         toast({
-          title: 'Display service recovery unconfirmed',
-          description: `Recovery may still be in progress. Check the display service status before retrying.${
-            result ? ` Request ID ${result.requestId}.` : ''
-          }`,
+          title: t('recoveryUnconfirmed'),
+          description: result
+            ? t('recoveryUnconfirmedReference', { requestId: result.requestId })
+            : t('recoveryUnconfirmedDescription'),
           variant: 'warning'
         })
         const currentHealth = await getDisplaySidecarHealthAction().catch(() => null)
@@ -150,24 +153,28 @@ export const useCastingSidecarController = ({
       }
       if (!result.ok) {
         toast({
-          title: 'Could not recover the display service',
-          description: `${result.error.message} Request ID ${result.requestId}.`,
+          title: t('recoverFailed'),
+          description: t('recoverFailedDescription', { message: result.error.message, requestId: result.requestId }),
           variant: 'danger'
         })
         return
       }
       if (result.data.ok) {
-        toast({ title: 'Display service is ready', variant: 'success' })
+        toast({ title: t('ready'), variant: 'success' })
       } else {
         toast({
-          title: 'Display service is still unavailable',
+          title: t('stillUnavailable'),
           description: result.data.message,
           variant: 'warning'
         })
       }
       await updateDisplayState(result.data)
     } catch (error) {
-      toast({ title: 'Could not load casting sessions', description: castingErrorMessage(error), variant: 'danger' })
+      toast({
+        title: t('loadFailed'),
+        description: castingErrorMessage(error, t('unknownError')),
+        variant: 'danger'
+      })
     } finally {
       setBusy(null)
     }
@@ -188,8 +195,8 @@ export const useCastingSidecarController = ({
           return { ...session, status: released.status, lastActivityAt: released.lastActivityAt }
         },
         {
-          successTitle: targets.length === 1 ? 'Display session ended' : 'Selected display sessions ended',
-          failureTitle: targets.length === 1 ? 'Could not end display session' : 'Could not end all display sessions'
+          successTitle: targets.length === 1 ? t('endedOne') : t('endedMany'),
+          failureTitle: targets.length === 1 ? t('endFailedOne') : t('endFailedMany')
         }
       )
       const endedById = new Map(
