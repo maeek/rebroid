@@ -47,6 +47,7 @@ export const validateAvatarDataUrl = (avatarDataUrl: string | null | undefined) 
   const match = avatarDataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([\s\S]+)$/)
   if (!match || Buffer.from(match[2], 'base64').length > maxAvatarBytes) {
     throw new PublicActionError('Avatar must be a PNG, JPEG, or WebP image no larger than 2 MB.', {
+      messageKey: 'errors.accounts.avatarInvalid',
       code: 'validation',
       status: 422
     })
@@ -107,7 +108,11 @@ export const validateGroupIds = (groups: readonly UserGroup[], groupIds: unknown
   const knownIds = new Set(groups.map(group => group.id))
   const parsed = groupIdsSchema.safeParse(groupIds)
   if (!parsed.success || parsed.data.some(id => !knownIds.has(id))) {
-    throw new PublicActionError('Select existing groups.', { code: 'validation', status: 422 })
+    throw new PublicActionError('Select existing groups.', {
+      messageKey: 'errors.accounts.groupsInvalid',
+      code: 'validation',
+      status: 422
+    })
   }
   return [...new Set(parsed.data)]
 }
@@ -124,7 +129,11 @@ export const validateGroupPolicy = (permissions: PermissionMap, quotas: Partial<
   const parsedPermissions = groupPermissionsSchema.safeParse(permissions)
   const parsedQuotas = groupQuotaSchema.safeParse(quotas)
   if (!parsedPermissions.success || !parsedQuotas.success) {
-    throw new PublicActionError('Check the group permissions and quotas.', { code: 'validation', status: 422 })
+    throw new PublicActionError('Check the group permissions and quotas.', {
+      messageKey: 'errors.accounts.groupPolicyInvalid',
+      code: 'validation',
+      status: 422
+    })
   }
   return { permissions: parsedPermissions.data, quotas: normalizeGroupQuota(parsedQuotas.data) }
 }

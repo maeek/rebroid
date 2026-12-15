@@ -76,7 +76,11 @@ const enqueueUsersMutation = <Result>(mutation: (file: UsersFile, base: UsersFil
   )
   return pending.catch((error: unknown) => {
     if (!(error instanceof UsersDirectoryConflictError)) throw error
-    throw new PublicActionError('Accounts changed at the same time. Try again.', { code: 'conflict', status: 409 })
+    throw new PublicActionError('Accounts changed at the same time. Try again.', {
+      messageKey: 'errors.accounts.concurrentChange',
+      code: 'conflict',
+      status: 409
+    })
   })
 }
 

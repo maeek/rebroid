@@ -6,7 +6,11 @@ import {
 } from '@/server/persistence/settings-repository'
 import { webSettingsLimits } from '@/shared/contracts/ui-settings'
 import { defaultWebSettingsResponse } from '@/shared/model/settings/orchestrator-ui-settings'
-import { isPasswordMinimumLength, passwordMinimumLengthError } from '@/shared/model/settings/password-minimum-length'
+import {
+  isPasswordMinimumLength,
+  passwordMinimumLengthError,
+  passwordMinimumLengthLimits
+} from '@/shared/model/settings/password-minimum-length'
 import { isViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
 import type { WebSettings } from './types'
 
@@ -75,7 +79,12 @@ export const getWebSettings = () =>
 
 export const saveWebSettings = async (settings: Partial<WebSettings>) => {
   if (Object.hasOwn(settings, 'passwordMinimumLength') && !isPasswordMinimumLength(settings.passwordMinimumLength)) {
-    throw new PublicActionError(passwordMinimumLengthError, { code: 'validation', status: 422 })
+    throw new PublicActionError(passwordMinimumLengthError, {
+      code: 'validation',
+      status: 422,
+      messageKey: 'errors.password.minimumLengthRange',
+      messageValues: { min: passwordMinimumLengthLimits.min, max: passwordMinimumLengthLimits.max }
+    })
   }
   await getWebSettings()
   return updateSettingsDocument<WebSettings>(current => {

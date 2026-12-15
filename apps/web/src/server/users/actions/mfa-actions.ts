@@ -42,6 +42,7 @@ export const disableMfaAction = async (input: { currentPassword: string; code: s
       const { currentPassword, code } = parseActionInput(disableInputSchema, input)
       if (mfaLocked(user)) {
         throw new PublicActionError('Your administrator requires multi-factor authentication.', {
+          messageKey: 'errors.auth.mfaRequiredByAdmin',
           code: 'forbidden',
           status: 403
         })
