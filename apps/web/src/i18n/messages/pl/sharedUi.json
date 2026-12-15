@@ -137,7 +137,7 @@
     "alwaysAllowed": "Zawsze dozwolone"
   },
   "ipRangeBulkEdit": {
-    "lineError": "Wiersz {line, number}: {error}",
+    "lineError": "Wiersz {line, number, ::group-off}: {error}",
     "tooMany": "Wpisz maksymalnie {max, plural, one {# pozycję} few {# pozycje} many {# pozycji} other {# pozycji}}. Ta lista ma {count, number}.",
     "saveFailed": "Nie udało się zapisać listy. Spróbuj ponownie.",
     "fieldLabel": "Jeden zakres w wierszu",

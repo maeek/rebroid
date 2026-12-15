@@ -74,8 +74,8 @@
     "purgeAll": "Purge all logs"
   },
   "detail": {
-    "eventNumber": "Event {id, number}",
-    "position": "Event {id, number} · {position, number} of {total, number}",
+    "eventNumber": "Event {id, number, ::group-off}",
+    "position": "Event {id, number, ::group-off} · {position, number} of {total, number}",
     "previous": "Previous event",
     "next": "Next event",
     "close": "Close event details",

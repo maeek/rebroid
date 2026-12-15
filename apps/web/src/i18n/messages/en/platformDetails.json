@@ -94,7 +94,7 @@
     },
     "overview": {
       "state": {
-        "exited": "Exited with code {code, number}",
+        "exited": "Exited with code {code, number, ::group-off}",
         "neverStarted": "Created, never started"
       },
       "restartPolicy": {
@@ -477,7 +477,7 @@
     "messages": {
       "inputOverflow": "Terminal input exceeded the connection buffer.",
       "exited": "Shell exited.",
-      "exitedWithCode": "Shell exited with code {code, number}.",
+      "exitedWithCode": "Shell exited with code {code, number, ::group-off}.",
       "ended": "Terminal connection ended.",
       "connectFailed": "Could not connect to the terminal.",
       "initFailed": "Could not initialize the terminal.",

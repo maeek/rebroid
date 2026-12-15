@@ -44,8 +44,8 @@
       "field": {
         "source": "Źródło dla {key}",
         "switchValue": "Wartość przełącznika",
-        "ruleValue": "Wartość reguły {rule, number} w grupie {group, number}",
-        "ruleComparison": "Porównanie reguły {rule, number} w grupie {group, number}"
+        "ruleValue": "Wartość reguły {rule, number, ::group-off} w grupie {group, number}",
+        "ruleComparison": "Porównanie reguły {rule, number, ::group-off} w grupie {group, number}"
       },
       "reason": {
         "unavailable": "które nie jest dostępne w tym kroku.",

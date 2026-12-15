@@ -137,7 +137,7 @@
     "alwaysAllowed": "Always allowed"
   },
   "ipRangeBulkEdit": {
-    "lineError": "Line {line, number}: {error}",
+    "lineError": "Line {line, number, ::group-off}: {error}",
     "tooMany": "Enter up to {max, number} entries. This list has {count, number}.",
     "saveFailed": "Could not save the list. Try again.",
     "fieldLabel": "One range per line",

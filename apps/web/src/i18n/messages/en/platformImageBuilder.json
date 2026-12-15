@@ -157,7 +157,7 @@
     "localFilesNote": "{files}. Matching files are prepared automatically when you build.",
     "sources": "Dockerfile context sources",
     "noSources": "No local COPY or ADD sources detected.",
-    "sourceLine": "{instruction} line {line, number} · {detail}",
+    "sourceLine": "{instruction} line {line, number, ::group-off} · {detail}",
     "status": {
       "selected": "Ready",
       "uploadsOnBuild": "Uploads on build",

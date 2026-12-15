@@ -25,7 +25,7 @@
     "androidFilePath": "Ścieżka pliku na Androidzie"
   },
   "pixels": {
-    "point": "({x, number}, {y, number}) px",
+    "point": "({x, number, ::group-off}, {y, number, ::group-off}) px",
     "swipe": "({x1, number}, {y1, number}) → ({x2, number}, {y2, number}) px",
     "x": "X",
     "y": "Y",
@@ -125,7 +125,7 @@
     "endY": "Koniec Y"
   },
   "tapNormalized": {
-    "summary": "{x, number}% w poziomie, {y, number}% w pionie",
+    "summary": "{x, number, ::group-off}% w poziomie, {y, number, ::group-off}% w pionie",
     "across": "W poziomie",
     "down": "W pionie",
     "center": "Środek"

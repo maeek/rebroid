@@ -44,8 +44,8 @@
       "field": {
         "source": "Source for {key}",
         "switchValue": "Switch value",
-        "ruleValue": "Group {group, number}, rule {rule, number} value",
-        "ruleComparison": "Group {group, number}, rule {rule, number} comparison"
+        "ruleValue": "Group {group, number}, rule {rule, number, ::group-off} value",
+        "ruleComparison": "Group {group, number}, rule {rule, number, ::group-off} comparison"
       },
       "reason": {
         "unavailable": "which is unavailable at this step.",

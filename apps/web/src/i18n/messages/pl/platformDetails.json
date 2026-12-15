@@ -94,7 +94,7 @@
     },
     "overview": {
       "state": {
-        "exited": "Zakończony z kodem {code, number}",
+        "exited": "Zakończony z kodem {code, number, ::group-off}",
         "neverStarted": "Utworzony, nigdy nie uruchomiony"
       },
       "restartPolicy": {
@@ -477,7 +477,7 @@
     "messages": {
       "inputOverflow": "Dane wejściowe terminala przekroczyły bufor połączenia.",
       "exited": "Powłoka zakończyła działanie.",
-      "exitedWithCode": "Powłoka zakończyła działanie z kodem {code, number}.",
+      "exitedWithCode": "Powłoka zakończyła działanie z kodem {code, number, ::group-off}.",
       "ended": "Połączenie z terminalem zakończone.",
       "connectFailed": "Nie udało się połączyć z terminalem.",
       "initFailed": "Nie udało się zainicjować terminala.",

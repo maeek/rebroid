@@ -157,7 +157,7 @@
     "localFilesNote": "{files}. Pasujące pliki zostaną przygotowane automatycznie podczas budowania.",
     "sources": "Źródła kontekstu w pliku Dockerfile",
     "noSources": "Nie wykryto lokalnych źródeł COPY ani ADD.",
-    "sourceLine": "{instruction}, wiersz {line, number} · {detail}",
+    "sourceLine": "{instruction}, wiersz {line, number, ::group-off} · {detail}",
     "status": {
       "selected": "Gotowe",
       "uploadsOnBuild": "Prześle się przy budowaniu",
