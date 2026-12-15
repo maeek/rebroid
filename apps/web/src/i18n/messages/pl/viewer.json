@@ -664,5 +664,227 @@
       "bitrateDescription": "Przepływność strumienia w Mbps.",
       "bitrateRange": "Zakres przepływności"
     }
+  },
+  "ai": {
+    "message": {
+      "yourMessage": "Twoja wiadomość",
+      "defaultTitle": "Agent AI"
+    },
+    "conversation": {
+      "region": "Rozmowa z urządzeniem",
+      "heading": "Rozmowa",
+      "actions": "Działania dotyczące rozmowy",
+      "export": "Eksportuj rozmowę",
+      "clear": "Wyczyść rozmowę",
+      "suggestions": "Sugerowane prośby"
+    },
+    "transcript": {
+      "region": "Zapis rozmowy z agentem AI",
+      "loading": "Wczytywanie historii czatu AI",
+      "emptyTitle": "Zleć zadanie agentowi urządzenia",
+      "emptyDescription": "Spróbuj zapytać, co jest widoczne na ekranie Androida.",
+      "latest": "Najnowsze wiadomości",
+      "historyFailedTitle": "Nie udało się wczytać historii czatu",
+      "historyFailedDescription": "Twoje oczekujące wiadomości nadal są tutaj.",
+      "retryHistory": "Ponów historię"
+    },
+    "queue": {
+      "behindEarlier": "W kolejce za wcześniejszymi zadaniami.",
+      "behindCurrent": "W kolejce za bieżącym zadaniem.",
+      "ready": "Gotowe do uruchomienia. Wybierz Uruchom następne zadanie, gdy będziesz gotowy.",
+      "next": "To zadanie jest następne w kolejce."
+    },
+    "turn": {
+      "agent": "Agent",
+      "blocked": "Zablokowano",
+      "starting": "Uruchamianie zadania…",
+      "verifiedObservations": "Zweryfikowane obserwacje",
+      "observation": "Obserwacja {number}",
+      "taskActivity": "Aktywność zadania",
+      "canceled": "Uruchomienie anulowane."
+    },
+    "status": {
+      "waitingForHistory": "Oczekiwanie na historię czatu",
+      "queued": "W kolejce",
+      "starting": "Uruchamianie",
+      "running": "W toku",
+      "canceling": "Anulowanie",
+      "done": "Gotowe",
+      "canceled": "Anulowano",
+      "failed": "Niepowodzenie"
+    },
+    "composer": {
+      "label": "Napisz do agenta urządzenia",
+      "placeholderRunning": "Opisz zadanie dla tego urządzenia z Androidem…",
+      "placeholderIdle": "Przygotuj zadanie…",
+      "queueMessage": "Dodaj wiadomość do kolejki",
+      "sendMessage": "Wyślij wiadomość",
+      "stop": "Zatrzymaj",
+      "startingTask": "Uruchamianie zadania",
+      "canceling": "Anulowanie",
+      "runNextTask": "Uruchom następne zadanie",
+      "notReady": "Wysłanie wymaga gotowego urządzenia i włączonego modelu AI.",
+      "needsModel": "Włącz model sterowania urządzeniem u dostawców AI, aby wysyłać zadania.",
+      "deviceNotReady": "Urządzenie musi być gotowe, aby wysyłać zadania.",
+      "loadingModels": "Wczytywanie dostępnych modeli…",
+      "screenMetadata": "Obrazy ekranu i rozpoznany tekst mogą zostać wysłane do wybranych dostawców AI.",
+      "runTimeLimit": "Limit czasu działania"
+    },
+    "indicator": {
+      "stopping": "Bezpieczne zatrzymywanie…",
+      "working": "Wykonywanie kolejnego kroku…"
+    },
+    "save": {
+      "draft": "Przygotuj przepływ pracy",
+      "drafting": "Przygotowywanie…",
+      "failed": "Nie udało się przygotować przepływu pracy",
+      "unknown": "Nieznany błąd"
+    },
+    "export": {
+      "failed": "Nie udało się wyeksportować rozmowy",
+      "unknown": "Nieznany błąd"
+    },
+    "notice": {
+      "messageSent": "Wiadomość wysłana",
+      "taskQueued": "Zadanie dodane do kolejki"
+    },
+    "plan": {
+      "label": "Plan zadania agenta",
+      "updated": "Zaktualizowany plan",
+      "task": "Plan zadania",
+      "steps": "{count, plural, one {# sprawdzalny krok} few {# sprawdzalne kroki} many {# sprawdzalnych kroków} other {# sprawdzalnego kroku}}"
+    },
+    "approval": {
+      "required": "Wymagana zgoda",
+      "scope": "Zgoda dotyczy jednego kolejnego uruchomienia i listy dozwolonych poleceń tylko do odczytu.",
+      "keepBlocked": "Zostaw zablokowane",
+      "allowOnce": "Zezwól jednorazowo",
+      "queued": "Zgoda dodana do kolejki jako kolejne działanie.",
+      "kept": "Prośba pozostaje zablokowana."
+    },
+    "perception": {
+      "inspected": "Sprawdzony ekran",
+      "visionConfidence": "Pewność rozpoznania: {percent}%.",
+      "visibleText": "Widoczny tekst: {values}"
+    },
+    "tool": {
+      "failed": "Narzędzie zakończyło się błędem",
+      "completed": "Narzędzie zakończone",
+      "using": "Używanie narzędzia",
+      "input": "Wejście",
+      "result": "Wynik"
+    },
+    "presets": {
+      "inspectScreen": "Sprawdź ekran",
+      "openSettings": "Otwórz ustawienia",
+      "findPackage": "Znajdź pakiet",
+      "readScreenText": "Odczytaj tekst z ekranu",
+      "navigateSafely": "Bezpiecznie nawiguj"
+    },
+    "reasoning": {
+      "reasoned": "Rozważono następny krok",
+      "prepared": "Przygotowano następny krok",
+      "outputTokens": "{count, plural, one {# token wyjściowy} few {# tokeny wyjściowe} many {# tokenów wyjściowych} other {# tokena wyjściowego}}"
+    }
+  },
+  "workflows": {
+    "deletedWorkflow": "Usunięty przepływ pracy",
+    "launch": "Uruchom przepływ pracy",
+    "details": {
+      "label": "Szczegóły uruchomienia",
+      "notFound": "Nie znaleziono uruchomienia przepływu pracy",
+      "loadFailed": "Nie udało się wczytać uruchomienia",
+      "notFoundDescription": "To uruchomienie jest niedostępne w tej aplikacji.",
+      "retry": "Ponów",
+      "runAgain": "Uruchom ponownie",
+      "fixInEditor": "Napraw w edytorze",
+      "openInEditor": "Otwórz w edytorze",
+      "stopping": "Zatrzymywanie…",
+      "stopRun": "Zatrzymaj uruchomienie",
+      "refreshFailed": "Nie udało się odświeżyć uruchomienia",
+      "stopFailed": "Nie udało się zatrzymać uruchomienia",
+      "summary": "Podsumowanie",
+      "events": "Zdarzenia"
+    },
+    "fields": {
+      "runId": "ID uruchomienia",
+      "created": "Utworzono",
+      "started": "Rozpoczęto",
+      "finished": "Zakończono",
+      "duration": "Czas trwania",
+      "trigger": "Wyzwalacz",
+      "profile": "Profil"
+    },
+    "history": {
+      "title": "Historia uruchomień",
+      "columns": {
+        "workflow": "Przepływ pracy",
+        "status": "Status",
+        "time": "Czas",
+        "trigger": "Wyzwalacz",
+        "duration": "Czas trwania"
+      },
+      "run": "Uruchomienie {id}",
+      "searchPlaceholder": "Szukaj przepływów pracy lub ID uruchomień",
+      "searchScope": "Historia uruchomień urządzenia",
+      "searchDetail": "Uruchomienie {id} · {status}",
+      "refreshFailed": "Nie udało się odświeżyć uruchomień",
+      "loadFailed": "Nie udało się wczytać uruchomień",
+      "emptyTitle": "Brak uruchomień przepływów pracy",
+      "emptyDescription": "Uruchom przepływ pracy w tej aplikacji, aby zobaczyć go tutaj.",
+      "itemLabel": "uruchomień"
+    },
+    "trigger": {
+      "webhook": "Webhook",
+      "api": "API",
+      "manual": "Ręcznie",
+      "schedule": "Zaplanowane"
+    },
+    "outcome": {
+      "steps": "{count, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}}",
+      "allPassed": "Wszystkie {steps} zaliczone w {duration}",
+      "finishedIn": "Zakończono w {duration}",
+      "failedBeforeFirst": "Niepowodzenie przed pierwszym krokiem",
+      "failedAtStep": "Niepowodzenie w kroku {step}",
+      "passedStoppedAfter": "{passed} zaliczone · zatrzymano po {duration}",
+      "stoppedAfterStep": "Zatrzymano po kroku {count}",
+      "stoppedBeforeFirst": "Zatrzymano przed pierwszym krokiem",
+      "passed": "{passed} zaliczone",
+      "doneSoFar": "Dotychczas: {steps}",
+      "starting": "Uruchamianie",
+      "slowerThanUsual": "wolniej niż zwykle ({usual})",
+      "fasterThanUsual": "szybciej niż zwykle ({usual})",
+      "aboutAsFast": "mniej więcej tak szybko jak zwykle",
+      "firstFailureAfter": "Pierwsza porażka po {passes, plural, one {# zaliczonym uruchomieniu} few {# zaliczonych uruchomieniach} many {# zaliczonych uruchomieniach} other {# zaliczonych uruchomieniach}}",
+      "passedOfTotal": "{passed} z {total} zaliczone",
+      "median": " · mediana {duration}"
+    },
+    "summary": {
+      "profile": {
+        "temporary": "tymczasowy profil",
+        "named": "profil {name}",
+        "default": "domyślny"
+      },
+      "stepFailed": "{step}: niepowodzenie",
+      "couldNotStart": "Przepływu pracy nie udało się uruchomić",
+      "requestId": "ID żądania",
+      "copyRequestId": "Kopiuj ID żądania",
+      "steps": "Kroki",
+      "skipped": "Pominięte",
+      "lastRuns": "Ostatnie {count, plural, one {# uruchomienie} few {# uruchomienia} many {# uruchomień} other {# uruchomienia}}",
+      "recentAria": "Ostatnie {count, plural, one {# uruchomienie} few {# uruchomienia} many {# uruchomień} other {# uruchomienia}}, od najstarszego",
+      "recentRunAria": "Uruchomienie {status} z {date}",
+      "run": "Uruchomienie",
+      "copyRunId": "Kopiuj ID uruchomienia",
+      "openTrace": "Otwórz pełny ślad",
+      "fullTrace": "Pełny ślad",
+      "status": {
+        "passed": "Zaliczone",
+        "failed": "Niepowodzenie",
+        "stopped": "Zatrzymane",
+        "running": "W toku",
+        "queued": "W kolejce"
+      }
+    }
   }
 }

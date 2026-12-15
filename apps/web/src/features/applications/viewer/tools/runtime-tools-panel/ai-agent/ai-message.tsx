@@ -1,22 +1,26 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from '@/lib/utils'
 import { normalizePublicAiText } from './public-ai-text'
 
-export const AiUserMessage = ({ children }: { children: ReactNode }) => (
-  <div
-    className='ml-auto grid max-w-[88%] justify-items-end'
-    aria-label='Your message'
-  >
-    <div className='wrap-anywhere whitespace-pre-wrap rounded-feature bg-surface-editor px-4 py-3 text-sm leading-6 text-foreground'>
-      {children}
+export const AiUserMessage = ({ children }: { children: ReactNode }) => {
+  const t = useTranslations('viewer.ai.message')
+  return (
+    <div
+      className='ml-auto grid max-w-[88%] justify-items-end'
+      aria-label={t('yourMessage')}
+    >
+      <div className='wrap-anywhere whitespace-pre-wrap rounded-feature bg-surface-editor px-4 py-3 text-sm leading-6 text-foreground'>
+        {children}
+      </div>
     </div>
-  </div>
-)
+  )
+}
 
 export const AiAssistantBlock = ({
-  title = 'AI agent',
+  title,
   meta,
   children,
   className
@@ -25,17 +29,20 @@ export const AiAssistantBlock = ({
   meta?: ReactNode
   children: ReactNode
   className?: string
-}) => (
-  <div className={cn('min-w-0', className)}>
-    <div className='grid min-w-0 flex-1 gap-2.5'>
-      <div className='flex min-w-0 flex-wrap items-center gap-2'>
-        <span className='text-xs font-medium text-foreground-muted'>{title}</span>
-        {meta ? <div className='shrink-0'>{meta}</div> : null}
+}) => {
+  const t = useTranslations('viewer.ai.message')
+  return (
+    <div className={cn('min-w-0', className)}>
+      <div className='grid min-w-0 flex-1 gap-2.5'>
+        <div className='flex min-w-0 flex-wrap items-center gap-2'>
+          <span className='text-xs font-medium text-foreground-muted'>{title ?? t('defaultTitle')}</span>
+          {meta ? <div className='shrink-0'>{meta}</div> : null}
+        </div>
+        {children}
       </div>
-      {children}
     </div>
-  </div>
-)
+  )
+}
 
 export const AiAssistantText = ({ children, muted }: { children: ReactNode; muted?: boolean }) => (
   <div

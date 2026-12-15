@@ -1,4 +1,5 @@
 import { IconAlertTriangle, IconCheck, IconLoader2, IconTool } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { AiToolDetails } from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-message'
 import { cn } from '@/lib/utils'
@@ -19,10 +20,10 @@ const toolValueText = (value: ToolEventRowValue['value']) => {
 
 type ToolStatus = ToolTimelineItem['status']
 
-const toolStatusLabel: Record<ToolStatus, string> = {
-  failed: 'Tool failed',
-  used: 'Tool completed',
-  using: 'Using tool'
+const toolStatusKey: Record<ToolStatus, 'failed' | 'completed' | 'using'> = {
+  failed: 'failed',
+  used: 'completed',
+  using: 'using'
 }
 
 const toolStatusClassName: Record<ToolStatus, string> = {
@@ -58,7 +59,8 @@ export const ToolEventRow = ({ item }: { item: ToolEventRowValue }) => {
 }
 
 export const ToolEventView = ({ item }: { item: ToolTimelineItem }) => {
-  const label = toolStatusLabel[item.status]
+  const t = useTranslations('viewer.ai.tool')
+  const label = t(toolStatusKey[item.status])
   const hasArguments = item.arguments.length > 0
   const hasOutput = item.output.length > 0
 
@@ -92,7 +94,9 @@ export const ToolEventView = ({ item }: { item: ToolTimelineItem }) => {
         <div className='grid gap-2 px-3 pb-3'>
           {hasArguments ? (
             <div className='grid gap-1'>
-              <span className='text-xs font-medium uppercase tracking-[0.12em] text-foreground-muted'>Input</span>
+              <span className='text-xs font-medium uppercase tracking-[0.12em] text-foreground-muted'>
+                {t('input')}
+              </span>
               <AiToolDetails>
                 {item.arguments.map(argument => (
                   <ToolEventRow
@@ -105,7 +109,9 @@ export const ToolEventView = ({ item }: { item: ToolTimelineItem }) => {
           ) : null}
           {hasOutput ? (
             <div className='grid gap-1'>
-              <span className='text-xs font-medium uppercase tracking-[0.12em] text-foreground-muted'>Result</span>
+              <span className='text-xs font-medium uppercase tracking-[0.12em] text-foreground-muted'>
+                {t('result')}
+              </span>
               <AiToolDetails>
                 {item.output.map(output => (
                   <ToolEventRow

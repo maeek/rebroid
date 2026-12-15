@@ -1,4 +1,5 @@
 import { IconCheck, IconCircle, IconListCheck, IconLoader2 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import type { AgentPlanStep } from '../ai-agent-chat-presentation'
@@ -16,11 +17,12 @@ const StepMarkerIcon = ({ status }: { status: AgentPlanStep['status'] }) => {
 }
 
 export const AgentPlanCard = ({ steps, updated }: { steps: AgentPlanStep[]; updated: boolean }) => {
+  const t = useTranslations('viewer.ai.plan')
   if (steps.length === 0) return null
   const completed = steps.filter(step => step.status === 'completed').length
   return (
     <section
-      aria-label='Agent task plan'
+      aria-label={t('label')}
       className='overflow-hidden rounded-panel bg-surface-editor'
     >
       <div className='flex items-center justify-between gap-3 px-3 py-2.5'>
@@ -29,15 +31,15 @@ export const AgentPlanCard = ({ steps, updated }: { steps: AgentPlanStep[]; upda
             <IconListCheck className='size-4' />
           </span>
           <div className='min-w-0'>
-            <div className='text-xs font-medium text-foreground'>{updated ? 'Updated plan' : 'Task plan'}</div>
-            <div className='text-xs text-foreground-muted'>{steps.length} verifiable steps</div>
+            <div className='text-xs font-medium text-foreground'>{updated ? t('updated') : t('task')}</div>
+            <div className='text-xs text-foreground-muted'>{t('steps', { count: steps.length })}</div>
           </div>
         </div>
         <Badge
           variant={completed === steps.length ? 'success' : 'neutral'}
           className='shrink-0 font-medium tabular-nums'
         >
-          {completed}/{steps.length}
+          {`${completed}/${steps.length}`}
         </Badge>
       </div>
       <ol className='grid px-3 py-2'>

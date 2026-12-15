@@ -1,17 +1,18 @@
 import type { ChatTurn, ChatTurnStatus } from './ai-agent-chat-utils'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 
 export const visibleChatTurnEvents = (turn: ChatTurn) =>
   turn.events.filter(event => event.type !== 'heartbeat' && event.message.trim().length > 0)
 
-export const chatTurnTitle = (turn: ChatTurn) => {
-  if (turn.status === 'waiting-for-history') return 'Waiting for chat history'
-  if (turn.status === 'queued') return 'Queued'
-  if (turn.status === 'starting') return 'Starting'
-  if (turn.status === 'running') return 'Running'
-  if (turn.status === 'canceling') return 'Canceling'
-  if (turn.status === 'success') return 'Done'
-  if (turn.status === 'canceled') return 'Canceled'
-  return 'Failed'
+export const chatTurnTitle = (turn: ChatTurn, t: ViewerTranslator<'viewer.ai.status'>) => {
+  if (turn.status === 'waiting-for-history') return t('waitingForHistory')
+  if (turn.status === 'queued') return t('queued')
+  if (turn.status === 'starting') return t('starting')
+  if (turn.status === 'running') return t('running')
+  if (turn.status === 'canceling') return t('canceling')
+  if (turn.status === 'success') return t('done')
+  if (turn.status === 'canceled') return t('canceled')
+  return t('failed')
 }
 
 export const chatTurnStatusIsWorking = (status: ChatTurnStatus | 'blocked' | 'completed') =>

@@ -1,4 +1,5 @@
 import type { AiAgentTarget } from './ai-agent-target'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 
 type AiAgentPromptPreset = {
   id: string
@@ -8,11 +9,14 @@ type AiAgentPromptPreset = {
 
 const appLabel = (app: AiAgentTarget) => `${app.name} (${app.id})`
 
-export const aiAgentPromptPresets = (app: AiAgentTarget): AiAgentPromptPreset[] =>
+export const aiAgentPromptPresets = (
+  app: AiAgentTarget,
+  t: ViewerTranslator<'viewer.ai.presets'>
+): AiAgentPromptPreset[] =>
   [
     {
       id: 'inspect-screen',
-      label: 'Inspect screen',
+      label: t('inspectScreen'),
       prompt: [
         `Inspect the current screen in ${appLabel(app)}.`,
         'Report the visible app/screen, available controls, and the safest confirmed next action without guessing unlabeled icons.'
@@ -20,7 +24,7 @@ export const aiAgentPromptPresets = (app: AiAgentTarget): AiAgentPromptPreset[] 
     },
     {
       id: 'open-settings',
-      label: 'Open Settings',
+      label: t('openSettings'),
       prompt: [
         'Open Android system Settings using confirmed package or Settings intent routes.',
         'Observe the result and report the visible settings screen.'
@@ -28,7 +32,7 @@ export const aiAgentPromptPresets = (app: AiAgentTarget): AiAgentPromptPreset[] 
     },
     {
       id: 'find-package',
-      label: 'Find package',
+      label: t('findPackage'),
       prompt: [
         'List installed Android packages with a narrow query related to the task.',
         'Explain which package or route is confirmed before launching anything.'
@@ -36,7 +40,7 @@ export const aiAgentPromptPresets = (app: AiAgentTarget): AiAgentPromptPreset[] 
     },
     {
       id: 'read-screen-text',
-      label: 'Read screen text',
+      label: t('readScreenText'),
       prompt: [
         `Extract the important visible text from ${appLabel(app)}.`,
         'Group labels, values, alerts, and navigation items so the result is easy to scan.'
@@ -44,7 +48,7 @@ export const aiAgentPromptPresets = (app: AiAgentTarget): AiAgentPromptPreset[] 
     },
     {
       id: 'navigate-safely',
-      label: 'Navigate safely',
+      label: t('navigateSafely'),
       prompt: [
         `Use the latest observation in ${appLabel(app)} to choose one confirmed navigation action.`,
         'Execute it, observe again, and stop if the expected screen is not reached.'

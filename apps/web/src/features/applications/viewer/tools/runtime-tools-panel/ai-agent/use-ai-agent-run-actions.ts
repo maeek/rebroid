@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { Dispatch, RefObject, SetStateAction } from 'react'
+import { useTranslations } from 'next-intl'
 import { useConfirmedFeedback } from '@/hooks/use-confirmed-feedback'
 import {
   cancelAutomationRunAction,
@@ -57,6 +58,7 @@ export const useAiAgentRunActions = ({
   history: { ready: boolean; reload: () => void }
   onRunStarted?: (run: AutomationRun) => void
 }) => {
+  const t = useTranslations('viewer.ai.notice')
   const {
     turns,
     setTurns,
@@ -170,7 +172,7 @@ export const useAiAgentRunActions = ({
   const sendTurn = async (turn: ChatTurn, version: number, draft?: string) => {
     const accepted = await startTurn(turn, conversationBeforeTurn(turn.id, turns))
     if (version !== submissionVersion.current) return
-    if (accepted) submission.confirm('Message sent')
+    if (accepted) submission.confirm(t('messageSent'))
     else if (accepted === false && draft !== undefined) setPrompt(current => current || draft)
   }
 
@@ -222,7 +224,7 @@ export const useAiAgentRunActions = ({
     setTurns(current => [...current, nextTurn])
     if (options.clearComposer) setPrompt('')
     if (status === 'starting') await sendTurn(nextTurn, version, draft)
-    if (status === 'queued') submission.confirm('Task queued')
+    if (status === 'queued') submission.confirm(t('taskQueued'))
   }
 
   const submit = async () => {

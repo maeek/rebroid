@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { IconEdit, IconFileText, IconListDetails, IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
@@ -39,6 +40,7 @@ export function AppWorkflowRunDetails({
   /** Opens the run dialog for the same workflow; omitted where this tab cannot start runs. */
   onRunAgain?: (workflowId: string) => void
 }) {
+  const t = useTranslations('viewer.workflows')
   const [tab, setTab] = useState('summary')
   const query = useQuery({
     queryKey: ['application-workflow-run', endpoint, runId],
@@ -61,9 +63,9 @@ export function AppWorkflowRunDetails({
       <StateView
         scope='grid'
         kind='error'
-        title={unavailable ? 'Workflow run not found' : 'Could not load workflow run'}
-        description={unavailable ? 'This run is unavailable for this app.' : query.error.message}
-        actions={unavailable ? undefined : [{ label: 'Retry', onClick: () => void query.refetch() }]}
+        title={unavailable ? t('details.notFound') : t('details.loadFailed')}
+        description={unavailable ? t('details.notFoundDescription') : query.error.message}
+        actions={unavailable ? undefined : [{ label: t('details.retry'), onClick: () => void query.refetch() }]}
       />
     ) : (
       <AppWorkflowRunDetailsLoading />
@@ -72,7 +74,7 @@ export function AppWorkflowRunDetails({
 
   return (
     <Section
-      title={run.automationName ?? 'Deleted workflow'}
+      title={run.automationName ?? t('deletedWorkflow')}
       surface='plain'
       headingSpacing='compact'
       titleClassName='flex-wrap items-center gap-x-3 gap-y-2'
@@ -89,7 +91,7 @@ export function AppWorkflowRunDetails({
               onClick={() => onRunAgain(run.automationId)}
             >
               <IconPlayerPlay />
-              Run again
+              {t('details.runAgain')}
             </Button>
           ) : null}
           {run.automationName && canEditWorkflow ? (
@@ -100,7 +102,7 @@ export function AppWorkflowRunDetails({
             >
               <ResourceLink href={`/automations/${encodeURIComponent(run.automationId)}`}>
                 <IconEdit />
-                {run.status === 'failed' ? 'Fix in editor' : 'Open in editor'}
+                {run.status === 'failed' ? t('details.fixInEditor') : t('details.openInEditor')}
               </ResourceLink>
             </Button>
           ) : null}
@@ -110,11 +112,11 @@ export function AppWorkflowRunDetails({
               variant='secondary'
               size='sm'
               pending={stopping}
-              pendingLabel='Stopping…'
+              pendingLabel={t('details.stopping')}
               onClick={() => void stop()}
             >
               <IconPlayerStop />
-              Stop run
+              {t('details.stopRun')}
             </MutationButton>
           ) : null}
         </div>
@@ -122,13 +124,13 @@ export function AppWorkflowRunDetails({
     >
       {query.error ? (
         <Notice
-          title='Could not refresh workflow run'
+          title={t('details.refreshFailed')}
           tone='warning'
         />
       ) : null}
       {stopError ? (
         <Notice
-          title='Could not stop workflow run'
+          title={t('details.stopFailed')}
           description={stopError.message}
           tone='danger'
         />
@@ -139,7 +141,7 @@ export function AppWorkflowRunDetails({
         className='grid min-w-0 gap-3'
       >
         <TabsList
-          ariaLabel='Run details'
+          ariaLabel={t('details.label')}
           variant='resource'
           className='w-fit max-w-full'
         >
@@ -147,13 +149,13 @@ export function AppWorkflowRunDetails({
             value='summary'
             icon={<IconFileText className='size-4' />}
           >
-            Summary
+            {t('details.summary')}
           </TabsTrigger>
           <TabsTrigger
             value='events'
             icon={<IconListDetails className='size-4' />}
           >
-            Events
+            {t('details.events')}
           </TabsTrigger>
         </TabsList>
         <TabsPanel

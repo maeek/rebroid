@@ -3,9 +3,11 @@
 import type { MouseEvent } from 'react'
 import { IconArrowUpRight, IconCheck, IconMinus, IconX } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Notice } from '@/components/ui/notice'
 import { getBff } from '@/lib/http/bff'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { workflowAuthorizationFailure, workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
@@ -15,6 +17,7 @@ import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import {
+  type WorkflowTranslator,
   recentRunsLabel,
   stepElapsed,
   workflowRunOutcome,
@@ -57,14 +60,18 @@ export const AppWorkflowRunSummary = ({
   href: (runId: string) => string
   onOpenRun: (runId: string) => void
 }) => {
+  const t = useTranslations('viewer.workflows')
+  const formatters = useFormatters()
   const others = (recent ?? []).filter(item => item.id !== run.id)
-  const outcome = workflowRunOutcome(run, others)
+  const outcome = workflowRunOutcome(run, others, t)
   const failedStep = run.stepResults[outcome.failedIndex]
   const authorizationFailure = workflowAuthorizationFailure(run.failureCode)
   const active = isActiveRunStatus(run.status)
   const profile =
-    run.targetProfileMode === 'temporary' ? 'temporary profile' : `${run.targetProfileName ?? 'default'} profile`
-  const recentLabel = recent ? recentRunsLabel(recent, run.id) : null
+    run.targetProfileMode === 'temporary'
+      ? t('summary.profile.temporary')
+      : t('summary.profile.named', { name: run.targetProfileName ?? t('summary.profile.default') })
+  const recentLabel = recent ? recentRunsLabel(recent, run.id, t) : null
 
   return (
     <div className='grid min-w-0 gap-4'>
@@ -78,7 +85,9 @@ export const AppWorkflowRunSummary = ({
         <Notice
           title={
             authorizationFailure?.title ??
-            (failedStep ? `${workflowRunStepLabel(failedStep.uses)} failed` : 'The workflow could not start')
+            (failedStep
+              ? t('summary.stepFailed', { step: workflowRunStepLabel(failedStep.uses) })
+              : t('summary.couldNotStart'))
           }
           description={
             authorizationFailure?.description ??
@@ -88,10 +97,10 @@ export const AppWorkflowRunSummary = ({
         >
           {run.failureRequestId ? (
             <p className='flex items-center gap-1'>
-              Request ID <code className='font-mono text-xs'>{run.failureRequestId}</code>
+              {t('summary.requestId')} <code className='font-mono text-xs'>{run.failureRequestId}</code>
               <CopyButton
                 value={run.failureRequestId}
-                label='Copy request ID'
+                label={t('summary.copyRequestId')}
                 iconOnly
                 size='icon-sm'
                 variant='ghost'
@@ -102,7 +111,7 @@ export const AppWorkflowRunSummary = ({
       ) : null}
       {run.stepResults.length ? (
         <ol
-          aria-label='Steps'
+          aria-label={t('summary.steps')}
           className='grid overflow-hidden rounded-panel bg-surface-editor'
         >
           {run.stepResults.map((step, index) => (
@@ -116,9 +125,9 @@ export const AppWorkflowRunSummary = ({
               <StepStatusIcon status={step.status} />
               <span className={cn('min-w-0', step.parentStepId && 'pl-4')}>
                 <span className='font-medium text-foreground'>{workflowRunStepLabel(step.uses)}</span>
-                <span className='text-foreground-muted'> · {step.stepId}</span>
+                <span className='text-foreground-muted'>{` · ${step.stepId}`}</span>
                 {step.status === 'skipped' ? (
-                  <span className='mt-0.5 block text-xs text-foreground-muted'>Skipped</span>
+                  <span className='mt-0.5 block text-xs text-foreground-muted'>{t('summary.skipped')}</span>
                 ) : null}
               </span>
               <span className='text-foreground-muted tabular-nums'>{stepElapsed(step)}</span>
@@ -129,11 +138,11 @@ export const AppWorkflowRunSummary = ({
       {recent && recent.length > 1 ? (
         <div className='grid gap-1.5'>
           <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm'>
-            <span className='font-medium text-foreground'>Last {recent.length} runs</span>
+            <span className='font-medium text-foreground'>{t('summary.lastRuns', { count: recent.length })}</span>
             {recentLabel ? <span className='text-foreground-muted'>{recentLabel}</span> : null}
           </div>
           <ol
-            aria-label={`Last ${recent.length} runs, oldest first`}
+            aria-label={t('summary.recentAria', { count: recent.length })}
             className='flex gap-1'
           >
             {recent.toReversed().map(item => (
@@ -144,8 +153,11 @@ export const AppWorkflowRunSummary = ({
                 <a
                   href={href(item.id)}
                   aria-current={item.id === run.id ? 'true' : undefined}
-                  aria-label={`${runStatusLabel(item.status)} run from ${new Date(item.createdAt).toLocaleString()}`}
-                  title={runStatusLabel(item.status)}
+                  aria-label={t('summary.recentRunAria', {
+                    status: runStatusLabel(t, item.status),
+                    date: formatters.dateTime(item.createdAt)
+                  })}
+                  title={runStatusLabel(t, item.status)}
                   onClick={event => {
                     if (!plainClick(event) || item.id === run.id) return
                     event.preventDefault()
@@ -164,33 +176,33 @@ export const AppWorkflowRunSummary = ({
       ) : null}
       <p className='flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-foreground-muted'>
         <span className='inline-flex items-center gap-0.5'>
-          Run <code className='font-mono'>{run.id.slice(0, 8)}</code>
+          {t('summary.run')} <code className='font-mono'>{run.id.slice(0, 8)}</code>
           <CopyButton
             value={run.id}
-            label='Copy run ID'
+            label={t('summary.copyRunId')}
             iconOnly
             size='icon-sm'
             variant='ghost'
           />
         </span>
-        <span aria-hidden>·</span>
-        <span>{runTriggerLabel(run, workflowRunTriggerLabels)}</span>
-        <span aria-hidden>·</span>
+        <span aria-hidden>{'·'}</span>
+        <span>{runTriggerLabel(run, workflowRunTriggerLabels(t))}</span>
+        <span aria-hidden>{'·'}</span>
         <span>{profile}</span>
-        <span aria-hidden>·</span>
+        <span aria-hidden>{'·'}</span>
         <DateTimeValue
           value={run.startedAt ?? run.createdAt}
           compact
         />
         {run.automationName && canViewFullTrace ? (
           <>
-            <span aria-hidden>·</span>
+            <span aria-hidden>{'·'}</span>
             <ResourceLink
               href={workflowTraceHref(run.automationId, run.id)}
-              aria-label='Open full trace'
+              aria-label={t('summary.openTrace')}
               className='inline-flex items-center gap-0.5 font-medium'
             >
-              Full trace
+              {t('summary.fullTrace')}
               <IconArrowUpRight
                 className='size-3'
                 aria-hidden
@@ -203,14 +215,17 @@ export const AppWorkflowRunSummary = ({
   )
 }
 
-const runStatusLabels: Record<string, string> = {
-  success: 'Passed',
-  failed: 'Failed',
-  canceled: 'Stopped',
-  running: 'Running',
-  queued: 'Queued'
+const runStatusKeys: Record<string, 'passed' | 'failed' | 'stopped' | 'running' | 'queued'> = {
+  success: 'passed',
+  failed: 'failed',
+  canceled: 'stopped',
+  running: 'running',
+  queued: 'queued'
 }
-const runStatusLabel = (status: string) => runStatusLabels[status] ?? status
+const runStatusLabel = (t: WorkflowTranslator, status: string) => {
+  const key = runStatusKeys[status]
+  return key ? t(`summary.status.${key}`) : status
+}
 
 const runStatusBarClassName = (status: string) => {
   if (status === 'success') return 'bg-success/70'
@@ -220,24 +235,25 @@ const runStatusBarClassName = (status: string) => {
 }
 
 const StepStatusIcon = ({ status }: { status: string }) => {
+  const t = useTranslations('viewer.workflows')
   const className = 'mt-0.5 size-4 shrink-0'
   if (status === 'success')
     return (
       <IconCheck
-        aria-label='Passed'
+        aria-label={t('summary.status.passed')}
         className={cn(className, 'text-success')}
       />
     )
   if (status === 'failed')
     return (
       <IconX
-        aria-label='Failed'
+        aria-label={t('summary.status.failed')}
         className={cn(className, 'text-danger')}
       />
     )
   return (
     <IconMinus
-      aria-label='Skipped'
+      aria-label={t('summary.skipped')}
       className={cn(className, 'text-foreground-subtle')}
     />
   )

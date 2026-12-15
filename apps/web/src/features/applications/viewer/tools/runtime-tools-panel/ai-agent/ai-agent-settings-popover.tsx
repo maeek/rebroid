@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { AiModelPicker } from '@/shared/ui/ai/ai-model-picker'
@@ -8,6 +9,7 @@ import type { useAiAgentModelSettings } from './use-ai-agent-model-settings'
 type ModelSettings = Omit<ReturnType<typeof useAiAgentModelSettings>, 'modelIsValid'>
 
 export const AiAgentSettingsPopover = ({ settings }: { settings: ModelSettings }) => {
+  const t = useTranslations('viewer.ai.composer')
   const timeoutId = useId()
   return (
     <AiModelPicker
@@ -25,7 +27,7 @@ export const AiAgentSettingsPopover = ({ settings }: { settings: ModelSettings }
       onRecheckHealth={() => void settings.recheckHealth()}
       advanced={
         <FormField
-          label='Run time limit'
+          label={t('runTimeLimit')}
           layout='vertical'
           controlId={timeoutId}
         >

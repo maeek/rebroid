@@ -1,6 +1,7 @@
 'use client'
 
 import { IconLoader2, IconRoute } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { adHocAiRunPrompt, finalAiRunEvent } from '@/shared/model/ad-hoc-ai-run-events'
@@ -15,6 +16,7 @@ export const ChatTurnSaveWorkflowAction = ({
   onSaveWorkflow?: (turn: ChatTurn) => void
   turn: ChatTurn
 }) => {
+  const t = useTranslations('viewer.ai.save')
   const finalEvent = finalAiRunEvent(turn.events)
   const finalResponse = finalEvent?.message ?? ''
   const canSave =
@@ -39,7 +41,7 @@ export const ChatTurnSaveWorkflowAction = ({
           onClick={() => onSaveWorkflow?.(turn)}
         >
           {isSavingWorkflow ? <IconLoader2 className='size-4 animate-spin' /> : <IconRoute className='size-4' />}
-          {isSavingWorkflow ? 'Drafting…' : 'Draft workflow'}
+          {isSavingWorkflow ? t('drafting') : t('draft')}
         </Button>
       ) : null}
     </div>

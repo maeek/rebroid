@@ -76,7 +76,7 @@ export const StreamingToolsSection = ({
       description={
         <div className='flex flex-wrap items-center gap-x-1 text-xs text-foreground-muted'>
           <span>{streamingSummary}</span>
-          <span>•</span>
+          <span>{'•'}</span>
           <span>{rendererNote}</span>
         </div>
       }
@@ -99,8 +99,8 @@ export const StreamingToolsSection = ({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {webrtcEnabled ? <SelectItem value='webrtc'>WebRTC</SelectItem> : null}
-              <SelectItem value='websocket'>WebSocket</SelectItem>
+              {webrtcEnabled ? <SelectItem value='webrtc'>{'WebRTC'}</SelectItem> : null}
+              <SelectItem value='websocket'>{'WebSocket'}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>

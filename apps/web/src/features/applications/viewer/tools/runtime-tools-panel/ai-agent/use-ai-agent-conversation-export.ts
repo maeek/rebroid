@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { recommendAiModelForAutomation } from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-model-recommendation'
 import { toast } from '@/hooks/use-toast'
 import type { ChatTurn } from './ai-agent-chat-utils'
@@ -27,6 +28,7 @@ export const useAiAgentConversationExport = ({
   selectedVisionProvider: AutomationAiModelCatalogProvider | undefined
   turns: ChatTurn[]
 }) => {
+  const t = useTranslations('viewer.ai.export')
   const exportConversation = () => {
     if (turns.length === 0) return
     try {
@@ -73,8 +75,8 @@ export const useAiAgentConversationExport = ({
       URL.revokeObjectURL(url)
     } catch (exportError) {
       toast({
-        title: 'Could not export conversation',
-        description: exportError instanceof Error ? exportError.message : 'Unknown error',
+        title: t('failed'),
+        description: exportError instanceof Error ? exportError.message : t('unknown'),
         variant: 'danger'
       })
     }

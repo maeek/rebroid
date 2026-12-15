@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { usePhoneViewport } from '@/hooks/use-phone-viewport'
@@ -19,7 +20,7 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useAppendedPages } from '@/shared/ui/data-grid/use-appended-pages'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
-import { workflowRunDuration, workflowRunTriggerLabels } from './app-workflow-run-presentation'
+import { workflowRunDuration, workflowRunTriggerLabels, type WorkflowTranslator } from './app-workflow-run-presentation'
 import type {
   ApplicationWorkflowRunPage,
   ApplicationWorkflowRunRow
@@ -30,15 +31,16 @@ import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 const pageSize = 25
 
 const runColumns = (
+  t: WorkflowTranslator,
   href: (id: string) => string,
   onOpen: (id: string) => void
 ): DataGridColumnDef<ApplicationWorkflowRunRow>[] => [
   {
     id: 'workflow',
-    header: 'Workflow',
+    header: t('history.columns.workflow'),
     size: 210,
     enableHiding: false,
-    meta: { compactSlot: 'title', label: 'Workflow', skeleton: { kind: 'stacked' } },
+    meta: { compactSlot: 'title', label: t('history.columns.workflow'), skeleton: { kind: 'stacked' } },
     cell: ({ row: { original: run } }) => (
       <div className={`grid gap-1 ${styles.settingsStack}`}>
         <ResourceLink
@@ -50,20 +52,20 @@ const runColumns = (
             onOpen(run.id)
           }}
         >
-          {run.automationName ?? 'Deleted workflow'}
+          {run.automationName ?? t('deletedWorkflow')}
         </ResourceLink>
-        <span className='text-xs text-foreground-muted'>Run {run.id.slice(0, 8)}</span>
+        <span className='text-xs text-foreground-muted'>{t('history.run', { id: run.id.slice(0, 8) })}</span>
       </div>
     )
   },
   {
     id: 'status',
-    header: 'Status',
+    header: t('history.columns.status'),
     size: 144,
     minSize: 136,
     meta: {
       compactSlot: 'status',
-      label: 'Status',
+      label: t('history.columns.status'),
       skeleton: { kind: 'badge' },
       cellContentClassName: 'whitespace-nowrap'
     },
@@ -78,25 +80,25 @@ const runColumns = (
   },
   {
     id: 'time',
-    header: 'Time',
+    header: t('history.columns.time'),
     size: 148,
-    meta: { compactSlot: 'details', label: 'Time', skeleton: { kind: 'stacked' } },
+    meta: { compactSlot: 'details', label: t('history.columns.time'), skeleton: { kind: 'stacked' } },
     cell: ({ row: { original: run } }) => <DataGridTime value={run.startedAt ?? run.createdAt} />
   },
   {
     id: 'trigger',
-    header: 'Trigger',
+    header: t('history.columns.trigger'),
     size: 94,
-    meta: { compactSlot: 'details', label: 'Trigger', skeleton: { kind: 'text', width: 'w-16' } },
-    cell: ({ row }) => runTriggerLabel(row.original, workflowRunTriggerLabels)
+    meta: { compactSlot: 'details', label: t('history.columns.trigger'), skeleton: { kind: 'text', width: 'w-16' } },
+    cell: ({ row }) => runTriggerLabel(row.original, workflowRunTriggerLabels(t))
   },
   {
     id: 'duration',
-    header: 'Duration',
+    header: t('history.columns.duration'),
     size: 88,
     meta: {
       compactSlot: 'details',
-      label: 'Duration',
+      label: t('history.columns.duration'),
       showCompactLabel: true,
       skeleton: { kind: 'text', width: 'w-12' }
     },
@@ -124,6 +126,7 @@ export function AppWorkflowRunHistory({
   href: (id: string) => string
   onOpen: (id: string) => void
 }) {
+  const t = useTranslations('viewer.workflows')
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
@@ -158,13 +161,13 @@ export function AppWorkflowRunHistory({
     total,
     getId: run => run.id,
     fetchPage: (pageIndex, signal) => runsPage(pageIndex).queryFn({ signal }),
-    itemLabel: 'runs'
+    itemLabel: t('history.itemLabel')
   })
   const error = query.error
   const searchHit = (run: ApplicationWorkflowRunRow) => ({
     key: run.id,
-    title: run.automationName ?? 'Deleted workflow',
-    detail: `Run ${run.id} · ${run.status}`,
+    title: run.automationName ?? t('deletedWorkflow'),
+    detail: t('history.searchDetail', { id: run.id, status: run.status }),
     open: () => onOpen(run.id)
   })
 
@@ -172,7 +175,7 @@ export function AppWorkflowRunHistory({
 
   return (
     <Section
-      title='Run history'
+      title={t('history.title')}
       surface='plain'
       actions={
         <>
@@ -192,8 +195,8 @@ export function AppWorkflowRunHistory({
         search={{
           value: searchDraft,
           applied: search,
-          placeholder: 'Search workflows or run IDs',
-          scopeLabel: 'Device run history',
+          placeholder: t('history.searchPlaceholder'),
+          scopeLabel: t('history.searchScope'),
           items: () => pages.rows.map(searchHit),
           remoteItems: async (q, signal) => {
             if (!endpoint || !enabled || loading) return []
@@ -212,13 +215,13 @@ export function AppWorkflowRunHistory({
           error && query.data ? (
             <Notice
               tone='warning'
-              title='Could not refresh workflow runs'
+              title={t('history.refreshFailed')}
             />
           ) : undefined
         }
       >
         <DataGrid
-          columns={runColumns(href, onOpen)}
+          columns={runColumns(t, href, onOpen)}
           data={pages.rows}
           loadMore={pages.loadMore}
           getRowId={run => run.id}
@@ -232,14 +235,14 @@ export function AppWorkflowRunHistory({
               <StateView
                 scope='grid'
                 kind='error'
-                title='Could not load workflow runs'
+                title={t('history.loadFailed')}
                 description={error.message}
               />
             ) : (
               <DataGridEmptyState
                 artwork='workflow'
-                title='No workflow runs yet'
-                description='Run a workflow on this app to see it here.'
+                title={t('history.emptyTitle')}
+                description={t('history.emptyDescription')}
               />
             )
           }

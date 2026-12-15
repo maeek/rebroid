@@ -664,5 +664,227 @@
       "bitrateDescription": "Stream bitrate in Mbps.",
       "bitrateRange": "Bitrate range"
     }
+  },
+  "ai": {
+    "message": {
+      "yourMessage": "Your message",
+      "defaultTitle": "AI agent"
+    },
+    "conversation": {
+      "region": "Device conversation",
+      "heading": "Conversation",
+      "actions": "Conversation actions",
+      "export": "Export conversation",
+      "clear": "Clear conversation",
+      "suggestions": "Suggested requests"
+    },
+    "transcript": {
+      "region": "AI agent transcript",
+      "loading": "Loading AI chat history",
+      "emptyTitle": "Give the device agent a task",
+      "emptyDescription": "Try asking what’s on the Android screen.",
+      "latest": "Latest messages",
+      "historyFailedTitle": "Chat history could not be loaded",
+      "historyFailedDescription": "Your pending messages are still here.",
+      "retryHistory": "Retry history"
+    },
+    "queue": {
+      "behindEarlier": "Queued behind earlier tasks.",
+      "behindCurrent": "Queued behind the current task.",
+      "ready": "Ready to run. Choose Run next task when you’re ready.",
+      "next": "This task is next in the queue."
+    },
+    "turn": {
+      "agent": "Agent",
+      "blocked": "Blocked",
+      "starting": "Starting the task…",
+      "verifiedObservations": "Verified observations",
+      "observation": "Observation {number}",
+      "taskActivity": "Task activity",
+      "canceled": "Run canceled."
+    },
+    "status": {
+      "waitingForHistory": "Waiting for chat history",
+      "queued": "Queued",
+      "starting": "Starting",
+      "running": "Running",
+      "canceling": "Canceling",
+      "done": "Done",
+      "canceled": "Canceled",
+      "failed": "Failed"
+    },
+    "composer": {
+      "label": "Message the device agent",
+      "placeholderRunning": "Describe a task for this Android device…",
+      "placeholderIdle": "Draft a task…",
+      "queueMessage": "Queue message",
+      "sendMessage": "Send message",
+      "stop": "Stop",
+      "startingTask": "Starting task",
+      "canceling": "Canceling",
+      "runNextTask": "Run next task",
+      "notReady": "Sending requires a ready device and an enabled AI model.",
+      "needsModel": "Enable a Device control model in AI providers to send tasks.",
+      "deviceNotReady": "The device must be ready to send tasks.",
+      "loadingModels": "Loading available models…",
+      "screenMetadata": "Screen images and recognized text may be sent to the selected AI providers.",
+      "runTimeLimit": "Run time limit"
+    },
+    "indicator": {
+      "stopping": "Stopping safely…",
+      "working": "Working on the next step…"
+    },
+    "save": {
+      "draft": "Draft workflow",
+      "drafting": "Drafting…",
+      "failed": "Could not draft workflow",
+      "unknown": "Unknown error"
+    },
+    "export": {
+      "failed": "Could not export conversation",
+      "unknown": "Unknown error"
+    },
+    "notice": {
+      "messageSent": "Message sent",
+      "taskQueued": "Task queued"
+    },
+    "plan": {
+      "label": "Agent task plan",
+      "updated": "Updated plan",
+      "task": "Task plan",
+      "steps": "{count, plural, one {# verifiable step} other {# verifiable steps}}"
+    },
+    "approval": {
+      "required": "Approval required",
+      "scope": "Approval applies to one follow-up run and the read-only command allowlist.",
+      "keepBlocked": "Keep blocked",
+      "allowOnce": "Allow once",
+      "queued": "Approval queued as a follow-up.",
+      "kept": "Request kept blocked."
+    },
+    "perception": {
+      "inspected": "Inspected screen",
+      "visionConfidence": "Vision confidence {percent}%.",
+      "visibleText": "Visible text: {values}"
+    },
+    "tool": {
+      "failed": "Tool failed",
+      "completed": "Tool completed",
+      "using": "Using tool",
+      "input": "Input",
+      "result": "Result"
+    },
+    "presets": {
+      "inspectScreen": "Inspect screen",
+      "openSettings": "Open Settings",
+      "findPackage": "Find package",
+      "readScreenText": "Read screen text",
+      "navigateSafely": "Navigate safely"
+    },
+    "reasoning": {
+      "reasoned": "Reasoned about the next step",
+      "prepared": "Prepared the next step",
+      "outputTokens": "{count, plural, one {# output token} other {# output tokens}}"
+    }
+  },
+  "workflows": {
+    "deletedWorkflow": "Deleted workflow",
+    "launch": "Run workflow",
+    "details": {
+      "label": "Run details",
+      "notFound": "Workflow run not found",
+      "loadFailed": "Could not load workflow run",
+      "notFoundDescription": "This run is unavailable for this app.",
+      "retry": "Retry",
+      "runAgain": "Run again",
+      "fixInEditor": "Fix in editor",
+      "openInEditor": "Open in editor",
+      "stopping": "Stopping…",
+      "stopRun": "Stop run",
+      "refreshFailed": "Could not refresh workflow run",
+      "stopFailed": "Could not stop workflow run",
+      "summary": "Summary",
+      "events": "Events"
+    },
+    "fields": {
+      "runId": "Run ID",
+      "created": "Created",
+      "started": "Started",
+      "finished": "Finished",
+      "duration": "Duration",
+      "trigger": "Trigger",
+      "profile": "Profile"
+    },
+    "history": {
+      "title": "Run history",
+      "columns": {
+        "workflow": "Workflow",
+        "status": "Status",
+        "time": "Time",
+        "trigger": "Trigger",
+        "duration": "Duration"
+      },
+      "run": "Run {id}",
+      "searchPlaceholder": "Search workflows or run IDs",
+      "searchScope": "Device run history",
+      "searchDetail": "Run {id} · {status}",
+      "refreshFailed": "Could not refresh workflow runs",
+      "loadFailed": "Could not load workflow runs",
+      "emptyTitle": "No workflow runs yet",
+      "emptyDescription": "Run a workflow on this app to see it here.",
+      "itemLabel": "runs"
+    },
+    "trigger": {
+      "webhook": "Webhook",
+      "api": "API",
+      "manual": "Manual",
+      "schedule": "Scheduled"
+    },
+    "outcome": {
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "allPassed": "All {steps} passed in {duration}",
+      "finishedIn": "Finished in {duration}",
+      "failedBeforeFirst": "Failed before the first step",
+      "failedAtStep": "Failed at step {step}",
+      "passedStoppedAfter": "{passed} passed · stopped after {duration}",
+      "stoppedAfterStep": "Stopped after step {count}",
+      "stoppedBeforeFirst": "Stopped before the first step",
+      "passed": "{passed} passed",
+      "doneSoFar": "{steps} done so far",
+      "starting": "Starting",
+      "slowerThanUsual": "slower than usual ({usual})",
+      "fasterThanUsual": "faster than usual ({usual})",
+      "aboutAsFast": "about as fast as usual",
+      "firstFailureAfter": "First failure after {passes, plural, one {# pass} other {# passes}}",
+      "passedOfTotal": "{passed} of {total} passed",
+      "median": " · median {duration}"
+    },
+    "summary": {
+      "profile": {
+        "temporary": "temporary profile",
+        "named": "{name} profile",
+        "default": "default"
+      },
+      "stepFailed": "{step} failed",
+      "couldNotStart": "The workflow could not start",
+      "requestId": "Request ID",
+      "copyRequestId": "Copy request ID",
+      "steps": "Steps",
+      "skipped": "Skipped",
+      "lastRuns": "Last {count} runs",
+      "recentAria": "Last {count} runs, oldest first",
+      "recentRunAria": "{status} run from {date}",
+      "run": "Run",
+      "copyRunId": "Copy run ID",
+      "openTrace": "Open full trace",
+      "fullTrace": "Full trace",
+      "status": {
+        "passed": "Passed",
+        "failed": "Failed",
+        "stopped": "Stopped",
+        "running": "Running",
+        "queued": "Queued"
+      }
+    }
   }
 }

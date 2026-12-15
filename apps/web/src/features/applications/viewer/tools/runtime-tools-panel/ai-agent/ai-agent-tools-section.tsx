@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, type ReactNode } from 'react'
 import { IconArrowUp, IconCheck, IconMessagePlus, IconPlayerPlay, IconPlayerStopFilled } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { catalogByRole, selectCatalogProviderAndModel } from '@/shared/model/ai-model-catalog'
 import { AiComposerAction } from '@/shared/ui/ai/ai-composer-action'
 import { AiPromptComposer } from '@/shared/ui/ai/ai-prompt-composer'
@@ -52,7 +53,9 @@ export const AiAgentConversation = ({
   session
 }: AiAgentToolsSectionProps & { session: ReturnType<typeof useAiAgentChatSession> }) => {
   const composerRef = useRef<HTMLTextAreaElement>(null)
-  const fallbackSuggestions = useMemo(() => aiAgentPromptPresets(app), [app])
+  const t = useTranslations('viewer.ai.composer')
+  const tPresets = useTranslations('viewer.ai.presets')
+  const fallbackSuggestions = useMemo(() => aiAgentPromptPresets(app, tPresets), [app, tPresets])
   const {
     activeTurn,
     modelSettings,
@@ -156,27 +159,27 @@ export const AiAgentConversation = ({
   const hasModel = Boolean(selectedProvider && selectedModel)
   const missingModel = !modelSettings.isLoadingCatalog && !hasModel
   let availability: string | undefined
-  if (missingModel && !app.running) availability = 'Sending requires a ready device and an enabled AI model.'
-  else if (missingModel) availability = 'Enable a Device control model in AI providers to send tasks.'
-  else if (!app.running) availability = 'The device must be ready to send tasks.'
-  else if (modelSettings.isLoadingCatalog) availability = 'Loading available models…'
+  if (missingModel && !app.running) availability = t('notReady')
+  else if (missingModel) availability = t('needsModel')
+  else if (!app.running) availability = t('deviceNotReady')
+  else if (modelSettings.isLoadingCatalog) availability = t('loadingModels')
   const canSendMessage = app.running && canSubmit
 
   const canceling = isCanceling || activeTurn?.status === 'canceling'
   const starting = activeTurn?.status === 'starting' && !showCancelRun
   const sendLabel =
-    queuedTurn || turns.some(turn => turn.status === 'waiting-for-history') ? 'Queue message' : 'Send message'
+    queuedTurn || turns.some(turn => turn.status === 'waiting-for-history') ? t('queueMessage') : t('sendMessage')
   let actionLabel = sendLabel
-  if (activeTurn) actionLabel = 'Stop'
-  if (starting) actionLabel = 'Starting task'
-  if (canceling && activeTurn) actionLabel = 'Canceling'
+  if (activeTurn) actionLabel = t('stop')
+  if (starting) actionLabel = t('startingTask')
+  if (canceling && activeTurn) actionLabel = t('canceling')
   const SendIcon = submissionFeedback && !prompt.trim() ? IconCheck : IconArrowUp
   const ActionIcon = activeTurn ? IconPlayerStopFilled : SendIcon
   let leadingControl: ReactNode = null
   if (activeTurn) {
     leadingControl = (
       <AiComposerAction
-        label='Queue message'
+        label={t('queueMessage')}
         shortcut='⌘+Enter / Ctrl+Enter'
         variant='ghost'
         size='icon-sm'
@@ -193,7 +196,7 @@ export const AiAgentConversation = ({
   } else if (queuedTurn) {
     leadingControl = (
       <AiComposerAction
-        label='Run next task'
+        label={t('runNextTask')}
         variant='ghost'
         size='icon-sm'
         disabled={!canRunQueuedTurn}
@@ -248,13 +251,11 @@ export const AiAgentConversation = ({
         <AiPromptComposer
           value={prompt}
           rows={2}
-          ariaLabel='Message the device agent'
+          ariaLabel={t('label')}
           textareaRef={composerRef}
-          placeholder={app.running ? 'Describe a task for this Android device…' : 'Draft a task…'}
+          placeholder={app.running ? t('placeholderRunning') : t('placeholderIdle')}
           hint={availability}
-          metadata={
-            app.attachmentId ? 'Screen images and recognized text may be sent to the selected AI providers.' : undefined
-          }
+          metadata={app.attachmentId ? t('screenMetadata') : undefined}
           status={submissionFeedback}
           leadingControl={leadingControl}
           errors={[selectionMessage, error]}
