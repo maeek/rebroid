@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { definitionToForm } from './builder-utils'
 import type { EditorSnapshot, useAutomationEditorHistory } from './use-automation-editor-history'
@@ -29,6 +29,7 @@ export const useAutomationEditorDraft = ({
   validateImmediately?: boolean
   changeEditorView: ReturnType<typeof useAutomationEditorHistory>['changeEditorView']
 }) => {
+  const failureText = useFailureText()
   const [validation, setValidation] = useState<YamlValidation | null>(null)
   const [errorFocusRequest, setErrorFocusRequest] = useState(0)
   const [switchingToVisual, setSwitchingToVisual] = useState(false)
@@ -51,26 +52,29 @@ export const useAutomationEditorDraft = ({
     changeEditorView(snapshot => ({ ...snapshot, yamlDraft: visualYaml, yamlOpen: true }))
   }
 
-  const checkYaml = useCallback((draft: string) => {
-    if (latestCheck.current?.draft === draft) return latestCheck.current.result
+  const checkYaml = useCallback(
+    (draft: string) => {
+      if (latestCheck.current?.draft === draft) return latestCheck.current.result
 
-    const pending = sendBff<AutomationValidation>('/api/bff/automations/validate-yaml', { yaml: draft })
-      .then((result): YamlValidation => {
-        if (result.valid && result.definition) return { draft, error: null, definition: result.definition }
-        return { draft, error: result.errors[0] ?? 'Automation YAML is invalid.' }
-      })
-      .catch((error): YamlValidation => ({ draft, error: getDisplayErrorMessage(error), retryable: true }))
-      .then(result => {
-        if (latestCheck.current?.result === check.result) {
-          if (result.error !== null && result.retryable) latestCheck.current = null
-          setValidation(result)
-        }
-        return result
-      })
-    const check = { draft, result: pending }
-    latestCheck.current = check
-    return pending
-  }, [])
+      const pending = sendBff<AutomationValidation>('/api/bff/automations/validate-yaml', { yaml: draft })
+        .then((result): YamlValidation => {
+          if (result.valid && result.definition) return { draft, error: null, definition: result.definition }
+          return { draft, error: result.errors[0] ?? 'Automation YAML is invalid.' }
+        })
+        .catch((error): YamlValidation => ({ draft, error: failureText.message(error), retryable: true }))
+        .then(result => {
+          if (latestCheck.current?.result === check.result) {
+            if (result.error !== null && result.retryable) latestCheck.current = null
+            setValidation(result)
+          }
+          return result
+        })
+      const check = { draft, result: pending }
+      latestCheck.current = check
+      return pending
+    },
+    [failureText]
+  )
 
   const validateYamlNow = async () => {
     const checked =

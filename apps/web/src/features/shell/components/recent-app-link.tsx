@@ -13,10 +13,10 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { RowActions, RowActionButton } from '@/components/ui/row-actions'
 import { Visible } from '@/components/ui/visible'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useOpenAppAsMe } from '@/hooks/use-open-app-as-me'
 import { useStopConfirmation } from '@/hooks/use-stop-confirmation'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { cn } from '@/lib/utils'
 import {
   requestApplicationStartAction,
@@ -50,6 +50,7 @@ export const RecentAppLink = ({
   onClose?: () => void
   onStarted: () => void
 }) => {
+  const failureText = useFailureText()
   const styles = variantStyles[variant]
   const router = useRouter()
   const linkRef = useRef<HTMLAnchorElement>(null)
@@ -108,7 +109,7 @@ export const RecentAppLink = ({
     } catch (error) {
       toast({
         title: 'Could not remove app from recent',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -127,7 +128,7 @@ export const RecentAppLink = ({
     } catch (error) {
       toast({
         title: 'Could not stop app',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

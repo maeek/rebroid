@@ -13,10 +13,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { useRemoveApplicationProfile } from '@/features/applications/manage/use-remove-application-profile'
 import { SaveWorkflowShortcut } from '@/features/shortcuts/save-workflow-shortcut'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { usePickerOptions } from '@/hooks/use-picker-options'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
-import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
@@ -37,6 +37,7 @@ export const AppAutomationRunAction = ({
   initialWorkflowId?: string
   onRunStarted?: (run: AutomationRun, workflowName: string | null) => void
 }) => {
+  const failureText = useFailureText()
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
   const mutationPending = useRef(false)
@@ -113,7 +114,7 @@ export const AppAutomationRunAction = ({
     } catch (error) {
       toast({
         title: 'Could not run workflow',
-        ...failureToastFields(error, 'Check run history before starting the workflow again.'),
+        ...failureText.toastFields(error, 'Check run history before starting the workflow again.'),
         variant: 'danger'
       })
     } finally {
@@ -178,7 +179,7 @@ export const AppAutomationRunAction = ({
               onChange={inputs.setValues}
             />
             {loadError ? (
-              <Notice tone='danger'>{getDisplayErrorMessage(loadError, 'Could not load workflows.')}</Notice>
+              <Notice tone='danger'>{failureText.message(loadError, 'Could not load workflows.')}</Notice>
             ) : null}
             {loading && !automations?.length ? (
               <p

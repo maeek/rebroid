@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import type { ActionResult } from '@/shared/actions/action-result'
@@ -40,6 +40,7 @@ export function useShortcutListItems({
   ownerId: string
   initial: ActionResult<SavedShortcut[]>
 }) {
+  const failureText = useFailureText()
   const queryClient = useQueryClient()
   const limit = shortcutListLimit(scope)
   const [version, setVersion] = useState(0)
@@ -94,7 +95,7 @@ export function useShortcutListItems({
     version,
     limit,
     items,
-    error: failure === undefined ? '' : getDisplayErrorMessage(failure, 'Could not load shortcuts. Try again.'),
+    error: failure === undefined ? '' : failureText.message(failure, 'Could not load shortcuts. Try again.'),
     denied: failure !== undefined && isDenied(failure),
     loading: list.isFetching,
     expanded: showAll,

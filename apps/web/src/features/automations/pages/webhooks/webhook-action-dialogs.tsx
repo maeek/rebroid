@@ -17,7 +17,7 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
@@ -79,6 +79,7 @@ export function WebhookChangeDialog({
   finalFocus: FinalFocus
   onClosed?: () => void
 }) {
+  const failureText = useFailureText()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   async function confirm() {
@@ -89,7 +90,7 @@ export function WebhookChangeDialog({
       await change.confirm()
       onDismiss()
     } catch (failure) {
-      setError(getDisplayErrorMessage(failure))
+      setError(failureText.message(failure))
     } finally {
       setPending(false)
     }
@@ -126,6 +127,7 @@ export function RenameWebhookDialog({
   onClosed: () => void
   finalFocus: FinalFocus
 }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(true)
@@ -141,7 +143,7 @@ export function RenameWebhookDialog({
       setOpen(false)
       router.refresh()
     } catch (failure) {
-      setError(getDisplayErrorMessage(failure))
+      setError(failureText.message(failure))
     } finally {
       setPending(false)
     }

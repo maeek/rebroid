@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { toastFailure } from '@/hooks/use-toast'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { ActionResultError } from '@/shared/actions/action-result'
 
 export const useApplicationActionRunner = () => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [isRunningAction, setIsRunningAction] = useState(false)
 
@@ -22,7 +23,7 @@ export const useApplicationActionRunner = () => {
         return false
       }
 
-      toastFailure(title, error)
+      failureText.toast(title, error)
       return false
     } finally {
       setIsRunningAction(false)

@@ -1,5 +1,6 @@
 import { type ActionResult } from '@/shared/actions/action-result'
 import { summarizeBulkResults } from '@/shared/actions/bulk-action-results'
+import type { FailureText } from '@/hooks/use-failure-text'
 import type { DataGridFilterEntry } from '@/shared/ui/data-grid/data-grid-workspace'
 
 type PlatformGridQuery = {
@@ -47,10 +48,16 @@ export const buildPlatformGridHref = <TQuery extends PlatformGridQuery>({
 }
 
 export const summarizePlatformBulkRemoveResults = (
+  failureText: FailureText,
   results: Array<PromiseSettledResult<unknown> | ActionResult<unknown>>,
   resourceLabel: string
 ): PlatformBulkRemoveToast =>
-  summarizeBulkResults(results, `Selected ${resourceLabel}s removed`, `Some ${resourceLabel}s could not be removed`)
+  summarizeBulkResults(
+    failureText,
+    results,
+    `Selected ${resourceLabel}s removed`,
+    `Some ${resourceLabel}s could not be removed`
+  )
 
 export function createInventoryFilters<Q extends object>(push: (patch: Partial<Q>) => void) {
   const activeFilters: DataGridFilterEntry[] = []

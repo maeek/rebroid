@@ -3,9 +3,9 @@
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -39,6 +39,7 @@ export const LoggingPageClient = ({
   initialSettings: LogLevelSettings
   loading?: boolean
 }) => {
+  const failureText = useFailureText()
   const [committed, setCommitted] = useState(initialSettings)
   const [draft, setDraft] = useState(() => draftFrom(initialSettings))
   const [saving, setSaving] = useState(false)
@@ -64,7 +65,7 @@ export const LoggingPageClient = ({
       setCommitted(saved)
       saveFeedback.confirmSaved(JSON.stringify(next))
     } catch (error) {
-      toast({ title: 'Could not save the log levels', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not save the log levels', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setSaving(false)
     }

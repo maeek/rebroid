@@ -25,9 +25,9 @@ import { mapAndroidApplicationToAppDefinition } from '@/features/applications/do
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
 import { setAppIconAction } from '@/server/app-icons/actions/set-app-icon-action'
 import {
   updateApkAction,
@@ -88,6 +88,7 @@ type AppManageProps = {
 }
 
 export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesAction }: AppManageProps = {}) => {
+  const failureText = useFailureText()
   const {
     app: currentApp,
     setApp,
@@ -217,7 +218,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
     try {
       updateIcon(await optimizeIconFile(file))
     } catch (cause) {
-      setIconError(getDisplayErrorMessage(cause, 'Could not prepare the icon.'))
+      setIconError(failureText.message(cause, 'Could not prepare the icon.'))
     } finally {
       setIsPreparingIcon(false)
     }
@@ -275,7 +276,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
           resetIcon()
           notifyRecentAppsUpdated()
         } catch (error) {
-          const message = getDisplayErrorMessage(error, 'Could not save the icon change.')
+          const message = failureText.message(error, 'Could not save the icon change.')
           setIconError(isSettingsDirty ? `Other settings were saved. ${message}` : message)
           return
         }
@@ -285,7 +286,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
           unwrapActionResult(await updateApkAction(currentApp.id, apk.selected.id))
           apk.clear()
         } catch (error) {
-          const message = getDisplayErrorMessage(error, 'Could not change the APK.')
+          const message = failureText.message(error, 'Could not change the APK.')
           apk.setError(isSettingsDirty || isIconDirty ? `Other settings were saved. ${message}` : message)
           return
         }
@@ -295,7 +296,7 @@ export const AppManage = ({ loadRuntimeImages = listSelectableRuntimeImagesActio
     } catch (error) {
       toast({
         title: 'Could not save the device',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

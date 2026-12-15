@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { z } from 'zod'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { firewallServiceSettingsSchema } from '@/shared/contracts/firewall-service-settings'
 import { ocrServiceSettingsSchema } from '@/shared/contracts/ocr-service-settings'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -45,6 +45,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
   loading?: boolean
   children?: ReactNode
 }) => {
+  const failureText = useFailureText()
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ draft: initialSettings, saved: initialSettings })
@@ -97,7 +98,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
     } catch (error) {
       toast({
         title: `Could not save ${serviceName} settings`,
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

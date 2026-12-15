@@ -11,5 +11,13 @@
   "upstream_error": "Usługa potrzebna Rebroid zgłosiła błąd.",
   "internal": "Coś poszło nie tak.",
   "unreachable": "Nie udało się połączyć z serwerem.",
-  "noDetails": "Serwer nie podał szczegółów tego błędu."
+  "noDetails": "Serwer nie podał szczegółów tego błędu.",
+  "reference": "Identyfikator żądania: {requestId}",
+  "action": {
+    "failed": "Operacja nie powiodła się. Spróbuj ponownie lub sprawdź logi serwera.",
+    "orchestratorUnreachable": "Nie udało się połączyć z orkiestratorem. Sprawdź usługę środowiska uruchomieniowego i spróbuj ponownie."
+  },
+  "password": {
+    "tooShort": "Hasło musi mieć co najmniej {minimum, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}."
+  }
 }

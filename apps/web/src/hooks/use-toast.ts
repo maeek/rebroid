@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { Toast as ToastPrimitives } from '@base-ui/react/toast'
-import { failureToastFields } from '@/lib/error-utils'
+import { failureToastFields, type ErrorTranslator } from '@/lib/error-utils'
 import { recordNotification } from '@/shared/model/notifications/notification-inbox'
 
 type ToastVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
@@ -14,6 +14,7 @@ type ToastAction = {
 
 type ToastData = {
   variant?: ToastVariant
+  detail?: string
   requestId?: string
   errorCode?: string
 }
@@ -22,6 +23,8 @@ type ToastInput = {
   id?: string
   title?: React.ReactNode
   description?: React.ReactNode
+  /** A second line under the description, such as the server's message under a failure's translated kind. */
+  detail?: string
   variant?: ToastVariant
   type?: ToastVariant
   /** Milliseconds before the toast closes; 0 keeps it open. Errors stay open by default. */
@@ -76,6 +79,7 @@ function normalizeToastOptions(props: ToastInput, close: () => void) {
       : undefined,
     data: {
       ...props.data,
+      ...(props.detail && { detail: props.detail }),
       ...(props.requestId && { requestId: props.requestId }),
       ...(props.errorCode && { errorCode: props.errorCode }),
       variant
@@ -91,11 +95,12 @@ const textOf = (node: React.ReactNode) =>
 const recordToast = (props: ToastInput) => {
   const variant = resolveVariant(props)
   if (!(props.record ?? (variant === 'danger' || variant === 'warning'))) return
-  const title = textOf(props.title) ?? textOf(props.description)
+  const description = [textOf(props.description), props.detail].filter(Boolean).join(' ') || undefined
+  const title = textOf(props.title) ?? description
   if (!title) return
   recordNotification({
     title,
-    description: textOf(props.title) ? textOf(props.description) : undefined,
+    description: textOf(props.title) ? description : undefined,
     tone: variant
   })
 }
@@ -137,7 +142,11 @@ function useToast() {
 }
 
 /** Shows a failure: the outcome as the title, the reason below, the reference on demand. */
-const toastFailure = (title: string, error: unknown, options: Omit<ToastInput, 'title' | 'description'> = {}) =>
-  toast({ title, ...failureToastFields(error), variant: 'danger', ...options })
+const toastFailure = (
+  t: ErrorTranslator,
+  title: string,
+  error: unknown,
+  options: Omit<ToastInput, 'title' | 'description' | 'detail'> = {}
+) => toast({ title, ...failureToastFields(t, error), variant: 'danger', ...options })
 
 export { TOAST_LIMIT, toastFailure, toastManager, useToast, toast }

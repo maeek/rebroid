@@ -469,7 +469,7 @@ describe('Triggers editor workflow', () => {
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({
           variant: 'danger',
-          description: 'Try again. Reference: trigger-ref'
+          description: 'Something went wrong. Try again. Reference: trigger-ref'
         })
       )
     )

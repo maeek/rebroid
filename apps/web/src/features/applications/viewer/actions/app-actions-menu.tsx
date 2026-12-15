@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { exportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
+import { useFailureText } from '@/hooks/use-failure-text'
 import type { RuntimeMenuAction } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 import type { AppDeletionTrigger } from '@/features/applications/viewer/actions/use-app-deletion'
 
@@ -44,6 +45,7 @@ export const AppActionsMenu = ({
   deleteTrigger?: AppDeletionTrigger
   children?: ReactNode
 }) => {
+  const failureText = useFailureText()
   const runtimeGroup = runtimeActions.map(action => (
     <DropdownMenuItem
       key={action.key}
@@ -83,7 +85,7 @@ export const AppActionsMenu = ({
       <DropdownMenuItem
         key='export'
         className='gap-2'
-        onSelect={() => void exportDeviceDefinition(deviceId)}
+        onSelect={() => void exportDeviceDefinition(failureText, deviceId)}
       >
         <IconFileExport className='size-4' />
         Export definition

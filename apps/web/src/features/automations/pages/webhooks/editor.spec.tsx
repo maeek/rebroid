@@ -50,7 +50,11 @@ it('renames from the page heading and preserves the draft on failure', async () 
     .mockResolvedValueOnce(actionOk({ ...endpoint, name: 'Production' }))
   fireEvent.change(input, { target: { value: ' Production ' } })
   fireEvent.keyDown(input, { key: 'Enter' })
-  await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Name unavailable' })))
+  await waitFor(() =>
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Something went wrong.', detail: 'Name unavailable' })
+    )
+  )
   expect(input).toHaveValue(' Production ')
   fireEvent.keyDown(input, { key: 'Enter' })
   await waitFor(() => expect(refresh).toHaveBeenCalledOnce())

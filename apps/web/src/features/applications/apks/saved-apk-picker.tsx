@@ -14,8 +14,8 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { usePickerOptions } from '@/hooks/use-picker-options'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
 import { getBff } from '@/lib/http/bff'
 import type { ApkChoice } from '@/shared/contracts/apk-library'
@@ -36,6 +36,7 @@ export const SavedApkPicker = ({
   triggerSize?: 'sm'
   onChoose: (apk: UploadedApk) => void | Promise<void>
 }) => {
+  const failureText = useFailureText()
   const [open, setOpen] = useState(false)
   const { items: choices, loading, error: loadError, retry } = usePickerOptions(['saved-apks'], open, readSavedApks)
   const [selected, setSelected] = useState('')
@@ -57,7 +58,7 @@ export const SavedApkPicker = ({
       await onChoose(apk)
       close()
     } catch (cause) {
-      setError(getDisplayErrorMessage(cause, 'This APK is unavailable. Choose another file.'))
+      setError(failureText.message(cause, 'This APK is unavailable. Choose another file.'))
     } finally {
       choosing.current = false
       setPending(false)
@@ -102,7 +103,7 @@ export const SavedApkPicker = ({
         <div className='scrollbar-thin grid min-h-0 content-start gap-3 overflow-y-auto transform-gpu overscroll-contain p-1 -m-1'>
           {error ? <Notice tone='danger'>{error}</Notice> : null}
           {loadError ? (
-            <Notice tone='danger'>{getDisplayErrorMessage(loadError, 'Could not load saved APKs.')}</Notice>
+            <Notice tone='danger'>{failureText.message(loadError, 'Could not load saved APKs.')}</Notice>
           ) : null}
           {loading && !choices?.length ? (
             <p

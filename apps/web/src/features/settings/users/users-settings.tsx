@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { deleteUsersAction, setUsersDisabledAction } from '@/server/users/actions/bulk-account-actions'
 import { deleteUserAction } from '@/server/users/actions/delete-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -27,6 +27,7 @@ export const UsersSettings = ({
   initialGroups: UserGroupOption[]
   newUserPolicy: NewUserPolicy
 }) => {
+  const failureText = useFailureText()
   const [users, setUsers] = useState(initialUsers)
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(users)
   const [busyUserId, setBusyUserId] = useState<string | null>(null)
@@ -59,7 +60,7 @@ export const UsersSettings = ({
     } catch (error) {
       toast({
         title: 'Could not delete user',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -75,6 +76,7 @@ export const UsersSettings = ({
       let successTitle = disabled ? 'Selected users disabled' : 'Selected users enabled'
       if (changedUsers.length === 1) successTitle = disabled ? 'User disabled' : 'User enabled'
       const { values: updatedUsers, succeededIds } = await runAccountBulkAction(
+        failureText,
         changedUsers,
         ids => setUsersDisabledAction(ids, disabled),
         { successTitle, failureTitle: 'Some users could not be updated' }
@@ -93,7 +95,7 @@ export const UsersSettings = ({
     if (targets.length === 0) return
     setBusyUserId('bulk')
     try {
-      const { succeededIds: deletedIds } = await runAccountBulkAction(targets, deleteUsersAction, {
+      const { succeededIds: deletedIds } = await runAccountBulkAction(failureText, targets, deleteUsersAction, {
         successTitle: 'Selected users deleted',
         failureTitle: 'Some users could not be deleted'
       })

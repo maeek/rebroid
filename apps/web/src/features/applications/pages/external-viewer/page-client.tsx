@@ -15,7 +15,7 @@ import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath, type ExternalDevice } from '@/shared/contracts/external-device'
@@ -108,6 +108,7 @@ export function ExternalViewerPane({
 // Starts a connection from the screen pane. A remembered device that verifies at once shows its
 // screen here; anything else (a code, Android approval, an unreachable device) continues on Connection.
 function ExternalConnectPlaceholder({ device, size }: { device: ExternalDevice; size: DisplayFrameSize }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string>()
@@ -125,7 +126,7 @@ function ExternalConnectPlaceholder({ device, size }: { device: ExternalDevice; 
       setError(
         cause instanceof ActionResultError
           ? cause.failure.message
-          : getDisplayErrorMessage(cause, 'Try again when the device service is available.')
+          : failureText.message(cause, 'Try again when the device service is available.')
       )
       setPending(false)
     }

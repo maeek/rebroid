@@ -7,8 +7,8 @@ import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Visible } from '@/components/ui/visible'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatByteRate, formatBytes } from '@/lib/format-bytes'
 import { formatUptime } from '@/lib/format-duration'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
@@ -66,6 +66,7 @@ export const LiveResourcesSection = ({
   /** Shown below the graphs, such as the configured limits. */
   children?: ReactNode
 }) => {
+  const failureText = useFailureText()
   const [paused, setPaused] = useState(false)
   const [history, setHistory] = useState<LiveStatsHistory>(emptyLiveStatsHistory)
   const [recorded, setRecorded] = useState<PlatformContainerStats | undefined>()
@@ -85,7 +86,7 @@ export const LiveResourcesSection = ({
   const summary = summarizeLiveStats(points)
   const memoryLimit = latest?.memoryLimitBytes ?? null
   const loading = !latest && !error
-  const statsError = error ? getDisplayErrorMessage(error, 'Could not collect live container stats.') : null
+  const statsError = error ? failureText.message(error, 'Could not collect live container stats.') : null
 
   return (
     <PlatformResourceSection

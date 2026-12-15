@@ -6,7 +6,6 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { StatusDot } from '@/components/ui/status-dot'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatDateLocale } from '@/lib/format'
 import { formatUptime } from '@/lib/format-duration'
 import { getBff } from '@/lib/http/bff'
@@ -44,7 +43,7 @@ const readContainerLogs = (containerId: string, tail: ContainerLogTail, since: C
     // Keep the server's status and reference so the section explains the failure as it did before.
     error instanceof ActionResultError
       ? { ok: false as const, requestId: error.failure.requestId, error: error.failure }
-      : actionError({ message: getDisplayErrorMessage(error, 'Could not load container logs.') })
+      : actionError({ message: 'Could not load container logs.' })
   )
 }
 

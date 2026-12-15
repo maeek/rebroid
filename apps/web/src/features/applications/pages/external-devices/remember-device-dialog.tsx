@@ -6,7 +6,7 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
@@ -30,6 +30,7 @@ export function RememberDeviceDialog({
   onOpenChange: (open: boolean) => void
   onRemembered: (device: ExternalDevice) => void
 }) {
+  const failureText = useFailureText()
   const [workflows, setWorkflows] = useState(false)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<{ message: string; requestId?: string }>()
@@ -50,7 +51,7 @@ export function RememberDeviceDialog({
       setFailure(
         cause instanceof ActionResultError
           ? { message: cause.failure.message, requestId: cause.failure.requestId }
-          : { message: getDisplayErrorMessage(cause, 'Try again when the device service is available.') }
+          : { message: failureText.message(cause, 'Try again when the device service is available.') }
       )
     } finally {
       setPending(false)

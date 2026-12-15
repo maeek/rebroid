@@ -11,5 +11,13 @@
   "upstream_error": "A service Rebroid needs reported an error.",
   "internal": "Something went wrong.",
   "unreachable": "Could not reach the server.",
-  "noDetails": "The server did not return details for this failure."
+  "noDetails": "The server did not return details for this failure.",
+  "reference": "Reference: {requestId}",
+  "action": {
+    "failed": "The action failed. Try again or check the server logs.",
+    "orchestratorUnreachable": "Could not reach the orchestrator. Check the runtime service and try again."
+  },
+  "password": {
+    "tooShort": "Password must be at least {minimum} characters."
+  }
 }

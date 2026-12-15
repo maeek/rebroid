@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { detachPlatformNetworkContainerAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { planNetworkDetach, type NetworkDetachContainer, type NetworkDetachNetwork } from './network-detach-plan'
@@ -31,6 +31,7 @@ export const DetachNetworkDialog = ({
   target: NetworkDetachTarget | null
   onOpenChange: (open: boolean) => void
 }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [pending, setPending] = useState(false)
   const containerName = target ? (target.container.names[0] ?? target.container.shortId) : ''
@@ -46,7 +47,7 @@ export const DetachNetworkDialog = ({
       onOpenChange(false)
       router.refresh()
     } catch (error) {
-      toast({ title: 'Could not detach the container', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not detach the container', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setPending(false)
     }

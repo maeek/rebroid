@@ -6,12 +6,13 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { changeCurrentPasswordAction } from '@/server/users/actions/change-current-password-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 
 export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean }) => {
+  const failureText = useFailureText()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
@@ -33,7 +34,7 @@ export const AccountPasswordSettings = ({ loading = false }: { loading?: boolean
     } catch (error) {
       toast({
         title: 'Could not change password',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

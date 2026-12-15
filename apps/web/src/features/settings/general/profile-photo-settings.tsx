@@ -6,9 +6,9 @@ import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
 import { UserAvatarInput } from '@/features/settings/general/user-avatar-input'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { updateCurrentProfileAction } from '@/server/users/actions/update-current-profile-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
@@ -27,6 +27,7 @@ export const ProfilePhotoSettings = ({
   editable?: boolean
   loading?: boolean
 }) => {
+  const failureText = useFailureText()
   const [savedAvatar, setSavedAvatar] = useState(avatar)
   const [draftAvatar, setDraftAvatar] = useState(avatar)
   const [preparing, setPreparing] = useState(false)
@@ -46,7 +47,7 @@ export const ProfilePhotoSettings = ({
       saveFeedback.confirmSaved(user.avatarDataUrl)
       onSaved()
     } catch (error) {
-      toast({ title: 'Could not save profile photo', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not save profile photo', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setSaving(false)
     }

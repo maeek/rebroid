@@ -19,8 +19,8 @@ import {
   summarizeBulkStartAppsResult,
   summarizeBulkStopAppsResult
 } from '@/features/applications/list/model/apps-list-selection'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import {
   requestApplicationDeletionAction,
@@ -65,6 +65,7 @@ export const useAppsListController = ({
   appsLoadedAt?: number
   initialSettings: OrchestratorUiSettings
 }) => {
+  const failureText = useFailureText()
   const refreshOverrideTimeoutMs = 60_000
   const [apps, setApps] = useState(yourApps)
   const [isManaging, setIsManaging] = useState(false)
@@ -154,7 +155,7 @@ export const useAppsListController = ({
       updateApp(app)
       toast({
         title: 'Could not start app',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     }
@@ -170,7 +171,7 @@ export const useAppsListController = ({
       updateApp(app)
       toast({
         title: 'Could not stop app',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     }
@@ -192,7 +193,7 @@ export const useAppsListController = ({
       updateApp(app)
       toast({
         title: 'Could not delete app',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     }

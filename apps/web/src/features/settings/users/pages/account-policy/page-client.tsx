@@ -4,9 +4,9 @@ import { useState } from 'react'
 import { signOut } from 'next-auth/react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import {
   restoreAccountPolicyDefaultsAction,
   saveAccountPolicyAction,
@@ -30,6 +30,7 @@ export const AccountPolicyPageClient = ({
   groups: AccountPolicyGroup[]
   loading?: boolean
 }) => {
+  const failureText = useFailureText()
   const [policy, setPolicy] = useState(initialPolicy)
   const [committed, setCommitted] = useState(initialPolicy)
   const [isSaving, setIsSaving] = useState(false)
@@ -48,7 +49,7 @@ export const AccountPolicyPageClient = ({
       setCommitted(saved)
       saveFeedback.confirmSaved(JSON.stringify(saved))
     } catch (error) {
-      toast({ title: 'Could not save account policy', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not save account policy', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsSaving(false)
     }
@@ -63,7 +64,7 @@ export const AccountPolicyPageClient = ({
       setRestoreOpen(false)
       toast({ title: 'Account policy defaults restored', variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not restore account policy', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not restore account policy', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsSaving(false)
     }
@@ -75,7 +76,7 @@ export const AccountPolicyPageClient = ({
       unwrapActionResult(await signOutEveryoneAction())
       await signOut({ callbackUrl: '/login', redirect: true })
     } catch (error) {
-      toast({ title: 'Could not sign everyone out', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not sign everyone out', ...failureText.toastFields(error), variant: 'danger' })
       setSigningOut(false)
     }
   }

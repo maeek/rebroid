@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface, type SurfaceTone } from '@/components/ui/surface'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText, type FailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import { AiHealthBadge } from '@/shared/ui/ai/ai-health-indicator'
 import type { AutomationAiProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
@@ -36,7 +36,11 @@ const healthQueryKey = (provider: AutomationAiProvider, modelId?: string) =>
     JSON.stringify(provider.models)
   ] as const
 
-const readProviderHealth = async (providerId: string, modelId?: string): Promise<AutomationAiProviderHealth> => {
+const readProviderHealth = async (
+  failureText: FailureText,
+  providerId: string,
+  modelId?: string
+): Promise<AutomationAiProviderHealth> => {
   try {
     const { checkAutomationAiProviderHealthAction } = await import('@/server/orchestrator/settings/actions')
     return await checkAutomationAiProviderHealthAction(providerId, modelId)
@@ -45,7 +49,7 @@ const readProviderHealth = async (providerId: string, modelId?: string): Promise
       providerId,
       ...(modelId ? { modelId } : {}),
       status: 'error',
-      message: getDisplayErrorMessage(error, 'Could not check the provider. Try again.'),
+      message: failureText.message(error, 'Could not check the provider. Try again.'),
       checkedAt: new Date().toISOString()
     }
   }
@@ -55,9 +59,10 @@ const readProviderHealth = async (providerId: string, modelId?: string): Promise
 const healthStaleTimeMs = 5 * 60 * 1000
 
 const useProviderHealth = (provider: AutomationAiProvider, selectedModelId?: string, autoCheck = false) => {
+  const failureText = useFailureText()
   const query = useQuery({
     queryKey: healthQueryKey(provider, selectedModelId),
-    queryFn: () => readProviderHealth(provider.id, selectedModelId),
+    queryFn: () => readProviderHealth(failureText, provider.id, selectedModelId),
     enabled: autoCheck,
     staleTime: healthStaleTimeMs,
     gcTime: healthStaleTimeMs,

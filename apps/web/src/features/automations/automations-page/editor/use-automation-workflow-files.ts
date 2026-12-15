@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, type RefObject } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { workflowFileName } from './automation-editor-utils'
 import { definitionToForm, type AutomationStepForm } from './builder-utils'
@@ -33,6 +33,7 @@ export const useAutomationWorkflowFiles = ({
   setBusy: (busy: boolean) => void
   yamlOpen: boolean
 }) => {
+  const failureText = useFailureText()
   const importWorkflow = useCallback(() => {
     importInputRef.current?.click()
   }, [importInputRef])
@@ -59,7 +60,7 @@ export const useAutomationWorkflowFiles = ({
       } catch (error) {
         toast({
           title: 'Could not import workflow',
-          ...failureToastFields(error),
+          ...failureText.toastFields(error),
           variant: 'danger'
         })
       } finally {
@@ -67,7 +68,7 @@ export const useAutomationWorkflowFiles = ({
         if (importInputRef.current) importInputRef.current.value = ''
       }
     },
-    [commitEditorChange, workflowId, importInputRef, resetSelectionForSteps, setBusy, yamlOpen]
+    [failureText, commitEditorChange, workflowId, importInputRef, resetSelectionForSteps, setBusy, yamlOpen]
   )
 
   return {

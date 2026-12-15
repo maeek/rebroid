@@ -8,7 +8,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { landingPath } from '@/lib/navigation/landing-path'
 import { beginLoginAction } from '@/server/users/actions/begin-login-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -22,6 +22,7 @@ export default function LoginCard({
   returnTo?: string
   navigate?: (path: string) => void
 }) {
+  const failureText = useFailureText()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const passwordInput = useRef<HTMLInputElement>(null)
@@ -82,7 +83,7 @@ export default function LoginCard({
       }
       await completeSignIn(undefined, result.passwordChangeRequired)
     } catch (submitError) {
-      setError(getDisplayErrorMessage(submitError, 'Login failed. Refresh the page and try again.'))
+      setError(failureText.message(submitError, 'Login failed. Refresh the page and try again.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -98,7 +99,7 @@ export default function LoginCard({
     try {
       await completeSignIn(mfaCode, requiresPasswordChange)
     } catch (submitError) {
-      setError(getDisplayErrorMessage(submitError, `Could not verify the ${codeLabel.toLowerCase()}.`))
+      setError(failureText.message(submitError, `Could not verify the ${codeLabel.toLowerCase()}.`))
     } finally {
       setIsSubmitting(false)
     }

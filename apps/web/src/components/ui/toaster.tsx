@@ -54,7 +54,12 @@ function ToastList() {
                   <ToastTitle>{title}</ToastTitle>
                 </Visible>
                 <Visible when={description}>
-                  <ToastDescription>{description}</ToastDescription>
+                  <ToastDescription>
+                    {description}
+                    <Visible when={currentToast.data?.detail}>
+                      <span className='block [overflow-wrap:anywhere]'>{currentToast.data?.detail}</span>
+                    </Visible>
+                  </ToastDescription>
                 </Visible>
                 <FailureDetails
                   requestId={currentToast.data?.requestId}

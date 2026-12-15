@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { generateApiTokenAction, revokeApiTokenAction } from '@/server/users/actions/api-token-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { apiTokenExpiryDays, type ApiTokenSummary, type ApiTokenScope } from '@/shared/contracts/api-token'
@@ -43,6 +43,7 @@ function GenerateTokenDialog({
   maxExpiryDays: number
   onGenerated: () => void
 }) {
+  const failureText = useFailureText()
   const expiryChoices = tokenExpiryChoices(maxExpiryDays)
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -77,7 +78,7 @@ function GenerateTokenDialog({
       setCredential(result.credential)
       onGenerated()
     } catch (failure) {
-      setError(getDisplayErrorMessage(failure))
+      setError(failureText.message(failure))
     } finally {
       setPending(false)
     }
@@ -225,6 +226,7 @@ export function AccountApiTokens({
   scopes: ApiTokenScope[]
   maxExpiryDays?: number
 }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const [selected, setSelected] = useState<ApiTokenSummary | null>(null)
   const [pending, setPending] = useState(false)
@@ -239,7 +241,7 @@ export function AccountApiTokens({
       setSelected(null)
       router.refresh()
     } catch (failure) {
-      setError(getDisplayErrorMessage(failure))
+      setError(failureText.message(failure))
     } finally {
       setPending(false)
     }

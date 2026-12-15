@@ -9,9 +9,9 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Section } from '@/components/ui/section'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { failureToastFields } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import {
   cancelPlatformVolumeSizeMeasurementAction,
@@ -56,6 +56,7 @@ const measureFailureTitle = (accepted: number) => {
 
 /** Keeps the server-rendered grid, replaced by polled sizes until the page renders new data. */
 const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: PlatformVolumesGridQuery) => {
+  const failureText = useFailureText()
   const [live, setLive] = useState({ source: volumesGrid, grid: volumesGrid })
   const [refreshQueued, setRefreshQueued] = useState(false)
   // The most volumes seen waiting at once in this measurement, so progress can show a share done.
@@ -99,7 +100,7 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
       })
     } catch (error) {
       if (volumeCount > 0) setRefreshQueued(true)
-      toast({ title: measureFailureTitle(volumeCount), ...failureToastFields(error), variant: 'danger' })
+      toast({ title: measureFailureTitle(volumeCount), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setRequesting(false)
     }
@@ -117,7 +118,7 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
           : { title: 'Nothing to stop', description: 'The measurement had already finished.' }
       )
     } catch (error) {
-      toast({ title: 'Could not stop measuring', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not stop measuring', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setStopping(false)
     }

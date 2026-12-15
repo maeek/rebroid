@@ -2,9 +2,9 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { copyText } from '@/lib/clipboard'
-import { failureToastFields } from '@/lib/error-utils'
 import {
   copyWebhookLinkAction,
   rotateWebhookAction,
@@ -31,6 +31,7 @@ export type WebhookMenuAction = {
 }
 
 export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEditor = false) {
+  const failureText = useFailureText()
   const router = useRouter()
   const [change, setChange] = useState<WebhookChange | null>(null)
   const [rename, setRename] = useState<ActionTarget | null>(null)
@@ -46,7 +47,7 @@ export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEd
     if (resolved.status === 'rejected') {
       toast({
         title: 'Could not copy webhook link',
-        ...failureToastFields(resolved.reason),
+        ...failureText.toastFields(resolved.reason),
         variant: 'danger'
       })
     } else if (written.status === 'rejected') {

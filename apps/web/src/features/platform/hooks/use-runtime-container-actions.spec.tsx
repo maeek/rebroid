@@ -40,7 +40,7 @@ it('leaves failed containers selected and retries only those containers', async 
   expect([...selected]).toEqual(['conflict', 'offline'])
   expect(toast).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
-      description: '1 succeeded, 2 failed. Container is busy',
+      description: '1 succeeded, 2 failed. It changed or is in use. Refresh and try again. Container is busy',
       variant: 'danger'
     })
   )

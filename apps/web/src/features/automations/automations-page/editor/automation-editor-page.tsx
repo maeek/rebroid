@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Notice } from '@/components/ui/notice'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { useUnsavedNavigation } from '@/hooks/use-unsaved-navigation'
-import { failureToastFields } from '@/lib/error-utils'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import {
   deleteAutomationAction,
@@ -62,6 +62,7 @@ export function AutomationEditorPage({
   canRun = false,
   canManageAi
 }: AutomationEditorPageProps) {
+  const failureText = useFailureText()
   const router = useRouter()
   const [automation, setAutomation] = useState<Automation | null>(initialAutomation ?? null)
   const [initialForm] = useState(() =>
@@ -291,7 +292,7 @@ export function AutomationEditorPage({
     } catch (error) {
       toast({
         title: 'Could not save workflow',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -311,7 +312,7 @@ export function AutomationEditorPage({
     } catch (error) {
       toast({
         title: 'Could not delete workflow',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
       setBusy(false)

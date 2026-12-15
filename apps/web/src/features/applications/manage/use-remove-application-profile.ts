@@ -1,12 +1,13 @@
 'use client'
 
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { deleteApplicationProfileAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 
 export const useRemoveApplicationProfile = () => {
+  const failureText = useFailureText()
   const { app, setApp } = useApplicationViewerContext()
 
   return async (profileName: string) => {
@@ -14,7 +15,7 @@ export const useRemoveApplicationProfile = () => {
     try {
       unwrapActionResult(await deleteApplicationProfileAction(app.id, profileName))
     } catch (error) {
-      toast({ title: 'Could not remove profile', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not remove profile', ...failureText.toastFields(error), variant: 'danger' })
       throw error
     }
 

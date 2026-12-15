@@ -2,10 +2,10 @@
 
 import { useRef, useState, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
-import { failureToastFields } from '@/lib/error-utils'
 import {
   deleteAutomationTriggerAction,
   runAutomationTriggerAction,
@@ -45,6 +45,7 @@ export function useScheduleMutations({
   /** Shared with the schedule editor so only one schedule mutation runs at a time. */
   mutationPendingRef: RefObject<boolean>
 }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const toggleFeedback = useImmediateSave()
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -62,7 +63,7 @@ export function useScheduleMutations({
     try {
       await run()
     } catch (error) {
-      toast({ title: failureTitle, ...failureToastFields(error), variant: 'danger' })
+      toast({ title: failureTitle, ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       mutationPendingRef.current = false
       setBusyId(null)
@@ -111,7 +112,7 @@ export function useScheduleMutations({
       })
       toast({
         title: 'Could not start scheduled run',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -129,7 +130,7 @@ export function useScheduleMutations({
     mutationPendingRef.current = true
     setBulkPending(pending)
     try {
-      const { succeededIds } = await runBulkAction(targets, action, titles)
+      const { succeededIds } = await runBulkAction(failureText, targets, action, titles)
       deselectItems(succeededIds)
       if (pending === 'delete') setBulkDeleteOpen(false)
       router.refresh()

@@ -2,8 +2,8 @@
 
 import { useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { updateCurrentAccentColorAction } from '@/server/users/actions/update-current-accent-color-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useAccentColorPreference } from '@/shared/model/theme/use-accent-color'
@@ -20,6 +20,7 @@ type PersonalSettings = {
 }
 
 export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const saveAccentColor = useCallback(async (nextAccentColor: AccentColor) => {
     unwrapActionResult(await updateCurrentAccentColorAction(nextAccentColor))
@@ -30,7 +31,7 @@ export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
     onSaveError: error =>
       toast({
         title: 'Could not save accent color',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
   })

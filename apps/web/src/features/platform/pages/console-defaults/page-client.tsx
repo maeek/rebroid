@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { pickGeneralUiSettings, type GeneralUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { resetGeneralUiSettings, saveGeneralUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -22,6 +22,7 @@ export const ConsoleDefaultsPageClient = ({
   initialSettings: GeneralUiSettings
   loading?: boolean
 }) => {
+  const failureText = useFailureText()
   const [settings, setSettings] = useState(initialSettings)
   const [committed, setCommitted] = useState(initialSettings)
   const [isSaving, setIsSaving] = useState(false)
@@ -43,7 +44,7 @@ export const ConsoleDefaultsPageClient = ({
     } catch (error) {
       toast({
         title: 'Could not save settings',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -62,7 +63,7 @@ export const ConsoleDefaultsPageClient = ({
     } catch (error) {
       toast({
         title: 'Could not reset settings',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

@@ -17,8 +17,8 @@ import {
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { createUserAction } from '@/server/users/actions/create-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { GroupMembershipPicker } from './group-membership-picker'
@@ -39,6 +39,7 @@ export const CreateUserDialog = ({
   onCreated: (user: PublicUser) => void
   policy: NewUserPolicy
 }) => {
+  const failureText = useFailureText()
   const { passwordMinimumLength, passwordChangeRequired } = policy
   const defaultGroupIds = policy.defaultGroupIds.filter(id => groups.some(group => group.id === id))
   const { open, setOpen } = useCreateDialog(disabled)
@@ -73,7 +74,7 @@ export const CreateUserDialog = ({
     } catch (error) {
       toast({
         title: 'Could not create user',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
