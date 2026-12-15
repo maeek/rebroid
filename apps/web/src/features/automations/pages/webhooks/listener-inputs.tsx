@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { maxWorkflowInputValueLength } from '@rebroid/core/automation/workflow-inputs'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
@@ -44,15 +45,27 @@ export function listenerBindings(inputs: Declaration[], draft: BindingDraft, lis
 }
 
 /** A JSON Pointer is empty (the whole body) or starts with a slash. */
-const pointerIssue = (value: string) =>
-  value === '' || value.startsWith('/') ? '' : 'Start the pointer with “/”, for example /' + value + '.'
+const validPointer = (value: string) => value === '' || value.startsWith('/')
+
+export type BindingIssue = { kind: 'pointer' | 'required'; key: string }
+
+/** Explains a binding issue in the active language. */
+export function useBindingIssueText() {
+  const t = useTranslations('automationPages.webhooks.listener')
+  return (issue: BindingIssue) =>
+    issue.kind === 'pointer' ? t('pointerIssue', { key: issue.key }) : t('requiredIssue', { key: issue.key })
+}
 
 /** The first problem that would make the orchestrator reject these bindings. */
-export function bindingIssue(workflow: AutomationOption, draft: BindingDraft, listener?: WebhookListener) {
+export function bindingIssue(
+  workflow: AutomationOption,
+  draft: BindingDraft,
+  listener?: WebhookListener
+): BindingIssue | null {
   const inputs = workflow.inputs ?? []
   for (const input of inputs) {
     const row = Object.hasOwn(draft, input.key) ? draft[input.key] : emptyBinding
-    if (row.source === 'payload' && pointerIssue(row.value)) return `Fix the request body pointer for “${input.key}”.`
+    if (row.source === 'payload' && !validPointer(row.value)) return { kind: 'pointer', key: input.key }
   }
   const bindings = listenerBindings(inputs, draft, listener)
   const missing = inputs.find(input => {
@@ -65,7 +78,7 @@ export function bindingIssue(workflow: AutomationOption, draft: BindingDraft, li
       !Object.hasOwn(bindings.values, input.key)
     )
   })
-  return missing ? 'Choose a source for required input “' + missing.key + '”.' : ''
+  return missing ? { kind: 'required', key: missing.key } : null
 }
 
 export function ListenerInputs({
@@ -79,13 +92,14 @@ export function ListenerInputs({
   draft: BindingDraft
   onChange: (draft: BindingDraft) => void
 }) {
+  const t = useTranslations('automationPages.webhooks.bindings')
   const [removing, setRemoving] = useState<string | null>(null)
   const inputs = workflow.inputs ?? []
   if (!inputs.length) return null
   const change = (key: string, patch: Binding) => onChange({ ...draft, [key]: patch })
   return (
     <fieldset className='grid gap-4'>
-      <legend className='mb-2 font-medium'>Input bindings</legend>
+      <legend className='mb-2 font-medium'>{t('legend')}</legend>
       {inputs.map(input => {
         const row = Object.hasOwn(draft, input.key) ? draft[input.key] : emptyBinding
         const secret = input.type === 'secret'
@@ -100,8 +114,8 @@ export function ListenerInputs({
           >
             <FormField
               layout='vertical'
-              label={input.key + ' source'}
-              description={input.required ? 'Required input' : 'Optional input'}
+              label={t('source', { key: input.key })}
+              description={input.required ? t('required') : t('optional')}
             >
               <Select
                 value={row.source}
@@ -114,18 +128,18 @@ export function ListenerInputs({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value='workflow'>{hasDefault ? 'Workflow default' : 'Unbound'}</SelectItem>
-                  <SelectItem value='payload'>Request body</SelectItem>
-                  <SelectItem value='saved'>{secret ? 'Saved secret' : 'Saved text'}</SelectItem>
+                  <SelectItem value='workflow'>{hasDefault ? t('workflowDefault') : t('unbound')}</SelectItem>
+                  <SelectItem value='payload'>{t('requestBody')}</SelectItem>
+                  <SelectItem value='saved'>{secret ? t('savedSecret') : t('savedText')}</SelectItem>
                 </SelectContent>
               </Select>
             </FormField>
             {row.source === 'payload' && (
               <FormField
                 layout='vertical'
-                label={input.key + ' JSON Pointer'}
-                description='An empty pointer selects the whole JSON body.'
-                error={pointerIssue(row.value) || undefined}
+                label={t('pointer', { key: input.key })}
+                description={t('pointerHint')}
+                error={validPointer(row.value) ? undefined : t('pointerFormat', { example: '/' + row.value })}
               >
                 <Input
                   name={'pointer-' + input.key}
@@ -133,7 +147,7 @@ export function ListenerInputs({
                   value={row.value}
                   spellCheck={false}
                   autoComplete='off'
-                  placeholder='/release/tag'
+                  placeholder={'/release/tag'}
                   onChange={event => change(input.key, { ...row, value: event.target.value })}
                 />
               </FormField>
@@ -141,14 +155,14 @@ export function ListenerInputs({
             {row.source === 'saved' &&
               (keepSaved ? (
                 <div className='flex flex-wrap items-center gap-2'>
-                  <span className='text-sm'>Secret saved</span>
+                  <span className='text-sm'>{t('secretSaved')}</span>
                   <Button
                     type='button'
                     variant='secondary'
                     size='sm'
                     onClick={() => change(input.key, { ...row, replace: true })}
                   >
-                    Replace secret
+                    {t('replaceSecret')}
                   </Button>
                   <Button
                     type='button'
@@ -156,13 +170,13 @@ export function ListenerInputs({
                     size='sm'
                     onClick={() => setRemoving(input.key)}
                   >
-                    Remove secret
+                    {t('removeSecret')}
                   </Button>
                 </div>
               ) : (
                 <FormField
                   layout='vertical'
-                  label={input.key + (secret ? ' secret' : ' text')}
+                  label={secret ? t('secretValue', { key: input.key }) : t('textValue', { key: input.key })}
                 >
                   <Input
                     name={'value-' + input.key}
@@ -184,7 +198,7 @@ export function ListenerInputs({
                 className='justify-self-start'
                 onClick={() => change(input.key, { ...row, replace: false, value: '' })}
               >
-                Keep saved secret
+                {t('keepSecret')}
               </Button>
             )}
           </div>
@@ -192,10 +206,10 @@ export function ListenerInputs({
       })}
       <ConfirmMutationDialog
         open={removing !== null}
-        title='Remove saved secret?'
-        description={'Saving this listener will remove its saved value for ' + (removing ?? 'this input') + '.'}
-        confirmLabel='Remove secret'
-        pendingLabel='Removing…'
+        title={t('removeTitle')}
+        description={removing ? t('removeDescription', { key: removing }) : undefined}
+        confirmLabel={t('removeSecret')}
+        pendingLabel={t('removing')}
         onConfirm={() => {
           if (removing) change(removing, emptyBinding)
           setRemoving(null)

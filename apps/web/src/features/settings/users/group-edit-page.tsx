@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useFailureText } from '@/hooks/use-failure-text'
@@ -25,6 +26,7 @@ import { buildGroupUpdateInput, toGroupDraft, type GroupDraft } from './group-ed
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
 export const GroupEditPage = ({ group }: { group: UserGroup }) => {
+  const t = useTranslations('settingsUsers')
   const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState(() => toGroupDraft(group))
@@ -49,7 +51,7 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
       router.refresh()
     } catch (error) {
       toast({
-        title: 'Could not save group',
+        title: t('groupEditor.saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -66,20 +68,20 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
       <EditorPage className='gap-2'>
         <CompactPageHeader
           inlineActions
-          section={{ label: 'Users & groups' }}
-          trail={[{ label: 'Groups', href: '/security/groups' }]}
+          section={{ label: t('page.section') }}
+          trail={[{ label: t('page.groups'), href: '/security/groups' }]}
           breadcrumbLabel={group.name}
           title={draft.name || group.name}
-          description='Default permissions and quotas for group members.'
+          description={t('groupEditor.description')}
           actions={
             <MutationButton
               pending={isSaving}
-              pendingLabel='Saving…'
+              pendingLabel={t('groupEditor.saving')}
               success={saveFeedback.saved}
               onClick={() => void saveGroup()}
             >
               <IconDeviceFloppy className='size-4' />
-              Save Group
+              {t('groupEditor.save')}
             </MutationButton>
           }
         />
@@ -112,14 +114,14 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
                 />
               }
               quotasDescription={
-                group.id === administratorsGroupId ? 'Resource limits for applications and sessions.' : undefined
+                group.id === administratorsGroupId ? t('groupEditor.adminQuotasDescription') : undefined
               }
               quotas={
                 group.id === administratorsGroupId ? (
                   <StateView
                     kind='not-applicable'
-                    title='Unlimited quotas'
-                    description='Administrators have unlimited quotas. Group resource limits do not restrict administrator users.'
+                    title={t('groupEditor.adminQuotasTitle')}
+                    description={t('groupEditor.adminQuotas')}
                   />
                 ) : (
                   <QuotaFields

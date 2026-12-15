@@ -1,5 +1,4 @@
 import { stringify } from 'yaml'
-import { formatDuration } from '@/lib/format-duration'
 import type { AutomationRun } from '@/shared/contracts/automation'
 import type { ViewerPoint } from '@/shared/model/viewer-point-hint'
 
@@ -25,19 +24,21 @@ export const stepRunDurationMs = (run: AutomationRun | null) => {
   return Math.max(0, Date.parse(completed) - Date.parse(started))
 }
 
-export const formatStepDuration = (ms: number | null) => {
-  if (ms === null) return '—'
-  return formatDuration(ms, { roundMilliseconds: false, wholeSecondsFrom: 10_000 })
-}
+/** How a step's time reads: milliseconds unrounded, whole seconds from 10 s. */
+export const stepDurationOptions = { roundMilliseconds: false, wholeSecondsFrom: 10_000 } as const
+
+export type TriedStepStatus = 'notStarted' | 'running' | 'canceled' | 'passed' | 'failed'
 
 /** How the tried step ended, from the run's own step result when it has one. */
-export const triedStepOutcome = (step: TriedStep): { tone: 'success' | 'danger' | 'neutral'; label: string } => {
-  if (step.error) return { tone: 'danger', label: 'Not started' }
-  if (!step.run || !isFinishedStepRun(step.run)) return { tone: 'neutral', label: 'Running' }
+export const triedStepOutcome = (
+  step: TriedStep
+): { tone: 'success' | 'danger' | 'neutral'; status: TriedStepStatus } => {
+  if (step.error) return { tone: 'danger', status: 'notStarted' }
+  if (!step.run || !isFinishedStepRun(step.run)) return { tone: 'neutral', status: 'running' }
   const result = step.run.stepResults[0]
-  if (step.run.status === 'canceled') return { tone: 'neutral', label: 'Canceled' }
-  if (step.run.status === 'success' && result?.status !== 'failed') return { tone: 'success', label: 'Passed' }
-  return { tone: 'danger', label: 'Failed' }
+  if (step.run.status === 'canceled') return { tone: 'neutral', status: 'canceled' }
+  if (step.run.status === 'success' && result?.status !== 'failed') return { tone: 'success', status: 'passed' }
+  return { tone: 'danger', status: 'failed' }
 }
 
 export const triedStepDetail = (step: TriedStep) => {
@@ -63,7 +64,7 @@ const workflowSteps = (steps: WorkflowStepDraft[]) =>
 /** The steps as the `steps:` list of a workflow, in their order. */
 export const triedStepsYaml = (steps: WorkflowStepDraft[]) => stringify({ steps: workflowSteps(steps) })
 
-export const triedStepsWorkflowYaml = (steps: WorkflowStepDraft[], name = 'Tried steps') =>
+export const triedStepsWorkflowYaml = (steps: WorkflowStepDraft[], name: string) =>
   stringify({
     apiVersion: 'rebroid.io/automation/v2',
     kind: 'AndroidAutomation',

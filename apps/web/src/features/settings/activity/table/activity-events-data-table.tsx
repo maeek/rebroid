@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { IconEye } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -8,7 +9,8 @@ import {
   auditActionLabel,
   auditActorLabel,
   auditValueLabel,
-  auditTargetLabel
+  auditTargetLabel,
+  type AuditMessages
 } from '@/shared/model/audit-event-presentation'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
@@ -17,24 +19,25 @@ import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { useActivityController, useActivityData } from '../activity-context'
 import activityStyles from '../activity-events.module.css'
 import { outcomeTone } from '../activity-format'
+import { useAuditMessages } from '../use-audit-messages'
 import type { AuditEvent } from '@/shared/contracts/audit'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-const EventOutcome = ({ outcome }: { outcome: AuditEvent['outcome'] }) => (
-  <DataGridStatus tone={outcomeTone(outcome)}>{auditValueLabel(outcome)}</DataGridStatus>
+const EventOutcome = ({ outcome, audit }: { outcome: AuditEvent['outcome']; audit: AuditMessages }) => (
+  <DataGridStatus tone={outcomeTone(outcome)}>{auditValueLabel(outcome, audit)}</DataGridStatus>
 )
 
-const targetColumn: DataGridColumnDef<AuditEvent> = {
+const targetColumn = (label: string, audit: AuditMessages): DataGridColumnDef<AuditEvent> => ({
   id: 'resourceLabel',
   accessorFn: event => event.resourceLabel ?? event.resourceId ?? event.resourceType ?? '',
-  header: 'Target',
+  header: label,
   size: 264,
-  meta: { label: 'Target', compactSlot: 'details', skeleton: { kind: 'stacked' } },
+  meta: { label, compactSlot: 'details', skeleton: { kind: 'stacked' } },
   cell: ({ row }) => {
     const event = row.original
-    const target = auditTargetLabel(event)
-    const type = event.resourceType ? auditValueLabel(event.resourceType) : null
+    const target = auditTargetLabel(event, audit)
+    const type = event.resourceType ? auditValueLabel(event.resourceType, audit) : null
     return (
       <div
         className='grid min-w-0 gap-1'
@@ -52,9 +55,11 @@ const targetColumn: DataGridColumnDef<AuditEvent> = {
       </div>
     )
   }
-}
+})
 
 export const ActivityEventsDataTable = () => {
+  const t = useTranslations('settingsActivity.table')
+  const audit = useAuditMessages()
   const { result, sorting, loading, application } = useActivityData()
   const scopedToApp = Boolean(application)
   const controller = useActivityController()
@@ -64,10 +69,10 @@ export const ActivityEventsDataTable = () => {
       {
         id: 'createdAt',
         accessorFn: event => event.createdAt,
-        header: 'Time',
+        header: t('time'),
         size: 176,
         enableHiding: false,
-        meta: { label: 'Time', compactSlot: 'sort', skeleton: { kind: 'stacked' } },
+        meta: { label: t('time'), compactSlot: 'sort', skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <DateTimeValue
             value={row.original.createdAt}
@@ -78,11 +83,11 @@ export const ActivityEventsDataTable = () => {
       {
         id: 'action',
         accessorFn: event => event.action,
-        header: 'Event',
+        header: t('event'),
         size: 264,
         enableHiding: false,
         meta: {
-          label: 'Event',
+          label: t('event'),
           compactSlot: 'title',
           skeleton: {
             kind: 'custom',
@@ -110,22 +115,25 @@ export const ActivityEventsDataTable = () => {
                   'h-auto min-w-0 justify-start whitespace-normal border-0 p-0 text-left text-primary wrap-anywhere hover:underline focus-visible:ring-inset',
                   styles.settingsTouchTarget
                 )}
-                aria-label={`Inspect ${auditActionLabel(row.original.action)}`}
+                aria-label={t('inspect', { action: auditActionLabel(row.original.action, audit) })}
                 onClick={() => setSelectedEvent(row.original)}
               >
-                <span className={activityStyles.eventName}>{auditActionLabel(row.original.action)}</span>
+                <span className={activityStyles.eventName}>{auditActionLabel(row.original.action, audit)}</span>
               </Button>
               <div className={styles.settingsOnly}>
-                <EventOutcome outcome={row.original.outcome} />
+                <EventOutcome
+                  outcome={row.original.outcome}
+                  audit={audit}
+                />
               </div>
             </div>
             <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>
-              {auditValueLabel(row.original.category)}
+              {auditValueLabel(row.original.category, audit)}
             </span>
             <div className={styles.settingsOnly}>
               <div className='flex flex-wrap items-baseline gap-x-2 text-xs text-foreground-muted'>
                 <span className='min-w-0 overflow-hidden text-ellipsis whitespace-nowrap'>
-                  {auditActorLabel(row.original)}
+                  {auditActorLabel(row.original, audit)}
                 </span>
                 <DateTimeValue
                   value={row.original.createdAt}
@@ -140,22 +148,27 @@ export const ActivityEventsDataTable = () => {
       {
         id: 'actorLabel',
         accessorFn: event => event.actorLabel,
-        header: 'Actor',
+        header: t('actor'),
         size: 168,
-        meta: { label: 'Actor', skeleton: { kind: 'text' } },
-        cell: ({ row }) => <span className='break-words'>{auditActorLabel(row.original)}</span>
+        meta: { label: t('actor'), skeleton: { kind: 'text' } },
+        cell: ({ row }) => <span className='break-words'>{auditActorLabel(row.original, audit)}</span>
       },
-      ...(scopedToApp ? [] : [targetColumn]),
+      ...(scopedToApp ? [] : [targetColumn(t('target'), audit)]),
       {
         id: 'outcome',
         accessorFn: event => event.outcome,
-        header: 'Outcome',
+        header: t('outcome'),
         size: 128,
-        meta: { label: 'Outcome', skeleton: { kind: 'badge' } },
-        cell: ({ row }) => <EventOutcome outcome={row.original.outcome} />
+        meta: { label: t('outcome'), skeleton: { kind: 'badge' } },
+        cell: ({ row }) => (
+          <EventOutcome
+            outcome={row.original.outcome}
+            audit={audit}
+          />
+        )
       }
     ],
-    [scopedToApp, setSelectedEvent]
+    [scopedToApp, setSelectedEvent, t, audit]
   )
 
   return (
@@ -178,19 +191,20 @@ export const ActivityEventsDataTable = () => {
         <DataGridEmptyState
           artwork='activity'
           artworkSize={scopedToApp ? 'panel' : 'page'}
-          title='No activity yet'
-          description='Recorded events will appear here after actions finish. You can also widen the date range.'
+          title={t('emptyTitle')}
+          description={t('emptyDescription')}
         />
       }
       rowActivation={{
-        getLabel: event => `Inspect ${auditActionLabel(event.action)} by ${auditActorLabel(event)}`,
+        getLabel: event =>
+          t('inspectBy', { action: auditActionLabel(event.action, audit), actor: auditActorLabel(event, audit) }),
         onActivate: setSelectedEvent,
         activeId: controller.selectedEvent ? String(controller.selectedEvent.id) : undefined
       }}
       rowContextMenu={row => (
         <ContextMenuItem onSelect={() => setSelectedEvent(row.original)}>
           <IconEye className='size-4' />
-          Details
+          {t('details')}
         </ContextMenuItem>
       )}
     />

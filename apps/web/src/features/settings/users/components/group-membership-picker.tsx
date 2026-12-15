@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { MultiSelectCombobox, type MultiSelectComboboxOption } from '@/components/ui/multi-select-combobox'
 import type { UserGroupOption } from '@/shared/contracts/auth-user'
 
@@ -18,6 +19,7 @@ export const GroupMembershipPicker = ({
   'aria-describedby'?: string
   'aria-invalid'?: boolean
 }) => {
+  const t = useTranslations('settingsUsers.membership.picker')
   const options: MultiSelectComboboxOption[] = groups.map(group => ({
     value: group.id,
     label: group.name,
@@ -32,15 +34,15 @@ export const GroupMembershipPicker = ({
         disabled={disabled}
         value={selectedGroupIds}
         options={options}
-        placeholder='Search and add groups'
-        emptyLabel='No groups match your search.'
+        placeholder={t('placeholder')}
+        emptyLabel={t('empty')}
         onValueChange={onChange}
       />
       <p
         className='text-xs text-foreground-muted'
         aria-live='polite'
       >
-        {`${selectedGroupIds.length} of ${groups.length} groups selected`}
+        {t('selected', { selected: selectedGroupIds.length, count: groups.length })}
       </p>
     </div>
   )

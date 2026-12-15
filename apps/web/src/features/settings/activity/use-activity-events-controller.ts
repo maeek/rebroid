@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { purgeAllAuditEventsAction, saveAuditRetentionAction } from '@/server/audit/actions'
 import { useActivityQuery } from './use-activity-query'
@@ -12,6 +14,8 @@ export const useActivityEventsController = (props: ActivityEventsTableProps) => 
   const { application, loading } = props
   const query = useActivityQuery(props)
   const router = useRouter()
+  const t = useTranslations('settingsActivity')
+  const failure = useFailureText()
   const [selectedEvent, setSelectedEvent] = useState<AuditEvent | null>(null)
   const [retentionOpen, setRetentionOpen] = useState(false)
   const [purgeOpen, setPurgeOpen] = useState(false)
@@ -26,17 +30,13 @@ export const useActivityEventsController = (props: ActivityEventsTableProps) => 
         const saved = await saveAuditRetentionAction(days)
         setRetentionOpen(false)
         toast({
-          title: 'Retention updated',
-          description: `Activity logs are retained for ${saved.auditRetentionDays} days.`,
+          title: t('retention.updated'),
+          description: t('retention.updatedDescription', { days: saved.auditRetentionDays }),
           variant: 'success'
         })
         router.refresh()
       } catch (error) {
-        toast({
-          title: 'Could not update retention',
-          description: error instanceof Error ? error.message : 'Unknown error',
-          variant: 'danger'
-        })
+        failure.toast(t('retention.failed'), error)
       }
     })
   }
@@ -47,18 +47,14 @@ export const useActivityEventsController = (props: ActivityEventsTableProps) => 
     try {
       const purgeResult = await purgeAllAuditEventsAction()
       toast({
-        title: 'Activity logs purged',
-        description: `${purgeResult.purged} events were removed.`,
+        title: t('purge.done'),
+        description: t('purge.doneDescription', { count: purgeResult.purged }),
         variant: 'success'
       })
       setPurgeOpen(false)
       router.refresh()
     } catch (error) {
-      toast({
-        title: 'Could not purge activity logs',
-        description: error instanceof Error ? error.message : 'Unknown error',
-        variant: 'danger'
-      })
+      failure.toast(t('purge.failed'), error)
     } finally {
       setIsPurging(false)
     }

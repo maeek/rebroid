@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -35,7 +36,7 @@ type CreateGroupDraft = {
   quotas: Partial<ResourceQuota>
 }
 
-const steps = ['Details', 'Quotas', 'Permissions'] as const
+const steps = ['details', 'quotas', 'permissions'] as const
 
 const getStepIndicatorClassName = (currentStep: number, itemStep: number) => {
   if (currentStep === itemStep) return 'h-1 rounded-full bg-primary'
@@ -64,6 +65,7 @@ export const CreateGroupDialog = ({
   onCreated: (group: UserGroup) => void
   disabled?: boolean
 }) => {
+  const t = useTranslations('settingsUsers.createGroup')
   const failureText = useFailureText()
   const { open, setOpen } = useCreateDialog(disabled)
   const [step, setStep] = useState(0)
@@ -87,10 +89,10 @@ export const CreateGroupDialog = ({
       onCreated(group)
       setOpen(false)
       reset()
-      toast({ title: 'Group created', variant: 'success' })
+      toast({ title: t('created'), variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not create group',
+        title: t('createFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -115,7 +117,7 @@ export const CreateGroupDialog = ({
           disabled={disabled}
         >
           <IconPlus className='size-4' />
-          New group
+          {t('trigger')}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -123,12 +125,12 @@ export const CreateGroupDialog = ({
         className='flex max-h-[min(52rem,calc(100dvh-2rem))] flex-col sm:max-w-3xl'
       >
         <DialogHeader>
-          <DialogTitle>Create group</DialogTitle>
-          <DialogDescription>Set the permissions and quotas inherited by group members.</DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
 
         <ol
-          aria-label='Group creation progress'
+          aria-label={t('progress')}
           className='grid grid-cols-3 gap-2'
         >
           {steps.map((label, index) => (
@@ -142,7 +144,7 @@ export const CreateGroupDialog = ({
               <span
                 className={step === index ? 'text-xs font-medium text-foreground' : 'text-xs text-foreground-muted'}
               >
-                {index + 1}. {label}
+                {t('stepLabel', { number: index + 1, step: t(`steps.${label}`) })}
               </span>
             </li>
           ))}
@@ -153,7 +155,7 @@ export const CreateGroupDialog = ({
             <div className='grid gap-5'>
               <div className='grid gap-x-form-column gap-y-4 md:grid-cols-2'>
                 <FormField
-                  label='Name'
+                  label={t('name')}
                   layout='vertical'
                   required
                 >
@@ -161,20 +163,20 @@ export const CreateGroupDialog = ({
                     value={draft.name}
                     required
                     aria-required='true'
-                    placeholder='Support operators'
+                    placeholder={t('namePlaceholder')}
                     onChange={event => updateDraft({ name: event.target.value })}
                   />
                 </FormField>
               </div>
               <FormField
-                label='Description'
+                label={t('descriptionLabel')}
                 layout='vertical'
-                description='Optional context shown anywhere this group is selected.'
+                description={t('descriptionHint')}
               >
                 <Textarea
                   value={draft.description}
                   rows={4}
-                  placeholder='Describe who should belong to this group.'
+                  placeholder={t('descriptionPlaceholder')}
                   onChange={event => updateDraft({ description: event.target.value })}
                 />
               </FormField>
@@ -209,7 +211,7 @@ export const CreateGroupDialog = ({
             disabled={isSaving || step === 0}
             onClick={() => setStep(current => Math.max(0, current - 1))}
           >
-            Back
+            {t('back')}
           </Button>
           {step < steps.length - 1 ? (
             <Button
@@ -217,17 +219,17 @@ export const CreateGroupDialog = ({
               disabled={!draft.name.trim()}
               onClick={() => setStep(current => Math.min(steps.length - 1, current + 1))}
             >
-              Next
+              {t('next')}
             </Button>
           ) : (
             <MutationButton
               type='button'
               pending={isSaving}
-              pendingLabel='Creating…'
+              pendingLabel={t('creating')}
               disabled={!draft.name.trim()}
               onClick={() => void createGroup()}
             >
-              Create group
+              {t('submit')}
             </MutationButton>
           )}
         </DialogFooter>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -27,6 +28,7 @@ export const UsersSettings = ({
   initialGroups: UserGroupOption[]
   newUserPolicy: NewUserPolicy
 }) => {
+  const t = useTranslations('settingsUsers')
   const failureText = useFailureText()
   const [users, setUsers] = useState(initialUsers)
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(users)
@@ -56,10 +58,10 @@ export const UsersSettings = ({
       unwrapActionResult(await deleteUserAction(id))
       setUsers(current => current.filter(user => user.id !== id))
       setPendingDeleteUser(null)
-      toast({ title: 'User deleted', variant: 'success' })
+      toast({ title: t('users.deleted'), variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not delete user',
+        title: t('users.deleteFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -73,13 +75,13 @@ export const UsersSettings = ({
     if (changedUsers.length === 0) return
     setBusyUserId(changedUsers.length === 1 ? changedUsers[0].id : 'bulk')
     try {
-      let successTitle = disabled ? 'Selected users disabled' : 'Selected users enabled'
-      if (changedUsers.length === 1) successTitle = disabled ? 'User disabled' : 'User enabled'
+      let successTitle = disabled ? t('users.selectedDisabled') : t('users.selectedEnabled')
+      if (changedUsers.length === 1) successTitle = disabled ? t('users.disabled') : t('users.enabled')
       const { values: updatedUsers, succeededIds } = await runAccountBulkAction(
         failureText,
         changedUsers,
         ids => setUsersDisabledAction(ids, disabled),
-        { successTitle, failureTitle: 'Some users could not be updated' }
+        { successTitle, failureTitle: t('users.updateFailed') }
       )
       setUsers(current => current.map(user => updatedUsers.get(user.id) ?? user))
       deselect(succeededIds)
@@ -96,8 +98,8 @@ export const UsersSettings = ({
     setBusyUserId('bulk')
     try {
       const { succeededIds: deletedIds } = await runAccountBulkAction(failureText, targets, deleteUsersAction, {
-        successTitle: 'Selected users deleted',
-        failureTitle: 'Some users could not be deleted'
+        successTitle: t('users.selectedDeleted'),
+        failureTitle: t('users.selectedDeleteFailed')
       })
       setUsers(current => current.filter(user => !deletedIds.has(user.id)))
       deselect(deletedIds)
@@ -113,8 +115,8 @@ export const UsersSettings = ({
       className='gap-2'
     >
       <CompactPageHeader
-        section={{ label: 'Users & groups' }}
-        title='Users'
+        section={{ label: t('page.section') }}
+        title={t('page.users')}
         actions={
           <CreateUserDialog
             disabled={loading}
@@ -125,7 +127,7 @@ export const UsersSettings = ({
         }
       />
       <section
-        aria-label='User list'
+        aria-label={t('users.listLabel')}
         className='flex w-full flex-col gap-6 px-6 pb-16 max-sm:px-4'
         onFocusCapture={event => {
           if (event.currentTarget.contains(event.target)) lastUserActionRef.current = event.target
@@ -149,22 +151,22 @@ export const UsersSettings = ({
         finalFocus={lastUserActionRef}
         title={
           pendingDisableUsers.length === 1
-            ? `Disable ${pendingDisableUsers[0].name}?`
-            : `Disable ${pendingDisableUsers.length} users?`
+            ? t('users.disableConfirm.titleOne', { name: pendingDisableUsers[0].name })
+            : t('users.disableConfirm.titleMany', { count: pendingDisableUsers.length })
         }
-        description='Disabling access signs users out and prevents new sign-ins. You can enable them again later.'
+        description={t('users.disableConfirm.description')}
         details={
           pendingDisableUsers.length > 0
             ? {
-                label: pendingDisableUsers.length === 1 ? 'Show username' : 'Show usernames',
+                label: t('users.disableConfirm.showUsernames', { count: pendingDisableUsers.length }),
                 content: pendingDisableUsers.map(user => user.username).join(', ')
               }
             : undefined
         }
-        confirmLabel={pendingDisableUsers.length === 1 ? 'Disable user' : 'Disable users'}
+        confirmLabel={t('users.disableConfirm.action', { count: pendingDisableUsers.length })}
         tone='warning'
         pending={busyUserId !== null}
-        pendingLabel='Disabling…'
+        pendingLabel={t('users.disableConfirm.pending')}
         confirmDisabled={pendingDisableUsers.length === 0}
         onConfirm={() => void setUsersDisabled(pendingDisableUsers, true)}
         onOpenChange={isOpen => {
@@ -173,11 +175,15 @@ export const UsersSettings = ({
       />
       <ConfirmMutationDialog
         open={Boolean(pendingDeleteUser)}
-        title={`Delete ${pendingDeleteUser?.username ?? 'user'}?`}
-        description='Rebroid removes the account and keeps its existing deployments.'
-        confirmLabel='Delete user'
+        title={
+          pendingDeleteUser
+            ? t('users.deleteConfirm.titleOne', { name: pendingDeleteUser.username })
+            : t('users.deleteConfirm.titleFallback')
+        }
+        description={t('users.deleteConfirm.descriptionOne')}
+        confirmLabel={t('users.deleteConfirm.actionOne')}
         pending={Boolean(pendingDeleteUser && busyUserId === pendingDeleteUser.id)}
-        pendingLabel='Deleting…'
+        pendingLabel={t('users.deleteConfirm.pending')}
         confirmDisabled={!pendingDeleteUser}
         onConfirm={() => {
           if (pendingDeleteUser) void deleteUser(pendingDeleteUser.id)
@@ -188,11 +194,11 @@ export const UsersSettings = ({
       />
       <ConfirmMutationDialog
         open={pendingDeleteUsers.length > 0}
-        title={`Delete ${pendingDeleteUsers.length} selected users?`}
-        description='Rebroid removes the selected accounts and keeps their existing deployments.'
-        confirmLabel='Delete users'
+        title={t('users.deleteConfirm.titleMany', { count: pendingDeleteUsers.length })}
+        description={t('users.deleteConfirm.descriptionMany')}
+        confirmLabel={t('users.deleteConfirm.actionMany')}
         pending={busyUserId === 'bulk'}
-        pendingLabel='Deleting…'
+        pendingLabel={t('users.deleteConfirm.pending')}
         confirmDisabled={pendingDeleteUsers.length === 0}
         onConfirm={() => void deleteUsers(pendingDeleteUsers)}
         onOpenChange={isOpen => {

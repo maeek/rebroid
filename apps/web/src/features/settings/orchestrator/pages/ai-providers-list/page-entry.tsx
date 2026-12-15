@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { getTranslations } from 'next-intl/server'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { AiProvidersPageSkeleton } from '../../ai-providers/ai-provider-page-skeletons'
@@ -9,12 +10,13 @@ const AiProvidersListContent = async () => {
   const { initialSettings, orchestratorError, providers } = await getAiProvidersListPageData()
 
   if (orchestratorError) {
+    const t = await getTranslations('settingsOrchestrator')
     return (
       <PlatformRouteUnavailable
-        title='AI'
+        title={t('ai.title')}
         leading={<GradientSparklesIcon className='size-8 max-sm:size-5' />}
-        description='Configure OpenAI, Ollama, and OpenAI-compatible providers used by AI automation steps.'
-        section={{ label: 'Administration', href: '/admin' }}
+        description={t('ai.unavailableDescription')}
+        section={{ label: t('section'), href: '/admin' }}
       />
     )
   }

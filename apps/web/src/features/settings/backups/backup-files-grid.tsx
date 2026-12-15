@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { IconDownload, IconRestore, IconTrash, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -9,7 +10,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { formatBytes } from '@/lib/format-bytes'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { backupDownloadHref, type BackupFile, type BackupJob } from '@/shared/contracts/backups'
 import {
@@ -21,6 +22,7 @@ import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
+import type { Formatters } from '@/lib/formatters'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
@@ -37,22 +39,22 @@ const isFileRowId = (id: string) => !id.startsWith(jobRowIdPrefix)
 const fileCreatedAt = (file: BackupFile) => file.manifest?.createdAt ?? file.modifiedAt
 const rowCreatedAt = (row: BackupRow) => (row.kind === 'file' ? fileCreatedAt(row.file) : row.job.createdAt)
 
-const emptyCell = <span className='text-foreground-subtle'>—</span>
+const emptyCell = <span className='text-foreground-subtle'>{'—'}</span>
 
-const stoppedDevicesText = (count: number) =>
-  count === 1 ? '1 device stopped until it ends' : `${count} devices stopped until it ends`
+type GridTranslator = ReturnType<typeof useTranslations<'settingsBackups.grid'>>
 
-const skippedSummary = (file: BackupFile) => {
+const skippedSummary = (t: GridTranslator, file: BackupFile) => {
   const skipped = file.manifest?.skippedDevices ?? []
-  if (!skipped.length) return { text: 'None', title: undefined }
+  if (!skipped.length) return { text: t('skippedNone'), title: undefined }
   return {
-    text: skipped.length === 1 ? '1 device' : `${skipped.length} devices`,
+    text: t('skippedCount', { count: skipped.length }),
     title: skipped.map(device => `${device.name}: ${device.message}`).join('\n')
   }
 }
 
 const DownloadLink = ({ file }: { file: BackupFile }) => {
-  const label = `Download ${file.fileName}`
+  const t = useTranslations('settingsBackups.grid')
+  const label = t('download', { fileName: file.fileName })
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -78,45 +80,49 @@ const DownloadLink = ({ file }: { file: BackupFile }) => {
   )
 }
 
-const FileNameCell = ({ file, isNew }: { file: BackupFile; isNew: boolean }) => (
-  <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
-    <span className='flex min-w-0 items-center gap-2'>
-      <span className='truncate font-medium text-foreground'>{file.fileName}</span>
-      {isNew ? (
-        <Badge
-          variant='success'
-          className='shrink-0 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300'
-        >
-          New
-        </Badge>
-      ) : null}
-    </span>
-    <span className='truncate text-xs text-foreground-muted'>
-      {file.manifest ? backupContentsSummary(file.manifest.options) : 'Not a readable Rebroid backup'}
-      {file.manifest && !file.manifest.passphraseProtected ? ' · No passphrase' : null}
-    </span>
-  </div>
-)
+const FileNameCell = ({ file, isNew }: { file: BackupFile; isNew: boolean }) => {
+  const t = useTranslations('settingsBackups.grid')
+  return (
+    <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
+      <span className='flex min-w-0 items-center gap-2'>
+        <span className='truncate font-medium text-foreground'>{file.fileName}</span>
+        {isNew ? (
+          <Badge
+            variant='success'
+            className='shrink-0 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300'
+          >
+            {t('new')}
+          </Badge>
+        ) : null}
+      </span>
+      <span className='truncate text-xs text-foreground-muted'>
+        {file.manifest ? backupContentsSummary(file.manifest.options) : t('notReadable')}
+        {file.manifest && !file.manifest.passphraseProtected ? t('noPassphrase') : null}
+      </span>
+    </div>
+  )
+}
 
 /** A running backup in its future row: phase, progress and time left, refreshed by the page's poll. */
 const RunningJobCell = ({ job, now }: { job: BackupJob; now: number }) => {
+  const t = useTranslations('settingsBackups.grid')
   const percent = backupJobProgress(job)
   const details = [backupJobProgressText(job, now)]
-  if (job.stoppedDeviceIds.length) details.push(stoppedDevicesText(job.stoppedDeviceIds.length))
+  if (job.stoppedDeviceIds.length) details.push(t('stoppedDevices', { count: job.stoppedDeviceIds.length }))
   return (
     <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
       <span className='flex min-w-0 items-center gap-2'>
         <span className='truncate font-medium text-foreground'>
-          {job.status === 'queued' ? 'Backup queued' : 'Creating backup'}
+          {job.status === 'queued' ? t('queued') : t('creating')}
         </span>
         {percent !== null ? (
-          <span className='shrink-0 text-xs tabular-nums text-foreground-muted'>{percent}%</span>
+          <span className='shrink-0 text-xs tabular-nums text-foreground-muted'>{t('percent', { percent })}</span>
         ) : null}
       </span>
       <span className='grid min-w-0 gap-1'>
         <OperationProgress
           value={percent}
-          label='Backup progress'
+          label={t('progress')}
         />
         <span
           aria-live='polite'
@@ -130,41 +136,46 @@ const RunningJobCell = ({ job, now }: { job: BackupJob; now: number }) => {
 }
 
 const FailedJobCell = ({ job }: { job: BackupJob }) => {
-  const reason = job.error ?? 'The backup could not be written.'
+  const t = useTranslations('settingsBackups.grid')
+  const reason = job.error ?? t('writeFailed')
   return (
     <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
-      <span className='truncate font-medium text-danger'>Backup failed</span>
+      <span className='truncate font-medium text-danger'>{t('failed')}</span>
       <span
         title={reason}
         className='truncate text-xs text-foreground-muted'
       >
-        {reason} No partial file was kept.
+        {t('noPartialFile', { reason })}
       </span>
     </div>
   )
 }
 
-const jobSizeCell = (job: BackupJob) =>
+const jobSizeCell = (t: GridTranslator, formatters: Formatters, job: BackupJob) =>
   job.status === 'failed' || job.bytesWritten <= 0 ? (
     emptyCell
   ) : (
-    <span className='text-foreground-muted'>{formatBytes(job.bytesWritten)} so far</span>
+    <span className='text-foreground-muted'>{t('sizeSoFar', { size: formatters.bytes(job.bytesWritten) })}</span>
   )
 
 const createBackupColumns = ({
+  t,
+  formatters,
   now,
   newFileNames
 }: {
+  t: GridTranslator
+  formatters: Formatters
   now: number
   newFileNames: ReadonlySet<string>
 }): DataGridColumnDef<BackupRow>[] => [
   {
     id: 'fileName',
-    accessorFn: row => (row.kind === 'file' ? row.file.fileName : (row.job.fileName ?? 'New backup')),
-    header: 'Backup',
+    accessorFn: row => (row.kind === 'file' ? row.file.fileName : (row.job.fileName ?? t('newBackup'))),
+    header: t('columns.backup'),
     size: 280,
     enableHiding: false,
-    meta: { label: 'Backup', compactSlot: 'title', skeleton: { kind: 'stacked' } },
+    meta: { label: t('columns.backup'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
     cell: ({ row: { original: row } }) => {
       if (row.kind === 'file')
         return (
@@ -186,26 +197,32 @@ const createBackupColumns = ({
   {
     id: 'createdAt',
     accessorFn: row => Date.parse(rowCreatedAt(row)),
-    header: 'Created',
+    header: t('columns.created'),
     size: 112,
-    meta: { label: 'Created', kind: 'time', compactSlot: 'details', skeleton: { kind: 'text' } },
+    meta: { label: t('columns.created'), kind: 'time', compactSlot: 'details', skeleton: { kind: 'text' } },
     cell: ({ row: { original: row } }) => <DataGridTime value={rowCreatedAt(row)} />
   },
   {
     id: 'sizeBytes',
     accessorFn: row => (row.kind === 'file' ? row.file.sizeBytes : row.job.bytesWritten),
-    header: 'Size',
+    header: t('columns.size'),
     size: 96,
-    meta: { label: 'Size', kind: 'bytes', compactSlot: 'details', skeleton: { kind: 'text', width: 'w-16' } },
-    cell: ({ row: { original: row } }) => (row.kind === 'file' ? formatBytes(row.file.sizeBytes) : jobSizeCell(row.job))
+    meta: {
+      label: t('columns.size'),
+      kind: 'bytes',
+      compactSlot: 'details',
+      skeleton: { kind: 'text', width: 'w-16' }
+    },
+    cell: ({ row: { original: row } }) =>
+      row.kind === 'file' ? formatters.bytes(row.file.sizeBytes) : jobSizeCell(t, formatters, row.job)
   },
   {
     id: 'rebroidVersion',
     accessorFn: row => (row.kind === 'file' ? (row.file.manifest?.rebroidVersion ?? '') : ''),
-    header: 'Version',
+    header: t('columns.version'),
     size: 104,
     meta: {
-      label: 'Version',
+      label: t('columns.version'),
       compactSlot: 'details',
       showCompactLabel: true,
       skeleton: { kind: 'text', width: 'w-16' }
@@ -216,12 +233,17 @@ const createBackupColumns = ({
   {
     id: 'skippedDevices',
     accessorFn: row => (row.kind === 'file' ? (row.file.manifest?.skippedDevices.length ?? 0) : 0),
-    header: 'Skipped',
+    header: t('columns.skipped'),
     size: 112,
-    meta: { label: 'Skipped devices', compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'text' } },
+    meta: {
+      label: t('columns.skippedDevices'),
+      compactSlot: 'details',
+      showCompactLabel: true,
+      skeleton: { kind: 'text' }
+    },
     cell: ({ row: { original: row } }) => {
       if (row.kind === 'job') return emptyCell
-      const { text, title } = skippedSummary(row.file)
+      const { text, title } = skippedSummary(t, row.file)
       return (
         <span
           title={title}
@@ -245,8 +267,9 @@ const JobQuickAction = ({
   onCancel: (job: BackupJob) => void
   onDismiss: (job: BackupJob) => void
 }) => {
+  const t = useTranslations('settingsBackups.grid')
   const failed = job.status === 'failed'
-  const label = failed ? 'Dismiss failed backup' : 'Cancel backup'
+  const label = failed ? t('dismissFailed') : t('cancelBackup')
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -301,6 +324,8 @@ export const BackupFilesGrid = ({
   onDeleteMany: (files: BackupFile[]) => Promise<Set<string>>
   onRestore: (file: BackupFile) => void
 }) => {
+  const t = useTranslations('settingsBackups.grid')
+  const formatters = useFormatters()
   const failureText = useFailureText()
   const [pendingDelete, setPendingDelete] = useState<BackupFile[] | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -312,7 +337,10 @@ export const BackupFilesGrid = ({
     ...jobs.map(job => ({ kind: 'job' as const, job })),
     ...files.map(file => ({ kind: 'file' as const, file }))
   ]
-  const columns = useMemo(() => createBackupColumns({ now: jobsReadAt, newFileNames }), [jobsReadAt, newFileNames])
+  const columns = useMemo(
+    () => createBackupColumns({ t, formatters, now: jobsReadAt, newFileNames }),
+    [t, formatters, jobsReadAt, newFileNames]
+  )
   const confirmDelete = async () => {
     if (!pendingDelete) return
     setDeleting(true)
@@ -327,7 +355,7 @@ export const BackupFilesGrid = ({
       }
       setPendingDelete(null)
     } catch (error) {
-      setDeleteError(failureText.message(error, 'Could not delete the backup.'))
+      setDeleteError(failureText.message(error, t('deleteFailed')))
     } finally {
       setDeleting(false)
     }
@@ -347,8 +375,8 @@ export const BackupFilesGrid = ({
           <DataGridEmptyState
             artwork='files'
             artworkSize='page'
-            title='No backups yet'
-            description='Create a backup, or upload one made on another host.'
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
           />
         }
         selection={{
@@ -374,7 +402,7 @@ export const BackupFilesGrid = ({
             return row.job.status === 'failed' ? (
               <ContextMenuItem onSelect={() => onDismissJob(row.job)}>
                 <IconX className='size-4' />
-                Dismiss
+                {t('dismiss')}
               </ContextMenuItem>
             ) : (
               <ContextMenuItem
@@ -383,7 +411,7 @@ export const BackupFilesGrid = ({
                 onSelect={() => onCancelJob(row.job)}
               >
                 <IconX className='size-4' />
-                Cancel backup
+                {t('cancelBackup')}
               </ContextMenuItem>
             )
           const { file } = row
@@ -391,7 +419,7 @@ export const BackupFilesGrid = ({
             <>
               <ContextMenuItem onSelect={() => window.location.assign(backupDownloadHref(file.fileName))}>
                 <IconDownload className='size-4' />
-                Download
+                {t('downloadAction')}
               </ContextMenuItem>
               {file.manifest ? (
                 <ContextMenuItem
@@ -399,7 +427,7 @@ export const BackupFilesGrid = ({
                   onSelect={() => onRestore(file)}
                 >
                   <IconRestore className='size-4' />
-                  Restore
+                  {t('restore')}
                 </ContextMenuItem>
               ) : null}
               {selectedIds.has(file.fileName) && selectedFiles.length > 1 ? (
@@ -408,7 +436,7 @@ export const BackupFilesGrid = ({
                   onSelect={() => setPendingDelete(selectedFiles)}
                 >
                   <IconTrash className='size-4' />
-                  Delete selected ({selectedFiles.length})
+                  {t('deleteSelectedCount', { count: selectedFiles.length })}
                 </ContextMenuItem>
               ) : null}
               <ContextMenuItem
@@ -416,7 +444,7 @@ export const BackupFilesGrid = ({
                 onSelect={() => setPendingDelete([file])}
               >
                 <IconTrash className='size-4' />
-                Delete
+                {t('delete')}
               </ContextMenuItem>
             </>
           )
@@ -435,17 +463,15 @@ export const BackupFilesGrid = ({
           onClick={() => setPendingDelete(selectedFiles)}
         >
           <IconTrash className='size-4' />
-          Delete selected
+          {t('deleteSelected')}
         </Button>
       </DataGridSelectionBar>
       <ConfirmMutationDialog
         open={pendingDelete !== null}
-        title={
-          pendingDelete && pendingDelete.length > 1 ? `Delete ${pendingDelete.length} backups?` : 'Delete this backup?'
-        }
-        description={deleteDescription(pendingDelete)}
-        confirmLabel={pendingDelete && pendingDelete.length > 1 ? 'Delete backups' : 'Delete backup'}
-        pendingLabel='Deleting…'
+        title={t('deleteTitle', { count: Math.max(1, pendingDelete?.length ?? 1) })}
+        description={deleteDescription(t, pendingDelete)}
+        confirmLabel={t('deleteConfirm', { count: Math.max(1, pendingDelete?.length ?? 1) })}
+        pendingLabel={t('deleting')}
         pending={deleting}
         error={deleteError}
         onConfirm={() => void confirmDelete()}
@@ -462,10 +488,8 @@ export const BackupFilesGrid = ({
 
 const noFileNames: ReadonlySet<string> = new Set()
 
-const deleteDescription = (files: BackupFile[] | null) => {
-  if (files?.length === 1) {
-    return `${files[0].fileName} is removed from the backups directory. This cannot be undone.`
-  }
-  if (files && files.length > 1) return 'They are removed from the backups directory. This cannot be undone.'
-  return 'The backup is removed from the backups directory. This cannot be undone.'
+const deleteDescription = (t: GridTranslator, files: BackupFile[] | null) => {
+  if (files?.length === 1) return t('deleteOneDescription', { fileName: files[0].fileName })
+  if (files && files.length > 1) return t('deleteManyDescription')
+  return t('deleteDescription')
 }

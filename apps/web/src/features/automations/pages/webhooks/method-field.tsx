@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { webhookMethods, type WebhookMethod } from '@rebroid/core/automation/webhook'
 import { IconCheck } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -16,9 +17,10 @@ export function WebhookMethodField({
   onChange: (value: WebhookMethod[]) => void
   disabled?: boolean
 }) {
+  const t = useTranslations('automationPages.webhooks.fields')
   return (
     <fieldset className='@container/methods min-w-0'>
-      <legend className='text-sm font-medium leading-5 touch:text-base/6'>Allowed HTTP methods</legend>
+      <legend className='text-sm font-medium leading-5 touch:text-base/6'>{t('methods')}</legend>
       <div className='mt-3 grid grid-cols-5 gap-1.5'>
         {webhookMethods.map(method => {
           const checked = value.includes(method)
@@ -46,12 +48,8 @@ export function WebhookMethodField({
           )
         })}
       </div>
-      {value.includes('GET') && (
-        <p className='mt-2 text-xs leading-4 text-foreground-muted'>
-          Opening or previewing this link can start its workflows.
-        </p>
-      )}
-      {value.length === 0 && <p className='mt-2 text-xs leading-4 text-danger'>Choose at least one method.</p>}
+      {value.includes('GET') && <p className='mt-2 text-xs leading-4 text-foreground-muted'>{t('getWarning')}</p>}
+      {value.length === 0 && <p className='mt-2 text-xs leading-4 text-danger'>{t('methodRequired')}</p>}
     </fieldset>
   )
 }
@@ -68,6 +66,7 @@ export function WebhookExpiryField({
   value: string | null
   onChange: (value: string | null) => void
 }) {
+  const t = useTranslations('automationPages.webhooks.fields')
   const field = useRef<HTMLInputElement>(null)
   // datetime-local uses the browser's timezone, which can differ from the server's.
   useEffect(() => {
@@ -81,9 +80,9 @@ export function WebhookExpiryField({
   return (
     <FormField
       layout='vertical'
-      label='Expires at'
-      hint='Local time. Leave blank for no expiration.'
-      resetAction={value ? { label: 'Clear expiration', onReset: () => onChange(null) } : undefined}
+      label={t('expiresAt')}
+      hint={t('expiresAtHint')}
+      resetAction={value ? { label: t('clearExpiration'), onReset: () => onChange(null) } : undefined}
     >
       <Input
         type='datetime-local'
@@ -91,7 +90,7 @@ export function WebhookExpiryField({
         onChange={event => {
           const input = event.currentTarget
           const expiry = input.value ? new Date(input.value) : null
-          input.setCustomValidity(expiry && expiry.getTime() <= Date.now() ? 'Choose a future expiration.' : '')
+          input.setCustomValidity(expiry && expiry.getTime() <= Date.now() ? t('futureExpiration') : '')
           onChange(expiry && Number.isFinite(expiry.getTime()) ? expiry.toISOString() : null)
         }}
       />

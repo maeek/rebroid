@@ -7,6 +7,7 @@ import {
   maxExternalAdbTcpEndpoints
 } from '@rebroid/core/android/android-device'
 import { IconEdit, IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -21,19 +22,13 @@ import { IpRangeAddField, IpRangeList, IpRangeListItem } from '@/shared/ui/netwo
 import { StateView } from '@/shared/ui/state-view'
 import type { ExternalTcpPolicy } from '@/shared/contracts/external-device'
 
-const deploymentListNote = 'This change saves the list in Rebroid and replaces the deployment defaults.'
-const networkError = 'Enter an IPv4 CIDR with a network address, such as 10.20.0.0/24.'
-
-/** Why the list could not be saved, and what to do now that the section shows the newer saved list. */
-const conflictMessage = {
-  add: 'Someone else changed the allowlist. The list below is now up to date; allow the network again.',
-  remove: 'Someone else changed the allowlist. The list below is now up to date; remove the entry again if needed.',
-  text: 'Someone else changed the allowlist while you were editing. Saving again replaces their changes with this text.'
-}
-
 type SaveKind = 'add' | 'remove' | 'text'
 
 export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: ExternalTcpPolicy }) => {
+  const t = useTranslations('settingsCasting.allowlist')
+  const tCasting = useTranslations('settingsCasting')
+  const deploymentListNote = t('deploymentListNote')
+  const networkError = t('networkError')
   const [policy, setPolicy] = useState(initialPolicy)
   const [removing, setRemoving] = useState<string | null>(null)
   const [entry, setEntry] = useState('')
@@ -55,14 +50,14 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
 
   /** Saves the whole list. Returns an error message, or nothing when it was saved. */
   const save = async (kind: SaveKind, endpoints: string[], success: string) => {
-    if (!policy || pending) return 'Wait for the current change to finish.'
+    if (!policy || pending) return t('wait')
     setPending(kind)
     setFeedback('')
     try {
       const result = await updateExternalTcpPolicyAction({ revision: policy.revision, endpoints })
       if (!result.ok) {
-        if (result.error.code === 'conflict' && (await reloadPolicy())) return conflictMessage[kind]
-        return `${result.error.message} Reference ${result.requestId}.`
+        if (result.error.code === 'conflict' && (await reloadPolicy())) return t(`conflict.${kind}`)
+        return tCasting('failureWithReference', { message: result.error.message, requestId: result.requestId })
       }
       setPolicy(result.data)
       setFeedback(success)
@@ -70,7 +65,7 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
       setRemoving(null)
       return undefined
     } catch {
-      return 'Could not update the allowlist. Try again.'
+      return t('updateFailed')
     } finally {
       setPending(undefined)
     }
@@ -93,31 +88,31 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
     const network = entry.trim()
     let error = ''
     if (!isExternalAdbTcpNetwork(network)) error = networkError
-    else if (policy.endpoints.includes(network)) error = 'This network is already allowed.'
+    else if (policy.endpoints.includes(network)) error = t('alreadyAllowed')
     else if (policy.endpoints.length >= maxExternalAdbTcpEndpoints)
-      error = `You can add up to ${maxExternalAdbTcpEndpoints} allowlist entries.`
+      error = t('tooMany', { max: maxExternalAdbTcpEndpoints })
     if (error) {
       setFieldError(error)
       input.current?.focus()
       return
     }
-    void saveFromField('add', [...policy.endpoints, network], `${network} allowed.`)
+    void saveFromField('add', [...policy.endpoints, network], t('allowed', { network }))
   }
 
   return (
     <>
       <Section
         surface='panel'
-        aria-label='TCP allowlist'
+        aria-label={t('title')}
         title={
           <span
             id='allowed-endpoints'
             className='scroll-mt-6'
           >
-            TCP allowlist
+            {t('title')}
           </span>
         }
-        description='Devices on these networks can connect over TCP ADB. Enrollment still needs permission.'
+        description={t('description')}
         actions={
           policy ? (
             <Button
@@ -128,7 +123,7 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
               onClick={() => setEditingText(true)}
             >
               <IconEdit aria-hidden />
-              Edit as text
+              {t('editAsText')}
             </Button>
           ) : undefined
         }
@@ -136,11 +131,11 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
       >
         {policy ? (
           <IpRangeAddField
-            label='IPv4 CIDR range'
+            label={t('rangeLabel')}
             placeholder='10.20.0.0/24'
             description={
               <>
-                Any TCP port in the range is allowed. Use /32 for a single address.
+                {t('rangeHint')}
                 {fromDeployment ? ` ${deploymentListNote}` : null}
               </>
             }
@@ -157,12 +152,12 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
               <MutationButton
                 type='button'
                 pending={pending === 'add'}
-                pendingLabel='Allowing…'
+                pendingLabel={t('allowing')}
                 disabled={Boolean(pending)}
                 onClick={allowNetwork}
               >
                 <IconPlus aria-hidden />
-                Allow network
+                {t('allow')}
               </MutationButton>
             }
           />
@@ -174,7 +169,7 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
         )}
         {policy ? null : <Skeleton className='h-12 w-full rounded-control' />}
         {policy?.endpoints.length ? (
-          <IpRangeList label='TCP allowlist'>
+          <IpRangeList label={t('title')}>
             {policy.endpoints.map(endpoint => (
               <IpRangeListItem
                 key={endpoint}
@@ -192,8 +187,8 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
         {policy && !policy.endpoints.length ? (
           <StateView
             kind='empty'
-            title='No addresses are allowed yet.'
-            description='Allow a network so devices on it can connect over TCP ADB.'
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
           />
         ) : null}
         <p
@@ -204,15 +199,13 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
         </p>
       </Section>
       <ConfirmMutationDialog
-        title='Remove TCP access?'
-        description={
-          <>
-            Remove <code translate='no'>{removing}</code> from the allowlist? Devices that lose TCP access will
-            disconnect.
-          </>
-        }
-        confirmLabel='Remove access'
-        pendingLabel='Removing…'
+        title={t('removeTitle')}
+        description={t.rich('removeDescription', {
+          endpoint: removing ?? '',
+          code: chunks => <code translate='no'>{chunks}</code>
+        })}
+        confirmLabel={t('removeConfirm')}
+        pendingLabel={t('removing')}
         pending={pending === 'remove'}
         open={removing !== null}
         error={removeError}
@@ -225,7 +218,7 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
             void saveFromField(
               'remove',
               policy.endpoints.filter(endpoint => endpoint !== removing),
-              `${removing} removed from the allowlist.`
+              t('removed', { endpoint: removing })
             )
         }}
       >
@@ -233,16 +226,13 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
       </ConfirmMutationDialog>
       <IpRangeBulkEditDialog
         open={editingText}
-        title='Edit TCP allowlist'
-        description='Saving replaces the whole allowlist. Devices on networks you remove will disconnect.'
+        title={t('editTitle')}
+        description={t('editDescription')}
         entries={policy?.endpoints ?? []}
         placeholder={'10.20.0.0/24\n192.168.1.15/32'}
         validate={textEntryError}
         maxEntries={maxExternalAdbTcpEndpoints}
-        onSave={async endpoints => {
-          const count = endpoints.length
-          return save('text', endpoints, `Allowlist saved with ${count} ${count === 1 ? 'entry' : 'entries'}.`)
-        }}
+        onSave={async endpoints => save('text', endpoints, t('saved', { count: endpoints.length }))}
         onOpenChange={setEditingText}
       >
         {fromDeployment ? <p className='text-sm text-foreground-muted'>{deploymentListNote}</p> : null}

@@ -15,21 +15,28 @@ describe('recorded steps', () => {
       [{ kind: 'swipe', start: { x: 0.5, y: 0.8 }, end: { x: 0.5, y: 0.2 }, durationMs: 240 }, 200],
       [{ kind: 'command', command: 'home' }, 300]
     ])
-    expect(steps.map(({ uses, label, input }) => ({ uses, label, input }))).toEqual([
-      { uses: 'android.tapNormalized', label: 'Tap relative position', input: { x: 0.05, y: 0.05 } },
+    expect(steps.map(({ uses, label, longPress, input }) => ({ uses, label, longPress, input }))).toEqual([
+      { uses: 'android.tapNormalized', label: 'Tap relative position', longPress: false, input: { x: 0.05, y: 0.05 } },
       {
         uses: 'android.swipeNormalized',
-        label: 'Long press',
+        label: 'Swipe',
+        longPress: true,
         input: { start: { x: 0.5, y: 0.5 }, end: { x: 0.5, y: 0.5 }, durationMs: 800 }
       },
       {
         uses: 'android.swipeNormalized',
         label: 'Swipe',
+        longPress: false,
         input: { start: { x: 0.5, y: 0.8 }, end: { x: 0.5, y: 0.2 }, durationMs: 240 }
       },
-      { uses: 'android.viewerCommand', label: 'Device control', input: { command: 'home' } }
+      { uses: 'android.viewerCommand', label: 'Device control', longPress: false, input: { command: 'home' } }
     ])
-    expect(steps[0]?.summary).toBe('5% across, 5% down')
+    expect(steps.map(item => item.summary)).toEqual([
+      { kind: 'point', point: { x: 0.05, y: 0.05 } },
+      { kind: 'press', point: { x: 0.5, y: 0.5 }, durationMs: 800 },
+      { kind: 'swipe', start: { x: 0.5, y: 0.8 }, end: { x: 0.5, y: 0.2 } },
+      { kind: 'literal', value: 'home' }
+    ])
   })
 
   it('joins typed characters into one text step and takes back with Backspace', () => {
@@ -57,5 +64,6 @@ describe('recorded steps', () => {
     const kept = play(inputs, true)
     expect(kept.map(item => item.uses)).toEqual(['android.tapNormalized', 'android.wait', 'android.tapNormalized'])
     expect(kept[1]?.input).toEqual({ durationMs: 3200 })
+    expect(kept[1]?.summary).toEqual({ kind: 'wait', durationMs: 3200 })
   })
 })

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFormatter, useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
@@ -15,6 +16,8 @@ import { WebhookExpiryField, WebhookMethodField } from './method-field'
 import type { WebhookEndpoint, WebhookSettings } from '@/shared/contracts/webhooks'
 
 export function DeliverySettings({ endpoint, disabled = false }: { endpoint?: WebhookEndpoint; disabled?: boolean }) {
+  const t = useTranslations('automationPages.webhooks.settings')
+  const format = useFormatter()
   const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState<Partial<WebhookSettings>>({})
@@ -57,7 +60,7 @@ export function DeliverySettings({ endpoint, disabled = false }: { endpoint?: We
       }}
     >
       <Section
-        title='Webhook details'
+        title={t('title')}
         className='@container/settings'
         surface='panel'
         contentClassName='gap-6'
@@ -68,10 +71,10 @@ export function DeliverySettings({ endpoint, disabled = false }: { endpoint?: We
             variant={canSave ? 'primary' : 'secondary'}
             disabled={!canSave}
             pending={pending}
-            pendingLabel='Saving…'
+            pendingLabel={t('saving')}
             success={saved}
           >
-            Save changes
+            {t('save')}
           </MutationButton>
         }
       >
@@ -85,7 +88,7 @@ export function DeliverySettings({ endpoint, disabled = false }: { endpoint?: We
         )}
         {endpoint?.affectedWorkflows?.length ? (
           <p className='text-sm text-foreground-muted'>
-            These settings apply to {endpoint.affectedWorkflows.join(', ')}.
+            {t('appliesTo', { workflows: format.list(endpoint.affectedWorkflows) })}
           </p>
         ) : null}
         <fieldset

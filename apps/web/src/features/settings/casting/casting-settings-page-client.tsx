@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useRefreshResult } from '@/hooks/use-refresh-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
@@ -27,6 +28,8 @@ export const CastingSettingsPageClient = ({
   applications: CastingApplication[]
   owners: Array<{ id: string; name: string }>
 }) => {
+  const t = useTranslations('settingsCasting.displayService')
+  const tShell = useTranslations('shell.navigation.sections')
   const [refreshKey, setRefreshKey] = useState(0)
   const { refreshing: isRefreshing, refreshResult, start: startRefresh, complete: completeRefresh } = useRefreshResult()
   const { isRefreshing: isRefreshingPage, refresh: refreshPage } = useRouterRefresh()
@@ -46,8 +49,8 @@ export const CastingSettingsPageClient = ({
 
   return (
     <ServiceDetailLayout
-      title='Display service'
-      navigation={{ section: { label: 'Administration', href: '/admin' } }}
+      title={t('title')}
+      navigation={{ section: { label: tShell('administration'), href: '/admin' } }}
       health={controller.health}
       loading={loading}
       gridToolbar
@@ -71,8 +74,8 @@ export const CastingSettingsPageClient = ({
       {!loading && !controller.sessionsKnown && (controller.health.ok || controller.sessions.length > 0) && (
         <Notice
           tone='warning'
-          title={controller.sessions.length ? 'Showing previously reported sessions' : 'Viewer sessions unavailable'}
-          description='Refresh Display service to check which viewers are still connected.'
+          title={controller.sessions.length ? t('previousSessionsTitle') : t('sessionsUnavailableTitle')}
+          description={t('sessionsUnknownDescription')}
         />
       )}
       {loading || (controller.health.ok && controller.sessionsKnown) || controller.sessions.length > 0 ? (

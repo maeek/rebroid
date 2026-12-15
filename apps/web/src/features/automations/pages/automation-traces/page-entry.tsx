@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { firstSearchParamValue } from '@/shared/model/search-params'
 import { historyQueryFromSearchParams, type WorkflowGridSearchParams } from '@/shared/model/workflow-grid-query'
@@ -5,6 +6,23 @@ import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { AutomationTracesPage } from '../../automations-page/traces/automation-traces-page'
 import { loadAutomationTracesPageData } from './page-data.server'
+
+function TracesUnavailable({ id, isRunDetail, requestId }: { id: string; isRunDetail: boolean; requestId?: string }) {
+  const t = useTranslations('automationPages')
+  return (
+    <PlatformRouteUnavailable
+      requestId={requestId}
+      title={isRunDetail ? t('traces.runDetails') : t('traces.runHistory')}
+      description={t('traces.description')}
+      section={{ label: t('sections.automations') }}
+      trail={[
+        { label: t('sections.workflows'), href: '/automations' },
+        { label: t('routes.workflow'), href: `/automations/${id}` },
+        ...(isRunDetail ? [{ label: t('traces.runHistory'), href: workflowTraceHref(id) }] : [])
+      ]}
+    />
+  )
+}
 
 export async function AutomationTracesPageEntry({
   params,
@@ -21,16 +39,10 @@ export async function AutomationTracesPageEntry({
     <OrchestratorPageBoundary
       load={() => loadAutomationTracesPageData(id, run, historyQueryFromSearchParams(query ?? {}))}
       fallback={requestId => (
-        <PlatformRouteUnavailable
+        <TracesUnavailable
+          id={id}
+          isRunDetail={isRunDetail}
           requestId={requestId}
-          title={isRunDetail ? 'Run details' : 'Run history'}
-          description='Inspect workflow execution history.'
-          section={{ label: 'Automations' }}
-          trail={[
-            { label: 'Workflows', href: '/automations' },
-            { label: 'Workflow', href: `/automations/${id}` },
-            ...(isRunDetail ? [{ label: 'Run history', href: workflowTraceHref(id) }] : [])
-          ]}
         />
       )}
     >

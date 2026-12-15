@@ -1,0 +1,101 @@
+{
+  "page": {
+    "section": "Preferencje",
+    "title": "Bezpieczeństwo",
+    "description": "Zarządzaj hasłem, uwierzytelnianiem wieloskładnikowym i aktywnymi sesjami."
+  },
+  "password": {
+    "title": "Zmiana hasła",
+    "description": "Potwierdź obecne hasło, zanim ustawisz nowe.",
+    "current": "Obecne hasło",
+    "new": "Nowe hasło",
+    "confirm": "Potwierdź nowe hasło",
+    "mismatch": "Wpisz to samo nowe hasło w obu polach.",
+    "submit": "Zmień hasło",
+    "pending": "Zmienianie hasła…",
+    "changedTitle": "Hasło zostało zmienione",
+    "changedDescription": "Zaloguj się ponownie, używając nowego hasła.",
+    "failed": "Nie udało się zmienić hasła"
+  },
+  "mfa": {
+    "title": "Uwierzytelnianie wieloskładnikowe",
+    "description": "Użyj aplikacji uwierzytelniającej. Każdy kod odzyskiwania działa tylko raz.",
+    "requiredNotice": "Włączone. Administrator wymaga uwierzytelniania wieloskładnikowego.",
+    "currentPassword": "Obecne hasło",
+    "code": "Kod uwierzytelniający lub kod odzyskiwania",
+    "disable": "Wyłącz MFA",
+    "disabling": "Wyłączanie…",
+    "disabledTitle": "Uwierzytelnianie wieloskładnikowe zostało wyłączone",
+    "disabledDescription": "Zaloguj się ponownie, aby kontynuować.",
+    "disableFailed": "Nie udało się wyłączyć MFA",
+    "setUp": "Skonfiguruj MFA"
+  },
+  "apiTokens": {
+    "title": "Tokeny API",
+    "reference": "Dokumentacja API",
+    "empty": "Nie masz tokenów API.",
+    "created": "Utworzono <time></time>",
+    "expires": "Wygasa <time></time>",
+    "lastUsed": "Ostatnio użyto <time></time>",
+    "neverUsed": "Nigdy nie użyto",
+    "revoke": "Unieważnij",
+    "revokeLabel": "Unieważnij {name}",
+    "revokeTitle": "Unieważnić {name}?",
+    "revokeTokenTitle": "Unieważnić token?",
+    "revokeDescription": "Ta integracja natychmiast utraci dostęp do API.",
+    "revokeConfirm": "Unieważnij token",
+    "revoking": "Unieważnianie…",
+    "generate": {
+      "trigger": "Wygeneruj token",
+      "title": "Generowanie tokenu API",
+      "description": "Wybierz operacje, których potrzebuje integracja.",
+      "credentialTitle": "Skopiuj token API",
+      "credentialDescription": "Zapisz teraz ten token w integracji. Po zamknięciu tego okna token zostanie trwale ukryty.",
+      "copy": "Kopiuj token",
+      "done": "Gotowe",
+      "name": "Nazwa",
+      "scopes": "Zakresy",
+      "manageAdminsHint": "Połącz z users:write, aby zarządzać członkostwem w grupie Administratorzy i resetować hasła administratorów.",
+      "expiry": "Wygasa po",
+      "expiryDays": "{days, plural, one {# dniu} few {# dniach} many {# dniach} other {# dnia}}",
+      "pending": "Generowanie…",
+      "submit": "Wygeneruj token"
+    }
+  },
+  "sessions": {
+    "title": "Aktywne sesje",
+    "label": "{browser} w systemie {os}",
+    "current": "Ta sesja",
+    "signedInAt": "Zalogowano {time}",
+    "searchPlaceholder": "Szukaj sesji",
+    "gridLabel": "Sesje konta",
+    "columns": {
+      "browser": "Przeglądarka",
+      "signedIn": "Zalogowano",
+      "lastActive": "Ostatnia aktywność"
+    },
+    "empty": {
+      "title": "Brak aktywnych sesji",
+      "description": "Tutaj pojawią się nowe logowania."
+    },
+    "signOutSelected": "Wyloguj zaznaczone ({count})",
+    "signOutSession": "Wyloguj sesję",
+    "signOutAll": "Wyloguj wszystkie sesje",
+    "signOutOthers": "Wyloguj pozostałe sesje",
+    "signingOut": "Wylogowywanie…",
+    "confirm": {
+      "allTitle": "Wylogować wszystkie sesje?",
+      "othersTitle": "Wylogować pozostałe sesje?",
+      "allDescription": "Wszystkie przeglądarki zalogowane na to konto wrócą do ekranu logowania, a ich podglądy Androida zostaną rozłączone.",
+      "othersDescription": "Twoje pozostałe przeglądarki wrócą do ekranu logowania, a ich podglądy Androida zostaną rozłączone.",
+      "selectedTitle": "Wylogować {count, plural, one {# sesję} few {# sesje} many {# sesji} other {# sesji}}?",
+      "selectedDescription": "Te przeglądarki wrócą do ekranu logowania, a ich podglądy Androida zostaną rozłączone.",
+      "selectedConfirm": "Wyloguj sesje",
+      "oneTitle": "Wylogować sesję {session}?",
+      "thisSessionTitle": "Wylogować tę sesję?",
+      "oneDescription": "Ta przeglądarka wróci do ekranu logowania, a jej podglądy Androida zostaną rozłączone."
+    },
+    "signedOut": "{count, plural, one {Wylogowano sesję} few {Wylogowano # sesje} many {Wylogowano # sesji} other {Wylogowano # sesji}}",
+    "someFailed": "Nie udało się wylogować niektórych sesji"
+  }
+}

@@ -1,11 +1,23 @@
 import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 import type { RecordedPoint, RecordedViewerInput } from '@rebroid/core/android/viewer-input-recording'
 
+/** What a recorded step does, for the active language to describe. */
+export type RecordedSummary =
+  | { kind: 'point'; point: RecordedPoint }
+  | { kind: 'press'; point: RecordedPoint; durationMs: number }
+  | { kind: 'swipe'; start: RecordedPoint; end: RecordedPoint }
+  | { kind: 'text'; text: string }
+  | { kind: 'wait'; durationMs: number }
+  /** A key or device button name, shown as recorded. */
+  | { kind: 'literal'; value: string }
+
 export type RecordedStep = {
   id: string
   uses: string
   label: string
-  summary: string
+  /** A swipe that stays on one point, shown as a long press. */
+  longPress: boolean
+  summary: RecordedSummary
   input: Record<string, unknown>
   /** When the input that made this step arrived, in milliseconds. */
   at: number
@@ -30,46 +42,51 @@ const androidKeys: Readonly<Record<string, string>> = {
   PageDown: 'KEYCODE_PAGE_DOWN'
 }
 
-const percent = (value: number) => `${Math.round(value * 1000) / 10}%`
-const pointSummary = (point: RecordedPoint) => `${percent(point.x)} across, ${percent(point.y)} down`
 const samePoint = (a: RecordedPoint, b: RecordedPoint) => a.x === b.x && a.y === b.y
 
 let nextId = 0
-const step = (uses: string, input: Record<string, unknown>, summary: string, at: number, label?: string) => ({
+const step = (
+  uses: string,
+  input: Record<string, unknown>,
+  summary: RecordedSummary,
+  at: number,
+  longPress = false
+): RecordedStep => ({
   id: `recorded-${++nextId}`,
   uses,
-  label: label ?? workflowRunStepLabel(uses),
+  label: workflowRunStepLabel(uses),
+  longPress,
   summary,
   input,
   at
 })
 
-const typed = (text: string, at: number) => step('android.inputText', { text }, `"${text}"`, at)
+const typed = (text: string, at: number) => step('android.inputText', { text }, { kind: 'text', text }, at)
 
 /** The recorded input as a workflow step, or null when no step repeats it (a lone modifier key, for example). */
 const stepFor = (input: RecordedViewerInput, at: number): RecordedStep | null => {
   switch (input.kind) {
     case 'tap':
-      return step('android.tapNormalized', { ...input.point }, pointSummary(input.point), at)
+      return step('android.tapNormalized', { ...input.point }, { kind: 'point', point: input.point }, at)
     case 'swipe': {
       const value = { start: input.start, end: input.end, durationMs: input.durationMs }
       if (samePoint(input.start, input.end))
         return step(
           'android.swipeNormalized',
           value,
-          `${pointSummary(input.start)} · ${input.durationMs} ms`,
+          { kind: 'press', point: input.start, durationMs: input.durationMs },
           at,
-          'Long press'
+          true
         )
-      return step('android.swipeNormalized', value, `${pointSummary(input.start)} to ${pointSummary(input.end)}`, at)
+      return step('android.swipeNormalized', value, { kind: 'swipe', start: input.start, end: input.end }, at)
     }
     case 'key': {
       if ([...input.key].length === 1) return typed(input.key, at)
       const key = androidKeys[input.key]
-      return key ? step('android.key', { key }, input.key, at) : null
+      return key ? step('android.key', { key }, { kind: 'literal', value: input.key }, at) : null
     }
     case 'command':
-      return step('android.viewerCommand', { command: input.command }, input.command, at)
+      return step('android.viewerCommand', { command: input.command }, { kind: 'literal', value: input.command }, at)
   }
 }
 
@@ -98,5 +115,5 @@ export const appendRecordedInput = (
   if (!next) return steps
   if (!paused) return [...steps, next]
   const durationMs = Math.min(maxRecordedPauseMs, Math.round(pause / 100) * 100)
-  return [...steps, step('android.wait', { durationMs }, `${durationMs / 1000} s`, at), next]
+  return [...steps, step('android.wait', { durationMs }, { kind: 'wait', durationMs }, at), next]
 }

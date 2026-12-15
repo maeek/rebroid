@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
@@ -10,25 +11,26 @@ type GroupDetailPageEntryProps = {
 
 export default async function GroupDetailPageEntry({ params }: GroupDetailPageEntryProps) {
   const { id } = await params
+  const t = await getTranslations('settingsUsers')
   const { group } = await getGroupDetailPageData(id)
 
   if (!group) {
     return (
       <StandardPage className='gap-2'>
         <PageHeader
-          section={{ label: 'Users & groups' }}
-          trail={[{ label: 'Groups', href: '/security/groups' }]}
-          title='Group'
+          section={{ label: t('page.section') }}
+          trail={[{ label: t('page.groups'), href: '/security/groups' }]}
+          title={t('page.group')}
         />
         <PageContent>
           <StateView
             scope='page'
             kind='not-found'
-            title='Group not found'
-            description='The group may have been removed or the link may be stale.'
+            title={t('notFound.groupTitle')}
+            description={t('notFound.groupDescription')}
             actions={[
               {
-                label: 'Back to groups',
+                label: t('notFound.groupBack'),
                 href: '/security/groups'
               }
             ]}

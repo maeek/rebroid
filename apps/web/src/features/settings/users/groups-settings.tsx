@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { CreateGroupDialog } from './components/create-group-dialog'
@@ -14,6 +15,7 @@ export const GroupsSettings = ({
   initialGroups: UserGroup[]
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsUsers.page')
   const [groups, setGroups] = useState(initialGroups)
 
   return (
@@ -22,9 +24,9 @@ export const GroupsSettings = ({
       className='gap-2'
     >
       <CompactPageHeader
-        section={{ label: 'Users & groups' }}
-        title='Groups'
-        description='Groups provide the permissions and quotas that members inherit.'
+        section={{ label: t('section') }}
+        title={t('groups')}
+        description={t('groupsDescription')}
         actions={
           <CreateGroupDialog
             disabled={loading}

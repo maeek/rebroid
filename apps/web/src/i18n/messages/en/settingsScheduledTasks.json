@@ -1,0 +1,133 @@
+{
+  "page": {
+    "title": "Maintenance tasks",
+    "description": "Docker cleanup, data retention and integrity checks. Run any task now or on its schedule.",
+    "descriptionWithSummary": "Docker cleanup, data retention and integrity checks. {total, plural, one {# task} other {# tasks}} · {enabled} scheduled · {paused} paused.",
+    "newTask": "New task",
+    "failedTitle": "{count, plural, one {# task failed on its last run} other {# tasks failed on their last run}}",
+    "failedDescription": "Open the failed result in the Last run column to see what went wrong."
+  },
+  "groups": {
+    "docker": "Docker cleanup",
+    "retention": "Data retention",
+    "integrity": "Integrity",
+    "custom": "Custom tasks"
+  },
+  "columns": {
+    "task": "Task",
+    "enabled": "Enabled",
+    "schedule": "Schedule",
+    "nextRun": "Next run",
+    "lastRun": "Last run",
+    "runNow": "Run now"
+  },
+  "row": {
+    "builtIn": "Built-in",
+    "custom": "Custom",
+    "retentionDays": "{days, plural, one {# day} other {# days}}",
+    "runsEveryCleanup": "runs every Docker cleanup",
+    "enable": "Enable {name}",
+    "disable": "Disable {name}",
+    "run": "Run {name} now",
+    "runNow": "Run now",
+    "noScheduledRun": "No scheduled run"
+  },
+  "lastRun": {
+    "running": "Running…",
+    "runningTask": "Running {name}",
+    "neverRun": "Never run",
+    "failed": "Failed",
+    "viewFailed": "View failed run for {name}",
+    "failedTitle": "Last run failed",
+    "runTime": "Run time",
+    "failureDetails": "Failure details",
+    "noErrorDetails": "No error details were recorded.",
+    "success": "Success"
+  },
+  "table": {
+    "searchPlaceholder": "Search scheduled tasks",
+    "filterTitle": "Filter scheduled tasks",
+    "kind": "Kind",
+    "anyKind": "Any kind",
+    "state": "State",
+    "anyState": "Any state",
+    "enabled": "Enabled",
+    "paused": "Paused",
+    "lastResult": "Last result",
+    "result": "Result",
+    "anyResult": "Any result",
+    "runProgress": "{settled} of {total} finished",
+    "runProgressStatus": "{settled} of {total} maintenance tasks finished.",
+    "run": "Run",
+    "enable": "Enable",
+    "disable": "Disable",
+    "delete": "Delete",
+    "gridLabel": "Scheduled tasks",
+    "emptyTitle": "No scheduled tasks yet",
+    "emptyDescription": "Create a task to run maintenance on a schedule.",
+    "runSelected": "Run selected ({count})",
+    "enableSelected": "Enable selected ({count})",
+    "disableSelected": "Disable selected ({count})",
+    "deleteSelected": "Delete selected ({count})",
+    "edit": "Edit",
+    "runNow": "Run now",
+    "runTitle": "Run “{name}” now?",
+    "runTitleGeneric": "Run task now?",
+    "runConfirmation": {
+      "prune_volumes": "Permanently delete Docker volumes with no container references. They can still hold saved app data.",
+      "prune_containers": "Remove all stopped containers on the Docker host, including those outside Rebroid. This deletes their writable data.",
+      "prune_all": "Remove stopped containers, dangling images, unused networks, and unused volumes across the Docker host, including outside Rebroid. Data in removed containers and volumes is lost. APK uploads are kept."
+    },
+    "deleteTitleOne": "Delete “{name}”?",
+    "deleteTitleMany": "Delete {count, plural, one {# scheduled task} other {# scheduled tasks}}?",
+    "deleteDescription": "Rebroid deletes the schedule and task settings and keeps past runs.",
+    "deleteConfirm": "{count, plural, one {Delete task} other {Delete tasks}}",
+    "deleting": "Deleting…",
+    "bulk": {
+      "ranTitle": "Selected tasks completed",
+      "runFailedTitle": "Could not run all selected tasks",
+      "enabledTitle": "Selected tasks enabled",
+      "disabledTitle": "Selected tasks disabled",
+      "updateFailedTitle": "Could not update all selected tasks",
+      "deletedTitle": "Selected tasks deleted",
+      "deleteFailedTitle": "Could not delete all selected tasks"
+    }
+  },
+  "form": {
+    "editTitle": "Edit scheduled task",
+    "newTitle": "New scheduled task",
+    "editDescription": "Update the schedule and availability for this maintenance job.",
+    "newDescription": "Create a recurring maintenance job with a simple schedule.",
+    "detailsTitle": "Task details",
+    "name": "Name",
+    "namePlaceholder": "Nightly cleanup",
+    "action": "Action",
+    "enabled": "Enabled",
+    "enabledDescription": "Run automatically on this schedule.",
+    "danglingOnly": "Dangling images only",
+    "retention": {
+      "clean_runtime_logs": "Remove logs older than",
+      "clean_workflow_history": "Keep finished workflow runs for",
+      "clean_image_build_history": "Keep completed image builds for"
+    },
+    "workflowHistoryDescription": "The task removes expired runs, step results, and events on its schedule.",
+    "days": "days",
+    "saving": "Saving changes…",
+    "creating": "Creating task…",
+    "save": "Save changes",
+    "create": "Create task"
+  },
+  "controller": {
+    "updated": "Scheduled task updated",
+    "created": "Scheduled task created",
+    "saveFailed": "Could not save scheduled task",
+    "updateFailed": "Could not update scheduled task",
+    "alreadyRunningError": "{name} is already running.",
+    "alreadyRunning": "Already running",
+    "runReportedFailure": "The task reported a failed run. Check its last result.",
+    "completed": "Scheduled task completed",
+    "runFailed": "Could not run scheduled task",
+    "deleted": "Scheduled task deleted",
+    "deleteFailed": "Could not delete scheduled task"
+  }
+}
