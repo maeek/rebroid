@@ -88,6 +88,8 @@ describe('web source boundaries', () => {
   it('keeps re-export-only modules limited to route entries', () => {
     const violations = collectSourceFiles(sourceRoot).filter(fileName => {
       if (fileName === join(sourceRoot, 'test/server-only.ts')) return false
+      // Each locale's message index lists its namespaces, one re-export per JSON file.
+      if (/\/i18n\/messages\/[^/]+\/index\.ts$/.test(fileName)) return false
       if (fileName.startsWith(`${join(sourceRoot, 'app')}/`) && /\/(?:page|layout|loading)\.tsx$/.test(fileName)) {
         return false
       }

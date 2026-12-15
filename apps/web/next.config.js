@@ -1,3 +1,19 @@
+const fs = require('node:fs')
+const path = require('node:path')
+const createNextIntlPlugin = require('next-intl/plugin')
+
+// Typed ICU arguments (experimental): next-intl writes a git-ignored `*.d.json.ts` beside each English namespace.
+const englishMessages = path.join('src', 'i18n', 'messages', 'en')
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: './src/i18n/request.ts',
+  experimental: {
+    createMessagesDeclaration: fs
+      .readdirSync(path.join(__dirname, englishMessages))
+      .filter(file => file.endsWith('.json'))
+      .map(file => `./${englishMessages}/${file}`)
+  }
+})
+
 const allowedDevOrigins = (process.env.NEXT_ALLOWED_DEV_ORIGINS || '')
   .split(',')
   .map(origin => origin.trim())
@@ -85,4 +101,4 @@ const nextConfig = {
   }
 }
 
-module.exports = nextConfig
+module.exports = withNextIntl(nextConfig)

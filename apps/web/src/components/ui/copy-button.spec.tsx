@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from '@/hooks/use-toast'
+import { renderWithLocale } from '@/test/i18n'
 import { CopyButton } from './copy-button'
 
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
@@ -69,5 +70,12 @@ describe('CopyButton', () => {
     })
     expect(screen.getByRole('button', { name: 'Copy' })).toBeEnabled()
     expect(screen.queryByText('Copied to clipboard')).toBeNull()
+  })
+})
+
+describe('CopyButton language', () => {
+  it('labels the button in Polish', () => {
+    renderWithLocale(<CopyButton value='image:latest' />, 'pl')
+    expect(screen.getByRole('button', { name: 'Kopiuj' })).toHaveTextContent('Kopiuj')
   })
 })

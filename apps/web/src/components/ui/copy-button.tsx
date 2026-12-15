@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { IconCheck, IconCopy, IconExclamationCircle, IconLoader2 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { ActionStateContent } from '@/components/ui/action-state-content'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -14,7 +15,16 @@ type CopyButtonProps = Omit<ComponentProps<typeof Button>, 'children' | 'onClick
   iconOnly?: boolean
 }
 
-export const CopyButton = ({ value, label = 'Copy', iconOnly = false, size, disabled, ...props }: CopyButtonProps) => {
+export const CopyButton = ({
+  value,
+  label: labelProp,
+  iconOnly = false,
+  size,
+  disabled,
+  ...props
+}: CopyButtonProps) => {
+  const t = useTranslations('common.copy')
+  const label = labelProp ?? t('action')
   const [feedback, setFeedback] = useState<{ value: string; status: CopyStatus }>({ value, status: 'idle' })
   const attempt = useRef(0)
   const busy = useRef(false)
@@ -44,8 +54,8 @@ export const CopyButton = ({ value, label = 'Copy', iconOnly = false, size, disa
       if (attempt.current !== currentAttempt) return
       setFeedback({ value, status: 'failed' })
       toast({
-        title: 'Could not copy',
-        description: 'The browser did not allow clipboard access. Try again.',
+        title: t('errorTitle'),
+        description: t('errorDescription'),
         variant: 'danger'
       })
     } finally {
@@ -57,9 +67,9 @@ export const CopyButton = ({ value, label = 'Copy', iconOnly = false, size, disa
   }
 
   let message = props['aria-label'] ?? label
-  if (status === 'copied') message = 'Copied'
-  if (status === 'pending') message = 'Copying…'
-  if (status === 'failed') message = 'Copy failed. Try again.'
+  if (status === 'copied') message = t('done')
+  if (status === 'pending') message = t('pending')
+  if (status === 'failed') message = t('failed')
 
   return (
     <>
@@ -126,7 +136,7 @@ export const CopyButton = ({ value, label = 'Copy', iconOnly = false, size, disa
         role='status'
         className='sr-only'
       >
-        {status === 'copied' ? 'Copied to clipboard' : ''}
+        {status === 'copied' ? t('announcement') : ''}
       </span>
     </>
   )

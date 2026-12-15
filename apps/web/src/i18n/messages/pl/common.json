@@ -1,0 +1,14 @@
+{
+  "copy": {
+    "action": "Kopiuj",
+    "pending": "Kopiowanie…",
+    "done": "Skopiowano",
+    "failed": "Nie udało się skopiować. Spróbuj ponownie.",
+    "announcement": "Skopiowano do schowka",
+    "errorTitle": "Nie udało się skopiować",
+    "errorDescription": "Przeglądarka nie zezwoliła na dostęp do schowka. Spróbuj ponownie."
+  },
+  "language": {
+    "label": "Język"
+  }
+}

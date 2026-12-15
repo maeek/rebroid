@@ -1,0 +1,14 @@
+{
+  "copy": {
+    "action": "Copy",
+    "pending": "Copying…",
+    "done": "Copied",
+    "failed": "Copy failed. Try again.",
+    "announcement": "Copied to clipboard",
+    "errorTitle": "Could not copy",
+    "errorDescription": "The browser did not allow clipboard access. Try again."
+  },
+  "language": {
+    "label": "Language"
+  }
+}

@@ -1,8 +1,22 @@
+import type { ReactElement } from 'react'
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { cleanup, type RenderHookOptions, type RenderOptions } from '@testing-library/react'
+import { afterEach, vi } from 'vitest'
 import 'whatwg-fetch'
 import { resetNavigationExpansionForTests } from '@/features/shell/components/navigation-expansion'
+
+// Every render gets the i18n provider with English messages. `renderWithLocale` in `@/test/i18n` switches language.
+vi.mock('@testing-library/react', async importOriginal => {
+  const library = await importOriginal<typeof import('@testing-library/react')>()
+  const { withIntl } = await import('@/test/intl-provider')
+  return {
+    ...library,
+    render: ((ui: ReactElement, options: RenderOptions = {}) =>
+      library.render(ui, { ...options, wrapper: withIntl('en', options.wrapper) })) as typeof library.render,
+    renderHook: (<Result, Props>(hook: (props: Props) => Result, options: RenderHookOptions<Props> = {}) =>
+      library.renderHook(hook, { ...options, wrapper: withIntl('en', options.wrapper) })) as typeof library.renderHook
+  }
+})
 
 afterEach(cleanup)
 // The navigation keeps open groups for the page session, which would otherwise carry from one test to the next.

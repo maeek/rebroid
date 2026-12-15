@@ -5,9 +5,12 @@ import { cookies, headers } from 'next/headers'
 import Providers from './providers'
 // eslint-disable-next-line import/order
 import type { Metadata, Viewport } from 'next'
+import { NextIntlClientProvider } from 'next-intl'
+import { getLocale } from 'next-intl/server'
 import { ThemeProvider } from 'next-themes'
 import NextTopLoader from 'nextjs-toploader'
 import { Toaster } from '@/components/ui/toaster'
+import { TimeZoneCookie } from '@/i18n/time-zone-cookie'
 import { getServerAuthSession } from '@/server/auth/auth'
 import { defaultDocumentTitle } from '@/shared/model/document-title'
 import { isViewerPlacement, viewerPlacementCookie } from '@/shared/model/settings/viewer-placement'
@@ -67,7 +70,12 @@ export const viewport: Viewport = {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [session, requestHeaders, requestCookies] = await Promise.all([getServerAuthSession(), headers(), cookies()])
+  const [session, requestHeaders, requestCookies, locale] = await Promise.all([
+    getServerAuthSession(),
+    headers(),
+    cookies(),
+    getLocale()
+  ])
   const user = session?.user
   const accentColor = user?.id ? (user.accentColor ?? defaultAccentColor) : null
   const nonce = requestHeaders.get('x-nonce') ?? undefined
@@ -75,7 +83,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html
-      lang='en'
+      lang={locale}
       dir='ltr'
       suppressHydrationWarning
       className={ubuntu.className}
@@ -107,14 +115,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             />
             <ThemeColorMeta />
             <div id='modal-root' />
-            <Providers>
-              <ViewerPlacementProvider
-                initialPlacement={isViewerPlacement(viewerPlacement) ? viewerPlacement : undefined}
-              >
-                {children}
-              </ViewerPlacementProvider>
-            </Providers>
-            <Toaster />
+            <NextIntlClientProvider>
+              <TimeZoneCookie />
+              <Providers>
+                <ViewerPlacementProvider
+                  initialPlacement={isViewerPlacement(viewerPlacement) ? viewerPlacement : undefined}
+                >
+                  {children}
+                </ViewerPlacementProvider>
+              </Providers>
+              <Toaster />
+            </NextIntlClientProvider>
           </ThemeProvider>
         </div>
       </body>

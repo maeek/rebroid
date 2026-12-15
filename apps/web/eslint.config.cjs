@@ -8,6 +8,16 @@ const compat = new FlatCompat({
 })
 
 module.exports = [
-  { ignores: ['.next/**', '.eslintrc.js', '.prettierrc.js', 'eslint.config.cjs', 'next-env.d.ts', 'node_modules/**'] },
+  {
+    ignores: [
+      '.next/**',
+      '.eslintrc.js',
+      '.prettierrc.js',
+      'eslint.config.cjs',
+      'next-env.d.ts',
+      'node_modules/**',
+      '**/*.d.json.ts'
+    ]
+  },
   ...compat.config(require('./.eslintrc.js'))
 ]

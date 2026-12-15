@@ -1,6 +1,26 @@
 const path = require('path')
 const { defaultConditionNames } = require('eslint-import-resolver-typescript')
 
+// Folders whose copy goes through next-intl. Hard-coded JSX text and text in accessible-name or placeholder
+// attributes fail lint there. Add a folder, such as 'src/features/help', once its strings are translated.
+const translatedFolders = []
+
+const hardCodedCopyRules = {
+  files: translatedFolders.flatMap(folder => [`${folder}/**/*.tsx`]),
+  excludedFiles: ['*.spec.tsx'],
+  rules: {
+    'react/jsx-no-literals': ['error', { noStrings: false, ignoreProps: true }],
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector:
+          'JSXAttribute[name.name=/^(aria-label|aria-description|title|placeholder|alt|label|description)$/] > Literal[value=/[A-Za-z]/]',
+        message: 'Translate this text with next-intl instead of writing it inline.'
+      }
+    ]
+  }
+}
+
 /** @type {import('@types/eslint').Linter.Config} */
 module.exports = {
   parser: '@typescript-eslint/parser',
@@ -16,6 +36,7 @@ module.exports = {
   ],
   plugins: ['react', 'prettier', '@typescript-eslint', 'jsx-a11y', 'import', 'react-hooks', 'testing-library'],
   overrides: [
+    ...(translatedFolders.length > 0 ? [hardCodedCopyRules] : []),
     {
       files: ['*.ts', '*.tsx'],
       excludedFiles: ['*.spec.ts', '*.spec.tsx'],

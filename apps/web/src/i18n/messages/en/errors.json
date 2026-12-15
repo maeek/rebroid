@@ -1,0 +1,15 @@
+{
+  "external_endpoint_not_allowed": "This address is not allowed.",
+  "validation": "Some values are not valid.",
+  "unauthenticated": "Sign in to continue.",
+  "forbidden": "You don't have permission to do that.",
+  "not_found": "It could not be found.",
+  "conflict": "It changed or is in use. Refresh and try again.",
+  "runtime_file_exists": "A file with that name already exists.",
+  "rate_limited": "Too many requests. Wait a moment and try again.",
+  "upstream_unavailable": "A service Rebroid needs is unavailable.",
+  "upstream_error": "A service Rebroid needs reported an error.",
+  "internal": "Something went wrong.",
+  "unreachable": "Could not reach the server.",
+  "noDetails": "The server did not return details for this failure."
+}

@@ -45,7 +45,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'client',
-          include: ['src/{components,features,hooks,lib,shared}/**/*.spec.{ts,tsx}'],
+          include: ['src/{components,features,hooks,i18n,lib,shared}/**/*.spec.{ts,tsx}'],
           environment: 'jsdom',
           environmentOptions: { jsdom: { url: 'https://localhost:3000/' } },
           setupFiles: ['./src/setup-tests.tsx']

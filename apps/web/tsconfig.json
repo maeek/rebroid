@@ -12,6 +12,7 @@
     "moduleResolution": "bundler",
     "customConditions": ["@rebroid/source"],
     "resolveJsonModule": true,
+    "allowArbitraryExtensions": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,

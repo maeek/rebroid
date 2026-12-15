@@ -1,0 +1,15 @@
+{
+  "external_endpoint_not_allowed": "Ten adres jest niedozwolony.",
+  "validation": "Niektóre wartości są nieprawidłowe.",
+  "unauthenticated": "Zaloguj się, aby kontynuować.",
+  "forbidden": "Nie masz uprawnień do tej operacji.",
+  "not_found": "Nie znaleziono.",
+  "conflict": "Element zmienił się lub jest w użyciu. Odśwież stronę i spróbuj ponownie.",
+  "runtime_file_exists": "Plik o tej nazwie już istnieje.",
+  "rate_limited": "Zbyt wiele żądań. Poczekaj chwilę i spróbuj ponownie.",
+  "upstream_unavailable": "Usługa potrzebna Rebroid jest niedostępna.",
+  "upstream_error": "Usługa potrzebna Rebroid zgłosiła błąd.",
+  "internal": "Coś poszło nie tak.",
+  "unreachable": "Nie udało się połączyć z serwerem.",
+  "noDetails": "Serwer nie podał szczegółów tego błędu."
+}
