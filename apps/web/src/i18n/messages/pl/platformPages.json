@@ -96,11 +96,11 @@
       },
       "host": {
         "cpu": {
-          "title": "Procesor hosta wykorzystany w {percent}%",
+          "title": "Procesor hosta wykorzystany w {percent, number}%",
           "detail": "Średnia z ostatnich 10 sekund. Urządzenia mogą reagować wolniej."
         },
         "memory": {
-          "title": "Pamięć hosta wykorzystana w {percent}%",
+          "title": "Pamięć hosta wykorzystana w {percent, number}%",
           "detail": "W użyciu: {used} z {total}. Urządzenia mogą się nie uruchomić."
         },
         "storage": {

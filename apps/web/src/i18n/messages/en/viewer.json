@@ -308,7 +308,7 @@
   },
   "player": {
     "start": "Start {name}",
-    "stepOf": "Step {step} of {total}",
+    "stepOf": "Step {step, number} of {total, number}",
     "setupProgress": "Setup progress",
     "next": "Next · {label}",
     "stepState": {
@@ -395,7 +395,7 @@
       "reserved": "Choose a different name.",
       "separator": "Names cannot contain path separators.",
       "control": "Names cannot contain control characters.",
-      "tooLong": "Names cannot exceed {max} characters."
+      "tooLong": "Names cannot exceed {max, number} characters."
     },
     "locations": {
       "downloads": "Downloads",
@@ -457,7 +457,7 @@
     },
     "searchPlaceholder": "Search this folder",
     "deleteSelected": "Delete selected",
-    "deleteSelectedCount": "Delete selected ({count})",
+    "deleteSelectedCount": "Delete selected ({count, number})",
     "sortLabel": "Sort by {field}, {direction, select, asc {ascending} other {descending}}",
     "sort": "Sort",
     "refreshing": "Refreshing…",
@@ -476,7 +476,7 @@
       "description": "Start the application to browse its runtime data volume."
     },
     "status": {
-      "preparingMany": "Preparing {count} downloads.",
+      "preparingMany": "Preparing {count, number} downloads.",
       "preparingOne": "Preparing download for {name}.",
       "entries": "{count, plural, one {# entry} other {# entries}} in {path}.",
       "entriesRefreshing": "{count, plural, one {# entry} other {# entries}} in {path}, refreshing.",
@@ -505,7 +505,7 @@
         "failed": "File upload failed.",
         "invalidResponse": "The upload service returned an invalid response.",
         "timedOut": "File upload timed out.",
-        "tooLarge": "File upload exceeds the {limit} MB limit."
+        "tooLarge": "File upload exceeds the {limit, number} MB limit."
       }
     },
     "toasts": {
@@ -624,9 +624,9 @@
       "now": "now",
       "point": {
         "idle": "{time}: idle, no new frames",
-        "fps": "{value} fps presented",
+        "fps": "{value, number} fps presented",
         "bitrate": "{value} Mbps",
-        "dropped": "{count} dropped",
+        "dropped": "{count, number} dropped",
         "summary": "{time}: {health}, {parts}"
       }
     },
@@ -656,9 +656,9 @@
         "bandwidth-saver": "Bandwidth saver"
       },
       "bitrateValue": "{value} Mbps",
-      "fpsValue": "{value} fps",
+      "fpsValue": "{value, number} fps",
       "nativeResolution": "Native resolution",
-      "longEdge": "{value}px long edge",
+      "longEdge": "{value, number}px long edge",
       "encoderNote": "Encoder target {value} Mbps is an upper quality target. Wire bitrate reflects current encoded traffic and is naturally lower on static screens. Interactive streaming always requests native resolution at 60 fps.",
       "bitrate": "Bitrate",
       "bitrateDescription": "Stream bitrate in Mbps.",
@@ -699,7 +699,7 @@
       "blocked": "Blocked",
       "starting": "Starting the task…",
       "verifiedObservations": "Verified observations",
-      "observation": "Observation {number}",
+      "observation": "Observation {number, number}",
       "taskActivity": "Task activity",
       "canceled": "Run canceled.",
       "continueTask": "Continue the task"
@@ -765,7 +765,7 @@
     },
     "perception": {
       "inspected": "Inspected screen",
-      "visionConfidence": "Vision confidence {percent}%.",
+      "visionConfidence": "Vision confidence {percent, number}%.",
       "visibleText": "Visible text: {values}",
       "summary": {
         "ok": "ok",
@@ -881,9 +881,9 @@
       "allPassed": "All {steps} passed in {duration}",
       "finishedIn": "Finished in {duration}",
       "failedBeforeFirst": "Failed before the first step",
-      "failedAtStep": "Failed at step {step}",
+      "failedAtStep": "Failed at step {step, number}",
       "passedStoppedAfter": "{passed} passed · stopped after {duration}",
-      "stoppedAfterStep": "Stopped after step {count}",
+      "stoppedAfterStep": "Stopped after step {count, number}",
       "stoppedBeforeFirst": "Stopped before the first step",
       "passed": "{passed} passed",
       "doneSoFar": "{steps} done so far",
@@ -892,7 +892,7 @@
       "fasterThanUsual": "faster than usual ({usual})",
       "aboutAsFast": "about as fast as usual",
       "firstFailureAfter": "First failure after {passes, plural, one {# pass} other {# passes}}",
-      "passedOfTotal": "{passed} of {total} passed",
+      "passedOfTotal": "{passed, number} of {total, number} passed",
       "median": " · median {duration}"
     },
     "summary": {
@@ -907,8 +907,8 @@
       "copyRequestId": "Copy request ID",
       "steps": "Steps",
       "skipped": "Skipped",
-      "lastRuns": "Last {count} runs",
-      "recentAria": "Last {count} runs, oldest first",
+      "lastRuns": "Last {count, number} runs",
+      "recentAria": "Last {count, number} runs, oldest first",
       "recentRunAria": "{status} run from {date}",
       "run": "Run",
       "copyRunId": "Copy run ID",

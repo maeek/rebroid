@@ -1,9 +1,9 @@
 {
   "fields": {
     "labelWithUnit": "{label} ({unit})",
-    "outOfRangeBoth": "Enter a value that is at least {min} and at most {max}.",
-    "outOfRangeMin": "Enter a value that is at least {min}.",
-    "outOfRangeMax": "Enter a value that is at most {max}.",
+    "outOfRangeBoth": "Enter a value that is at least {min, number} and at most {max, number}.",
+    "outOfRangeMin": "Enter a value that is at least {min, number}.",
+    "outOfRangeMax": "Enter a value that is at most {max, number}.",
     "wholeNumber": "Enter a whole number.",
     "noSettings": "No settings.",
     "absolutePath": "Enter an absolute Android path beginning with /.",
@@ -25,8 +25,8 @@
     "androidFilePath": "Android file path"
   },
   "pixels": {
-    "point": "({x}, {y}) px",
-    "swipe": "({x1}, {y1}) → ({x2}, {y2}) px",
+    "point": "({x, number}, {y, number}) px",
+    "swipe": "({x1, number}, {y1, number}) → ({x2, number}, {y2, number}) px",
     "x": "X",
     "y": "Y",
     "startX": "Start X",
@@ -111,7 +111,7 @@
     "description": "Returns the screen image, capture time, and media type."
   },
   "swipeNormalized": {
-    "summary": "{direction, select, up {Swipe up} down {Swipe down} left {Swipe left} right {Swipe right} other {Custom swipe}} · {duration} ms",
+    "summary": "{direction, select, up {Swipe up} down {Swipe down} left {Swipe left} right {Swipe right} other {Custom swipe}} · {duration, number} ms",
     "fingerDirection": "Finger direction",
     "up": "Up",
     "down": "Down",
@@ -263,7 +263,7 @@
     "useDefault": "Use default…"
   },
   "aiRun": {
-    "summary": "{prompt} · device control {model}{vision} · {seconds}s · {actions, plural, one {# action} other {# actions}}",
+    "summary": "{prompt} · device control {model}{vision} · {seconds, number}s · {actions, plural, one {# action} other {# actions}}",
     "summaryVision": " · vision {model}",
     "noPrompt": "No prompt",
     "default": "default",

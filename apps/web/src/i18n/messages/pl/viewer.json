@@ -308,7 +308,7 @@
   },
   "player": {
     "start": "Uruchom {name}",
-    "stepOf": "Krok {step} z {total}",
+    "stepOf": "Krok {step, number} z {total, number}",
     "setupProgress": "Postęp konfiguracji",
     "next": "Dalej · {label}",
     "stepState": {
@@ -395,7 +395,7 @@
       "reserved": "Wybierz inną nazwę.",
       "separator": "Nazwa nie może zawierać separatorów ścieżki.",
       "control": "Nazwa nie może zawierać znaków sterujących.",
-      "tooLong": "Nazwa nie może przekraczać {max} znaków."
+      "tooLong": "Nazwa nie może przekraczać {max, number} znaków."
     },
     "locations": {
       "downloads": "Pobrane",
@@ -457,7 +457,7 @@
     },
     "searchPlaceholder": "Szukaj w tym folderze",
     "deleteSelected": "Usuń zaznaczone",
-    "deleteSelectedCount": "Usuń zaznaczone ({count})",
+    "deleteSelectedCount": "Usuń zaznaczone ({count, number})",
     "sortLabel": "Sortuj według: {field}, {direction, select, asc {rosnąco} other {malejąco}}",
     "sort": "Sortuj",
     "refreshing": "Odświeżanie…",
@@ -476,7 +476,7 @@
       "description": "Uruchom aplikację, aby przeglądać wolumin danych jej środowiska."
     },
     "status": {
-      "preparingMany": "Przygotowywanie pobierania plików: {count}.",
+      "preparingMany": "Przygotowywanie pobierania plików: {count, number}.",
       "preparingOne": "Przygotowywanie pobierania pliku {name}.",
       "entries": "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}} w {path}.",
       "entriesRefreshing": "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}} w {path}, odświeżanie.",
@@ -505,7 +505,7 @@
         "failed": "Przesyłanie pliku nie powiodło się.",
         "invalidResponse": "Usługa przesyłania zwróciła nieprawidłową odpowiedź.",
         "timedOut": "Przekroczono czas przesyłania pliku.",
-        "tooLarge": "Plik przekracza limit {limit} MB."
+        "tooLarge": "Plik przekracza limit {limit, number} MB."
       }
     },
     "toasts": {
@@ -624,9 +624,9 @@
       "now": "teraz",
       "point": {
         "idle": "{time}: bezczynny, brak nowych klatek",
-        "fps": "{value} fps wyświetlonych",
+        "fps": "{value, number} fps wyświetlonych",
         "bitrate": "{value} Mbps",
-        "dropped": "pominięte: {count}",
+        "dropped": "pominięte: {count, number}",
         "summary": "{time}: {health}, {parts}"
       }
     },
@@ -656,9 +656,9 @@
         "bandwidth-saver": "Oszczędzanie łącza"
       },
       "bitrateValue": "{value} Mbps",
-      "fpsValue": "{value} fps",
+      "fpsValue": "{value, number} fps",
       "nativeResolution": "Rozdzielczość natywna",
-      "longEdge": "{value} px dłuższa krawędź",
+      "longEdge": "{value, number} px dłuższa krawędź",
       "encoderNote": "Docelowe {value} Mbps kodera to górny cel jakości. Przepływność w sieci odzwierciedla bieżący zakodowany ruch i jest naturalnie niższa przy statycznym ekranie. Interaktywne strumieniowanie zawsze żąda natywnej rozdzielczości przy 60 fps.",
       "bitrate": "Przepływność",
       "bitrateDescription": "Przepływność strumienia w Mbps.",
@@ -699,7 +699,7 @@
       "blocked": "Zablokowano",
       "starting": "Uruchamianie zadania…",
       "verifiedObservations": "Zweryfikowane obserwacje",
-      "observation": "Obserwacja {number}",
+      "observation": "Obserwacja {number, number}",
       "taskActivity": "Aktywność zadania",
       "canceled": "Uruchomienie anulowane.",
       "continueTask": "Kontynuuj zadanie"
@@ -765,7 +765,7 @@
     },
     "perception": {
       "inspected": "Sprawdzony ekran",
-      "visionConfidence": "Pewność rozpoznania: {percent}%.",
+      "visionConfidence": "Pewność rozpoznania: {percent, number}%.",
       "visibleText": "Widoczny tekst: {values}",
       "summary": {
         "ok": "ok",
@@ -881,9 +881,9 @@
       "allPassed": "Wszystkie {steps} zaliczone w {duration}",
       "finishedIn": "Zakończono w {duration}",
       "failedBeforeFirst": "Niepowodzenie przed pierwszym krokiem",
-      "failedAtStep": "Niepowodzenie w kroku {step}",
+      "failedAtStep": "Niepowodzenie w kroku {step, number}",
       "passedStoppedAfter": "{passed} zaliczone · zatrzymano po {duration}",
-      "stoppedAfterStep": "Zatrzymano po kroku {count}",
+      "stoppedAfterStep": "Zatrzymano po kroku {count, number}",
       "stoppedBeforeFirst": "Zatrzymano przed pierwszym krokiem",
       "passed": "{passed} zaliczone",
       "doneSoFar": "Dotychczas: {steps}",
@@ -892,7 +892,7 @@
       "fasterThanUsual": "szybciej niż zwykle ({usual})",
       "aboutAsFast": "mniej więcej tak szybko jak zwykle",
       "firstFailureAfter": "Pierwsza porażka po {passes, plural, one {# zaliczonym uruchomieniu} few {# zaliczonych uruchomieniach} many {# zaliczonych uruchomieniach} other {# zaliczonych uruchomieniach}}",
-      "passedOfTotal": "{passed} z {total} zaliczone",
+      "passedOfTotal": "{passed, number} z {total, number} zaliczone",
       "median": " · mediana {duration}"
     },
     "summary": {

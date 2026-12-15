@@ -6,4 +6,4 @@ import type { Locale } from './locales'
  * The browser language suggestion in every locale. It speaks the suggested language, which is not the page's, so
  * this one small namespace ships to the client for all locales.
  */
-export const localeSuggestionMessages: Record<Locale, typeof en> = { en, pl }
+export const localeSuggestionMessages: Record<Locale, Record<keyof typeof en, string>> = { en, pl }

@@ -78,7 +78,7 @@
       "title": "No active sessions",
       "description": "New sign-ins will appear here."
     },
-    "signOutSelected": "Sign out selected ({count})",
+    "signOutSelected": "Sign out selected ({count, number})",
     "signOutSession": "Sign out session",
     "signOutAll": "Sign out all sessions",
     "signOutOthers": "Sign out other sessions",

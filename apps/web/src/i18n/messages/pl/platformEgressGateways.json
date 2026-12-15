@@ -89,9 +89,9 @@
     "test": "Testuj",
     "rebuild": "Przebuduj",
     "delete": "Usuń",
-    "testSelected": "Testuj zaznaczone ({count})",
-    "rebuildSelected": "Przebuduj zaznaczone ({count})",
-    "deleteSelected": "Usuń zaznaczone ({count})",
+    "testSelected": "Testuj zaznaczone ({count, number})",
+    "rebuildSelected": "Przebuduj zaznaczone ({count, number})",
+    "deleteSelected": "Usuń zaznaczone ({count, number})",
     "emptyTitle": "Brak bram wyjściowych",
     "emptyCanAdd": "Dodaj bramę, aby kierować ruch internetowy urządzeń przez uruchomiony przez Ciebie kontener VPN.",
     "emptyCannotAdd": "Bramy można dodać, gdy ten host będzie mógł kierować ruch urządzeń. Powyższy komunikat wyjaśnia, czego brakuje."

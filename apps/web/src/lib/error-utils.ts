@@ -1,3 +1,4 @@
+import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import { ActionResultError, type OperationErrorCode } from '@/shared/actions/action-result'
 import type { MessageKey } from '@/i18n/message-key'
 import type { useTranslations } from 'next-intl'
@@ -44,7 +45,7 @@ function getFailureReference(error: unknown): string | undefined {
 const translatedMessage = (t: ErrorTranslator, error: unknown) => {
   if (!(error instanceof ActionResultError) || !error.failure.messageKey) return null
   const key: MessageKey = error.failure.messageKey
-  return t.has(key) ? t(key, error.failure.messageValues) : null
+  return t.has(key) ? asDynamicTranslator(t)(key, error.failure.messageValues) : null
 }
 
 /** The translated kind of failure, the message below it, the error code and the support reference. */

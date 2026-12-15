@@ -1,6 +1,6 @@
 {
   "managedStats": {
-    "coverage": "Sampled {sampled} of {running} running containers",
+    "coverage": "Sampled {sampled, number} of {running, number} running containers",
     "unavailable": "Unavailable",
     "loading": "Loading…",
     "cpuPercent": "{percent, number, ::.0}%"
@@ -21,8 +21,8 @@
     "percent": "{value, number}%",
     "processor": "{cpu}, {count, plural, one {# core} other {# cores}}",
     "uptimeDays": "up {count, plural, one {# day} other {# days}}",
-    "uptimeHours": "up {count} h",
-    "uptimeMinutes": "up {count} min",
+    "uptimeHours": "up {count, number} h",
+    "uptimeMinutes": "up {count, number} min",
     "cpuHistoryLabel": "CPU over the last {count, plural, one {# second} other {# seconds}}: peak {peak}, now {now}",
     "cpu": {
       "label": "CPU",
@@ -50,8 +50,8 @@
     "noneRunning": "No device is running, so there are no container stats.",
     "notCollected": "Container stats were not collected this time.",
     "usage": "Devices use {cpu} CPU and {memory} memory.",
-    "usagePartial": "Devices use {cpu} CPU and {memory} memory ({sampled} of {running} sampled).",
-    "summary": "{total, plural, one {# device container} other {# device containers}} · {running} running · {stopped} stopped",
+    "usagePartial": "Devices use {cpu} CPU and {memory} memory ({sampled, number} of {running, number} sampled).",
+    "summary": "{total, plural, one {# device container} other {# device containers}} · {running, number} running · {stopped, number} stopped",
     "link": "Containers"
   },
   "details": {

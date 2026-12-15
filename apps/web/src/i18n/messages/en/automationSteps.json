@@ -44,8 +44,8 @@
       "field": {
         "source": "Source for {key}",
         "switchValue": "Switch value",
-        "ruleValue": "Group {group}, rule {rule} value",
-        "ruleComparison": "Group {group}, rule {rule} comparison"
+        "ruleValue": "Group {group, number}, rule {rule, number} value",
+        "ruleComparison": "Group {group, number}, rule {rule, number} comparison"
       },
       "reason": {
         "unavailable": "which is unavailable at this step.",
@@ -117,7 +117,7 @@
     "description": "A path runs its steps beside this step on the canvas, then the workflow continues. Until it has steps, the default applies.",
     "timeLimit": "Time limit",
     "timeLimitHint": "Leave empty for no limit beyond the step’s own waits.",
-    "timeLimitRange": "Enter {min} to {max} seconds.",
+    "timeLimitRange": "Enter {min, number} to {max, number} seconds.",
     "seconds": "seconds",
     "noLimit": "No limit",
     "when": {
@@ -144,7 +144,7 @@
     "manualAndAutomatic": "Manual and automatic starts",
     "manual": "Started manually",
     "noInputs": "No inputs. Select to add one.",
-    "more": "+{count}"
+    "more": "+{count, number}"
   },
   "end": {
     "fail": "Fail run",
@@ -189,7 +189,7 @@
       "failure": "Failed",
       "timeout": "Timed out"
     },
-    "jumps": "up to {count}×"
+    "jumps": "up to {count, number}×"
   },
   "handles": {
     "before": "Drag to add a step before this one, or to an earlier step to loop back to it",
@@ -197,7 +197,7 @@
     "next": "Drag to add the next step, or to an earlier step to loop back to it"
   },
   "stepNode": {
-    "edit": "Edit step {position}: {step}",
+    "edit": "Edit step {position, number}: {step}",
     "addCase": "Add case",
     "addElseIf": "Add else if",
     "addCaseDescription": "Add a case to this switch",
@@ -249,7 +249,7 @@
     "cases": "Cases",
     "casesDescription": "Runs the first exact match. Otherwise, the workflow uses the Otherwise branch when it has steps.",
     "addCase": "Add case",
-    "caseValue": "Case {position} value",
+    "caseValue": "Case {position, number} value",
     "duplicateCase": "An earlier case already matches this value.",
     "caseTypeMismatch": "This case has a different type from the value being matched.",
     "deleteCase": "Delete case",
@@ -267,7 +267,7 @@
     "targetOption": "{step} ({id})",
     "maxJumps": "Maximum jumps",
     "maxJumpsDescription": "Counted across the whole run. Once spent, the workflow continues with the next step.",
-    "wholeNumber": "Enter a whole number from {min} to {max, number}."
+    "wholeNumber": "Enter a whole number from {min, number} to {max, number}."
   },
   "lastRun": {
     "stepStatus": {
@@ -277,7 +277,7 @@
     },
     "stepLabel": "Last run: {status}",
     "stepLabelWithDuration": "Last run: {status} in {duration}",
-    "summary": "Last run <strong>{status, select, queued {queued} running {running} success {passed} failed {failed} canceled {canceled} other {{status}}}</strong>",
+    "summary": "Last run <strong>{status, select, queued {queued} running {running, number} success {passed} failed {failed} canceled {canceled} other {{status}}}</strong>",
     "stepsDone": " · {count, plural, one {# step} other {# steps}} done",
     "viewRun": "View run",
     "neverRun": "This workflow hasn’t run yet.",

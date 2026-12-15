@@ -142,7 +142,7 @@
     "title": "Create group",
     "description": "Set the permissions and quotas inherited by group members.",
     "progress": "Group creation progress",
-    "stepLabel": "{number}. {step}",
+    "stepLabel": "{number, number}. {step}",
     "steps": {
       "details": "Details",
       "quotas": "Quotas",
@@ -204,7 +204,7 @@
     "picker": {
       "placeholder": "Search and add groups",
       "empty": "No groups match your search.",
-      "selected": "{selected} of {count, plural, one {# group} other {# groups}} selected"
+      "selected": "{selected, number} of {count, plural, one {# group} other {# groups}} selected"
     }
   },
   "groupList": {
@@ -217,12 +217,12 @@
     "gridLabel": "Groups",
     "emptyTitle": "No groups yet",
     "emptyDescription": "Create a group to manage shared permissions and quotas.",
-    "deleteSelectedCount": "Delete selected ({count})",
+    "deleteSelectedCount": "Delete selected ({count, number})",
     "open": "Open group",
     "delete": "Delete",
     "confirm": {
       "titleOne": "Delete {name}?",
-      "titleMany": "Delete {count} selected groups?",
+      "titleMany": "Delete {count, number} selected groups?",
       "description": "Members lose the permissions and quotas they inherit from the deleted groups.",
       "action": "{count, plural, one {Delete group} other {Delete groups}}",
       "pending": "Deleting…"
@@ -421,7 +421,7 @@
     "permission": "Permission",
     "effective": "Effective access",
     "setting": "Group setting",
-    "grantedCount": "{granted} of {count} permissions granted",
+    "grantedCount": "{granted, number} of {count, number} permissions granted",
     "search": "Search permissions",
     "category": "Permission category",
     "allCategories": "All categories",
@@ -454,9 +454,9 @@
     "gridLabel": "Users",
     "emptyTitle": "No users yet",
     "emptyDescription": "Add a user to grant access to the platform.",
-    "enableSelectedCount": "Enable selected ({count})",
-    "disableSelectedCount": "Disable selected ({count})",
-    "deleteSelectedCount": "Delete selected ({count})",
+    "enableSelectedCount": "Enable selected ({count, number})",
+    "disableSelectedCount": "Disable selected ({count, number})",
+    "deleteSelectedCount": "Delete selected ({count, number})",
     "enable": "Enable user",
     "disable": "Disable user…",
     "delete": "Delete"
@@ -499,7 +499,7 @@
     "listLabel": "User list",
     "disableConfirm": {
       "titleOne": "Disable {name}?",
-      "titleMany": "Disable {count} users?",
+      "titleMany": "Disable {count, number} users?",
       "description": "Disabling access signs users out and prevents new sign-ins. You can enable them again later.",
       "showUsernames": "{count, plural, one {Show username} other {Show usernames}}",
       "action": "{count, plural, one {Disable user} other {Disable users}}",
@@ -510,7 +510,7 @@
       "titleFallback": "Delete user?",
       "descriptionOne": "Rebroid removes the account and keeps its existing deployments.",
       "actionOne": "Delete user",
-      "titleMany": "Delete {count} selected users?",
+      "titleMany": "Delete {count, number} selected users?",
       "descriptionMany": "Rebroid removes the selected accounts and keeps their existing deployments.",
       "actionMany": "Delete users",
       "pending": "Deleting…"

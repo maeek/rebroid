@@ -30,7 +30,7 @@
     "newDevice": "Open an app or device",
     "newWorkflow": "Run a workflow",
     "selection": "Shortcut selection",
-    "selected": "{count} selected",
+    "selected": "{count, number} selected",
     "editSelected": "Edit shortcut",
     "removeSelected": "Remove selected shortcuts",
     "clearSelection": "Clear selection",

@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
+import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import type { ErrorTranslator } from '@/lib/error-utils'
 import type { ActionError } from '@/shared/actions/action-result'
 
@@ -18,7 +19,7 @@ export const RuntimeImagePullNotice = ({ failure }: { failure: ActionError }) =>
   let description = failure.message
   if (unconfirmed) description = t('unconfirmedMessage')
   else if (failure.messageKey && tAll.has(failure.messageKey))
-    description = tAll(failure.messageKey, failure.messageValues)
+    description = asDynamicTranslator(tAll)(failure.messageKey, failure.messageValues)
   return (
     <Notice
       title={unconfirmed ? t('unconfirmedTitle') : t('failedTitle')}

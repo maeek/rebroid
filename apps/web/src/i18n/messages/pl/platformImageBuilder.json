@@ -39,7 +39,7 @@
     "noPreset": "Brak dostępnego ustawienia wstępnego",
     "includedComponents": "Dołączone komponenty",
     "componentsNote": "Host pobiera i weryfikuje te pliki podczas budowania. Logowanie do Google i certyfikacja urządzenia nie są gwarantowane.",
-    "buildSteps": "Kroki budowania ({count})",
+    "buildSteps": "Kroki budowania ({count, number})",
     "hostReady": "Host gotowy do budowania",
     "requirementsNotMet": "Niespełnione wymagania budowania",
     "availableDisk": "Dostępne miejsce na dysku",
@@ -52,7 +52,7 @@
     "clearCache": "Wyczyść pamięć podręczną"
   },
   "steps": {
-    "progress": "Krok {current} z {total}",
+    "progress": "Krok {current, number} z {total, number}",
     "stepState": "{label} {state}",
     "combinedOutput": "Połączone dane wyjściowe budowania",
     "state": {
@@ -81,7 +81,7 @@
     "title": "Stan budowania",
     "uploadingContext": "Przesyłanie kontekstu budowania…",
     "submitting": "Wysyłanie żądania budowania…",
-    "filesUploaded": "Przesłano {completed} z {total} plików",
+    "filesUploaded": "Przesłano {completed, number} z {total, number} plików",
     "status": "{status, select, queued {W kolejce} running {W toku} succeeded {Zakończono pomyślnie} failed {Niepowodzenie} cancelled {Anulowano} other {{status}}}",
     "cancelledTitle": "Anulowano budowanie",
     "failedTitle": "Budowanie nie powiodło się",
@@ -157,7 +157,7 @@
     "localFilesNote": "{files}. Pasujące pliki zostaną przygotowane automatycznie podczas budowania.",
     "sources": "Źródła kontekstu w pliku Dockerfile",
     "noSources": "Nie wykryto lokalnych źródeł COPY ani ADD.",
-    "sourceLine": "{instruction}, wiersz {line} · {detail}",
+    "sourceLine": "{instruction}, wiersz {line, number} · {detail}",
     "status": {
       "selected": "Gotowe",
       "uploadsOnBuild": "Prześle się przy budowaniu",
@@ -168,9 +168,9 @@
     },
     "detail": {
       "selected": "{count, plural, =1 {Wybrano} one {Wybrano # przesłany plik} few {Wybrano # przesłane pliki} many {Wybrano # przesłanych plików} other {Wybrano # przesłanego pliku}}",
-      "uploaded": "przesłane: {count}",
-      "local": "lokalne: {count}",
-      "both": "przesłane: {uploaded}, lokalne: {local}",
+      "uploaded": "przesłane: {count, number}",
+      "local": "lokalne: {count, number}",
+      "both": "przesłane: {uploaded, number}, lokalne: {local, number}",
       "missing": "Brak w wybranym kontekście i w plikach lokalnych",
       "ignored": "Pominięte przy imporcie kontekstu z pliku Dockerfile.",
       "unsupported": "Nieobsługiwane źródło w pliku Dockerfile."
@@ -188,7 +188,7 @@
       "wholeRoot": "Import całego katalogu głównego kontekstu nie jest jeszcze obsługiwany."
     },
     "uploadingMatching": "Przesyłanie pasujących plików…",
-    "uploadProgress": "Przesyłanie {completed}/{total}",
+    "uploadProgress": "Przesyłanie {completed, number}/{total, number}",
     "prepareMatching": "Przygotuj pasujące pliki",
     "uploadedFiles": "Przesłane pliki",
     "uploadedFilesDescription": "Wybierz pliki już przesłane do kontekstu budowania.",
@@ -203,7 +203,7 @@
     "fileInput": "Plik kontekstu budowania",
     "noFile": "Nie wybrano pliku",
     "uploading": "Przesyłanie…",
-    "uploadingPercent": "Przesyłanie {progress}%",
+    "uploadingPercent": "Przesyłanie {progress, number}%",
     "upload": "Prześlij plik",
     "selectedFolder": "Wybrany folder",
     "selectedFiles": "Wybrane pliki",

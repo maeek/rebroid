@@ -85,7 +85,7 @@
     "summary": {
       "hourly": "{hours, plural, one {Co godzinę} few {Co # godziny} many {Co # godzin} other {Co # godziny}}",
       "weekly": "{day, select, 0 {W każdą niedzielę} 1 {W każdy poniedziałek} 2 {W każdy wtorek} 3 {W każdą środę} 4 {W każdy czwartek} 5 {W każdy piątek} 6 {W każdą sobotę} other {Co tydzień}}",
-      "monthly": "{day}. dnia każdego miesiąca",
+      "monthly": "{day, number}. dnia każdego miesiąca",
       "daily": "Codziennie"
     },
     "preview": {
@@ -116,7 +116,7 @@
     "title": "Zasoby na żywo",
     "statsFailed": "Nie udało się pobrać bieżących statystyk kontenera.",
     "paused": "Wstrzymano",
-    "live": "Na żywo · co {seconds} s",
+    "live": "Na żywo · co {seconds, number} s",
     "resume": "Wznów",
     "pause": "Wstrzymaj",
     "clear": "Wyczyść",
@@ -127,8 +127,8 @@
     "memoryDetailNoLimit": "szczyt {peak} · brak limitu Dockera",
     "network": "Sieć",
     "networkDetail": "łącznie ↓ {received} · ↑ {sent}",
-    "sampling": "Próbki co {seconds} s, gdy ta strona jest otwarta. Nic nie jest zapisywane; wykresy zerują się po opuszczeniu strony.",
-    "samplingWithSpan": "Próbki co {seconds} s, gdy ta strona jest otwarta (dotąd {span}). Nic nie jest zapisywane; wykresy zerują się po opuszczeniu strony."
+    "sampling": "Próbki co {seconds, number} s, gdy ta strona jest otwarta. Nic nie jest zapisywane; wykresy zerują się po opuszczeniu strony.",
+    "samplingWithSpan": "Próbki co {seconds, number} s, gdy ta strona jest otwarta (dotąd {span}). Nic nie jest zapisywane; wykresy zerują się po opuszczeniu strony."
   },
   "network": {
     "internetThrough": "Internet przez {gateway}",
@@ -137,8 +137,8 @@
     "alwaysAllowed": "Zawsze dozwolone"
   },
   "ipRangeBulkEdit": {
-    "lineError": "Wiersz {line}: {error}",
-    "tooMany": "Wpisz maksymalnie {max, plural, one {# pozycję} few {# pozycje} many {# pozycji} other {# pozycji}}. Ta lista ma {count}.",
+    "lineError": "Wiersz {line, number}: {error}",
+    "tooMany": "Wpisz maksymalnie {max, plural, one {# pozycję} few {# pozycje} many {# pozycji} other {# pozycji}}. Ta lista ma {count, number}.",
     "saveFailed": "Nie udało się zapisać listy. Spróbuj ponownie.",
     "fieldLabel": "Jeden zakres w wierszu",
     "hint": "Dla pojedynczego adresu użyj /32. Puste wiersze i komentarze # są pomijane.",
@@ -205,7 +205,7 @@
     "controls": "Opcje logów",
     "search": "Szukaj w logach",
     "searchPlaceholder": "Szukaj",
-    "matchPosition": "{current} z {total}",
+    "matchPosition": "{current, number} z {total}",
     "noMatches": "Brak wyników",
     "previousMatch": "Poprzedni wynik",
     "nextMatch": "Następny wynik",
@@ -351,11 +351,11 @@
     "removeFilterValue": "Usuń filtr {filter}: {value}",
     "removeFilter": "Usuń filtr {filter}",
     "clearAll": "Wyczyść wszystko",
-    "range": "{first}–{last} z {total}",
+    "range": "{first, number}–{last, number} z {total, number}",
     "results": "{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}",
     "previousPage": "Poprzednia strona",
     "nextPage": "Następna strona",
-    "page": "Strona {page} z {count}",
+    "page": "Strona {page, number} z {count, number}",
     "loadMore": {
       "showingItems": "Wyświetlono {loaded, number}: {items}",
       "showingItemsOf": "Wyświetlono {loaded, number} z {total, number}: {items}",
@@ -378,7 +378,7 @@
     "rowActions": "Akcje wiersza",
     "openRowActions": "Otwórz akcje wiersza",
     "filters": "Filtry",
-    "filtersCount": "{label} ({count})",
+    "filtersCount": "{label} ({count, number})",
     "filtersApply": "Filtry są stosowane od razu po zmianie.",
     "resetFilters": "Resetuj filtry",
     "done": "Gotowe",
@@ -388,13 +388,13 @@
       "next": "Następne wiersze",
       "last": "Ostatnie wiersze",
       "navigation": "Nawigacja po wierszach: {label}",
-      "range": "Wiersze {first}–{last} z {total}"
+      "range": "Wiersze {first, number}–{last, number} z {total, number}"
     },
     "containsText": "Zawiera tekst",
     "updating": "Aktualizowanie wyników…",
     "noTime": "Brak zapisanego czasu",
     "copyId": "Kopiuj identyfikator",
-    "selected": "Zaznaczono: {count}",
+    "selected": "Zaznaczono: {count, number}",
     "selectPage": "Zaznacz bieżącą stronę",
     "selectRow": "Zaznacz wiersz",
     "selectAllMatching": "Zaznacz wszystkie pasujące wiersze",
@@ -403,8 +403,8 @@
     "selectIdle": "Zaznacz wiersze, aby wykonać akcje zbiorcze",
     "selectAll": "Zaznacz wszystko",
     "select": "Zaznacz",
-    "moreTags": "Jeszcze {count}: {tags}",
-    "moreCount": "+{count}",
+    "moreTags": "Jeszcze {count, number}: {tags}",
+    "moreCount": "+{count, number}",
     "scopes": {
       "activeRuns": "Aktywne uruchomienia",
       "aiProviders": "Dostawcy AI",

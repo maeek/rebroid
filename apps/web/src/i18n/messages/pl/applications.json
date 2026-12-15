@@ -52,12 +52,12 @@
         "blocked": "{target, select, package {{count, plural, one {Zablokowano # pakiet.} few {Zablokowano # pakiety.} many {Zablokowano # pakietów.} other {Zablokowano # pakietu.}}} other {{count, plural, one {Zablokowano # plik APK.} few {Zablokowano # pliki APK.} many {Zablokowano # plików APK.} other {Zablokowano # pliku APK.}}}}",
         "unblocked": "{target, select, package {{count, plural, one {Odblokowano # pakiet.} few {Odblokowano # pakiety.} many {Odblokowano # pakietów.} other {Odblokowano # pakietu.}}} other {{count, plural, one {Odblokowano # plik APK.} few {Odblokowano # pliki APK.} many {Odblokowano # plików APK.} other {Odblokowano # pliku APK.}}}}",
         "deleted": "{count, plural, one {Usunięto # plik} few {Usunięto # pliki} many {Usunięto # plików} other {Usunięto # pliku}} · zwolniono {size}.",
-        "withSkipped": "{message} Pominięto: {count}."
+        "withSkipped": "{message} Pominięto: {count, number}."
       },
       "search": "Szukaj plików APK",
       "filterTitle": "Filtruj pliki APK",
       "refresh": "Odśwież przegląd plików APK",
-      "selectionLimit": "Na jedną operację możesz zaznaczyć do {max} plików APK.",
+      "selectionLimit": "Na jedną operację możesz zaznaczyć do {max, number} plików APK.",
       "review": "Przejrzyj {name}",
       "emptyTitle": "Brak plików APK do przejrzenia",
       "emptyDescription": "Gdy ktoś prześle pakiet Androida, wyniki jego inspekcji pojawią się tutaj.",
@@ -75,7 +75,7 @@
       "bulk": {
         "actions": "Działania",
         "title": "Działania na plikach APK",
-        "selected": "Zaznaczono: {count}",
+        "selected": "Zaznaczono: {count, number}",
         "none": "Brak dostępnych działań",
         "clearSelection": "Wyczyść zaznaczenie",
         "done": "Gotowe"
@@ -207,10 +207,10 @@
         "submitPrivate": "Prześlij prywatnie"
       },
       "queue": {
-        "summaryShared": "Udostępniono {saved} z {count}",
-        "summaryUploaded": "Przesłano {saved} z {count}",
-        "summaryFailed": "Nieudane: {count}",
-        "summarySkipped": "Pominięte: {count}",
+        "summaryShared": "Udostępniono {saved, number} z {count, number}",
+        "summaryUploaded": "Przesłano {saved, number} z {count, number}",
+        "summaryFailed": "Nieudane: {count, number}",
+        "summarySkipped": "Pominięte: {count, number}",
         "title": "Przesyłanie plików APK",
         "retryFailed": "Ponów nieudane",
         "clear": "Wyczyść wyniki",
@@ -224,7 +224,7 @@
           "shared": "Udostępniono"
         },
         "inspecting": "Sprawdzanie…",
-        "uploadingProgress": "Przesyłanie {progress}%",
+        "uploadingProgress": "Przesyłanie {progress, number}%",
         "progress": "Postęp przesyłania pliku {name}"
       }
     },
@@ -300,7 +300,7 @@
           "tablet": "Tablet",
           "custom": "Własny"
         },
-        "summary": "{kind} · {width} × {height} px · {dpi} dpi",
+        "summary": "{kind} · {width, number} × {height, number} px · {dpi, number} dpi",
         "incomplete": "Wpisz szerokość, wysokość i gęstość.",
         "screenSize": "Rozmiar ekranu",
         "width": "Szerokość",
@@ -323,7 +323,7 @@
         "label": "APK <optional>opcjonalnie</optional>",
         "description": "Instalowany przy pierwszym uruchomieniu. Aplikacje możesz też zainstalować później na stronie urządzenia.",
         "remove": "Usuń",
-        "uploading": "Przesyłanie {progress}%",
+        "uploading": "Przesyłanie {progress, number}%",
         "analyzing": "Analizowanie…",
         "progress": "Postęp przesyłania pliku",
         "replace": "Zastąp",
@@ -556,7 +556,7 @@
       "showDetails": "Pokaż, co zostanie utworzone",
       "newDevice": "Nowe urządzenie",
       "display": "Ekran",
-      "displaySize": "{width} × {height}",
+      "displaySize": "{width, number} × {height, number}",
       "checklist": "Przed utworzeniem",
       "whatHappensNext": "Co będzie dalej",
       "nextSteps": "Rebroid utworzy kontener i uruchomi Androida{installsApk, select, true {, a następnie zainstaluje plik APK} other {}}. Każdy krok będzie widoczny na stronie urządzenia."
@@ -576,8 +576,8 @@
       "timeout": {
         "keepsRunning": "Działa także w bezczynności",
         "stopsImmediately": "Zatrzymuje się od razu po przejściu w bezczynność",
-        "minutes": "Zatrzymuje się po {minutes} min bezczynności",
-        "seconds": "Zatrzymuje się po {seconds} s bezczynności"
+        "minutes": "Zatrzymuje się po {minutes, number} min bezczynności",
+        "seconds": "Zatrzymuje się po {seconds, number} s bezczynności"
       },
       "resources": {
         "defaults": "Domyślne limity RAM i CPU",
@@ -1038,7 +1038,7 @@
       "model": "Model",
       "android": "Android",
       "screen": "Ekran",
-      "screenSize": "{width} × {height}",
+      "screenSize": "{width, number} × {height, number}",
       "extraDisplay": "Dodatkowy ekran",
       "none": "Brak",
       "software": "{android} · One UI {oneUi}",
@@ -1403,8 +1403,8 @@
       "imageFallbackDescription": "Obraz kontenera używany do uruchomienia Androida.",
       "imageModified": "Zostanie zastosowane przy następnym uruchomieniu. Przejście na starszą wersję Androida może spowodować, że zainstalowane aplikacje przestaną działać.",
       "display": "Ekran",
-      "displayValue": "{width} × {height} px",
-      "displayValueDpi": "{width} × {height} px · {dpi} dpi",
+      "displayValue": "{width, number} × {height, number} px",
+      "displayValueDpi": "{width, number} × {height, number} px · {dpi, number} dpi",
       "outboundTraffic": "Ruch wychodzący",
       "outboundApprovedOnly": "Tylko zatwierdzone miejsca docelowe.",
       "trafficUnrestricted": "Bez ograniczeń. Dowolne miejsce docelowe, w tym sieć lokalna.",

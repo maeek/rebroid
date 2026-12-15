@@ -21,7 +21,7 @@
     "ocr": {
       "title": "Rozpoznawanie OCR",
       "description": "Rozpoznawanie tekstu na zrzutach ekranu na potrzeby percepcji AI.",
-      "summary": "{language} · kaskada z kontrolą jakości · min. {minConfidence}"
+      "summary": "{language} · kaskada z kontrolą jakości · min. {minConfidence, number}"
     },
     "firewall": {
       "title": "Agent zapory",
@@ -103,7 +103,7 @@
     "minConfidenceError": "Wpisz liczbę od 0 do 1.",
     "language": "Język",
     "languageDescription": "Użyj języka skonfigurowanego we wdrożonej usłudze pomocniczej OCR.",
-    "languageError": "Wpisz kod języka o długości do {max} znaków."
+    "languageError": "Wpisz kod języka o długości do {max, number} znaków."
   },
   "settingsPage": {
     "ocr": {

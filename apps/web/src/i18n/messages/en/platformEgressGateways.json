@@ -89,9 +89,9 @@
     "test": "Test",
     "rebuild": "Rebuild",
     "delete": "Delete",
-    "testSelected": "Test selected ({count})",
-    "rebuildSelected": "Rebuild selected ({count})",
-    "deleteSelected": "Delete selected ({count})",
+    "testSelected": "Test selected ({count, number})",
+    "rebuildSelected": "Rebuild selected ({count, number})",
+    "deleteSelected": "Delete selected ({count, number})",
     "emptyTitle": "No egress gateways yet",
     "emptyCanAdd": "Add a gateway to route device internet traffic through a VPN container you run.",
     "emptyCannotAdd": "Gateways can be added once this host can route device traffic. The notice above says what is missing."

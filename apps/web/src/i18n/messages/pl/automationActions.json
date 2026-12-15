@@ -1,9 +1,9 @@
 {
   "fields": {
     "labelWithUnit": "{label} ({unit})",
-    "outOfRangeBoth": "Wpisz wartość od {min} do {max}.",
-    "outOfRangeMin": "Wpisz wartość co najmniej {min}.",
-    "outOfRangeMax": "Wpisz wartość co najwyżej {max}.",
+    "outOfRangeBoth": "Wpisz wartość od {min, number} do {max, number}.",
+    "outOfRangeMin": "Wpisz wartość co najmniej {min, number}.",
+    "outOfRangeMax": "Wpisz wartość co najwyżej {max, number}.",
     "wholeNumber": "Wpisz liczbę całkowitą.",
     "noSettings": "Brak ustawień.",
     "absolutePath": "Wpisz bezwzględną ścieżkę Androida zaczynającą się od /.",
@@ -25,8 +25,8 @@
     "androidFilePath": "Ścieżka pliku na Androidzie"
   },
   "pixels": {
-    "point": "({x}, {y}) px",
-    "swipe": "({x1}, {y1}) → ({x2}, {y2}) px",
+    "point": "({x, number}, {y, number}) px",
+    "swipe": "({x1, number}, {y1, number}) → ({x2, number}, {y2, number}) px",
     "x": "X",
     "y": "Y",
     "startX": "Początek X",
@@ -111,7 +111,7 @@
     "description": "Zwraca obraz ekranu, czas przechwycenia i typ nośnika."
   },
   "swipeNormalized": {
-    "summary": "{direction, select, up {Przesuń w górę} down {Przesuń w dół} left {Przesuń w lewo} right {Przesuń w prawo} other {Własne przesunięcie}} · {duration} ms",
+    "summary": "{direction, select, up {Przesuń w górę} down {Przesuń w dół} left {Przesuń w lewo} right {Przesuń w prawo} other {Własne przesunięcie}} · {duration, number} ms",
     "fingerDirection": "Kierunek palca",
     "up": "W górę",
     "down": "W dół",
@@ -263,7 +263,7 @@
     "useDefault": "Użyj domyślnego…"
   },
   "aiRun": {
-    "summary": "{prompt} · sterowanie urządzeniem {model}{vision} · {seconds} s · {actions, plural, one {# akcja} few {# akcje} many {# akcji} other {# akcji}}",
+    "summary": "{prompt} · sterowanie urządzeniem {model}{vision} · {seconds, number} s · {actions, plural, one {# akcja} few {# akcje} many {# akcji} other {# akcji}}",
     "summaryVision": " · rozpoznawanie obrazu {model}",
     "noPrompt": "Brak polecenia",
     "default": "domyślny",

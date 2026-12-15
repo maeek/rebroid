@@ -7,7 +7,7 @@
     "upload": "Prześlij",
     "createBackup": "Utwórz kopię zapasową",
     "uploadingTitle": "Przesyłanie {fileName}",
-    "uploadingDescription": "Wysłano {percent}%. Nie zamykaj tej strony, dopóki przesyłanie się nie zakończy.",
+    "uploadingDescription": "Wysłano {percent, number}%. Nie zamykaj tej strony, dopóki przesyłanie się nie zakończy.",
     "cancelUpload": "Anuluj przesyłanie",
     "uploadProgress": "Postęp przesyłania"
   },
@@ -55,7 +55,7 @@
     "cancelBackup": "Anuluj tworzenie kopii",
     "dismiss": "Ukryj",
     "restore": "Przywróć",
-    "deleteSelectedCount": "Usuń wybrane ({count})",
+    "deleteSelectedCount": "Usuń wybrane ({count, number})",
     "deleteSelected": "Usuń wybrane",
     "delete": "Usuń",
     "emptyTitle": "Nie ma jeszcze kopii zapasowych",
@@ -67,7 +67,7 @@
     "deleteOneDescription": "Plik {fileName} zostanie usunięty z katalogu kopii zapasowych. Tej operacji nie można cofnąć.",
     "deleteManyDescription": "Zostaną usunięte z katalogu kopii zapasowych. Tej operacji nie można cofnąć.",
     "deleteDescription": "Kopia zapasowa zostanie usunięta z katalogu kopii zapasowych. Tej operacji nie można cofnąć.",
-    "percent": "{percent}%"
+    "percent": "{percent, number}%"
   },
   "jobNotice": {
     "dismiss": "Ukryj",
@@ -133,7 +133,7 @@
       "space": "Ta kopia zapasowa nie zmieści się w katalogu kopii zapasowych. Zwolnij miejsce albo uwzględnij mniej danych."
     },
     "names": {
-      "andMore": "{names} i {count} więcej",
+      "andMore": "{names} i {count, number} więcej",
       "and": "{names} i {last}"
     },
     "running": {
@@ -282,7 +282,7 @@
     "restoreBackup": "Przywróć kopię zapasową",
     "checkingTitle": "Sprawdzanie kopii zapasowej",
     "checkingDescription": "Rebroid odczytuje każdy plik w kopii zapasowej i aktualizuje kopię jej baz danych, a wszystko działa dalej. Nic się nie zmieni, dopóki nie potwierdzisz.",
-    "checkingPercent": "{label} · {percent}%",
+    "checkingPercent": "{label} · {percent, number}%",
     "checkingPending": "{label}…",
     "checkProgress": "Postęp sprawdzania",
     "report": {
@@ -292,15 +292,15 @@
       "passphrase": "Hasło",
       "passphraseProtected": "Chroni klucze",
       "passphraseNone": "Brak, klucze nie są chronione",
-      "devicesTitle": "Urządzenia w kopii zapasowej ({count})",
+      "devicesTitle": "Urządzenia w kopii zapasowej ({count, number})",
       "devicesDescription": "Zastąpią urządzenia na tej instancji i będą zatrzymane.",
       "devicesList": "Urządzenia w kopii zapasowej",
       "withoutData": " · bez danych urządzenia",
       "external": " · zewnętrzne, podłącz ponownie po przywróceniu",
-      "onlyHereTitle": "Tylko na tej instancji ({count})",
+      "onlyHereTitle": "Tylko na tej instancji ({count, number})",
       "onlyHereDescription": "Rebroid przestanie śledzić te urządzenia. Ich woluminy danych pozostaną na hoście.",
       "onlyHereList": "Urządzenia tylko na tej instancji",
-      "runningTitle": "Uruchomione urządzenia do zatrzymania ({count})",
+      "runningTitle": "Uruchomione urządzenia do zatrzymania ({count, number})",
       "runningDescription": "Najpierw zakończy się trwająca praca, potem urządzenia się zatrzymają. Niezapisana praca w nich zostanie utracona.",
       "runningList": "Uruchomione urządzenia do zatrzymania",
       "space": "Dane urządzeń w kopii zapasowej zajmują co najmniej {size} · {free} na dane urządzeń",
@@ -318,7 +318,7 @@
     "heading": "Przenosisz się z innego hosta?",
     "description": "Przywróć kopię zapasową, aby odzyskać jej konta, urządzenia, przepływy pracy i ustawienia. Jej konta zastąpią to konto.",
     "uploadingTitle": "Przesyłanie {fileName}",
-    "uploadingDescription": "Wysłano {percent}%. Nie zamykaj tej strony.",
+    "uploadingDescription": "Wysłano {percent, number}%. Nie zamykaj tej strony.",
     "cancelUpload": "Anuluj przesyłanie",
     "uploadProgress": "Postęp przesyłania",
     "restoreFromBackup": "Przywróć z kopii zapasowej",

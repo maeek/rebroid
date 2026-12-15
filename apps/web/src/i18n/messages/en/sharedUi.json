@@ -85,7 +85,7 @@
     "summary": {
       "hourly": "{hours, plural, one {Every hour} other {Every # hours}}",
       "weekly": "Every {day, select, 0 {Sunday} 1 {Monday} 2 {Tuesday} 3 {Wednesday} 4 {Thursday} 5 {Friday} 6 {Saturday} other {week}}",
-      "monthly": "Day {day} of each month",
+      "monthly": "Day {day, number} of each month",
       "daily": "Every day"
     },
     "preview": {
@@ -116,7 +116,7 @@
     "title": "Live resources",
     "statsFailed": "Could not collect live container stats.",
     "paused": "Paused",
-    "live": "Live · every {seconds} s",
+    "live": "Live · every {seconds, number} s",
     "resume": "Resume",
     "pause": "Pause",
     "clear": "Clear",
@@ -127,8 +127,8 @@
     "memoryDetailNoLimit": "peak {peak} · no Docker limit",
     "network": "Network",
     "networkDetail": "total ↓ {received} · ↑ {sent}",
-    "sampling": "Sampled every {seconds} s while this page is open. Nothing is stored; the graphs reset when you leave.",
-    "samplingWithSpan": "Sampled every {seconds} s while this page is open ({span} so far). Nothing is stored; the graphs reset when you leave."
+    "sampling": "Sampled every {seconds, number} s while this page is open. Nothing is stored; the graphs reset when you leave.",
+    "samplingWithSpan": "Sampled every {seconds, number} s while this page is open ({span} so far). Nothing is stored; the graphs reset when you leave."
   },
   "network": {
     "internetThrough": "Internet through {gateway}",
@@ -137,8 +137,8 @@
     "alwaysAllowed": "Always allowed"
   },
   "ipRangeBulkEdit": {
-    "lineError": "Line {line}: {error}",
-    "tooMany": "Enter up to {max} entries. This list has {count}.",
+    "lineError": "Line {line, number}: {error}",
+    "tooMany": "Enter up to {max, number} entries. This list has {count, number}.",
     "saveFailed": "Could not save the list. Try again.",
     "fieldLabel": "One range per line",
     "hint": "Use /32 for a single address. Blank lines and # comments are ignored.",
@@ -205,7 +205,7 @@
     "controls": "Log controls",
     "search": "Search logs",
     "searchPlaceholder": "Search",
-    "matchPosition": "{current} of {total}",
+    "matchPosition": "{current, number} of {total}",
     "noMatches": "No matches",
     "previousMatch": "Previous match",
     "nextMatch": "Next match",
@@ -351,11 +351,11 @@
     "removeFilterValue": "Remove {filter} filter, {value}",
     "removeFilter": "Remove {filter} filter",
     "clearAll": "Clear all",
-    "range": "{first}–{last} of {total}",
+    "range": "{first, number}–{last, number} of {total, number}",
     "results": "{count, plural, one {# result} other {# results}}",
     "previousPage": "Previous page",
     "nextPage": "Next page",
-    "page": "Page {page} of {count}",
+    "page": "Page {page, number} of {count, number}",
     "loadMore": {
       "showingItems": "Showing {loaded, number} {items}",
       "showingItemsOf": "Showing {loaded, number} of {total, number} {items}",
@@ -378,7 +378,7 @@
     "rowActions": "Row actions",
     "openRowActions": "Open row actions",
     "filters": "Filters",
-    "filtersCount": "{label} ({count})",
+    "filtersCount": "{label} ({count, number})",
     "filtersApply": "Filters apply as you change them.",
     "resetFilters": "Reset filters",
     "done": "Done",
@@ -388,13 +388,13 @@
       "next": "Next rows",
       "last": "Last rows",
       "navigation": "{label} row navigation",
-      "range": "Rows {first}–{last} of {total}"
+      "range": "Rows {first, number}–{last, number} of {total, number}"
     },
     "containsText": "Contains text",
     "updating": "Updating results…",
     "noTime": "No time recorded",
     "copyId": "Copy ID",
-    "selected": "{count} selected",
+    "selected": "{count, number} selected",
     "selectPage": "Select current page",
     "selectRow": "Select row",
     "selectAllMatching": "Select all matching rows",
@@ -403,8 +403,8 @@
     "selectIdle": "Select rows for bulk actions",
     "selectAll": "Select all",
     "select": "Select",
-    "moreTags": "{count} more: {tags}",
-    "moreCount": "+{count}",
+    "moreTags": "{count, number} more: {tags}",
+    "moreCount": "+{count, number}",
     "scopes": {
       "activeRuns": "Active runs",
       "aiProviders": "AI providers",

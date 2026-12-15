@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
+import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import { useAppStatusLabel, useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { inventoryChoices, type DeviceActionId, type InventoryDevice, type PackageMatch } from './inventory-model'
 import type { addDeviceAction } from '@/shared/model/applications/add-device-action'
@@ -17,9 +18,10 @@ export function useInventoryText() {
   const appStatus = useAppStatusLabel()
   const externalState = useExternalDeviceStateLabel()
   return useMemo(() => {
+    const dynamicT = asDynamicTranslator(t)
     const choices = <Filter extends keyof typeof inventoryChoices>(filter: Filter) =>
       Object.fromEntries(
-        inventoryChoices[filter].map(id => [id, t(`filters.${filter}.${id}` as Parameters<typeof t>[0])])
+        inventoryChoices[filter].map(id => [id, dynamicT(`filters.${filter}.${id}`)])
       ) as ChoiceLabels<Filter>
     return {
       source: (kind: InventoryDevice['kind']) => t(`source.${kind}`),

@@ -30,7 +30,7 @@
     "newDevice": "Otwórz aplikację lub urządzenie",
     "newWorkflow": "Uruchom przepływ pracy",
     "selection": "Zaznaczenie skrótów",
-    "selected": "Zaznaczono: {count}",
+    "selected": "Zaznaczono: {count, number}",
     "editSelected": "Edytuj skrót",
     "removeSelected": "Usuń zaznaczone skróty",
     "clearSelection": "Wyczyść zaznaczenie",

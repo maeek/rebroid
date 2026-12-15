@@ -7,7 +7,7 @@
     "upload": "Upload",
     "createBackup": "Create backup",
     "uploadingTitle": "Uploading {fileName}",
-    "uploadingDescription": "{percent}% sent. Keep this page open until the upload finishes.",
+    "uploadingDescription": "{percent, number}% sent. Keep this page open until the upload finishes.",
     "cancelUpload": "Cancel upload",
     "uploadProgress": "Upload progress"
   },
@@ -55,7 +55,7 @@
     "cancelBackup": "Cancel backup",
     "dismiss": "Dismiss",
     "restore": "Restore",
-    "deleteSelectedCount": "Delete selected ({count})",
+    "deleteSelectedCount": "Delete selected ({count, number})",
     "deleteSelected": "Delete selected",
     "delete": "Delete",
     "emptyTitle": "No backups yet",
@@ -67,7 +67,7 @@
     "deleteOneDescription": "{fileName} is removed from the backups directory. This cannot be undone.",
     "deleteManyDescription": "They are removed from the backups directory. This cannot be undone.",
     "deleteDescription": "The backup is removed from the backups directory. This cannot be undone.",
-    "percent": "{percent}%"
+    "percent": "{percent, number}%"
   },
   "jobNotice": {
     "dismiss": "Dismiss",
@@ -133,7 +133,7 @@
       "space": "This backup will not fit in the backups directory. Free some space or include less."
     },
     "names": {
-      "andMore": "{names} and {count} more",
+      "andMore": "{names} and {count, number} more",
       "and": "{names} and {last}"
     },
     "running": {
@@ -282,7 +282,7 @@
     "restoreBackup": "Restore backup",
     "checkingTitle": "Checking the backup",
     "checkingDescription": "Rebroid reads every file in the backup and upgrades a copy of its databases while everything keeps running. Nothing changes until you confirm.",
-    "checkingPercent": "{label} · {percent}%",
+    "checkingPercent": "{label} · {percent, number}%",
     "checkingPending": "{label}…",
     "checkProgress": "Check progress",
     "report": {
@@ -292,15 +292,15 @@
       "passphrase": "Passphrase",
       "passphraseProtected": "Protects the keys",
       "passphraseNone": "None, the keys are not protected",
-      "devicesTitle": "Devices in the backup ({count})",
+      "devicesTitle": "Devices in the backup ({count, number})",
       "devicesDescription": "They replace the devices on this instance and start stopped.",
       "devicesList": "Devices in the backup",
       "withoutData": " · without device data",
       "external": " · external, attach again after the restore",
-      "onlyHereTitle": "Only on this instance ({count})",
+      "onlyHereTitle": "Only on this instance ({count, number})",
       "onlyHereDescription": "Rebroid stops tracking these devices. Their data volumes are kept on the host.",
       "onlyHereList": "Devices only on this instance",
-      "runningTitle": "Running devices to stop ({count})",
+      "runningTitle": "Running devices to stop ({count, number})",
       "runningDescription": "Running work finishes first, then they stop. Unsaved work in them is lost.",
       "runningList": "Running devices to stop",
       "space": "Device data in the backup takes at least {size} · {free} for device data",
@@ -318,7 +318,7 @@
     "heading": "Moving from another host?",
     "description": "Restore a backup to bring back its accounts, devices, workflows and settings. Its own accounts replace this one.",
     "uploadingTitle": "Uploading {fileName}",
-    "uploadingDescription": "{percent}% sent. Keep this page open.",
+    "uploadingDescription": "{percent, number}% sent. Keep this page open.",
     "cancelUpload": "Cancel upload",
     "uploadProgress": "Upload progress",
     "restoreFromBackup": "Restore from backup",

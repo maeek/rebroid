@@ -1,6 +1,7 @@
 import { redroidDefaultContainerArgs, stripManagedRedroidGpuArgs } from '@rebroid/core/android/redroid-runtime'
 import { parseAllDocuments, stringify } from 'yaml'
 import { z } from 'zod'
+import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import { sha256HexPattern } from '@/shared/model/input-limits'
 import { displayValuesFromArgs } from '../components/device-form/display-values'
 import { deviceDefinitionMaxBytes, deviceDefinitionTooLarge } from './device-definition-limits'
@@ -124,7 +125,7 @@ export type DeviceDefinitionTranslator = ReturnType<typeof useTranslations<'appl
 
 /** The error as a sentence in the active language. */
 export const describeDefinitionError = (t: DeviceDefinitionTranslator, error: DeviceDefinitionError) =>
-  t(`error.${error.key}`, error.values)
+  asDynamicTranslator(t)(`error.${error.key}`, error.values)
 
 export type DeviceDefinitionParseResult =
   { ok: true; definition: DeviceDefinition } | { ok: false; error: DeviceDefinitionError }

@@ -96,11 +96,11 @@
       },
       "host": {
         "cpu": {
-          "title": "Host CPU at {percent}%",
+          "title": "Host CPU at {percent, number}%",
           "detail": "Averaged over the last 10 seconds. Devices may respond slowly."
         },
         "memory": {
-          "title": "Host memory at {percent}%",
+          "title": "Host memory at {percent, number}%",
           "detail": "{used} of {total} in use. Devices may not start."
         },
         "storage": {

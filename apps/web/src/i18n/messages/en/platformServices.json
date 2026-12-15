@@ -21,7 +21,7 @@
     "ocr": {
       "title": "OCR perception",
       "description": "Screenshot text recognition for AI perception.",
-      "summary": "{language} · quality-gated cascade · min {minConfidence}"
+      "summary": "{language} · quality-gated cascade · min {minConfidence, number}"
     },
     "firewall": {
       "title": "Firewall agent",
@@ -103,7 +103,7 @@
     "minConfidenceError": "Enter a number from 0 to 1.",
     "language": "Language",
     "languageDescription": "Use the language configured on the deployed OCR sidecar.",
-    "languageError": "Enter a language code of up to {max} characters."
+    "languageError": "Enter a language code of up to {max, number} characters."
   },
   "settingsPage": {
     "ocr": {

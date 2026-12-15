@@ -109,7 +109,7 @@
     "stepCount": "{count, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}}",
     "emptyTitle": "Nie ma jeszcze przepływów",
     "emptyDescription": "Utwórz przepływ, aby wielokrotnie używać sekwencji działań na urządzeniu.",
-    "deleteSelected": "Usuń wybrane ({count})",
+    "deleteSelected": "Usuń wybrane ({count, number})",
     "runOnDevice": "Uruchom na urządzeniu…",
     "runHistory": "Historia uruchomień",
     "runOnDeviceFor": "Uruchom {name} na urządzeniu…",

@@ -1,4 +1,5 @@
 import { allowsBroadInternetAccess, normalizeIpv4Cidr } from '@rebroid/core/firewall/policy'
+import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import type { useTranslations } from 'next-intl'
 
 /** Translates the destination errors; without it they read in English. */
@@ -18,7 +19,7 @@ const english = {
 }
 
 const message = (t: OutboundDestinationTranslator | undefined, id: keyof typeof english, values: Values = {}) =>
-  t ? t(id, values) : english[id](values)
+  t ? asDynamicTranslator(t)(id, values) : english[id](values)
 
 const ipv4Destination = /^(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?$/
 const shortLabel = (entry: string) => (entry.length > 40 ? `${entry.slice(0, 40)}…` : entry)

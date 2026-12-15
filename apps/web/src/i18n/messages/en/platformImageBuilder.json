@@ -39,7 +39,7 @@
     "noPreset": "No preset available",
     "includedComponents": "Included components",
     "componentsNote": "Your host downloads and verifies these files during the build. Google sign-in and device certification are not guaranteed.",
-    "buildSteps": "Build steps ({count})",
+    "buildSteps": "Build steps ({count, number})",
     "hostReady": "Host ready to build",
     "requirementsNotMet": "Build requirements not met",
     "availableDisk": "Available disk",
@@ -52,7 +52,7 @@
     "clearCache": "Clear cache"
   },
   "steps": {
-    "progress": "Step {current} of {total}",
+    "progress": "Step {current, number} of {total, number}",
     "stepState": "{label} {state}",
     "combinedOutput": "Combined build output",
     "state": {
@@ -81,7 +81,7 @@
     "title": "Build status",
     "uploadingContext": "Uploading build context…",
     "submitting": "Submitting build request…",
-    "filesUploaded": "{completed} of {total} files uploaded",
+    "filesUploaded": "{completed, number} of {total, number} files uploaded",
     "status": "{status, select, queued {Queued} running {Running} succeeded {Succeeded} failed {Failed} cancelled {Cancelled} other {{status}}}",
     "cancelledTitle": "Build cancelled",
     "failedTitle": "Build failed",
@@ -157,7 +157,7 @@
     "localFilesNote": "{files}. Matching files are prepared automatically when you build.",
     "sources": "Dockerfile context sources",
     "noSources": "No local COPY or ADD sources detected.",
-    "sourceLine": "{instruction} line {line} · {detail}",
+    "sourceLine": "{instruction} line {line, number} · {detail}",
     "status": {
       "selected": "Ready",
       "uploadsOnBuild": "Uploads on build",
@@ -168,9 +168,9 @@
     },
     "detail": {
       "selected": "{count, plural, =1 {Selected} one {# uploaded file selected} other {# uploaded files selected}}",
-      "uploaded": "{count} uploaded",
-      "local": "{count} local",
-      "both": "{uploaded} uploaded, {local} local",
+      "uploaded": "{count, number} uploaded",
+      "local": "{count, number} local",
+      "both": "{uploaded, number} uploaded, {local, number} local",
       "missing": "Missing from selected context and local files",
       "ignored": "Ignored by Dockerfile context import.",
       "unsupported": "Unsupported Dockerfile source."
@@ -188,7 +188,7 @@
       "wholeRoot": "Whole-root context imports are not supported yet."
     },
     "uploadingMatching": "Uploading matching files…",
-    "uploadProgress": "Upload {completed}/{total}",
+    "uploadProgress": "Upload {completed, number}/{total, number}",
     "prepareMatching": "Prepare matching files",
     "uploadedFiles": "Uploaded files",
     "uploadedFilesDescription": "Select files already uploaded to the build context.",
@@ -203,7 +203,7 @@
     "fileInput": "Build context file",
     "noFile": "No file selected",
     "uploading": "Uploading…",
-    "uploadingPercent": "Uploading {progress}%",
+    "uploadingPercent": "Uploading {progress, number}%",
     "upload": "Upload file",
     "selectedFolder": "Selected folder",
     "selectedFiles": "Selected files",

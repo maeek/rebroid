@@ -14,7 +14,7 @@
       "result": "Wynik",
       "duration": "Czas trwania"
     },
-    "stepTitle": "{number}. {label}",
+    "stepTitle": "{number, number}. {label}",
     "identifiers": "Identyfikatory kroku",
     "stepId": "ID kroku",
     "commandId": "ID polecenia",
@@ -36,7 +36,7 @@
     "stopFailed": "Nie udało się zatrzymać uruchomienia",
     "failed": "Uruchomienie przepływu nie powiodło się",
     "viewFailedStep": "Pokaż nieudany krok",
-    "failedStep": "Nieudany krok {number} · {label}",
+    "failedStep": "Nieudany krok {number, number} · {label}",
     "fields": {
       "runId": "ID uruchomienia",
       "requestId": "ID żądania",
@@ -78,7 +78,7 @@
     "runUnavailableDescription": "Nie znaleziono tego uruchomienia w tym przepływie.",
     "title": "Historia uruchomień: {name}",
     "deliveriesFailed": "Nie udało się wczytać ostatnich dostarczeń webhooków.",
-    "deliveries": "Ostatnie dostarczenia webhooków ({count})",
+    "deliveries": "Ostatnie dostarczenia webhooków ({count, number})",
     "deliveryRunQueued": "Uruchomienie w kolejce · Otwórz uruchomienie",
     "deliveryNoRun": "Żądanie odebrano, nie rozpoczęto uruchomienia · {status, select, queued {Uruchomienie w kolejce} target_busy {Urządzenie zajęte} invalid_inputs {Nieprawidłowe dane wejściowe} workflow_changed {Pominięto, bo przepływ się zmienił} unavailable {Niedostępne} other {{status}}}",
     "reviewInputs": "Sprawdź dane wejściowe"
@@ -88,8 +88,8 @@
     "draftTrigger": "Test szkicu",
     "trigger": "{trigger, select, manual {Ręcznie} schedule {Harmonogram} webhook {Webhook} api {API} other {{trigger}}}",
     "status": "{status, select, queued {W kolejce} running {W toku} success {Sukces} failed {Błąd} canceled {Anulowano} other {{status}}}",
-    "stepsCompleted": "Ukończone: {completed}",
-    "stepsCompletedFailed": "Ukończone: {completed}, nieudane: {failed}",
+    "stepsCompleted": "Ukończone: {completed, number}",
+    "stepsCompletedFailed": "Ukończone: {completed, number}, nieudane: {failed, number}",
     "columns": {
       "run": "Uruchomienie",
       "source": "Źródło",

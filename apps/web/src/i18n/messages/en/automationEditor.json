@@ -134,7 +134,7 @@
     "chipTitle": "{type, select, secret {Secret} other {Text}}{required, select, true {, required} other {}} input. Select to edit.",
     "keyPattern": "Start with a letter and use only letters, numbers or underscores.",
     "keyReserved": "This key is reserved. Choose another name.",
-    "keyLimit": "A workflow can have up to {count} inputs.",
+    "keyLimit": "A workflow can have up to {count, number} inputs.",
     "keyTaken": "This key is already in use.",
     "keyHintSaved": "Removing this input also deletes its saved secret when you save the workflow.",
     "keyHintUsed": "Step “{step}” uses this input. Remove its bindings before changing or removing the input.",
@@ -180,7 +180,7 @@
     "webhookAdded": "Webhook trigger added",
     "listenerRemoved": "The webhook connection has been removed.",
     "showFewer": "Show fewer triggers",
-    "showAll": "Show all {count} triggers"
+    "showAll": "Show all {count, number} triggers"
   },
   "addTrigger": {
     "defaultWebhookName": "{name} webhook",

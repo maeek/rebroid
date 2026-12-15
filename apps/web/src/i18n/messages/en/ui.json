@@ -52,7 +52,7 @@
   },
   "toast": {
     "close": "Close",
-    "more": "+{count}"
+    "more": "+{count, number}"
   },
   "theme": {
     "light": "Light",

@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl'
 import { useCatalogLabel } from '@/i18n/catalog'
+import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import { NoInputState, TextField } from './action-fields'
 import { normalizeStringInput, stringInputValue } from './input-values'
 import type {
@@ -28,13 +29,13 @@ function NoInputEditor({
   const catalogLabel = useCatalogLabel()
   let fallback: string | undefined
   if (command) fallback = catalogLabel('actionDescription', command.uses, command.description)
-  return <NoInputState message={message ? t(message) : fallback} />
+  return <NoInputState message={message ? asDynamicTranslator(t)(message) : fallback} />
 }
 
 export const createNoInputAction = ({ noInputMessage, ...options }: BaseActionOptions): AutomationActionDefinition => ({
   ...options,
   defaultInput: () => ({}),
-  summary: (_input, t) => (noInputMessage ? t(noInputMessage) : ''),
+  summary: (_input, t) => (noInputMessage ? asDynamicTranslator(t)(noInputMessage) : ''),
   renderEditor: ({ command }) => (
     <NoInputEditor
       message={noInputMessage}
@@ -67,9 +68,9 @@ function TextActionEditor({
   return (
     <TextField
       field={field}
-      label={t(fieldLabel)}
+      label={asDynamicTranslator(t)(fieldLabel)}
       multiline={multiline}
-      description={fieldDescription ? t(fieldDescription) : undefined}
+      description={fieldDescription ? asDynamicTranslator(t)(fieldDescription) : undefined}
       placeholder={placeholder}
       error={!multiline && field === 'path' && value && !value.startsWith('/') ? t('fields.absolutePath') : undefined}
       value={value}
@@ -95,7 +96,7 @@ export const createTextAction = ({
   summary: (input, t) => {
     const value = stringInputValue(input, field)
     if (maskSummary) return t('fields.characters', { count: value.length })
-    return value || (fieldDescription ? t(fieldDescription) : '')
+    return value || (fieldDescription ? asDynamicTranslator(t)(fieldDescription) : '')
   },
   renderEditor: ({ input, patchInput }) => (
     <TextActionEditor

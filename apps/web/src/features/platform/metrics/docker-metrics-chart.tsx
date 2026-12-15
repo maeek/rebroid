@@ -40,7 +40,13 @@ const describeSample = (time: string, sample: HistorySample, keys: SeriesKey[], 
   t('sampleDescription', {
     time,
     values: keys
-      .map(key => t('seriesValue', { series: t(`series.${key}`), value: sample[key] ?? t('unknownValue') }))
+      .map(key => {
+        const series = t(`series.${key}`)
+        const value = sample[key]
+        return value === undefined || value === null
+          ? t('seriesUnknown', { series })
+          : t('seriesValue', { series, value })
+      })
       .join(', ')
   })
 

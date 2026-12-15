@@ -44,8 +44,8 @@
       "field": {
         "source": "Źródło dla {key}",
         "switchValue": "Wartość przełącznika",
-        "ruleValue": "Wartość reguły {rule} w grupie {group}",
-        "ruleComparison": "Porównanie reguły {rule} w grupie {group}"
+        "ruleValue": "Wartość reguły {rule, number} w grupie {group, number}",
+        "ruleComparison": "Porównanie reguły {rule, number} w grupie {group, number}"
       },
       "reason": {
         "unavailable": "które nie jest dostępne w tym kroku.",
@@ -117,7 +117,7 @@
     "description": "Ścieżka uruchamia swoje kroki obok tego kroku na kanwie, a potem przepływ jest kontynuowany. Dopóki nie ma kroków, obowiązuje ustawienie domyślne.",
     "timeLimit": "Limit czasu",
     "timeLimitHint": "Pozostaw puste, aby nie ograniczać czasu poza własnymi oczekiwaniami kroku.",
-    "timeLimitRange": "Wpisz od {min} do {max} sekund.",
+    "timeLimitRange": "Wpisz od {min, number} do {max, number} sekund.",
     "seconds": "sekundy",
     "noLimit": "Bez limitu",
     "when": {
@@ -144,7 +144,7 @@
     "manualAndAutomatic": "Uruchamianie ręczne i automatyczne",
     "manual": "Uruchamiany ręcznie",
     "noInputs": "Brak wejść. Wybierz, aby dodać.",
-    "more": "+{count}"
+    "more": "+{count, number}"
   },
   "end": {
     "fail": "Zakończ błędem",
@@ -189,7 +189,7 @@
       "failure": "Błąd",
       "timeout": "Przekroczono czas"
     },
-    "jumps": "maks. {count}×"
+    "jumps": "maks. {count, number}×"
   },
   "handles": {
     "before": "Przeciągnij, aby dodać krok przed tym, albo do wcześniejszego kroku, aby do niego wrócić",
@@ -197,7 +197,7 @@
     "next": "Przeciągnij, aby dodać następny krok, albo do wcześniejszego kroku, aby do niego wrócić"
   },
   "stepNode": {
-    "edit": "Edytuj krok {position}: {step}",
+    "edit": "Edytuj krok {position, number}: {step}",
     "addCase": "Dodaj przypadek",
     "addElseIf": "Dodaj „w przeciwnym razie, jeśli”",
     "addCaseDescription": "Dodaj przypadek do tego przełącznika",
@@ -249,7 +249,7 @@
     "cases": "Przypadki",
     "casesDescription": "Uruchamia pierwsze dokładne dopasowanie. W przeciwnym razie przepływ używa gałęzi „W przeciwnym razie”, jeśli ma ona kroki.",
     "addCase": "Dodaj przypadek",
-    "caseValue": "Wartość przypadku {position}",
+    "caseValue": "Wartość przypadku {position, number}",
     "duplicateCase": "Wcześniejszy przypadek już pasuje do tej wartości.",
     "caseTypeMismatch": "Ten przypadek ma inny typ niż dopasowywana wartość.",
     "deleteCase": "Usuń przypadek",
@@ -267,7 +267,7 @@
     "targetOption": "{step} ({id})",
     "maxJumps": "Maksymalna liczba powrotów",
     "maxJumpsDescription": "Liczone dla całego uruchomienia. Po wyczerpaniu przepływ przechodzi do następnego kroku.",
-    "wholeNumber": "Wpisz liczbę całkowitą od {min} do {max, number}."
+    "wholeNumber": "Wpisz liczbę całkowitą od {min, number} do {max, number}."
   },
   "lastRun": {
     "stepStatus": {

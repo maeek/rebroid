@@ -109,7 +109,7 @@
     "stepCount": "{count, plural, one {# step} other {# steps}}",
     "emptyTitle": "No workflows yet",
     "emptyDescription": "Create a workflow to reuse a sequence of device actions.",
-    "deleteSelected": "Delete selected ({count})",
+    "deleteSelected": "Delete selected ({count, number})",
     "runOnDevice": "Run on device…",
     "runHistory": "Run history",
     "runOnDeviceFor": "Run {name} on device…",

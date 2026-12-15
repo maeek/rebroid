@@ -78,7 +78,7 @@
       "title": "Brak aktywnych sesji",
       "description": "Tutaj pojawią się nowe logowania."
     },
-    "signOutSelected": "Wyloguj zaznaczone ({count})",
+    "signOutSelected": "Wyloguj zaznaczone ({count, number})",
     "signOutSession": "Wyloguj sesję",
     "signOutAll": "Wyloguj wszystkie sesje",
     "signOutOthers": "Wyloguj pozostałe sesje",

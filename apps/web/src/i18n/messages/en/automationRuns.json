@@ -14,7 +14,7 @@
       "result": "Result",
       "duration": "Duration"
     },
-    "stepTitle": "{number}. {label}",
+    "stepTitle": "{number, number}. {label}",
     "identifiers": "Step identifiers",
     "stepId": "Step ID",
     "commandId": "Command ID",
@@ -36,7 +36,7 @@
     "stopFailed": "Could not stop the run",
     "failed": "Workflow run failed",
     "viewFailedStep": "View failed step",
-    "failedStep": "Failed step {number} · {label}",
+    "failedStep": "Failed step {number, number} · {label}",
     "fields": {
       "runId": "Run ID",
       "requestId": "Request ID",
@@ -78,7 +78,7 @@
     "runUnavailableDescription": "This run could not be found in this workflow.",
     "title": "{name} run history",
     "deliveriesFailed": "Recent webhook deliveries could not be loaded.",
-    "deliveries": "Recent webhook deliveries ({count})",
+    "deliveries": "Recent webhook deliveries ({count, number})",
     "deliveryRunQueued": "Run queued · Open run",
     "deliveryNoRun": "Request received, no run started · {status, select, queued {Run queued} target_busy {Target busy} invalid_inputs {Invalid inputs} workflow_changed {Skipped because the workflow changed} unavailable {Unavailable} other {{status}}}",
     "reviewInputs": "Review inputs"
@@ -88,8 +88,8 @@
     "draftTrigger": "Draft test",
     "trigger": "{trigger, select, manual {Manual} schedule {Schedule} webhook {Webhook} api {API} other {{trigger}}}",
     "status": "{status, select, queued {Queued} running {Running} success {Success} failed {Failed} canceled {Canceled} other {{status}}}",
-    "stepsCompleted": "{completed} completed",
-    "stepsCompletedFailed": "{completed} completed, {failed} failed",
+    "stepsCompleted": "{completed, number} completed",
+    "stepsCompletedFailed": "{completed, number} completed, {failed, number} failed",
     "columns": {
       "run": "Run",
       "source": "Source",

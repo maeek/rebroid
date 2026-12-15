@@ -78,8 +78,8 @@
       "written": "zapisano {written}",
       "finishing": "kończenie",
       "timeLeftUnderMinute": "zostało mniej niż minuta",
-      "timeLeftMinutes": "zostało około {minutes} min",
-      "timeLeftHours": "zostało około {hours} h"
+      "timeLeftMinutes": "zostało około {minutes, number} min",
+      "timeLeftHours": "zostało około {hours, number} h"
     }
   }
 }

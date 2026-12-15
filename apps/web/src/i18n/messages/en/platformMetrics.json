@@ -36,14 +36,15 @@
       "retries": "Retries",
       "slow": "Slow"
     },
-    "seriesValue": "{series} {value}",
+    "seriesValue": "{series} {value, number}",
+    "seriesUnknown": "{series} unknown",
     "sampleDescription": "{time}: {values}",
     "unknownValue": "unknown",
     "total": "Total",
     "collecting": "Collecting samples…",
-    "summary": "Peak {peak} over the last {minutes, plural, one {# minute} other {# minutes}}.",
-    "summaryIdle": "Peak {peak} over the last {minutes, plural, one {# minute} other {# minutes}}, {idle}.",
-    "minutesAgo": "{minutes} min ago",
+    "summary": "Peak {peak, number} over the last {minutes, plural, one {# minute} other {# minutes}}.",
+    "summaryIdle": "Peak {peak, number} over the last {minutes, plural, one {# minute} other {# minutes}}, {idle}.",
+    "minutesAgo": "{minutes, number} min ago",
     "now": "now"
   },
   "load": {

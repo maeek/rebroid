@@ -78,8 +78,8 @@
       "written": "{written} written",
       "finishing": "finishing",
       "timeLeftUnderMinute": "less than a minute left",
-      "timeLeftMinutes": "about {minutes} min left",
-      "timeLeftHours": "about {hours} h left"
+      "timeLeftMinutes": "about {minutes, number} min left",
+      "timeLeftHours": "about {hours, number} h left"
     }
   }
 }

@@ -1,6 +1,6 @@
 {
   "managedStats": {
-    "coverage": "Próbki z {sampled} z {running} uruchomionych kontenerów",
+    "coverage": "Próbki z {sampled, number} z {running, number} uruchomionych kontenerów",
     "unavailable": "Niedostępne",
     "loading": "Wczytywanie…",
     "cpuPercent": "{percent, number, ::.0}%"
@@ -21,8 +21,8 @@
     "percent": "{value, number}%",
     "processor": "{cpu}, {count, plural, one {# rdzeń} few {# rdzenie} many {# rdzeni} other {# rdzenia}}",
     "uptimeDays": "czas pracy: {count, plural, one {# dzień} other {# dni}}",
-    "uptimeHours": "czas pracy: {count} godz.",
-    "uptimeMinutes": "czas pracy: {count} min",
+    "uptimeHours": "czas pracy: {count, number} godz.",
+    "uptimeMinutes": "czas pracy: {count, number} min",
     "cpuHistoryLabel": "CPU w ciągu {count, plural, one {ostatniej sekundy} few {ostatnich # sekund} many {ostatnich # sekund} other {ostatnich # sekundy}}: szczyt {peak}, teraz {now}",
     "cpu": {
       "label": "CPU",
@@ -50,8 +50,8 @@
     "noneRunning": "Żadne urządzenie nie działa, więc nie ma statystyk kontenerów.",
     "notCollected": "Tym razem nie zebrano statystyk kontenerów.",
     "usage": "Urządzenia używają {cpu} CPU i {memory} pamięci.",
-    "usagePartial": "Urządzenia używają {cpu} CPU i {memory} pamięci (próbki z {sampled} z {running}).",
-    "summary": "{total, plural, one {# kontener urządzenia} few {# kontenery urządzeń} many {# kontenerów urządzeń} other {# kontenera urządzeń}} · uruchomione: {running} · zatrzymane: {stopped}",
+    "usagePartial": "Urządzenia używają {cpu} CPU i {memory} pamięci (próbki z {sampled, number} z {running, number}).",
+    "summary": "{total, plural, one {# kontener urządzenia} few {# kontenery urządzeń} many {# kontenerów urządzeń} other {# kontenera urządzeń}} · uruchomione: {running, number} · zatrzymane: {stopped, number}",
     "link": "Kontenery"
   },
   "details": {

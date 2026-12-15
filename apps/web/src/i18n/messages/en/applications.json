@@ -52,12 +52,12 @@
         "blocked": "{target, select, package {{count, plural, one {# package blocked.} other {# packages blocked.}}} other {{count, plural, one {# APK blocked.} other {# APKs blocked.}}}}",
         "unblocked": "{target, select, package {{count, plural, one {# package unblocked.} other {# packages unblocked.}}} other {{count, plural, one {# APK unblocked.} other {# APKs unblocked.}}}}",
         "deleted": "{count, plural, one {# file deleted} other {# files deleted}} · {size} freed.",
-        "withSkipped": "{message} {count} skipped."
+        "withSkipped": "{message} {count, number} skipped."
       },
       "search": "Search APKs",
       "filterTitle": "Filter APKs",
       "refresh": "Refresh APK review",
-      "selectionLimit": "Select up to {max} APKs per operation.",
+      "selectionLimit": "Select up to {max, number} APKs per operation.",
       "review": "Review {name}",
       "emptyTitle": "No APKs to review",
       "emptyDescription": "When someone uploads an Android package, its inspection results appear here.",
@@ -75,7 +75,7 @@
       "bulk": {
         "actions": "Actions",
         "title": "APK actions",
-        "selected": "{count} selected",
+        "selected": "{count, number} selected",
         "none": "No actions available",
         "clearSelection": "Clear selection",
         "done": "Done"
@@ -207,10 +207,10 @@
         "submitPrivate": "Upload privately"
       },
       "queue": {
-        "summaryShared": "{saved} of {count} shared",
-        "summaryUploaded": "{saved} of {count} uploaded",
-        "summaryFailed": "{count} failed",
-        "summarySkipped": "{count} skipped",
+        "summaryShared": "{saved, number} of {count, number} shared",
+        "summaryUploaded": "{saved, number} of {count, number} uploaded",
+        "summaryFailed": "{count, number} failed",
+        "summarySkipped": "{count, number} skipped",
         "title": "APK uploads",
         "retryFailed": "Retry failed",
         "clear": "Clear results",
@@ -224,7 +224,7 @@
           "shared": "Shared"
         },
         "inspecting": "Inspecting…",
-        "uploadingProgress": "Uploading {progress}%",
+        "uploadingProgress": "Uploading {progress, number}%",
         "progress": "Upload progress for {name}"
       }
     },
@@ -300,7 +300,7 @@
           "tablet": "Tablet",
           "custom": "Custom"
         },
-        "summary": "{kind} · {width} × {height} px · {dpi} dpi",
+        "summary": "{kind} · {width, number} × {height, number} px · {dpi, number} dpi",
         "incomplete": "Enter a width, height and density.",
         "screenSize": "Screen size",
         "width": "Width",
@@ -323,7 +323,7 @@
         "label": "APK <optional>optional</optional>",
         "description": "Installed on first boot. You can also install apps later from the device page.",
         "remove": "Remove",
-        "uploading": "Uploading {progress}%",
+        "uploading": "Uploading {progress, number}%",
         "analyzing": "Analyzing…",
         "progress": "File upload progress",
         "replace": "Replace",
@@ -556,7 +556,7 @@
       "showDetails": "Show what will be created",
       "newDevice": "New device",
       "display": "Display",
-      "displaySize": "{width} × {height}",
+      "displaySize": "{width, number} × {height, number}",
       "checklist": "Before you create",
       "whatHappensNext": "What happens next",
       "nextSteps": "Rebroid creates the container and boots Android{installsApk, select, true {, then installs the APK} other {}}. You’ll follow each step on the device page."
@@ -576,8 +576,8 @@
       "timeout": {
         "keepsRunning": "Keeps running when idle",
         "stopsImmediately": "Stops as soon as it is idle",
-        "minutes": "Stops after {minutes} min idle",
-        "seconds": "Stops after {seconds} s idle"
+        "minutes": "Stops after {minutes, number} min idle",
+        "seconds": "Stops after {seconds, number} s idle"
       },
       "resources": {
         "defaults": "Default RAM and CPU limits",
@@ -1038,7 +1038,7 @@
       "model": "Model",
       "android": "Android",
       "screen": "Screen",
-      "screenSize": "{width} × {height}",
+      "screenSize": "{width, number} × {height, number}",
       "extraDisplay": "Extra display",
       "none": "None",
       "software": "{android} · One UI {oneUi}",
@@ -1403,8 +1403,8 @@
       "imageFallbackDescription": "Container image used to boot Android.",
       "imageModified": "Applies on the next start. Moving to an older Android version can stop installed apps from working.",
       "display": "Display",
-      "displayValue": "{width} × {height} px",
-      "displayValueDpi": "{width} × {height} px · {dpi} dpi",
+      "displayValue": "{width, number} × {height, number} px",
+      "displayValueDpi": "{width, number} × {height, number} px · {dpi, number} dpi",
       "outboundTraffic": "Outbound traffic",
       "outboundApprovedOnly": "Approved destinations only.",
       "trafficUnrestricted": "Unrestricted. Any destination, including your local network.",

@@ -36,14 +36,15 @@
       "retries": "Ponowienia",
       "slow": "Wolne"
     },
-    "seriesValue": "{series} {value}",
+    "seriesValue": "{series} {value, number}",
+    "seriesUnknown": "{series} nieznane",
     "sampleDescription": "{time}: {values}",
     "unknownValue": "nieznane",
     "total": "Razem",
     "collecting": "Zbieranie próbek…",
-    "summary": "Szczyt {peak} w ciągu {minutes, plural, one {ostatniej minuty} few {ostatnich # minut} many {ostatnich # minut} other {ostatnich # minuty}}.",
-    "summaryIdle": "Szczyt {peak} w ciągu {minutes, plural, one {ostatniej minuty} few {ostatnich # minut} many {ostatnich # minut} other {ostatnich # minuty}}, {idle}.",
-    "minutesAgo": "{minutes} min temu",
+    "summary": "Szczyt {peak, number} w ciągu {minutes, plural, one {ostatniej minuty} few {ostatnich # minut} many {ostatnich # minut} other {ostatnich # minuty}}.",
+    "summaryIdle": "Szczyt {peak, number} w ciągu {minutes, plural, one {ostatniej minuty} few {ostatnich # minut} many {ostatnich # minut} other {ostatnich # minuty}}, {idle}.",
+    "minutesAgo": "{minutes, number} min temu",
     "now": "teraz"
   },
   "load": {

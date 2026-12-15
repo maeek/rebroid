@@ -20,7 +20,7 @@
     "empty": "Docker nie zwrócił danych inspekcji",
     "loading": "Wczytywanie danych inspekcji",
     "tree": {
-      "item": "Element {number}",
+      "item": "Element {number, number}",
       "empty": "Puste",
       "none": "Brak",
       "value": "Wartość",
@@ -94,7 +94,7 @@
     },
     "overview": {
       "state": {
-        "exited": "Zakończony z kodem {code}",
+        "exited": "Zakończony z kodem {code, number}",
         "neverStarted": "Utworzony, nigdy nie uruchomiony"
       },
       "restartPolicy": {
@@ -325,7 +325,7 @@
     "addressing": "Adresowanie",
     "noSubnet": "Brak podsieci",
     "subnet": "Podsieć",
-    "subnetNumbered": "Podsieć {number}",
+    "subnetNumbered": "Podsieć {number, number}",
     "subnetUsable": "{subnet} · dostępne adresy: {usable}",
     "gateway": "Brama",
     "ipRange": "Zakres IP",
@@ -369,8 +369,8 @@
     "inUse": "W użyciu · {summary}",
     "references": "Odwołania",
     "referencesSummary": "{tags, plural, one {# tag} few {# tagi} many {# tagów} other {# tagu}} · {digests, plural, one {# skrót} few {# skróty} many {# skrótów} other {# skrótu}}",
-    "tags": "Tagi · {count}",
-    "digests": "Skróty · {count}",
+    "tags": "Tagi · {count, number}",
+    "digests": "Skróty · {count, number}",
     "config": {
       "title": "Domyślna konfiguracja kontenera",
       "summary": "Z czym startuje nowy kontener",
@@ -477,7 +477,7 @@
     "messages": {
       "inputOverflow": "Dane wejściowe terminala przekroczyły bufor połączenia.",
       "exited": "Powłoka zakończyła działanie.",
-      "exitedWithCode": "Powłoka zakończyła działanie z kodem {code}.",
+      "exitedWithCode": "Powłoka zakończyła działanie z kodem {code, number}.",
       "ended": "Połączenie z terminalem zakończone.",
       "connectFailed": "Nie udało się połączyć z terminalem.",
       "initFailed": "Nie udało się zainicjować terminala.",

@@ -142,7 +142,7 @@
     "title": "Utwórz grupę",
     "description": "Ustaw uprawnienia i limity dziedziczone przez członków grupy.",
     "progress": "Postęp tworzenia grupy",
-    "stepLabel": "{number}. {step}",
+    "stepLabel": "{number, number}. {step}",
     "steps": {
       "details": "Szczegóły",
       "quotas": "Limity",
@@ -204,7 +204,7 @@
     "picker": {
       "placeholder": "Wyszukaj i dodaj grupy",
       "empty": "Żadna grupa nie pasuje do wyszukiwania.",
-      "selected": "Wybrano {selected} z {count, plural, one {# grupy} few {# grup} many {# grup} other {# grupy}}"
+      "selected": "Wybrano {selected, number} z {count, plural, one {# grupy} few {# grup} many {# grup} other {# grupy}}"
     }
   },
   "groupList": {
@@ -217,7 +217,7 @@
     "gridLabel": "Grupy",
     "emptyTitle": "Nie ma jeszcze grup",
     "emptyDescription": "Utwórz grupę, aby zarządzać wspólnymi uprawnieniami i limitami.",
-    "deleteSelectedCount": "Usuń zaznaczone ({count})",
+    "deleteSelectedCount": "Usuń zaznaczone ({count, number})",
     "open": "Otwórz grupę",
     "delete": "Usuń",
     "confirm": {
@@ -421,7 +421,7 @@
     "permission": "Uprawnienie",
     "effective": "Dostęp efektywny",
     "setting": "Ustawienie grupy",
-    "grantedCount": "Przyznano {granted} z {count} uprawnień",
+    "grantedCount": "Przyznano {granted, number} z {count, number} uprawnień",
     "search": "Szukaj uprawnień",
     "category": "Kategoria uprawnień",
     "allCategories": "Wszystkie kategorie",
@@ -454,9 +454,9 @@
     "gridLabel": "Użytkownicy",
     "emptyTitle": "Nie ma jeszcze użytkowników",
     "emptyDescription": "Dodaj użytkownika, aby przyznać mu dostęp do platformy.",
-    "enableSelectedCount": "Włącz zaznaczone ({count})",
-    "disableSelectedCount": "Wyłącz zaznaczone ({count})",
-    "deleteSelectedCount": "Usuń zaznaczone ({count})",
+    "enableSelectedCount": "Włącz zaznaczone ({count, number})",
+    "disableSelectedCount": "Wyłącz zaznaczone ({count, number})",
+    "deleteSelectedCount": "Usuń zaznaczone ({count, number})",
     "enable": "Włącz użytkownika",
     "disable": "Wyłącz użytkownika…",
     "delete": "Usuń"

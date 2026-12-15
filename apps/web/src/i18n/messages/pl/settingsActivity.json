@@ -74,8 +74,8 @@
     "purgeAll": "Wyczyść cały dziennik"
   },
   "detail": {
-    "eventNumber": "Zdarzenie {id}",
-    "position": "Zdarzenie {id} · {position} z {total}",
+    "eventNumber": "Zdarzenie {id, number}",
+    "position": "Zdarzenie {id, number} · {position, number} z {total, number}",
     "previous": "Poprzednie zdarzenie",
     "next": "Następne zdarzenie",
     "close": "Zamknij szczegóły zdarzenia",

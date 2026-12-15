@@ -20,7 +20,7 @@
     "empty": "Docker returned no inspect data",
     "loading": "Loading inspect data",
     "tree": {
-      "item": "Item {number}",
+      "item": "Item {number, number}",
       "empty": "Empty",
       "none": "None",
       "value": "Value",
@@ -94,7 +94,7 @@
     },
     "overview": {
       "state": {
-        "exited": "Exited with code {code}",
+        "exited": "Exited with code {code, number}",
         "neverStarted": "Created, never started"
       },
       "restartPolicy": {
@@ -325,7 +325,7 @@
     "addressing": "Addressing",
     "noSubnet": "No subnet",
     "subnet": "Subnet",
-    "subnetNumbered": "Subnet {number}",
+    "subnetNumbered": "Subnet {number, number}",
     "subnetUsable": "{subnet} · {usable} usable",
     "gateway": "Gateway",
     "ipRange": "IP range",
@@ -369,8 +369,8 @@
     "inUse": "In use · {summary}",
     "references": "References",
     "referencesSummary": "{tags, plural, one {# tag} other {# tags}} · {digests, plural, one {# digest} other {# digests}}",
-    "tags": "Tags · {count}",
-    "digests": "Digests · {count}",
+    "tags": "Tags · {count, number}",
+    "digests": "Digests · {count, number}",
     "config": {
       "title": "Default container config",
       "summary": "What a new container starts with",
@@ -477,7 +477,7 @@
     "messages": {
       "inputOverflow": "Terminal input exceeded the connection buffer.",
       "exited": "Shell exited.",
-      "exitedWithCode": "Shell exited with code {code}.",
+      "exitedWithCode": "Shell exited with code {code, number}.",
       "ended": "Terminal connection ended.",
       "connectFailed": "Could not connect to the terminal.",
       "initFailed": "Could not initialize the terminal.",
