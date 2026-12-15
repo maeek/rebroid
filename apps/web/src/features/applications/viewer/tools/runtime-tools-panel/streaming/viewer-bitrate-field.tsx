@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import type { FieldPath } from '@/components/ui/field-changes'
@@ -12,12 +13,14 @@ export const ViewerBitrateField = ({
   value: string
   onValueChange: (value: string) => void
   loading?: boolean
-}) => (
+}) => {
+  const t = useTranslations('viewer.streaming.settings')
+  return (
   <FormField
     field={field}
     layout='vertical'
-    label='Bitrate'
-    description='Stream bitrate in Mbps.'
+    label={t('bitrate')}
+    description={t('bitrateDescription')}
   >
     <NumberSliderField
       loading={loading}
@@ -27,8 +30,9 @@ export const ViewerBitrateField = ({
       step={0.5}
       suffix=' Mbps'
       layout='side-by-side'
-      rangeLabel='Bitrate range'
+      rangeLabel={t('bitrateRange')}
       onValueChange={onValueChange}
     />
   </FormField>
-)
+  )
+}

@@ -382,5 +382,152 @@
       "container": "Container logs are unavailable because no runtime container exists yet.",
       "orchestrator": "Refresh logs to inspect orchestrator lifecycle events."
     }
+  },
+  "tools": {
+    "unavailable": "Tool unavailable",
+    "unavailableDescription": "This tool is unavailable for your account or disabled by the platform."
+  },
+  "streaming": {
+    "status": {
+      "live": "Live",
+      "idle": "Idle",
+      "dropping": "Dropping frames",
+      "stalled": "Stalled",
+      "waiting": "Waiting",
+      "no-data": "No recent samples"
+    },
+    "sampleAt": "At {time}",
+    "health": {
+      "title": "Stream health",
+      "stalledTitle": "Video stalled",
+      "stalledDescription": "The device is producing frames that are not reaching the screen. The viewer resyncs or reconnects on its own.",
+      "idle": "The screen hasn't changed. The encoder only sends frames when the picture changes, so frame rate and bitrate rest at zero.",
+      "idleConfirmed": "The screen hasn't changed. The encoder only sends frames when the picture changes, so frame rate and bitrate rest at zero. The last frame was confirmed on screen.",
+      "dropping": "Frames were dropped in the last second. Occasional drops are normal; steady drops point to network or decoder load.",
+      "noData": "The viewer has not reported for a few seconds. The page may be in the background, or the stream may have closed.",
+      "waiting": "Collecting the first sample for this display…",
+      "live": "New frames are reaching the screen."
+    },
+    "stats": {
+      "frameRate": "Frame rate",
+      "idle": "Idle",
+      "noNewFrames": "No new frames",
+      "sourceFps": "Source {value} fps",
+      "bitrate": "Bitrate",
+      "screenUnchanged": "Screen unchanged",
+      "onTheWire": "On the wire",
+      "dropped": "Dropped",
+      "frames": "{count, plural, one {frame} other {frames}}",
+      "inThisSecond": "In this second",
+      "lastFiveMinutes": "Last 5 minutes",
+      "relayQueue": "Relay queue",
+      "roundTrip": "Round trip",
+      "jitter": "Jitter {value} ms"
+    },
+    "details": {
+      "title": "Details",
+      "pipeline": "Pipeline",
+      "fpsByStage": "FPS by stage",
+      "frameGap": "Frame gap p95 / max",
+      "decodeQueue": "Decode / presentation queue",
+      "framesValue": "{value} frames",
+      "liveEdgeBuffer": "Live-edge buffer",
+      "bufferValue": "{value} ms (target {target} ms)",
+      "relayWrite": "Relay / RTP write p95",
+      "droppedTotal": "Dropped (total)",
+      "droppedValue": "{relay} relay, {decode} decode, {present} present",
+      "receivedDecodedPresented": "Received / decoded / presented",
+      "packets": "Packets lost / NACK / PLI",
+      "video": "Video",
+      "renderer": "Renderer",
+      "encoder": "Encoder",
+      "unknown": "unknown",
+      "h264Profile": "H.264 profile",
+      "dimensions": "Dimensions",
+      "firstFrameAtNewSize": "First frame at new size",
+      "session": "Session",
+      "frameAcknowledgement": "Frame acknowledgement",
+      "acknowledgementsSent": "{value} sent this attempt",
+      "consumerAttempt": "Consumer attempt",
+      "sourceAttempt": "Source attempt",
+      "codecGeneration": "Codec / reset generation",
+      "resetCompletion": "Encoder reset completion",
+      "resetPending": "pending or not requested",
+      "resetCompleted": "generation {generation} in {elapsed} ms",
+      "recovery": "Recovery",
+      "recoveryValue": "{reconnect} reconnect, {resync} resync, {reset} reset"
+    },
+    "frameAcknowledgement": {
+      "callback-unavailable": "Frame callback unavailable",
+      "waiting-for-frame": "Waiting for a frame",
+      "timestamp-unavailable": "Frame timestamp unavailable",
+      "waiting-for-quiet": "Waiting for a quiet frame",
+      "window-expired": "Acknowledgement window expired",
+      "channel-unavailable": "Control channel unavailable",
+      "channel-buffered": "Control channel buffered",
+      "send-failed": "Send failed",
+      "sent": "Sent"
+    },
+    "legend": {
+      "idle": "Idle: screen unchanged",
+      "stalled": "Stalled"
+    },
+    "graphs": {
+      "frameRate": "Frame rate",
+      "presented": "Presented",
+      "source": "Source",
+      "bitrate": "Bitrate",
+      "droppedFrames": "Dropped frames",
+      "relay": "Relay",
+      "queue": "Queue",
+      "jitter": "Jitter p95",
+      "network": "Network",
+      "rtt": "RTT",
+      "history": "Stream history, last 5 minutes",
+      "noSamples": "No samples yet",
+      "windowStart": "5 min ago",
+      "now": "now",
+      "point": {
+        "idle": "{time}: idle, no new frames",
+        "fps": "{value} fps presented",
+        "bitrate": "{value} Mbps",
+        "dropped": "{count} dropped",
+        "summary": "{time}: {health}, {parts}"
+      }
+    },
+    "players": {
+      "webcodecs": {
+        "label": "Native low latency",
+        "description": "WebRTC native video with optimized Chromium WebCodecs and Firefox MediaSource fallback."
+      },
+      "unavailable": {
+        "notReady": "Browser APIs are not available yet.",
+        "unsupported": "WebRTC and worker-owned WebSocket media APIs are unavailable in this browser."
+      }
+    },
+    "settings": {
+      "title": "Streaming",
+      "transport": "Transport",
+      "sound": "Sound capture",
+      "soundOn": "Request Android audio for this stream.",
+      "soundOff": "Video-only stream.",
+      "soundLabel": "Enable Android sound capture",
+      "preset": "Preset",
+      "presets": {
+        "custom": "Custom",
+        "low-latency": "Low latency",
+        "balanced": "Balanced",
+        "high-quality": "High quality",
+        "bandwidth-saver": "Bandwidth saver"
+      },
+      "bitrateValue": "{value} Mbps",
+      "fpsValue": "{value} fps",
+      "nativeResolution": "Native resolution",
+      "longEdge": "{value}px long edge",
+      "encoderNote": "Encoder target {value} Mbps is an upper quality target. Wire bitrate reflects current encoded traffic and is naturally lower on static screens. Interactive streaming always requests native resolution at 60 fps.",
+      "bitrate": "Bitrate",
+      "bitrateDescription": "Stream bitrate in Mbps.",
+      "bitrateRange": "Bitrate range"
+    }
   }
 }

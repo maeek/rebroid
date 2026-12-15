@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AiPromptComposer } from '@/shared/ui/ai/ai-prompt-composer'
 import { AiAgentConversationLayout, AiAgentConversationToolbar } from './ai-agent/ai-agent-conversation-layout'
@@ -12,6 +13,11 @@ const noop = () => undefined
 export const RuntimeToolLoadingContent = ({ toolId }: { toolId: RuntimeToolId }) => {
   if (toolId === 'files') return <DownloadsToolsLoading />
   if (toolId === 'workflows') return <AppWorkflowsLoading />
+  return <AiAgentLoadingContent />
+}
+
+const AiAgentLoadingContent = () => {
+  const t = useTranslations('viewer.ai')
 
   return (
     <AiAgentConversationLayout
@@ -27,7 +33,7 @@ export const RuntimeToolLoadingContent = ({ toolId }: { toolId: RuntimeToolId })
             value=''
             placeholder=''
             rows={2}
-            ariaLabel='Message the device agent'
+            ariaLabel={t('composer.label')}
             disabled
             onChange={noop}
             leadingControl={<Skeleton className='size-8 rounded-full' />}

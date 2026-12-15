@@ -382,5 +382,152 @@
       "container": "Logi kontenera są niedostępne, ponieważ nie istnieje jeszcze kontener środowiska.",
       "orchestrator": "Odśwież logi, aby przejrzeć zdarzenia cyklu życia orkiestratora."
     }
+  },
+  "tools": {
+    "unavailable": "Narzędzie niedostępne",
+    "unavailableDescription": "To narzędzie jest niedostępne dla Twojego konta lub zostało wyłączone przez platformę."
+  },
+  "streaming": {
+    "status": {
+      "live": "Na żywo",
+      "idle": "Bezczynny",
+      "dropping": "Gubienie klatek",
+      "stalled": "Zatrzymany",
+      "waiting": "Oczekiwanie",
+      "no-data": "Brak nowych próbek"
+    },
+    "sampleAt": "O {time}",
+    "health": {
+      "title": "Stan strumienia",
+      "stalledTitle": "Obraz zatrzymany",
+      "stalledDescription": "Urządzenie wytwarza klatki, które nie docierają na ekran. Podgląd sam ponownie się zsynchronizuje lub połączy.",
+      "idle": "Ekran się nie zmienił. Koder wysyła klatki tylko wtedy, gdy obraz się zmienia, więc liczba klatek i przepływność wynoszą zero.",
+      "idleConfirmed": "Ekran się nie zmienił. Koder wysyła klatki tylko wtedy, gdy obraz się zmienia, więc liczba klatek i przepływność wynoszą zero. Ostatnia klatka została potwierdzona na ekranie.",
+      "dropping": "W ostatniej sekundzie pominięto klatki. Sporadyczne straty są normalne; stałe straty wskazują na obciążenie sieci lub dekodera.",
+      "noData": "Podgląd nie raportował od kilku sekund. Strona może działać w tle albo strumień mógł zostać zamknięty.",
+      "waiting": "Zbieranie pierwszej próbki dla tego ekranu…",
+      "live": "Nowe klatki docierają na ekran."
+    },
+    "stats": {
+      "frameRate": "Liczba klatek",
+      "idle": "Bezczynny",
+      "noNewFrames": "Brak nowych klatek",
+      "sourceFps": "Źródło {value} fps",
+      "bitrate": "Przepływność",
+      "screenUnchanged": "Ekran bez zmian",
+      "onTheWire": "W sieci",
+      "dropped": "Pominięte",
+      "frames": "{count, plural, one {klatka} few {klatki} many {klatek} other {klatki}}",
+      "inThisSecond": "W tej sekundzie",
+      "lastFiveMinutes": "Ostatnie 5 minut",
+      "relayQueue": "Kolejka przekaźnika",
+      "roundTrip": "Czas odpowiedzi",
+      "jitter": "Jitter {value} ms"
+    },
+    "details": {
+      "title": "Szczegóły",
+      "pipeline": "Potok",
+      "fpsByStage": "FPS według etapu",
+      "frameGap": "Odstęp klatek p95 / maks.",
+      "decodeQueue": "Kolejka dekodowania / wyświetlania",
+      "framesValue": "Klatki: {value}",
+      "liveEdgeBuffer": "Bufor krawędzi na żywo",
+      "bufferValue": "{value} ms (cel {target} ms)",
+      "relayWrite": "Zapis przekaźnika / RTP p95",
+      "droppedTotal": "Pominięte (łącznie)",
+      "droppedValue": "przekaźnik {relay}, dekodowanie {decode}, wyświetlanie {present}",
+      "receivedDecodedPresented": "Odebrane / zdekodowane / wyświetlone",
+      "packets": "Utracone pakiety / NACK / PLI",
+      "video": "Obraz",
+      "renderer": "Renderer",
+      "encoder": "Koder",
+      "unknown": "nieznany",
+      "h264Profile": "Profil H.264",
+      "dimensions": "Wymiary",
+      "firstFrameAtNewSize": "Pierwsza klatka w nowym rozmiarze",
+      "session": "Sesja",
+      "frameAcknowledgement": "Potwierdzenie klatki",
+      "acknowledgementsSent": "wysłane w tej próbie: {value}",
+      "consumerAttempt": "Próba odbiorcy",
+      "sourceAttempt": "Próba źródła",
+      "codecGeneration": "Generacja kodeka / resetu",
+      "resetCompletion": "Zakończenie resetu kodera",
+      "resetPending": "oczekuje lub nie zażądano",
+      "resetCompleted": "generacja {generation} w {elapsed} ms",
+      "recovery": "Odzyskiwanie",
+      "recoveryValue": "ponowne połączenia: {reconnect}, synchronizacje: {resync}, resety: {reset}"
+    },
+    "frameAcknowledgement": {
+      "callback-unavailable": "Wywołanie zwrotne klatki niedostępne",
+      "waiting-for-frame": "Oczekiwanie na klatkę",
+      "timestamp-unavailable": "Znacznik czasu klatki niedostępny",
+      "waiting-for-quiet": "Oczekiwanie na spokojną klatkę",
+      "window-expired": "Okno potwierdzenia wygasło",
+      "channel-unavailable": "Kanał sterowania niedostępny",
+      "channel-buffered": "Kanał sterowania buforowany",
+      "send-failed": "Wysyłanie nie powiodło się",
+      "sent": "Wysłano"
+    },
+    "legend": {
+      "idle": "Bezczynny: ekran bez zmian",
+      "stalled": "Zatrzymany"
+    },
+    "graphs": {
+      "frameRate": "Liczba klatek",
+      "presented": "Wyświetlone",
+      "source": "Źródło",
+      "bitrate": "Przepływność",
+      "droppedFrames": "Pominięte klatki",
+      "relay": "Przekaźnik",
+      "queue": "Kolejka",
+      "jitter": "Jitter p95",
+      "network": "Sieć",
+      "rtt": "RTT",
+      "history": "Historia strumienia, ostatnie 5 minut",
+      "noSamples": "Brak próbek",
+      "windowStart": "5 min temu",
+      "now": "teraz",
+      "point": {
+        "idle": "{time}: bezczynny, brak nowych klatek",
+        "fps": "{value} fps wyświetlonych",
+        "bitrate": "{value} Mbps",
+        "dropped": "pominięte: {count}",
+        "summary": "{time}: {health}, {parts}"
+      }
+    },
+    "players": {
+      "webcodecs": {
+        "label": "Natywny, niskie opóźnienie",
+        "description": "Natywny obraz WebRTC ze zoptymalizowanym WebCodecs w Chromium i rezerwowym MediaSource w Firefoksie."
+      },
+      "unavailable": {
+        "notReady": "Interfejsy przeglądarki nie są jeszcze dostępne.",
+        "unsupported": "WebRTC i interfejsy multimediów WebSocket w workerach są niedostępne w tej przeglądarce."
+      }
+    },
+    "settings": {
+      "title": "Strumieniowanie",
+      "transport": "Transport",
+      "sound": "Przechwytywanie dźwięku",
+      "soundOn": "Żądaj dźwięku Androida dla tego strumienia.",
+      "soundOff": "Strumień tylko z obrazem.",
+      "soundLabel": "Włącz przechwytywanie dźwięku Androida",
+      "preset": "Ustawienie wstępne",
+      "presets": {
+        "custom": "Niestandardowe",
+        "low-latency": "Niskie opóźnienie",
+        "balanced": "Zrównoważone",
+        "high-quality": "Wysoka jakość",
+        "bandwidth-saver": "Oszczędzanie łącza"
+      },
+      "bitrateValue": "{value} Mbps",
+      "fpsValue": "{value} fps",
+      "nativeResolution": "Rozdzielczość natywna",
+      "longEdge": "{value} px dłuższa krawędź",
+      "encoderNote": "Docelowe {value} Mbps kodera to górny cel jakości. Przepływność w sieci odzwierciedla bieżący zakodowany ruch i jest naturalnie niższa przy statycznym ekranie. Interaktywne strumieniowanie zawsze żąda natywnej rozdzielczości przy 60 fps.",
+      "bitrate": "Przepływność",
+      "bitrateDescription": "Przepływność strumienia w Mbps.",
+      "bitrateRange": "Zakres przepływności"
+    }
   }
 }

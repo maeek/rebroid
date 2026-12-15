@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef } from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { drawStreamGraph, nearestPoint, type StreamGraphColors, type StreamGraphKind } from './stream-graph-drawing'
 import { streamHistoryWindowMs, type StreamHistoryPoint } from './stream-health'
@@ -9,16 +10,18 @@ import type { StreamHistoryReader } from './stream-history'
 const graphHeight = 64
 const redrawIntervalMs = 1_000
 
-type LegendEntry = { label: string; secondary?: boolean }
-type GraphRow = { kind: StreamGraphKind; title: string; legend?: LegendEntry[] }
+/** Graph titles and legend entries are `viewer.streaming.graphs.<key>`. */
+type GraphLabel = 'frameRate' | 'presented' | 'source' | 'bitrate' | 'droppedFrames' | 'relay' | 'queue' | 'jitter' | 'network' | 'rtt'
+type LegendEntry = { label: GraphLabel; secondary?: boolean }
+type GraphRow = { kind: StreamGraphKind; title: GraphLabel; legend?: LegendEntry[] }
 
 const graphRows = (transport: StreamHistoryPoint['transport'] | undefined): GraphRow[] => [
-  { kind: 'fps', title: 'Frame rate', legend: [{ label: 'Presented' }, { label: 'Source', secondary: true }] },
-  { kind: 'bitrate', title: 'Bitrate' },
-  { kind: 'drops', title: 'Dropped frames' },
+  { kind: 'fps', title: 'frameRate', legend: [{ label: 'presented' }, { label: 'source', secondary: true }] },
+  { kind: 'bitrate', title: 'bitrate' },
+  { kind: 'drops', title: 'droppedFrames' },
   transport === 'websocket'
-    ? { kind: 'latency', title: 'Relay', legend: [{ label: 'Queue' }, { label: 'Jitter p95', secondary: true }] }
-    : { kind: 'latency', title: 'Network', legend: [{ label: 'RTT' }, { label: 'Jitter p95', secondary: true }] }
+    ? { kind: 'latency', title: 'relay', legend: [{ label: 'queue' }, { label: 'jitter', secondary: true }] }
+    : { kind: 'latency', title: 'network', legend: [{ label: 'rtt' }, { label: 'jitter', secondary: true }] }
 ]
 
 const LegendSwatch = ({ secondary }: { secondary?: boolean }) => (
@@ -46,15 +49,25 @@ const readColors = (probe: HTMLElement): StreamGraphColors => {
   }
 }
 
-const describeStreamPoint = (point: StreamHistoryPoint) => {
-  const time = new Date(point.at).toLocaleTimeString()
-  if (point.health === 'idle') return `${time}: idle, no new frames`
-  const parts = [
-    point.presentedFps === undefined ? undefined : `${Math.round(point.presentedFps)} fps presented`,
-    point.bitrateMbps === undefined ? undefined : `${point.bitrateMbps.toFixed(1)} Mbps`,
-    `${point.droppedFrames} dropped`
-  ]
-  return `${time}: ${point.health}, ${parts.filter(Boolean).join(', ')}`
+/** A spoken summary of one sample for the history slider, in the active language. */
+const useDescribeStreamPoint = () => {
+  const t = useTranslations('viewer.streaming.graphs.point')
+  const tStatus = useTranslations('viewer.streaming.status')
+  const format = useFormatter()
+  return (point: StreamHistoryPoint) => {
+    const time = format.dateTime(point.at, { timeStyle: 'medium' })
+    if (point.health === 'idle') return t('idle', { time })
+    const parts = [
+      point.presentedFps === undefined ? undefined : t('fps', { value: Math.round(point.presentedFps) }),
+      point.bitrateMbps === undefined
+        ? undefined
+        : t('bitrate', {
+            value: format.number(point.bitrateMbps, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+          }),
+      t('dropped', { count: point.droppedFrames })
+    ]
+    return t('summary', { time, health: tStatus(point.health), parts: parts.filter(Boolean).join(', ') })
+  }
 }
 
 /**
@@ -75,6 +88,8 @@ export const StreamingGraphs = ({
   hoverAt: number | null
   onHoverChange: (at: number | null) => void
 }) => {
+  const t = useTranslations('viewer.streaming.graphs')
+  const describeStreamPoint = useDescribeStreamPoint()
   const containerRef = useRef<HTMLDivElement>(null)
   const probeRef = useRef<HTMLSpanElement>(null)
   const canvasRefs = useRef(new Map<StreamGraphKind, HTMLCanvasElement>())
@@ -149,11 +164,11 @@ export const StreamingGraphs = ({
         ref={containerRef}
         role='slider'
         tabIndex={0}
-        aria-label='Stream history, last 5 minutes'
+        aria-label={t('history')}
         aria-valuemin={0}
         aria-valuemax={Math.max(points.length - 1, 0)}
         aria-valuenow={Math.max(valueIndex, 0)}
-        aria-valuetext={described ? describeStreamPoint(described) : 'No samples yet'}
+        aria-valuetext={described ? describeStreamPoint(described) : t('noSamples')}
         className='grid touch-manipulation gap-3 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring'
         onPointerDown={event => onHoverChange(hoverFromPointer(event.clientX, Date.now()))}
         onPointerMove={event => onHoverChange(hoverFromPointer(event.clientX, Date.now()))}
@@ -175,7 +190,7 @@ export const StreamingGraphs = ({
             className='grid gap-1'
           >
             <div className='flex items-center justify-between gap-3 text-xs'>
-              <span className='font-medium text-foreground'>{row.title}</span>
+              <span className='font-medium text-foreground'>{t(row.title)}</span>
               {row.legend ? (
                 <span className='flex items-center gap-3 text-foreground-muted'>
                   {row.legend.map(entry => (
@@ -184,7 +199,7 @@ export const StreamingGraphs = ({
                       className='flex items-center gap-1.5'
                     >
                       <LegendSwatch secondary={entry.secondary} />
-                      {entry.label}
+                      {t(entry.label)}
                     </span>
                   ))}
                 </span>
@@ -203,8 +218,8 @@ export const StreamingGraphs = ({
         ))}
       </div>
       <div className='flex justify-between text-xs text-foreground-muted tabular-nums'>
-        <span>5 min ago</span>
-        <span>now</span>
+        <span>{t('windowStart')}</span>
+        <span>{t('now')}</span>
       </div>
     </div>
   )
