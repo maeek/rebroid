@@ -30,5 +30,8 @@
     "yes": "Tak",
     "no": "Nie",
     "notAvailable": "Niedostępne"
+  },
+  "bulk": {
+    "summary": "{succeeded, plural, =0 {Brak udanych} one {# udana} few {# udane} many {# udanych} other {# udanych}}, {failed, plural, one {# nieudana} few {# nieudane} many {# nieudanych} other {# nieudanych}}."
   }
 }

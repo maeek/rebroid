@@ -24,7 +24,7 @@ export const summarizeBulkResults = (
 
   const succeeded = results.length - failures.length
   const message = failureText.message(failures[0].error)
-  const count = `${succeeded} succeeded, ${failures.length} failed.`
+  const count = failureText.bulkSummary(succeeded, failures.length)
   return {
     title: failureTitle,
     description: results.length > 1 ? `${count} ${message}` : message,

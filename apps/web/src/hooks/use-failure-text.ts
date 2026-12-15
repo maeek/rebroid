@@ -17,6 +17,8 @@ export function useFailureText() {
       message: (error: unknown, fallback?: string) => getDisplayErrorMessage(t, error, fallback),
       /** The parts, for a layout that shows them separately. */
       describe: (error: unknown, fallback?: string) => describeFailure(t, error, fallback),
+      /** "2 succeeded, 1 failed." for a bulk action, counted in the active language. */
+      bulkSummary: (succeeded: number, failed: number) => t('common.bulk.summary', { succeeded, failed }),
       /** Fields to spread into `toast()`. */
       toastFields: (error: unknown, fallback?: string) => failureToastFields(t, error, fallback),
       /** Shows a failure toast: the outcome as the title, the reason below, the reference on demand. */
