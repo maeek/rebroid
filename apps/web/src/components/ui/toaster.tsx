@@ -4,6 +4,7 @@ import { FailureDetails } from '@/components/ui/failure-details'
 import {
   Toast,
   ToastAction,
+  ToastActions,
   ToastBody,
   ToastClose,
   ToastContent,
@@ -11,6 +12,7 @@ import {
   ToastDescription,
   ToastIcon,
   ToastProvider,
+  ToastSecondaryAction,
   ToastTitle,
   ToastViewport
 } from '@/components/ui/toast'
@@ -39,6 +41,7 @@ function ToastList() {
       {toasts.map((currentToast, index) => {
         const { id, title, description, actionProps } = currentToast
         const variant = currentToast.data?.variant ?? 'neutral'
+        const secondaryActionProps = currentToast.data?.secondaryActionProps
 
         return (
           <Toast
@@ -65,8 +68,15 @@ function ToastList() {
                   requestId={currentToast.data?.requestId}
                   code={currentToast.data?.errorCode}
                 />
-                <Visible when={actionProps}>
-                  <ToastAction />
+                <Visible when={actionProps || secondaryActionProps}>
+                  <ToastActions>
+                    <Visible when={actionProps}>
+                      <ToastAction />
+                    </Visible>
+                    <Visible when={secondaryActionProps}>
+                      <ToastSecondaryAction {...secondaryActionProps} />
+                    </Visible>
+                  </ToastActions>
                 </Visible>
               </ToastBody>
               <ToastClose />

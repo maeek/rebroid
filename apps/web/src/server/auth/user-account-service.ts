@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import 'server-only'
+import { isSupportedLocale } from '@/i18n/locales'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
+import { getWebSettings } from '@/server/web-settings/store'
 import { defaultAccentColor, isAccentColor } from '@/shared/model/theme/accent-color'
 import { administratorsGroupId } from '@/shared/permissions/effective-access'
 import { hashPassword } from './password-hashing'
@@ -39,6 +41,7 @@ const createUser = async (
         status: 422
       })
     }
+    assertSupportedLocale(input.locale)
     if (
       file.users.some(
         user => user.username.toLocaleLowerCase('en-US') === normalizedUsername.toLocaleLowerCase('en-US')
@@ -69,6 +72,9 @@ const createUser = async (
       sessionVersion: 1,
       avatarDataUrl: input.avatarDataUrl ?? null,
       accentColor: input.accentColor ?? defaultAccentColor,
+      // An explicit choice by the creator is still a default from the new user's point of view.
+      locale: input.locale ?? (await getWebSettings()).defaultLocale,
+      localeSource: 'default',
       passwordHash: await hashPassword(password),
       mfaSecretEncrypted: null,
       mfaRecoveryCodeHashes: [],
@@ -81,6 +87,13 @@ const createUser = async (
   return value
 }
 
+const assertSupportedLocale = (locale: unknown) => {
+  if (locale !== undefined && !isSupportedLocale(locale)) {
+    throw new PublicActionError('Unsupported language.', { code: 'validation', status: 422 })
+  }
+}
+
+/** An administrator's change keeps the language source, so the user can still get the browser suggestion. */
 const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEditorInput, groupIds = user.groupIds) => {
   assertCanChangeAdministrator(file, user, { groupIds, disabled: input.disabled ?? user.disabled })
 
@@ -115,6 +128,7 @@ const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEdi
       status: 422
     })
   }
+  assertSupportedLocale(input.locale)
   const passwordHash = password === undefined ? undefined : await hashPassword(password)
 
   if (username !== undefined) user.username = username
@@ -131,6 +145,7 @@ const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEdi
   }
   if (input.avatarDataUrl !== undefined) user.avatarDataUrl = input.avatarDataUrl
   if (input.accentColor !== undefined) user.accentColor = input.accentColor
+  if (input.locale !== undefined) user.locale = input.locale
 
   user.updatedAt = nowIso()
   return toPublicUser(file, user)
@@ -213,7 +228,7 @@ export const userAccountService = {
   updateUser,
   updateOwnProfile: async (
     id: string,
-    { avatarDataUrl, accentColor }: Pick<UserEditorInput, 'avatarDataUrl' | 'accentColor'>
+    { avatarDataUrl, accentColor, locale }: Pick<UserEditorInput, 'avatarDataUrl' | 'accentColor' | 'locale'>
   ) => {
     if (avatarDataUrl !== undefined && !readAccountPolicy().usersEditAvatar) {
       throw new PublicActionError('Your administrator manages profile photos.', {
@@ -222,6 +237,23 @@ export const userAccountService = {
         status: 403
       })
     }
-    return mutateUsersFile(file => applyUserUpdate(file, findUser(file, id), { avatarDataUrl, accentColor }))
-  }
+    return mutateUsersFile(async file => {
+      const user = findUser(file, id)
+      const updated = await applyUserUpdate(file, user, { avatarDataUrl, accentColor, locale })
+      if (locale === undefined) return updated
+      // A language the user picks is their own choice, so the browser suggestion stops.
+      user.localeSource = 'user'
+      return toPublicUser(file, user)
+    })
+  },
+  /** Answers the browser suggestion with "keep": the current language becomes the user's own choice. */
+  keepCurrentLocale: (id: string) =>
+    mutateUsersFile(file => {
+      const user = findUser(file, id)
+      if (user.localeSource !== 'user') {
+        user.localeSource = 'user'
+        user.updatedAt = nowIso()
+      }
+      return toPublicUser(file, user)
+    })
 }

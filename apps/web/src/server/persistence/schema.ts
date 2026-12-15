@@ -24,7 +24,9 @@ export const freshWebSchema = `
     mfa_secret_encrypted TEXT,
     mfa_recovery_codes_json TEXT NOT NULL,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    locale TEXT NOT NULL DEFAULT 'en',
+    locale_source TEXT NOT NULL DEFAULT 'default' CHECK (locale_source IN ('default', 'user'))
   );
 
   CREATE TABLE group_memberships (

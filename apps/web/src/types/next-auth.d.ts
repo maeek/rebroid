@@ -1,4 +1,5 @@
 import { DefaultSession } from 'next-auth'
+import type { Locale, LocaleSource } from '@/i18n/locales'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
 
 declare module 'next-auth' {
@@ -8,6 +9,8 @@ declare module 'next-auth' {
     sessionId?: string
     passwordChangeRequired?: boolean
     accentColor?: AccentColor
+    locale?: Locale
+    localeSource?: LocaleSource
     authEpoch?: string
   }
 
@@ -18,6 +21,8 @@ declare module 'next-auth' {
       sessionId?: string
       passwordChangeRequired?: boolean
       accentColor?: AccentColor
+      locale?: Locale
+      localeSource?: LocaleSource
       authEpoch?: string
     } & DefaultSession['user']
   }

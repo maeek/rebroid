@@ -135,6 +135,9 @@ describe('fresh web database', () => {
 
     const directory = readUsersFileFromDatabase()!
     expect(directory.groups.length).toBeGreaterThan(0)
+    expect(directory.users.map(({ locale, localeSource }) => ({ locale, localeSource }))).toEqual(
+      directory.users.map(() => ({ locale: 'en', localeSource: 'default' }))
+    )
     expect(directory.users.some(user => user.mfaSecretEncrypted)).toBe(true)
     for (const user of directory.users) {
       listShortcuts(user.id, 'all')
@@ -142,7 +145,7 @@ describe('fresh web database', () => {
       listRecentApplications(user.id)
     }
     expect(listAuditEvents().total).toBeGreaterThan(0)
-    await expect(getWebSettings()).resolves.toBeDefined()
+    await expect(getWebSettings()).resolves.toMatchObject({ defaultLocale: 'en' })
   })
 
   it('rolls back an interrupted schema creation and can retry', () => {

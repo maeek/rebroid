@@ -43,6 +43,8 @@ const account: PublicUser = {
   sessionVersion: 1,
   avatarDataUrl: null,
   accentColor: 'blue',
+  locale: 'en',
+  localeSource: 'default',
   effectivePermissions: {},
   effectiveQuotas: unlimitedQuota,
   createdAt: timestamp,
