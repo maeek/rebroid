@@ -96,6 +96,6 @@ describe('Set egress gateway action', () => {
     })
     renderEditor({ gateway: null })
 
-    expect(await screen.findByText('You do not have permission to use egress gateways.')).toBeVisible()
+    expect(await screen.findByText(/You do not have permission to use egress gateways\. Reference: r/)).toBeVisible()
   })
 })
