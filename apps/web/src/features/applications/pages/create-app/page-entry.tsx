@@ -8,18 +8,6 @@ import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { getCreateAppPageData } from './page-data.server'
 
-const CreateAppUnavailable = async ({ requestId }: { requestId?: string }) => {
-  const t = await getTranslations('applications')
-  return (
-    <PlatformRouteUnavailable
-      requestId={requestId}
-      title={t('create.form.title')}
-      description={t('createAppPage.description')}
-      section={{ label: t('create.form.devicesSection'), href: '/devices' }}
-    />
-  )
-}
-
 export const CreateAppPageEntry = async ({
   initialImage,
   uploadedApkId,
@@ -27,11 +15,19 @@ export const CreateAppPageEntry = async ({
 }: { initialImage?: string; uploadedApkId?: string; importKey?: string } = {}) => {
   const user = await getCurrentUserContext()
   if (!hasPermission(user.permissions, 'applications:create')) redirect('/devices')
+  const t = await getTranslations('applications')
 
   return (
     <OrchestratorPageBoundary
       load={() => getCreateAppPageData(user, uploadedApkId)}
-      fallback={requestId => <CreateAppUnavailable requestId={requestId} />}
+      fallback={requestId => (
+        <PlatformRouteUnavailable
+          requestId={requestId}
+          title={t('create.form.title')}
+          description={t('createAppPage.description')}
+          section={{ label: t('create.form.devicesSection'), href: '/devices' }}
+        />
+      )}
     >
       {({ images, initialSettings, initialUploadedApk, defaultImagePlayServices }) => (
         <EditorPage
