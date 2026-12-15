@@ -1,21 +1,66 @@
 'use client'
 
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { IconCheck, IconChevronRight, IconLogout } from '@tabler/icons-react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { focusRingClassName } from '@/components/ui/surface'
+import { localeNames, locales } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 import { variantStyles } from '../protected-navigation-config'
 import { handleShellLink, type ShellNavigationHandler } from '../shell-navigation-handler'
 import { AccountAvatar, accountDestinations } from './account-details'
+import { useAccountLanguage } from './account-language'
 import { AccountThemeSwatch, accountThemeOptions } from './account-theme'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
 const styles = variantStyles.drawer
+
+const ChoiceFieldset = <T extends string>({
+  legend,
+  options,
+  selected,
+  onSelect
+}: {
+  legend: string
+  options: { value: T; label: string; lang?: string; swatch?: ReactNode }[]
+  selected: T
+  onSelect: (value: T) => void
+}) => {
+  const inputName = useId()
+  return (
+    <fieldset className='min-w-0'>
+      <legend className='px-1 pb-2 text-sm font-medium'>{legend}</legend>
+      <div className='grid grid-cols-2 gap-1'>
+        {options.map(({ value, label, lang, swatch }) => (
+          <label
+            key={value}
+            lang={lang}
+            className='group flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-control bg-control px-2.5 text-sm text-foreground hover:bg-control-hover has-checked:bg-primary/14 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/40'
+          >
+            <input
+              className='sr-only'
+              type='radio'
+              name={inputName}
+              value={value}
+              checked={selected === value}
+              onChange={() => onSelect(value)}
+            />
+            {swatch}
+            {label}
+            <IconCheck
+              aria-hidden='true'
+              className='invisible ml-auto size-4 shrink-0 text-primary group-has-checked:visible'
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
 
 export const MobileAccount = ({
   user,
@@ -27,9 +72,10 @@ export const MobileAccount = ({
   onNavigate: ShellNavigationHandler
 }) => {
   const t = useTranslations('shell.account')
+  const tCommon = useTranslations('common')
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
-  const themeInputName = useId()
+  const language = useAccountLanguage()
 
   return (
     <section
@@ -69,32 +115,24 @@ export const MobileAccount = ({
           )
         })}
         <li className='px-1 pt-2 pb-3'>
-          <fieldset className='min-w-0'>
-            <legend className='px-1 pb-2 text-sm font-medium'>{t('theme')}</legend>
-            <div className='grid grid-cols-2 gap-1'>
-              {accountThemeOptions.map(({ value }) => (
-                <label
-                  key={value}
-                  className='group flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-control bg-control px-2.5 text-sm text-foreground hover:bg-control-hover has-checked:bg-primary/14 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/40'
-                >
-                  <input
-                    className='sr-only'
-                    type='radio'
-                    name={themeInputName}
-                    value={value}
-                    checked={(theme ?? 'dark') === value}
-                    onChange={() => setTheme(value)}
-                  />
-                  <AccountThemeSwatch theme={value} />
-                  {t(`themes.${value}`)}
-                  <IconCheck
-                    aria-hidden='true'
-                    className='invisible ml-auto size-4 shrink-0 text-primary group-has-checked:visible'
-                  />
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <ChoiceFieldset
+            legend={tCommon('language.label')}
+            options={locales.map(locale => ({ value: locale, label: localeNames[locale], lang: locale }))}
+            selected={language.locale}
+            onSelect={locale => void language.changeLocale(locale)}
+          />
+        </li>
+        <li className='px-1 pt-2 pb-3'>
+          <ChoiceFieldset
+            legend={t('theme')}
+            options={accountThemeOptions.map(({ value }) => ({
+              value,
+              label: t(`themes.${value}`),
+              swatch: <AccountThemeSwatch theme={value} />
+            }))}
+            selected={theme ?? 'dark'}
+            onSelect={setTheme}
+          />
         </li>
         <li className='border-t border-surface-border/50 pt-1'>
           <button

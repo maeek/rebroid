@@ -72,7 +72,7 @@
     "backToMore": "Back to More",
     "navigationTitle": "Navigation",
     "navigationDescription": "Navigate between devices, workflows and account settings.",
-    "accountDescription": "Manage your preferences, theme, and sign-in.",
+    "accountDescription": "Manage your preferences, language, theme, and sign-in.",
     "close": "Close navigation"
   },
   "account": {
@@ -82,6 +82,7 @@
     "security": "Security",
     "apiReference": "API reference",
     "theme": "Theme",
+    "languageSaveFailed": "Could not save the language",
     "backToMenu": "Back to account menu",
     "logOut": "Log out",
     "themes": {

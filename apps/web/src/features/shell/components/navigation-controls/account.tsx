@@ -1,7 +1,14 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import { IconArrowLeft, IconChevronDown, IconChevronRight, IconLogout, IconSunMoon } from '@tabler/icons-react'
+import {
+  IconArrowLeft,
+  IconChevronDown,
+  IconChevronRight,
+  IconLanguage,
+  IconLogout,
+  IconSunMoon
+} from '@tabler/icons-react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
@@ -16,12 +23,34 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { focusRingClassName } from '@/components/ui/surface'
+import { localeNames, locales } from '@/i18n/locales'
 import { cn } from '@/lib/utils'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
 import { AccountAvatar, accountDestinations } from './account-details'
+import { useAccountLanguage } from './account-language'
 import { AccountThemeSwatch, accountThemeOptions } from './account-theme'
 import type { NavigationPopupPosition } from './popup-position'
 import type { ShellUser } from '@/shared/contracts/shell-user'
+
+type Submenu = 'theme' | 'language'
+
+const submenuRadioItem = (popup: HTMLElement | null) =>
+  popup?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]') ??
+  popup?.querySelector<HTMLElement>('[role="menuitemradio"]')
+
+const BackToMenuItem = ({ label, onBack }: { label: string; onBack: () => void }) => {
+  const t = useTranslations('shell.account')
+  return (
+    <DropdownMenuItem
+      aria-label={t('backToMenu')}
+      className='min-h-8'
+      closeOnClick={false}
+      onClick={onBack}
+    >
+      <IconArrowLeft className='size-3.5 text-foreground-muted' /> {label}
+    </DropdownMenuItem>
+  )
+}
 
 export const NavigationAccount = ({
   initialUser,
@@ -33,43 +62,49 @@ export const NavigationAccount = ({
   showName?: boolean
 }) => {
   const t = useTranslations('shell.account')
+  const tCommon = useTranslations('common')
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
+  const language = useAccountLanguage()
   const selectedTheme = accountThemeOptions.find(option => option.value === (theme ?? 'dark'))
-  const [showTheme, setShowTheme] = useState(false)
+  const [submenu, setSubmenu] = useState<Submenu | null>(null)
   const accountTrigger = useRef<HTMLButtonElement>(null)
   const popup = useRef<HTMLDivElement>(null)
   const themeItem = useRef<HTMLDivElement>(null)
-  const returnToThemeItem = useRef(false)
+  const languageItem = useRef<HTMLDivElement>(null)
+  const returnToSubmenu = useRef<Submenu | null>(null)
   const returnToAccountTrigger = useRef(false)
 
+  const returnedItem = (from: Submenu | null) => {
+    if (from === 'language') return languageItem.current
+    return themeItem.current
+  }
+
   const showAccountMenu = () => {
-    returnToThemeItem.current = true
-    setShowTheme(false)
+    returnToSubmenu.current = submenu
+    setSubmenu(null)
   }
 
   useLayoutEffect(() => {
-    if (!showTheme && !returnToThemeItem.current) return
-    returnToThemeItem.current = false
+    const returnedFrom = returnToSubmenu.current
+    if (!submenu && !returnedFrom) return
+    returnToSubmenu.current = null
     // Base UI registers the new items before focus can update its arrow-key position.
     const focusFrame = requestAnimationFrame(() => {
-      const focusItem = showTheme
-        ? (popup.current?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]') ??
-          popup.current?.querySelector<HTMLElement>('[role="menuitemradio"]'))
-        : themeItem.current
+      const focusItem = submenu ? submenuRadioItem(popup.current) : returnedItem(returnedFrom)
       focusItem?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(focusFrame)
-  }, [showTheme])
+  }, [submenu])
 
   return (
     <DropdownMenu
       onOpenChange={(open, details) => {
         if (open) {
           returnToAccountTrigger.current = false
-          setShowTheme(false)
+          setSubmenu(null)
         } else if (details.reason === 'escape-key') {
-          if (showTheme) {
+          if (submenu) {
             details.cancel()
             showAccountMenu()
           } else {
@@ -112,22 +147,18 @@ export const NavigationAccount = ({
           showName ? 'w-(--anchor-width) min-w-0' : 'w-48'
         )}
         onKeyDown={event => {
-          if (showTheme && event.key === 'ArrowLeft') {
+          if (submenu && event.key === 'ArrowLeft') {
             event.preventDefault()
             showAccountMenu()
           }
         }}
       >
-        {showTheme ? (
+        {submenu === 'theme' ? (
           <>
-            <DropdownMenuItem
-              aria-label={t('backToMenu')}
-              className='min-h-8'
-              closeOnClick={false}
-              onClick={showAccountMenu}
-            >
-              <IconArrowLeft className='size-3.5 text-foreground-muted' /> {t('theme')}
-            </DropdownMenuItem>
+            <BackToMenuItem
+              label={t('theme')}
+              onBack={showAccountMenu}
+            />
             <DropdownMenuRadioGroup
               aria-label={t('theme')}
               value={selectedTheme?.value}
@@ -148,7 +179,36 @@ export const NavigationAccount = ({
               ))}
             </DropdownMenuRadioGroup>
           </>
-        ) : (
+        ) : null}
+        {submenu === 'language' ? (
+          <>
+            <BackToMenuItem
+              label={tCommon('language.label')}
+              onBack={showAccountMenu}
+            />
+            <DropdownMenuRadioGroup
+              aria-label={tCommon('language.label')}
+              value={language.locale}
+              onValueChange={value => {
+                const pickedLocale = locales.find(option => option === value)
+                if (pickedLocale) void language.changeLocale(pickedLocale)
+              }}
+            >
+              {locales.map(locale => (
+                <DropdownMenuRadioItem
+                  key={locale}
+                  value={locale}
+                  lang={locale}
+                  closeOnClick={false}
+                  className='min-h-8'
+                >
+                  {localeNames[locale]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </>
+        ) : null}
+        {submenu === null ? (
           <>
             {accountDestinations.map(({ href, labelKey, Icon }) => (
               <DropdownMenuItem
@@ -161,14 +221,30 @@ export const NavigationAccount = ({
               </DropdownMenuItem>
             ))}
             <DropdownMenuItem
-              ref={themeItem}
-              label={t('theme')}
+              ref={languageItem}
+              label={tCommon('language.label')}
               closeOnClick={false}
-              onClick={() => setShowTheme(true)}
+              onClick={() => setSubmenu('language')}
               onKeyDown={event => {
                 if (event.key === 'ArrowRight') {
                   event.preventDefault()
-                  setShowTheme(true)
+                  setSubmenu('language')
+                }
+              }}
+            >
+              <IconLanguage className='size-3.5 text-foreground-muted' /> {tCommon('language.label')}
+              <span className='ml-auto text-foreground-muted'>{localeNames[language.locale]}</span>
+              <IconChevronRight className='size-3.5 text-foreground-muted' />
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              ref={themeItem}
+              label={t('theme')}
+              closeOnClick={false}
+              onClick={() => setSubmenu('theme')}
+              onKeyDown={event => {
+                if (event.key === 'ArrowRight') {
+                  event.preventDefault()
+                  setSubmenu('theme')
                 }
               }}
             >
@@ -183,7 +259,7 @@ export const NavigationAccount = ({
               <IconLogout className='size-3.5 text-foreground-muted' /> {t('logOut')}
             </DropdownMenuItem>
           </>
-        )}
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -72,7 +72,7 @@
     "backToMore": "Wróć do menu Więcej",
     "navigationTitle": "Nawigacja",
     "navigationDescription": "Przechodź między urządzeniami, przepływami pracy i ustawieniami konta.",
-    "accountDescription": "Zarządzaj preferencjami, motywem i logowaniem.",
+    "accountDescription": "Zarządzaj preferencjami, językiem, motywem i logowaniem.",
     "close": "Zamknij nawigację"
   },
   "account": {
@@ -82,6 +82,7 @@
     "security": "Bezpieczeństwo",
     "apiReference": "Dokumentacja API",
     "theme": "Motyw",
+    "languageSaveFailed": "Nie udało się zapisać języka",
     "backToMenu": "Wróć do menu konta",
     "logOut": "Wyloguj się",
     "themes": {
