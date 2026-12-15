@@ -85,6 +85,23 @@ describe('access editors', () => {
     expect(name).not.toHaveAccessibleDescription('Unsaved change')
   })
 
+  it('changes the user language with the rest of the account and saves it on Save User', async () => {
+    render(
+      <UserEditPage
+        user={user}
+        groups={groups}
+      />
+    )
+    expect(screen.getByRole('combobox', { name: /Language/ })).toHaveTextContent('English')
+    await selectOption(/Language/, 'Polski')
+    expect(mocks.updateUser).not.toHaveBeenCalled()
+    mocks.updateUser.mockResolvedValueOnce({ ok: true, requestId: 'saved', data: { ...user, locale: 'pl' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save User' }))
+    await waitFor(() =>
+      expect(mocks.updateUser).toHaveBeenCalledWith(user.id, expect.objectContaining({ locale: 'pl' }))
+    )
+  })
+
   it.each(['replace', 'remove'])('stages photo %s until Save User is pressed', async change => {
     const original = 'data:image/webp;base64,original'
     const replacement = 'data:image/webp;base64,replacement'

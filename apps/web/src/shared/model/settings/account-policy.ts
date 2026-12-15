@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { apiTokenExpiryDays } from '@/shared/contracts/api-token'
 import { defaultUserGroupId } from '@/shared/permissions/effective-access'
+import type { Locale } from '@/i18n/locales'
 
 const mfaRequirements = ['optional', 'admins', 'everyone'] as const
 export type MfaRequirement = (typeof mfaRequirements)[number]
@@ -110,10 +111,11 @@ export type NewUserPolicy = {
   passwordMinimumLength: number
   defaultGroupIds: readonly string[]
   passwordChangeRequired: boolean
+  defaultLocale: Locale
 }
 
-/** Everything the account policy page edits, including the minimum password length from the web settings. */
-export type AccountPolicy = AccountPolicyInput & { passwordMinimumLength: number }
+/** Everything the account policy page edits, including the minimum password length and new accounts' language from the web settings. */
+export type AccountPolicy = AccountPolicyInput & { passwordMinimumLength: number; defaultLocale: Locale }
 
 /** The editable part of a stored policy. */
 export const accountPolicyInputOf = (stored: StoredAccountPolicy): AccountPolicyInput =>

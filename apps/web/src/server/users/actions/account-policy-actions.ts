@@ -1,5 +1,8 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+import { locales, sourceLocale } from '@/i18n/locales'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { actionInt, parseActionInput } from '@/server/actions/validated-action'
 import { auditActorLabel } from '@/server/audit/actor-label'
@@ -21,12 +24,13 @@ import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-mi
 import type { AccountPolicy } from '@/shared/model/settings/account-policy'
 
 const policyInputSchema = accountPolicyInputSchema.extend({
-  passwordMinimumLength: actionInt(passwordMinimumLengthLimits)
+  passwordMinimumLength: actionInt(passwordMinimumLengthLimits),
+  defaultLocale: z.enum(locales)
 })
 
 const savePolicy = async (input: AccountPolicy, action: 'update' | 'reset'): Promise<AccountPolicy> => {
   const admin = await requireAdmin('api')
-  const { passwordMinimumLength, ...policy } = parseActionInput(policyInputSchema, input, {
+  const { passwordMinimumLength, defaultLocale, ...policy } = parseActionInput(policyInputSchema, input, {
     message: 'Check the account policy values.'
   })
   const { groups } = await readUsersFile()
@@ -43,17 +47,23 @@ const savePolicy = async (input: AccountPolicy, action: 'update' | 'reset'): Pro
     defaultGroupIds: [...new Set(policy.defaultGroupIds)],
     mfaRequiredSince: nextMfaRequiredSince(current, policy.mfaRequirement, now)
   }))
-  const settings = await saveWebSettings({ passwordMinimumLength })
-  const savedPolicy = accountPolicyInputOf(saved)
+  const settings = await saveWebSettings({ passwordMinimumLength, defaultLocale })
+  const savedPolicy = {
+    ...accountPolicyInputOf(saved),
+    passwordMinimumLength: settings.passwordMinimumLength,
+    defaultLocale: settings.defaultLocale
+  }
   recordAuditEvent({
     actorUserId: admin.id,
     actorLabel: auditActorLabel(admin),
     category: 'settings',
     action: `settings.account_policy.${action}`,
     resourceType: 'account_policy',
-    details: { ...savedPolicy, passwordMinimumLength: settings.passwordMinimumLength }
+    details: savedPolicy
   })
-  return { ...savedPolicy, passwordMinimumLength: settings.passwordMinimumLength }
+  // Signed-out pages fall back to the default language.
+  revalidatePath('/', 'layout')
+  return savedPolicy
 }
 
 export const saveAccountPolicyAction = async (input: AccountPolicy) =>
@@ -64,7 +74,15 @@ export const saveAccountPolicyAction = async (input: AccountPolicy) =>
 
 export const restoreAccountPolicyDefaultsAction = async () =>
   runSafeAction(
-    () => savePolicy({ ...defaultAccountPolicy, passwordMinimumLength: passwordMinimumLengthLimits.default }, 'reset'),
+    () =>
+      savePolicy(
+        {
+          ...defaultAccountPolicy,
+          passwordMinimumLength: passwordMinimumLengthLimits.default,
+          defaultLocale: sourceLocale
+        },
+        'reset'
+      ),
     { fallbackMessage: 'Could not restore the account policy.', logLabel: 'restoreAccountPolicyDefaultsAction failed' }
   )
 

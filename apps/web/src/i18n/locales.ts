@@ -25,3 +25,9 @@ export const supportedLocaleOr = (value: unknown, fallback: Locale = sourceLocal
 
 export const isSupportedLocale = (value: unknown): value is Locale =>
   typeof value === 'string' && (locales as readonly string[]).includes(value)
+
+/** Each language named in itself, so people find theirs whatever language the page is in. Never translated. */
+export const localeNames: Record<Locale, string> = {
+  en: 'English',
+  pl: 'Polski'
+}

@@ -83,7 +83,12 @@ const loaders = [
     {
       users: [listEntry],
       groups: [{ id: group.id, name: group.name, description: group.description }],
-      newUserPolicy: { passwordMinimumLength: 12, defaultGroupIds: [group.id], passwordChangeRequired: false }
+      newUserPolicy: {
+        passwordMinimumLength: 12,
+        defaultGroupIds: [group.id],
+        passwordChangeRequired: false,
+        defaultLocale: 'pl'
+      }
     }
   ],
   ['groups list', getGroupsListPageData, { groups: [group] }],
@@ -110,7 +115,8 @@ describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
     vi.mocked(userService.listGroups).mockResolvedValue([group])
     vi.mocked(readGroupById).mockImplementation(id => (id === group.id ? group : undefined))
     vi.mocked(getWebSettings).mockResolvedValue({
-      passwordMinimumLength: 12
+      passwordMinimumLength: 12,
+      defaultLocale: 'pl'
     } as Awaited<ReturnType<typeof getWebSettings>>)
   })
 

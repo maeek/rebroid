@@ -12,7 +12,8 @@ export const getAccountPolicyPageData = async () => {
     ...policy,
     // A group deleted since the policy was saved is no longer a default.
     defaultGroupIds: policy.defaultGroupIds.filter(id => groups.some(group => group.id === id)),
-    passwordMinimumLength: settings.passwordMinimumLength
+    passwordMinimumLength: settings.passwordMinimumLength,
+    defaultLocale: settings.defaultLocale
   }
   return {
     initialPolicy,

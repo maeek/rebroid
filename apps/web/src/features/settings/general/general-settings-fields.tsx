@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { FormField } from '@/components/ui/form-field'
 import { Section } from '@/components/ui/section'
@@ -10,15 +11,23 @@ import { useHydrated } from '@/hooks/use-hydrated'
 import { viewerPlacementOptions } from '@/shared/model/settings/viewer-placement'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
+import { LanguageSelect } from '@/shared/ui/language/language-select'
+import type { Locale } from '@/i18n/locales'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
 
 export const AppearanceSettings = ({
   accentColor,
   onAccentColorChange,
+  locale,
+  onLocaleChange,
+  localeSaving = false,
   loading = false
 }: {
   accentColor: AccentColor
   onAccentColorChange: (color: AccentColor) => void
+  locale: Locale
+  onLocaleChange: (locale: Locale) => void
+  localeSaving?: boolean
   loading?: boolean
 }) => (
   <div
@@ -32,6 +41,11 @@ export const AppearanceSettings = ({
       <div className='grid gap-x-form-column gap-y-4 sm:grid-cols-2'>
         <ThemeField loading={loading} />
         <ViewerPlacementField loading={loading} />
+        <LanguageField
+          locale={locale}
+          onLocaleChange={onLocaleChange}
+          disabled={loading || localeSaving}
+        />
       </div>
       <AccentColorPicker
         value={accentColor}
@@ -102,6 +116,32 @@ const ViewerPlacementField = ({ loading }: { loading: boolean }) => {
           ))}
         </SelectContent>
       </Select>
+    </FormField>
+  )
+}
+
+const LanguageField = ({
+  locale,
+  onLocaleChange,
+  disabled
+}: {
+  locale: Locale
+  onLocaleChange: (locale: Locale) => void
+  disabled: boolean
+}) => {
+  const tCommon = useTranslations('common')
+  const t = useTranslations('settingsGeneral')
+  return (
+    <FormField
+      label={tCommon('language.label')}
+      description={t('language.description')}
+      layout='vertical'
+    >
+      <LanguageSelect
+        value={locale}
+        onValueChange={onLocaleChange}
+        disabled={disabled}
+      />
     </FormField>
   )
 }

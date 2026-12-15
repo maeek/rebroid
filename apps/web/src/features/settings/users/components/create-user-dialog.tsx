@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { IconEye, IconEyeOff, IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -21,6 +22,7 @@ import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import { createUserAction } from '@/server/users/actions/create-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { LanguageSelect } from '@/shared/ui/language/language-select'
 import { GroupMembershipPicker } from './group-membership-picker'
 import { useCreateDialog } from './use-create-dialog'
 import type { PublicUser, UserGroupOption } from '@/shared/contracts/auth-user'
@@ -46,6 +48,9 @@ export const CreateUserDialog = ({
   const [password, setPassword] = useState('')
   const [passwordVisible, setPasswordVisible] = useState(false)
   const [groupIds, setGroupIds] = useState(defaultGroupIds)
+  const [locale, setLocale] = useState(policy.defaultLocale)
+  const tCommon = useTranslations('common')
+  const t = useTranslations('settingsUsers')
   const [isSaving, setIsSaving] = useState(false)
   const minimumLength = Math.max(1, passwordMinimumLength)
   const PasswordVisibilityIcon = passwordVisible ? IconEyeOff : IconEye
@@ -63,11 +68,12 @@ export const CreateUserDialog = ({
   const createUser = async () => {
     setIsSaving(true)
     try {
-      const user = unwrapActionResult(await createUserAction({ username, password, groupIds }))
+      const user = unwrapActionResult(await createUserAction({ username, password, groupIds, locale }))
       onCreated(user)
       setUsername('')
       setPassword('')
       setGroupIds(defaultGroupIds)
+      setLocale(policy.defaultLocale)
       setDialogOpen(false)
       toast({ title: 'User created', variant: 'success' })
     } catch (error) {
@@ -182,6 +188,18 @@ export const CreateUserDialog = ({
                 disabled={!password}
               />
             </div>
+          </FormField>
+          <FormField
+            controlId='create-user-language'
+            label={tCommon('language.label')}
+            description={t('userLanguage.createDescription')}
+            layout='vertical'
+          >
+            <LanguageSelect
+              value={locale}
+              onValueChange={setLocale}
+              disabled={isSaving}
+            />
           </FormField>
           <FormField
             label='Groups'

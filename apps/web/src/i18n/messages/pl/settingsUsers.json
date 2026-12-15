@@ -1,0 +1,12 @@
+{
+  "accountPolicy": {
+    "defaultLanguage": {
+      "label": "Język domyślny",
+      "description": "Nowe konta otrzymują ten język. Istniejące konta zachowują swój język."
+    }
+  },
+  "userLanguage": {
+    "createDescription": "Wstępnie wybrany według języka domyślnego w zasadach kont. Użytkownik może go zmienić w Preferencjach.",
+    "editDescription": "Język, w którym ten użytkownik widzi aplikację. Może go zmienić w Preferencjach."
+  }
+}

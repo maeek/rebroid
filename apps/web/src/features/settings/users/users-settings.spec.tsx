@@ -21,7 +21,12 @@ const renderUsers = (users = previewUsers) =>
     <UsersSettings
       initialUsers={users}
       initialGroups={[]}
-      newUserPolicy={{ passwordMinimumLength: 8, defaultGroupIds: ['users'], passwordChangeRequired: true }}
+      newUserPolicy={{
+        passwordMinimumLength: 8,
+        defaultGroupIds: ['users'],
+        passwordChangeRequired: true,
+        defaultLocale: 'en'
+      }}
     />
   )
 const openActions = (name: string) => {
@@ -55,7 +60,12 @@ it('sorts ordered group labels, falls back to missing IDs and keeps user-ID ties
     <UsersSettings
       initialUsers={users}
       initialGroups={[group('left', 'Alpha'), group('right', right)]}
-      newUserPolicy={{ passwordMinimumLength: 8, defaultGroupIds: ['users'], passwordChangeRequired: true }}
+      newUserPolicy={{
+        passwordMinimumLength: 8,
+        defaultGroupIds: ['users'],
+        passwordChangeRequired: true,
+        defaultLocale: 'en'
+      }}
     />
   )
   const order = () =>
