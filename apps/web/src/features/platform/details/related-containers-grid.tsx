@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { IconEye } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { ContainerStateStatus } from '@/features/platform/components/runtime-containers-table-parts'
@@ -32,6 +33,7 @@ export const RelatedContainersGrid = ({
   /** Extra row menu items after Details. */
   rowMenuItems?: (container: PlatformContainer) => ReactNode
 }) => {
+  const t = useTranslations('platformDetails.relatedContainers')
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const { rows: visibleContainers, searchItems } = useLocalGridSearch(containers, search, container => ({
@@ -46,10 +48,10 @@ export const RelatedContainersGrid = ({
       {
         id: 'name',
         accessorFn: container => container.names[0] ?? container.shortId,
-        header: 'Container',
+        header: t('columns.container'),
         size: 320,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: 'Container', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('columns.container'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => (
           <div className={`grid gap-1 ${styles.settingsStack}`}>
             <ResourceLink
@@ -65,22 +67,22 @@ export const RelatedContainersGrid = ({
       {
         id: 'state',
         accessorFn: container => container.state,
-        header: 'State',
+        header: t('columns.state'),
         size: 128,
-        meta: { compactSlot: 'status', label: 'State', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', label: t('columns.state'), skeleton: { kind: 'badge' } },
         cell: ({ row }) => <ContainerStateStatus state={row.original.state} />
       },
       {
         id: 'relation',
         accessorFn: container =>
           relation === 'application'
-            ? (container.applicationName ?? container.applicationId ?? 'unmanaged')
+            ? (container.applicationName ?? container.applicationId ?? t('unmanaged'))
             : container.image,
-        header: relation === 'application' ? 'Application' : 'Image',
+        header: relation === 'application' ? t('columns.application') : t('columns.image'),
         size: 320,
         meta: {
           compactSlot: 'details',
-          label: relation === 'application' ? 'Application' : 'Image',
+          label: relation === 'application' ? t('columns.application') : t('columns.image'),
           skeleton: { kind: relation === 'application' ? 'stacked' : 'text' }
         },
         cell: ({ row }) => {
@@ -103,7 +105,9 @@ export const RelatedContainersGrid = ({
               </ResourceLink>
             )
           }
-          return <span className='text-foreground-muted'>{relation === 'image' ? container.image : 'Unmanaged'}</span>
+          return (
+            <span className='text-foreground-muted'>{relation === 'image' ? container.image : t('unmanaged')}</span>
+          )
         }
       },
       ...(addresses
@@ -111,14 +115,14 @@ export const RelatedContainersGrid = ({
             {
               id: 'address',
               accessorFn: (container: PlatformContainer) => addresses[container.id]?.ipv4Address ?? '',
-              header: 'Address',
+              header: t('columns.address'),
               size: 224,
-              meta: { compactSlot: 'details', label: 'Address', skeleton: { kind: 'stacked' } },
+              meta: { compactSlot: 'details', label: t('columns.address'), skeleton: { kind: 'stacked' } },
               cell: ({ row }) => {
                 const address = addresses[row.original.id]
                 return (
                   <div className={`grid gap-1 ${styles.settingsStack}`}>
-                    <span className='font-mono text-sm'>{address?.ipv4Address ?? 'No address'}</span>
+                    <span className='font-mono text-sm'>{address?.ipv4Address ?? t('noAddress')}</span>
                     {address?.macAddress ? (
                       <span className='font-mono text-xs text-foreground-muted'>{address.macAddress}</span>
                     ) : null}
@@ -129,7 +133,7 @@ export const RelatedContainersGrid = ({
           ]
         : [])
     ],
-    [addresses, relation]
+    [addresses, relation, t]
   )
 
   return (
@@ -138,7 +142,7 @@ export const RelatedContainersGrid = ({
         value: searchDraft,
         applied: search,
         scope: 'relatedContainers',
-        placeholder: 'Search related containers',
+        placeholder: t('searchPlaceholder'),
         items: searchItems,
         onChange: setSearchDraft,
         onSubmit: setSearch
@@ -149,14 +153,14 @@ export const RelatedContainersGrid = ({
         loading={loading}
         columns={columns}
         data={visibleContainers}
-        virtualized={{ label: 'Related containers', resetKey: search }}
+        virtualized={{ label: t('label'), resetKey: search }}
         getRowId={container => container.id}
         minWidth='48rem'
         emptyState={
           <DataGridEmptyState
             artwork='inventory'
-            title='No related containers'
-            description='No containers currently use this resource.'
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
           />
         }
         rowContextMenu={row => (
@@ -164,7 +168,7 @@ export const RelatedContainersGrid = ({
             <ContextMenuItem asChild>
               <Link href={`/runtime/containers/${row.original.id}`}>
                 <IconEye className='size-4' />
-                Details
+                {t('details')}
               </Link>
             </ContextMenuItem>
             {rowMenuItems?.(row.original)}

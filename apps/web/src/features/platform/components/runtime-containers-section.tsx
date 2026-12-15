@@ -10,6 +10,7 @@ import {
   IconTrash
 } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -41,6 +42,8 @@ export const RuntimeContainersSection = ({
   containersGrid: PlatformContainersGridResult
   gridQuery: PlatformContainersGridQuery
 }) => {
+  const t = useTranslations('platform')
+  const tCommon = useTranslations('common.actions')
   const {
     search,
     setSearch,
@@ -82,21 +85,26 @@ export const RuntimeContainersSection = ({
   // A column that repeats the active filter on every row says nothing: hide it while that filter is set.
   const stateFiltered = Boolean(gridQuery.state)
   const columns = useMemo(
-    () => createContainerColumns({ showManaged: ownership !== 'managed', showState: !stateFiltered }),
-    [ownership, stateFiltered]
+    () => createContainerColumns(t, { showManaged: ownership !== 'managed', showState: !stateFiltered }),
+    [t, ownership, stateFiltered]
   )
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformContainersGridQuery>(pushGridParams)
-  add('state', 'State', gridQuery.state || undefined, undefined)
+  add(
+    'state',
+    t('filters.containers.state'),
+    gridQuery.state ? t('containers.state', { state: gridQuery.state }) : undefined,
+    undefined
+  )
   add(
     'application',
-    'Application',
+    t('filters.containers.application'),
     gridQuery.application
       ? (containersGrid.facets.applicationNames?.[gridQuery.application] ?? gridQuery.application)
       : undefined,
     undefined
   )
-  add('image', 'Image', gridQuery.image || undefined, undefined)
-  add('network', 'Network', gridQuery.network || undefined, undefined)
+  add('image', t('filters.containers.image'), gridQuery.image || undefined, undefined)
+  add('network', t('filters.containers.network'), gridQuery.network || undefined, undefined)
 
   return (
     <>
@@ -107,7 +115,7 @@ export const RuntimeContainersSection = ({
         <Visible when={containersGrid.orphanedCount > 0}>
           <Notice
             tone='danger'
-            title={`${containersGrid.orphanedCount} managed Rebroid container${containersGrid.orphanedCount === 1 ? '' : 's'} no longer have an app record.`}
+            title={t('containers.orphanedNotice', { count: containersGrid.orphanedCount })}
             actions={
               <Button
                 type='button'
@@ -115,7 +123,7 @@ export const RuntimeContainersSection = ({
                 disabled={busyId === 'bulk'}
                 onClick={selectVisibleOrphaned}
               >
-                Select visible orphaned
+                {t('containers.selectOrphaned')}
               </Button>
             }
           />
@@ -126,7 +134,7 @@ export const RuntimeContainersSection = ({
             value: search,
             applied: gridQuery.q ?? '',
             scope: 'containers',
-            placeholder: 'Search containers',
+            placeholder: t('inventory.search.containers'),
             items: () =>
               containersGrid.items.map(container => ({
                 key: container.id,
@@ -146,8 +154,8 @@ export const RuntimeContainersSection = ({
                 onUpdate={pushGridParams}
               />
             ),
-            title: 'Filter containers',
-            description: 'Narrow the Docker inventory by lifecycle and resource relationships.',
+            title: t('filters.containers.title'),
+            description: t('filters.containers.description'),
             active: activeFilters,
             onReset: resetFilters
           }}
@@ -161,7 +169,7 @@ export const RuntimeContainersSection = ({
                   disabled={busyId === 'bulk' || bulkTargets.start.length === 0}
                   onClick={() => void runBulkContainerAction('start')}
                 >
-                  Start selected
+                  {t('containers.startSelected')}
                 </Button>
                 <Button
                   type='button'
@@ -169,7 +177,7 @@ export const RuntimeContainersSection = ({
                   disabled={busyId === 'bulk' || bulkTargets.stop.length === 0}
                   onClick={() => setPendingBulkAction('stop')}
                 >
-                  Stop selected
+                  {t('containers.stopSelected')}
                 </Button>
                 <Button
                   type='button'
@@ -177,7 +185,7 @@ export const RuntimeContainersSection = ({
                   disabled={busyId === 'bulk' || bulkTargets.remove.length === 0}
                   onClick={() => setPendingBulkAction('remove')}
                 >
-                  Remove selected
+                  {t('inventory.removeSelected')}
                 </Button>
               </>
             )
@@ -193,14 +201,18 @@ export const RuntimeContainersSection = ({
           <DataGrid
             columns={columns}
             data={containersGrid.items}
-            virtualized={{ fillPage: true, label: 'Docker containers', resetKey: JSON.stringify(gridQuery) }}
+            virtualized={{
+              fillPage: true,
+              label: t('inventory.gridLabel.containers'),
+              resetKey: JSON.stringify(gridQuery)
+            }}
             getRowId={container => container.id}
             rowQuickAction={row => {
               const rowBusy = busyId === row.original.id || busyId === 'bulk'
               if (isContainerRunning(row.original)) {
                 return (
                   <RowActionButton
-                    label='Stop container'
+                    label={t('containers.stopContainer')}
                     disabled={rowBusy}
                     onClick={() => setPendingAction({ type: 'stop', container: row.original })}
                   >
@@ -211,7 +223,7 @@ export const RuntimeContainersSection = ({
               if (canStartPlatformContainer(row.original)) {
                 return (
                   <RowActionButton
-                    label='Start container'
+                    label={t('containers.startContainer')}
                     disabled={rowBusy}
                     onClick={() => void startContainer(row.original)}
                   >
@@ -246,14 +258,14 @@ export const RuntimeContainersSection = ({
                         onSelect={() => void runBulkContainerAction('start')}
                       >
                         <IconPlayerPlayFilled className='size-4' />
-                        Start selected ({bulkTargets.start.length})
+                        {t('containers.startSelectedCount', { count: bulkTargets.start.length })}
                       </ContextMenuItem>
                       <ContextMenuItem
                         disabled={busyId === 'bulk' || bulkTargets.stop.length === 0}
                         onSelect={() => setPendingBulkAction('stop')}
                       >
                         <IconPlayerStopFilled className='size-4' />
-                        Stop selected ({bulkTargets.stop.length})
+                        {t('containers.stopSelectedCount', { count: bulkTargets.stop.length })}
                       </ContextMenuItem>
                       <ContextMenuItem
                         className='text-danger focus:text-danger'
@@ -261,21 +273,21 @@ export const RuntimeContainersSection = ({
                         onSelect={() => setPendingBulkAction('remove')}
                       >
                         <IconTrash className='size-4' />
-                        Remove selected ({bulkTargets.remove.length})
+                        {t('inventory.removeSelectedCount', { count: bulkTargets.remove.length })}
                       </ContextMenuItem>
                     </>
                   ) : null}
                   <ContextMenuItem asChild>
                     <Link href={`/runtime/containers/${row.original.id}`}>
                       <IconEye className='size-4' />
-                      Details
+                      {t('inventory.details')}
                     </Link>
                   </ContextMenuItem>
                   {row.original.applicationId && !row.original.orphaned ? (
                     <ContextMenuItem asChild>
                       <Link href={`/devices/${row.original.applicationId}?logs=1`}>
                         <IconTerminal2 className='size-4' />
-                        Logs
+                        {t('containers.logs')}
                       </Link>
                     </ContextMenuItem>
                   ) : null}
@@ -283,7 +295,7 @@ export const RuntimeContainersSection = ({
                     <ContextMenuItem asChild>
                       <Link href={`/devices/${encodeURIComponent(row.original.applicationId)}`}>
                         <IconDeviceMobile className='size-4' />
-                        Start from device
+                        {t('containers.startFromDevice')}
                       </Link>
                     </ContextMenuItem>
                   ) : (
@@ -292,7 +304,7 @@ export const RuntimeContainersSection = ({
                       onSelect={() => void startContainer(row.original)}
                     >
                       <IconPlayerPlayFilled className='size-4' />
-                      Start
+                      {tCommon('start')}
                     </ContextMenuItem>
                   )}
                   <ContextMenuItem
@@ -300,14 +312,14 @@ export const RuntimeContainersSection = ({
                     onSelect={() => setPendingAction({ type: 'stop', container: row.original })}
                   >
                     <IconPlayerStopFilled className='size-4' />
-                    Stop
+                    {tCommon('stop')}
                   </ContextMenuItem>
                   <ContextMenuItem
                     className='text-danger focus:text-danger'
                     onSelect={() => setPendingAction({ type: 'remove', container: row.original })}
                   >
                     <IconTrash className='size-4' />
-                    Remove
+                    {tCommon('remove')}
                   </ContextMenuItem>
                 </>
               )
@@ -318,15 +330,19 @@ export const RuntimeContainersSection = ({
 
       <ConfirmMutationDialog
         open={Boolean(pendingAction)}
-        title={`${pendingAction?.type === 'stop' ? 'Stop' : 'Remove'} “${pendingAction?.container.names[0] ?? pendingAction?.container.shortId}”?`}
+        title={t(pendingAction?.type === 'stop' ? 'containers.confirm.stopTitle' : 'containers.confirm.removeTitle', {
+          name: pendingAction?.container.names[0] ?? pendingAction?.container.shortId ?? ''
+        })}
         description={
           pendingAction?.type === 'stop'
-            ? 'The Docker container stops and remains available to start again.'
-            : 'Permanently delete the Docker container and its writable data. Persistent volumes are kept.'
+            ? t('containers.confirm.stopDescription')
+            : t('containers.confirm.removeDescription')
         }
         tone={pendingAction?.type === 'stop' ? 'warning' : 'danger'}
-        confirmLabel={pendingAction?.type === 'stop' ? 'Stop container' : 'Remove container'}
-        pendingLabel={pendingAction?.type === 'stop' ? 'Stopping…' : 'Removing…'}
+        confirmLabel={
+          pendingAction?.type === 'stop' ? t('containers.confirm.stopConfirm') : t('containers.confirm.removeConfirm')
+        }
+        pendingLabel={pendingAction?.type === 'stop' ? t('containers.confirm.stopping') : t('inventory.removing')}
         pending={Boolean(pendingAction && busyId === pendingAction.container.id)}
         onOpenChange={open => {
           if (!open) setPendingAction(null)
@@ -335,15 +351,22 @@ export const RuntimeContainersSection = ({
       />
       <ConfirmMutationDialog
         open={Boolean(pendingBulkAction)}
-        title={`${pendingBulkAction === 'stop' ? 'Stop' : 'Remove'} ${pendingBulkCount} containers?`}
+        title={t(
+          pendingBulkAction === 'stop' ? 'containers.confirm.bulkStopTitle' : 'containers.confirm.bulkRemoveTitle',
+          { count: pendingBulkCount }
+        )}
         description={
           pendingBulkAction === 'stop'
-            ? 'Stop every running container in the selection.'
-            : 'Permanently delete eligible containers in the selection and their writable data. Persistent volumes are kept.'
+            ? t('containers.confirm.bulkStopDescription')
+            : t('containers.confirm.bulkRemoveDescription')
         }
         tone={pendingBulkAction === 'stop' ? 'warning' : 'danger'}
-        confirmLabel={pendingBulkAction === 'stop' ? 'Stop containers' : 'Remove containers'}
-        pendingLabel={pendingBulkAction === 'stop' ? 'Stopping…' : 'Removing…'}
+        confirmLabel={
+          pendingBulkAction === 'stop'
+            ? t('containers.confirm.bulkStopConfirm')
+            : t('containers.confirm.bulkRemoveConfirm')
+        }
+        pendingLabel={pendingBulkAction === 'stop' ? t('containers.confirm.stopping') : t('inventory.removing')}
         pending={busyId === 'bulk'}
         onOpenChange={open => {
           if (!open) setPendingBulkAction(null)

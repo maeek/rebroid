@@ -2,10 +2,12 @@
 
 import { useState } from 'react'
 import { IconPencil } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -25,6 +27,8 @@ export const DockerOperationLimitsSection = ({
   onSaved: () => void
   loading?: boolean
 }) => {
+  const t = useTranslations('platformServices.limits')
+  const failureText = useFailureText()
   const { data, error, isLoading, isValidating, mutate, replaceData } = usePollingQuery(
     'docker:operation-limits',
     loadLimits,
@@ -63,10 +67,10 @@ export const DockerOperationLimitsSection = ({
       const saved = await sendBff<DockerOperationLimits>(endpoint, parsed.data, 'PATCH')
       await replaceData(saved)
       setOpen(false)
-      toast({ title: 'Docker operation limits saved', variant: 'success' })
+      toast({ title: t('saved'), variant: 'success' })
       onSaved()
     } catch (cause) {
-      setSaveError(cause instanceof Error ? cause.message : 'Try again.')
+      setSaveError(failureText.message(cause, t('saveFallback')))
     } finally {
       setPending(false)
     }
@@ -82,12 +86,12 @@ export const DockerOperationLimitsSection = ({
       >
         <Section
           surface='panel'
-          title='Operation limits'
-          description='Control Docker concurrency and operation timing.'
+          title={t('title')}
+          description={t('description')}
           actions={
             <DialogTrigger asChild>
               <SettingsActionButton
-                label='Edit limits'
+                label={t('edit')}
                 desktopIcon={IconPencil}
                 disabled={!data || loading || isLoading}
               />
@@ -97,8 +101,8 @@ export const DockerOperationLimitsSection = ({
           {!loading && error && !data ? (
             <Notice
               tone='danger'
-              title='Operation limits unavailable'
-              description='Could not load the current settings.'
+              title={t('unavailableTitle')}
+              description={t('unavailableDescription')}
               retry={{ pending: isValidating, onRetry: () => void mutate() }}
             />
           ) : (
@@ -108,10 +112,10 @@ export const DockerOperationLimitsSection = ({
                 let value: string | null = null
                 if (data) {
                   const quantity = data[field.key]
-                  if (field.unit === 'ms') value = formatOperationLimitDuration(quantity)
-                  else value = `${quantity} ${quantity === 1 ? field.unit.slice(0, -1) : field.unit}`
+                  if (field.kind === 'duration') value = formatOperationLimitDuration(quantity, t)
+                  else value = t(`fields.${field.key}.count`, { count: quantity })
                 }
-                return { label: field.label, value }
+                return { label: t(`fields.${field.key}.label`), value }
               })}
             />
           )}

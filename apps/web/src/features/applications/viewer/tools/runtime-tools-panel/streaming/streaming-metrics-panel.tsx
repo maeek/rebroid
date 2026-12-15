@@ -1,52 +1,66 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useFormatter, useLocale, useTranslations } from 'next-intl'
 import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Disclosure, DisclosureSummary } from '@/components/ui/disclosure'
 import { Notice } from '@/components/ui/notice'
-import { frameAcknowledgementLabels } from '@/features/applications/viewer/display/display-viewer-stream-status'
 import { cn } from '@/lib/utils'
 import { streamHistoryWindowMs, type StreamHistoryPoint, type StreamStatus } from './stream-health'
 import { StreamingGraphs } from './streaming-graphs'
 import type { StreamHistoryReader } from './stream-history'
 import type { ViewerStreamMetricsV4 } from '@rebroid/core/android/viewer-stream'
 
-const metricValue = (value: number | undefined, digits = 0) =>
-  typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '--'
+const metricFormats = new Map<string, Intl.NumberFormat>()
 
-const statusBadges: Record<StreamStatus, { label: string; variant: BadgeProps['variant'] }> = {
-  live: { label: 'Live', variant: 'success' },
-  idle: { label: 'Idle', variant: 'neutral' },
-  dropping: { label: 'Dropping frames', variant: 'warning' },
-  stalled: { label: 'Stalled', variant: 'danger' },
-  waiting: { label: 'Waiting', variant: 'neutral' },
-  'no-data': { label: 'No recent samples', variant: 'neutral' }
+/** A diagnostic number with fixed decimals in the reader's notation, or "--" when the viewer did not report it. */
+const formatMetric = (locale: string, value: number | undefined, digits = 0) => {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '--'
+  const key = `${locale}:${digits}`
+  let format = metricFormats.get(key)
+  if (!format) {
+    format = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      useGrouping: false
+    })
+    metricFormats.set(key, format)
+  }
+  return format.format(Number(value.toFixed(digits)))
+}
+
+/** `metricValue(value, digits)` in the active language. */
+const useMetricValue = () => {
+  const locale = useLocale()
+  return (value: number | undefined, digits = 0) => formatMetric(locale, value, digits)
+}
+
+const statusBadgeVariants: Record<StreamStatus, BadgeProps['variant']> = {
+  live: 'success',
+  idle: 'neutral',
+  dropping: 'warning',
+  stalled: 'danger',
+  waiting: 'neutral',
+  'no-data': 'neutral'
 }
 
 const StatusDescription = ({ status, quietFrameShown }: { status: StreamStatus; quietFrameShown: boolean }) => {
+  const t = useTranslations('viewer.streaming.health')
   if (status === 'stalled') {
     return (
       <Notice
         tone='warning'
-        title='Video stalled'
-        description='The device is producing frames that are not reaching the screen. The viewer resyncs or reconnects on its own.'
+        title={t('stalledTitle')}
+        description={t('stalledDescription')}
       />
     )
   }
   let text: string
-  if (status === 'idle') {
-    text = `The screen hasn't changed. The encoder only sends frames when the picture changes, so frame rate and bitrate rest at zero.${quietFrameShown ? ' The last frame was confirmed on screen.' : ''}`
-  } else if (status === 'dropping') {
-    text =
-      'Frames were dropped in the last second. Occasional drops are normal; steady drops point to network or decoder load.'
-  } else if (status === 'no-data') {
-    text =
-      'The viewer has not reported for a few seconds. The page may be in the background, or the stream may have closed.'
-  } else if (status === 'waiting') {
-    text = 'Collecting the first sample for this display…'
-  } else {
-    text = 'New frames are reaching the screen.'
-  }
+  if (status === 'idle') text = quietFrameShown ? t('idleConfirmed') : t('idle')
+  else if (status === 'dropping') text = t('dropping')
+  else if (status === 'no-data') text = t('noData')
+  else if (status === 'waiting') text = t('waiting')
+  else text = t('live')
   return <p className='text-xs text-foreground-muted touch:text-sm/5'>{text}</p>
 }
 
@@ -72,33 +86,36 @@ const HeadlineStats = ({
   hovering: boolean
   stale: boolean
 }) => {
+  const t = useTranslations('viewer.streaming.stats')
+  const metricValue = useMetricValue()
+  const format = useFormatter()
   const idle = point.health === 'idle'
   const websocket = point.transport === 'websocket'
   return (
     <dl className={cn('grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4', stale && !hovering && 'opacity-60')}>
       <Stat
-        label='Frame rate'
-        value={idle ? 'Idle' : metricValue(point.presentedFps)}
+        label={t('frameRate')}
+        value={idle ? t('idle') : metricValue(point.presentedFps)}
         unit={idle ? undefined : 'fps'}
-        note={idle ? 'No new frames' : `Source ${metricValue(point.sourceFps)} fps`}
+        note={idle ? t('noNewFrames') : t('sourceFps', { value: metricValue(point.sourceFps) })}
       />
       <Stat
-        label='Bitrate'
-        value={idle ? 'Idle' : metricValue(point.bitrateMbps, 1)}
+        label={t('bitrate')}
+        value={idle ? t('idle') : metricValue(point.bitrateMbps, 1)}
         unit={idle ? undefined : 'Mbps'}
-        note={idle ? 'Screen unchanged' : 'On the wire'}
+        note={idle ? t('screenUnchanged') : t('onTheWire')}
       />
       <Stat
-        label='Dropped'
-        value={String(hovering ? point.droppedFrames : windowDrops)}
-        unit='frames'
-        note={hovering ? 'In this second' : 'Last 5 minutes'}
+        label={t('dropped')}
+        value={format.number(hovering ? point.droppedFrames : windowDrops, 'integer')}
+        unit={t('frames', { count: hovering ? point.droppedFrames : windowDrops })}
+        note={hovering ? t('inThisSecond') : t('lastFiveMinutes')}
       />
       <Stat
-        label={websocket ? 'Relay queue' : 'Round trip'}
+        label={websocket ? t('relayQueue') : t('roundTrip')}
         value={metricValue(point.latencyMs)}
         unit='ms'
-        note={point.jitterMs === undefined ? undefined : `Jitter ${metricValue(point.jitterMs, 1)} ms`}
+        note={point.jitterMs === undefined ? undefined : t('jitter', { value: metricValue(point.jitterMs, 1) })}
       />
     </dl>
   )
@@ -119,6 +136,9 @@ const DiagnosticGroup = ({ title, children }: { title: string; children: ReactNo
 )
 
 const StreamingDiagnostics = ({ metrics }: { metrics: ViewerStreamMetricsV4 }) => {
+  const t = useTranslations('viewer.streaming.details')
+  const tAck = useTranslations('viewer.streaming.frameAcknowledgement')
+  const metricValue = useMetricValue()
   const profile = metrics.effectiveProfile
   const sizeChange = metrics.displaySizePresentation
   const webrtc = metrics.transport === 'webrtc'
@@ -131,11 +151,11 @@ const StreamingDiagnostics = ({ metrics }: { metrics: ViewerStreamMetricsV4 }) =
   }
   return (
     <Disclosure className='rounded-control border border-surface-border/70 px-3 py-2 text-xs'>
-      <DisclosureSummary className='cursor-pointer font-medium text-foreground'>Details</DisclosureSummary>
+      <DisclosureSummary className='cursor-pointer font-medium text-foreground'>{t('title')}</DisclosureSummary>
       <div className='mt-1 grid'>
-        <DiagnosticGroup title='Pipeline'>
+        <DiagnosticGroup title={t('pipeline')}>
           <DiagnosticValue
-            label='FPS by stage'
+            label={t('fpsByStage')}
             value={[
               metrics.sourceFps,
               metrics.bridgeInputFps ?? metrics.relayIngressFps,
@@ -148,40 +168,44 @@ const StreamingDiagnostics = ({ metrics }: { metrics: ViewerStreamMetricsV4 }) =
               .join(' → ')}
           />
           <DiagnosticValue
-            label='Frame gap p95 / max'
+            label={t('frameGap')}
             value={`${metricValue(metrics.frameGapP95Ms, 1)} / ${metricValue(metrics.frameGapMaxMs, 1)} ms`}
           />
           <DiagnosticValue
-            label='Decode / presentation queue'
-            value={`${metricValue(metrics.decoderQueueDepth)} / ${metricValue(metrics.presentationSequenceLag)} frames`}
+            label={t('decodeQueue')}
+            value={t('framesValue', {
+              value: `${metricValue(metrics.decoderQueueDepth)} / ${metricValue(metrics.presentationSequenceLag)}`
+            })}
           />
           <DiagnosticValue
-            label='Live-edge buffer'
-            value={`${metricValue(
-              metrics.mseBufferedLeadMs ?? metrics.webrtcJitterBufferDepthMs,
-              1
-            )} ms (target ${metricValue(metrics.jitterBufferTargetMs)} ms)`}
+            label={t('liveEdgeBuffer')}
+            value={t('bufferValue', {
+              value: metricValue(metrics.mseBufferedLeadMs ?? metrics.webrtcJitterBufferDepthMs, 1),
+              target: metricValue(metrics.jitterBufferTargetMs)
+            })}
           />
           <DiagnosticValue
-            label='Relay / RTP write p95'
+            label={t('relayWrite')}
             value={`${metricValue(metrics.relayP95Ms, 2)} / ${metricValue(metrics.rtpWriteP95Ms, 2)} ms`}
           />
           <DiagnosticValue
-            label='Dropped (total)'
-            value={`${metricValue(metrics.relayDroppedFrames)} relay, ${metricValue(
-              metrics.decodeDroppedFrames
-            )} decode, ${metricValue(metrics.presentationDroppedFrames)} present`}
+            label={t('droppedTotal')}
+            value={t('droppedValue', {
+              relay: metricValue(metrics.relayDroppedFrames),
+              decode: metricValue(metrics.decodeDroppedFrames),
+              present: metricValue(metrics.presentationDroppedFrames)
+            })}
           />
           {webrtc && (
             <>
               <DiagnosticValue
-                label='Received / decoded / presented'
+                label={t('receivedDecodedPresented')}
                 value={[metrics.receivedFrames, metrics.decodedFrames, metrics.presentedFrames]
                   .map(value => metricValue(value))
                   .join(' / ')}
               />
               <DiagnosticValue
-                label='Packets lost / NACK / PLI'
+                label={t('packets')}
                 value={[metrics.receiverPacketsLost, metrics.receiverNackCount, metrics.receiverPliCount]
                   .map(value => metricValue(value))
                   .join(' / ')}
@@ -189,39 +213,39 @@ const StreamingDiagnostics = ({ metrics }: { metrics: ViewerStreamMetricsV4 }) =
             </>
           )}
         </DiagnosticGroup>
-        <DiagnosticGroup title='Video'>
+        <DiagnosticGroup title={t('video')}>
           <DiagnosticValue
-            label='Renderer'
+            label={t('renderer')}
             value={`${metrics.renderer}${metrics.decoderPreference ? ` / ${metrics.decoderPreference}` : ''}`}
           />
           <DiagnosticValue
-            label='Encoder'
-            value={profile.actualEncoder ?? 'unknown'}
+            label={t('encoder')}
+            value={profile.actualEncoder ?? t('unknown')}
           />
           <DiagnosticValue
-            label='H.264 profile'
-            value={metrics.negotiatedH264ProfileLevelId ?? metrics.h264ProfileLevelId ?? 'unknown'}
+            label={t('h264Profile')}
+            value={metrics.negotiatedH264ProfileLevelId ?? metrics.h264ProfileLevelId ?? t('unknown')}
           />
           <DiagnosticValue
-            label='Dimensions'
-            value={metrics.width && metrics.height ? `${metrics.width}×${metrics.height}` : 'unknown'}
+            label={t('dimensions')}
+            value={metrics.width && metrics.height ? `${metrics.width}×${metrics.height}` : t('unknown')}
           />
           {sizeChangeDetails && (
             <DiagnosticValue
-              label='First frame at new size'
+              label={t('firstFrameAtNewSize')}
               value={sizeChangeDetails}
             />
           )}
         </DiagnosticGroup>
-        <DiagnosticGroup title='Session'>
+        <DiagnosticGroup title={t('session')}>
           {webrtc && metrics.frameAcknowledgement && (
             <DiagnosticValue
-              label='Frame acknowledgement'
+              label={t('frameAcknowledgement')}
               value={[
-                frameAcknowledgementLabels[metrics.frameAcknowledgement],
+                tAck(metrics.frameAcknowledgement),
                 metrics.frameAcknowledgementsSent === undefined
                   ? undefined
-                  : `${metricValue(metrics.frameAcknowledgementsSent)} sent this attempt`
+                  : t('acknowledgementsSent', { value: metricValue(metrics.frameAcknowledgementsSent) })
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -230,37 +254,37 @@ const StreamingDiagnostics = ({ metrics }: { metrics: ViewerStreamMetricsV4 }) =
           {webrtc && (
             <>
               <DiagnosticValue
-                label='Consumer attempt'
-                value={metrics.consumerAttemptId ?? 'unknown'}
+                label={t('consumerAttempt')}
+                value={metrics.consumerAttemptId ?? t('unknown')}
               />
               <DiagnosticValue
-                label='Source attempt'
-                value={metrics.sourceAttemptId ?? 'unknown'}
+                label={t('sourceAttempt')}
+                value={metrics.sourceAttemptId ?? t('unknown')}
               />
               <DiagnosticValue
-                label='Codec / reset generation'
+                label={t('codecGeneration')}
                 value={`${metricValue(metrics.sourceCodecGeneration)} / ${metricValue(metrics.videoResetGeneration)}`}
               />
               <DiagnosticValue
-                label='Encoder reset completion'
+                label={t('resetCompletion')}
                 value={
                   metrics.videoResetCompletedGeneration === undefined
-                    ? 'pending or not requested'
-                    : [
-                        `generation ${metricValue(metrics.videoResetCompletedGeneration)}`,
-                        `in ${metricValue(metrics.videoResetElapsedMs)} ms`
-                      ].join(' ')
+                    ? t('resetPending')
+                    : t('resetCompleted', {
+                        generation: metricValue(metrics.videoResetCompletedGeneration),
+                        elapsed: metricValue(metrics.videoResetElapsedMs)
+                      })
                 }
               />
             </>
           )}
           <DiagnosticValue
-            label='Recovery'
-            value={[
-              `${metricValue(metrics.reconnectCount)} reconnect`,
-              `${metricValue(metrics.resyncCount)} resync`,
-              `${metricValue(metrics.videoResetCount)} reset`
-            ].join(', ')}
+            label={t('recovery')}
+            value={t('recoveryValue', {
+              reconnect: metricValue(metrics.reconnectCount),
+              resync: metricValue(metrics.resyncCount),
+              reset: metricValue(metrics.videoResetCount)
+            })}
           />
         </DiagnosticGroup>
       </div>
@@ -268,27 +292,30 @@ const StreamingDiagnostics = ({ metrics }: { metrics: ViewerStreamMetricsV4 }) =
   )
 }
 
-const IntervalLegend = () => (
-  <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted'>
-    <span className='flex items-center gap-1.5'>
-      <span
-        aria-hidden='true'
-        className='inline-block size-3 rounded-[3px] border border-surface-border text-foreground-muted'
-        style={{
-          backgroundImage: 'repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px)'
-        }}
-      />
-      Idle: screen unchanged
-    </span>
-    <span className='flex items-center gap-1.5'>
-      <span
-        aria-hidden='true'
-        className='inline-block size-3 rounded-[3px] bg-danger/25'
-      />
-      Stalled
-    </span>
-  </div>
-)
+const IntervalLegend = () => {
+  const t = useTranslations('viewer.streaming.legend')
+  return (
+    <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground-muted'>
+      <span className='flex items-center gap-1.5'>
+        <span
+          aria-hidden='true'
+          className='inline-block size-3 rounded-[3px] border border-surface-border text-foreground-muted'
+          style={{
+            backgroundImage: 'repeating-linear-gradient(135deg, currentColor 0 1px, transparent 1px 4px)'
+          }}
+        />
+        {t('idle')}
+      </span>
+      <span className='flex items-center gap-1.5'>
+        <span
+          aria-hidden='true'
+          className='inline-block size-3 rounded-[3px] bg-danger/25'
+        />
+        {t('stalled')}
+      </span>
+    </div>
+  )
+}
 
 /**
  * Live stream health for one display: a status, a few headline numbers, rolling graphs kept only in
@@ -308,13 +335,14 @@ export const StreamingMetricsPanel = ({
   displaySelector?: ReactNode
   sampleTime?: ReactNode
 }) => {
+  const t = useTranslations('viewer.streaming')
+  const format = useFormatter()
   const [hoverAt, setHoverAt] = useState<number | null>(null)
   const points = history?.toArray() ?? []
   const latest = points.at(-1)
   const hovered = hoverAt === null ? undefined : points.find(point => point.at === hoverAt)
   let status: StreamStatus = 'waiting'
   if (latest) status = stale ? 'no-data' : latest.health
-  const badge = statusBadges[status]
   const windowStart = (latest?.at ?? 0) - streamHistoryWindowMs
   const windowDrops = points.reduce((sum, point) => (point.at > windowStart ? sum + point.droppedFrames : sum), 0)
   const shown = hovered ?? latest
@@ -330,13 +358,13 @@ export const StreamingMetricsPanel = ({
             id='stream-health-heading'
             className='text-sm font-medium text-foreground'
           >
-            Stream health
+            {t('health.title')}
           </h3>
           <Badge
-            variant={badge.variant}
+            variant={statusBadgeVariants[status]}
             aria-live='polite'
           >
-            {badge.label}
+            {t(`status.${status}`)}
           </Badge>
         </div>
         {displaySelector}
@@ -347,12 +375,14 @@ export const StreamingMetricsPanel = ({
           quietFrameShown={metrics.frameAcknowledgement === 'sent'}
         />
       ) : (
-        <p className='text-xs text-foreground-muted'>Collecting the first sample for this display…</p>
+        <p className='text-xs text-foreground-muted'>{t('health.waiting')}</p>
       )}
       {shown ? (
         <div className='grid gap-1'>
           {hovered ? (
-            <p className='text-xs text-foreground-muted tabular-nums'>At {new Date(hovered.at).toLocaleTimeString()}</p>
+            <p className='text-xs text-foreground-muted tabular-nums'>
+              {t('sampleAt', { time: format.dateTime(hovered.at, { timeStyle: 'medium' }) })}
+            </p>
           ) : (
             sampleTime
           )}

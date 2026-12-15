@@ -2,7 +2,6 @@ import type { DockerMetricsSnapshot } from '@/shared/contracts/diagnostics'
 
 export interface HistorySample {
   collectedAt: string
-  timestamp: string
   read: number
   mutation: number
   long: number
@@ -28,7 +27,6 @@ export const appendDockerMetricsHistory = (current: HistorySample[], data: Docke
     previous && !reset ? data.totals[counter] - previous.counters[counter] : null
   const sample: HistorySample = {
     collectedAt: data.collectedAt,
-    timestamp: new Date(data.collectedAt).toLocaleTimeString(),
     read: data.inFlight.read,
     mutation: data.inFlight.mutation,
     long: data.inFlight.long,

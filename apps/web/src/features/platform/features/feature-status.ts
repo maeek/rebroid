@@ -1,10 +1,10 @@
+import type { FeaturesTranslator } from './feature-presentation'
 import type { BadgeTone } from '@/components/ui/badge'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 type EffectiveFeatureStatus = {
   kind: 'unavailable' | 'sync-failed' | 'restart-required' | 'waiting' | 'off' | 'active' | 'applying'
-  label:
-    'Unavailable' | 'Sync failed' | 'Restart required' | 'Turning on…' | 'Turning off…' | 'Off' | 'Active' | 'Applying'
+  label: string
   tone: BadgeTone
   description: string
 }
@@ -17,53 +17,55 @@ const optionalServiceFeatures = new Set<FeatureFlagState['key']>([
   'feature.external-devices'
 ])
 
-export const getEffectiveFeatureStatus = (feature: FeatureFlagState): EffectiveFeatureStatus => {
+export const getEffectiveFeatureStatus = (feature: FeatureFlagState, t: FeaturesTranslator): EffectiveFeatureStatus => {
   if (!feature.supported) {
     return {
       kind: 'unavailable',
-      label: 'Unavailable',
+      label: t('status.unavailable.label'),
       tone: 'neutral',
       description: optionalServiceFeatures.has(feature.key)
-        ? 'Its service is not installed in this deployment.'
-        : 'Not supported by this deployment.'
+        ? t('status.unavailable.serviceMissing')
+        : t('status.unavailable.unsupported')
     }
   }
   if (feature.syncStatus === 'failed') {
     return {
       kind: 'sync-failed',
-      label: 'Sync failed',
+      label: t('status.syncFailed.label'),
       tone: 'danger',
-      description:
-        feature.owner === 'display'
-          ? 'The display service did not acknowledge the saved setting.'
-          : 'The owning service could not apply the saved setting.'
+      description: feature.owner === 'display' ? t('status.syncFailed.display') : t('status.syncFailed.owner')
     }
   }
   if (feature.syncStatus === 'restart_required') {
     return {
       kind: 'restart-required',
-      label: 'Restart required',
+      label: t('status.restartRequired.label'),
       tone: 'warning',
-      description: 'A service restart is required to apply this state.'
+      description: t('status.restartRequired.description')
     }
   }
   if (feature.owner === 'display' && feature.syncStatus === 'pending') {
     return {
       kind: 'waiting',
-      label: feature.enabled ? 'Turning on…' : 'Turning off…',
+      label: feature.enabled ? t('status.waiting.turningOn') : t('status.waiting.turningOff'),
       tone: 'warning',
-      description: 'Saved. Waiting for the managed display service to apply it.'
+      description: t('status.waiting.description')
     }
   }
   if (feature.syncStatus === 'applied' && feature.enabled === feature.effective) {
     if (feature.effective)
-      return { kind: 'active', label: 'Active', tone: 'success', description: 'The configured state is active.' }
-    return { kind: 'off', label: 'Off', tone: 'neutral', description: 'The feature is configured off.' }
+      return {
+        kind: 'active',
+        label: t('status.active.label'),
+        tone: 'success',
+        description: t('status.active.description')
+      }
+    return { kind: 'off', label: t('status.off.label'), tone: 'neutral', description: t('status.off.description') }
   }
   return {
     kind: 'applying',
-    label: 'Applying',
+    label: t('status.applying.label'),
     tone: 'info',
-    description: 'The owning service is still applying the saved setting.'
+    description: t('status.applying.description')
   }
 }

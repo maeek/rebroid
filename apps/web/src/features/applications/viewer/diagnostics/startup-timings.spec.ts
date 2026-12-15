@@ -22,15 +22,14 @@ describe('startup timings', () => {
     const result = readStartupTimings(app, output, at('01:00:03.668'))
     expect(result.readyAt).toBe(at('00:59:57.010'))
     expect(result.phases).toEqual([
-      { id: 'create', label: 'Create container', start: at('00:59:27.328'), end: at('00:59:27.416'), kind: 'step' },
-      { id: 'start', label: 'Start container', start: at('00:59:27.423'), end: at('00:59:28.023'), kind: 'step' },
-      { id: 'boot', label: 'Android boot', start: at('00:59:28.023'), end: at('00:59:51.000'), kind: 'step' },
-      { id: 'network', label: 'Display network', start: at('00:59:53.179'), end: at('00:59:55.679'), kind: 'step' },
-      { id: 'adb', label: 'ADB setup', start: at('00:59:55.800'), end: at('00:59:57.000'), kind: 'step' },
-      { id: 'finish', label: 'Final setup', start: at('00:59:57.000'), end: at('00:59:57.010'), kind: 'step' },
+      { id: 'create', start: at('00:59:27.328'), end: at('00:59:27.416'), kind: 'step' },
+      { id: 'start', start: at('00:59:27.423'), end: at('00:59:28.023'), kind: 'step' },
+      { id: 'boot', start: at('00:59:28.023'), end: at('00:59:51.000'), kind: 'step' },
+      { id: 'network', start: at('00:59:53.179'), end: at('00:59:55.679'), kind: 'step' },
+      { id: 'adb', start: at('00:59:55.800'), end: at('00:59:57.000'), kind: 'step' },
+      { id: 'finish', start: at('00:59:57.000'), end: at('00:59:57.010'), kind: 'step' },
       {
         id: 'first-frame',
-        label: 'Until first frame',
         start: at('00:59:57.010'),
         end: at('01:00:03.668'),
         kind: 'wait'
@@ -53,13 +52,12 @@ describe('startup timings', () => {
     expect(result.phases.slice(-3)).toEqual([
       {
         id: 'viewer-wait',
-        label: 'Before viewer opened',
         start: at('00:59:57.010'),
         end: frameAt - 3_000,
         kind: 'wait'
       },
-      { id: 'viewer-session', label: 'Viewer session', start: frameAt - 3_000, end: frameAt - 2_100, kind: 'step' },
-      { id: 'viewer-stream', label: 'Stream to first frame', start: frameAt - 2_100, end: frameAt, kind: 'step' }
+      { id: 'viewer-session', start: frameAt - 3_000, end: frameAt - 2_100, kind: 'step' },
+      { id: 'viewer-stream', start: frameAt - 2_100, end: frameAt, kind: 'step' }
     ])
   })
   it('does not reuse old startup timings after restarting the same container', () => {

@@ -17,17 +17,18 @@ import {
   type ViewerFrameObservation
 } from '@rebroid/core/android/viewer-stream'
 
-export const frameAcknowledgementLabels = {
-  'callback-unavailable': 'Frame callback unavailable',
-  'waiting-for-frame': 'Waiting for a frame',
-  'timestamp-unavailable': 'Frame timestamp unavailable',
-  'waiting-for-quiet': 'Waiting for a quiet frame',
-  'window-expired': 'Acknowledgement window expired',
-  'channel-unavailable': 'Control channel unavailable',
-  'channel-buffered': 'Control channel buffered',
-  'send-failed': 'Send failed',
-  sent: 'Sent'
-} as const satisfies Record<FrameAcknowledgementStatus, string>
+/** Every frame acknowledgement status; the metrics panel names them as `viewer.streaming.frameAcknowledgement.<status>`. */
+const frameAcknowledgementStatuses = {
+  'callback-unavailable': true,
+  'waiting-for-frame': true,
+  'timestamp-unavailable': true,
+  'waiting-for-quiet': true,
+  'window-expired': true,
+  'channel-unavailable': true,
+  'channel-buffered': true,
+  'send-failed': true,
+  sent: true
+} as const satisfies Record<FrameAcknowledgementStatus, true>
 
 const statusCodes = new Set<unknown>(viewerStreamStatusCodes)
 const statusSeverities = new Set<unknown>(viewerStreamStatusSeverities)
@@ -121,6 +122,6 @@ export const isDisplayViewerStreamMetrics = (value: unknown): value is ViewerStr
     ['h264ProfileLevelId', 'negotiatedH264ProfileLevelId', 'sourceAttemptId', 'consumerAttemptId'],
     isString
   ) &&
-  optional(value.frameAcknowledgement, ack => isString(ack) && Object.hasOwn(frameAcknowledgementLabels, ack)) &&
+  optional(value.frameAcknowledgement, ack => isString(ack) && Object.hasOwn(frameAcknowledgementStatuses, ack)) &&
   isEffectiveProfile(value.effectiveProfile) &&
   isFiniteNumber(value.collectedAt)

@@ -9,8 +9,6 @@ import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 export type RuntimeToolId = 'files' | 'ai-agent' | 'workflows'
 interface RuntimeToolDefinition {
   id: RuntimeToolId
-  title: string
-  description: string
   Icon: ComponentType<{ className?: string }>
 }
 export const runtimeInlineSectionClassName = 'rounded-none border-0 bg-transparent p-0 shadow-none backdrop-blur-none'
@@ -29,13 +27,13 @@ export const getRuntimeTools = ({
 }): RuntimeToolDefinition[] => {
   const tools: RuntimeToolDefinition[] = []
   if (aiAgentAvailable && canRunAiAgent(permissions, isFeatureEnabled)) {
-    tools.push({ id: 'ai-agent', title: 'AI agent', description: 'Run AI-assisted tasks', Icon: GradientSparklesIcon })
+    tools.push({ id: 'ai-agent', Icon: GradientSparklesIcon })
   }
   if (isFeatureEnabled('feature.workflows') && hasPermission(permissions, 'automations:run')) {
-    tools.push({ id: 'workflows', title: 'Workflows', description: 'Run workflows for this app', Icon: IconSchema })
+    tools.push({ id: 'workflows', Icon: IconSchema })
   }
   if (resolveRuntimeFileAccess(permissions).canTransferFiles) {
-    tools.push({ id: 'files', title: 'Files', description: 'Manage device files', Icon: IconFolder })
+    tools.push({ id: 'files', Icon: IconFolder })
   }
   return tools
 }

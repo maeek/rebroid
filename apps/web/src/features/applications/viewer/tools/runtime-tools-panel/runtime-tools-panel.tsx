@@ -2,6 +2,7 @@
 
 import { Suspense } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useAiAgentAvailable } from '@/features/applications/detail/ai-agent-availability'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
@@ -12,6 +13,7 @@ import { RuntimeToolPanelLayout } from './runtime-tool-panel-layout'
 import { RuntimeToolLoadingContent, RuntimeToolsPanelLoading } from './runtime-tools-panel-loading'
 
 export const RuntimeToolsPanel = ({ toolId }: { toolId: RuntimeToolId }) => {
+  const t = useTranslations('viewer.tools')
   const router = useRouter()
   const { app, initialSettings, permissions } = useApplicationViewerApp()
   const aiAgentAvailable = useAiAgentAvailable()
@@ -29,8 +31,8 @@ export const RuntimeToolsPanel = ({ toolId }: { toolId: RuntimeToolId }) => {
   if (!available)
     return (
       <Notice
-        title='Tool unavailable'
-        description='This tool is unavailable for your account or disabled by the platform.'
+        title={t('unavailable')}
+        description={t('unavailableDescription')}
       />
     )
 

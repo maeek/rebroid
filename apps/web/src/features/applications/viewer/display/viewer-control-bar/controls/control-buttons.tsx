@@ -10,6 +10,7 @@ import {
   IconLoader2,
   IconScreenshot
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -67,16 +68,19 @@ export const CaptureScreenshotButton = ({
   className?: string
   isCapturing: boolean
   onCaptureScreenshot: () => void
-}) => (
-  <ControlButton
-    label='Capture screenshot'
-    disabled={isCapturing}
-    onClick={onCaptureScreenshot}
-    className={className}
-  >
-    {isCapturing ? <IconLoader2 className='size-4 animate-spin' /> : <IconScreenshot className='size-4' />}
-  </ControlButton>
-)
+}) => {
+  const t = useTranslations('viewer.controls')
+  return (
+    <ControlButton
+      label={t('captureScreenshot')}
+      disabled={isCapturing}
+      onClick={onCaptureScreenshot}
+      className={className}
+    >
+      {isCapturing ? <IconLoader2 className='size-4 animate-spin' /> : <IconScreenshot className='size-4' />}
+    </ControlButton>
+  )
+}
 
 export const KeyboardCaptureButton = ({
   className,
@@ -88,17 +92,20 @@ export const KeyboardCaptureButton = ({
   controlsDisabled: boolean
   keyboardCaptureEnabled: boolean
   onToggleKeyboardCapture?: () => void
-}) => (
-  <ControlButton
-    label={keyboardCaptureEnabled ? 'Disable keyboard capture' : 'Enable keyboard capture'}
-    active={keyboardCaptureEnabled}
-    disabled={controlsDisabled}
-    onClick={onToggleKeyboardCapture}
-    className={cn(className, { 'bg-primary/80': keyboardCaptureEnabled })}
-  >
-    <IconKeyboard className='size-4' />
-  </ControlButton>
-)
+}) => {
+  const t = useTranslations('viewer.controls')
+  return (
+    <ControlButton
+      label={keyboardCaptureEnabled ? t('disableKeyboard') : t('enableKeyboard')}
+      active={keyboardCaptureEnabled}
+      disabled={controlsDisabled}
+      onClick={onToggleKeyboardCapture}
+      className={cn(className, { 'bg-primary/80': keyboardCaptureEnabled })}
+    >
+      <IconKeyboard className='size-4' />
+    </ControlButton>
+  )
+}
 
 export const FullscreenButton = ({
   className,
@@ -108,29 +115,35 @@ export const FullscreenButton = ({
   className?: string
   fullscreen: boolean
   onToggleFullscreen?: () => void
-}) => (
-  <Visible when={Boolean(onToggleFullscreen)}>
-    <ControlButton
-      label={fullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-      onClick={onToggleFullscreen}
-      className={className}
-    >
-      {fullscreen ? <IconArrowsMinimize className='size-4' /> : <IconArrowsMaximize className='size-4' />}
-    </ControlButton>
-  </Visible>
-)
+}) => {
+  const t = useTranslations('viewer.surface')
+  return (
+    <Visible when={Boolean(onToggleFullscreen)}>
+      <ControlButton
+        label={fullscreen ? t('exitFullscreen') : t('enterFullscreen')}
+        onClick={onToggleFullscreen}
+        className={className}
+      >
+        {fullscreen ? <IconArrowsMinimize className='size-4' /> : <IconArrowsMaximize className='size-4' />}
+      </ControlButton>
+    </Visible>
+  )
+}
 
-export const PopoutButton = ({ className, onOpenPopout }: { className?: string; onOpenPopout?: () => void }) => (
-  <Visible when={Boolean(onOpenPopout)}>
-    <ControlButton
-      label='Open viewer in new window'
-      onClick={onOpenPopout}
-      className={className}
-    >
-      <IconExternalLink className='size-4' />
-    </ControlButton>
-  </Visible>
-)
+export const PopoutButton = ({ className, onOpenPopout }: { className?: string; onOpenPopout?: () => void }) => {
+  const t = useTranslations('viewer.surface')
+  return (
+    <Visible when={Boolean(onOpenPopout)}>
+      <ControlButton
+        label={t('openPopout')}
+        onClick={onOpenPopout}
+        className={className}
+      >
+        <IconExternalLink className='size-4' />
+      </ControlButton>
+    </Visible>
+  )
+}
 
 export const AndroidPanelsMenu = ({
   buttonClassName,
@@ -142,42 +155,45 @@ export const AndroidPanelsMenu = ({
   commandDisabled: ControlCommandState
   isCommandPending: ControlCommandState
   sendControl: SendControl
-}) => (
-  <DropdownMenu>
-    <Tooltip>
-      <DropdownMenuTrigger asChild>
-        <TooltipTrigger asChild>
-          <Button
-            size='icon-md'
-            variant='secondary'
-            disabled={panelControls.every(({ command }) => commandDisabled(command))}
-            aria-busy={panelControls.some(({ command }) => isCommandPending(command)) || undefined}
-            aria-label='Android panels'
-            className={buttonClassName}
-          >
-            {renderControlIcon(
-              panelControls.some(({ command }) => isCommandPending(command)),
-              <IconAdjustmentsHorizontal className='size-4' />
-            )}
-          </Button>
-        </TooltipTrigger>
-      </DropdownMenuTrigger>
-      <TooltipContent>Android panels</TooltipContent>
-    </Tooltip>
-    <DropdownMenuContent align='center'>
-      <DropdownMenuGroup>
-        <DropdownMenuLabel>Panels</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {panelControls.map(({ command, label }) => (
-          <DropdownMenuItem
-            key={command}
-            disabled={commandDisabled(command)}
-            onClick={() => sendControl(command)}
-          >
-            {label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuGroup>
-    </DropdownMenuContent>
-  </DropdownMenu>
-)
+}) => {
+  const t = useTranslations('viewer.controls')
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <DropdownMenuTrigger asChild>
+          <TooltipTrigger asChild>
+            <Button
+              size='icon-md'
+              variant='secondary'
+              disabled={panelControls.every(({ command }) => commandDisabled(command))}
+              aria-busy={panelControls.some(({ command }) => isCommandPending(command)) || undefined}
+              aria-label={t('androidPanels')}
+              className={buttonClassName}
+            >
+              {renderControlIcon(
+                panelControls.some(({ command }) => isCommandPending(command)),
+                <IconAdjustmentsHorizontal className='size-4' />
+              )}
+            </Button>
+          </TooltipTrigger>
+        </DropdownMenuTrigger>
+        <TooltipContent>{t('androidPanels')}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align='center'>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{t('panels')}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {panelControls.map(({ command }) => (
+            <DropdownMenuItem
+              key={command}
+              disabled={commandDisabled(command)}
+              onClick={() => sendControl(command)}
+            >
+              {t(`commands.${command}`)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

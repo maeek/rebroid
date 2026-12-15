@@ -10,13 +10,14 @@ import {
   IconTrash
 } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { canStartPlatformContainer } from '@/features/platform/components/runtime-containers-section-model'
 import { ContainerStateBadge } from '@/features/platform/components/runtime-containers-table-parts'
-import { formatUptime } from '@/lib/format-duration'
+import { useFormatters } from '@/lib/use-formatters'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
@@ -31,6 +32,7 @@ type Container = PlatformContainerSummary['container']
  * minutes only. Not the shared minute clock: that one is floored to wall-clock minutes, not to the container start.
  */
 const useUptime = (startedAt: string | null, running: boolean) => {
+  const formatters = useFormatters()
   const [now, setNow] = useState<number | null>(null)
   useEffect(() => {
     if (!running || !startedAt) return
@@ -40,7 +42,7 @@ const useUptime = (startedAt: string | null, running: boolean) => {
     return () => clearInterval(timer)
   }, [running, startedAt])
   const started = startedAt ? Date.parse(startedAt) : Number.NaN
-  return running && now !== null && !Number.isNaN(started) ? formatUptime(now - started, 'minutes') : null
+  return running && now !== null && !Number.isNaN(started) ? formatters.uptime(now - started, 'minutes') : null
 }
 
 const ContainerPowerAction = ({
@@ -54,6 +56,8 @@ const ContainerPowerAction = ({
   onAction?: (action: ContainerPendingAction) => void
   onStart?: () => void
 }) => {
+  const t = useTranslations('platformDetails.container.header')
+  const tCommon = useTranslations('common.actions')
   const running = isContainerRunning(container)
   if (container && canStartPlatformContainer(container)) {
     return (
@@ -64,7 +68,7 @@ const ContainerPowerAction = ({
         onClick={onStart}
       >
         <IconPlayerPlayFilled className='size-4' />
-        Start
+        {tCommon('start')}
       </Button>
     )
   }
@@ -76,7 +80,7 @@ const ContainerPowerAction = ({
       >
         <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>
           <IconDeviceMobile className='size-4' />
-          Start from device
+          {t('startFromDevice')}
         </Link>
       </Button>
     )
@@ -89,7 +93,7 @@ const ContainerPowerAction = ({
       onClick={() => onAction?.('stop')}
     >
       <IconPlayerStopFilled className='size-4' />
-      Stop
+      {tCommon('stop')}
     </Button>
   )
 }
@@ -104,56 +108,61 @@ const ContainerActions = ({
   busy?: boolean
   onAction?: (action: ContainerPendingAction) => void
   onStart?: () => void
-}) => (
-  <div className='flex flex-wrap items-center gap-2'>
-    {container && canRestartThroughDevice(container) ? (
-      <Button
-        type='button'
-        variant='secondary'
-        disabled={!onAction}
-        onClick={() => onAction?.('restart')}
-      >
-        <IconRefresh className='size-4' />
-        Restart
-      </Button>
-    ) : null}
-    <ContainerPowerAction
-      container={container}
-      busy={busy}
-      onAction={onAction}
-      onStart={onStart}
-    />
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+}) => {
+  const t = useTranslations('platformDetails.container.header')
+  const tCommon = useTranslations('common.actions')
+
+  return (
+    <div className='flex flex-wrap items-center gap-2'>
+      {container && canRestartThroughDevice(container) ? (
         <Button
           type='button'
           variant='secondary'
-          size='icon-md'
           disabled={!onAction}
-          aria-label='More container actions'
-          className='aria-expanded:bg-control-border aria-expanded:hover:bg-control-border'
+          onClick={() => onAction?.('restart')}
         >
-          <IconDots
-            aria-hidden
-            className='size-4'
-          />
+          <IconRefresh className='size-4' />
+          {tCommon('restart')}
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align='end'
-        className='min-w-44'
-      >
-        <DropdownMenuItem
-          className='gap-2 text-danger'
-          onSelect={() => onAction?.('remove')}
+      ) : null}
+      <ContainerPowerAction
+        container={container}
+        busy={busy}
+        onAction={onAction}
+        onStart={onStart}
+      />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type='button'
+            variant='secondary'
+            size='icon-md'
+            disabled={!onAction}
+            aria-label={t('moreActions')}
+            className='aria-expanded:bg-control-border aria-expanded:hover:bg-control-border'
+          >
+            <IconDots
+              aria-hidden
+              className='size-4'
+            />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align='end'
+          className='min-w-44'
         >
-          <IconTrash className='size-4' />
-          Remove
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </div>
-)
+          <DropdownMenuItem
+            className='gap-2 text-danger'
+            onSelect={() => onAction?.('remove')}
+          >
+            <IconTrash className='size-4' />
+            {tCommon('remove')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
 
 export const ContainerResourceHeader = () => {
   const { container, startedAt } = useContainerDetailContext()
@@ -183,24 +192,25 @@ export const ContainerResourceHeading = ({
   startedAt?: string | null
   actions?: ReactNode
 }) => {
+  const t = useTranslations('platformDetails')
   const uptime = useUptime(startedAt, isContainerRunning(container))
   return (
     <PageHeader
-      section={{ label: 'Docker' }}
-      breadcrumbLabel={container ? undefined : 'Container'}
-      trail={[{ label: 'Containers', href: '/runtime/containers' }]}
+      section={{ label: t('header.docker') }}
+      breadcrumbLabel={container ? undefined : t('container.header.breadcrumb')}
+      trail={[{ label: t('header.containers'), href: '/runtime/containers' }]}
       title={container?.names[0] ?? container?.shortId ?? <PageTitleSkeleton />}
       badges={
         <>
           {!container ? <Skeleton className='h-5 w-24' /> : null}
           {container ? <ContainerStateBadge state={container.state} /> : null}
-          {container?.managed ? <Badge variant='success'>managed</Badge> : null}
+          {container?.managed ? <Badge variant='success'>{t('container.header.managed')}</Badge> : null}
         </>
       }
       meta={
         <span className='inline-flex flex-wrap gap-x-2'>
           <span className='font-mono'>{container?.shortId ?? <Skeleton className='h-4 w-24' />}</span>
-          {uptime ? <span>· up {uptime}</span> : null}
+          {uptime ? <span>{`· ${t('container.header.uptime', { uptime })}`}</span> : null}
         </span>
       }
       actions={actions ?? <ContainerActions />}

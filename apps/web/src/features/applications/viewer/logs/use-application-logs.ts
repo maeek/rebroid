@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { readApplicationLogs } from '@/features/applications/viewer/logs/read-application-logs'
-import { getToastErrorDescription } from '@/features/applications/viewer/utils/viewer-error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { toast } from '@/hooks/use-toast'
 import { isSourceUnavailableForApp, unavailableSourceMessage, type LogSource } from './app-logs-utils'
@@ -16,10 +17,12 @@ type UseApplicationLogsOptions = {
 
 /** Reads the selected log source while enabled; Live polls every three seconds until a read fails. */
 export const useApplicationLogs = ({ app, enabled = true }: UseApplicationLogsOptions) => {
+  const t = useTranslations('viewer.logs')
+  const failureText = useFailureText()
   const [source, setSource] = useState<LogSource>('orchestrator')
   const [liveRequested, setLiveRequested] = useState(false)
   const sourceUnavailable = isSourceUnavailableForApp(app, source)
-  const unavailableMessage = unavailableSourceMessage(app, source)
+  const unavailableMessage = unavailableSourceMessage(t, app, source)
   const isLive = liveRequested && !sourceUnavailable
   const {
     data: log,
@@ -38,7 +41,7 @@ export const useApplicationLogs = ({ app, enabled = true }: UseApplicationLogsOp
       revalidateOnMount: false,
       onError: error => {
         setLiveRequested(false)
-        toast({ title: 'Could not load logs', description: getToastErrorDescription(error), variant: 'danger' })
+        toast({ title: t('loadFailed'), ...failureText.toastFields(error), variant: 'danger' })
       }
     }
   )

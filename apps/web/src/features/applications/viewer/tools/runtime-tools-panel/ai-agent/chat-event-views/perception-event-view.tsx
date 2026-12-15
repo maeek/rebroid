@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { IconEye } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import {
   AiAssistantText,
@@ -12,10 +13,11 @@ import { ToolEventRow } from './tool-event-view'
 import type { PerceptionTimelineItem } from '../ai-agent-chat-event-utils'
 
 const VisionConfidenceNote = ({ data }: { data: Record<string, unknown> }) => {
+  const t = useTranslations('viewer.ai.perception')
   const correction = typeof data.screenKindCorrectionReason === 'string' ? data.screenKindCorrectionReason : ''
   const confidence = typeof data.visionConfidence === 'number' ? data.visionConfidence : null
   if (!correction && (confidence === null || confidence >= 0.5)) return null
-  const confidenceText = confidence === null ? '' : `Vision confidence ${Math.round(confidence * 100)}%.`
+  const confidenceText = confidence === null ? '' : t('visionConfidence', { percent: Math.round(confidence * 100) })
   return <AiAssistantText muted>{[correction, confidenceText].filter(Boolean).join(' ')}</AiAssistantText>
 }
 
@@ -68,11 +70,12 @@ const OcrNote = ({ data }: { data: Record<string, unknown> }) => {
 }
 
 const VisibleTextNote = ({ data }: { data: Record<string, unknown> }) => {
+  const t = useTranslations('viewer.ai.perception')
   const values = Array.isArray(data.visibleText)
     ? data.visibleText.filter((value): value is string => typeof value === 'string' && value.trim().length > 0)
     : []
   if (values.length === 0) return null
-  return <AiAssistantText muted>{`Visible text: ${values.slice(0, 12).join(', ')}`}</AiAssistantText>
+  return <AiAssistantText muted>{t('visibleText', { values: values.slice(0, 12).join(', ') })}</AiAssistantText>
 }
 
 export const PerceptionDisclosure = ({
@@ -84,6 +87,7 @@ export const PerceptionDisclosure = ({
   data: Record<string, unknown>
   includeObservationValues?: boolean
 }) => {
+  const t = useTranslations('viewer.ai.perception')
   const summary = perceptionSummary(data)
   return (
     <Disclosure
@@ -95,7 +99,7 @@ export const PerceptionDisclosure = ({
           <IconEye className='size-4' />
         </span>
         <span className='grid min-w-0 flex-1 text-left'>
-          <span className='font-medium text-foreground'>Inspected screen</span>
+          <span className='font-medium text-foreground'>{t('inspected')}</span>
           {summary ? <span className='truncate text-xs'>{summary}</span> : null}
         </span>
         <DisclosureChevron
@@ -121,6 +125,7 @@ export const PerceptionDisclosure = ({
 }
 
 export const PerceptionEventView = ({ item, id }: { item: PerceptionTimelineItem; id?: string }) => {
+  const t = useTranslations('viewer.ai.perception')
   const data = {
     ...item.observed.data,
     ...item.summary?.data
@@ -137,7 +142,7 @@ export const PerceptionEventView = ({ item, id }: { item: PerceptionTimelineItem
             <IconEye className='size-4' />
           </span>
           <span className='grid min-w-0 flex-1 text-left'>
-            <span className='font-medium text-foreground'>Inspected screen</span>
+            <span className='font-medium text-foreground'>{t('inspected')}</span>
             {summary ? <span className='truncate text-xs'>{summary}</span> : null}
           </span>
           <DisclosureChevron

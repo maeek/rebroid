@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { renderWithLocale } from '@/test/i18n'
 import { SystemResourcesContent } from './system-resources-content'
 import type { SystemResources } from '@/shared/contracts/system-resources'
 import type { SystemStats } from '@/shared/contracts/system-stats'
@@ -144,5 +145,33 @@ describe('resource outage scope', () => {
     expect(screen.getByRole('region', { name: 'Memory' })).toHaveTextContent('devices 2 GB')
     expect(screen.getByRole('region', { name: 'Docker storage' })).toHaveTextContent('Low on space.')
     expect(screen.getByText('Devices use 4% CPU and 2 GB memory.')).toBeVisible()
+  })
+
+  it('describes the host and device containers in Polish', () => {
+    renderWithLocale(
+      <SystemResourcesContent
+        systemUtilization={stats}
+        resources={{
+          hostMemoryBytes: null,
+          hostCpuCores: null,
+          dockerRootAvailableBytes: null,
+          containersTotal: 22,
+          containersRunning: 2,
+          containersStopped: 20,
+          managedContainersCpuUsagePercent: 4,
+          managedContainersMemoryUsageBytes: 2 * 1024 ** 3,
+          containerStatsCollectedAt: '2026-12-09T10:00:00Z',
+          containerStatsSampled: 1,
+          containers: []
+        }}
+      />,
+      'pl'
+    )
+    expect(screen.getByText('lab-host · macOS arm64 · Apple M4 Pro, 14 rdzeni · czas pracy: 10 dni')).toBeVisible()
+    expect(screen.getByRole('region', { name: 'CPU' })).toHaveTextContent('obciążenie 6,3')
+    expect(
+      screen.getByRole('heading', { name: /22 kontenery urządzeń · uruchomione: 2 · zatrzymane: 20/ })
+    ).toBeVisible()
+    expect(screen.getByText('Urządzenia używają 4% CPU i 2 GB pamięci (próbki z 1 z 2).')).toBeVisible()
   })
 })

@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { getToastErrorDescription } from '@/features/applications/viewer/utils/viewer-error-utils'
+import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { captureApplicationScreenshotAction } from '@/server/orchestrator/applications/actions/runtime/screenshot-actions'
 import {
@@ -22,6 +23,8 @@ export const useDisplayViewerActions = ({
   onSurfacesChanged?: () => void
   setActiveSurfaceId: (surfaceId: string) => void
 }) => {
+  const t = useTranslations('viewer.surface')
+  const failureText = useFailureText()
   const router = useRouter()
   const [isCapturing, startScreenshotTransition] = useTransition()
   const [isAddingDisplay, startAddDisplayTransition] = useTransition()
@@ -50,8 +53,8 @@ export const useDisplayViewerActions = ({
         link.remove()
       } catch (error) {
         toast({
-          title: 'Could not capture screenshot',
-          description: getToastErrorDescription(error),
+          title: t('screenshotFailed'),
+          ...failureText.toastFields(error),
           variant: 'danger'
         })
       }
@@ -65,8 +68,8 @@ export const useDisplayViewerActions = ({
         refreshSurfaces()
       } catch (error) {
         toast({
-          title: 'Could not add display',
-          description: getToastErrorDescription(error),
+          title: t('addFailed'),
+          ...failureText.toastFields(error),
           variant: 'danger'
         })
       }
@@ -99,8 +102,8 @@ export const useDisplayViewerActions = ({
         refreshSurfaces()
       } catch (error) {
         toast({
-          title: 'Could not close display',
-          description: getToastErrorDescription(error),
+          title: t('closeFailed'),
+          ...failureText.toastFields(error),
           variant: 'danger'
         })
       } finally {

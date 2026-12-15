@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { getBff } from '@/lib/http/bff'
@@ -37,17 +38,14 @@ type RuntimeContainerDetailProps =
   | { view: 'terminal'; summary: PlatformContainerSummary }
 
 const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) => {
+  const t = useTranslations('platformDetails.container.notRunning')
   const { container } = details
   const never = container.state === 'created'
   return (
     <Notice
       tone='info'
-      title={never ? 'Created but never started' : `Container is ${container.state}`}
-      description={
-        container.applicationId
-          ? 'Start it from its device to see live resources and open a terminal.'
-          : 'Live resources and the terminal are available while it runs.'
-      }
+      title={never ? t('neverStarted') : t('stateTitle', { state: container.state })}
+      description={container.applicationId ? t('deviceDescription') : t('description')}
       actions={
         <>
           {never ? null : (
@@ -56,7 +54,7 @@ const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) =>
               variant='ghost'
               size='sm'
             >
-              <Link href={containerResourceHref(container.id, 'logs')}>View logs</Link>
+              <Link href={containerResourceHref(container.id, 'logs')}>{t('viewLogs')}</Link>
             </Button>
           )}
           {container.applicationId ? (
@@ -65,7 +63,7 @@ const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) =>
               variant='secondary'
               size='sm'
             >
-              <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>Open device</Link>
+              <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>{t('openDevice')}</Link>
             </Button>
           ) : null}
         </>

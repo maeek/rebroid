@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import type { ChatTurn } from './ai-agent-chat-utils'
@@ -28,6 +29,7 @@ export const useAiAgentWorkflowDraft = ({
   selectedVisionModel: AutomationAiModelCatalogProvider['models'][number] | undefined
   selectedVisionProvider: AutomationAiModelCatalogProvider | undefined
 }) => {
+  const t = useTranslations('viewer.ai.save')
   const [draftingRunId, setDraftingRunId] = useState<string | null>(null)
 
   const saveTurnAsWorkflow = async (turn: ChatTurn) => {
@@ -53,8 +55,8 @@ export const useAiAgentWorkflowDraft = ({
       }
     } catch (draftError) {
       toast({
-        title: 'Could not draft workflow',
-        description: draftError instanceof Error ? draftError.message : 'Unknown error',
+        title: t('failed'),
+        description: draftError instanceof Error ? draftError.message : t('unknown'),
         variant: 'danger'
       })
     } finally {

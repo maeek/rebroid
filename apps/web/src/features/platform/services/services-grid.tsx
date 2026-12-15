@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
@@ -15,9 +17,8 @@ import type { ServiceRow } from './service-row'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-const detailsLabel = 'View details'
 const serviceHealthNote = ({ state }: ServiceRow) =>
-  ['Healthy', 'Disabled'].includes(state.label) ? undefined : state.description
+  ['healthy', 'disabled'].includes(state.status) ? undefined : state.description
 
 export const ServicesGrid = ({
   rows,
@@ -30,6 +31,9 @@ export const ServicesGrid = ({
   disabled?: boolean
   onActivate: (service: ServiceRow) => void
 }) => {
+  const t = useTranslations('platformServices.grid')
+  const formatters = useFormatters()
+  const detailsLabel = t('viewDetails')
   const loading = loadingRowCount !== undefined
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -37,11 +41,11 @@ export const ServicesGrid = ({
     () => [
       {
         accessorKey: 'title',
-        header: 'Service',
+        header: t('columns.service'),
         size: 320,
         enableHiding: false,
         meta: {
-          label: 'Service',
+          label: t('columns.service'),
           compactSlot: 'title',
           skeleton: {
             kind: 'custom',
@@ -86,10 +90,10 @@ export const ServicesGrid = ({
       },
       {
         id: 'state',
-        header: 'Status',
+        header: t('columns.status'),
         size: 240,
         enableHiding: false,
-        meta: { label: 'Status', compactSlot: 'status', skeleton: { kind: 'badge' } },
+        meta: { label: t('columns.status'), compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row: { original: service } }) => {
           const note = serviceHealthNote(service)
           return (
@@ -111,10 +115,10 @@ export const ServicesGrid = ({
       },
       {
         accessorKey: 'endpoint',
-        header: 'Connection',
+        header: t('columns.connection'),
         size: 320,
         meta: {
-          label: 'Connection',
+          label: t('columns.connection'),
           compactSlot: 'details',
           skeleton: {
             kind: 'custom',
@@ -136,16 +140,16 @@ export const ServicesGrid = ({
               ) : null}
               <span
                 className='block truncate text-foreground-muted'
-                title={service.endpoint ?? 'Not configured'}
+                title={service.endpoint ?? t('notConfigured')}
               >
-                <span className={cn('text-xs font-medium', styles.settingsOnly)}>Connection · </span>
-                {service.endpoint ?? 'Not configured'}
+                <span className={cn('text-xs font-medium', styles.settingsOnly)}>{t('connectionPrefix')}</span>
+                {service.endpoint ?? t('notConfigured')}
               </span>
               {service.timeoutMs !== null || service.containerId ? (
                 <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1'>
                   {service.timeoutMs !== null ? (
                     <span className='text-xs tabular-nums text-foreground-muted'>
-                      {service.timeoutMs.toLocaleString('en-GB')} ms timeout
+                      {t('timeout', { timeout: formatters.number(service.timeoutMs) })}
                     </span>
                   ) : null}
                   <ServiceConnectionLinks
@@ -160,13 +164,13 @@ export const ServicesGrid = ({
       },
       {
         id: 'actions',
-        header: 'Actions',
+        header: t('columns.actions'),
         size: 176,
         minSize: 176,
         enableHiding: false,
         enableSorting: false,
         enableResizing: false,
-        meta: { label: 'Actions', skeleton: { kind: 'text', width: 'w-28' } },
+        meta: { label: t('columns.actions'), skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row: { original: service } }) => (
           <ResourceLink
             href={service.href}
@@ -181,7 +185,7 @@ export const ServicesGrid = ({
         )
       }
     ],
-    []
+    [detailsLabel, formatters, t]
   )
   const { rows: visibleRows, searchItems } = useLocalGridSearch(rows, search, service => ({
     key: service.id,
@@ -197,7 +201,7 @@ export const ServicesGrid = ({
         value: searchDraft,
         applied: search,
         scope: 'services',
-        placeholder: 'Search services',
+        placeholder: t('searchPlaceholder'),
         items: searchItems,
         onChange: setSearchDraft,
         onSubmit: setSearch
@@ -212,7 +216,7 @@ export const ServicesGrid = ({
         pageSize={Math.max(visibleRows.length, 1)}
         getRowId={row => row.id}
         rowActivation={{
-          getLabel: row => `${detailsLabel} for ${row.title}`,
+          getLabel: row => t('viewDetailsFor', { service: row.title }),
           onActivate: service => {
             if (!disabled) onActivate(service)
           }
@@ -223,8 +227,8 @@ export const ServicesGrid = ({
           <DataGridEmptyState
             artwork='network'
             artworkSize='page'
-            title='No services available'
-            description='Services will appear here when they are available.'
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
           />
         }
       />

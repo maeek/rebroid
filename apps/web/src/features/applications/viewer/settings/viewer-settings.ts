@@ -6,19 +6,12 @@ import {
 
 export type ViewerPlayer = 'webcodecs'
 
+/** A viewer player; the streaming tools name it as `viewer.streaming.players.<value>`. */
 type ViewerPlayerDefinition = {
   value: ViewerPlayer
-  label: string
-  description: string
 }
 
-export const viewerPlayerDefinitions: ViewerPlayerDefinition[] = [
-  {
-    value: 'webcodecs',
-    label: 'Native low latency',
-    description: 'WebRTC native video with optimized Chromium WebCodecs and Firefox MediaSource fallback.'
-  }
-]
+export const viewerPlayerDefinitions: ViewerPlayerDefinition[] = [{ value: 'webcodecs' }]
 
 export const isViewerPlayer = (value: unknown): value is ViewerPlayer =>
   typeof value === 'string' && viewerPlayerDefinitions.some(player => player.value === value)

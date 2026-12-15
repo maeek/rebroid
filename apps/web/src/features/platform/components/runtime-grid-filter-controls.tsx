@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
@@ -76,44 +77,47 @@ export const RuntimeContainerFilters = ({
   page: PlatformContainersGridResult
   query: PlatformContainersGridQuery
   onUpdate: (patch: Partial<PlatformContainersGridQuery>) => void
-}) => (
-  <>
-    <FilterSelect
-      label='State'
-      value={query.state}
-      options={page.facets.states.map(value => ({ value }))}
-      allLabel='Any state'
-      onValueChange={state => onUpdate({ state })}
-    />
-    <FilterSelect
-      label='Application'
-      searchable
-      value={query.application}
-      options={page.facets.applications.map(value => ({
-        value,
-        label: page.facets.applicationNames?.[value] ?? value
-      }))}
-      allLabel='Any application'
-      onValueChange={application => onUpdate({ application })}
-    />
-    <FilterSelect
-      label='Image'
-      searchable
-      value={query.image}
-      options={page.facets.images.map(value => ({ value }))}
-      allLabel='Any image'
-      onValueChange={image => onUpdate({ image })}
-    />
-    <FilterSelect
-      label='Network'
-      searchable
-      value={query.network}
-      options={page.facets.networks.map(value => ({ value }))}
-      allLabel='Any network'
-      onValueChange={network => onUpdate({ network })}
-    />
-  </>
-)
+}) => {
+  const t = useTranslations('platform.filters.containers')
+  return (
+    <>
+      <FilterSelect
+        label={t('state')}
+        value={query.state}
+        options={page.facets.states.map(value => ({ value }))}
+        allLabel={t('anyState')}
+        onValueChange={state => onUpdate({ state })}
+      />
+      <FilterSelect
+        label={t('application')}
+        searchable
+        value={query.application}
+        options={page.facets.applications.map(value => ({
+          value,
+          label: page.facets.applicationNames?.[value] ?? value
+        }))}
+        allLabel={t('anyApplication')}
+        onValueChange={application => onUpdate({ application })}
+      />
+      <FilterSelect
+        label={t('image')}
+        searchable
+        value={query.image}
+        options={page.facets.images.map(value => ({ value }))}
+        allLabel={t('anyImage')}
+        onValueChange={image => onUpdate({ image })}
+      />
+      <FilterSelect
+        label={t('network')}
+        searchable
+        value={query.network}
+        options={page.facets.networks.map(value => ({ value }))}
+        allLabel={t('anyNetwork')}
+        onValueChange={network => onUpdate({ network })}
+      />
+    </>
+  )
+}
 
 export const RuntimeImageFilters = ({
   page,
@@ -123,58 +127,61 @@ export const RuntimeImageFilters = ({
   page: PlatformImagesGridResult
   query: PlatformImagesGridQuery
   onUpdate: (patch: Partial<PlatformImagesGridQuery>) => void
-}) => (
-  <>
-    <FilterSelect
-      label='Usage'
-      value={query.usage === 'all' ? undefined : query.usage}
-      options={[
-        { value: 'in-use', label: 'In use' },
-        { value: 'unused', label: 'Unused' },
-        { value: 'unknown', label: 'Unknown' }
-      ]}
-      allLabel='Any usage'
-      onValueChange={usage => onUpdate({ usage: (usage as PlatformImagesGridQuery['usage']) ?? 'all' })}
-    />
-    <FilterSelect
-      label='Runtime kind'
-      value={query.runtimeKind === 'all' ? undefined : query.runtimeKind}
-      options={[
-        { value: 'redroid', label: 'Redroid' },
-        { value: 'generic', label: 'Generic' }
-      ]}
-      allLabel='Any runtime'
-      onValueChange={runtimeKind =>
-        onUpdate({ runtimeKind: (runtimeKind as PlatformImagesGridQuery['runtimeKind']) ?? 'all' })
-      }
-    />
-    <FilterSelect
-      label='Android version'
-      value={query.androidVersion}
-      options={page.facets.androidVersions.map(value => ({ value }))}
-      allLabel='Any version'
-      onValueChange={androidVersion => onUpdate({ androidVersion })}
-    />
-    <FilterSelect
-      label='Architecture'
-      value={query.architecture}
-      options={page.facets.architectures.map(value => ({ value }))}
-      allLabel='Any architecture'
-      onValueChange={architecture => onUpdate({ architecture })}
-    />
-    <FilterSelect
-      label='Google services'
-      value={query.gmsMode === 'all' ? undefined : query.gmsMode}
-      options={[
-        { value: 'none', label: 'None' },
-        { value: 'microg', label: 'microG' },
-        { value: 'gapps', label: 'Google Play' }
-      ]}
-      allLabel='Any mode'
-      onValueChange={gmsMode => onUpdate({ gmsMode: (gmsMode as PlatformImagesGridQuery['gmsMode']) ?? 'all' })}
-    />
-  </>
-)
+}) => {
+  const t = useTranslations('platform.filters.images')
+  return (
+    <>
+      <FilterSelect
+        label={t('usage')}
+        value={query.usage === 'all' ? undefined : query.usage}
+        options={[
+          { value: 'in-use', label: t('inUse') },
+          { value: 'unused', label: t('unused') },
+          { value: 'unknown', label: t('unknownUsage') }
+        ]}
+        allLabel={t('anyUsage')}
+        onValueChange={usage => onUpdate({ usage: (usage as PlatformImagesGridQuery['usage']) ?? 'all' })}
+      />
+      <FilterSelect
+        label={t('runtimeKind')}
+        value={query.runtimeKind === 'all' ? undefined : query.runtimeKind}
+        options={[
+          { value: 'redroid', label: 'Redroid' },
+          { value: 'generic', label: t('generic') }
+        ]}
+        allLabel={t('anyRuntime')}
+        onValueChange={runtimeKind =>
+          onUpdate({ runtimeKind: (runtimeKind as PlatformImagesGridQuery['runtimeKind']) ?? 'all' })
+        }
+      />
+      <FilterSelect
+        label={t('androidVersion')}
+        value={query.androidVersion}
+        options={page.facets.androidVersions.map(value => ({ value }))}
+        allLabel={t('anyVersion')}
+        onValueChange={androidVersion => onUpdate({ androidVersion })}
+      />
+      <FilterSelect
+        label={t('architecture')}
+        value={query.architecture}
+        options={page.facets.architectures.map(value => ({ value }))}
+        allLabel={t('anyArchitecture')}
+        onValueChange={architecture => onUpdate({ architecture })}
+      />
+      <FilterSelect
+        label={t('googleServices')}
+        value={query.gmsMode === 'all' ? undefined : query.gmsMode}
+        options={[
+          { value: 'none', label: t('noGoogleServices') },
+          { value: 'microg', label: 'microG' },
+          { value: 'gapps', label: 'Google Play' }
+        ]}
+        allLabel={t('anyMode')}
+        onValueChange={gmsMode => onUpdate({ gmsMode: (gmsMode as PlatformImagesGridQuery['gmsMode']) ?? 'all' })}
+      />
+    </>
+  )
+}
 
 export const RuntimeNetworkFilters = ({
   page,
@@ -184,47 +191,50 @@ export const RuntimeNetworkFilters = ({
   page: PlatformNetworksGridResult
   query: PlatformNetworksGridQuery
   onUpdate: (patch: Partial<PlatformNetworksGridQuery>) => void
-}) => (
-  <>
-    <FilterSelect
-      label='Driver'
-      value={query.driver}
-      options={page.facets.drivers.map(value => ({ value }))}
-      allLabel='Any driver'
-      onValueChange={driver => onUpdate({ driver })}
-    />
-    <FilterSelect
-      label='Docker scope'
-      value={query.dockerScope}
-      options={page.facets.scopes.map(value => ({ value }))}
-      allLabel='Any scope'
-      onValueChange={dockerScope => onUpdate({ dockerScope })}
-    />
-    <FilterSelect
-      label='Characteristic'
-      value={query.trait === 'all' ? undefined : query.trait}
-      options={[
-        { value: 'internal', label: 'Internal' },
-        { value: 'attachable', label: 'Attachable' },
-        { value: 'ingress', label: 'Ingress' }
-      ]}
-      allLabel='Any characteristic'
-      onValueChange={trait => onUpdate({ trait: (trait as PlatformNetworksGridQuery['trait']) ?? 'all' })}
-    />
-    <FilterSelect
-      label='Containers'
-      value={query.attachment === 'all' ? undefined : query.attachment}
-      options={[
-        { value: 'attached', label: 'Has containers' },
-        { value: 'unattached', label: 'No containers' }
-      ]}
-      allLabel='Any attachment state'
-      onValueChange={attachment =>
-        onUpdate({ attachment: (attachment as PlatformNetworksGridQuery['attachment']) ?? 'all' })
-      }
-    />
-  </>
-)
+}) => {
+  const t = useTranslations('platform.filters.networks')
+  return (
+    <>
+      <FilterSelect
+        label={t('driver')}
+        value={query.driver}
+        options={page.facets.drivers.map(value => ({ value }))}
+        allLabel={t('anyDriver')}
+        onValueChange={driver => onUpdate({ driver })}
+      />
+      <FilterSelect
+        label={t('dockerScope')}
+        value={query.dockerScope}
+        options={page.facets.scopes.map(value => ({ value }))}
+        allLabel={t('anyScope')}
+        onValueChange={dockerScope => onUpdate({ dockerScope })}
+      />
+      <FilterSelect
+        label={t('characteristic')}
+        value={query.trait === 'all' ? undefined : query.trait}
+        options={[
+          { value: 'internal', label: t('internal') },
+          { value: 'attachable', label: t('attachable') },
+          { value: 'ingress', label: t('ingress') }
+        ]}
+        allLabel={t('anyCharacteristic')}
+        onValueChange={trait => onUpdate({ trait: (trait as PlatformNetworksGridQuery['trait']) ?? 'all' })}
+      />
+      <FilterSelect
+        label={t('containers')}
+        value={query.attachment === 'all' ? undefined : query.attachment}
+        options={[
+          { value: 'attached', label: t('attached') },
+          { value: 'unattached', label: t('unattached') }
+        ]}
+        allLabel={t('anyAttachment')}
+        onValueChange={attachment =>
+          onUpdate({ attachment: (attachment as PlatformNetworksGridQuery['attachment']) ?? 'all' })
+        }
+      />
+    </>
+  )
+}
 
 export const RuntimeVolumeFilters = ({
   page,
@@ -234,44 +244,47 @@ export const RuntimeVolumeFilters = ({
   page: PlatformVolumesGridResult
   query: PlatformVolumesGridQuery
   onUpdate: (patch: Partial<PlatformVolumesGridQuery>) => void
-}) => (
-  <>
-    <FilterSelect
-      label='Device'
-      searchable
-      value={query.application}
-      options={page.facets.applications.map(value => ({
-        value,
-        label: page.facets.applicationNames[value] ?? value
-      }))}
-      allLabel='Any device'
-      onValueChange={application => onUpdate({ application })}
-    />
-    <FilterSelect
-      label='Device status'
-      value={query.deviceStatus === 'removed' ? 'removed' : undefined}
-      options={[{ value: 'removed', label: 'Removed' }]}
-      allLabel='Any status'
-      onValueChange={deviceStatus => onUpdate({ deviceStatus: deviceStatus === 'removed' ? 'removed' : 'all' })}
-    />
-    <FilterSelect
-      label='Driver'
-      value={query.driver}
-      options={page.facets.drivers.map(value => ({ value }))}
-      allLabel='Any driver'
-      onValueChange={driver => onUpdate({ driver })}
-    />
-    <FilterSelect
-      label='Containers'
-      value={query.attachment === 'all' ? undefined : query.attachment}
-      options={[
-        { value: 'attached', label: 'Mounted' },
-        { value: 'unattached', label: 'Not mounted' }
-      ]}
-      allLabel='Any mount state'
-      onValueChange={attachment =>
-        onUpdate({ attachment: (attachment as PlatformVolumesGridQuery['attachment']) ?? 'all' })
-      }
-    />
-  </>
-)
+}) => {
+  const t = useTranslations('platform.filters.volumes')
+  return (
+    <>
+      <FilterSelect
+        label={t('device')}
+        searchable
+        value={query.application}
+        options={page.facets.applications.map(value => ({
+          value,
+          label: page.facets.applicationNames[value] ?? value
+        }))}
+        allLabel={t('anyDevice')}
+        onValueChange={application => onUpdate({ application })}
+      />
+      <FilterSelect
+        label={t('deviceStatus')}
+        value={query.deviceStatus === 'removed' ? 'removed' : undefined}
+        options={[{ value: 'removed', label: t('removed') }]}
+        allLabel={t('anyStatus')}
+        onValueChange={deviceStatus => onUpdate({ deviceStatus: deviceStatus === 'removed' ? 'removed' : 'all' })}
+      />
+      <FilterSelect
+        label={t('driver')}
+        value={query.driver}
+        options={page.facets.drivers.map(value => ({ value }))}
+        allLabel={t('anyDriver')}
+        onValueChange={driver => onUpdate({ driver })}
+      />
+      <FilterSelect
+        label={t('containers')}
+        value={query.attachment === 'all' ? undefined : query.attachment}
+        options={[
+          { value: 'attached', label: t('attached') },
+          { value: 'unattached', label: t('unattached') }
+        ]}
+        allLabel={t('anyMountState')}
+        onValueChange={attachment =>
+          onUpdate({ attachment: (attachment as PlatformVolumesGridQuery['attachment']) ?? 'all' })
+        }
+      />
+    </>
+  )
+}

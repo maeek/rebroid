@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { IconLoader2, IconPlayerPlay } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Visible } from '@/components/ui/visible'
 import { useApplicationFailureText } from '@/features/applications/model/application-failure'
@@ -33,10 +34,11 @@ export const ViewerPlaceholderScreen = ({
   actions?: ReactNode
   role?: 'status' | 'alert'
 }) => {
+  const t = useTranslations('viewer.player.placeholder')
   const failureText = useApplicationFailureText()
   const viewerPlaceholder = useMemo(
-    () => placeholder ?? getViewerPlaceholder(app, failureText.present),
-    [app, placeholder, failureText]
+    () => placeholder ?? getViewerPlaceholder(t, app, failureText.present),
+    [app, placeholder, t, failureText]
   )
   const provisioningSteps = app && !placeholder ? getProvisioningSteps(app) : null
 
@@ -190,22 +192,25 @@ const ViewerPlaceholderStartButton = ({
   isStarting: boolean
   toneClassName: string
   onStart?: () => void
-}) => (
-  <Button
-    type='button'
-    size='icon-md'
-    variant='secondary'
-    className={cn(
-      'size-12 rounded-full border border-surface-border/70 bg-background/70 hover:bg-primary/20',
-      toneClassName
-    )}
-    disabled={isStarting}
-    onClick={onStart}
-    aria-label={`Start ${appName}`}
-  >
-    {isStarting ? <IconLoader2 className='size-6 motion-safe:animate-spin' /> : <IconPlayerPlay className='size-6' />}
-  </Button>
-)
+}) => {
+  const t = useTranslations('viewer.player')
+  return (
+    <Button
+      type='button'
+      size='icon-md'
+      variant='secondary'
+      className={cn(
+        'size-12 rounded-full border border-surface-border/70 bg-background/70 hover:bg-primary/20',
+        toneClassName
+      )}
+      disabled={isStarting}
+      onClick={onStart}
+      aria-label={t('start', { name: appName ?? '' })}
+    >
+      {isStarting ? <IconLoader2 className='size-6 motion-safe:animate-spin' /> : <IconPlayerPlay className='size-6' />}
+    </Button>
+  )
+}
 
 const ViewerPlaceholderIcon = ({ app }: { app?: AppDefinition }) => {
   if (!app) return null

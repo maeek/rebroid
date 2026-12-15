@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { managedContainerStats } from '@/features/platform/system/managed-container-stats'
 import { useSystemResources } from '@/features/platform/system/use-system-resources'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { formatDateLocale } from '@/lib/format'
-import { formatBytes } from '@/lib/format-bytes'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 
 export const PlatformQuickGlanceSection = ({
@@ -17,10 +17,11 @@ export const PlatformQuickGlanceSection = ({
   refreshKey?: number
   onRefreshComplete?: (succeeded: boolean) => void
 }) => {
+  const t = useTranslations('platform.overview.capacity')
   const failureText = useFailureText()
   const { data: resources, error: caughtError, mutate: refresh } = useSystemResources()
   const lastRefreshKey = useRef(0)
-  const error = caughtError ? failureText.message(caughtError, 'Could not load orchestrator resources.') : null
+  const error = caughtError ? failureText.message(caughtError, t('loadError')) : null
 
   useEffect(() => {
     if (refreshKey > 0 && refreshKey !== lastRefreshKey.current) {
@@ -50,18 +51,21 @@ export const PlatformCapacityContent = ({
   error?: string | null
   loading?: boolean
 }) => {
+  const t = useTranslations('platform.overview.capacity')
+  const managedStatsT = useTranslations('platformSystem.managedStats')
+  const format = useFormatters()
   if (error && !resources) {
     return (
       <Notice
         tone='warning'
-        title='Capacity unavailable'
-        description='Refresh Overview to load capacity.'
+        title={t('unavailable')}
+        description={t('loadHint')}
         details={error}
       />
     )
   }
 
-  const stats = managedContainerStats(resources)
+  const stats = managedContainerStats(resources, managedStatsT, format)
   const sampled = resources ? (resources.containerStatsSampled ?? resources.containersRunning) : 0
   const usable = Boolean(resources) && !(resources && resources.containersRunning > 0 && sampled === 0)
   const cores = resources?.hostCpuCores
@@ -71,41 +75,41 @@ export const PlatformCapacityContent = ({
   const memoryShare =
     usable && resources && hostMemory ? resources.managedContainersMemoryUsageBytes / hostMemory : null
 
-  let samplingNote = 'Container stats refresh on demand and may reuse a recent sample.'
-  if (resources?.containersRunning === 0) samplingNote = 'No managed containers are running.'
+  let samplingNote = t('samplingNote')
+  if (resources?.containersRunning === 0) samplingNote = t('noneRunning')
   if (stats.coverage) samplingNote = `${stats.coverage}.`
   return (
     <>
       {error ? (
         <Notice
           tone='warning'
-          title='Capacity could not be refreshed'
+          title={t('refreshFailed')}
           details={error}
-          description='Showing the last collected values. Refresh Overview to try again.'
+          description={t('showingLast')}
         />
       ) : null}
       <dl className='grid gap-4'>
         <CapacityMeter
-          label='CPU'
-          detail={cores ? `${cores} ${cores === 1 ? 'core' : 'cores'}` : undefined}
+          label={t('cpu')}
+          detail={cores ? t('cores', { count: cores }) : undefined}
           value={stats.cpu}
           share={cpuShare}
           loading={loading}
         />
         <CapacityMeter
-          label='Memory'
-          detail={hostMemory ? `of ${formatBytes(hostMemory)}` : undefined}
+          label={t('memory')}
+          detail={hostMemory ? t('ofMemory', { size: format.bytes(hostMemory) }) : undefined}
           value={stats.memory}
           share={memoryShare}
           loading={loading}
         />
         <div className='flex items-center justify-between gap-3 text-sm'>
-          <dt className='text-foreground-muted'>Running containers</dt>
+          <dt className='text-foreground-muted'>{t('runningContainers')}</dt>
           <dd className='font-medium tabular-nums'>
             {loading || !resources ? (
               <Skeleton className='h-5 w-10' />
             ) : (
-              `${resources.containersRunning}/${resources.containersTotal}`
+              `${format.number(resources.containersRunning)}/${format.number(resources.containersTotal)}`
             )}
           </dd>
         </div>
@@ -113,7 +117,7 @@ export const PlatformCapacityContent = ({
       <div className='text-xs text-foreground-muted'>
         {loading ? <Skeleton className='h-4 w-44' /> : samplingNote}
         {resources?.containerStatsCollectedAt
-          ? ` Last sample: ${formatDateLocale(resources.containerStatsCollectedAt)}`
+          ? ` ${t('lastSample', { time: format.dateTime(resources.containerStatsCollectedAt) })}`
           : ''}
       </div>
     </>
@@ -145,7 +149,7 @@ const CapacityMeter = ({
       <div className='flex items-baseline justify-between gap-3 text-sm'>
         <dt className='text-foreground-muted'>
           {label}
-          {detail ? <span className='text-xs'> · {detail}</span> : null}
+          {detail ? <span className='text-xs'>{` · ${detail}`}</span> : null}
         </dt>
         <dd className='font-medium tabular-nums'>{loading ? <Skeleton className='h-5 w-12' /> : value}</dd>
       </div>

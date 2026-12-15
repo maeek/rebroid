@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import {
   cancelViewerPointPick,
@@ -16,6 +17,7 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value))
  * click on the screen chooses it instead of reaching the device; Escape cancels.
  */
 export const ViewerPointOverlay = ({ deviceId }: { deviceId: string }) => {
+  const t = useTranslations('viewer.surface')
   const hint = useSyncExternalStore(subscribeViewerPointHint, getViewerPointHint, () => null)
   const shown = hint?.deviceId === deviceId ? hint : null
   const picking = Boolean(shown?.picking)
@@ -53,7 +55,7 @@ export const ViewerPointOverlay = ({ deviceId }: { deviceId: string }) => {
     >
       {picking ? (
         <span className='absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-surface-floating-control px-3 py-1 text-xs font-medium text-foreground shadow-control'>
-          Click where the step should act · Esc cancels
+          {t('pickHint')}
         </span>
       ) : null}
       {shown?.point ? (

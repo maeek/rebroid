@@ -5,11 +5,15 @@ import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { readNetworkInspect } from '../inspect/docker-inspect'
 import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformContainer, PlatformNetwork, PlatformNetworkDetails } from '@/shared/contracts/platform'
+import type { useTranslations } from 'next-intl'
 
 /**
  * The network neighbourhood of one container or one network, laid out in columns from the resource on the left to
  * the way out of the host on the right. Only the resource's own connections are drawn, never the wider topology.
  */
+
+/** Translates the drawing's captions; `platformDetails.topology`. */
+export type TopologyTranslator = ReturnType<typeof useTranslations<'platformDetails.topology'>>
 
 type TopologySide = 'left' | 'right' | 'top' | 'bottom'
 
@@ -61,6 +65,7 @@ type TopologyNetwork = Pick<PlatformNetwork, 'id' | 'name' | 'driver' | 'interna
 type ContainerPort = PlatformContainer['ports'][number]
 
 export type ContainerTopologyInput = {
+  t: TopologyTranslator
   container: Pick<PlatformContainer, 'id' | 'names' | 'shortId' | 'state' | 'ports' | 'applicationName'>
   endpoints: { network: string; ipAddress: string | null; gateway: string | null }[]
   /** Networks the container is attached to, matched to its endpoints by name. */
@@ -72,6 +77,7 @@ export type ContainerTopologyInput = {
 }
 
 export type NetworkTopologyInput = {
+  t: TopologyTranslator
   network: TopologyNetwork
   containers: (Pick<PlatformContainer, 'id' | 'names' | 'shortId' | 'state' | 'applicationName'> & {
     address: string | null
@@ -111,9 +117,9 @@ const networkHref = (id: string) => `/runtime/networks/${encodeURIComponent(id)}
 
 const noNetworking = (network: TopologyNetwork) => network.driver === 'null' || network.driver === 'none'
 
-const networkDetail = (network: TopologyNetwork) => {
-  if (network.driver === 'host') return 'host · shares the host stack'
-  if (noNetworking(network)) return 'none · no networking'
+const networkDetail = (t: TopologyTranslator, network: TopologyNetwork) => {
+  if (network.driver === 'host') return t('network.hostDriver')
+  if (noNetworking(network)) return t('network.noneDriver')
   return [network.driver, ...network.subnets].join(' · ')
 }
 
@@ -121,31 +127,33 @@ type ExitRoute =
   { kind: 'blocked'; title: string; detail: string } | { kind: 'outbound'; gateway: string | null; via: string }
 
 /** How traffic from a network leaves the host, from Docker's own settings only. */
-const exitRoute = (network: TopologyNetwork, gateway: string | null): ExitRoute => {
-  if (noNetworking(network)) return { kind: 'blocked', title: 'No outbound', detail: 'No network interface' }
-  if (network.internal) return { kind: 'blocked', title: 'No outbound', detail: 'Internal network' }
+const exitRoute = (t: TopologyTranslator, network: TopologyNetwork, gateway: string | null): ExitRoute => {
+  if (noNetworking(network)) return { kind: 'blocked', title: t('outbound.none'), detail: t('outbound.noInterface') }
+  if (network.internal) return { kind: 'blocked', title: t('outbound.none'), detail: t('outbound.internal') }
   if (network.driver === 'host') return { kind: 'outbound', gateway: null, via: 'host' }
   return { kind: 'outbound', gateway, via: network.driver === 'bridge' ? 'host' : network.driver }
 }
 
-const allowedDestinations = (count: number) => (count === 0 ? 'nothing allowed' : `${count} allowed`)
-
-const topologyPolicy = (device: FirewallPolicyApplication): TopologyPolicy => {
+const topologyPolicy = (t: TopologyTranslator, device: FirewallPolicyApplication): TopologyPolicy => {
   const { policy } = device.network
   const enforcement = outboundEnforcement(device.status.currentStatus, policy)
   return {
     access: outboundAccessLabel(policy),
     href: appResourceHref(device.id, 'network'),
     enforcement: policy.enabled
-      ? `${enforcement.label} · ${allowedDestinations(policy.allowCidrs.length)}`
+      ? `${enforcement.label} · ${t('outbound.allowed', { count: policy.allowCidrs.length })}`
       : enforcement.label,
     tone: enforcement.tone,
     description: enforcement.description
   }
 }
 
-const outboundDetail = (vias: Set<string>) =>
-  `Through ${[...vias].map(via => (via === 'host' ? 'the host' : `the ${via} driver`)).join(' or ')}`
+const outboundDetail = (t: TopologyTranslator, vias: Set<string>) =>
+  t('outbound.through', {
+    route: [...vias]
+      .map(via => (via === 'host' ? t('outbound.viaHost') : t('outbound.viaDriver', { driver: via })))
+      .join(t('outbound.or'))
+  })
 
 const edge = (
   source: string,
@@ -192,7 +200,13 @@ type Route = {
   focused: boolean
 }
 
-const membersNode = (network: TopologyNetwork, members: TopologyMember[], x: number, y: number): TopologyNode => {
+const membersNode = (
+  t: TopologyTranslator,
+  network: TopologyNetwork,
+  members: TopologyMember[],
+  x: number,
+  y: number
+): TopologyNode => {
   const shown = members.slice(0, membersShown)
   const hiddenCount = members.length - shown.length
   return {
@@ -203,7 +217,7 @@ const membersNode = (network: TopologyNetwork, members: TopologyMember[], x: num
     height: size.membersChrome + size.memberRow * (shown.length + (hiddenCount ? 1 : 0)),
     data: {
       kind: 'members',
-      title: 'Also on this network',
+      title: t('members.title'),
       members: shown,
       hiddenCount,
       href: hiddenCount ? networkHref(network.id) : null
@@ -215,7 +229,7 @@ const membersNode = (network: TopologyNetwork, members: TopologyMember[], x: num
  * Lays out each network as one route: network, then gateway, then the shared way out. Routes stack downward, each
  * with the network's other members listed under it. Returns the centre of each network for the caller's nodes.
  */
-const layoutRoutes = (routes: Route[], networkX: number, policy: TopologyPolicy | null) => {
+const layoutRoutes = (t: TopologyTranslator, routes: Route[], networkX: number, policy: TopologyPolicy | null) => {
   const gatewayX = networkX + size.network.width + columnGap
   const outboundX = gatewayX + size.gateway.width + columnGap
   const nodes: TopologyNode[] = []
@@ -235,7 +249,7 @@ const layoutRoutes = (routes: Route[], networkX: number, policy: TopologyPolicy 
       data: {
         kind: 'network',
         title: network.name,
-        detail: networkDetail(network),
+        detail: networkDetail(t, network),
         href: focused ? null : networkHref(network.id),
         focused
       }
@@ -244,7 +258,7 @@ const layoutRoutes = (routes: Route[], networkX: number, policy: TopologyPolicy 
     const centre = centreY(networkNode)
     networkCentres.push(centre)
 
-    const route = exitRoute(network, gateway)
+    const route = exitRoute(t, network, gateway)
     if (route.kind === 'blocked') {
       const blockedId = `blocked:${network.id}`
       nodes.push(
@@ -277,7 +291,7 @@ const layoutRoutes = (routes: Route[], networkX: number, policy: TopologyPolicy 
 
     let rowHeight = size.network.height
     if (members?.length) {
-      const node = membersNode(network, members, networkX, top + size.network.height + membersGap)
+      const node = membersNode(t, network, members, networkX, top + size.network.height + membersGap)
       nodes.push(node)
       edges.push(
         edge(networkId, node.id, { sourceSide: 'bottom', targetSide: 'top', tone: 'muted', dashed: true, arrow: false })
@@ -295,7 +309,13 @@ const layoutRoutes = (routes: Route[], networkX: number, policy: TopologyPolicy 
           id: 'outbound',
           x: outboundX,
           ...(policy ? size.outboundWithPolicy : size.outbound),
-          data: { kind: 'outbound', title: 'Outbound', detail: outboundDetail(vias), blocked: false, policy }
+          data: {
+            kind: 'outbound',
+            title: t('outbound.title'),
+            detail: outboundDetail(t, vias),
+            blocked: false,
+            policy
+          }
         },
         centre
       )
@@ -313,6 +333,7 @@ const publishedBindings = (ports: ContainerPort[]) =>
 
 /** The container, each network it is attached to and the way out of the host, or null without networks. */
 export const buildContainerTopology = ({
+  t,
   container,
   endpoints,
   networks,
@@ -341,9 +362,10 @@ export const buildContainerTopology = ({
   const bindings = publishedBindings(container.ports)
   const containerX = bindings.length ? size.host.width + columnGap : 0
   const { nodes, edges, networkCentres } = layoutRoutes(
+    t,
     routes,
     containerX + size.container.width + labelledColumnGap,
-    egress ? topologyPolicy(egress) : null
+    egress ? topologyPolicy(t, egress) : null
   )
   const centre = (networkCentres[0] + networkCentres[networkCentres.length - 1]) / 2
 
@@ -385,7 +407,7 @@ export const buildContainerTopology = ({
   for (const { endpoint, network } of routes) {
     leadingEdges.push(
       edge('container', `network:${network.id}`, {
-        label: endpoint.ipAddress ?? (isContainerRunning(container) ? 'No address' : 'Assigned when running')
+        label: endpoint.ipAddress ?? (isContainerRunning(container) ? t('address.none') : t('address.whenRunning'))
       })
     )
   }
@@ -394,14 +416,15 @@ export const buildContainerTopology = ({
 }
 
 /** The network, the containers attached to it and the way out of the host. */
-export const buildNetworkTopology = ({ network, containers, egress }: NetworkTopologyInput): Topology => {
+export const buildNetworkTopology = ({ t, network, containers, egress }: NetworkTopologyInput): Topology => {
   const shown = containers.slice(0, networkContainersShown)
   const hiddenCount = containers.length - shown.length
   const networkX = containers.length ? size.container.width + columnGap + 32 : 0
   const { nodes, edges, networkCentres } = layoutRoutes(
+    t,
     [{ network, gateway: network.gateways[0] ?? null, members: null, focused: true }],
     networkX,
-    egress ? topologyPolicy(egress) : null
+    egress ? topologyPolicy(t, egress) : null
   )
   const networkId = `network:${network.id}`
   const step = size.container.height + networkContainerGap
@@ -427,7 +450,13 @@ export const buildNetworkTopology = ({ network, containers, egress }: NetworkTop
       y: shown.length * step,
       width: size.container.width,
       height: size.membersChrome,
-      data: { kind: 'members', title: `${hiddenCount} more attached`, members: [], hiddenCount, href: null }
+      data: {
+        kind: 'members',
+        title: t('members.moreAttached', { count: hiddenCount }),
+        members: [],
+        hiddenCount,
+        href: null
+      }
     })
   }
 

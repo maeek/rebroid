@@ -18,6 +18,7 @@ import {
   type ViewerPresentationMessage,
   type ViewerRecordInputMessage
 } from '@rebroid/core/android/viewer-messages'
+import { useTranslations } from 'next-intl'
 import {
   isDisplayViewerStreamMetrics,
   isDisplayViewerStreamStatus
@@ -67,6 +68,7 @@ export const DisplayViewerFrame = ({
   onActivate?: () => void
   onMinimizeShortcut?: () => void
 }) => {
+  const t = useTranslations('viewer.frame')
   const iframeRef = useRef<HTMLIFrameElement>(null)
   const hasSizeEvent = useRef(false)
   const capturesKeyboard = isActive && keyboardCaptureEnabled && !compact
@@ -137,9 +139,9 @@ export const DisplayViewerFrame = ({
     hasSizeEvent.current = false
     const pending = pendingControls.current
     return () => {
-      for (const finish of pending.values()) finish('The viewer display changed.')
+      for (const finish of pending.values()) finish(t('displayChanged'))
     }
-  }, [src])
+  }, [src, t])
 
   useEffect(postPresentation, [postPresentation, src])
   useEffect(postRecordInput, [postRecordInput, src])
@@ -162,7 +164,7 @@ export const DisplayViewerFrame = ({
         return
       }
       if (fromViewer && isViewerControlResultMessage(event.data)) {
-        const failure = event.data.message || 'The viewer did not execute the command.'
+        const failure = event.data.message || t('commandFailed')
         pendingControls.current.get(event.data.requestId)?.(event.data.ok ? undefined : failure)
         return
       }
@@ -223,7 +225,8 @@ export const DisplayViewerFrame = ({
     postKeyboardCapturePreference,
     surfaceId,
     recordsInput,
-    deviceId
+    deviceId,
+    t
   ])
 
   useEffect(() => {
@@ -246,7 +249,7 @@ export const DisplayViewerFrame = ({
           pendingControls.current.delete(requestId)
           onResult(error)
         }
-        const timer = window.setTimeout(() => finish('The viewer did not confirm the command.'), 9_000)
+        const timer = window.setTimeout(() => finish(t('commandUnconfirmed')), 9_000)
         pendingControls.current.set(requestId, finish)
       }
       targetWindow.postMessage(
@@ -264,7 +267,7 @@ export const DisplayViewerFrame = ({
     return () => {
       window.removeEventListener(viewerControlCommandEventType, relayControlCommand)
     }
-  }, [compact, getViewerOrigin, isActive, surfaceId])
+  }, [compact, getViewerOrigin, isActive, surfaceId, t])
 
   useEffect(() => {
     if (!capturesKeyboard) return listenForViewerWorkspaceSearch(iframeRef.current)
@@ -277,8 +280,8 @@ export const DisplayViewerFrame = ({
             void copyDeviceSelection(clipboardSessionId, signal(), prefix).catch(() => {
               if (!lifetime.signal.aborted)
                 toast({
-                  title: 'Could not copy to this browser',
-                  description: 'Choose Read Android clipboard, then Copy to this device.',
+                  title: t('copyFailed'),
+                  description: t('copyFailedDescription'),
                   variant: 'danger'
                 })
             })
@@ -289,16 +292,16 @@ export const DisplayViewerFrame = ({
         ? text => {
             if (text.length > viewerClipboardTextMaxLength) {
               toast({
-                title: 'Paste is too long',
-                description: 'Paste up to 65,536 characters at once.',
+                title: t('pasteTooLong'),
+                description: t('pasteTooLongDescription', { max: viewerClipboardTextMaxLength }),
                 variant: 'danger'
               })
               return
             }
             void requestClipboard(clipboardSessionId, { action: 'paste', text }, signal(), prefix).catch(() =>
               toast({
-                title: 'Could not confirm paste',
-                description: 'Check the device before retrying.',
+                title: t('pasteUnconfirmed'),
+                description: t('pasteUnconfirmedDescription'),
                 variant: 'danger'
               })
             )
@@ -312,12 +315,12 @@ export const DisplayViewerFrame = ({
       lifetime.abort()
       stop()
     }
-  }, [capturesKeyboard, getViewerOrigin, clipboardSessionId, src])
+  }, [capturesKeyboard, getViewerOrigin, clipboardSessionId, src, t])
 
   return (
     <iframe
       ref={iframeRef}
-      title='display viewer'
+      title={t('iframeTitle')}
       src={src}
       className='block h-full w-full border-0 bg-black'
       data-viewer-compact={compact ? '' : undefined}

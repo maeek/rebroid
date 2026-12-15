@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
@@ -7,29 +8,24 @@ import {
   useContainerDetailContext,
   useContainerDetailControllerContext
 } from '@/features/platform/details/runtime-container-detail/container-detail-context'
-import {
-  actionDialogCopy,
-  getActionButtonLabel
-} from '@/features/platform/details/runtime-container-detail/container-detail-utils'
-
-const pendingLabels = { stop: 'Stopping…', restart: 'Restarting…', remove: 'Removing…' } as const
+import { getActionButtonLabel } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
 
 export const ContainerActionDialog = () => {
   const { container } = useContainerDetailContext()
   const { closeActionDialog, forceRemove, isActing, pendingAction, runAction, setForceRemove } =
     useContainerDetailControllerContext()
+  const t = useTranslations('platformDetails.container.actions')
   const action = pendingAction ?? 'remove'
-  const copy = actionDialogCopy[action]
 
   return (
     <ConfirmMutationDialog
       open={Boolean(pendingAction)}
-      title={`${copy.verb} “${container.names[0] ?? container.shortId}”?`}
-      description={copy.description}
+      title={t(`${action}.title`, { name: container.names[0] ?? container.shortId })}
+      description={t(`${action}.description`)}
       tone={action === 'remove' ? 'danger' : 'warning'}
-      confirmLabel={getActionButtonLabel(action, forceRemove)}
+      confirmLabel={t(getActionButtonLabel(action, forceRemove))}
       pending={isActing}
-      pendingLabel={pendingLabels[action]}
+      pendingLabel={t(`${action}.pending`)}
       onConfirm={() => void runAction()}
       onOpenChange={open => {
         closeActionDialog(open)
@@ -41,8 +37,8 @@ export const ContainerActionDialog = () => {
       {pendingAction === 'remove' ? (
         <FormField
           layout='horizontal'
-          label='Force removal'
-          description='Use if normal removal fails or Docker is stuck removing the container.'
+          label={t('forceRemove.label')}
+          description={t('forceRemove.description')}
         >
           <Checkbox
             checked={forceRemove}

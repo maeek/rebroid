@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { IconPlayerPlay, IconSchema } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -37,6 +38,7 @@ export const AppAutomationRunAction = ({
   initialWorkflowId?: string
   onRunStarted?: (run: AutomationRun, workflowName: string | null) => void
 }) => {
+  const t = useTranslations('viewer.actions.runWorkflow')
   const failureText = useFailureText()
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
@@ -99,22 +101,22 @@ export const AppAutomationRunAction = ({
       if ('staleInputs' in result) {
         inputs.setValues({})
         retry()
-        toast({ title: 'Could not run workflow', description: staleRunInputsMessage, variant: 'danger' })
+        toast({ title: t('failed'), description: staleRunInputsMessage, variant: 'danger' })
         return
       }
       // A caller that opens the run already shows its status, so the toast is only for callers that stay put.
       if (onRunStarted) onRunStarted(result, selectedWorkflow.name)
       else
         toast({
-          title: 'Workflow queued',
-          description: `Run ${result.id.slice(0, 8)} was added to the queue.`,
+          title: t('queued'),
+          description: t('queuedDescription', { run: result.id.slice(0, 8) }),
           variant: 'success'
         })
       setOpen(false)
     } catch (error) {
       toast({
-        title: 'Could not run workflow',
-        ...failureText.toastFields(error, 'Check run history before starting the workflow again.'),
+        title: t('failed'),
+        ...failureText.toastFields(error, t('failedFallback')),
         variant: 'danger'
       })
     } finally {
@@ -132,10 +134,10 @@ export const AppAutomationRunAction = ({
             onClick={() => setOpen(true)}
           >
             <IconSchema className='size-4' />
-            Run workflow
+            {t('action')}
           </Button>
         </TooltipTrigger>
-        <TooltipContent>Run workflow</TooltipContent>
+        <TooltipContent>{t('action')}</TooltipContent>
       </Tooltip>
       <Dialog
         open={open}
@@ -150,15 +152,15 @@ export const AppAutomationRunAction = ({
           showCloseButton={!running}
         >
           <DialogHeader>
-            <DialogTitle>Run workflow</DialogTitle>
-            <DialogDescription>Select a workflow and runtime profile for this app.</DialogDescription>
+            <DialogTitle>{t('title')}</DialogTitle>
+            <DialogDescription>{t('description')}</DialogDescription>
           </DialogHeader>
           <fieldset
             disabled={running}
             className='grid min-w-0 gap-4'
           >
             <FormField
-              label='Workflow'
+              label={t('workflow')}
               layout='vertical'
             >
               <SingleSelectCombobox
@@ -168,7 +170,7 @@ export const AppAutomationRunAction = ({
                   setAutomationId(id)
                   inputs.setValues({})
                 }}
-                placeholder='Search workflows'
+                placeholder={t('searchWorkflows')}
                 options={automations?.map(workflow => ({ value: workflow.id, label: workflow.name })) ?? []}
               />
             </FormField>
@@ -178,24 +180,20 @@ export const AppAutomationRunAction = ({
               values={inputs.values}
               onChange={inputs.setValues}
             />
-            {loadError ? (
-              <Notice tone='danger'>{failureText.message(loadError, 'Could not load workflows.')}</Notice>
-            ) : null}
+            {loadError ? <Notice tone='danger'>{failureText.message(loadError, t('loadFailed'))}</Notice> : null}
             {loading && !automations?.length ? (
               <p
                 role='status'
                 className='text-sm text-foreground-muted'
               >
-                Loading workflows…
+                {t('loading')}
               </p>
             ) : null}
             {!loading && !loadError && initialWorkflowId && !!automations?.length && !selectedWorkflow ? (
-              <Notice>The requested workflow is unavailable. Choose another workflow.</Notice>
+              <Notice>{t('unavailable')}</Notice>
             ) : null}
             {!loading && !loadError && automations?.length === 0 ? (
-              <p className='text-sm text-foreground-muted'>
-                No workflows are available. Create a workflow or ask its owner for access.
-              </p>
+              <p className='text-sm text-foreground-muted'>{t('empty')}</p>
             ) : null}
             <ApplicationProfileSelect
               mode={profileMode}
@@ -209,8 +207,8 @@ export const AppAutomationRunAction = ({
               onNameChange={setProfileName}
             />
             <FormField
-              label='Start app if needed'
-              description='Start a stopped app before running the workflow. Otherwise, the app must already be running.'
+              label={t('startIfNeeded')}
+              description={t('startIfNeededDescription')}
               layout='vertical'
             >
               <Switch
@@ -253,7 +251,7 @@ export const AppAutomationRunAction = ({
                     onClick={retry}
                     disabled={loading || running}
                   >
-                    Retry
+                    {t('retry')}
                   </Button>
                 ) : null}
               </>
@@ -262,12 +260,12 @@ export const AppAutomationRunAction = ({
             onCancel={() => setOpen(false)}
             disabled={!selectedWorkflow}
             pending={running}
-            pendingLabel='Queuing…'
+            pendingLabel={t('queuing')}
             onSubmit={() => void run()}
             submitLabel={
               <>
                 <IconPlayerPlay className='size-4' />
-                Run workflow
+                {t('action')}
               </>
             }
           />

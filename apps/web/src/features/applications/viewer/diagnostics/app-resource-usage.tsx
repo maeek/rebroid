@@ -1,31 +1,55 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
 import { readApplicationRuntimeStats } from '@/features/applications/viewer/diagnostics/read-application-runtime-stats'
+import { useFormatters } from '@/lib/use-formatters'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 
 /** The configured limits, shown with the live usage on the diagnostics page. */
-const appResourceLimitFields = (app?: AppDefinition): DetailField[] => [
-  { label: 'Memory limit', value: app?.memoryLimitMb === null ? 'Runtime default' : `${app?.memoryLimitMb} MB` },
-  { label: 'CPU limit', value: app?.cpuLimitCpus === null ? 'Runtime default' : `${app?.cpuLimitCpus} cores` },
+const appResourceLimitFields = (
+  t: ViewerTranslator<'viewer.diagnostics.resources'>,
+  formatNumber: (value: number) => string,
+  app?: AppDefinition
+): DetailField[] => [
   {
-    label: 'Idle timeout',
-    value: app?.inactivityTimeoutSeconds === -1 ? 'Unlimited' : `${app?.inactivityTimeoutSeconds} seconds`
+    label: t('memoryLimit'),
+    value:
+      app?.memoryLimitMb === null || app?.memoryLimitMb === undefined
+        ? t('runtimeDefault')
+        : t('megabytes', { size: formatNumber(app.memoryLimitMb) })
+  },
+  {
+    label: t('cpuLimit'),
+    value:
+      app?.cpuLimitCpus === null || app?.cpuLimitCpus === undefined
+        ? t('runtimeDefault')
+        : t('cores', { count: app.cpuLimitCpus })
+  },
+  {
+    label: t('idleTimeout'),
+    value:
+      app?.inactivityTimeoutSeconds === -1 || app?.inactivityTimeoutSeconds === undefined
+        ? t('unlimited')
+        : t('seconds', { count: app.inactivityTimeoutSeconds })
   }
 ]
 
 /** Live CPU, memory and network usage while the device runs, with its configured limits. */
 export const AppResourceUsage = ({ app, loading = false }: { app?: AppDefinition; loading?: boolean }) => {
+  const t = useTranslations('viewer.diagnostics.resources')
+  const formatters = useFormatters()
   const running = app?.status === 'running'
   const limits = (
     <DetailFields
       // Without graphs, the section title already names the limits.
-      title={running ? 'Limits' : undefined}
+      title={running ? t('limits') : undefined}
       loading={loading}
-      fields={appResourceLimitFields(app)}
+      fields={appResourceLimitFields(t, formatters.number, app)}
     />
   )
   if (running && app)
@@ -33,7 +57,7 @@ export const AppResourceUsage = ({ app, loading = false }: { app?: AppDefinition
       <LiveResourcesSection
         // A new runtime starts a new history.
         key={app.containerId ?? 'runtime'}
-        title='Resources'
+        title={t('title')}
         queryKey={['applications', app.id, 'runtime', 'stats']}
         readStats={signal => readApplicationRuntimeStats(app.id, signal)}
       >
@@ -42,8 +66,8 @@ export const AppResourceUsage = ({ app, loading = false }: { app?: AppDefinition
     )
   return (
     <Section
-      title='Resources'
-      description={loading ? undefined : 'Live CPU, memory and network graphs appear while the device runs.'}
+      title={t('title')}
+      description={loading ? undefined : t('description')}
       surface='plain'
       headingSpacing='compact'
       className={editorSectionClassName}

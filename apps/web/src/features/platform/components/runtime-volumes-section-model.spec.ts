@@ -1,4 +1,6 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
@@ -6,12 +8,15 @@ import {
   unmeasuredVolumeNames,
   volumeHref,
   volumeNameBatches,
+  volumeRemovalBlock,
   volumeRemovalBlocker,
   volumeMeasurementProgress,
   volumeDeviceHref,
   volumeSizeSummary
 } from './runtime-volumes-section-model'
 import type { PlatformVolume, PlatformVolumeSize } from '@/shared/contracts/platform'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'platform' })
 
 const size = (overrides: Partial<PlatformVolumeSize> = {}): PlatformVolumeSize => ({
   volumeName: 'data',
@@ -83,12 +88,16 @@ describe('runtime volumes section model', () => {
 
   it('removes only volumes no container mounts and no existing device owns', () => {
     const base = { managed: true, applicationId: 'app-1', orphaned: false, containers: [] }
-    expect(volumeRemovalBlocker(base)).toContain('existing device')
-    expect(volumeRemovalBlocker({ ...base, orphaned: true })).toBeNull()
-    expect(volumeRemovalBlocker({ ...base, managed: false, applicationId: null })).toBeNull()
-    expect(volumeRemovalBlocker({ ...base, orphaned: true, containers: [{ id: 'c', name: 'c' }] })).toBe(
+    expect(volumeRemovalBlocker(t, base)).toContain('existing device')
+    expect(volumeRemovalBlocker(t, { ...base, orphaned: true })).toBeNull()
+    expect(volumeRemovalBlocker(t, { ...base, managed: false, applicationId: null })).toBeNull()
+    expect(volumeRemovalBlocker(t, { ...base, orphaned: true, containers: [{ id: 'c', name: 'c' }] })).toBe(
       'A container mounts it. Remove them first.'
     )
+    expect(volumeRemovalBlock({ ...base, orphaned: true, containers: [{ id: 'c', name: 'c' }] })).toEqual({
+      reason: 'mounted',
+      containers: 1
+    })
   })
 
   it('splits volume names into requests of at most 1000', () => {
@@ -104,19 +113,19 @@ describe('runtime volumes section model', () => {
   })
 
   it('reports how many sizes are left and the share done since the most seen waiting', () => {
-    expect(volumeMeasurementProgress(0, 0)).toEqual({ description: 'Starting the measurement…', percent: null })
-    expect(volumeMeasurementProgress(1, 0)).toEqual({
+    expect(volumeMeasurementProgress(t, 0, 0)).toEqual({ description: 'Starting the measurement…', percent: null })
+    expect(volumeMeasurementProgress(t, 1, 0)).toEqual({
       description: '1 volume left. Sizes fill in as each batch finishes, and you can leave this page.',
       percent: null
     })
-    expect(volumeMeasurementProgress(30, 40).percent).toBe(25)
+    expect(volumeMeasurementProgress(t, 30, 40).percent).toBe(25)
   })
 
   it('counts the volumes of removed devices with their known size', () => {
     expect(orphanedVolumesNotice({ orphanedCount: 0, orphanedBytes: 0, measuringCount: 0 })).toBeNull()
     expect(orphanedVolumesNotice({ orphanedCount: 2, orphanedBytes: 1024, measuringCount: 0 })).toEqual({
-      title: '2 volumes belong to removed devices',
-      size: '1.00 KB'
+      count: 2,
+      bytes: 1024
     })
   })
 

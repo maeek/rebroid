@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { runtimeFileUploadLimit } from '@rebroid/core/android/redroid-runtime'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { uploadDownloadFileWithProgress } from './upload-download-file'
 import { runtimeFilesQueryKey } from './use-runtime-file-browser'
@@ -26,6 +28,7 @@ export const isUploadActive = (item: Pick<RuntimeFileUploadItem, 'status'>) =>
 const maximumConcurrentUploads = 2
 
 export const useRuntimeFileUploads = (appId: string, scope: string) => {
+  const t = useTranslations('viewer.files.uploads.errors')
   const queryClient = useQueryClient()
   const [items, setItems] = useState<RuntimeFileUploadItem[]>([])
   const controllersRef = useRef(new Map<string, AbortController>())
@@ -46,6 +49,12 @@ export const useRuntimeFileUploads = (appId: string, scope: string) => {
         path: item.path,
         overwrite: item.overwrite,
         signal: controller.signal,
+        messages: {
+          failed: t('failed'),
+          invalidResponse: t('invalidResponse'),
+          timedOut: t('timedOut'),
+          tooLarge: t('tooLarge', { limit: runtimeFileUploadLimit.bytes / 1024 / 1024 })
+        },
         onProgress: progress => updateItem(item.id, { progress })
       })
         .then(uploaded => {
@@ -65,7 +74,7 @@ export const useRuntimeFileUploads = (appId: string, scope: string) => {
             return
           }
           updateItem(item.id, {
-            error: error instanceof Error ? error.message : 'Upload failed.',
+            error: error instanceof Error ? error.message : t('failed'),
             status: 'failed'
           })
         })
@@ -74,7 +83,7 @@ export const useRuntimeFileUploads = (appId: string, scope: string) => {
           setItems(current => [...current])
         })
     },
-    [appId, scope, queryClient, updateItem]
+    [appId, scope, queryClient, t, updateItem]
   )
 
   useEffect(() => {

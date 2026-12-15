@@ -2,6 +2,7 @@
 
 import { createElement } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -23,15 +24,16 @@ type FeatureRowProps = {
 }
 
 const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading, onUpdate }: FeatureRowProps) => {
-  const label = featureLabel(feature.key)
-  const status = getEffectiveFeatureStatus(feature)
+  const t = useTranslations('platformFeatures')
+  const label = featureLabel(feature.key, t)
+  const status = getEffectiveFeatureStatus(feature, t)
   // Healthy states need no badge; only exceptions are called out.
   const exceptional = status.kind !== 'active' && status.kind !== 'off'
-  const destination = featureDestination(feature)
+  const destination = featureDestination(feature, t)
   const description = (() => {
     if (loading) return feature.description
     if (exceptional) return status.description
-    if (missingDependency) return `Requires ${featureLabel(missingDependency)}.`
+    if (missingDependency) return t('row.requires', { feature: featureLabel(missingDependency, t) })
     return feature.description
   })()
   return (
@@ -64,7 +66,7 @@ const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading,
         </div>
         <p className='text-xs leading-5 text-foreground-muted touch:text-sm/5'>
           {description}
-          {!loading && !feature.mutable && feature.supported ? ' Set by the deployment.' : null}
+          {!loading && !feature.mutable && feature.supported ? ` ${t('row.setByDeployment')}` : null}
         </p>
       </div>
       {destination && !loading ? (
@@ -87,7 +89,7 @@ const FeatureRow = ({ feature, missingDependency, pendingKey, savedKey, loading,
             disabled={!feature.mutable || pendingKey !== null || (!feature.enabled && missingDependency !== null)}
             pending={pendingKey === feature.key}
             success={savedKey === feature.key}
-            aria-label={`${feature.enabled ? 'Disable' : 'Enable'} ${label}`}
+            aria-label={feature.enabled ? t('row.disable', { feature: label }) : t('row.enable', { feature: label })}
             onCheckedChange={enabled => void onUpdate(feature.key, enabled)}
           />
         ) : null}
@@ -108,26 +110,29 @@ export const FeaturesList = ({
   savedKey?: string | null
   onUpdate: (key: FeatureFlagKey, enabled: boolean) => Promise<void>
   loading?: boolean
-}) => (
-  <SettingsSections>
-    {groupFeaturesForDisplay(features).map(group => (
-      <SettingsSection
-        key={group.id}
-        title={group.title}
-        description={group.description}
-      >
-        {group.features.map(feature => (
-          <FeatureRow
-            key={feature.key}
-            feature={feature}
-            missingDependency={missingFeatureDependency(feature, features)}
-            pendingKey={pendingKey}
-            savedKey={savedKey}
-            loading={loading}
-            onUpdate={onUpdate}
-          />
-        ))}
-      </SettingsSection>
-    ))}
-  </SettingsSections>
-)
+}) => {
+  const t = useTranslations('platformFeatures')
+  return (
+    <SettingsSections>
+      {groupFeaturesForDisplay(features, t).map(group => (
+        <SettingsSection
+          key={group.id}
+          title={group.title}
+          description={group.description}
+        >
+          {group.features.map(feature => (
+            <FeatureRow
+              key={feature.key}
+              feature={feature}
+              missingDependency={missingFeatureDependency(feature, features)}
+              pendingKey={pendingKey}
+              savedKey={savedKey}
+              loading={loading}
+              onUpdate={onUpdate}
+            />
+          ))}
+        </SettingsSection>
+      ))}
+    </SettingsSections>
+  )
+}

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { createViewerTranslator } from '@/features/applications/viewer/viewer-translator.testing'
 import { formatElapsed, recentRunsLabel, workflowRunOutcome } from './app-workflow-run-presentation'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
+
+const t = createViewerTranslator('viewer.workflows')
 
 const at = (seconds: number) => new Date(Date.UTC(2026, 11, 14, 10, 0, 0) + seconds * 1000).toISOString()
 const timed = (id: string, status: string, seconds: number) => ({
@@ -30,10 +33,11 @@ const run = (patch: Partial<ApplicationWorkflowRun>): ApplicationWorkflowRun =>
 
 describe('workflow run outcome', () => {
   it('sums up a passing run and compares it with the usual time', () => {
-    const outcome = workflowRunOutcome(run({ stepResults: [step('success', 0, 1), step('success', 1, 2)] }), [
-      timed('a', 'success', 2),
-      timed('b', 'success', 2.2)
-    ])
+    const outcome = workflowRunOutcome(
+      run({ stepResults: [step('success', 0, 1), step('success', 1, 2)] }),
+      [timed('a', 'success', 2), timed('b', 'success', 2.2)],
+      t
+    )
     expect(outcome).toMatchObject({ headline: 'All 2 steps passed in 2.1 s', detail: 'About as fast as usual' })
   })
 
@@ -44,7 +48,8 @@ describe('workflow run outcome', () => {
         completedAt: at(10.4),
         stepResults: [step('success', 0, 0.4), step('failed', 0.4, 10.4, 'Not found')]
       }),
-      []
+      [],
+      t
     )
     expect(outcome).toEqual({
       headline: 'Failed at step 2',
@@ -65,7 +70,7 @@ describe('workflow run outcome', () => {
 
 describe('recent runs label', () => {
   it('counts passes and the median time', () => {
-    expect(recentRunsLabel([timed('a', 'success', 2), timed('b', 'failed', 4), timed('c', 'success', 1)], 'a')).toBe(
+    expect(recentRunsLabel([timed('a', 'success', 2), timed('b', 'failed', 4), timed('c', 'success', 1)], 'a', t)).toBe(
       '2 of 3 passed · median 2.0 s'
     )
   })
@@ -74,8 +79,22 @@ describe('recent runs label', () => {
     expect(
       recentRunsLabel(
         [timed('current', 'failed', 3), timed('a', 'success', 2), timed('b', 'success', 2), timed('c', 'failed', 2)],
-        'current'
+        'current',
+        t
       )
     ).toBe('First failure after 2 passes')
+  })
+})
+
+describe('workflow run outcome in Polish', () => {
+  it('uses the Polish plural form for step counts', () => {
+    const pl = createViewerTranslator('viewer.workflows', 'pl')
+    const stepsOf = (count: number) => Array.from({ length: count }, (_, index) => step('success', index, index + 1))
+    expect(workflowRunOutcome(run({ stepResults: stepsOf(5) }), [], pl).headline).toBe(
+      'Wszystkie 5 kroków zaliczone w 2.1 s'
+    )
+    expect(workflowRunOutcome(run({ stepResults: stepsOf(2) }), [], pl).headline).toBe(
+      'Wszystkie 2 kroki zaliczone w 2.1 s'
+    )
   })
 })

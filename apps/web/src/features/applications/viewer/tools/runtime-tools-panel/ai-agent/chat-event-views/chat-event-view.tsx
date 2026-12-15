@@ -1,4 +1,5 @@
 import { IconArrowRight, IconCircleX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import {
   AiAssistantMarkdownText,
@@ -17,6 +18,7 @@ export const ChatEventView = ({
   event: AutomationRunEvent
   onApproveEscalation?: (program: string) => void
 }) => {
+  const t = useTranslations('viewer.ai.turn')
   if (event.type === 'ai.user.message') return null
   if (event.type === 'ai.perception.observed') {
     return (
@@ -74,7 +76,7 @@ export const ChatEventView = ({
     return (
       <AiAssistantText muted>
         <span className='flex items-center gap-2'>
-          <IconCircleX className='size-4' /> Run canceled.
+          <IconCircleX className='size-4' /> {t('canceled')}
         </span>
       </AiAssistantText>
     )

@@ -3,12 +3,12 @@
 import { useEffect, type ReactNode } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { getBff } from '@/lib/http/bff'
 import { canShowLiveSnapshot } from '@/shared/model/applications/app-gallery-status'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { recentAppsUpdatedEvent } from '@/shared/model/recent-apps/recent-apps'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
@@ -52,6 +52,7 @@ export const PlatformRecentAppsContent = ({
   loading?: boolean
   error?: boolean
 }) => {
+  const t = useTranslations('platform.overview.recent')
   const screenRatios = useDeviceScreenRatios()
   const addTile: DeviceGalleryItem[] = addDevice
     ? [
@@ -69,18 +70,16 @@ export const PlatformRecentAppsContent = ({
     : []
   let content: ReactNode = (
     <p className={`${panelSurfaceClassName} p-4 text-sm text-foreground-muted`}>
-      {error
-        ? 'Recently opened devices could not be loaded. Refresh Overview to try again.'
-        : `Once you open a ${inventoryLabels.managedItem} or external device, you can find it here.`}
+      {error ? t('loadFailed') : t('empty')}
     </p>
   )
   if (loading) {
     content = (
       <div
         role='status'
-        aria-label='Loading recently opened devices'
+        aria-label={t('loading')}
       >
-        <AppGalleryGrid label='Recently opened devices'>
+        <AppGalleryGrid label={t('galleryLabel')}>
           {Array.from({ length: 4 }, (_, index) => (
             <AppGalleryCard
               key={index}
@@ -93,7 +92,7 @@ export const PlatformRecentAppsContent = ({
   } else if (apps?.length) {
     content = (
       <DeviceGallery
-        label='Recently opened devices'
+        label={t('galleryLabel')}
         items={[
           ...apps.map(app => ({
             key: app.id,
@@ -115,7 +114,7 @@ export const PlatformRecentAppsContent = ({
   } else if (addTile.length && !error) {
     content = (
       <DeviceGallery
-        label='Recently opened devices'
+        label={t('galleryLabel')}
         items={addTile}
       />
     )
@@ -125,7 +124,7 @@ export const PlatformRecentAppsContent = ({
     <Section
       surface='plain'
       contentClassName='gap-3'
-      title='Recent devices'
+      title={t('title')}
       headingSpacing='compact'
       titleClassName='items-center'
       actions={
@@ -133,7 +132,7 @@ export const PlatformRecentAppsContent = ({
           href='/devices'
           className='inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm'
         >
-          All devices
+          {t('allDevices')}
           <IconArrowRight
             className='size-4'
             aria-hidden='true'
@@ -144,8 +143,8 @@ export const PlatformRecentAppsContent = ({
       {error && apps?.length ? (
         <Notice
           tone='warning'
-          title='Recently opened devices could not be refreshed'
-          description='Showing the last loaded devices. Refresh Overview to try again.'
+          title={t('refreshFailedTitle')}
+          description={t('refreshFailedDescription')}
         />
       ) : null}
       {content}

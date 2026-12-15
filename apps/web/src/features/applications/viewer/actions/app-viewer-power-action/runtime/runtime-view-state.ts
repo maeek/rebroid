@@ -4,16 +4,17 @@ import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { RuntimeActionPhase } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 
-type PrimaryLabelKey = Exclude<RuntimeActionPhase, null> | 'running' | 'idle'
+export type PrimaryLabelKey = Exclude<RuntimeActionPhase, null> | 'running' | 'idle'
 
-export const runtimeActionLabels: Record<PrimaryLabelKey, string> = {
-  starting: 'Starting...',
-  stopping: 'Stopping...',
-  restarting: 'Restarting...',
-  recreating: 'Recreating...',
-  running: 'Stop',
-  idle: 'Start'
-}
+/** Every label the primary power button can show, in the order it renders them for a stable width. */
+export const primaryLabelKeys: readonly PrimaryLabelKey[] = [
+  'starting',
+  'stopping',
+  'restarting',
+  'recreating',
+  'running',
+  'idle'
+]
 
 export const getPowerActionViewState = ({
   actionPhase,
@@ -38,7 +39,7 @@ export const getPowerActionViewState = ({
     canRunPrimary: app?.running ? canStop : canStart,
     dialogDisabled,
     isBusy,
-    primaryLabel: runtimeActionLabels[actionPhase ?? labelKey],
+    primaryLabelKey: actionPhase ?? labelKey,
     primaryVariant: app?.running ? ('secondary' as const) : ('primary' as const)
   }
 }

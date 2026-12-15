@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { RuntimeContainersSection } from './runtime-containers-section'
 import { createContainerColumns } from './runtime-containers-table-parts'
@@ -31,14 +32,15 @@ export const RuntimeContainersPageClient = ({
 }
 
 export const RuntimeContainersPageLoading = () => {
-  const columns = useMemo(() => createContainerColumns({ showManaged: false }), [])
+  const t = useTranslations('platform')
+  const columns = useMemo(() => createContainerColumns(t, { showManaged: false }), [t])
   return (
     <RuntimeInventoryPage resource='containers'>
       <RuntimeInventoryLoadingSection
-        actionLabels={['Stop selected', 'Remove selected']}
+        actionLabels={[t('containers.stopSelected'), t('inventory.removeSelected')]}
         columns={columns}
         searchScope='containers'
-        searchPlaceholder='Search containers'
+        searchPlaceholder={t('inventory.search.containers')}
       />
     </RuntimeInventoryPage>
   )

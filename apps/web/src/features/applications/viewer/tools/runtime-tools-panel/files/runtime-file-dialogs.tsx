@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -31,9 +32,10 @@ const RuntimeFileNameDialog = ({
   submitLabel: string
   title: string
 }) => {
+  const t = useTranslations('viewer.files')
   const [name, setName] = useState(initialName)
   const [pending, setPending] = useState(false)
-  const nameError = runtimeFileNameError(name)
+  const nameError = runtimeFileNameError(t, name)
 
   useValueChange([initialName, open], () => {
     if (open) setName(initialName)
@@ -90,7 +92,7 @@ const RuntimeFileNameDialog = ({
           cancelClassName='max-sm:min-h-11'
           submitClassName='max-sm:min-h-11'
           pending={pending}
-          pendingLabel='Saving…'
+          pendingLabel={t('saving')}
           disabled={Boolean(nameError)}
           onSubmit={() => void submit()}
           submitLabel={submitLabel}
@@ -98,13 +100,6 @@ const RuntimeFileNameDialog = ({
       </DialogContent>
     </Dialog>
   )
-}
-
-const bulkDeleteDescription = (entries: readonly ApplicationRuntimeFile[]) => {
-  const items = `Permanently delete ${entries.length} items.`
-  return entries.some(entry => entry.type === 'directory')
-    ? `${items} Folders are deleted with everything inside them.`
-    : items
 }
 
 export const RuntimeFileDialogs = ({
@@ -137,6 +132,7 @@ export const RuntimeFileDialogs = ({
   onRenameEntryChange: (entry: ApplicationRuntimeFile | null) => void
   renameEntry: ApplicationRuntimeFile | null
 }) => {
+  const t = useTranslations('viewer.files')
   const [deletePending, setDeletePending] = useState(false)
   const [bulkDeletePending, setBulkDeletePending] = useState(false)
 
@@ -144,21 +140,21 @@ export const RuntimeFileDialogs = ({
     <>
       <RuntimeFileNameDialog
         open={createOpen}
-        title='Create folder'
-        description='Create a folder in the current runtime directory.'
-        label='Folder name'
+        title={t('create.title')}
+        description={t('create.description')}
+        label={t('create.label')}
         initialName=''
-        submitLabel='Create folder'
+        submitLabel={t('create.title')}
         onOpenChange={onCreateOpenChange}
         onSubmit={onCreate}
       />
       <RuntimeFileNameDialog
         open={renameEntry !== null}
-        title='Rename item'
-        description='Rename this item without moving it to another directory.'
-        label='New name'
+        title={t('rename.title')}
+        description={t('rename.description')}
+        label={t('rename.label')}
         initialName={renameEntry?.name ?? ''}
-        submitLabel='Rename'
+        submitLabel={t('rename.submit')}
         onClosed={onActionClosed}
         onOpenChange={open => {
           if (!open) onRenameEntryChange(null)
@@ -167,14 +163,14 @@ export const RuntimeFileDialogs = ({
       />
       <ConfirmMutationDialog
         open={deleteEntry !== null}
-        title={`Delete ${deleteEntry?.type === 'directory' ? 'folder' : 'file'}?`}
+        title={deleteEntry?.type === 'directory' ? t('delete.folderTitle') : t('delete.fileTitle')}
         description={
           deleteEntry?.type === 'directory'
-            ? `Permanently delete “${deleteEntry.path}” and everything inside it.`
-            : `Permanently delete “${deleteEntry?.path}”.`
+            ? t('delete.folderDescription', { path: deleteEntry.path })
+            : t('delete.fileDescription', { path: deleteEntry?.path ?? '' })
         }
-        confirmLabel='Delete permanently'
-        pendingLabel='Deleting…'
+        confirmLabel={t('delete.confirm')}
+        pendingLabel={t('delete.pending')}
         pending={deletePending}
         onClosed={onActionClosed}
         onOpenChange={open => {
@@ -191,14 +187,18 @@ export const RuntimeFileDialogs = ({
       />
       <ConfirmMutationDialog
         open={bulkDeleteEntries !== null}
-        title={`Delete ${bulkDeleteEntries?.length ?? 0} items?`}
-        description={bulkDeleteDescription(bulkDeleteEntries ?? [])}
+        title={t('delete.bulkTitle', { count: bulkDeleteEntries?.length ?? 0 })}
+        description={
+          (bulkDeleteEntries ?? []).some(entry => entry.type === 'directory')
+            ? t('delete.bulkWithFolders', { count: bulkDeleteEntries?.length ?? 0 })
+            : t('delete.bulkDescription', { count: bulkDeleteEntries?.length ?? 0 })
+        }
         details={{
-          label: 'Show items',
+          label: t('delete.showItems'),
           content: (bulkDeleteEntries ?? []).map(entry => entry.name).join(', ')
         }}
-        confirmLabel='Delete permanently'
-        pendingLabel='Deleting…'
+        confirmLabel={t('delete.confirm')}
+        pendingLabel={t('delete.pending')}
         pending={bulkDeletePending}
         onClosed={onActionClosed}
         onOpenChange={open => {

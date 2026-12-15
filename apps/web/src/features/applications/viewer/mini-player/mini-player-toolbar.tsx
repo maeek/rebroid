@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import {
   displayControls,
   IconCommandGroup,
@@ -35,12 +36,13 @@ export const MiniPlayerToolbar = ({
 
 /** The mini player's Android controls, for any device that can take the viewer's control commands. */
 export const MiniPlayerControls = ({ commandDisabled, isCommandPending, sendControl }: ControlSender) => {
+  const t = useTranslations('viewer.miniPlayer')
   const controlIcon = (command: Parameters<typeof sendControl>[0], icon: React.ReactNode) =>
     renderControlIcon(isCommandPending(command), icon)
   return (
     <div
       role='group'
-      aria-label='Viewer toolbar'
+      aria-label={t('toolbar')}
       className='flex flex-col items-center gap-1'
     >
       <IconCommandGroup

@@ -1,0 +1,890 @@
+{
+  "actions": {
+    "deviceActions": "Device actions",
+    "profiles": "Profiles",
+    "exportDefinition": "Export definition",
+    "openAsMe": {
+      "action": "Copy to my apps",
+      "pending": "Copying app…"
+    },
+    "delete": {
+      "appFallback": "app",
+      "provisioningImpact": "Rebroid stops setup and removes the partially created app.",
+      "deleteImpact": "Rebroid permanently removes the app and its runtime resources.",
+      "profileDataDeleted": "This also deletes saved profile data.",
+      "profileDataKept": "Rebroid keeps saved profile data where possible.",
+      "description": "{impact} {profileImpact}",
+      "cancelFailed": "Could not cancel app provisioning",
+      "deleteFailed": "Could not delete app",
+      "cancelProvisioning": "Cancel provisioning",
+      "deleteApp": "Delete app",
+      "cancelTitle": "Cancel provisioning for {name}?",
+      "deleteTitle": "Delete {name}?",
+      "cancelConfirm": "Cancel and delete",
+      "cancelling": "Cancelling…",
+      "deleting": "Deleting…"
+    },
+    "runWorkflow": {
+      "action": "Run workflow",
+      "title": "Run workflow",
+      "description": "Select a workflow and runtime profile for this app.",
+      "workflow": "Workflow",
+      "searchWorkflows": "Search workflows",
+      "loadFailed": "Could not load workflows.",
+      "loading": "Loading workflows…",
+      "unavailable": "The requested workflow is unavailable. Choose another workflow.",
+      "empty": "No workflows are available. Create a workflow or ask its owner for access.",
+      "startIfNeeded": "Start app if needed",
+      "startIfNeededDescription": "Start a stopped app before running the workflow. Otherwise, the app must already be running.",
+      "retry": "Retry",
+      "queuing": "Queuing…",
+      "queued": "Workflow queued",
+      "queuedDescription": "Run {run} was added to the queue.",
+      "failed": "Could not run workflow",
+      "failedFallback": "Check run history before starting the workflow again."
+    },
+    "power": {
+      "appFallback": "app",
+      "primary": {
+        "starting": "Starting…",
+        "stopping": "Stopping…",
+        "restarting": "Restarting…",
+        "recreating": "Recreating…",
+        "running": "Stop",
+        "idle": "Start"
+      },
+      "phase": {
+        "starting": "Starting…",
+        "stopping": "Stopping…",
+        "restarting": "Restarting…",
+        "recreating": "Recreating…"
+      },
+      "startDefaults": "Start with defaults",
+      "startProfile": "Start with profile",
+      "restart": "Restart",
+      "recreateMenu": "Recreate runtime…",
+      "startApp": "Start app",
+      "stopApp": "Stop app",
+      "restartApp": "Restart app",
+      "stopTitle": "Stop {name}?",
+      "restartTitle": "Restart {name}?",
+      "restartDescription": "Viewers briefly disconnect while Android restarts with the active profile.",
+      "recreateTitle": "Recreate the runtime for {name}?",
+      "recreateTitleFallback": "Recreate the runtime for this app?",
+      "recreateDescription": "Rebroid replaces the container and network, then starts Android with the active profile. Data stored only in the old container is lost. Saved settings and persistent profiles are kept.",
+      "recreateRuntime": "Recreate runtime",
+      "startFailed": "Could not start app",
+      "stopFailed": "Could not stop app",
+      "restartFailed": "Could not restart app",
+      "recreateFailed": "Could not recreate runtime"
+    }
+  },
+  "page": {
+    "appUnavailable": "App unavailable",
+    "appUnavailableDescription": "This app could not be opened with your account.",
+    "loadFailed": "Could not load app",
+    "loadFailedDescription": "Rebroid could not check the app’s status.",
+    "adminView": "Display unavailable in administrator view",
+    "adminViewDescription": "Only the app owner can open this live display.",
+    "stopped": "App is stopped",
+    "stoppedDescription": "The live display is available once the app is running.",
+    "notRunning": "App is not running",
+    "notRunningDescription": "Open the app to check its current status.",
+    "accessUnavailable": "Viewer access unavailable",
+    "accessUnavailableDescription": "Rebroid could not authorize a live display for this account session.",
+    "shortcutUnavailable": "Shortcut result unavailable",
+    "shortcutUnavailableDescription": "The app or its profile changed. Run the shortcut again to open its result.",
+    "notReady": "App is not ready for viewing",
+    "notReadyDescription": "The app’s runtime changed while opening the display.",
+    "connectionPending": "The app is running, but the live display connection is still getting ready.",
+    "openFailed": "Could not open live display",
+    "openFailedDescription": "Rebroid could not start a display session.",
+    "displayServiceUnavailable": "Display service unavailable",
+    "displayServiceNotReady": "The live display service is not ready.",
+    "adbMissing": "ADB is unavailable in the managed display service.",
+    "adbMissingDetail": "Retry after the display service has been repaired.",
+    "transportUnavailable": "Viewer transport unavailable",
+    "transportUnavailableDescription": "The app is running, but the live display cannot be reached.",
+    "sessionPending": "The app is running, but the live display session is still getting ready.",
+    "sessionUnavailable": "Viewer session unavailable",
+    "sessionUnavailableDescription": "The app is running, but the live display session could not be created.",
+    "starting": "Starting Android viewer",
+    "displayNotReady": "The app has started, but the Android display is not ready just yet.",
+    "retrying": "Retrying every second.",
+    "retryingFor": "Retrying every second for up to {seconds, plural, one {# more second} other {# more seconds}}.",
+    "unreachable": "Viewer could not reach the app",
+    "unreachableDescription": "The live Android display could not connect to this app.",
+    "tryAgain": "Try again",
+    "retryPending": "Retrying…",
+    "openApp": "Open app",
+    "backToDevices": "Back to devices"
+  },
+  "embed": {
+    "tryAgain": "Try again",
+    "openApp": "Open app",
+    "backToDevices": "Back to devices",
+    "androidDisplay": "Android display",
+    "unavailable": "Viewer unavailable",
+    "opening": "Opening display session…",
+    "waitingForService": "Waiting for the display service to be ready.",
+    "connecting": "Connecting to the live display service.",
+    "minimize": "Minimize player",
+    "errors": {
+      "sessionUnavailable": "Rebroid could not start a display session.",
+      "noAccess": "This display could not be opened with your account.",
+      "notReady": "The app is not ready for viewing. Check its current status.",
+      "serviceNotReady": "The live display service is not ready.",
+      "adbMissing": "ADB is unavailable in the managed display service."
+    }
+  },
+  "frame": {
+    "iframeTitle": "display viewer",
+    "displayChanged": "The viewer display changed.",
+    "commandFailed": "The viewer did not execute the command.",
+    "commandUnconfirmed": "The viewer did not confirm the command.",
+    "copyFailed": "Could not copy to this browser",
+    "copyFailedDescription": "Choose Read Android clipboard, then Copy to this device.",
+    "pasteTooLong": "Paste is too long",
+    "pasteTooLongDescription": "Paste up to {max, number} characters at once.",
+    "pasteUnconfirmed": "Could not confirm paste",
+    "pasteUnconfirmedDescription": "Check the device before retrying."
+  },
+  "surface": {
+    "exitFullscreen": "Exit fullscreen",
+    "enterFullscreen": "Enter fullscreen",
+    "openPopout": "Open viewer in new window",
+    "closeVirtual": "Close virtual display",
+    "closingVirtual": "Closing virtual display…",
+    "addVirtual": "Add virtual display",
+    "addingVirtual": "Adding virtual display…",
+    "activeDisplay": "Active display",
+    "display": "Display",
+    "active": "Active",
+    "minimized": "Main display is minimized",
+    "minimizedDescription": "The mini-player is showing the main display.",
+    "returnToViewer": "Return to app viewer",
+    "retryDisplay": "Retry display",
+    "reopening": "Reopening display…",
+    "closeMiniPlayer": "Close mini player",
+    "reopenFailed": "The display could not be reopened. Try again when the connection is available.",
+    "screenshotFailed": "Could not capture screenshot",
+    "addFailed": "Could not add display",
+    "closeFailed": "Could not close display",
+    "pickHint": "Click where the step should act · Esc cancels",
+    "streamStatus": {
+      "audioDisabled": "Audio disabled",
+      "reconnecting": "Reconnecting…",
+      "recovering": "Stream recovering",
+      "issue": "Stream issue"
+    },
+    "overlay": {
+      "interrupted": "The connection to the device screen was interrupted.",
+      "willResume": "The live display will resume when the connection returns.",
+      "h264Incompatible": "The device and browser could not agree on an H.264 profile. Choose WebSocket in Streaming settings to view the screen.",
+      "reconnecting": "Reconnecting…",
+      "paused": "Live display paused"
+    }
+  },
+  "clipboard": {
+    "title": "Device clipboard",
+    "text": "Clipboard text",
+    "placeholder": "Paste or type text here",
+    "reading": "Reading…",
+    "read": "Read Android clipboard",
+    "copyHere": "Copy to this device",
+    "sending": "Sending…",
+    "send": "Copy to Android clipboard",
+    "loaded": "Android clipboard loaded.",
+    "empty": "The Android clipboard is empty.",
+    "sent": "Copied to Android. Paste in the Android app.",
+    "readFailed": "Could not read the Android clipboard. Check the viewer connection and try again.",
+    "sendFailed": "Could not confirm the copy to Android. Check the Android clipboard before retrying."
+  },
+  "controls": {
+    "deviceControls": "Device controls",
+    "moreDeviceControls": "More device controls",
+    "closeDeviceControls": "Close device controls",
+    "drawerDescription": "Commands and viewer settings for the selected display.",
+    "keyboardCapture": "Keyboard capture",
+    "enableKeyboard": "Enable keyboard capture",
+    "disableKeyboard": "Disable keyboard capture",
+    "captureScreenshot": "Capture screenshot",
+    "capturingScreenshot": "Capturing screenshot…",
+    "androidPanels": "Android panels",
+    "panels": "Panels",
+    "hideToolbar": "Hide toolbar",
+    "showToolbar": "Show toolbar",
+    "fullscreenControls": "Fullscreen viewer controls",
+    "moveToolbar": "Move viewer toolbar",
+    "sendFailed": "Viewer command failed",
+    "sendFailedDescription": "The viewer could not send that command. Refresh the viewer or restart the app, then try again.",
+    "pendingCleared": "{description} Other pending commands were cleared.",
+    "notConnected": "This display is not connected.",
+    "commands": {
+      "back": "Back",
+      "home": "Home",
+      "recents": "Recent apps",
+      "expand-settings": "Quick settings",
+      "collapse-panels": "Collapse panels",
+      "volume-down": "Volume down",
+      "mute": "Mute device",
+      "volume-up": "Volume up",
+      "rotate": "Auto-rotate display",
+      "wake": "Wake display",
+      "power": "Power",
+      "sleep": "Sleep display"
+    },
+    "controls": "Controls",
+    "disabledByPermissions": "Viewer controls are disabled by permissions."
+  },
+  "diagnostics": {
+    "resources": {
+      "title": "Resources",
+      "description": "Live CPU, memory and network graphs appear while the device runs.",
+      "limits": "Limits",
+      "memoryLimit": "Memory limit",
+      "cpuLimit": "CPU limit",
+      "idleTimeout": "Idle timeout",
+      "runtimeDefault": "Runtime default",
+      "unlimited": "Unlimited",
+      "megabytes": "{size} MB",
+      "cores": "{count, plural, one {# core} other {# cores}}",
+      "seconds": "{count, plural, one {# second} other {# seconds}}"
+    },
+    "startup": {
+      "title": "Startup timings",
+      "description": "Startup phases on a shared time axis, from container start to the first frame. Overlapping bars ran in parallel.",
+      "refresh": "Refresh timings",
+      "refreshing": "Refreshing…",
+      "unavailable": "Startup timings unavailable",
+      "unavailableDescription": "Refresh to try reading lifecycle events again.",
+      "empty": "No startup events recorded",
+      "emptyDescription": "No phases are available for this startup.",
+      "phases": {
+        "create": "Create container",
+        "start": "Start container",
+        "boot": "Android boot",
+        "network": "Display network",
+        "adb": "ADB setup",
+        "finish": "Final setup",
+        "first-frame": "Until first frame",
+        "viewer-wait": "Before viewer opened",
+        "viewer-session": "Viewer session",
+        "viewer-stream": "Stream to first frame"
+      },
+      "waitIncludesViewer": "Includes any wait before the viewer opened.",
+      "waitNotWork": "Not startup work.",
+      "waitCompressed": "{note} Drawn shorter than its real length.",
+      "barDuration": "{label}: {duration}",
+      "barRange": "from +{from} to +{to}",
+      "barShare": "{share} of startup",
+      "slowestStep": "slowest step",
+      "slowestSuffix": ", slowest step",
+      "startsAt": "starts at ",
+      "timeline": "Startup timeline, {duration}",
+      "phaseList": "Startup phases",
+      "recordedSoFar": "recorded so far",
+      "toReady": "to ready",
+      "firstFrame": "First frame <value></value>",
+      "slowest": "Slowest: <phase></phase> <value></value>"
+    }
+  },
+  "miniPlayer": {
+    "openViewer": "Open viewer",
+    "restoreViewer": "Restore viewer",
+    "expand": "Expand mini-player",
+    "move": "Move mini-player",
+    "displayLabel": "{name} display",
+    "playerLabel": "{name} mini-player",
+    "controls": "Mini-player controls",
+    "moveInstructions": "Use the arrow keys to move the mini-player.",
+    "collapse": "Collapse mini-player",
+    "close": "Close mini-player",
+    "resizeInstructions": "Drag to resize. Use arrow keys to grow or shrink the player.",
+    "resize": "Resize mini-player",
+    "toolbar": "Viewer toolbar",
+    "actionFailed": "Device action failed",
+    "actionFailedDescription": "Check the device connection and try again."
+  },
+  "player": {
+    "start": "Start {name}",
+    "stepOf": "Step {step} of {total}",
+    "setupProgress": "Setup progress",
+    "next": "Next · {label}",
+    "stepState": {
+      "done": "{label} (done)",
+      "current": "{label} (in progress)",
+      "pending": "{label}"
+    },
+    "steps": {
+      "image": {
+        "label": "Prepare the Android image",
+        "active": "Preparing the Android image"
+      },
+      "resources": {
+        "label": "Create storage and network",
+        "active": "Creating storage and network"
+      },
+      "container": {
+        "label": "Start the container",
+        "active": "Starting the container"
+      },
+      "boot": {
+        "label": "Boot Android",
+        "active": "Booting Android"
+      },
+      "apk": {
+        "label": "Install the APK",
+        "active": "Installing the APK"
+      }
+    },
+    "placeholder": {
+      "loading": {
+        "title": "Loading app",
+        "description": "App details are still loading."
+      },
+      "fallback": {
+        "title": "Viewer unavailable",
+        "description": "The live viewer is not available for this environment."
+      },
+      "error": {
+        "title": "App failed to start",
+        "description": "Rebroid reported an error while preparing the viewer."
+      },
+      "provisioning": {
+        "title": "Preparing app",
+        "description": "Preparing the Android environment and viewer connection."
+      },
+      "removing": {
+        "title": "Removing app",
+        "description": "The display closes while the app is being removed."
+      },
+      "stopped": {
+        "title": "App is stopped",
+        "description": "The live display is available once the app is running."
+      }
+    }
+  },
+  "logs": {
+    "source": "Source",
+    "sourceLabel": "Log source",
+    "sources": {
+      "orchestrator": "Orchestrator events",
+      "container": "Container logs",
+      "adb": "ADB logcat"
+    },
+    "live": "Live",
+    "empty": "No log output yet.",
+    "loadFailed": "Could not load logs",
+    "unavailable": {
+      "noApp": "Select an application to inspect logs.",
+      "adb": "ADB logs are available after the Android container is running.",
+      "container": "Container logs are unavailable because no runtime container exists yet.",
+      "orchestrator": "Refresh logs to inspect orchestrator lifecycle events."
+    }
+  },
+  "tools": {
+    "unavailable": "Tool unavailable",
+    "unavailableDescription": "This tool is unavailable for your account or disabled by the platform."
+  },
+  "files": {
+    "folder": "Folder",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "nameErrors": {
+      "empty": "Enter a name.",
+      "reserved": "Choose a different name.",
+      "separator": "Names cannot contain path separators.",
+      "control": "Names cannot contain control characters.",
+      "tooLong": "Names cannot exceed {max} characters."
+    },
+    "locations": {
+      "downloads": "Downloads",
+      "internal": "Internal storage",
+      "appData": "App data",
+      "pictures": "Pictures",
+      "movies": "Movies",
+      "dcim": "DCIM",
+      "documents": "Documents"
+    },
+    "locationsLabel": "File locations",
+    "moreFolders": "More folders",
+    "currentFolder": "Current folder",
+    "newFolder": "New folder",
+    "uploadFiles": "Upload files",
+    "saving": "Saving…",
+    "create": {
+      "title": "Create folder",
+      "description": "Create a folder in the current runtime directory.",
+      "label": "Folder name"
+    },
+    "rename": {
+      "title": "Rename item",
+      "description": "Rename this item without moving it to another directory.",
+      "label": "New name",
+      "submit": "Rename"
+    },
+    "delete": {
+      "folderTitle": "Delete folder?",
+      "fileTitle": "Delete file?",
+      "folderDescription": "Permanently delete “{path}” and everything inside it.",
+      "fileDescription": "Permanently delete “{path}”.",
+      "confirm": "Delete permanently",
+      "pending": "Deleting…",
+      "bulkTitle": "{count, plural, one {Delete # item?} other {Delete # items?}}",
+      "bulkDescription": "{count, plural, one {Permanently delete # item.} other {Permanently delete # items.}}",
+      "bulkWithFolders": "{count, plural, one {Permanently delete # item.} other {Permanently delete # items.}} Folders are deleted with everything inside them.",
+      "showItems": "Show items"
+    },
+    "inspector": {
+      "title": "File details",
+      "description": "Preview and actions for the selected file.",
+      "fileDetails": "File details",
+      "previewAlt": "Preview of {name}",
+      "path": "Path",
+      "type": "Type",
+      "file": "File",
+      "size": "Size",
+      "modified": "Modified",
+      "unknown": "Unknown"
+    },
+    "preparingDownload": "Preparing download…",
+    "download": "Download",
+    "deleteAction": "Delete",
+    "columns": {
+      "name": "Name",
+      "size": "Size",
+      "modified": "Modified"
+    },
+    "searchPlaceholder": "Search this folder",
+    "deleteSelected": "Delete selected",
+    "deleteSelectedCount": "Delete selected ({count})",
+    "sortLabel": "Sort by {field}, {direction, select, asc {ascending} other {descending}}",
+    "sort": "Sort",
+    "refreshing": "Refreshing…",
+    "entriesLabel": "Folder entries",
+    "openFolder": "Open folder",
+    "openNamed": "Open {name}",
+    "downloadNamed": "Download {name}",
+    "loadFailed": "Could not load this folder",
+    "tryAgain": "Try again",
+    "empty": {
+      "title": "This folder is empty",
+      "description": "Upload or drop files here, or choose another location."
+    },
+    "unavailable": {
+      "title": "Runtime files are unavailable",
+      "description": "Start the application to browse its runtime data volume."
+    },
+    "status": {
+      "preparingMany": "Preparing {count} downloads.",
+      "preparingOne": "Preparing download for {name}.",
+      "entries": "{count, plural, one {# entry} other {# entries}} in {path}.",
+      "entriesRefreshing": "{count, plural, one {# entry} other {# entries}} in {path}, refreshing.",
+      "loading": "Loading {path}."
+    },
+    "destination": "Destination: {path}",
+    "uploads": {
+      "title": "Upload queue",
+      "active": "{count, plural, one {# upload in progress} other {# uploads in progress}}",
+      "cancel": "Cancel {name}",
+      "retry": "Retry",
+      "skip": "Skip",
+      "replace": "Replace",
+      "dismiss": "Dismiss {name}",
+      "progressLabel": "Upload progress for {name}",
+      "status": {
+        "processing": "Processing…",
+        "progress": "{value, number, percent}",
+        "conflict": "File already exists",
+        "failed": "Failed",
+        "completed": "Complete",
+        "canceled": "Canceled",
+        "queued": "Queued"
+      },
+      "errors": {
+        "failed": "File upload failed.",
+        "invalidResponse": "The upload service returned an invalid response.",
+        "timedOut": "File upload timed out.",
+        "tooLarge": "File upload exceeds the {limit} MB limit."
+      }
+    },
+    "toasts": {
+      "created": "Folder created",
+      "createdDescription": "{name} is available in {path}.",
+      "createFailed": "Could not create folder",
+      "renamed": "Item renamed",
+      "renamedDescription": "{from} is now {to}.",
+      "renameFailed": "Could not rename item",
+      "deleted": "{count, plural, one {Item deleted} other {# items deleted}}",
+      "deletedDescription": "{name} was permanently deleted.",
+      "deleteFailed": "Could not delete item",
+      "bulkDeleteFailed": "Some items could not be deleted",
+      "downloadFailed": "Could not download file"
+    }
+  },
+  "streaming": {
+    "status": {
+      "live": "Live",
+      "idle": "Idle",
+      "dropping": "Dropping frames",
+      "stalled": "Stalled",
+      "waiting": "Waiting",
+      "no-data": "No recent samples"
+    },
+    "sampleAt": "At {time}",
+    "health": {
+      "title": "Stream health",
+      "stalledTitle": "Video stalled",
+      "stalledDescription": "The device is producing frames that are not reaching the screen. The viewer resyncs or reconnects on its own.",
+      "idle": "The screen hasn't changed. The encoder only sends frames when the picture changes, so frame rate and bitrate rest at zero.",
+      "idleConfirmed": "The screen hasn't changed. The encoder only sends frames when the picture changes, so frame rate and bitrate rest at zero. The last frame was confirmed on screen.",
+      "dropping": "Frames were dropped in the last second. Occasional drops are normal; steady drops point to network or decoder load.",
+      "noData": "The viewer has not reported for a few seconds. The page may be in the background, or the stream may have closed.",
+      "waiting": "Collecting the first sample for this display…",
+      "live": "New frames are reaching the screen."
+    },
+    "stats": {
+      "frameRate": "Frame rate",
+      "idle": "Idle",
+      "noNewFrames": "No new frames",
+      "sourceFps": "Source {value} fps",
+      "bitrate": "Bitrate",
+      "screenUnchanged": "Screen unchanged",
+      "onTheWire": "On the wire",
+      "dropped": "Dropped",
+      "frames": "{count, plural, one {frame} other {frames}}",
+      "inThisSecond": "In this second",
+      "lastFiveMinutes": "Last 5 minutes",
+      "relayQueue": "Relay queue",
+      "roundTrip": "Round trip",
+      "jitter": "Jitter {value} ms"
+    },
+    "details": {
+      "title": "Details",
+      "pipeline": "Pipeline",
+      "fpsByStage": "FPS by stage",
+      "frameGap": "Frame gap p95 / max",
+      "decodeQueue": "Decode / presentation queue",
+      "framesValue": "{value} frames",
+      "liveEdgeBuffer": "Live-edge buffer",
+      "bufferValue": "{value} ms (target {target} ms)",
+      "relayWrite": "Relay / RTP write p95",
+      "droppedTotal": "Dropped (total)",
+      "droppedValue": "{relay} relay, {decode} decode, {present} present",
+      "receivedDecodedPresented": "Received / decoded / presented",
+      "packets": "Packets lost / NACK / PLI",
+      "video": "Video",
+      "renderer": "Renderer",
+      "encoder": "Encoder",
+      "unknown": "unknown",
+      "h264Profile": "H.264 profile",
+      "dimensions": "Dimensions",
+      "firstFrameAtNewSize": "First frame at new size",
+      "session": "Session",
+      "frameAcknowledgement": "Frame acknowledgement",
+      "acknowledgementsSent": "{value} sent this attempt",
+      "consumerAttempt": "Consumer attempt",
+      "sourceAttempt": "Source attempt",
+      "codecGeneration": "Codec / reset generation",
+      "resetCompletion": "Encoder reset completion",
+      "resetPending": "pending or not requested",
+      "resetCompleted": "generation {generation} in {elapsed} ms",
+      "recovery": "Recovery",
+      "recoveryValue": "{reconnect} reconnect, {resync} resync, {reset} reset"
+    },
+    "frameAcknowledgement": {
+      "callback-unavailable": "Frame callback unavailable",
+      "waiting-for-frame": "Waiting for a frame",
+      "timestamp-unavailable": "Frame timestamp unavailable",
+      "waiting-for-quiet": "Waiting for a quiet frame",
+      "window-expired": "Acknowledgement window expired",
+      "channel-unavailable": "Control channel unavailable",
+      "channel-buffered": "Control channel buffered",
+      "send-failed": "Send failed",
+      "sent": "Sent"
+    },
+    "legend": {
+      "idle": "Idle: screen unchanged",
+      "stalled": "Stalled"
+    },
+    "graphs": {
+      "frameRate": "Frame rate",
+      "presented": "Presented",
+      "source": "Source",
+      "bitrate": "Bitrate",
+      "droppedFrames": "Dropped frames",
+      "relay": "Relay",
+      "queue": "Queue",
+      "jitter": "Jitter p95",
+      "network": "Network",
+      "rtt": "RTT",
+      "history": "Stream history, last 5 minutes",
+      "noSamples": "No samples yet",
+      "windowStart": "5 min ago",
+      "now": "now",
+      "point": {
+        "idle": "{time}: idle, no new frames",
+        "fps": "{value} fps presented",
+        "bitrate": "{value} Mbps",
+        "dropped": "{count} dropped",
+        "summary": "{time}: {health}, {parts}"
+      }
+    },
+    "players": {
+      "webcodecs": {
+        "label": "Native low latency",
+        "description": "WebRTC native video with optimized Chromium WebCodecs and Firefox MediaSource fallback."
+      },
+      "unavailable": {
+        "notReady": "Browser APIs are not available yet.",
+        "unsupported": "WebRTC and worker-owned WebSocket media APIs are unavailable in this browser."
+      }
+    },
+    "settings": {
+      "title": "Streaming",
+      "transport": "Transport",
+      "sound": "Sound capture",
+      "soundOn": "Request Android audio for this stream.",
+      "soundOff": "Video-only stream.",
+      "soundLabel": "Enable Android sound capture",
+      "preset": "Preset",
+      "presets": {
+        "custom": "Custom",
+        "low-latency": "Low latency",
+        "balanced": "Balanced",
+        "high-quality": "High quality",
+        "bandwidth-saver": "Bandwidth saver"
+      },
+      "bitrateValue": "{value} Mbps",
+      "fpsValue": "{value} fps",
+      "nativeResolution": "Native resolution",
+      "longEdge": "{value}px long edge",
+      "encoderNote": "Encoder target {value} Mbps is an upper quality target. Wire bitrate reflects current encoded traffic and is naturally lower on static screens. Interactive streaming always requests native resolution at 60 fps.",
+      "bitrate": "Bitrate",
+      "bitrateDescription": "Stream bitrate in Mbps.",
+      "bitrateRange": "Bitrate range"
+    }
+  },
+  "ai": {
+    "message": {
+      "yourMessage": "Your message",
+      "defaultTitle": "AI agent"
+    },
+    "conversation": {
+      "region": "Device conversation",
+      "heading": "Conversation",
+      "actions": "Conversation actions",
+      "export": "Export conversation",
+      "clear": "Clear conversation",
+      "suggestions": "Suggested requests"
+    },
+    "transcript": {
+      "region": "AI agent transcript",
+      "loading": "Loading AI chat history",
+      "emptyTitle": "Give the device agent a task",
+      "emptyDescription": "Try asking what’s on the Android screen.",
+      "latest": "Latest messages",
+      "historyFailedTitle": "Chat history could not be loaded",
+      "historyFailedDescription": "Your pending messages are still here.",
+      "retryHistory": "Retry history"
+    },
+    "queue": {
+      "behindEarlier": "Queued behind earlier tasks.",
+      "behindCurrent": "Queued behind the current task.",
+      "ready": "Ready to run. Choose Run next task when you’re ready.",
+      "next": "This task is next in the queue."
+    },
+    "turn": {
+      "agent": "Agent",
+      "blocked": "Blocked",
+      "starting": "Starting the task…",
+      "verifiedObservations": "Verified observations",
+      "observation": "Observation {number}",
+      "taskActivity": "Task activity",
+      "canceled": "Run canceled."
+    },
+    "status": {
+      "waitingForHistory": "Waiting for chat history",
+      "queued": "Queued",
+      "starting": "Starting",
+      "running": "Running",
+      "canceling": "Canceling",
+      "done": "Done",
+      "canceled": "Canceled",
+      "failed": "Failed"
+    },
+    "composer": {
+      "label": "Message the device agent",
+      "placeholderRunning": "Describe a task for this Android device…",
+      "placeholderIdle": "Draft a task…",
+      "queueMessage": "Queue message",
+      "sendMessage": "Send message",
+      "stop": "Stop",
+      "startingTask": "Starting task",
+      "canceling": "Canceling",
+      "runNextTask": "Run next task",
+      "notReady": "Sending requires a ready device and an enabled AI model.",
+      "needsModel": "Enable a Device control model in AI providers to send tasks.",
+      "deviceNotReady": "The device must be ready to send tasks.",
+      "loadingModels": "Loading available models…",
+      "screenMetadata": "Screen images and recognized text may be sent to the selected AI providers.",
+      "runTimeLimit": "Run time limit"
+    },
+    "indicator": {
+      "stopping": "Stopping safely…",
+      "working": "Working on the next step…"
+    },
+    "save": {
+      "draft": "Draft workflow",
+      "drafting": "Drafting…",
+      "failed": "Could not draft workflow",
+      "unknown": "Unknown error"
+    },
+    "export": {
+      "failed": "Could not export conversation",
+      "unknown": "Unknown error"
+    },
+    "notice": {
+      "messageSent": "Message sent",
+      "taskQueued": "Task queued"
+    },
+    "plan": {
+      "label": "Agent task plan",
+      "updated": "Updated plan",
+      "task": "Task plan",
+      "steps": "{count, plural, one {# verifiable step} other {# verifiable steps}}"
+    },
+    "approval": {
+      "required": "Approval required",
+      "scope": "Approval applies to one follow-up run and the read-only command allowlist.",
+      "keepBlocked": "Keep blocked",
+      "allowOnce": "Allow once",
+      "queued": "Approval queued as a follow-up.",
+      "kept": "Request kept blocked."
+    },
+    "perception": {
+      "inspected": "Inspected screen",
+      "visionConfidence": "Vision confidence {percent}%.",
+      "visibleText": "Visible text: {values}"
+    },
+    "tool": {
+      "failed": "Tool failed",
+      "completed": "Tool completed",
+      "using": "Using tool",
+      "input": "Input",
+      "result": "Result"
+    },
+    "presets": {
+      "inspectScreen": "Inspect screen",
+      "openSettings": "Open Settings",
+      "findPackage": "Find package",
+      "readScreenText": "Read screen text",
+      "navigateSafely": "Navigate safely"
+    },
+    "reasoning": {
+      "reasoned": "Reasoned about the next step",
+      "prepared": "Prepared the next step",
+      "outputTokens": "{count, plural, one {# output token} other {# output tokens}}"
+    }
+  },
+  "workflows": {
+    "deletedWorkflow": "Deleted workflow",
+    "launch": "Run workflow",
+    "details": {
+      "label": "Run details",
+      "notFound": "Workflow run not found",
+      "loadFailed": "Could not load workflow run",
+      "notFoundDescription": "This run is unavailable for this app.",
+      "retry": "Retry",
+      "runAgain": "Run again",
+      "fixInEditor": "Fix in editor",
+      "openInEditor": "Open in editor",
+      "stopping": "Stopping…",
+      "stopRun": "Stop run",
+      "refreshFailed": "Could not refresh workflow run",
+      "stopFailed": "Could not stop workflow run",
+      "summary": "Summary",
+      "events": "Events"
+    },
+    "fields": {
+      "runId": "Run ID",
+      "created": "Created",
+      "started": "Started",
+      "finished": "Finished",
+      "duration": "Duration",
+      "trigger": "Trigger",
+      "profile": "Profile"
+    },
+    "history": {
+      "title": "Run history",
+      "columns": {
+        "workflow": "Workflow",
+        "status": "Status",
+        "time": "Time",
+        "trigger": "Trigger",
+        "duration": "Duration"
+      },
+      "run": "Run {id}",
+      "searchPlaceholder": "Search workflows or run IDs",
+      "searchScope": "Device run history",
+      "searchDetail": "Run {id} · {status}",
+      "refreshFailed": "Could not refresh workflow runs",
+      "loadFailed": "Could not load workflow runs",
+      "emptyTitle": "No workflow runs yet",
+      "emptyDescription": "Run a workflow on this app to see it here.",
+      "itemLabel": "runs"
+    },
+    "trigger": {
+      "webhook": "Webhook",
+      "api": "API",
+      "manual": "Manual",
+      "schedule": "Scheduled"
+    },
+    "outcome": {
+      "steps": "{count, plural, one {# step} other {# steps}}",
+      "allPassed": "All {steps} passed in {duration}",
+      "finishedIn": "Finished in {duration}",
+      "failedBeforeFirst": "Failed before the first step",
+      "failedAtStep": "Failed at step {step}",
+      "passedStoppedAfter": "{passed} passed · stopped after {duration}",
+      "stoppedAfterStep": "Stopped after step {count}",
+      "stoppedBeforeFirst": "Stopped before the first step",
+      "passed": "{passed} passed",
+      "doneSoFar": "{steps} done so far",
+      "starting": "Starting",
+      "slowerThanUsual": "slower than usual ({usual})",
+      "fasterThanUsual": "faster than usual ({usual})",
+      "aboutAsFast": "about as fast as usual",
+      "firstFailureAfter": "First failure after {passes, plural, one {# pass} other {# passes}}",
+      "passedOfTotal": "{passed} of {total} passed",
+      "median": " · median {duration}"
+    },
+    "summary": {
+      "profile": {
+        "temporary": "temporary profile",
+        "named": "{name} profile",
+        "default": "default"
+      },
+      "stepFailed": "{step} failed",
+      "couldNotStart": "The workflow could not start",
+      "requestId": "Request ID",
+      "copyRequestId": "Copy request ID",
+      "steps": "Steps",
+      "skipped": "Skipped",
+      "lastRuns": "Last {count} runs",
+      "recentAria": "Last {count} runs, oldest first",
+      "recentRunAria": "{status} run from {date}",
+      "run": "Run",
+      "copyRunId": "Copy run ID",
+      "openTrace": "Open full trace",
+      "fullTrace": "Full trace",
+      "status": {
+        "passed": "Passed",
+        "failed": "Failed",
+        "stopped": "Stopped",
+        "running": "Running",
+        "queued": "Queued"
+      }
+    }
+  }
+}

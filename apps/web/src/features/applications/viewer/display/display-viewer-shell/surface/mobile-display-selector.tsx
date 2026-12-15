@@ -1,6 +1,7 @@
 'use client'
 
 import { IconChevronDown, IconLoader2, IconPlus, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -14,6 +15,7 @@ import {
 import { useDisplayViewerContext } from '../display-viewer-context'
 
 export const MobileDisplaySelector = ({ canAddDisplay }: { canAddDisplay: boolean }) => {
+  const t = useTranslations('viewer.surface')
   const { activeSurface, canControl, orderedSurfaces, setActiveSurfaceId, viewerActions } = useDisplayViewerContext()
   const virtual = canControl ? orderedSurfaces.find(surface => surface.kind === 'virtual') : undefined
   const pending = viewerActions.isAddingDisplay || viewerActions.closingSurfaceId !== null
@@ -28,7 +30,7 @@ export const MobileDisplaySelector = ({ canAddDisplay }: { canAddDisplay: boolea
           className='h-11 min-w-0 max-w-full gap-1 px-2 text-sm'
           aria-busy={pending}
         >
-          <span className='truncate'>{activeSurface?.name ?? 'Display'}</span>
+          <span className='truncate'>{activeSurface?.name ?? t('display')}</span>
           {pending ? (
             <IconLoader2
               aria-hidden
@@ -49,7 +51,7 @@ export const MobileDisplaySelector = ({ canAddDisplay }: { canAddDisplay: boolea
         <DropdownMenuRadioGroup
           value={activeSurface?.id}
           onValueChange={setActiveSurfaceId}
-          aria-label='Active display'
+          aria-label={t('activeDisplay')}
         >
           {orderedSurfaces.map(surface => (
             <DropdownMenuRadioItem
@@ -69,7 +71,7 @@ export const MobileDisplaySelector = ({ canAddDisplay }: { canAddDisplay: boolea
             onClick={viewerActions.addDisplay}
           >
             <IconPlus aria-hidden />
-            {viewerActions.isAddingDisplay ? 'Adding virtual display…' : 'Add virtual display'}
+            {viewerActions.isAddingDisplay ? t('addingVirtual') : t('addVirtual')}
           </DropdownMenuItem>
         ) : null}
         {virtual ? (
@@ -79,7 +81,7 @@ export const MobileDisplaySelector = ({ canAddDisplay }: { canAddDisplay: boolea
             onClick={() => viewerActions.closeDisplay(virtual)}
           >
             <IconX aria-hidden />
-            {pending ? 'Closing virtual display…' : 'Close virtual display'}
+            {pending ? t('closingVirtual') : t('closeVirtual')}
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuContent>

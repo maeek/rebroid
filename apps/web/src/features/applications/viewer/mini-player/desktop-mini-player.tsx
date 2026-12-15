@@ -3,6 +3,7 @@
 import { useCallback, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { IconArrowsMinimize, IconGripVertical, IconPictureInPictureOff, IconX } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Surface } from '@/components/ui/surface'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -42,7 +43,7 @@ export const DesktopMiniPlayer = ({
   expandedToolbar,
   inlineStyle,
   onElement,
-  restoreLabel = 'Open viewer',
+  restoreLabel: customRestoreLabel,
   onRestoreInline,
   viewerHref,
   onExpandedChange,
@@ -50,6 +51,8 @@ export const DesktopMiniPlayer = ({
   onClose,
   children
 }: DesktopMiniPlayerProps) => {
+  const t = useTranslations('viewer.miniPlayer')
+  const restoreLabel = customRestoreLabel ?? t('openViewer')
   const playerRef = useRef<HTMLDivElement>(null)
   const ratio = Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : 9 / 16
   const viewport = useMiniPlayerViewport(!inlineStyle)
@@ -80,7 +83,7 @@ export const DesktopMiniPlayer = ({
   const resizeInstructionsId = useId()
   const style = inlineStyle ?? { width: size.width, height: size.height, rowGap: size.headerGap, ...positionStyle }
   const compact = !inlineStyle && !expanded
-  const compactLabel = canExpand ? 'Expand mini-player' : 'Move mini-player'
+  const compactLabel = canExpand ? t('expand') : t('move')
   const resizeRight = toolbarSide === 'right'
   const resizeBottom = positionStyle.top + size.height / 2 < viewport.height / 2
 
@@ -89,7 +92,7 @@ export const DesktopMiniPlayer = ({
       ref={setPlayerElement}
       level='floating'
       role='region'
-      aria-label={inlineStyle ? `${name} display` : `${name} mini-player`}
+      aria-label={inlineStyle ? t('displayLabel', { name }) : t('playerLabel', { name })}
       className={cn(
         'group/mini fixed flex-col border-0 bg-transparent shadow-none',
         inlineStyle ? 'flex overflow-hidden fullscreen:rounded-none' : 'z-40 flex overflow-visible'
@@ -135,7 +138,7 @@ export const DesktopMiniPlayer = ({
       </div>
       <ViewerActionBar
         role='group'
-        aria-label='Mini-player controls'
+        aria-label={t('controls')}
         hidden={Boolean(inlineStyle)}
         className={cn(
           'gap-0.5 px-0.5 transition-opacity duration-150 motion-reduce:transition-none',
@@ -154,7 +157,7 @@ export const DesktopMiniPlayer = ({
               type='button'
               variant='ghost'
               size='icon-sm'
-              aria-label='Move mini-player'
+              aria-label={t('move')}
               aria-describedby={instructionsId}
               aria-keyshortcuts='ArrowLeft ArrowRight ArrowUp ArrowDown'
               className={cn(headerButtonClassName, 'touch-none cursor-grab', dragging && 'cursor-grabbing')}
@@ -162,13 +165,13 @@ export const DesktopMiniPlayer = ({
               <IconGripVertical aria-hidden='true' />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Move mini-player</TooltipContent>
+          <TooltipContent>{t('move')}</TooltipContent>
         </Tooltip>
         <span
           id={instructionsId}
           className='sr-only'
         >
-          Use the arrow keys to move the mini-player.
+          {t('moveInstructions')}
         </span>
         <div
           {...dragSurface}
@@ -190,8 +193,8 @@ export const DesktopMiniPlayer = ({
             type='button'
             variant='ghost'
             size='icon-sm'
-            aria-label='Collapse mini-player'
-            title='Collapse mini-player'
+            aria-label={t('collapse')}
+            title={t('collapse')}
             onClick={() => onExpandedChange(false)}
             className={headerButtonClassName}
           >
@@ -238,13 +241,13 @@ export const DesktopMiniPlayer = ({
               variant='ghost'
               size='icon-sm'
               className={headerButtonClassName}
-              aria-label='Close mini-player'
+              aria-label={t('close')}
               onClick={onClose}
             >
               <IconX aria-hidden='true' />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Close mini-player</TooltipContent>
+          <TooltipContent>{t('close')}</TooltipContent>
         </Tooltip>
       </ViewerActionBar>
       {!inlineStyle && expanded && (
@@ -253,12 +256,12 @@ export const DesktopMiniPlayer = ({
             id={resizeInstructionsId}
             className='sr-only'
           >
-            Drag to resize. Use arrow keys to grow or shrink the player.
+            {t('resizeInstructions')}
           </span>
           <button
             {...resize.handle}
             type='button'
-            aria-label='Resize mini-player'
+            aria-label={t('resize')}
             aria-describedby={resizeInstructionsId}
             onPointerDown={event => resize.start(event, resizeRight, resizeBottom)}
             style={{ clipPath: 'polygon(0 0, 100% 0, 100% 20%, 20% 20%, 20% 100%, 0 100%)' }}

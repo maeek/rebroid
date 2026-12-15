@@ -12,6 +12,13 @@ const translatedFolders = [
   'src/features/help',
   'src/features/shortcuts',
   'src/hooks',
+  'src/features/platform/components',
+  'src/features/platform/details',
+  'src/features/platform/features',
+  'src/features/platform/hooks',
+  'src/features/platform/metrics',
+  'src/features/platform/services',
+  'src/features/platform/system',
   'src/features/automations/automations-page',
   'src/features/applications/!(viewer)',
   'src/features/settings/activity',
@@ -24,7 +31,8 @@ const translatedFolders = [
   'src/features/settings/backups',
   'src/features/settings/general',
   'src/features/settings/scheduled-tasks',
-  'src/features/platform/pages'
+  'src/features/platform/pages',
+  'src/features/applications/viewer'
 ]
 
 const hardCodedCopyRules = {

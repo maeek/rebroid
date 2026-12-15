@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { IconCheck, IconRotate, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Section } from '@/components/ui/section'
@@ -9,14 +10,13 @@ import { StateTransition } from '@/components/ui/state-transition'
 import { useValueChange } from '@/hooks/use-value-change'
 import { cn } from '@/lib/utils'
 import { isUploadActive, type RuntimeFileUploadItem } from './use-runtime-file-uploads'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 
-const uploadStatusLabel = (item: RuntimeFileUploadItem) => {
-  if (item.status === 'uploading') return item.progress >= 100 ? 'Processing…' : `${item.progress}%`
-  if (item.status === 'conflict') return 'File already exists'
-  if (item.status === 'failed') return 'Failed'
-  if (item.status === 'completed') return 'Complete'
-  if (item.status === 'canceled') return 'Canceled'
-  return 'Queued'
+const uploadStatusLabel = (t: ViewerTranslator<'viewer.files.uploads'>, item: RuntimeFileUploadItem) => {
+  if (item.status === 'uploading') {
+    return item.progress >= 100 ? t('status.processing') : t('status.progress', { value: item.progress / 100 })
+  }
+  return t(`status.${item.status}`)
 }
 
 export const RuntimeFileUploadQueue = ({
@@ -32,6 +32,7 @@ export const RuntimeFileUploadQueue = ({
   onDismiss: (id: string) => void
   onRetry: (id: string, overwrite?: boolean) => void
 }) => {
+  const t = useTranslations('viewer.files.uploads')
   const [expanded, setExpanded] = useState(true)
 
   useValueChange([items], () => {
@@ -43,8 +44,8 @@ export const RuntimeFileUploadQueue = ({
   return (
     <Section
       surface='panel'
-      title='Upload queue'
-      summary={activeCount > 0 ? `${activeCount} upload${activeCount === 1 ? '' : 's'} in progress` : undefined}
+      title={t('title')}
+      summary={activeCount > 0 ? t('active', { count: activeCount }) : undefined}
       headingLevel={3}
       headingSpacing='compact'
       collapsible
@@ -81,7 +82,7 @@ export const RuntimeFileUploadQueue = ({
                         className='size-3.5 shrink-0 text-success'
                       />
                     ) : null}
-                    <span className='wrap-anywhere'>{item.error ?? uploadStatusLabel(item)}</span>
+                    <span className='wrap-anywhere'>{item.error ?? uploadStatusLabel(t, item)}</span>
                   </StateTransition>
                 </span>
               </span>
@@ -91,7 +92,7 @@ export const RuntimeFileUploadQueue = ({
                   size='icon-sm'
                   variant='ghost'
                   onClick={() => onCancel(item.id)}
-                  aria-label={`Cancel ${item.file.name}`}
+                  aria-label={t('cancel', { name: item.file.name })}
                 >
                   <IconX className='size-4' />
                 </Button>
@@ -104,7 +105,7 @@ export const RuntimeFileUploadQueue = ({
                   onClick={() => onRetry(item.id)}
                 >
                   <IconRotate className='size-4' />
-                  Retry
+                  {t('retry')}
                 </Button>
               ) : null}
               {item.status === 'conflict' ? (
@@ -115,14 +116,14 @@ export const RuntimeFileUploadQueue = ({
                     variant='outline'
                     onClick={() => onDismiss(item.id)}
                   >
-                    Skip
+                    {t('skip')}
                   </Button>
                   <Button
                     type='button'
                     size='sm'
                     onClick={() => onRetry(item.id, true)}
                   >
-                    Replace
+                    {t('replace')}
                   </Button>
                 </div>
               ) : null}
@@ -132,7 +133,7 @@ export const RuntimeFileUploadQueue = ({
                   size='icon-sm'
                   variant='ghost'
                   onClick={() => onDismiss(item.id)}
-                  aria-label={`Dismiss ${item.file.name}`}
+                  aria-label={t('dismiss', { name: item.file.name })}
                 >
                   <IconX className='size-4' />
                 </Button>
@@ -140,7 +141,7 @@ export const RuntimeFileUploadQueue = ({
             </div>
             {item.status === 'uploading' ? (
               <OperationProgress
-                label={`Upload progress for ${item.file.name}`}
+                label={t('progressLabel', { name: item.file.name })}
                 value={item.progress}
               />
             ) : null}

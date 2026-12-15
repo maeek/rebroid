@@ -1,4 +1,5 @@
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 
 export type LogSource = 'orchestrator' | 'container' | 'adb'
 
@@ -18,18 +19,22 @@ export const isSourceUnavailableForApp = (app: AppDefinition | undefined, source
   return !app.containerId || app.status === 'removed'
 }
 
-export const unavailableSourceMessage = (app: AppDefinition | undefined, source: LogSource) => {
+export const unavailableSourceMessage = (
+  t: ViewerTranslator<'viewer.logs'>,
+  app: AppDefinition | undefined,
+  source: LogSource
+) => {
   if (!app) {
-    return 'Select an application to inspect logs.'
+    return t('unavailable.noApp')
   }
 
   if (source === 'adb') {
-    return 'ADB logs are available after the Android container is running.'
+    return t('unavailable.adb')
   }
 
   if (source === 'container') {
-    return 'Container logs are unavailable because no runtime container exists yet.'
+    return t('unavailable.container')
   }
 
-  return 'Refresh logs to inspect orchestrator lifecycle events.'
+  return t('unavailable.orchestrator')
 }

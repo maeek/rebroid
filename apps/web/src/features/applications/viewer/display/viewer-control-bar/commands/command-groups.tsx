@@ -14,6 +14,7 @@ import {
   IconVolume2,
   IconVolumeOff
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { IconButtonTooltip } from '@/features/applications/viewer/display/viewer-control-bar/controls/icon-button-tooltip'
 import type {
@@ -26,40 +27,34 @@ import type {
 export const navigationControls: IconControl[] = [
   {
     command: 'back',
-    label: 'Back',
     icon: <IconArrowLeft className='size-4' />
   },
   {
     command: 'home',
-    label: 'Home',
     icon: <IconHome className='size-4' />
   },
   {
     command: 'recents',
-    label: 'Recent apps',
     icon: <IconApps className='size-4' />
   }
 ]
 
 export const panelControls: IconControl[] = [
-  { command: 'expand-settings', label: 'Quick settings', icon: <IconAdjustmentsHorizontal aria-hidden /> },
-  { command: 'collapse-panels', label: 'Collapse panels', icon: <IconChevronUp aria-hidden /> }
+  { command: 'expand-settings', icon: <IconAdjustmentsHorizontal aria-hidden /> },
+  { command: 'collapse-panels', icon: <IconChevronUp aria-hidden /> }
 ]
 
 export const volumeControls: IconControl[] = [
   {
     command: 'volume-down',
-    label: 'Volume down',
     icon: <IconVolume2 className='size-4' />
   },
   {
     command: 'mute',
-    label: 'Mute device',
     icon: <IconVolumeOff className='size-4' />
   },
   {
     command: 'volume-up',
-    label: 'Volume up',
     icon: <IconVolume className='size-4' />
   }
 ]
@@ -67,12 +62,10 @@ export const volumeControls: IconControl[] = [
 export const displayControls: IconControl[] = [
   {
     command: 'rotate',
-    label: 'Auto-rotate display',
     icon: <IconRotateClockwise2 className='size-4' />
   },
   {
     command: 'wake',
-    label: 'Wake display',
     icon: <IconPower className='size-4' />
   }
 ]
@@ -95,28 +88,31 @@ export const IconCommandGroup = ({
   isCommandPending: ControlCommandState
   controlIcon: ControlIconRenderer
   sendControl: SendControl
-}) => (
-  <div className={className}>
-    {controls.map(({ command, label, icon }) => (
-      <IconButtonTooltip
-        key={command}
-        label={label}
-      >
-        <Button
-          size='icon-md'
-          variant={buttonVariant}
-          disabled={commandDisabled(command)}
-          aria-busy={isCommandPending(command) || undefined}
-          onClick={() => sendControl(command)}
-          aria-label={label}
-          className={buttonClassName}
+}) => {
+  const t = useTranslations('viewer.controls.commands')
+  return (
+    <div className={className}>
+      {controls.map(({ command, icon }) => (
+        <IconButtonTooltip
+          key={command}
+          label={t(command)}
         >
-          {controlIcon(command, icon)}
-        </Button>
-      </IconButtonTooltip>
-    ))}
-  </div>
-)
+          <Button
+            size='icon-md'
+            variant={buttonVariant}
+            disabled={commandDisabled(command)}
+            aria-busy={isCommandPending(command) || undefined}
+            onClick={() => sendControl(command)}
+            aria-label={t(command)}
+            className={buttonClassName}
+          >
+            {controlIcon(command, icon)}
+          </Button>
+        </IconButtonTooltip>
+      ))}
+    </div>
+  )
+}
 
 export const renderControlIcon = (pending: boolean, icon: ReactNode) => (
   <span

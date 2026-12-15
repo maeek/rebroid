@@ -2,9 +2,10 @@
 
 import { useId, type ReactNode } from 'react'
 import { IconArrowRight, IconBox } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
-import { formatBytes } from '@/lib/format-bytes'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { SystemResources } from '@/shared/contracts/system-resources'
@@ -18,28 +19,37 @@ const storageWarningBytes = 10 * 1024 ** 3
 
 const platformNames: Record<string, string> = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' }
 
-function formatHostUptime(seconds: number) {
+type VitalsTranslator = ReturnType<typeof useTranslations<'platformSystem.vitals'>>
+
+function formatHostUptime(seconds: number, t: VitalsTranslator) {
   const days = Math.floor(seconds / 86_400)
-  if (days >= 2) return `up ${days} days`
+  if (days >= 2) return t('uptimeDays', { count: days })
   const hours = Math.floor(seconds / 3600)
-  if (hours >= 1) return `up ${hours} h`
-  return `up ${Math.max(1, Math.floor(seconds / 60))} min`
+  if (hours >= 1) return t('uptimeHours', { count: hours })
+  return t('uptimeMinutes', { count: Math.max(1, Math.floor(seconds / 60)) })
 }
 
-/** "18 GB", "6.4 GB": one decimal below 10, whole numbers above. */
-const compactBytes = (bytes: number) => formatBytes(bytes, { precision: 'compact' })
-
-const percent = (value: number) => `${Math.round(value)}%`
+/** "18 GB", "6.4 GB": one decimal below 10, whole numbers above, in the active language. */
+const useVitalsFormat = () => {
+  const t = useTranslations('platformSystem.vitals')
+  const formatters = useFormatters()
+  return {
+    t,
+    compactBytes: (bytes: number) => formatters.bytes(bytes, { precision: 'compact' }),
+    percent: (value: number) => t('percent', { value: Math.round(value) })
+  }
+}
 
 /** One muted line instead of a grid of platform facts. */
 export function HostSummary({ stats, loading }: { stats?: SystemStats; loading: boolean }) {
+  const t = useTranslations('platformSystem.vitals')
   if (loading) return <Skeleton className='h-5 w-80 max-w-full' />
   if (!stats) return null
   const parts = [
     stats.hostname,
     `${platformNames[stats.platform] ?? stats.platform} ${stats.architecture}`,
-    `${stats.cpu}, ${stats.cpuCores} cores`,
-    formatHostUptime(stats.uptimeSeconds)
+    t('processor', { cpu: stats.cpu, count: stats.cpuCores }),
+    formatHostUptime(stats.uptimeSeconds, t)
   ]
   return <p className='text-sm text-foreground-muted wrap-anywhere'>{parts.join(' · ')}</p>
 }
@@ -136,12 +146,17 @@ function UsageBar({ used, containers, tone }: { used: number; containers?: numbe
 
 /** CPU over the last 50 seconds on a fixed 0–100% scale. */
 function CpuHistory({ history }: { history: [string, number][] }) {
+  const { t, percent } = useVitalsFormat()
   if (history.length < 2) return <div className='h-12' />
   const values = history.map(([, value]) => value)
   const step = 100 / (values.length - 1)
   const points = values.map((value, index) => `${index * step},${100 - Math.min(100, value)}`).join(' ')
   const peak = Math.max(...values)
-  const label = `CPU over the last ${values.length} seconds: peak ${percent(peak)}, now ${percent(values.at(-1) ?? 0)}`
+  const label = t('cpuHistoryLabel', {
+    count: values.length,
+    peak: percent(peak),
+    now: percent(values.at(-1) ?? 0)
+  })
   return (
     <div className='grid grid-cols-[minmax(0,1fr)_auto] gap-x-2'>
       <svg
@@ -185,8 +200,8 @@ function CpuHistory({ history }: { history: [string, number][] }) {
         aria-hidden='true'
         className='flex flex-col justify-between text-2xs/3 text-foreground-muted tabular-nums'
       >
-        <span>100%</span>
-        <span>0%</span>
+        <span>{percent(100)}</span>
+        <span>{percent(0)}</span>
       </div>
     </div>
   )
@@ -203,6 +218,7 @@ export function SystemVitals({
   statsLoading: boolean
   resourcesLoading: boolean
 }) {
+  const { t, compactBytes, percent } = useVitalsFormat()
   const sampled = (resources?.containerStatsSampled ?? resources?.containersRunning ?? 0) > 0
   const cpuNow = stats?.cpuUsagePercent ?? 0
   const recent = stats?.cpuHistory.slice(-10).map(([, value]) => value) ?? []
@@ -220,23 +236,23 @@ export function SystemVitals({
   const containerCpu = sampled && resources ? percent(resources.managedContainersCpuUsagePercent) : null
   const containerMemory = sampled && resources ? compactBytes(resources.managedContainersMemoryUsageBytes) : null
 
-  let storageStatus: string | undefined = freeStorage === null ? undefined : 'free'
-  if (storageTone === 'warning') storageStatus = 'Low'
-  let storageDetail = 'Free space on the disk that holds Docker images and device data.'
-  if (storageTone === 'warning') storageDetail = 'Low on space. New devices and image downloads may fail.'
-  else if (!resourcesLoading && freeStorage === null) storageDetail = 'Docker did not report its storage.'
+  let storageStatus: string | undefined = freeStorage === null ? undefined : t('storage.free')
+  if (storageTone === 'warning') storageStatus = t('storage.low')
+  let storageDetail = t('storage.detail')
+  if (storageTone === 'warning') storageDetail = t('storage.lowDetail')
+  else if (!resourcesLoading && freeStorage === null) storageDetail = t('storage.notReported')
 
   return (
     <div className='grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3'>
       <VitalCard
         className='col-span-2 lg:col-span-1'
-        label='CPU'
-        status={stats ? `load ${stats.loadAverage.toFixed(1)}` : undefined}
+        label={t('cpu.label')}
+        status={stats ? t('cpu.load', { load: stats.loadAverage }) : undefined}
         value={stats?.cpuUsagePercent === null ? '—' : percent(cpuNow)}
         detail={
           <>
-            Last 50 seconds{containerCpu ? ` · devices ${containerCpu}` : ''}
-            {cpuBusy && <span className='text-warning'> · busy for the last 10 seconds</span>}
+            {containerCpu ? t('cpu.detailWithDevices', { devices: containerCpu }) : t('cpu.detail')}
+            {cpuBusy && <span className='text-warning'>{` · ${t('cpu.busy')}`}</span>}
           </>
         }
         tone={cpuBusy ? 'warning' : 'normal'}
@@ -246,13 +262,13 @@ export function SystemVitals({
         <CpuHistory history={stats?.cpuHistory ?? []} />
       </VitalCard>
       <VitalCard
-        label='Memory'
-        status={memoryTone === 'warning' ? 'High' : undefined}
+        label={t('memory.label')}
+        status={memoryTone === 'warning' ? t('memory.high') : undefined}
         value={percent(memoryPercent)}
         detail={
           <>
-            {compactBytes(usedBytes)} of {compactBytes(stats?.totalMemoryBytes ?? 0)} in use
-            {containerMemory ? ` · devices ${containerMemory}` : ''}
+            {t('memory.inUse', { used: compactBytes(usedBytes), total: compactBytes(stats?.totalMemoryBytes ?? 0) })}
+            {containerMemory ? ` · ${t('memory.devices', { devices: containerMemory })}` : ''}
           </>
         }
         tone={memoryTone}
@@ -266,7 +282,7 @@ export function SystemVitals({
         />
       </VitalCard>
       <VitalCard
-        label='Docker storage'
+        label={t('storage.label')}
         status={storageStatus}
         value={freeStorage === null ? '—' : compactBytes(freeStorage)}
         detail={storageDetail}
@@ -278,12 +294,19 @@ export function SystemVitals({
 }
 
 export function ContainersSummary({ resources, loading }: { resources?: SystemResources; loading: boolean }) {
+  const { compactBytes, percent } = useVitalsFormat()
+  const t = useTranslations('platformSystem.containers')
   const running = resources?.containersRunning ?? 0
   const sampled = resources?.containerStatsSampled ?? running
-  let usage = 'No device is running, so there are no container stats.'
-  if (running > 0 && sampled === 0) usage = 'Container stats were not collected this time.'
-  else if (running > 0 && resources)
-    usage = `Devices use ${percent(resources.managedContainersCpuUsagePercent)} CPU and ${compactBytes(resources.managedContainersMemoryUsageBytes)} memory${sampled < running ? ` (${sampled} of ${running} sampled)` : ''}.`
+  let usage = t('noneRunning')
+  if (running > 0 && sampled === 0) usage = t('notCollected')
+  else if (running > 0 && resources) {
+    const values = {
+      cpu: percent(resources.managedContainersCpuUsagePercent),
+      memory: compactBytes(resources.managedContainersMemoryUsageBytes)
+    }
+    usage = sampled < running ? t('usagePartial', { ...values, sampled, running }) : t('usage', values)
+  }
   return (
     <Surface
       level='panel'
@@ -298,8 +321,11 @@ export function ContainersSummary({ resources, loading }: { resources?: SystemRe
       ) : (
         <div className='grid min-w-0 gap-0.5'>
           <h2 className='text-sm font-medium'>
-            {resources?.containersTotal ?? 0} device containers · {running} running ·{' '}
-            {resources?.containersStopped ?? 0} stopped
+            {t('summary', {
+              total: resources?.containersTotal ?? 0,
+              running,
+              stopped: resources?.containersStopped ?? 0
+            })}
           </h2>
           <p className='text-xs/5 text-foreground-muted'>{usage}</p>
         </div>
@@ -308,7 +334,7 @@ export function ContainersSummary({ resources, loading }: { resources?: SystemRe
         href='/runtime/containers'
         className='col-start-2 inline-flex items-center gap-1 justify-self-start text-sm sm:col-start-3'
       >
-        Containers
+        {t('link')}
         <IconArrowRight
           aria-hidden='true'
           className='size-4'

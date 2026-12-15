@@ -2,6 +2,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Keyboard users need to scroll the expanded code. */
 
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { cn } from '@/lib/utils'
 
@@ -10,6 +11,7 @@ import { cn } from '@/lib/utils'
  * it grows to a fixed height and scrolls, so one value never pushes the rest of the page away.
  */
 export const CappedCodeBlock = ({ label, value, meta }: { label: string; value: string; meta?: string }) => {
+  const t = useTranslations('platformDetails.codeBlock')
   const code = useRef<HTMLPreElement>(null)
   const [expanded, setExpanded] = useState(false)
   const [overflows, setOverflows] = useState(false)
@@ -30,7 +32,7 @@ export const CappedCodeBlock = ({ label, value, meta }: { label: string; value: 
       <div className='flex min-h-6 min-w-0 items-center justify-between gap-2'>
         <span className='text-xs font-medium text-foreground-muted touch:text-sm/5'>
           {label}
-          {meta ? <span className='font-normal'> · {meta}</span> : null}
+          {meta ? <span className='font-normal'>{` · ${meta}`}</span> : null}
         </span>
         <span className='flex shrink-0 items-center gap-1'>
           {overflows || expanded ? (
@@ -40,13 +42,13 @@ export const CappedCodeBlock = ({ label, value, meta }: { label: string; value: 
               className='touch-control rounded-control px-2 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
               onClick={() => setExpanded(open => !open)}
             >
-              {expanded ? 'Show less' : 'Show all'}
+              {expanded ? t('showLess') : t('showAll')}
             </button>
           ) : null}
           <CopyButton
             iconOnly
             size='icon-sm'
-            aria-label={`Copy ${label}`}
+            aria-label={t('copy', { label })}
             value={value}
           />
         </span>

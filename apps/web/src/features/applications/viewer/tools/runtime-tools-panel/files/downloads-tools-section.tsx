@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { FileDropZone } from '@/components/ui/file-drop-zone'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -20,6 +21,7 @@ import type { PermissionMap } from '@/shared/permissions/permissions'
 type FileActionFocus = { folder: string; path?: string }
 
 export const DownloadsToolsSection = ({ app, permissions }: { app: AppDefinition; permissions: PermissionMap }) => {
+  const t = useTranslations('viewer.files')
   const { canTransferFiles, canManageFiles } = resolveRuntimeFileAccess(permissions)
   if (!canTransferFiles) return null
   if (app.status !== 'running')
@@ -27,8 +29,8 @@ export const DownloadsToolsSection = ({ app, permissions }: { app: AppDefinition
       <StateView
         scope='grid'
         kind='unavailable'
-        title='Runtime files are unavailable'
-        description='Start the application to browse its runtime data volume.'
+        title={t('unavailable.title')}
+        description={t('unavailable.description')}
       />
     )
   const scope = JSON.stringify([app.id, app.containerId, app.lastStartedAt, app.profileMode, app.profileName])
@@ -43,6 +45,7 @@ export const DownloadsToolsSection = ({ app, permissions }: { app: AppDefinition
 }
 
 const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: string; canManageFiles: boolean }) => {
+  const t = useTranslations('viewer.files')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const fileTriggerRef = useRef<HTMLButtonElement>(null)
   const currentFolderRef = useRef<HTMLSpanElement>(null)
@@ -60,8 +63,8 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
   const { currentPath, downloadingNames, navigateTo, prefetchPath, setSelectedFile } = browser
   const downloadStatus =
     downloadingNames.length > 1
-      ? `Preparing ${downloadingNames.length} downloads.`
-      : downloadingNames[0] && `Preparing download for ${downloadingNames[0]}.`
+      ? t('status.preparingMany', { count: downloadingNames.length })
+      : downloadingNames[0] && t('status.preparingOne', { name: downloadingNames[0] })
   const navigateToFolder = useCallback(
     (path: string) => {
       focusFolderOnNavigation.current = path !== currentPath
@@ -152,7 +155,7 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
       <FileDropZone
         className='grid gap-4'
         onFiles={addFiles}
-        description={`Destination: ${browser.currentPath}`}
+        description={t('destination', { path: browser.currentPath })}
       >
         <Input
           ref={fileInputRef}
@@ -176,9 +179,12 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
           role='status'
         >
           {browser.hasLoadedFiles
-            ? `${browser.files.length} entries in ${browser.currentPath}${browser.isRefreshing ? ', refreshing' : ''}.`
+            ? t(browser.isRefreshing ? 'status.entriesRefreshing' : 'status.entries', {
+                count: browser.files.length,
+                path: browser.currentPath
+              })
             : null}
-          {!browser.hasLoadedFiles && !browser.error ? `Loading ${browser.currentPath}.` : null}
+          {!browser.hasLoadedFiles && !browser.error ? t('status.loading', { path: browser.currentPath }) : null}
         </span>
         <span
           role='status'
@@ -248,8 +254,8 @@ const RuntimeFiles = ({ appId, scope, canManageFiles }: { appId: string; scope: 
           finalFocus={fileTriggerRef}
         >
           <SheetHeader className='sr-only'>
-            <SheetTitle>File details</SheetTitle>
-            <SheetDescription>Preview and actions for the selected file.</SheetDescription>
+            <SheetTitle>{t('inspector.title')}</SheetTitle>
+            <SheetDescription>{t('inspector.description')}</SheetDescription>
           </SheetHeader>
           {browser.selectedFile ? (
             <RuntimeFileInspector

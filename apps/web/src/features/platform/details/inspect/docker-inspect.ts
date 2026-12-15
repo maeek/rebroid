@@ -62,7 +62,8 @@ export type ContainerInspect = {
   exitCode: number | null
   error: string | null
   health: string | null
-  restartPolicy: string | null
+  /** Docker's restart policy name (`no`, `always`, `on-failure`, ...) and its retry limit. */
+  restartPolicy: { name: string; maximumRetries: number | null } | null
   restartCount: number | null
   user: string | null
   workingDir: string | null
@@ -82,9 +83,8 @@ const restartPolicy = (value: unknown) => {
   const policy = record(value)
   const name = text(policy.Name)
   if (!name) return null
-  if (name === 'no') return 'No restart'
   const retries = integer(policy.MaximumRetryCount)
-  return name === 'on-failure' && retries ? `${name} (${retries} retries)` : name
+  return { name, maximumRetries: name === 'on-failure' && retries ? retries : null }
 }
 
 export const readContainerInspect = (inspect: unknown): ContainerInspect => {

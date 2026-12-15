@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { IconClipboard } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -21,6 +22,7 @@ export const ViewerClipboard = ({
   className?: string
   portalContainer?: HTMLElement
 }) => {
+  const t = useTranslations('viewer.clipboard')
   const [text, setText] = useState('')
   const [feedback, setFeedback] = useState('')
   const [operation, setOperation] = useState<'read' | 'send'>('read')
@@ -44,17 +46,13 @@ export const ViewerClipboard = ({
         if (controller.signal.aborted) return
         if (next === 'read') {
           setText(value)
-          setFeedback(value ? 'Android clipboard loaded.' : 'The Android clipboard is empty.')
+          setFeedback(value ? t('loaded') : t('empty'))
         } else {
-          setFeedback('Copied to Android. Paste in the Android app.')
+          setFeedback(t('sent'))
         }
       } catch {
         if (controller.signal.aborted) return
-        setFeedback(
-          next === 'read'
-            ? 'Could not read the Android clipboard. Check the viewer connection and try again.'
-            : 'Could not confirm the copy to Android. Check the Android clipboard before retrying.'
-        )
+        setFeedback(next === 'read' ? t('readFailed') : t('sendFailed'))
       }
     })
   }
@@ -71,25 +69,25 @@ export const ViewerClipboard = ({
           size='icon-md'
           variant='ghost'
           className={className ?? 'size-8'}
-          aria-label='Device clipboard'
-          title='Device clipboard'
+          aria-label={t('title')}
+          title={t('title')}
         >
           <IconClipboard className='size-3.5' />
         </Button>
       </DialogTrigger>
       <DialogContent portalContainer={portalContainer}>
         <DialogHeader>
-          <DialogTitle>Device clipboard</DialogTitle>
+          <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
         <FormField
-          label='Clipboard text'
+          label={t('text')}
           layout='vertical'
         >
           <Textarea
             value={text}
             rows={5}
             maxLength={64 * 1024}
-            placeholder='Paste or type text here'
+            placeholder={t('placeholder')}
             disabled={pending}
             onChange={event => {
               setText(event.target.value)
@@ -110,25 +108,25 @@ export const ViewerClipboard = ({
             variant='secondary'
             disabled={pending}
             pending={pending && operation === 'read'}
-            pendingLabel='Reading…'
+            pendingLabel={t('reading')}
             onClick={() => run('read')}
           >
-            Read Android clipboard
+            {t('read')}
           </MutationButton>
           <CopyButton
             size='md'
             variant='secondary'
             value={text}
-            label='Copy to this device'
+            label={t('copyHere')}
             disabled={pending || !text}
           />
           <MutationButton
             disabled={pending}
             pending={pending && operation === 'send'}
-            pendingLabel='Sending…'
+            pendingLabel={t('sending')}
             onClick={() => run('send')}
           >
-            Copy to Android clipboard
+            {t('send')}
           </MutationButton>
         </DialogFooter>
       </DialogContent>

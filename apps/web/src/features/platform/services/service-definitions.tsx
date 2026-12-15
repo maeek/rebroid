@@ -4,47 +4,42 @@ import { isOptionalServiceVisible } from '@/shared/model/diagnostics/service-hea
 import type { ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagKey, FeatureFlagState } from '@/shared/contracts/feature-flags'
 import type { OptionalServicesUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import type { useTranslations } from 'next-intl'
 
 export type ServiceId = keyof OptionalServicesUiSettings
+export type ServicesTranslator = ReturnType<typeof useTranslations<'platformServices'>>
+
+/** Titles and descriptions are under `platformServices.optional.<id>`. */
 export const serviceMeta: Record<
   ServiceId,
   {
-    title: string
-    description: string
     href: string
     icon: ReactNode
     endpointPlaceholder: string
-    endpointDescription: string
     featureKey: FeatureFlagKey
   }
 > = {
   ocr: {
     featureKey: 'feature.ocr',
-    title: 'OCR perception',
-    description: 'Screenshot text recognition for AI perception.',
     href: '/platform/ocr',
     icon: <IconTextRecognition className='size-5' />,
-    endpointPlaceholder: 'http://ocr-sidecar:4300',
-    endpointDescription: 'Base HTTP URL for the OCR sidecar.'
+    endpointPlaceholder: 'http://ocr-sidecar:4300'
   },
   firewall: {
     featureKey: 'feature.firewall',
-    title: 'Firewall agent',
-    description: 'Network access policy enforcement.',
     href: '/security/firewall',
     icon: <IconShield className='size-5' />,
-    endpointPlaceholder: '/run/rebroid-firewall/agent.sock',
-    endpointDescription: 'Unix socket path or HTTP(S) base URL for the firewall agent.'
+    endpointPlaceholder: '/run/rebroid-firewall/agent.sock'
   }
 }
 
-export const serviceDetails = (services: OptionalServicesUiSettings, id: ServiceId) => {
+export const serviceDetails = (services: OptionalServicesUiSettings, id: ServiceId, t: ServicesTranslator) => {
   if (id === 'ocr') {
     const ocr = services.ocr
-    return `${ocr.language} · quality-gated cascade · min ${ocr.minConfidence}`
+    return t('optional.ocr.summary', { language: ocr.language, minConfidence: ocr.minConfidence })
   }
 
-  return 'Network policy reconciliation'
+  return t('optional.firewall.summary')
 }
 
 const serviceIds = ['ocr', 'firewall'] satisfies ServiceId[]

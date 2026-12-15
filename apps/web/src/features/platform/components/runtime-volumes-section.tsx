@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { IconDeviceMobile, IconEye, IconLoader2, IconPlayerStop, IconRuler2, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -13,6 +14,7 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getBff } from '@/lib/http/bff'
+import { useFormatters } from '@/lib/use-formatters'
 import {
   cancelPlatformVolumeSizeMeasurementAction,
   measurePlatformVolumeSizesAction,
@@ -28,7 +30,7 @@ import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { PlatformResourceScopeFilter, RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { RuntimeVolumeFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
-import { removeResourceCopy } from './runtime-remove-copy'
+import { useRemoveResourceCopy } from './runtime-remove-copy'
 import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
@@ -38,7 +40,7 @@ import {
   volumeNameBatches,
   volumeHref,
   volumeMeasurementProgress,
-  volumeRemovalBlocker
+  volumeRemovalBlock
 } from './runtime-volumes-section-model'
 import { createVolumeColumns } from './runtime-volumes-table-parts'
 import type { PlatformVolumesGridQuery, PlatformVolumesGridResult } from '@/shared/contracts/platform'
@@ -47,15 +49,9 @@ type RemovableVolume = { id: string }
 
 const sizePollIntervalMs = 5_000
 
-const measuringTitle = (count: number) => (count === 1 ? 'Measuring 1 volume' : `Measuring ${count} volumes`)
-
-const measureFailureTitle = (accepted: number) => {
-  if (accepted === 0) return 'Could not measure sizes'
-  return `${measuringTitle(accepted)}, but could not queue the rest`
-}
-
 /** Keeps the server-rendered grid, replaced by polled sizes until the page renders new data. */
 const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: PlatformVolumesGridQuery) => {
+  const t = useTranslations('platform')
   const failureText = useFailureText()
   const [live, setLive] = useState({ source: volumesGrid, grid: volumesGrid })
   const [refreshQueued, setRefreshQueued] = useState(false)
@@ -90,17 +86,22 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
         volumeCount += unwrapActionResult(await measurePlatformVolumeSizesAction(batch)).volumeCount
       }
       if (volumeCount === 0) {
-        toast({ title: 'Nothing to measure', description: 'Those volumes no longer exist.' })
+        toast({ title: t('volumes.measure.nothingTitle'), description: t('volumes.measure.nothingDescription') })
         return
       }
       setRefreshQueued(true)
       toast({
-        title: measuringTitle(volumeCount),
-        description: 'Sizes fill in here as each batch finishes. You can leave this page.'
+        title: t('volumes.measure.measuring', { count: volumeCount }),
+        description: t('volumes.measure.queuedDescription')
       })
     } catch (error) {
       if (volumeCount > 0) setRefreshQueued(true)
-      toast({ title: measureFailureTitle(volumeCount), ...failureText.toastFields(error), variant: 'danger' })
+      toast({
+        title:
+          volumeCount === 0 ? t('volumes.measure.failed') : t('volumes.measure.partialFailure', { count: volumeCount }),
+        ...failureText.toastFields(error),
+        variant: 'danger'
+      })
     } finally {
       setRequesting(false)
     }
@@ -114,11 +115,11 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
       setRefreshQueued(true)
       toast(
         cancelled
-          ? { title: 'Stopped measuring', description: 'Volumes measured so far keep their new sizes.' }
-          : { title: 'Nothing to stop', description: 'The measurement had already finished.' }
+          ? { title: t('volumes.measure.stopped'), description: t('volumes.measure.stoppedDescription') }
+          : { title: t('volumes.measure.nothingToStop'), description: t('volumes.measure.nothingToStopDescription') }
       )
     } catch (error) {
-      toast({ title: 'Could not stop measuring', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('volumes.measure.stopFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setStopping(false)
     }
@@ -130,7 +131,7 @@ const useLiveVolumesGrid = (volumesGrid: PlatformVolumesGridResult, gridQuery: P
     stopMeasuring,
     stopping,
     requesting,
-    progress: measuring ? volumeMeasurementProgress(grid.summary.measuringCount, peak) : null
+    progress: measuring ? volumeMeasurementProgress(t, grid.summary.measuringCount, peak) : null
   }
 }
 
@@ -141,6 +142,10 @@ export const RuntimeVolumesSection = ({
   volumesGrid: PlatformVolumesGridResult
   gridQuery: PlatformVolumesGridQuery
 }) => {
+  const t = useTranslations('platform')
+  const tCommon = useTranslations('common.actions')
+  const format = useFormatters()
+  const removeResourceCopy = useRemoveResourceCopy()
   const { grid, measureSizes, stopMeasuring, stopping, requesting, progress } = useLiveVolumesGrid(
     volumesGrid,
     gridQuery
@@ -175,7 +180,7 @@ export const RuntimeVolumesSection = ({
     refresh
   })
   const removableSelected = grid.items
-    .filter(volume => selectedIds.has(volume.name) && volumeRemovalBlocker(volume) === null)
+    .filter(volume => selectedIds.has(volume.name) && volumeRemovalBlock(volume) === null)
     .map(volume => ({ id: volume.name }))
   const keptCount = selectedNames.length - removableSelected.length
   const removeBusy = busyId !== null
@@ -190,18 +195,31 @@ export const RuntimeVolumesSection = ({
   const shownNames = grid.items.map(volume => volume.name)
 
   const ownership = query.ownership ?? 'managed'
-  const columns = useMemo(() => createVolumeColumns({ showManaged: ownership !== 'managed' }), [ownership])
+  const columns = useMemo(() => createVolumeColumns(t, { showManaged: ownership !== 'managed' }), [t, ownership])
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformVolumesGridQuery>(pushGridParams)
-  add('driver', 'Driver', gridQuery.driver || undefined, undefined)
+  add('driver', t('filters.volumes.driver'), gridQuery.driver || undefined, undefined)
   add(
     'application',
-    'Device',
+    t('filters.volumes.device'),
     gridQuery.application ? (grid.facets.applicationNames[gridQuery.application] ?? gridQuery.application) : undefined,
     undefined
   )
-  add('deviceStatus', 'Device status', gridQuery.deviceStatus === 'removed' ? 'Removed' : undefined, 'all')
-  add('attachment', 'Containers', gridQuery.attachment === 'all' ? undefined : gridQuery.attachment, 'all')
+  add(
+    'deviceStatus',
+    t('filters.volumes.deviceStatus'),
+    gridQuery.deviceStatus === 'removed' ? t('filters.volumes.removed') : undefined,
+    'all'
+  )
+  const attachmentLabels = { attached: t('filters.volumes.attached'), unattached: t('filters.volumes.unattached') }
+  add(
+    'attachment',
+    t('filters.volumes.containers'),
+    gridQuery.attachment && gridQuery.attachment !== 'all' ? attachmentLabels[gridQuery.attachment] : undefined,
+    'all'
+  )
   const orphans = orphanedVolumesNotice(grid.summary)
+  const orphanSize = orphans?.bytes ? format.bytes(orphans.bytes) : null
+  const orphanSizeValues = { hasSize: String(orphanSize !== null), size: orphanSize ?? '' }
   const showingOrphans = gridQuery.deviceStatus === 'removed'
   const removeCopy = removeResourceCopy('volume', pendingRemove?.map(volume => volume.id) ?? [])
 
@@ -214,7 +232,7 @@ export const RuntimeVolumesSection = ({
         {progress ? (
           <Notice
             icon={<IconLoader2 className='size-5 motion-safe:animate-spin' />}
-            title='Measuring volume sizes'
+            title={t('volumes.measure.noticeTitle')}
             description={progress.description}
             actions={
               <Button
@@ -229,14 +247,14 @@ export const RuntimeVolumesSection = ({
                 ) : (
                   <IconPlayerStop className='size-4' />
                 )}
-                Stop
+                {tCommon('stop')}
               </Button>
             }
           >
             {progress.percent === null ? null : (
               <OperationProgress
                 value={progress.percent}
-                label='Volume size measurement'
+                label={t('volumes.measure.progressLabel')}
                 className='mt-1'
               />
             )}
@@ -244,18 +262,11 @@ export const RuntimeVolumesSection = ({
         ) : null}
         {unmeasured.length > 0 && !progress && !hasUnavailableVolumeSizes(grid.items) ? (
           <Notice
-            title={
-              unmeasured.length === 1
-                ? '1 volume has not been measured'
-                : `${unmeasured.length} volumes have not been measured`
-            }
-            description={
-              <>
-                Measuring reads every file in a volume, so Rebroid does it only when you ask. Measure sizes now, or
-                schedule <strong className='font-medium'>Measure Docker volume sizes</strong> in{' '}
-                <ResourceLink href='/platform/scheduler'>Maintenance tasks</ResourceLink>.
-              </>
-            }
+            title={t('volumes.measure.unmeasuredTitle', { count: unmeasured.length })}
+            description={t.rich('volumes.measure.unmeasuredDescription', {
+              strong: chunks => <strong className='font-medium'>{chunks}</strong>,
+              link: chunks => <ResourceLink href='/platform/scheduler'>{chunks}</ResourceLink>
+            })}
             actions={
               <Button
                 type='button'
@@ -263,7 +274,7 @@ export const RuntimeVolumesSection = ({
                 disabled={measureBusy}
                 onClick={() => void measureSizes(unmeasured)}
               >
-                {unmeasured.length === 1 ? 'Measure it' : `Measure these ${unmeasured.length}`}
+                {t('volumes.measure.measureUnmeasured', { count: unmeasured.length })}
               </Button>
             }
           />
@@ -271,23 +282,21 @@ export const RuntimeVolumesSection = ({
         {hasUnavailableVolumeSizes(grid.items) ? (
           <Notice
             tone='warning'
-            title='Volume sizes are unavailable'
-            description='Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.'
+            title={t('volumes.measure.unavailableTitle')}
+            description={t('volumes.measure.unavailableDescription')}
           />
         ) : null}
         {orphans ? (
           <Notice
-            title={orphans.title}
+            title={t('volumes.orphans.title', { count: orphans.count })}
             description={
-              showingOrphans ? (
-                <>
-                  Their data was kept{orphans.size ? ` (${orphans.size})` : ''}. Select the ones you don&apos;t need and
-                  choose <strong className='font-medium'>Remove selected</strong>, or change{' '}
-                  <ResourceLink href='/platform/runtime'>Android defaults</ResourceLink> to delete data with devices.
-                </>
-              ) : (
-                `Their data was kept${orphans.size ? ` (${orphans.size})` : ''}. Review them to free space.`
-              )
+              showingOrphans
+                ? t.rich('volumes.orphans.filteredDescription', {
+                    ...orphanSizeValues,
+                    strong: chunks => <strong className='font-medium'>{chunks}</strong>,
+                    link: chunks => <ResourceLink href='/platform/runtime'>{chunks}</ResourceLink>
+                  })
+                : t('volumes.orphans.description', orphanSizeValues)
             }
             actions={
               <Button
@@ -295,7 +304,7 @@ export const RuntimeVolumesSection = ({
                 variant='outline'
                 onClick={() => pushGridParams({ deviceStatus: showingOrphans ? 'all' : 'removed' })}
               >
-                {showingOrphans ? 'Show all volumes' : 'Show only these'}
+                {showingOrphans ? t('volumes.orphans.showAll') : t('volumes.orphans.showOnly')}
               </Button>
             }
           />
@@ -305,7 +314,7 @@ export const RuntimeVolumesSection = ({
             value: search,
             applied: gridQuery.q ?? '',
             scope: 'volumes',
-            placeholder: 'Search volumes',
+            placeholder: t('inventory.search.volumes'),
             items: () =>
               grid.items.map(volume => ({
                 key: volume.name,
@@ -325,8 +334,8 @@ export const RuntimeVolumesSection = ({
                 onUpdate={pushGridParams}
               />
             ),
-            title: 'Filter volumes',
-            description: 'Narrow volumes by driver, device and the containers that mount them.',
+            title: t('filters.volumes.title'),
+            description: t('filters.volumes.description'),
             active: activeFilters,
             onReset: resetFilters
           }}
@@ -341,21 +350,17 @@ export const RuntimeVolumesSection = ({
                   onClick={() => void measureSizes(selectedNames)}
                 >
                   <IconRuler2 className='size-4' />
-                  Measure selected
+                  {t('volumes.measure.measureSelected')}
                 </Button>
                 <Button
                   type='button'
                   variant='danger-ghost'
                   disabled={removeBusy || removableSelected.length === 0}
-                  title={
-                    removableSelected.length === 0
-                      ? 'The selected volumes are in use or hold data of existing devices'
-                      : undefined
-                  }
+                  title={removableSelected.length === 0 ? t('volumes.removeBlocked') : undefined}
                   onClick={() => askToRemove(removableSelected, keptCount)}
                 >
                   <IconTrash className='size-4' />
-                  Remove selected
+                  {t('inventory.removeSelected')}
                 </Button>
               </>
             )
@@ -368,7 +373,7 @@ export const RuntimeVolumesSection = ({
                 variant='ghost'
                 disabled={measureBusy || shownNames.length === 0}
                 aria-busy={measureBusy || undefined}
-                title={progress ? 'Sizes are being measured' : 'Measure the volumes shown here'}
+                title={progress ? t('volumes.measure.inProgressHint') : t('volumes.measure.measureShownHint')}
                 onClick={() => void measureSizes(shownNames)}
               >
                 {measureBusy ? (
@@ -376,7 +381,7 @@ export const RuntimeVolumesSection = ({
                 ) : (
                   <IconRuler2 className='size-4' />
                 )}
-                Measure sizes
+                {t('volumes.measure.measureSizes')}
               </Button>
               <PlatformResourceScopeFilter
                 value={ownership}
@@ -388,7 +393,11 @@ export const RuntimeVolumesSection = ({
           <DataGrid
             columns={columns}
             data={grid.items}
-            virtualized={{ fillPage: true, label: 'Docker volumes', resetKey: JSON.stringify(gridQuery) }}
+            virtualized={{
+              fillPage: true,
+              label: t('inventory.gridLabel.volumes'),
+              resetKey: JSON.stringify(gridQuery)
+            }}
             getRowId={volume => volume.name}
             sorting={sorting}
             onSortingChange={onSortingChange}
@@ -416,7 +425,7 @@ export const RuntimeVolumesSection = ({
                         onSelect={() => void measureSizes(selectedNames)}
                       >
                         <IconRuler2 className='size-4' />
-                        Measure selected ({selectedNames.length})
+                        {t('volumes.measure.measureSelectedCount', { count: selectedNames.length })}
                       </ContextMenuItem>
                       <ContextMenuItem
                         className='text-danger focus:text-danger'
@@ -424,21 +433,21 @@ export const RuntimeVolumesSection = ({
                         onSelect={() => askToRemove(removableSelected, keptCount)}
                       >
                         <IconTrash className='size-4' />
-                        Remove selected ({removableSelected.length})
+                        {t('inventory.removeSelectedCount', { count: removableSelected.length })}
                       </ContextMenuItem>
                     </>
                   ) : null}
                   <ContextMenuItem asChild>
                     <Link href={volumeHref(row.original.name)}>
                       <IconEye className='size-4' />
-                      Details
+                      {t('inventory.details')}
                     </Link>
                   </ContextMenuItem>
                   {deviceHref ? (
                     <ContextMenuItem asChild>
                       <Link href={deviceHref}>
                         <IconDeviceMobile className='size-4' />
-                        Open device
+                        {t('volumes.openDevice')}
                       </Link>
                     </ContextMenuItem>
                   ) : null}
@@ -447,15 +456,15 @@ export const RuntimeVolumesSection = ({
                     onSelect={() => void measureSizes([row.original.name])}
                   >
                     <IconRuler2 className='size-4' />
-                    Measure size
+                    {t('volumes.measure.measureSize')}
                   </ContextMenuItem>
                   <ContextMenuItem
                     className='text-danger focus:text-danger'
-                    disabled={removeBusy || volumeRemovalBlocker(row.original) !== null}
+                    disabled={removeBusy || volumeRemovalBlock(row.original) !== null}
                     onSelect={() => askToRemove([{ id: row.original.name }])}
                   >
                     <IconTrash className='size-4' />
-                    Remove
+                    {tCommon('remove')}
                   </ContextMenuItem>
                 </>
               )
@@ -466,9 +475,9 @@ export const RuntimeVolumesSection = ({
       <ConfirmMutationDialog
         open={Boolean(pendingRemove)}
         title={removeCopy.title}
-        description={removeDialogDescription(pendingRemove?.length ?? 0, keptOnRemove)}
+        description={t('volumes.removeDescription', { count: pendingRemove?.length ?? 0, kept: keptOnRemove })}
         confirmLabel={removeCopy.confirmLabel}
-        pendingLabel='Removing…'
+        pendingLabel={t('inventory.removing')}
         pending={removeBusy}
         onOpenChange={open => {
           if (!open) setPendingRemove(null)
@@ -477,15 +486,4 @@ export const RuntimeVolumesSection = ({
       />
     </>
   )
-}
-
-const keptVolumesNote = (kept: number) => {
-  if (kept === 0) return ''
-  const volumes = kept === 1 ? '1 selected volume is' : `${kept} selected volumes are`
-  return ` ${volumes} in use or hold data of existing devices, and stay.`
-}
-
-const removeDialogDescription = (count: number, kept: number) => {
-  const data = count === 1 ? 'Its data is deleted' : 'Their data is deleted'
-  return `${data} from Docker and can't be recovered, except from a backup.${keptVolumesNote(kept)}`
 }

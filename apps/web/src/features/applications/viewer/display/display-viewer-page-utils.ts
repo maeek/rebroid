@@ -5,6 +5,7 @@ import {
   normalizeViewerSettings
 } from '@/features/applications/viewer/settings/viewer-settings'
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 import type { ScrcpySession } from '@/shared/contracts/application'
 
 export type ViewerSearchParams = {
@@ -68,18 +69,20 @@ export const viewerSettingsFromSearchParams = (searchParams: ViewerSearchParams 
 
 /** Why a display that did not connect is unavailable, or null to keep waiting for its session. */
 export const describeViewerIssue = ({
+  t,
   viewerError,
   startupDeadline
 }: {
+  t: ViewerTranslator<'viewer.page'>
   viewerError: ScrcpySession['viewerError']
   startupDeadline: Date | null
 }) => {
   if (viewerError?.code === 'adb_missing') {
     return {
       kind: 'fatal' as const,
-      title: 'Display service unavailable',
-      description: 'ADB is unavailable in the managed display service.',
-      detail: 'Retry after the display service has been repaired.'
+      title: t('displayServiceUnavailable'),
+      description: t('adbMissing'),
+      detail: t('adbMissingDetail')
     }
   }
 
@@ -87,9 +90,9 @@ export const describeViewerIssue = ({
     const secondsRemaining = Math.max(1, Math.ceil((startupDeadline.getTime() - Date.now()) / 1000))
     return {
       kind: 'pending' as const,
-      title: 'Starting Android viewer',
-      description: 'The app has started, but the Android display is not ready just yet.',
-      detail: `Retrying every second for up to ${secondsRemaining} more seconds.`,
+      title: t('starting'),
+      description: t('displayNotReady'),
+      detail: t('retryingFor', { seconds: secondsRemaining }),
       deadlineAt: startupDeadline.toISOString()
     }
   }
@@ -97,8 +100,8 @@ export const describeViewerIssue = ({
   if (viewerError?.code === 'adb_unreachable' || viewerError?.retryable === false) {
     return {
       kind: 'fatal' as const,
-      title: 'Viewer could not reach the app',
-      description: 'The live Android display could not connect to this app.'
+      title: t('unreachable'),
+      description: t('unreachableDescription')
     }
   }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createViewerTranslator } from '@/features/applications/viewer/viewer-translator.testing'
 import { approvalRequestFromEvent, generationSummary, parseAgentPlan, planForTurn } from './ai-agent-chat-presentation'
 import type { AutomationRunEvent, AutomationRunEventType } from '@/shared/contracts/automation'
 
@@ -56,7 +57,8 @@ describe('AI agent chat presentation', () => {
           reasoningPresent: true,
           usage: { completionTokens: 42 },
           timings: { predictedMs: 1250 }
-        })
+        }),
+        createViewerTranslator('viewer.ai.reasoning')
       )
     ).toEqual({ label: 'Reasoned about the next step', details: ['1.3s', '42 output tokens'] })
   })

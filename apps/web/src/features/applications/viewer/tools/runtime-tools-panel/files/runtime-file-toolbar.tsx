@@ -7,6 +7,7 @@ import {
   IconFolderPlus,
   IconUpload
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import {
@@ -37,22 +38,24 @@ export const RuntimeFileToolbar = ({
   onPathChange: (path: string) => void
   onUpload: () => void
 }) => {
+  const t = useTranslations('viewer.files')
   const pathParts = runtimePathParts(currentPath)
   const breadcrumbs = pathParts.flatMap((part, index) => {
     const path = runtimePathForPartIndex(pathParts, index)
     if (currentPath.startsWith(`${runtimeInternalStoragePath}/`) || currentPath === runtimeInternalStoragePath) {
       if (path.length < runtimeInternalStoragePath.length) return []
     }
-    return [{ path, label: runtimeFileLocations.find(location => location.path === path)?.label ?? part }]
+    const location = runtimeFileLocations.find(item => item.path === path)
+    return [{ path, label: location ? t(`locations.${location.key}`) : part }]
   })
 
   return (
     <div className='grid min-w-0 gap-4'>
       <nav
-        aria-label='File locations'
+        aria-label={t('locationsLabel')}
         className='flex min-w-0 flex-wrap items-center gap-1'
       >
-        {quickLocations.map(({ label, path }) => {
+        {quickLocations.map(({ key, path }) => {
           const selected = currentPath === path
           const Icon = path === runtimeDownloadsPath ? IconFolderDown : IconFolder
           return (
@@ -66,7 +69,7 @@ export const RuntimeFileToolbar = ({
               onClick={() => onPathChange(path)}
             >
               <Icon className='size-4' />
-              {label}
+              {t(`locations.${key}`)}
             </Button>
           )
         })}
@@ -78,7 +81,7 @@ export const RuntimeFileToolbar = ({
               variant='ghost'
               disabled={disabled}
             >
-              More folders
+              {t('moreFolders')}
               <IconChevronDown className='size-3.5' />
             </Button>
           </DropdownMenuTrigger>
@@ -89,7 +92,7 @@ export const RuntimeFileToolbar = ({
                 aria-current={currentPath === location.path ? 'location' : undefined}
                 onClick={() => onPathChange(location.path)}
               >
-                {location.label}
+                {t(`locations.${location.key}`)}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
@@ -97,7 +100,7 @@ export const RuntimeFileToolbar = ({
       </nav>
       <div className='flex min-w-0 flex-wrap items-center justify-between gap-3'>
         <nav
-          aria-label='Current folder'
+          aria-label={t('currentFolder')}
           className='min-w-0'
         >
           <ol className='flex min-w-0 flex-wrap items-center gap-x-1 text-sm'>
@@ -147,7 +150,7 @@ export const RuntimeFileToolbar = ({
               onClick={onCreateFolder}
             >
               <IconFolderPlus className='size-4' />
-              New folder
+              {t('newFolder')}
             </Button>
           ) : null}
           <Button
@@ -157,7 +160,7 @@ export const RuntimeFileToolbar = ({
             onClick={onUpload}
           >
             <IconUpload className='size-4' />
-            Upload files
+            {t('uploadFiles')}
           </Button>
         </div>
       </div>

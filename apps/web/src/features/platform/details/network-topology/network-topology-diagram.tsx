@@ -27,6 +27,7 @@ import {
   type ReactFlowInstance
 } from '@xyflow/react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { StatusDot } from '@/components/ui/status-dot'
 import { cn } from '@/lib/utils'
@@ -92,29 +93,35 @@ const Card = ({
   </div>
 )
 
-const PolicyLines = ({ policy }: { policy: TopologyPolicy }) => (
-  <>
-    <Link
-      href={policy.href}
-      title='Device network settings'
-      className={cn(linkClassName, 'block text-xs')}
-    >
-      {policy.access}
-    </Link>
-    <span
-      title={policy.description}
-      className='flex min-w-0 items-center gap-1.5 text-xs text-foreground-muted'
-    >
-      <StatusDot
-        tone={policy.tone}
-        size='sm'
-      />
-      <span className='truncate'>{policy.enforcement}</span>
-    </span>
-  </>
-)
+const PolicyLines = ({ policy }: { policy: TopologyPolicy }) => {
+  const t = useTranslations('platformDetails.topology')
+
+  return (
+    <>
+      <Link
+        href={policy.href}
+        title={t('deviceNetworkSettings')}
+        className={cn(linkClassName, 'block text-xs')}
+      >
+        {policy.access}
+      </Link>
+      <span
+        title={policy.description}
+        className='flex min-w-0 items-center gap-1.5 text-xs text-foreground-muted'
+      >
+        <StatusDot
+          tone={policy.tone}
+          size='sm'
+        />
+        <span className='truncate'>{policy.enforcement}</span>
+      </span>
+    </>
+  )
+}
 
 const NodeBody = ({ data }: { data: TopologyNodeData }) => {
+  const t = useTranslations('platformDetails.topology')
+
   switch (data.kind) {
     case 'container':
       return (
@@ -127,7 +134,7 @@ const NodeBody = ({ data }: { data: TopologyNodeData }) => {
               aria-hidden
               className={cn('size-1.5 shrink-0 rounded-full', data.running ? 'bg-success' : 'bg-foreground-subtle')}
             />
-            <span className='sr-only'>{data.running ? 'Running:' : 'Not running:'}</span>
+            <span className='sr-only'>{data.running ? t('running') : t('notRunning')}</span>
             <Title href={data.href}>{data.title}</Title>
           </span>
           {data.detail ? <Detail mono>{data.detail}</Detail> : null}
@@ -146,7 +153,7 @@ const NodeBody = ({ data }: { data: TopologyNodeData }) => {
     case 'gateway':
       return (
         <Card icon={IconRouter}>
-          <span className='font-medium'>Gateway</span>
+          <span className='font-medium'>{t('gateway')}</span>
           <Detail mono>{data.address}</Detail>
         </Card>
       )
@@ -164,7 +171,7 @@ const NodeBody = ({ data }: { data: TopologyNodeData }) => {
     case 'host':
       return (
         <Card icon={IconDeviceDesktop}>
-          <span className='font-medium'>Published on the host</span>
+          <span className='font-medium'>{t('publishedOnHost')}</span>
           {data.bindings.map(binding => (
             <Detail
               key={binding}
@@ -201,7 +208,7 @@ const NodeBody = ({ data }: { data: TopologyNodeData }) => {
               href={data.href}
               className={cn(linkClassName, 'h-5 text-xs')}
             >
-              {data.hiddenCount} more on this network
+              {t('members.moreOnNetwork', { count: data.hiddenCount })}
             </Link>
           ) : null}
         </div>
@@ -246,11 +253,12 @@ const TopologyNodeView = ({ data }: NodeProps<TopologyFlowNode>) => (
 const nodeTypes = { topology: TopologyNodeView }
 
 const ZoomControls = ({ onFit }: { onFit: () => void }) => {
+  const t = useTranslations('platformDetails.topology.zoom')
   const { zoomIn, zoomOut } = useReactFlow()
   const controls: [label: string, icon: Icon, run: () => void][] = [
-    ['Zoom in', IconZoomIn, () => void zoomIn({ duration: 150 })],
-    ['Zoom out', IconZoomOut, () => void zoomOut({ duration: 150 })],
-    ['Fit to view', IconFocusCentered, onFit]
+    [t('in'), IconZoomIn, () => void zoomIn({ duration: 150 })],
+    [t('out'), IconZoomOut, () => void zoomOut({ duration: 150 })],
+    [t('fit'), IconFocusCentered, onFit]
   ]
   return (
     <Panel

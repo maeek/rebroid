@@ -1,14 +1,9 @@
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-image/runtime-image-metadata'
 import { DataGridTags } from '@/shared/ui/data-grid/data-grid-cells'
+import type { PlatformTranslator } from './platform-translator'
 import type { PlatformImage } from '@/shared/contracts/platform'
-
-const spoofingLabel = {
-  not_applicable: 'Spoofing n/a',
-  external_required: 'Spoofing required',
-  present_unverified: 'Spoofing unverified',
-  verified: 'Spoofing verified'
-} as const
 
 const spoofingVariant = {
   not_applicable: 'neutral',
@@ -19,23 +14,29 @@ const spoofingVariant = {
 
 type ImageTag = { label: string; variant: 'neutral' | 'info' | 'success' | 'warning' }
 
-const imageTags = (image: PlatformImage): ImageTag[] => {
+const imageTags = (t: PlatformTranslator, image: PlatformImage): ImageTag[] => {
   const { metadata } = resolvePlatformImageRuntimeMetadata(image)
   const isRedroid = metadata.runtimeKind === 'redroid'
   const tags: (ImageTag | null)[] = [
-    { label: isRedroid ? 'Redroid' : 'Generic', variant: isRedroid ? 'info' : 'neutral' },
-    metadata.androidVersion ? { label: `Android ${metadata.androidVersion}`, variant: 'neutral' } : null,
+    { label: isRedroid ? 'Redroid' : t('images.badges.generic'), variant: isRedroid ? 'info' : 'neutral' },
+    metadata.androidVersion
+      ? { label: t('images.badges.android', { version: metadata.androidVersion }), variant: 'neutral' }
+      : null,
     metadata.architecture ? { label: metadata.architecture, variant: 'neutral' } : null,
     metadata.gmsMode === 'microg' ? { label: 'microG', variant: 'success' } : null,
     metadata.gmsMode === 'gapps' ? { label: 'Google Play', variant: 'success' } : null,
-    { label: spoofingLabel[metadata.signatureSpoofing], variant: spoofingVariant[metadata.signatureSpoofing] }
+    {
+      label: t(`images.badges.spoofing.${metadata.signatureSpoofing}`),
+      variant: spoofingVariant[metadata.signatureSpoofing]
+    }
   ]
   return tags.filter(tag => tag !== null)
 }
 
 /** Every tag on the detail page; in a grid row, `max` keeps the first few and folds the rest into "+n". */
 export const RuntimeImageBadges = ({ image, max }: { image: PlatformImage; max?: number }) => {
-  const tags = imageTags(image)
+  const t = useTranslations('platform')
+  const tags = imageTags(t, image)
   const chip = (tag: ImageTag) => <Badge variant={tag.variant}>{tag.label}</Badge>
 
   if (max !== undefined)

@@ -3,18 +3,17 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { IconPlugConnectedX, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
-import { removeResourceCopy } from '@/features/platform/components/runtime-remove-copy'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { formatDateLocale } from '@/lib/format'
-import { countLabel } from '@/lib/plural'
+import { useFormatters } from '@/lib/use-formatters'
 import { removePlatformNetworkAction } from '@/server/orchestrator/platform/network-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
@@ -45,6 +44,7 @@ export const RuntimeNetworkDetail = ({
   egress?: FirewallPolicyApplication | null
   view?: PlatformResourceView
 }) => {
+  const t = useTranslations('platformDetails')
   const failureText = useFailureText()
   const router = useRouter()
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
@@ -55,11 +55,11 @@ export const RuntimeNetworkDetail = ({
     setIsRemoving(true)
     try {
       unwrapActionResult(await removePlatformNetworkAction(network.id))
-      toast({ title: 'Network removed' })
+      toast({ title: t('network.removed') })
       router.push('/runtime/networks')
     } catch (error) {
       toast({
-        title: 'Could not remove network',
+        title: t('network.removeError'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -81,7 +81,7 @@ export const RuntimeNetworkDetail = ({
                 id='network-remove-blocked'
                 className='text-xs text-foreground-muted'
               >
-                Detach {countLabel(network.containers.length, 'container')} to remove this network
+                {t('network.removeBlocked', { count: network.containers.length })}
               </span>
             ) : null}
             <Button
@@ -92,7 +92,7 @@ export const RuntimeNetworkDetail = ({
               onClick={() => setRemoveDialogOpen(true)}
             >
               <IconTrash className='size-4' />
-              Remove
+              {t('resource.remove')}
             </Button>
           </span>
         }
@@ -100,10 +100,11 @@ export const RuntimeNetworkDetail = ({
 
       <ConfirmMutationDialog
         open={removeDialogOpen}
-        {...removeResourceCopy('network', [network.name])}
-        description='Permanently remove this network from Docker. Docker requires you to detach any containers first.'
+        title={t('resource.removeTitle', { name: network.name })}
+        confirmLabel={t('network.removeConfirm')}
+        description={t('network.removeDescription')}
         pending={isRemoving}
-        pendingLabel='Removing…'
+        pendingLabel={t('resource.removing')}
         onConfirm={() => void removeNetwork()}
         onOpenChange={setRemoveDialogOpen}
       />
@@ -127,6 +128,10 @@ const NetworkOverview = ({
   details: PlatformNetworkDetails
   egress: FirewallPolicyApplication | null
 }) => {
+  const t = useTranslations('platformDetails')
+  const tCommon = useTranslations('common.values')
+  const tTopology = useTranslations('platformDetails.topology')
+  const formatters = useFormatters()
   const { network, relatedContainers } = details
   const [detachTarget, setDetachTarget] = useState<NetworkDetachTarget | null>(null)
   const inspect = useMemo(() => readNetworkInspect(details.inspect), [details.inspect])
@@ -146,6 +151,7 @@ const NetworkOverview = ({
   const topology = useMemo(
     () =>
       buildNetworkTopology({
+        t: tTopology,
         network,
         containers: relatedContainers.map(container => ({
           ...container,
@@ -153,24 +159,24 @@ const NetworkOverview = ({
         })),
         egress
       }),
-    [addresses, egress, network, relatedContainers]
+    [addresses, egress, network, relatedContainers, tTopology]
   )
 
   return (
     <>
       <PlatformDetailPanel
-        title='Network'
+        title={t('network.panel')}
         summary={`${network.driver} · ${network.scope}`}
       >
         <DetailFields
           fields={[
-            { label: 'Network name', value: network.name, copyValue: network.name, fullWidth: true },
-            { label: 'Driver', value: network.driver },
-            { label: 'Scope', value: network.scope },
+            { label: t('network.name'), value: network.name, copyValue: network.name, fullWidth: true },
+            { label: t('network.driver'), value: network.driver },
+            { label: t('network.scope'), value: network.scope },
             ...(applicationId
               ? [
                   {
-                    label: 'Device',
+                    label: t('fields.device'),
                     value: (
                       <ResourceLink href={`/devices/${encodeURIComponent(applicationId)}`}>
                         {relatedContainers.find(container => container.applicationId === applicationId)
@@ -180,25 +186,25 @@ const NetworkOverview = ({
                   }
                 ]
               : []),
-            { label: 'Created', value: formatDateLocale(network.createdAt) },
-            { label: 'Network ID', value: network.id, copyValue: network.id, code: true, fullWidth: true }
+            { label: t('fields.created'), value: formatters.dateTime(network.createdAt) },
+            { label: t('network.id'), value: network.id, copyValue: network.id, code: true, fullWidth: true }
           ]}
         />
       </PlatformDetailPanel>
 
       <PlatformDetailPanel
-        title='Connections'
-        summary={network.internal ? 'No outbound traffic' : (network.gateways[0] ?? network.driver)}
+        title={t('network.connections')}
+        summary={network.internal ? t('network.noOutbound') : (network.gateways[0] ?? network.driver)}
       >
         <NetworkTopology
           topology={topology}
-          label={`Network connections of ${network.name}`}
+          label={t('network.connectionsLabel', { name: network.name })}
         />
       </PlatformDetailPanel>
 
       <PlatformDetailPanel
-        title='Attached containers'
-        summary={countLabel(relatedContainers.length, 'container')}
+        title={t('network.attachedContainers')}
+        summary={t('containerCount', { count: relatedContainers.length })}
       >
         {relatedContainers.length ? (
           <RelatedContainersGrid
@@ -216,7 +222,7 @@ const NetworkOverview = ({
                 }
               >
                 <IconPlugConnectedX className='size-4' />
-                Detach from network
+                {t('network.detach')}
               </ContextMenuItem>
             )}
           />
@@ -224,15 +230,15 @@ const NetworkOverview = ({
           <StateView
             kind='empty'
             artwork='inventory'
-            title='No local containers are attached to this network.'
+            title={t('network.noContainers')}
           />
         )}
       </PlatformDetailPanel>
 
       <PlatformDetailPanel
-        title='Addressing'
+        title={t('network.addressing')}
         phoneOpen={false}
-        summary={network.subnets.join(', ') || 'No subnet'}
+        summary={network.subnets.join(', ') || t('network.noSubnet')}
       >
         <DetailFields
           fields={[
@@ -240,55 +246,66 @@ const NetworkOverview = ({
               ? network.subnets.map((subnet, index) => {
                   const usable = usableAddresses(subnet)
                   return {
-                    label: network.subnets.length > 1 ? `Subnet ${index + 1}` : 'Subnet',
-                    value: usable === null ? subnet : `${subnet} · ${usable.toLocaleString()} usable`,
+                    label:
+                      network.subnets.length > 1
+                        ? t('network.subnetNumbered', { number: index + 1 })
+                        : t('network.subnet'),
+                    value:
+                      usable === null
+                        ? subnet
+                        : t('network.subnetUsable', { subnet, usable: formatters.number(usable) }),
                     copyValue: subnet,
                     code: true
                   }
                 })
-              : [{ label: 'Subnet', value: 'None' }]),
+              : [{ label: t('network.subnet'), value: tCommon('none') }]),
             {
-              label: 'Gateway',
-              value: network.gateways.join(', ') || 'None',
+              label: t('network.gateway'),
+              value: network.gateways.join(', ') || tCommon('none'),
               copyValue: network.gateways.join(', ') || undefined,
               code: network.gateways.length > 0
             },
             {
-              label: 'IP range',
-              value: inspect.ipRanges.join(', ') || 'Whole subnet',
+              label: t('network.ipRange'),
+              value: inspect.ipRanges.join(', ') || t('network.wholeSubnet'),
               code: inspect.ipRanges.length > 0
             },
-            { label: 'IPv6', value: inspect.enableIpv6 ? 'On' : 'Off' },
-            ...(inspect.ipamDriver ? [{ label: 'IPAM driver', value: inspect.ipamDriver }] : [])
+            { label: t('network.ipv6'), value: inspect.enableIpv6 ? t('values.on') : t('values.off') },
+            ...(inspect.ipamDriver ? [{ label: t('network.ipamDriver'), value: inspect.ipamDriver }] : [])
           ]}
         />
       </PlatformDetailPanel>
 
       <PlatformDetailPanel
-        title='Isolation'
+        title={t('network.isolation')}
         phoneOpen={false}
-        summary={network.internal ? 'Internal, no outbound traffic' : 'Outbound allowed'}
+        summary={network.internal ? t('network.internalSummary') : t('network.outboundAllowed')}
       >
         <DetailFields
           fields={[
             {
-              label: 'Outbound traffic',
-              value: network.internal ? 'Blocked · internal network' : 'Allowed · not an internal network'
+              label: t('network.outboundTraffic'),
+              value: network.internal ? t('network.outboundBlocked') : t('network.outboundNotInternal')
             },
-            { label: 'Attachable', value: network.attachable ? 'Yes' : 'No' },
-            { label: 'Ingress', value: network.ingress ? 'Yes' : 'No' },
+            { label: t('network.attachable'), value: network.attachable ? tCommon('yes') : tCommon('no') },
+            { label: t('network.ingress'), value: network.ingress ? tCommon('yes') : tCommon('no') },
             ...(iccOption === undefined
               ? []
-              : [{ label: 'Inter-container traffic', value: iccOption === 'false' ? 'Blocked' : 'Allowed' }])
+              : [
+                  {
+                    label: t('network.interContainer'),
+                    value: iccOption === 'false' ? t('values.blocked') : t('values.allowed')
+                  }
+                ])
           ]}
         />
       </PlatformDetailPanel>
 
       {Object.keys(inspect.options).length ? (
         <PlatformDetailPanel
-          title='Driver options'
+          title={t('network.driverOptions')}
           phoneOpen={false}
-          summary={countLabel(Object.keys(inspect.options).length, 'option')}
+          summary={t('network.optionCount', { count: Object.keys(inspect.options).length })}
         >
           <DetailFields
             fields={Object.entries(inspect.options).map(([label, value]) => ({
@@ -316,7 +333,10 @@ const NetworkOverview = ({
   )
 }
 
-const NetworkOverviewLoading = () => <PlatformDetailPanelsLoading titles={['Network', 'Attached containers']} />
+const NetworkOverviewLoading = () => {
+  const t = useTranslations('platformDetails.network')
+  return <PlatformDetailPanelsLoading titles={[t('panel'), t('attachedContainers')]} />
+}
 
 export const RuntimeNetworkPageContent = ({
   details,
@@ -331,28 +351,29 @@ export const RuntimeNetworkPageContent = ({
   view?: PlatformResourceView
   loading?: boolean
 }) => {
+  const t = useTranslations('platformDetails')
   const network = details?.network
   return (
     <>
       <PageHeader
-        section={{ label: 'Docker' }}
-        breadcrumbLabel={network ? undefined : 'Network'}
-        trail={[{ label: 'Networks', href: '/runtime/networks' }]}
+        section={{ label: t('header.docker') }}
+        breadcrumbLabel={network ? undefined : t('network.panel')}
+        trail={[{ label: t('header.networks'), href: '/runtime/networks' }]}
         title={network?.name ?? <PageTitleSkeleton />}
         badges={
           <>
             {loading ? <Skeleton className='h-5 w-16' /> : null}
-            {network?.managed ? <Badge variant='success'>managed</Badge> : null}
+            {network?.managed ? <Badge variant='success'>{t('badges.managed')}</Badge> : null}
             {network ? <Badge variant='neutral'>{network.driver}</Badge> : null}
-            {network?.internal ? <Badge variant='neutral'>internal</Badge> : null}
-            {network?.attachable ? <Badge variant='neutral'>attachable</Badge> : null}
-            {network?.ingress ? <Badge variant='neutral'>ingress</Badge> : null}
+            {network?.internal ? <Badge variant='neutral'>{t('badges.internal')}</Badge> : null}
+            {network?.attachable ? <Badge variant='neutral'>{t('badges.attachable')}</Badge> : null}
+            {network?.ingress ? <Badge variant='neutral'>{t('badges.ingress')}</Badge> : null}
           </>
         }
         meta={
           <span className='inline-flex flex-wrap gap-x-2'>
             <span className='font-mono'>{network?.shortId}</span>
-            {network ? <span>· {countLabel(network.containers.length, 'container')} attached</span> : null}
+            {network ? <span>{`· ${t('network.attachedCount', { count: network.containers.length })}`}</span> : null}
           </span>
         }
         actions={
@@ -363,14 +384,14 @@ export const RuntimeNetworkPageContent = ({
               disabled
             >
               <IconTrash className='size-4' />
-              Remove
+              {t('resource.remove')}
             </Button>
           )
         }
       />
       <PageContent>
         <PlatformResourceViewNavigation
-          label='Network sections'
+          label={t('navigation.networkSections')}
           path={network ? `/runtime/networks/${encodeURIComponent(network.id)}` : undefined}
           view={view}
         />

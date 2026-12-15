@@ -93,10 +93,10 @@ describe('overview activity', () => {
       ],
       now
     )
-    expect(groups.map(group => [group.label, group.items.length])).toEqual([
-      ['Today', 2],
-      ['Yesterday', 1],
-      [expect.stringContaining('1'), 1]
+    expect(groups.map(group => [group.day, group.items.length])).toEqual([
+      ['today', 2],
+      ['yesterday', 1],
+      ['earlier', 1]
     ])
   })
 

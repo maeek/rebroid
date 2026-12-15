@@ -3,6 +3,7 @@
 import { Children, Fragment, type ReactNode } from 'react'
 import { IconDatabase, IconDots, IconFileExport, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -44,6 +45,7 @@ export const AppActionsMenu = ({
   deleteTrigger?: AppDeletionTrigger
   children?: ReactNode
 }) => {
+  const t = useTranslations('viewer.actions')
   const exportDefinition = useExportDeviceDefinition()
   const runtimeGroup = runtimeActions.map(action => (
     <DropdownMenuItem
@@ -76,7 +78,7 @@ export const AppActionsMenu = ({
       >
         <Link href={profilesHref}>
           <IconDatabase className='size-4' />
-          Profiles
+          {t('profiles')}
         </Link>
       </DropdownMenuItem>
     ) : null,
@@ -87,7 +89,7 @@ export const AppActionsMenu = ({
         onSelect={() => void exportDefinition(deviceId)}
       >
         <IconFileExport className='size-4' />
-        Export definition
+        {t('exportDefinition')}
       </DropdownMenuItem>
     ) : null
   ].filter(Boolean)
@@ -113,7 +115,7 @@ export const AppActionsMenu = ({
           type='button'
           variant='outline'
           size='icon-md'
-          aria-label='Device actions'
+          aria-label={t('deviceActions')}
           className='aria-expanded:bg-control-border aria-expanded:hover:bg-control-border'
           disabled={groups.length === 0}
         >

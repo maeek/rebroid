@@ -2,6 +2,7 @@ import { formatDuration } from '@/lib/format-duration'
 import { finalAiRunEvent } from '@/shared/model/ad-hoc-ai-run-events'
 import { chatTurnStatusIsWorking } from './ai-agent-chat-turn-model'
 import type { ChatTurn, ChatTurnStatus } from './ai-agent-chat-utils'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 import type { AutomationRunEvent } from '@/shared/contracts/automation'
 
 type AgentPlanStepStatus = 'pending' | 'active' | 'completed'
@@ -66,7 +67,7 @@ export const planForTurn = (turn: ChatTurn) => {
 export const nonPlanEvents = (events: AutomationRunEvent[]) =>
   events.filter(event => event.type !== 'ai.plan.proposed' && event.type !== 'ai.plan.updated')
 
-export const generationSummary = (event: AutomationRunEvent) => {
+export const generationSummary = (event: AutomationRunEvent, t: ViewerTranslator<'viewer.ai.reasoning'>) => {
   if (event.type !== 'ai.model.completed') return null
   const reasoningPresent = event.data.reasoningPresent === true
   const usage = record(event.data.usage)
@@ -75,10 +76,10 @@ export const generationSummary = (event: AutomationRunEvent) => {
   const predictedMs = finiteNumber(timings?.predictedMs)
   const details = [
     predictedMs === null ? null : `${formatDuration(predictedMs, { compact: true })}`,
-    completionTokens === null ? null : `${completionTokens} output tokens`
+    completionTokens === null ? null : t('outputTokens', { count: completionTokens })
   ].filter((value): value is string => Boolean(value))
   return {
-    label: reasoningPresent ? 'Reasoned about the next step' : 'Prepared the next step',
+    label: reasoningPresent ? t('reasoned') : t('prepared'),
     details
   }
 }

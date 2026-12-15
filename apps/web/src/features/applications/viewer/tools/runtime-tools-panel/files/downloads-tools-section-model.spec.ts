@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createViewerTranslator } from '@/features/applications/viewer/viewer-translator.testing'
 import {
   filterAndSortRuntimeFiles,
   runtimeFileCanPreview,
@@ -9,6 +10,8 @@ import {
   runtimePathParts
 } from './downloads-tools-section-model'
 import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
+
+const t = createViewerTranslator('viewer.files')
 
 const runtimeFile = (override: Partial<ApplicationRuntimeFile>): ApplicationRuntimeFile => ({
   name: 'file.txt',
@@ -27,19 +30,32 @@ describe('downloads tools section model', () => {
   })
 
   it('formats directory and file details', () => {
-    expect(runtimeItemLabel(null)).toBe('Folder')
-    expect(runtimeItemLabel(1)).toBe('1 item')
-    expect(runtimeItemLabel(2)).toBe('2 items')
-    expect(runtimeFileEntryDetail(runtimeFile({ type: 'directory', itemCount: 3, sizeBytes: null }))).toBe('3 items')
-    expect(runtimeFileEntryDetail(runtimeFile({ type: 'directory', itemCount: null, sizeBytes: null }))).toBe('Folder')
-    expect(runtimeFileEntryDetail(runtimeFile({ type: 'file', sizeBytes: 2048 }))).toBe('2 KB')
+    expect(runtimeItemLabel(t, null)).toBe('Folder')
+    expect(runtimeItemLabel(t, 1)).toBe('1 item')
+    expect(runtimeItemLabel(t, 2)).toBe('2 items')
+    expect(runtimeFileEntryDetail(t, runtimeFile({ type: 'directory', itemCount: 3, sizeBytes: null }))).toBe('3 items')
+    expect(runtimeFileEntryDetail(t, runtimeFile({ type: 'directory', itemCount: null, sizeBytes: null }))).toBe(
+      'Folder'
+    )
+    expect(runtimeFileEntryDetail(t, runtimeFile({ type: 'file', sizeBytes: 2048 }))).toBe('2 KB')
+  })
+
+  it('counts folder items with the Polish plural forms', () => {
+    const pl = createViewerTranslator('viewer.files', 'pl')
+    expect([1, 2, 5, 22].map(count => runtimeItemLabel(pl, count))).toEqual([
+      '1 element',
+      '2 elementy',
+      '5 elementów',
+      '22 elementy'
+    ])
+    expect(runtimeFileEntryDetail(pl, runtimeFile({ type: 'file', sizeBytes: 1536 }), 'pl')).toBe('1,5 KB')
   })
 
   it('validates names before a create or rename request', () => {
-    expect(runtimeFileNameError('Reports')).toBeNull()
-    expect(runtimeFileNameError('../Reports')).toBe('Names cannot contain path separators.')
-    expect(runtimeFileNameError('..')).toBe('Choose a different name.')
-    expect(runtimeFileNameError('line\nbreak')).toBe('Names cannot contain control characters.')
+    expect(runtimeFileNameError(t, 'Reports')).toBeNull()
+    expect(runtimeFileNameError(t, '../Reports')).toBe('Names cannot contain path separators.')
+    expect(runtimeFileNameError(t, '..')).toBe('Choose a different name.')
+    expect(runtimeFileNameError(t, 'line\nbreak')).toBe('Names cannot contain control characters.')
   })
 
   it('filters by filename and sorts folders before files', () => {

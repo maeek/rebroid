@@ -3,6 +3,7 @@
 import { useContext } from 'react'
 import type { ReactNode } from 'react'
 import { IconDeviceDesktop, IconDeviceMobile, IconPictureInPicture, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { DisplayViewerFrame } from '@/features/applications/viewer/display/display-viewer-frame'
@@ -30,6 +31,7 @@ export const SurfacePanel = ({
   chromeActions?: ReactNode
   onDockMiniPlayer?: () => void
 }) => {
+  const t = useTranslations('viewer.surface')
   const viewer = useDisplayViewerSurface(surface)
   const {
     applicationId,
@@ -112,7 +114,7 @@ export const SurfacePanel = ({
                 !isActive && 'invisible'
               )}
             >
-              Active
+              {t('active')}
             </span>
           </Button>
         ) : null}
@@ -154,9 +156,9 @@ export const SurfacePanel = ({
                       scope='immersive'
                       headingLevel={2}
                       icon={<IconPictureInPicture />}
-                      title='Main display is minimized'
-                      description='The mini-player is showing the main display.'
-                      actions={[{ label: 'Return to app viewer', onClick: () => pinnedViewer?.restore(applicationId) }]}
+                      title={t('minimized')}
+                      description={t('minimizedDescription')}
+                      actions={[{ label: t('returnToViewer'), onClick: () => pinnedViewer?.restore(applicationId) }]}
                     />
                   )
                 ) : (
@@ -183,10 +185,10 @@ export const SurfacePanel = ({
                   status={streamStatus}
                   retryError={retryError}
                   retryAction={{
-                    label: 'Retry display',
+                    label: t('retryDisplay'),
                     onClick: onRetry,
                     pending: isRetrying,
-                    pendingLabel: 'Reopening display…'
+                    pendingLabel: t('reopening')
                   }}
                 />
               ) : null}
@@ -194,7 +196,7 @@ export const SurfacePanel = ({
             {miniPlayer ? (
               <div className='absolute top-2 right-2'>
                 <IconActionButton
-                  label='Close mini player'
+                  label={t('closeMiniPlayer')}
                   onClick={miniPlayer}
                 >
                   <IconX className='size-4' />

@@ -1,0 +1,101 @@
+{
+  "page": {
+    "section": "Administracja",
+    "title": "Zarządzanie funkcjami",
+    "description": "Włączaj i wyłączaj funkcje platformy. Każdy przełącznik działa natychmiast."
+  },
+  "names": {
+    "workflows": "Przepływy pracy",
+    "ai": "AI",
+    "ocr": "Rozpoznawanie OCR",
+    "displayVirtual": "Wirtualne ekrany",
+    "displayWebrtc": "Strumieniowanie WebRTC",
+    "externalDevices": "Urządzenia zewnętrzne",
+    "imageBuilder": "Kreator obrazów",
+    "firewall": "Egzekwowanie zapory",
+    "egressGateways": "Bramy wyjściowe",
+    "resourceQuota": "Limity zasobów"
+  },
+  "groups": {
+    "automation": {
+      "title": "Automatyzacja",
+      "description": "Przepływy pracy oraz używane przez nie funkcje AI i rozpoznawania."
+    },
+    "devices": {
+      "title": "Urządzenia i strumieniowanie",
+      "description": "Jak urządzenia są podłączane i wyświetlane w podglądzie."
+    },
+    "platform": {
+      "title": "Platforma",
+      "description": "Obrazy, zasady sieciowe i limity dla użytkowników."
+    },
+    "other": {
+      "title": "Inne",
+      "description": "Dodatkowe funkcje platformy."
+    }
+  },
+  "destinations": {
+    "ocr": "Ustawienia połączenia",
+    "firewall": "Otwórz zaporę",
+    "egressGateways": "Zarządzaj bramami wyjściowymi",
+    "casting": "Pokaż sesje",
+    "ai": "Zarządzaj dostawcami AI",
+    "workflows": "Otwórz przepływy pracy",
+    "externalDevices": "Otwórz urządzenia zewnętrzne",
+    "users": "Zarządzaj użytkownikami",
+    "imageBuilder": "Otwórz kreator obrazów"
+  },
+  "status": {
+    "unavailable": {
+      "label": "Niedostępna",
+      "serviceMissing": "Jej usługa nie jest zainstalowana w tym wdrożeniu.",
+      "unsupported": "To wdrożenie jej nie obsługuje."
+    },
+    "syncFailed": {
+      "label": "Błąd synchronizacji",
+      "display": "Usługa wyświetlania nie potwierdziła zapisanego ustawienia.",
+      "owner": "Usługa odpowiedzialna za funkcję nie mogła zastosować zapisanego ustawienia."
+    },
+    "restartRequired": {
+      "label": "Wymagany restart",
+      "description": "Zastosowanie tego stanu wymaga ponownego uruchomienia usługi."
+    },
+    "waiting": {
+      "turningOn": "Włączanie…",
+      "turningOff": "Wyłączanie…",
+      "description": "Zapisano. Czekam, aż zarządzana usługa wyświetlania to zastosuje."
+    },
+    "active": {
+      "label": "Aktywna",
+      "description": "Skonfigurowany stan jest aktywny."
+    },
+    "off": {
+      "label": "Wyłączona",
+      "description": "Funkcja jest skonfigurowana jako wyłączona."
+    },
+    "applying": {
+      "label": "Stosowanie",
+      "description": "Usługa odpowiedzialna za funkcję wciąż stosuje zapisane ustawienie."
+    }
+  },
+  "row": {
+    "requires": "Wymaga funkcji {feature}.",
+    "setByDeployment": "Ustawione przez wdrożenie.",
+    "enable": "Włącz: {feature}",
+    "disable": "Wyłącz: {feature}"
+  },
+  "displayWaiting": {
+    "title": "{count, plural, one {# zmiana czeka na zarządzaną usługę wyświetlania} few {# zmiany czekają na zarządzaną usługę wyświetlania} many {# zmian czeka na zarządzaną usługę wyświetlania} other {# zmiany czekają na zarządzaną usługę wyświetlania}}",
+    "description": "Zostaną zastosowane, gdy usługa będzie osiągalna i je potwierdzi.",
+    "action": "Otwórz usługę wyświetlania"
+  },
+  "routedDevices": {
+    "title": "Urządzenia nadal korzystają z bram wyjściowych",
+    "description": "Wyłączenie tej funkcji spowoduje wysyłanie ich ruchu bezpośrednio. Najpierw ustaw każde urządzenie na Bezpośrednio na jego karcie Sieć.",
+    "listLabel": "Urządzenia korzystające z bram wyjściowych"
+  },
+  "update": {
+    "failedTitle": "Nie udało się zaktualizować funkcji",
+    "failedFallback": "Odśwież, aby sprawdzić bieżące ustawienie funkcji."
+  }
+}

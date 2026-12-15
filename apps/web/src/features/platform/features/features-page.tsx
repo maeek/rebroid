@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
@@ -19,55 +20,59 @@ import { FeaturesList } from './features-list'
 import type { EgressRoutedDevice } from '@/shared/contracts/egress-gateways'
 import type { FeatureFlagKey, FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
-const FeaturesPageLayout = ({ children }: { children: ReactNode }) => (
-  <StandardPage className='gap-2'>
-    <PageHeader
-      section={{ label: 'Administration', href: '/admin' }}
-      title='Feature management'
-      description='Turn platform capabilities on or off. Each switch applies immediately.'
-    />
-    <PageContent>{children}</PageContent>
-  </StandardPage>
-)
+const FeaturesPageLayout = ({ children }: { children: ReactNode }) => {
+  const t = useTranslations('platformFeatures.page')
+  return (
+    <StandardPage className='gap-2'>
+      <PageHeader
+        section={{ label: t('section'), href: '/admin' }}
+        title={t('title')}
+        description={t('description')}
+      />
+      <PageContent>{children}</PageContent>
+    </StandardPage>
+  )
+}
 
 const DisplayServiceWaitingNotice = ({ features }: { features: FeatureFlagState[] }) => {
-  const waiting = features.filter(feature => getEffectiveFeatureStatus(feature).kind === 'waiting').length
+  const t = useTranslations('platformFeatures')
+  const waiting = features.filter(feature => getEffectiveFeatureStatus(feature, t).kind === 'waiting').length
   if (!waiting) return null
   return (
     <Notice
       tone='warning'
-      title={
-        waiting === 1
-          ? '1 change is waiting for the managed display service'
-          : `${waiting} changes are waiting for the managed display service`
-      }
-      description='They apply as soon as the service is reachable and acknowledges them.'
-      actions={<ResourceLink href='/platform/casting'>Open display service</ResourceLink>}
+      title={t('displayWaiting.title', { count: waiting })}
+      description={t('displayWaiting.description')}
+      actions={<ResourceLink href='/platform/casting'>{t('displayWaiting.action')}</ResourceLink>}
     />
   )
 }
 
-const RoutedDevicesNotice = ({ devices }: { devices: EgressRoutedDevice[] }) => (
-  <Notice
-    tone='warning'
-    title='Devices still use egress gateways'
-    description='Turning this off would send their traffic out directly. Set each device to Direct on its Network tab first.'
-  >
-    <ul
-      aria-label='Devices using egress gateways'
-      className='mt-2 flex flex-wrap gap-x-4 gap-y-1'
+const RoutedDevicesNotice = ({ devices }: { devices: EgressRoutedDevice[] }) => {
+  const t = useTranslations('platformFeatures.routedDevices')
+  return (
+    <Notice
+      tone='warning'
+      title={t('title')}
+      description={t('description')}
     >
-      {devices.map(device => (
-        <li key={device.id}>
-          <ResourceLink href={appResourceHref(device.id, 'network')}>{device.name}</ResourceLink>
-        </li>
-      ))}
-    </ul>
-  </Notice>
-)
+      <ul
+        aria-label={t('listLabel')}
+        className='mt-2 flex flex-wrap gap-x-4 gap-y-1'
+      >
+        {devices.map(device => (
+          <li key={device.id}>
+            <ResourceLink href={appResourceHref(device.id, 'network')}>{device.name}</ResourceLink>
+          </li>
+        ))}
+      </ul>
+    </Notice>
+  )
+}
 
 export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlagManifest }) => {
   const failureText = useFailureText()
+  const t = useTranslations('platformFeatures.update')
   const router = useRouter()
   const [manifest, setManifest] = useState(initialManifest)
   const [routedDevices, setRoutedDevices] = useState<EgressRoutedDevice[]>([])
@@ -101,15 +106,15 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
           return
         }
         toast({
-          title: 'Could not update feature',
-          ...failureText.toastFields(error, 'Refresh to check the current feature setting.'),
+          title: t('failedTitle'),
+          ...failureText.toastFields(error, t('failedFallback')),
           variant: 'danger'
         })
       } finally {
         changing.current = false
       }
     },
-    [failureText, manifest.revision, router, save]
+    [failureText, manifest.revision, router, save, t]
   )
   return (
     <FeaturesPageLayout>

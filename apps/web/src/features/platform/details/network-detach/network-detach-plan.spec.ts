@@ -1,7 +1,10 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import { planNetworkDetach, type NetworkDetachContainer, type NetworkDetachNetwork } from './network-detach-plan'
 
 const network: NetworkDetachNetwork = { id: 'network-id', name: 'media', driver: 'bridge', labels: {} }
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'platformDetails.networkDetach' })
 const container: NetworkDetachContainer = {
   id: 'container-id',
   shortId: 'container',
@@ -17,7 +20,7 @@ const container: NetworkDetachContainer = {
 
 describe('planNetworkDetach', () => {
   it('explains that a running container keeps running but loses the connection', () => {
-    expect(planNetworkDetach(network, container, 2)).toEqual({
+    expect(planNetworkDetach(t, network, container, 2)).toEqual({
       kind: 'allowed',
       warnings: ['Its connections through this network drop now. Processes inside keep running.']
     })
@@ -25,6 +28,7 @@ describe('planNetworkDetach', () => {
 
   it('warns about the last network, Compose and the now removable network', () => {
     const plan = planNetworkDetach(
+      t,
       network,
       {
         ...container,
@@ -48,6 +52,7 @@ describe('planNetworkDetach', () => {
   it('sends device containers to their device', () => {
     expect(
       planNetworkDetach(
+        t,
         { ...network, labels: { 'com.rebroid.managed': 'true', 'com.rebroid.component': 'network' } },
         { ...container, managed: true, applicationId: 'app 1', applicationName: 'Pixel' },
         1
@@ -58,6 +63,7 @@ describe('planNetworkDetach', () => {
   it('sends egress networks to the egress gateways page', () => {
     expect(
       planNetworkDetach(
+        t,
         { ...network, labels: { 'com.rebroid.managed': 'true', 'com.rebroid.component': 'egress-network' } },
         container,
         1
@@ -68,6 +74,7 @@ describe('planNetworkDetach', () => {
   it('allows a stray container on a device network', () => {
     expect(
       planNetworkDetach(
+        t,
         { ...network, labels: { 'com.rebroid.managed': 'true', 'com.rebroid.component': 'network' } },
         container,
         1
@@ -79,10 +86,10 @@ describe('planNetworkDetach', () => {
     ['a Rebroid service', { image: 'ghcr.io/maeek/rebroid/display-sidecar:latest' }],
     ['a managed helper', { managed: true }]
   ])('refuses %s', (_label, override) => {
-    expect(planNetworkDetach(network, { ...container, ...override }, 1).kind).toBe('blocked')
+    expect(planNetworkDetach(t, network, { ...container, ...override }, 1).kind).toBe('blocked')
   })
 
   it('refuses the host network mode', () => {
-    expect(planNetworkDetach({ ...network, name: 'host', driver: 'host' }, container, 0).kind).toBe('blocked')
+    expect(planNetworkDetach(t, { ...network, name: 'host', driver: 'host' }, container, 0).kind).toBe('blocked')
   })
 })

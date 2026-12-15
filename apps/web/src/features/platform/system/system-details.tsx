@@ -2,14 +2,18 @@
 
 import { useId, type ReactNode } from 'react'
 import { IconArrowRight } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Surface } from '@/components/ui/surface'
-import { formatBytes } from '@/lib/format-bytes'
+import { useFormatters } from '@/lib/use-formatters'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import type { Formatters } from '@/lib/formatters'
 import type { SystemResources } from '@/shared/contracts/system-resources'
 import type { SystemStats } from '@/shared/contracts/system-stats'
+
+type DetailsTranslator = ReturnType<typeof useTranslations<'platformSystem.details'>>
 
 const platformNames: Record<string, string> = { darwin: 'macOS', linux: 'Linux', win32: 'Windows' }
 
@@ -18,7 +22,7 @@ const prefixLength = (cidr: string | null) => {
   return bits ? `/${bits}` : undefined
 }
 
-type Row = { label: string; value: ReactNode }
+type Row = { id: string; label: string; value: ReactNode }
 
 function DetailPanel({
   title,
@@ -63,7 +67,7 @@ function DetailPanel({
         <dl className='grid grid-cols-[minmax(0,max-content)_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm'>
           {rows.map(row => (
             <div
-              key={row.label}
+              key={row.id}
               className='col-span-2 grid grid-cols-subgrid'
             >
               <dt className='text-foreground-muted'>{row.label}</dt>
@@ -78,21 +82,37 @@ function DetailPanel({
   )
 }
 
-const rebroidVersionLabel = (version: string) => (version === 'dev' ? 'Development build' : version)
-
-function hostRows(stats: SystemStats): Row[] {
+function hostRows(stats: SystemStats, t: DetailsTranslator, formatters: Formatters): Row[] {
   const bootedAt = new Date(Date.now() - stats.uptimeSeconds * 1000)
   return [
-    { label: 'Rebroid', value: rebroidVersionLabel(stats.rebroidVersion) },
-    { label: 'Hostname', value: stats.hostname },
     {
-      label: 'System',
-      value: `${platformNames[stats.platform] ?? stats.platform} · kernel ${stats.osRelease} · ${stats.architecture}`
+      id: 'rebroid',
+      label: t('host.rebroid'),
+      value: stats.rebroidVersion === 'dev' ? t('host.developmentBuild') : stats.rebroidVersion
     },
-    { label: 'Processor', value: `${stats.cpu} · ${stats.cpuCores} cores` },
-    { label: 'Memory', value: formatBytes(stats.totalMemoryBytes, { precision: 'compact' }) },
+    { id: 'hostname', label: t('host.hostname'), value: stats.hostname },
     {
-      label: 'Running since',
+      id: 'system',
+      label: t('host.system'),
+      value: t('host.systemValue', {
+        platform: platformNames[stats.platform] ?? stats.platform,
+        release: stats.osRelease,
+        architecture: stats.architecture
+      })
+    },
+    {
+      id: 'processor',
+      label: t('host.processor'),
+      value: t('host.processorValue', { cpu: stats.cpu, count: stats.cpuCores })
+    },
+    {
+      id: 'memory',
+      label: t('host.memory'),
+      value: formatters.bytes(stats.totalMemoryBytes, { precision: 'compact' })
+    },
+    {
+      id: 'runningSince',
+      label: t('host.runningSince'),
       value: (
         <DateTimeValue
           value={bootedAt.toISOString()}
@@ -100,36 +120,45 @@ function hostRows(stats: SystemStats): Row[] {
         />
       )
     },
-    { label: 'Time zone', value: stats.timeZone },
-    { label: 'Node.js', value: stats.nodeVersion }
+    { id: 'timeZone', label: t('host.timeZone'), value: stats.timeZone },
+    { id: 'node', label: t('host.node'), value: stats.nodeVersion }
   ]
 }
 
-function engineRows(resources: SystemResources): Row[] {
-  const unknown = 'Not reported'
+function engineRows(resources: SystemResources, t: DetailsTranslator, formatters: Formatters): Row[] {
+  const unknown = t('engine.notReported')
   return [
-    { label: 'CPUs', value: resources.hostCpuCores ?? unknown },
     {
-      label: 'Memory',
-      value:
-        resources.hostMemoryBytes === null ? unknown : formatBytes(resources.hostMemoryBytes, { precision: 'compact' })
+      id: 'cpus',
+      label: t('engine.cpus'),
+      value: resources.hostCpuCores === null ? unknown : formatters.number(resources.hostCpuCores)
     },
     {
-      label: 'Free storage',
+      id: 'memory',
+      label: t('engine.memory'),
+      value:
+        resources.hostMemoryBytes === null
+          ? unknown
+          : formatters.bytes(resources.hostMemoryBytes, { precision: 'compact' })
+    },
+    {
+      id: 'freeStorage',
+      label: t('engine.freeStorage'),
       value:
         resources.dockerRootAvailableBytes === null
           ? unknown
-          : formatBytes(resources.dockerRootAvailableBytes, { precision: 'compact' })
+          : formatters.bytes(resources.dockerRootAvailableBytes, { precision: 'compact' })
     },
     {
-      label: 'Last stats',
+      id: 'lastStats',
+      label: t('engine.lastStats'),
       value: resources.containerStatsCollectedAt ? (
         <DateTimeValue
           value={resources.containerStatsCollectedAt}
           compact
         />
       ) : (
-        'No device running'
+        t('engine.noDeviceRunning')
       )
     }
   ]
@@ -147,34 +176,36 @@ export function SystemDetails({
   statsLoading: boolean
   resourcesLoading: boolean
 }) {
+  const t = useTranslations('platformSystem.details')
+  const formatters = useFormatters()
   const showHost = statsLoading || stats
   const showEngine = resourcesLoading || resources
   if (!showHost && !showEngine) return null
   return (
     <section
-      aria-label='System details'
+      aria-label={t('label')}
       className='grid min-w-0 gap-3 lg:grid-cols-3'
     >
       {showHost && (
         <DetailPanel
-          title='This host'
-          description='The machine running the Rebroid web service.'
-          rows={stats ? hostRows(stats) : undefined}
+          title={t('host.title')}
+          description={t('host.description')}
+          rows={stats ? hostRows(stats, t, formatters) : undefined}
           loading={statsLoading}
         />
       )}
       {showEngine && (
         <DetailPanel
-          title='Container engine'
-          description='What Docker can give devices. On a Mac this is the engine’s virtual machine, not the whole host.'
-          rows={resources ? engineRows(resources) : undefined}
+          title={t('engine.title')}
+          description={t('engine.description')}
+          rows={resources ? engineRows(resources, t, formatters) : undefined}
           loading={resourcesLoading}
           footer={
             <ResourceLink
               href='/runtime/docker'
               className='inline-flex items-center gap-1 justify-self-start text-sm'
             >
-              Docker
+              {t('engine.dockerLink')}
               <IconArrowRight
                 aria-hidden='true'
                 className='size-4'
@@ -185,8 +216,8 @@ export function SystemDetails({
       )}
       {showHost && (
         <DetailPanel
-          title='Network addresses'
-          description='Addresses other machines on your network can use to reach this host.'
+          title={t('network.title')}
+          description={t('network.description')}
           loading={statsLoading}
         >
           {stats?.addresses.length ? (
@@ -204,14 +235,14 @@ export function SystemDetails({
                   </span>
                   <CopyButton
                     value={item.address}
-                    label={`Copy ${item.address}`}
+                    label={t('network.copy', { address: item.address })}
                     iconOnly
                   />
                 </li>
               ))}
             </ul>
           ) : (
-            <p className='text-sm text-foreground-muted'>No external network address found.</p>
+            <p className='text-sm text-foreground-muted'>{t('network.empty')}</p>
           )}
         </DetailPanel>
       )}

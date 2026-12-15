@@ -4,28 +4,33 @@ import { IconPlayerPlayFilled, IconPlayerStopFilled, IconReplace, IconRestore } 
 import { isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { RuntimeMenuAction } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 
-export const createRuntimeMenuActions = ({
-  app,
-  canStart,
-  canSwitchProfile,
-  canStop,
-  onStartDefaults,
-  onStartProfile,
-  onStop,
-  onRestart,
-  onRecreate
-}: {
-  app?: AppDefinition
-  canStart: boolean
-  canSwitchProfile: boolean
-  canStop: boolean
-  onStartDefaults: () => void
-  onStartProfile: () => void
-  onStop: () => void
-  onRestart: () => void
-  onRecreate: () => void
-}): RuntimeMenuAction[] => {
+/** The runtime group of the device actions menu; `t` is the `viewer.actions.power` translator. */
+export const createRuntimeMenuActions = (
+  t: ViewerTranslator<'viewer.actions.power'>,
+  {
+    app,
+    canStart,
+    canSwitchProfile,
+    canStop,
+    onStartDefaults,
+    onStartProfile,
+    onStop,
+    onRestart,
+    onRecreate
+  }: {
+    app?: AppDefinition
+    canStart: boolean
+    canSwitchProfile: boolean
+    canStop: boolean
+    onStartDefaults: () => void
+    onStartProfile: () => void
+    onStop: () => void
+    onRestart: () => void
+    onRecreate: () => void
+  }
+): RuntimeMenuAction[] => {
   const actions: RuntimeMenuAction[] = []
   const stopped = Boolean(app && !app.running)
   const running = Boolean(app?.running)
@@ -33,7 +38,7 @@ export const createRuntimeMenuActions = ({
   if (canStart) {
     actions.push({
       key: 'start-defaults',
-      label: 'Start with defaults',
+      label: t('startDefaults'),
       icon: <IconPlayerPlayFilled className='size-4' />,
       disabled: !stopped,
       startsRuntime: true,
@@ -42,7 +47,7 @@ export const createRuntimeMenuActions = ({
     if (canSwitchProfile) {
       actions.push({
         key: 'start-profile',
-        label: 'Start with profile',
+        label: t('startProfile'),
         icon: <IconPlayerPlayFilled className='size-4' />,
         disabled: !stopped,
         startsRuntime: true,
@@ -53,7 +58,7 @@ export const createRuntimeMenuActions = ({
   if (canStop) {
     actions.push({
       key: 'stop',
-      label: 'Stop',
+      label: t('primary.running'),
       icon: <IconPlayerStopFilled className='size-4' />,
       disabled: !running,
       startsRuntime: false,
@@ -65,7 +70,7 @@ export const createRuntimeMenuActions = ({
     actions.push(
       {
         key: 'restart',
-        label: 'Restart',
+        label: t('restart'),
         icon: <IconRestore className='size-4' />,
         disabled: !running,
         startsRuntime: true,
@@ -73,7 +78,7 @@ export const createRuntimeMenuActions = ({
       },
       {
         key: 'recreate',
-        label: 'Recreate runtime…',
+        label: t('recreateMenu'),
         icon: <IconReplace className='size-4' />,
         disabled: !canRecreate,
         startsRuntime: true,

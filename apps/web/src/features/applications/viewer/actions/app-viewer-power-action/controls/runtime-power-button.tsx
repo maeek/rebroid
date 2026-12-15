@@ -2,10 +2,11 @@
 
 import { useState } from 'react'
 import { IconLoader2, IconPlayerPlayFilled, IconPlayerStopFilled } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { ActionStateContent } from '@/components/ui/action-state-content'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { runtimeActionLabels } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime/runtime-view-state'
+import { primaryLabelKeys } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime/runtime-view-state'
 import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { cn } from '@/lib/utils'
 import motion from '@/components/ui/action-motion.module.css'
@@ -16,7 +17,8 @@ import motion from '@/components/ui/action-motion.module.css'
  * keyboard and pointer users can still read the reason.
  */
 export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?: string }) => {
-  const { app, canRunPrimary, isBusy, isRunningAction, primaryLabel, primaryVariant, onPrimaryAction } =
+  const t = useTranslations('viewer.actions.power.primary')
+  const { app, canRunPrimary, isBusy, isRunningAction, primaryLabelKey, primaryVariant, onPrimaryAction } =
     useRuntimePowerActionContext()
   const startBlocked = Boolean(startBlockedReason) && !app?.running
   const [tooltipOpen, setTooltipOpen] = useState(false)
@@ -36,22 +38,22 @@ export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?
           onClick={startBlocked ? undefined : onPrimaryAction}
         >
           <ActionStateContent
-            state={primaryLabel}
-            states={Object.values(runtimeActionLabels).map(label => {
+            state={primaryLabelKey}
+            states={primaryLabelKeys.map(key => {
               let icon = (
                 <IconLoader2
                   aria-hidden
-                  className={label === primaryLabel ? 'size-4 motion-safe:animate-spin' : 'size-4'}
+                  className={key === primaryLabelKey ? 'size-4 motion-safe:animate-spin' : 'size-4'}
                 />
               )
-              if (label === runtimeActionLabels.idle)
+              if (key === 'idle')
                 icon = (
                   <IconPlayerPlayFilled
                     aria-hidden
                     className='size-4'
                   />
                 )
-              if (label === runtimeActionLabels.running)
+              if (key === 'running')
                 icon = (
                   <IconPlayerStopFilled
                     aria-hidden
@@ -59,11 +61,11 @@ export const RuntimePowerButton = ({ startBlockedReason }: { startBlockedReason?
                   />
                 )
               return {
-                key: label,
+                key,
                 content: (
                   <>
                     {icon}
-                    {label}
+                    {t(key)}
                   </>
                 )
               }

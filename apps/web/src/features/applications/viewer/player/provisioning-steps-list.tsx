@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ImagePullProgress } from '@/features/applications/viewer/components/image-pull-progress'
 import { cn } from '@/lib/utils'
 import styles from './provisioning-steps.module.css'
@@ -9,7 +10,7 @@ import type { AppDefinition } from '@/features/applications/domain/app-definitio
 
 type ShownStep = { id: string; heading: string; detail: string | null }
 
-// "Installing APK" says the same as "Installing the APK", so articles and case do not count as a difference.
+// "Installing APK" says the same as "Installing the APK", so English articles and case do not count as a difference.
 const comparable = (text: string) =>
   text
     .toLowerCase()
@@ -24,14 +25,16 @@ const sameText = (a: string, b: string) => comparable(a) === comparable(b)
  * once Android is ready.
  */
 export const ProvisioningStepsList = ({ app, steps }: { app: AppDefinition; steps: ProvisioningStep[] }) => {
+  const t = useTranslations('viewer.player')
   const currentIndex = steps.findIndex(step => step.state === 'current')
   const current = steps[currentIndex] ?? steps[steps.length - 1]
   const next = currentIndex >= 0 ? steps[currentIndex + 1] : undefined
   const stageTitle = app.statusDetail?.title
+  const activeLabel = t(`steps.${current.id}.active`)
   const shown: ShownStep = {
     id: current.id,
-    heading: current.activeLabel,
-    detail: stageTitle && !sameText(stageTitle, current.activeLabel) ? stageTitle : null
+    heading: activeLabel,
+    detail: stageTitle && !sameText(stageTitle, activeLabel) ? stageTitle : null
   }
   const [leaving, setLeaving] = useState<{ from: ShownStep; to: string } | null>(null)
   // The first step a page shows stays still; only a change of step animates.
@@ -49,10 +52,10 @@ export const ProvisioningStepsList = ({ app, steps }: { app: AppDefinition; step
   return (
     <div className='grid w-full max-w-xs gap-3'>
       <p className='text-xs text-foreground-muted tabular-nums'>
-        Step {currentIndex + 1} of {steps.length}
+        {t('stepOf', { step: currentIndex + 1, total: steps.length })}
       </p>
       <ol
-        aria-label='Setup progress'
+        aria-label={t('setupProgress')}
         className='grid gap-1'
         style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}
       >
@@ -67,11 +70,7 @@ export const ProvisioningStepsList = ({ app, steps }: { app: AppDefinition; step
               aria-hidden='true'
               className={styles.fill}
             />
-            <span className='sr-only'>
-              {step.label}
-              {step.state === 'done' ? ' (done)' : null}
-              {step.state === 'current' ? ' (in progress)' : null}
-            </span>
+            <span className='sr-only'>{t(`stepState.${step.state}`, { label: t(`steps.${step.id}.label`) })}</span>
           </li>
         ))}
       </ol>
@@ -111,7 +110,7 @@ export const ProvisioningStepsList = ({ app, steps }: { app: AppDefinition; step
           key={next.id}
           className='text-xs text-foreground-muted motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500'
         >
-          Next · {next.label}
+          {t('next', { label: t(`steps.${next.id}.label`) })}
         </p>
       ) : null}
     </div>

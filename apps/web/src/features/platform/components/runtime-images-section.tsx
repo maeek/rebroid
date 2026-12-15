@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { IconEye, IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -17,9 +18,9 @@ import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { RuntimeInventoryEmptyState, PlatformResourceScopeFilter } from './platform-resource-scope-filter'
 import { RuntimeImageFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
-import { buildImagesGridHref, canRemoveSelectedImages, getImageRemoveDialogLabel } from './runtime-images-section-model'
+import { buildImagesGridHref, canRemoveSelectedImages } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
-import { removeResourceCopy } from './runtime-remove-copy'
+import { useRemoveResourceCopy } from './runtime-remove-copy'
 import type {
   PlatformImagesGridQuery,
   PlatformImagesGridResult,
@@ -33,6 +34,9 @@ export const RuntimeImagesSection = ({
   imagesGrid: PlatformImagesGridResult
   gridQuery: PlatformImagesGridQuery
 }) => {
+  const t = useTranslations('platform')
+  const tCommon = useTranslations('common.actions')
+  const removeResourceCopy = useRemoveResourceCopy()
   const {
     search,
     setSearch,
@@ -60,14 +64,36 @@ export const RuntimeImagesSection = ({
     refresh
   })
 
-  const columns = useMemo(() => createImageColumns(), [])
+  const columns = useMemo(() => createImageColumns(t), [t])
   const { add, activeFilters, resetFilters } = createInventoryFilters<PlatformImagesGridQuery>(pushGridParams)
-  add('usage', 'Usage', gridQuery.usage === 'all' ? undefined : gridQuery.usage, 'all')
-  add('runtimeKind', 'Runtime', gridQuery.runtimeKind === 'all' ? undefined : gridQuery.runtimeKind, 'all')
-  add('androidVersion', 'Android', gridQuery.androidVersion || undefined, undefined)
-  add('architecture', 'Architecture', gridQuery.architecture || undefined, undefined)
-  add('gmsMode', 'Google services', gridQuery.gmsMode === 'all' ? undefined : gridQuery.gmsMode, 'all')
-  const removeCopy = removeResourceCopy('image', pendingRemove?.map(getImageRemoveDialogLabel) ?? [])
+  const usageLabels = {
+    'in-use': t('filters.images.inUse'),
+    unused: t('filters.images.unused'),
+    unknown: t('filters.images.unknownUsage')
+  }
+  const runtimeLabels = { redroid: 'Redroid', generic: t('filters.images.generic') }
+  const gmsLabels = { none: t('filters.images.noGoogleServices'), microg: 'microG', gapps: 'Google Play' }
+  add(
+    'usage',
+    t('filters.images.usage'),
+    gridQuery.usage && gridQuery.usage !== 'all' ? usageLabels[gridQuery.usage] : undefined,
+    'all'
+  )
+  add(
+    'runtimeKind',
+    t('filters.images.runtimeChip'),
+    gridQuery.runtimeKind && gridQuery.runtimeKind !== 'all' ? runtimeLabels[gridQuery.runtimeKind] : undefined,
+    'all'
+  )
+  add('androidVersion', t('filters.images.androidChip'), gridQuery.androidVersion || undefined, undefined)
+  add('architecture', t('filters.images.architecture'), gridQuery.architecture || undefined, undefined)
+  add(
+    'gmsMode',
+    t('filters.images.googleServices'),
+    gridQuery.gmsMode && gridQuery.gmsMode !== 'all' ? gmsLabels[gridQuery.gmsMode] : undefined,
+    'all'
+  )
+  const removeCopy = removeResourceCopy('image', pendingRemove?.map(imageDisplayName) ?? [])
 
   return (
     <>
@@ -80,7 +106,7 @@ export const RuntimeImagesSection = ({
             value: search,
             applied: gridQuery.q ?? '',
             scope: 'images',
-            placeholder: 'Search images',
+            placeholder: t('inventory.search.images'),
             items: () =>
               imagesGrid.items.map(image => ({
                 key: image.id,
@@ -100,8 +126,8 @@ export const RuntimeImagesSection = ({
                 onUpdate={pushGridParams}
               />
             ),
-            title: 'Filter images',
-            description: 'Find images by ownership, usage, and Android runtime compatibility.',
+            title: t('filters.images.title'),
+            description: t('filters.images.description'),
             active: activeFilters,
             onReset: resetFilters
           }}
@@ -114,7 +140,7 @@ export const RuntimeImagesSection = ({
                 disabled={busyId === 'bulk' || !canRemoveSelectedImages(selectedImages)}
                 onClick={() => setPendingRemove(selectedImages)}
               >
-                Remove selected
+                {t('inventory.removeSelected')}
               </Button>
             )
           }}
@@ -129,7 +155,11 @@ export const RuntimeImagesSection = ({
           <DataGrid
             columns={columns}
             data={imagesGrid.items}
-            virtualized={{ fillPage: true, label: 'Docker images', resetKey: JSON.stringify(gridQuery) }}
+            virtualized={{
+              fillPage: true,
+              label: t('inventory.gridLabel.images'),
+              resetKey: JSON.stringify(gridQuery)
+            }}
             getRowId={image => image.id}
             sorting={sorting}
             onSortingChange={onSortingChange}
@@ -156,13 +186,13 @@ export const RuntimeImagesSection = ({
                       onSelect={() => setPendingRemove(selectedImages)}
                     >
                       <IconTrash className='size-4' />
-                      Remove selected ({selectedImages.length})
+                      {t('inventory.removeSelectedCount', { count: selectedImages.length })}
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem asChild>
                     <Link href={`/runtime/images/${encodeURIComponent(row.original.id)}`}>
                       <IconEye className='size-4' />
-                      Details
+                      {t('inventory.details')}
                     </Link>
                   </ContextMenuItem>
                   <ContextMenuItem
@@ -170,7 +200,7 @@ export const RuntimeImagesSection = ({
                     onSelect={() => setPendingRemove([row.original])}
                   >
                     <IconTrash className='size-4' />
-                    Remove
+                    {tCommon('remove')}
                   </ContextMenuItem>
                 </>
               )
@@ -184,11 +214,11 @@ export const RuntimeImagesSection = ({
         title={removeCopy.title}
         description={
           pendingRemove?.some(image => image.applications.length > 0)
-            ? 'Permanently remove image data from Docker. Images used by containers may require additional cleanup. Devices configured to run these images must pull them again before starting.'
-            : 'Permanently remove image data from Docker. Images used by containers may require additional cleanup.'
+            ? t('images.removeDescriptionWithDevices')
+            : t('images.removeDescription')
         }
         confirmLabel={removeCopy.confirmLabel}
-        pendingLabel='Removing…'
+        pendingLabel={t('inventory.removing')}
         pending={busyId !== null}
         onOpenChange={open => {
           if (!open) setPendingRemove(null)

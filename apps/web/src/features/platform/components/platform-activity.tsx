@@ -15,11 +15,12 @@ import {
   IconUsers
 } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatClockTime } from '@/lib/format'
 import { getBff } from '@/lib/http/bff'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import type { PlatformActivityItem } from '@/shared/contracts/platform-operations'
@@ -50,28 +51,28 @@ const activityIcon = (item: PlatformActivityItem) => {
   return { Icon: IconActivity, className: 'text-foreground-muted' }
 }
 
-const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
-
 const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
 
-const dayLabel = (date: Date, now: Date) => {
-  if (dayKey(date) === dayKey(now)) return 'Today'
+type ActivityDay = 'today' | 'yesterday' | 'earlier'
+
+const activityDay = (date: Date, now: Date): ActivityDay => {
+  if (dayKey(date) === dayKey(now)) return 'today'
   const yesterday = new Date(now)
   yesterday.setDate(now.getDate() - 1)
-  if (dayKey(date) === dayKey(yesterday)) return 'Yesterday'
-  return dayFormat.format(date)
+  if (dayKey(date) === dayKey(yesterday)) return 'yesterday'
+  return 'earlier'
 }
 
 /** Groups events by calendar day, newest first, keeping the order the server gave. */
 export const groupActivityByDay = (items: PlatformActivityItem[], now = new Date()) => {
-  const groups: { label: string; items: PlatformActivityItem[] }[] = []
+  const groups: { key: string; day: ActivityDay; date: Date; items: PlatformActivityItem[] }[] = []
   let currentKey = ''
   for (const item of items) {
     const date = new Date(item.createdAt)
     const key = dayKey(date)
     if (key !== currentKey) {
       currentKey = key
-      groups.push({ label: dayLabel(date, now), items: [] })
+      groups.push({ key, day: activityDay(date, now), date, items: [] })
     }
     groups.at(-1)?.items.push(item)
   }
@@ -79,6 +80,8 @@ export const groupActivityByDay = (items: PlatformActivityItem[], now = new Date
 }
 
 const ActivityRow = ({ item }: { item: PlatformActivityItem }) => {
+  const t = useTranslations('platform.overview.activity')
+  const format = useFormatters()
   const { Icon, className } = activityIcon(item)
   return (
     <li className='grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 py-2'>
@@ -91,17 +94,17 @@ const ActivityRow = ({ item }: { item: PlatformActivityItem }) => {
       <span className='min-w-0 text-sm'>
         <span className='block [overflow-wrap:anywhere]'>
           {item.title}
-          {item.target ? <span className='font-medium'> · {item.target}</span> : null}
+          {item.target ? <span className='font-medium'>{` · ${item.target}`}</span> : null}
         </span>
         <span className='block text-xs text-foreground-muted'>
-          {item.outcome === 'failure' ? 'Failed · ' : ''}by {item.actor}
+          {t('actor', { failed: String(item.outcome === 'failure'), actor: item.actor })}
         </span>
       </span>
       <time
         dateTime={item.createdAt}
         className='text-xs text-foreground-muted tabular-nums'
       >
-        {formatClockTime(new Date(item.createdAt))}
+        {format.clockTime(new Date(item.createdAt))}
       </time>
     </li>
   )
@@ -116,12 +119,19 @@ export const PlatformActivityContent = ({
   loading?: boolean
   error?: boolean
 }) => {
+  const t = useTranslations('platform.overview.activity')
+  const tOverview = useTranslations('platform.overview')
+  const format = useFormatter()
+  const dayLabel = (group: ReturnType<typeof groupActivityByDay>[number]) =>
+    group.day === 'earlier'
+      ? format.dateTime(group.date, { weekday: 'long', day: 'numeric', month: 'long' })
+      : t(group.day)
   let body
   if (loading) {
     body = (
       <ul
         role='status'
-        aria-label='Loading recent activity'
+        aria-label={t('loading')}
         className='grid gap-1'
       >
         {Array.from({ length: 4 }, (_, index) => (
@@ -140,28 +150,28 @@ export const PlatformActivityContent = ({
     body = (
       <Notice
         tone='warning'
-        title='Recent activity unavailable'
-        description='Refresh Overview to try again.'
+        title={t('unavailable')}
+        description={tOverview('refreshHint')}
       />
     )
   } else if (!items?.length) {
-    body = <p className='text-sm text-foreground-muted'>Device, workflow and settings changes will appear here.</p>
+    body = <p className='text-sm text-foreground-muted'>{t('empty')}</p>
   } else {
     body = (
       <div className='grid gap-3'>
         {error ? (
           <Notice
             tone='warning'
-            title='Recent activity could not be refreshed'
-            description='Showing the last loaded events.'
+            title={t('refreshFailedTitle')}
+            description={t('refreshFailedDescription')}
           />
         ) : null}
         {groupActivityByDay(items).map(group => (
           <section
-            key={group.label}
-            aria-label={group.label}
+            key={group.key}
+            aria-label={dayLabel(group)}
           >
-            <h3 className='text-xs font-medium tracking-wide text-foreground-muted uppercase'>{group.label}</h3>
+            <h3 className='text-xs font-medium tracking-wide text-foreground-muted uppercase'>{dayLabel(group)}</h3>
             <ul className='mt-1'>
               {group.items.map(item => (
                 <ActivityRow
@@ -178,7 +188,7 @@ export const PlatformActivityContent = ({
   return (
     <Section
       surface='panel'
-      title='Recent activity'
+      title={t('title')}
       className='min-w-0'
       contentClassName='gap-3'
       titleClassName='items-center'
@@ -188,7 +198,7 @@ export const PlatformActivityContent = ({
           href={auditLogHref}
           className='-my-2.5 inline-flex min-h-11 items-center gap-1 text-sm'
         >
-          Audit log
+          {t('auditLog')}
           <IconArrowRight
             aria-hidden
             className='size-4'

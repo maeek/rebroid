@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import { externalDeviceBffPath, type ExternalDevice, ExternalViewerGrant } from '@/shared/contracts/external-device'
@@ -78,6 +79,7 @@ function ExternalMiniStream({
   attachmentId: string
   onClose: () => void
 }) {
+  const t = useTranslations('viewer.miniPlayer')
   const { display: chosen } = useExternalViewerDisplay(device.id, device.connection)
   // A DeX-capable device with no saved choice shows its own screen here; the viewer page offers the choice.
   const display: ExternalViewerDisplay = chosen ?? 'phone'
@@ -141,7 +143,7 @@ function ExternalMiniStream({
       </div>
       <ViewerStreamOverlay
         status={stream.status}
-        retryAction={{ label: 'Open viewer', href: viewerHref }}
+        retryAction={{ label: t('openViewer'), href: viewerHref }}
       />
     </DesktopMiniPlayer>
   )
@@ -149,6 +151,7 @@ function ExternalMiniStream({
 
 /** Sends Android controls to the external device through its viewer session, one at a time. */
 function ExternalMiniControls({ grant, disabled }: { grant: ExternalViewerGrant; disabled: boolean }) {
+  const t = useTranslations('viewer.miniPlayer')
   const [pending, setPending] = useState<ApplicationViewerControlCommand>()
   const lifetime = useRef<AbortController | null>(null)
   useEffect(() => {
@@ -173,8 +176,8 @@ function ExternalMiniControls({ grant, disabled }: { grant: ExternalViewerGrant;
       .catch(() => {
         if (signal.aborted) return
         toast({
-          title: 'Device action failed',
-          description: 'Check the device connection and try again.',
+          title: t('actionFailed'),
+          description: t('actionFailedDescription'),
           variant: 'danger'
         })
       })

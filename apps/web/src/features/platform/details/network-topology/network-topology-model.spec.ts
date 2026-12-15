@@ -1,4 +1,6 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import {
   buildContainerTopology,
   buildNetworkTopology,
@@ -7,6 +9,8 @@ import {
   type ContainerTopologyInput,
   type Topology
 } from './network-topology-model'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'platformDetails.topology' })
 
 const network = {
   id: 'net-1',
@@ -27,6 +31,7 @@ const container = {
 } as ContainerTopologyInput['container']
 
 const containerInput = (overrides: Partial<ContainerTopologyInput> = {}): ContainerTopologyInput => ({
+  t,
   container,
   endpoints: [{ network: 'rebroid-net-1', ipAddress: '172.22.0.3/16', gateway: '172.22.0.1' }],
   networks: [network],
@@ -200,7 +205,7 @@ describe('network topology', () => {
     }))
 
   it('centres the attached containers on the focused network', () => {
-    const topology = buildNetworkTopology({ network, containers: attached(3) })
+    const topology = buildNetworkTopology({ t, network, containers: attached(3) })
 
     expect(node(topology, 'network:net-1').data).toMatchObject({ focused: true, href: null })
     expect(node(topology, 'container:container-0').data).toMatchObject({
@@ -214,7 +219,7 @@ describe('network topology', () => {
   })
 
   it('caps the container column and counts the rest', () => {
-    const topology = buildNetworkTopology({ network, containers: attached(11) })
+    const topology = buildNetworkTopology({ t, network, containers: attached(11) })
 
     expect(topology.nodes.filter(item => item.data.kind === 'container')).toHaveLength(8)
     expect(node(topology, 'containers:more').data).toMatchObject({ title: '3 more attached' })
@@ -222,7 +227,7 @@ describe('network topology', () => {
   })
 
   it('draws an empty network on its own', () => {
-    const topology = buildNetworkTopology({ network: { ...network, internal: true }, containers: [] })
+    const topology = buildNetworkTopology({ t, network: { ...network, internal: true }, containers: [] })
 
     expect(topology.nodes.map(item => item.id)).toEqual(['network:net-1', 'blocked:net-1'])
     expect(node(topology, 'network:net-1').x).toBe(0)
