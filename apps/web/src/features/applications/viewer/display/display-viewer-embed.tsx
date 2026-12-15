@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
 import { IconLoader2, IconPictureInPicture } from '@tabler/icons-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { ViewerActionBar } from '@/features/applications/viewer/components/viewer-action-bar'
 import { DisplayViewerProvider } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
 import { DisplayViewerShell } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-shell'
@@ -38,14 +39,17 @@ import type {
   ViewerFrameObservation
 } from '@rebroid/core/android/viewer-stream'
 
+/** Why the embedded display is unavailable, named as `viewer.embed.errors.<reason>`. */
+type EmbeddedViewerErrorReason = 'sessionUnavailable' | 'noAccess' | 'notReady' | 'serviceNotReady' | 'adbMissing'
+
 type EmbeddedViewerError = {
-  description: string
+  reason: EmbeddedViewerErrorReason
   requestId?: string
   recovery: 'retry' | 'app' | 'apps'
 }
 
 const sessionUnavailable: EmbeddedViewerError = {
-  description: 'Rebroid could not start a display session.',
+  reason: 'sessionUnavailable',
   recovery: 'retry'
 }
 
@@ -74,10 +78,10 @@ type ViewerSessionRead = {
 
 const failedSessionError = (code: string, requestId: string | undefined): EmbeddedViewerError => {
   if (code === 'forbidden' || code === 'not_found' || code === 'unauthenticated') {
-    return { description: 'This display could not be opened with your account.', recovery: 'apps', requestId }
+    return { reason: 'noAccess', recovery: 'apps', requestId }
   }
   if (code === 'conflict') {
-    return { description: 'The app is not ready for viewing. Check its current status.', recovery: 'app', requestId }
+    return { reason: 'notReady', recovery: 'app', requestId }
   }
   return { ...sessionUnavailable, requestId }
 }
@@ -147,16 +151,17 @@ const EmbeddedViewerFallback = ({
   error?: EmbeddedViewerError
   onRetry: () => void
 }) => {
-  let action: StateViewAction = { label: 'Try again', onClick: onRetry }
-  if (error?.recovery === 'app') action = { label: 'Open app', href: appResourceHref(app.id) }
-  if (error?.recovery === 'apps') action = { label: 'Back to devices', href: '/devices' }
+  const t = useTranslations('viewer.embed')
+  let action: StateViewAction = { label: t('tryAgain'), onClick: onRetry }
+  if (error?.recovery === 'app') action = { label: t('openApp'), href: appResourceHref(app.id) }
+  if (error?.recovery === 'apps') action = { label: t('backToDevices'), href: '/devices' }
 
   return (
     <div className='flex w-full items-center justify-center'>
       <div
         data-viewer-frame
         role='region'
-        aria-label='Android display'
+        aria-label={t('androidDisplay')}
         className={viewerFrameClassName}
         style={getViewerFrameStyle(getViewerFrameLayout(app))}
       >
@@ -165,8 +170,8 @@ const EmbeddedViewerFallback = ({
             <StateView
               kind='error'
               scope='grid'
-              title='Viewer unavailable'
-              description={error.description}
+              title={t('unavailable')}
+              description={t(`errors.${error.reason}`)}
               requestId={error.requestId}
               actions={[action]}
               className='my-auto shrink-0'
@@ -175,7 +180,7 @@ const EmbeddedViewerFallback = ({
             <ViewerPlaceholderScreen
               app={app}
               placeholder={{
-                title: 'Opening display session…',
+                title: t('opening'),
                 description: loadingDescription,
                 toneClassName: 'text-primary',
                 Icon: IconLoader2,
@@ -216,6 +221,7 @@ export const DisplayViewerEmbed = ({
   onStreamIssue?: (surfaceId: string, status: ViewerStreamStatus) => void
   onFirstFrame?: (observation?: ViewerFrameObservation, requestAt?: number) => void
 }) => {
+  const t = useTranslations('viewer.embed')
   const pinnedViewer = usePinnedViewer()
   const queryClient = useQueryClient()
   const mainDisplayPinned = pinnedViewer?.isDesktop === true && pinnedViewer.pinnedAppId === app.id
@@ -291,17 +297,15 @@ export const DisplayViewerEmbed = ({
   if (!viewerSettingsHydrated || sessionError || !session?.displaySession || surfaces.length === 0) {
     let error = sessionError ?? undefined
     if (session && !session.viewerServiceConfigured) {
-      error = { description: 'The live display service is not ready.', recovery: 'retry' }
+      error = { reason: 'serviceNotReady', recovery: 'retry' }
     } else if (session?.viewerError?.code === 'adb_missing') {
-      error = { description: 'ADB is unavailable in the managed display service.', recovery: 'retry' }
+      error = { reason: 'adbMissing', recovery: 'retry' }
     }
 
     return (
       <EmbeddedViewerFallback
         app={app}
-        loadingDescription={
-          session ? 'Waiting for the display service to be ready.' : 'Connecting to the live display service.'
-        }
+        loadingDescription={session ? t('waitingForService') : t('connecting')}
         streamingSettings={streamingSettings}
         error={error}
         onRetry={() => reloadSession({ keepSession: false })}
@@ -313,7 +317,7 @@ export const DisplayViewerEmbed = ({
   const pinButton =
     pinnedViewer?.isDesktop && !mainDisplayPinned && surfaces.some(surface => surface.kind === 'main') ? (
       <IconActionButton
-        label='Minimize player'
+        label={t('minimize')}
         keyShortcut='i'
         onClick={() => pinnedViewer.minimize(app.id)}
       >

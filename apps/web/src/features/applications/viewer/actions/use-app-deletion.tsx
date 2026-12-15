@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -19,18 +20,15 @@ export type AppDeletionTrigger = { disabled: boolean; label: string; onSelect: (
  * control that asks for it; the dialog stays mounted when the trigger lives in a menu that closes.
  */
 export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: OrchestratorUiSettings) => {
+  const t = useTranslations('viewer.actions.delete')
   const failureText = useFailureText()
   const [open, setOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const router = useRouter()
   const settings = useOrchestratorUiSettings(initialSettings)
   const isProvisioning = app?.status === 'provisioning'
-  const deleteImpact = isProvisioning
-    ? 'Rebroid stops setup and removes the partially created app.'
-    : 'Rebroid permanently removes the app and its runtime resources.'
-  const profileImpact = settings.removeDataOnDelete
-    ? 'This also deletes saved profile data.'
-    : 'Rebroid keeps saved profile data where possible.'
+  const deleteImpact = isProvisioning ? t('provisioningImpact') : t('deleteImpact')
+  const profileImpact = settings.removeDataOnDelete ? t('profileDataDeleted') : t('profileDataKept')
 
   const handleDelete = async () => {
     if (!app) return
@@ -43,7 +41,7 @@ export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: 
       router.push('/devices')
     } catch (error) {
       toast({
-        title: isProvisioning ? 'Could not cancel app provisioning' : 'Could not delete app',
+        title: isProvisioning ? t('cancelFailed') : t('deleteFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -53,16 +51,20 @@ export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: 
 
   const trigger: AppDeletionTrigger = {
     disabled: !app || app.status === 'removing' || isDeleting,
-    label: isProvisioning ? 'Cancel provisioning' : 'Delete app',
+    label: isProvisioning ? t('cancelProvisioning') : t('deleteApp'),
     onSelect: () => setOpen(true)
   }
   const dialog = (
     <ConfirmMutationDialog
       open={open}
-      title={isProvisioning ? `Cancel provisioning for ${app?.name}?` : `Delete ${app?.name ?? 'app'}?`}
-      description={`${deleteImpact} ${profileImpact}`}
-      confirmLabel={isProvisioning ? 'Cancel and delete' : 'Delete app'}
-      pendingLabel={isProvisioning ? 'Cancelling…' : 'Deleting…'}
+      title={
+        isProvisioning
+          ? t('cancelTitle', { name: app?.name ?? '' })
+          : t('deleteTitle', { name: app?.name ?? t('appFallback') })
+      }
+      description={t('description', { impact: deleteImpact, profileImpact })}
+      confirmLabel={isProvisioning ? t('cancelConfirm') : t('deleteApp')}
+      pendingLabel={isProvisioning ? t('cancelling') : t('deleting')}
       pending={isDeleting}
       onOpenChange={setOpen}
       onConfirm={() => void handleDelete()}

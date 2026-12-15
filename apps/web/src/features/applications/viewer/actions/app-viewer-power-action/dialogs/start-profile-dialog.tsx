@@ -1,12 +1,14 @@
 'use client'
 
 import { IconPlayerPlayFilled } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
 
 export const StartProfileDialog = () => {
+  const t = useTranslations('viewer.actions.power')
   const {
     app,
     canDeleteProfiles,
@@ -35,7 +37,7 @@ export const StartProfileDialog = () => {
         showCloseButton={!isRunningAction}
       >
         <DialogHeader>
-          <DialogTitle>Start app</DialogTitle>
+          <DialogTitle>{t('startApp')}</DialogTitle>
         </DialogHeader>
         <ApplicationProfileSelect
           mode={profileMode}
@@ -52,12 +54,12 @@ export const StartProfileDialog = () => {
           onCancel={() => onOpenChange(false)}
           disabled={!app}
           pending={isRunningAction}
-          pendingLabel='Starting…'
+          pendingLabel={t('phase.starting')}
           onSubmit={onStart}
           submitLabel={
             <>
               <IconPlayerPlayFilled className='size-4' />
-              Start app
+              {t('startApp')}
             </>
           }
         />

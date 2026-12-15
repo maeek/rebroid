@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { createViewerTranslator } from '@/features/applications/viewer/viewer-translator.testing'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { loadViewerPageApplication } from '@/server/orchestrator/applications/viewer-grant-access'
 import { OrchestratorRequestError } from '@/server/orchestrator/request'
@@ -10,6 +11,7 @@ vi.mock('@/server/orchestrator/applications/viewer-grant-access', () => ({
 }))
 
 const id = 'app'
+const t = createViewerTranslator('viewer.page')
 
 const mockSessionError = (error: Error, startedAt: number, completedAt: number) => {
   const app = {
@@ -33,7 +35,7 @@ it('keeps a bounded retry window after Android took longer than 45 seconds to st
   const now = Date.now()
   mockSessionError(new OrchestratorRequestError('Sidecar unavailable', 503), now - 90_000, now - 5_000)
 
-  await expect(resolveDisplayViewerPageState({ id })).resolves.toMatchObject({
+  await expect(resolveDisplayViewerPageState({ t, id })).resolves.toMatchObject({
     kind: 'startup',
     deadlineAt: new Date(now + 40_000).toISOString()
   })
@@ -43,7 +45,7 @@ it('shows a terminal grant failure immediately after a long boot', async () => {
   const now = Date.now()
   mockSessionError(new PublicActionError('Forbidden', { code: 'forbidden', status: 403 }), now - 90_000, now)
 
-  await expect(resolveDisplayViewerPageState({ id })).resolves.toMatchObject({
+  await expect(resolveDisplayViewerPageState({ t, id })).resolves.toMatchObject({
     kind: 'splash',
     title: 'Viewer access unavailable',
     appHref: '/devices/app'
@@ -55,7 +57,7 @@ it('offers a safe route back when app lookup cannot disclose the resource', asyn
     new PublicActionError('Private app', { code: 'not_found', status: 404 })
   )
 
-  await expect(resolveDisplayViewerPageState({ id })).resolves.toMatchObject({
+  await expect(resolveDisplayViewerPageState({ t, id })).resolves.toMatchObject({
     kind: 'splash',
     title: 'App unavailable'
   })
@@ -66,7 +68,7 @@ it('offers retry and the request reference when app lookup fails upstream', asyn
     new OrchestratorRequestError('Private upstream detail', 503, 'review-request')
   )
 
-  await expect(resolveDisplayViewerPageState({ id })).resolves.toMatchObject({
+  await expect(resolveDisplayViewerPageState({ t, id })).resolves.toMatchObject({
     kind: 'splash',
     retry: true,
     requestId: 'review-request'
@@ -81,7 +83,7 @@ it('links to the accessible app without requesting a grant when it is stopped', 
     openSession
   })
 
-  await expect(resolveDisplayViewerPageState({ id })).resolves.toMatchObject({
+  await expect(resolveDisplayViewerPageState({ t, id })).resolves.toMatchObject({
     kind: 'splash',
     title: 'App is stopped',
     appHref: '/devices/app'
@@ -93,5 +95,5 @@ it('does not retry past the current runtime’s startup window', async () => {
   const now = Date.now()
   mockSessionError(new OrchestratorRequestError('Sidecar unavailable', 503), now - 180_000, now - 60_000)
 
-  await expect(resolveDisplayViewerPageState({ id })).resolves.toMatchObject({ kind: 'splash', retry: true })
+  await expect(resolveDisplayViewerPageState({ t, id })).resolves.toMatchObject({ kind: 'splash', retry: true })
 })

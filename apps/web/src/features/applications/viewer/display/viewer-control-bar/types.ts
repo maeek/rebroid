@@ -7,8 +7,8 @@ export type ControlCommandState = (command: ApplicationViewerControlCommand) => 
 
 export type ControlIconRenderer = (command: ApplicationViewerControlCommand, icon: ReactNode) => ReactNode
 
+/** A device command button. Its label is `viewer.controls.commands.<command>`. */
 export type IconControl = {
   command: ApplicationViewerControlCommand
-  label: string
   icon: ReactNode
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createViewerTranslator } from '@/features/applications/viewer/viewer-translator.testing'
 import { createRuntimeMenuActions } from './runtime-menu-actions'
 import { getPowerActionViewState } from './runtime-view-state'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -12,7 +13,7 @@ const makeApp = (running: boolean): AppDefinition =>
   }) as AppDefinition
 
 const menu = (app: AppDefinition | undefined, canStart: boolean, canStop: boolean, canSwitchProfile = false) =>
-  createRuntimeMenuActions({
+  createRuntimeMenuActions(createViewerTranslator('viewer.actions.power'), {
     app,
     canStart,
     canStop,
@@ -68,7 +69,7 @@ describe('runtime power controls', () => {
       canRunPrimary: true,
       dialogDisabled: true,
       isBusy: true,
-      primaryLabel: 'Restarting...',
+      primaryLabelKey: 'restarting',
       primaryVariant: 'secondary'
     })
   })

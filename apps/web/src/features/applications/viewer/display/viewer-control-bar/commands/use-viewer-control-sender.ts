@@ -1,22 +1,24 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { viewerControlCommandEventType } from '@/features/applications/viewer/player/viewer-keyboard-relay'
 import { toast } from '@/hooks/use-toast'
 import { sendApplicationViewerControlAction } from '@/server/orchestrator/applications/actions/runtime/viewer-actions'
 import type { ViewerControlCommandEventDetail } from '@/features/applications/viewer/player/viewer-keyboard-relay'
+import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 import type { ApplicationViewerControlCommand } from '@/shared/contracts/application'
 
 const maxPendingCommands = 8
 const isRepeatable = (command: ApplicationViewerControlCommand) => command === 'volume-up' || command === 'volume-down'
 
-const controlErrorDescription = (error: unknown) => {
+const controlErrorDescription = (t: ViewerTranslator<'viewer.controls'>, error: unknown) => {
   const message = error instanceof Error ? error.message.trim() : ''
   const lowerMessage = message.toLowerCase()
   const genericErrorTerms = ['sidecar', 'adb', 'nestjs', 'nextjs', 'next.js', 'fetch failed']
 
   if (!message || genericErrorTerms.some(term => lowerMessage.includes(term))) {
-    return 'The viewer could not send that command. Refresh the viewer or restart the app, then try again.'
+    return t('sendFailedDescription')
   }
 
   return message
@@ -57,6 +59,7 @@ export const useViewerControlSender = ({
   surfaceId?: string
   frameKey?: string
 }) => {
+  const t = useTranslations('viewer.controls')
   // A new target or control state starts a new queue; commands pending for the old one are dropped.
   const queueKey = JSON.stringify([appId, surfaceId ?? null, frameKey ?? null, baseControlsDisabled])
   const queueRef = useRef<ControlQueue | null>(null)
@@ -87,13 +90,13 @@ export const useViewerControlSender = ({
           await local
         } else if (!usingDisplay && (!queue.surfaceId || queue.surfaceId === 'main'))
           await sendApplicationViewerControlAction(queue.appId, command)
-        else throw new Error('This display is not connected.')
+        else throw new Error(t('notConnected'))
       } catch (error) {
         if (!queue.active) return
-        const description = controlErrorDescription(error)
+        const description = controlErrorDescription(t, error)
         toast({
-          title: 'Viewer command failed',
-          description: queue.commands.length > 1 ? `${description} Other pending commands were cleared.` : description,
+          title: t('sendFailed'),
+          description: queue.commands.length > 1 ? t('pendingCleared', { description }) : description,
           variant: 'danger'
         })
         queue.commands.length = 0

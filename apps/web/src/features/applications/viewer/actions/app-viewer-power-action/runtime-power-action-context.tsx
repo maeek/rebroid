@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { applyApplicationPowerAcknowledgement } from '@/features/applications/domain/app-mapper'
 import { useRemoveApplicationProfile } from '@/features/applications/manage/use-remove-application-profile'
@@ -13,6 +14,7 @@ import { useApplicationActionRunner } from '@/hooks/use-application-action-runne
 import { hasPermission } from '@/shared/permissions/permissions'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { PrimaryLabelKey } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime/runtime-view-state'
 import type { RuntimeMenuAction } from '@/features/applications/viewer/actions/app-viewer-power-action/types'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 
@@ -29,7 +31,7 @@ type RuntimePowerActionContextValue = {
   isStoppingAction: boolean
   menuActions: RuntimeMenuAction[]
   open: boolean
-  primaryLabel: string
+  primaryLabelKey: PrimaryLabelKey
   primaryVariant: 'primary' | 'secondary'
   profileMode: ApplicationProfileMode
   profileName: string
@@ -54,6 +56,7 @@ type RuntimePowerActionContextValue = {
 const RuntimePowerActionContext = createContext<RuntimePowerActionContextValue | null>(null)
 
 export const RuntimePowerActionProvider = ({ children }: { children: ReactNode }) => {
+  const t = useTranslations('viewer.actions.power')
   const { app, setApp, permissions, canAttach } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
   const launch = resolveRunLaunchAccess(permissions)
@@ -83,7 +86,7 @@ export const RuntimePowerActionProvider = ({ children }: { children: ReactNode }
       })
     }
   })
-  const menuActions = createRuntimeMenuActions({
+  const menuActions = createRuntimeMenuActions(t, {
     app,
     canStart,
     canStop,
@@ -128,7 +131,7 @@ export const RuntimePowerActionProvider = ({ children }: { children: ReactNode }
         isStoppingAction: runtimeHandlers.actionPhase === 'stopping',
         menuActions,
         open: startDialogOpen && canStart && canSwitchProfile && !app?.running,
-        primaryLabel: viewState.primaryLabel,
+        primaryLabelKey: viewState.primaryLabelKey,
         primaryVariant: viewState.primaryVariant,
         profileMode,
         profileName,

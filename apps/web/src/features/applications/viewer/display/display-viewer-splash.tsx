@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 
 export const ViewerSplash = ({
@@ -21,20 +22,21 @@ export const ViewerSplash = ({
   requestId?: string
   loading?: boolean
 }) => {
+  const t = useTranslations('viewer.page')
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const actions: StateViewAction[] = []
   if (retry) {
     actions.push({
-      label: 'Try again',
+      label: t('tryAgain'),
       variant: 'primary',
       pending,
-      pendingLabel: 'Retrying…',
+      pendingLabel: t('retryPending'),
       onClick: () => startTransition(() => router.refresh())
     })
   }
   if (!loading) {
-    actions.push(appHref ? { label: 'Open app', href: appHref } : { label: 'Back to devices', href: '/devices' })
+    actions.push(appHref ? { label: t('openApp'), href: appHref } : { label: t('backToDevices'), href: '/devices' })
   }
 
   return (

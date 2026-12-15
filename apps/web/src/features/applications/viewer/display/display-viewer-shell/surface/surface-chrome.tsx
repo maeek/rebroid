@@ -10,6 +10,7 @@ import {
   IconLoader2,
   IconX
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
 import { ViewerActionBar } from '@/features/applications/viewer/components/viewer-action-bar'
@@ -18,20 +19,15 @@ import { cn } from '@/lib/utils'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 import type { ViewerStreamStatus } from '@rebroid/core/android/viewer-stream'
 
-const streamStatusLabel = (status: ViewerStreamStatus) => {
-  if (status.code === 'audio-disabled') {
-    return 'Audio disabled'
-  }
-  if (status.code === 'reconnecting') {
-    return 'Reconnecting…'
-  }
-  if (status.code === 'video-stalled') {
-    return 'Stream recovering'
-  }
-  return 'Stream issue'
+const streamStatusKey = (status: ViewerStreamStatus) => {
+  if (status.code === 'audio-disabled') return 'audioDisabled'
+  if (status.code === 'reconnecting') return 'reconnecting'
+  if (status.code === 'video-stalled') return 'recovering'
+  return 'issue'
 }
 
 export const StreamStatusIndicator = ({ status }: { status: ViewerStreamStatus }) => {
+  const t = useTranslations('viewer.surface.streamStatus')
   const isInfo = status.severity === 'info'
   const Icon = isInfo ? IconInfoCircle : IconAlertTriangle
 
@@ -46,7 +42,7 @@ export const StreamStatusIndicator = ({ status }: { status: ViewerStreamStatus }
           )}
         >
           <Icon className='size-3 shrink-0' />
-          <span className='max-w-28 truncate'>{streamStatusLabel(status)}</span>
+          <span className='max-w-28 truncate'>{t(streamStatusKey(status))}</span>
         </span>
       </TooltipTrigger>
       <TooltipContent>{status.message}</TooltipContent>
@@ -74,37 +70,40 @@ export const SurfaceChrome = ({
   onClose: () => void
   onOpenPopout: () => void
   onToggleFullscreen: () => void
-}) => (
-  <ViewerActionBar className='justify-between'>
-    <div className='flex min-w-0 items-center gap-1.5 overflow-hidden'>
-      {showName ? <span className='max-w-32 truncate text-xs font-medium'>{surface.name}</span> : null}
-      <Visible when={Boolean(streamStatus)}>
-        {streamStatus ? <StreamStatusIndicator status={streamStatus} /> : null}
-      </Visible>
-    </div>
-    <div className='flex shrink-0 items-center gap-1'>
-      {actions}
-      <IconActionButton
-        label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-        onClick={onToggleFullscreen}
-      >
-        {isFullscreen ? <IconArrowsMinimize className='size-3.5' /> : <IconArrowsMaximize className='size-3.5' />}
-      </IconActionButton>
-      <IconActionButton
-        label='Open viewer in new window'
-        onClick={onOpenPopout}
-      >
-        <IconExternalLink className='size-3.5' />
-      </IconActionButton>
-      <Visible when={surface.kind === 'virtual'}>
+}) => {
+  const t = useTranslations('viewer.surface')
+  return (
+    <ViewerActionBar className='justify-between'>
+      <div className='flex min-w-0 items-center gap-1.5 overflow-hidden'>
+        {showName ? <span className='max-w-32 truncate text-xs font-medium'>{surface.name}</span> : null}
+        <Visible when={Boolean(streamStatus)}>
+          {streamStatus ? <StreamStatusIndicator status={streamStatus} /> : null}
+        </Visible>
+      </div>
+      <div className='flex shrink-0 items-center gap-1'>
+        {actions}
         <IconActionButton
-          label='Close virtual display'
-          disabled={isClosing}
-          onClick={onClose}
+          label={isFullscreen ? t('exitFullscreen') : t('enterFullscreen')}
+          onClick={onToggleFullscreen}
         >
-          {isClosing ? <IconLoader2 className='size-3.5 animate-spin' /> : <IconX className='size-3.5' />}
+          {isFullscreen ? <IconArrowsMinimize className='size-3.5' /> : <IconArrowsMaximize className='size-3.5' />}
         </IconActionButton>
-      </Visible>
-    </div>
-  </ViewerActionBar>
-)
+        <IconActionButton
+          label={t('openPopout')}
+          onClick={onOpenPopout}
+        >
+          <IconExternalLink className='size-3.5' />
+        </IconActionButton>
+        <Visible when={surface.kind === 'virtual'}>
+          <IconActionButton
+            label={t('closeVirtual')}
+            disabled={isClosing}
+            onClick={onClose}
+          >
+            {isClosing ? <IconLoader2 className='size-3.5 animate-spin' /> : <IconX className='size-3.5' />}
+          </IconActionButton>
+        </Visible>
+      </div>
+    </ViewerActionBar>
+  )
+}

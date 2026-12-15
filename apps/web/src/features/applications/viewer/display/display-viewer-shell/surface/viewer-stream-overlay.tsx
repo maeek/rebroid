@@ -1,4 +1,5 @@
 import { IconAlertTriangle, IconLoader2 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { ViewerPlaceholderScreen } from '@/features/applications/viewer/player/viewer-placeholder-screen'
 import { StateIllustration } from '@/shared/ui/state-illustration'
 import { StateViewActionButton, type StateViewAction } from '@/shared/ui/state-view'
@@ -13,14 +14,12 @@ export const ViewerStreamOverlay = ({
   retryError?: string | null
   retryAction: StateViewAction
 }) => {
+  const t = useTranslations('viewer.surface.overlay')
   if (!status?.blocking) return null
   const reconnecting = status.code === 'reconnecting'
-  let description = 'The connection to the device screen was interrupted.'
-  if (reconnecting) description = 'The live display will resume when the connection returns.'
-  else if (status.message?.includes('h264_profile_incompatible')) {
-    description =
-      'The device and browser could not agree on an H.264 profile. Choose WebSocket in Streaming settings to view the screen.'
-  }
+  let description = t('interrupted')
+  if (reconnecting) description = t('willResume')
+  else if (status.message?.includes('h264_profile_incompatible')) description = t('h264Incompatible')
   return (
     <div className='absolute inset-0 bg-black'>
       <ViewerPlaceholderScreen
@@ -32,7 +31,7 @@ export const ViewerStreamOverlay = ({
           />
         }
         placeholder={{
-          title: reconnecting ? 'Reconnecting…' : 'Live display paused',
+          title: reconnecting ? t('reconnecting') : t('paused'),
           description,
           Icon: reconnecting ? IconLoader2 : IconAlertTriangle,
           toneClassName: reconnecting ? 'text-primary' : 'text-warning',

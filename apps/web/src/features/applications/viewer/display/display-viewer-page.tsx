@@ -1,4 +1,5 @@
 import { getRedroidDisplayDimensionsFromArgs } from '@rebroid/core/android/redroid-runtime'
+import { getTranslations } from 'next-intl/server'
 import { resolveDisplayViewerPageState } from '@/features/applications/viewer/display/display-viewer-page-state'
 import { getBaseUrl, type ViewerSearchParams } from '@/features/applications/viewer/display/display-viewer-page-utils'
 import { DisplayViewerProvider } from '@/features/applications/viewer/display/display-viewer-shell/display-viewer-context'
@@ -18,7 +19,8 @@ export async function DisplayViewerPage({
 }) {
   const { id } = await params
   const resolvedSearchParams = await searchParams
-  const state = await resolveDisplayViewerPageState({ id, searchParams: resolvedSearchParams })
+  const t = await getTranslations('viewer.page')
+  const state = await resolveDisplayViewerPageState({ t, id, searchParams: resolvedSearchParams })
 
   if (state.kind === 'startup') {
     return (

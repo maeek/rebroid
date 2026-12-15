@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Visible } from '@/components/ui/visible'
 import {
   displayControls,
@@ -32,11 +33,12 @@ export const StandardViewerControls = () => {
     onCaptureScreenshot,
     onToggleKeyboardCapture
   } = useViewerControlContext()
+  const t = useTranslations('viewer.controls')
 
   return (
     <div
       role='group'
-      aria-label='Device controls'
+      aria-label={t('deviceControls')}
       className='flex w-full flex-col items-center gap-1.5'
     >
       <IconCommandGroup
@@ -87,7 +89,7 @@ export const StandardViewerControls = () => {
         />
       </Visible>
       <Visible when={!canControl && runtimeAvailable}>
-        <span className='sr-only'>Viewer controls are disabled by permissions.</span>
+        <span className='sr-only'>{t('disabledByPermissions')}</span>
       </Visible>
     </div>
   )

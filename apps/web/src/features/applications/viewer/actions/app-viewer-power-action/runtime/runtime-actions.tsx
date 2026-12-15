@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { getNormalizedProfileName } from '@/features/applications/viewer/actions/app-viewer-power-action/profile/profile-state'
 import {
   recreateApplicationAction,
@@ -33,6 +34,7 @@ export const usePowerActionRuntimeHandlers = ({
   setStartDialogOpen,
   setStopDialogOpen
 }: PowerActionRuntimeHandlersOptions) => {
+  const t = useTranslations('viewer.actions.power')
   const [actionPhase, setActionPhase] = useState<RuntimeActionPhase>(null)
   const [recreateDialogOpen, setRecreateDialogOpen] = useState(false)
 
@@ -55,14 +57,14 @@ export const usePowerActionRuntimeHandlers = ({
   }
 
   const startWithDefaults = () =>
-    run('starting', 'Could not start app', async id =>
+    run('starting', t('startFailed'), async id =>
       onStarted(unwrapActionResult(await requestApplicationStartAction(id)))
     )
 
   const handleProfileStart = async () => {
     if (!app) return
     const name = getNormalizedProfileName(profileMode, profileName)
-    const started = await run('starting', 'Could not start app', async id =>
+    const started = await run('starting', t('startFailed'), async id =>
       onStarted(unwrapActionResult(await requestApplicationStartAction(id, { profileMode, profileName: name })))
     )
     if (started) {
@@ -72,11 +74,11 @@ export const usePowerActionRuntimeHandlers = ({
   }
 
   const handleStopConfirm = async () => {
-    if (await run('stopping', 'Could not stop app', stopRuntime)) setStopDialogOpen(false)
+    if (await run('stopping', t('stopFailed'), stopRuntime)) setStopDialogOpen(false)
   }
 
   const handleRestart = async () => {
-    const restarted = await run('restarting', 'Could not restart app', async id => {
+    const restarted = await run('restarting', t('restartFailed'), async id => {
       await waitForApplicationStop(id, await stopRuntime(id))
       unwrapActionResult(await requestApplicationStartAction(id))
     })
@@ -84,7 +86,7 @@ export const usePowerActionRuntimeHandlers = ({
   }
 
   const handleRecreate = async () => {
-    const recreated = await run('recreating', 'Could not recreate runtime', async id =>
+    const recreated = await run('recreating', t('recreateFailed'), async id =>
       unwrapActionResult(await recreateApplicationAction(id))
     )
     if (recreated) setRecreateDialogOpen(false)

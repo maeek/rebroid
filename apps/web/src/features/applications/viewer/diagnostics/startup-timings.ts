@@ -1,8 +1,10 @@
+import { sourceLocale, type Locale } from '@/i18n/locales'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 /** `step` is startup work; `wait` is time spent before the viewer was opened, which is not startup work. */
 type StartupPhaseKind = 'step' | 'wait'
-export type StartupPhase = { id: string; label: string; start: number; end: number; kind: StartupPhaseKind }
+/** `id` names the phase; the viewer translates it as `viewer.diagnostics.startup.phases.<id>`. */
+export type StartupPhase = { id: string; start: number; end: number; kind: StartupPhaseKind }
 
 export type StartupTimings = {
   phases: StartupPhase[]
@@ -79,26 +81,20 @@ const derivePhases = (
 ): StartupPhase[] => {
   const at = (label: string) => observations.get(label)?.at
   const phases: StartupPhase[] = []
-  const add = (
-    id: string,
-    label: string,
-    start: number | undefined,
-    end: number | undefined,
-    kind: StartupPhaseKind = 'step'
-  ) => {
+  const add = (id: string, start: number | undefined, end: number | undefined, kind: StartupPhaseKind = 'step') => {
     if (start === undefined || end === undefined || end < start) return
-    phases.push({ id, label, start, end, kind })
+    phases.push({ id, start, end, kind })
   }
   const notBefore = (value: number, floor: number | undefined) => (floor === undefined ? value : Math.max(value, floor))
   const started = at('Container started')
-  add('create', 'Create container', at('Container creation started'), at('Container created'))
-  add('start', 'Start container', at('Container start requested') ?? at('Container created'), started)
+  add('create', at('Container creation started'), at('Container created'))
+  add('start', at('Container start requested') ?? at('Container created'), started)
   const booted = at('Android ready')
-  add('boot', 'Android boot', started, booted)
+  add('boot', started, booted)
   const network = observations.get('Display network attached')
   if (network) {
     const measured = network.durationMs === undefined ? undefined : network.at - network.durationMs
-    add('network', 'Display network', notBefore(measured ?? started ?? network.at, started), network.at)
+    add('network', notBefore(measured ?? started ?? network.at, started), network.at)
   }
   const adb = observations.get('ADB ready')
   if (adb) {
@@ -106,24 +102,23 @@ const derivePhases = (
     const prerequisites = [booted, network?.at].filter(value => value !== undefined)
     const after = prerequisites.length > 0 ? Math.max(...prerequisites) : undefined
     const measured = adb.durationMs === undefined ? undefined : adb.at - adb.durationMs
-    add('adb', 'ADB setup', measured === undefined ? after : notBefore(measured, after), adb.at)
+    add('adb', measured === undefined ? after : notBefore(measured, after), adb.at)
   }
   const ready = at('App ready')
   const workEnd = phases.length > 0 ? Math.max(...phases.map(phase => phase.end)) : undefined
-  if (ready !== undefined && workEnd !== undefined && ready > workEnd) add('finish', 'Final setup', workEnd, ready)
+  if (ready !== undefined && workEnd !== undefined && ready > workEnd) add('finish', workEnd, ready)
   if (frameAt === null) return phases
   const startupEnd = ready ?? workEnd
   if (!viewer) {
     // Without the viewer's own timings the wait before opening the viewer cannot be separated out.
-    add('first-frame', 'Until first frame', startupEnd ?? frameAt, frameAt, 'wait')
+    add('first-frame', startupEnd ?? frameAt, frameAt, 'wait')
     return phases
   }
   const connectAt = frameAt - viewer.connectToFrameMs
   const requestAt = connectAt - viewer.requestToConnectMs
-  if (startupEnd !== undefined && requestAt > startupEnd)
-    add('viewer-wait', 'Before viewer opened', startupEnd, requestAt, 'wait')
-  add('viewer-session', 'Viewer session', requestAt, connectAt)
-  add('viewer-stream', 'Stream to first frame', connectAt, frameAt)
+  if (startupEnd !== undefined && requestAt > startupEnd) add('viewer-wait', startupEnd, requestAt, 'wait')
+  add('viewer-session', requestAt, connectAt)
+  add('viewer-stream', connectAt, frameAt)
   return phases
 }
 
@@ -153,8 +148,42 @@ export const readStartupTimings = (
   }
 }
 
-export const startupElapsed = (milliseconds: number) => {
-  if (milliseconds < 0) return 'Not available'
-  if (milliseconds < 60_000) return `${(milliseconds / 1000).toFixed(1)} s`
-  return `${Math.floor(milliseconds / 60_000)} min ${((milliseconds % 60_000) / 1000).toFixed(1)} s`
+const tenthsFormats = new Map<Locale, Intl.NumberFormat>()
+
+/** Seconds with one decimal in the reader's notation: "23.0" in English, "23,0" in Polish. */
+const formatTenths = (seconds: number, locale: Locale) => {
+  let format = tenthsFormats.get(locale)
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })
+    tenthsFormats.set(locale, format)
+  }
+  // Round the way `toFixed` does, then let the locale write the decimal mark.
+  return format.format(Number(seconds.toFixed(1)))
+}
+
+/** An elapsed startup time such as "23.0 s" or "1 min 4.2 s". A negative span has no value and reads as "—". */
+export const startupElapsed = (milliseconds: number, locale: Locale = sourceLocale) => {
+  if (milliseconds < 0) return '—'
+  if (milliseconds < 60_000) return `${formatTenths(milliseconds / 1000, locale)} s`
+  return `${Math.floor(milliseconds / 60_000)} min ${formatTenths((milliseconds % 60_000) / 1000, locale)} s`
+}
+
+const shareFormats = new Map<Locale, Intl.NumberFormat>()
+
+/** A phase's share of startup as a whole percent; a share under one percent reads as "<1%". */
+export const formatStartupShare = (share: number, locale: Locale = sourceLocale) => {
+  let format = shareFormats.get(locale)
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 })
+    shareFormats.set(locale, format)
+  }
+  return share < 0.01 ? `<${format.format(0.01)}` : format.format(Math.round(share * 100) / 100)
+}
+
+/** An axis tick: tenths under a second, whole seconds under a minute, then minutes and seconds. */
+export const formatStartupTick = (milliseconds: number, locale: Locale = sourceLocale) => {
+  if (milliseconds < 1_000) return `${formatTenths(milliseconds / 1000, locale)} s`
+  if (milliseconds < 60_000) return `${Math.round(milliseconds / 1000)} s`
+  const seconds = Math.round((milliseconds % 60_000) / 1000)
+  return seconds === 0 ? `${Math.floor(milliseconds / 60_000)} min` : `${Math.floor(milliseconds / 60_000)}:${seconds}`
 }

@@ -1,31 +1,28 @@
 import { render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
+import { renderWithLocale } from '@/test/i18n'
 import { AppStartupTimingsSection } from './app-startup-timings'
 import type { StartupPhase } from './startup-timings'
 
 const at = Date.parse('2026-11-13T00:59:27Z')
-const step = (id: string, label: string, start: number, end: number): StartupPhase => ({
+const step = (id: string, start: number, end: number): StartupPhase => ({
   id,
-  label,
   start: at + start,
   end: at + end,
   kind: 'step'
 })
 const phases = [
-  step('start', 'Start container', 0, 600),
-  step('boot', 'Android boot', 600, 23_600),
-  step('network', 'Display network', 600, 3_100),
-  step('adb', 'ADB setup', 23_600, 25_000)
+  step('start', 0, 600),
+  step('boot', 600, 23_600),
+  step('network', 600, 3_100),
+  step('adb', 23_600, 25_000)
 ]
 
 it('shows the total, the slowest phase and accessible bars on a shared axis', () => {
   render(
     <AppStartupTimingsSection
       timings={{
-        phases: [
-          ...phases,
-          { id: 'first-frame', label: 'Until first frame', start: at + 25_000, end: at + 36_340, kind: 'wait' }
-        ],
+        phases: [...phases, { id: 'first-frame', start: at + 25_000, end: at + 36_340, kind: 'wait' }],
         readyAt: at + 25_000,
         firstFrameAt: at + 36_340
       }}
@@ -71,4 +68,10 @@ it('shows progress so far before the app is ready', () => {
 it('explains when no phases were recorded', () => {
   render(<AppStartupTimingsSection timings={{ phases: [], readyAt: null, firstFrameAt: null }} />)
   expect(screen.getByText('No startup events recorded')).toBeVisible()
+})
+
+it('names the phases and writes durations in the active language', () => {
+  renderWithLocale(<AppStartupTimingsSection timings={{ phases, readyAt: at + 25_000, firstFrameAt: null }} />, 'pl')
+  expect(screen.getByRole('heading', { name: 'Czasy uruchamiania' })).toBeVisible()
+  expect(screen.getByText(/^Najwolniejszy:/)).toHaveTextContent('Najwolniejszy: Rozruch Androida 23,0 s · 92%')
 })

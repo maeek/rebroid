@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import type { DisplayViewerSurface } from '@/features/applications/viewer/display/display-viewer-surfaces'
 
 const retryTimeoutMs = 30_000
@@ -16,6 +17,7 @@ export const useDisplayViewerRetry = ({
   refreshSurfaces: () => void
   clearStatus: (surfaceId: string) => void
 }) => {
+  const t = useTranslations('viewer.surface')
   const refreshVersion = surfaceRefreshVersion ?? surfaces
   const pendingRef = useRef<{ surfaceId: string; refreshVersion: number | DisplayViewerSurface[] } | null>(null)
   const [retryingSurfaceId, setRetryingSurfaceId] = useState<string | null>(null)
@@ -40,11 +42,11 @@ export const useDisplayViewerRetry = ({
       setRetryingSurfaceId(null)
       setRetryError({
         surfaceId: retryingSurfaceId,
-        message: 'The display could not be reopened. Try again when the connection is available.'
+        message: t('reopenFailed')
       })
     }, retryTimeoutMs)
     return () => window.clearTimeout(timer)
-  }, [retryingSurfaceId])
+  }, [retryingSurfaceId, t])
 
   const retrySurface = (surfaceId: string) => {
     if (pendingRef.current || !surfaces.some(surface => surface.id === surfaceId)) return
@@ -58,7 +60,7 @@ export const useDisplayViewerRetry = ({
       setRetryingSurfaceId(null)
       setRetryError({
         surfaceId,
-        message: 'The display could not be reopened. Try again when the connection is available.'
+        message: t('reopenFailed')
       })
     }
   }

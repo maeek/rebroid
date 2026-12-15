@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { layoutStartupTimeline } from './startup-timeline'
 import type { StartupPhase } from './startup-timings'
 
-const step = (id: string, start: number, end: number): StartupPhase => ({ id, label: id, start, end, kind: 'step' })
+const step = (id: string, start: number, end: number): StartupPhase => ({ id, start, end, kind: 'step' })
 
 describe('startup timeline layout', () => {
   it('puts parallel phases on separate lanes and sequential phases on one lane', () => {
@@ -39,7 +39,7 @@ describe('startup timeline layout', () => {
   it('draws a long wait shorter so it cannot squash the startup steps', () => {
     const timeline = layoutStartupTimeline([
       step('boot', 0, 10_000),
-      { id: 'viewer-wait', label: 'Before viewer opened', start: 10_000, end: 610_000, kind: 'wait' },
+      { id: 'viewer-wait', start: 10_000, end: 610_000, kind: 'wait' },
       step('viewer-stream', 610_000, 612_000)
     ])!
     const [boot, wait, stream] = timeline.bars
