@@ -20,10 +20,9 @@ describe('build validation', () => {
   it('reports each missing path once while preserving the build block', () => {
     const result = validate()
     expect(result.errors).toEqual([
-      'Missing build context files: apks/GmsCore.apk, permissions/privapp-permissions-microg.xml.'
+      { code: 'missingContextFiles', paths: ['apks/GmsCore.apk', 'permissions/privapp-permissions-microg.xml'] }
     ])
-    expect(result.warnings).toHaveLength(1)
-    expect(result.warnings[0]).toContain('Signature spoofing')
+    expect(result.warnings).toEqual([{ code: 'signatureSpoofingRequired' }])
   })
   it('accepts files that can be uploaded automatically before the build', () => {
     const files = ['apks/GmsCore.apk', 'permissions/privapp-permissions-microg.xml'].map(contextPath => ({
@@ -38,10 +37,6 @@ describe('build validation', () => {
       [],
       []
     )
-    expect(result.errors).toEqual([
-      'Target image is required.',
-      'Base image is required.',
-      'Dockerfile needs a FROM instruction.'
-    ])
+    expect(result.errors).toEqual([{ code: 'targetRequired' }, { code: 'baseRequired' }, { code: 'fromRequired' }])
   })
 })

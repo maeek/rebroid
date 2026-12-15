@@ -1,0 +1,280 @@
+{
+  "actor": {
+    "system": "System"
+  },
+  "action": {
+    "api": {
+      "request": "API request"
+    },
+    "apk": {
+      "publish": "Publish APK",
+      "upload": "Upload APK"
+    },
+    "application": {
+      "create": "Create application",
+      "update": "Update application",
+      "delete": "Delete application",
+      "start": "Start application",
+      "stop": "Stop application",
+      "clone": "Clone application",
+      "recreate": "Recreate application",
+      "apk": {
+        "update": "Update application APK"
+      },
+      "clone_icon_failed": "Copy cloned application icon",
+      "icon_cleanup_failed": "Clean up application icon",
+      "delete_cleanup_deferred": "Defer application cleanup",
+      "delete_cleanup_discard_failed": "Discard application cleanup",
+      "delete_cleanup_not_removing": "Skip application cleanup",
+      "external": {
+        "connect": "Connect external device",
+        "disconnect": "Disconnect external device",
+        "forget": "Forget external device",
+        "register": "Register external device",
+        "remember": "Remember external device",
+        "verify": "Verify external device"
+      },
+      "file": {
+        "delete": "Delete application file",
+        "directory": {
+          "create": "Create application folder"
+        },
+        "download": "Download application file",
+        "rename": "Rename application file",
+        "upload": "Upload application file"
+      },
+      "network": {
+        "apply": "Apply network policy",
+        "reconcile": "Reconcile network policy",
+        "update": "Update network policy",
+        "route": "Change internet route"
+      },
+      "profile": {
+        "delete": "Delete application profile"
+      },
+      "screenshot": {
+        "capture": "Capture screenshot"
+      },
+      "viewer": {
+        "control": "Control application in viewer"
+      }
+    },
+    "audit": {
+      "export": "Export audit log",
+      "purge": "Purge audit log",
+      "record_failed": "Record audit event",
+      "retention": {
+        "update": "Update audit retention"
+      }
+    },
+    "auth": {
+      "account": {
+        "disabled_inactive": "Disable inactive account"
+      },
+      "api_token": {
+        "create": "Create API token",
+        "revoke": "Revoke API token"
+      },
+      "initial_admin_password_file_deleted": "Delete initial administrator password file",
+      "initial_admin_password_file_delete_failed": "Delete initial administrator password file",
+      "login": {
+        "success": "Sign in",
+        "failure": "Sign in",
+        "lockout": "Sign-in lockout"
+      },
+      "primary_credentials": {
+        "success": "Verify sign-in credentials",
+        "failure": "Verify sign-in credentials"
+      },
+      "sessions": {
+        "revoke": "Sign out sessions",
+        "revoke_all": "Sign out everyone"
+      }
+    },
+    "automation": {
+      "create": "Create workflow",
+      "update": "Update workflow",
+      "delete": "Delete workflow",
+      "run": "Run workflow",
+      "step": {
+        "run": "Run workflow step"
+      },
+      "ai": {
+        "run": "Run AI step"
+      },
+      "authorization_rejected": "Authorize workflow run",
+      "authorization_unavailable": "Authorize workflow run",
+      "trigger": {
+        "create": "Create trigger",
+        "update": "Update trigger",
+        "delete": "Delete trigger",
+        "run": "Run trigger"
+      }
+    },
+    "backup": {
+      "created": "Create backup",
+      "cancelled": "Cancel backup",
+      "downloaded": "Download backup",
+      "uploaded": "Upload backup",
+      "deleted": "Delete backup",
+      "restore": {
+        "requested": "Request restore"
+      },
+      "restored": "Restore backup",
+      "restore_result_unavailable": "Read restore result",
+      "snapshot_cancel_failed": "Cancel backup snapshot"
+    },
+    "docker": {
+      "container": {
+        "start": "Start container",
+        "stop": "Stop container",
+        "remove": "Remove container",
+        "terminal": {
+          "open": "Open container terminal",
+          "close": "Close container terminal"
+        }
+      },
+      "image": {
+        "pull": "Pull image",
+        "remove": "Remove image"
+      },
+      "image_build": {
+        "start": "Start image build",
+        "cancel": "Cancel image build",
+        "context_file": {
+          "upload": "Upload build context file",
+          "remove": "Remove build context file"
+        },
+        "gapps_cache": {
+          "clear": "Clear GApps cache"
+        },
+        "gapps_patch": {
+          "start": "Start GApps patch"
+        },
+        "recipe": {
+          "create": "Create build recipe"
+        }
+      },
+      "network": {
+        "detach": "Detach network",
+        "remove": "Remove network"
+      },
+      "volume": {
+        "remove": "Remove volume"
+      }
+    },
+    "egress_gateway": {
+      "create": "Create egress gateway",
+      "update": "Update egress gateway",
+      "delete": "Delete egress gateway",
+      "rename": "Rename egress gateway",
+      "test": "Test egress gateway",
+      "attach": "Attach egress gateway container",
+      "rebuild": "Rebuild egress gateway",
+      "container_replaced": "Replace egress gateway container"
+    },
+    "group": {
+      "create": "Create group",
+      "update": "Update group",
+      "delete": "Delete group"
+    },
+    "scheduled_task": {
+      "update": "Update scheduled task"
+    },
+    "settings": {
+      "account_policy": {
+        "update": "Update account policy",
+        "reset": "Restore account policy defaults"
+      },
+      "ai_provider": {
+        "create": "Create AI provider",
+        "update": "Update AI provider",
+        "delete": "Delete AI provider"
+      },
+      "ai_provider_model": {
+        "create": "Create AI model",
+        "update": "Update AI model",
+        "delete": "Delete AI model",
+        "download": "Download AI model"
+      },
+      "android_rendering": {
+        "update": "Update Android rendering"
+      },
+      "docker_limits": {
+        "update": "Update Docker limits"
+      },
+      "external_adb": {
+        "tcp_policy": {
+          "update": "Update external ADB TCP policy"
+        },
+        "trust_policy": {
+          "update": "Update external ADB trust policy"
+        }
+      },
+      "features": {
+        "update": "Update platform features"
+      },
+      "log_level": {
+        "update": "Update log level"
+      },
+      "orchestrator": {
+        "update": "Update runtime defaults",
+        "reset": "Restore runtime defaults"
+      },
+      "runtime": {
+        "update": "Update runtime settings"
+      },
+      "web": {
+        "update": "Update web settings"
+      }
+    },
+    "user": {
+      "create": "Create user",
+      "update": "Update user",
+      "delete": "Delete user",
+      "disable": "Disable user",
+      "enable": "Enable user"
+    }
+  },
+  "value": {
+    "success": "Success",
+    "failure": "Failure",
+    "api": "API",
+    "apk": "APK",
+    "application": "Application",
+    "audit": "Audit",
+    "auth": "Auth",
+    "automation": "Automation",
+    "backup": "Backup",
+    "device": "Device",
+    "docker": "Docker",
+    "group": "Group",
+    "network": "Network",
+    "settings": "Settings",
+    "user": "User",
+    "account_policy": "Account policy",
+    "ai_provider": "AI provider",
+    "android_rendering": "Android rendering",
+    "api_access": "API access",
+    "audit_log": "Audit log",
+    "backup_file": "Backup file",
+    "backup_job": "Backup job",
+    "docker_container": "Docker container",
+    "docker_image": "Docker image",
+    "docker_image_build": "Docker image build",
+    "docker_image_build_cache": "Docker image build cache",
+    "docker_image_build_context_file": "Docker image build context file",
+    "docker_image_build_recipe": "Docker image build recipe",
+    "docker_network": "Docker network",
+    "docker_operation_limits": "Docker operation limits",
+    "docker_volume": "Docker volume",
+    "egress_gateway": "Egress gateway",
+    "external_adb_policy": "External ADB policy",
+    "feature_flags": "Feature flags",
+    "log_level": "Log level",
+    "network_policy": "Network policy",
+    "scheduled_task": "Scheduled task",
+    "ui_settings": "UI settings",
+    "web_settings": "Web settings"
+  }
+}

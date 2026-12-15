@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { OrchestratorAiProviderEditPageClient } from '../../ai-providers/orchestrator-ai-provider-edit-page-client'
@@ -13,16 +14,17 @@ export default async function AiProviderDetailPageEntry({ params, searchParams }
   const { providerId } = await params
   const query = await searchParams
   const view = query?.view === 'connection' ? 'connection' : 'models'
+  const t = await getTranslations('settingsOrchestrator')
   return (
     <OrchestratorPageBoundary
       load={health => getAiProviderDetailPageData(providerId, health, view)}
       fallback={requestId => (
         <PlatformRouteUnavailable
           requestId={requestId}
-          title='AI provider'
-          description='Manage provider models and connection settings.'
-          section={{ label: 'Administration', href: '/admin' }}
-          trail={[{ label: 'AI', href: '/platform/ai' }]}
+          title={t('ai.providerTitle')}
+          description={t('ai.providerDescription')}
+          section={{ label: t('section'), href: '/admin' }}
+          trail={[{ label: t('ai.title'), href: '/platform/ai' }]}
         />
       )}
     >

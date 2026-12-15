@@ -3,10 +3,545 @@
     "defaultLanguage": {
       "label": "Default language",
       "description": "New accounts start in this language. Existing accounts keep their language."
+    },
+    "title": "Account policy",
+    "description": "Sign-in, password and session rules for every account, and defaults for new users.",
+    "saveFailed": "Could not save account policy",
+    "restored": "Account policy defaults restored",
+    "restoreFailed": "Could not restore account policy",
+    "unlimited": "Unlimited",
+    "units": {
+      "characters": "{count, plural, one {character} other {characters}}",
+      "attempts": "{count, plural, one {attempt} other {attempts}}",
+      "minutes": "{count, plural, one {minute} other {minutes}}",
+      "days": "{count, plural, one {day} other {days}}",
+      "sessions": "{count, plural, one {session} other {sessions}}"
+    },
+    "period": {
+      "never": "Never",
+      "hours": "{count, plural, one {# hour} other {# hours}}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "years": "{count, plural, one {# year} other {# years}}"
+    },
+    "afterPeriod": {
+      "never": "Never",
+      "hours": "{count, plural, one {After # hour} other {After # hours}}",
+      "days": "{count, plural, one {After # day} other {After # days}}",
+      "years": "{count, plural, one {After # year} other {After # years}}"
+    },
+    "passwords": {
+      "title": "Passwords",
+      "description": "Checked when someone sets or resets a password. Existing passwords keep working.",
+      "minimumLength": "Minimum length",
+      "noMinimum": "No minimum"
+    },
+    "signIn": {
+      "title": "Sign-in protection",
+      "description": "Limits repeated failed sign-ins. Blocked attempts are recorded in the audit log.",
+      "lockoutAttempts": "Lock after failed attempts",
+      "lockoutAttemptsHint": "Per account and network address. A successful sign-in clears the count.",
+      "lockoutWindow": "Lockout window",
+      "lockoutWindowHint": "Failed attempts older than this no longer count.",
+      "sourceAttemptLimit": "Attempts per network address",
+      "sourceAttemptLimitHint": "Failed sign-ins from one network address across all accounts, within the window."
+    },
+    "mfa": {
+      "title": "Multi-factor authentication",
+      "description": "Users connect an authenticator app in their security preferences.",
+      "requireFor": "Require for",
+      "requireForHint": "Required users cannot turn MFA off. Users without it must set it up before they continue.",
+      "options": {
+        "optional": "Optional",
+        "admins": "Administrators",
+        "everyone": "Everyone"
+      },
+      "gracePeriod": "Setup grace period",
+      "gracePeriodHint": "How long users can keep working before setup is required.",
+      "atNextVisit": "At next visit"
+    },
+    "sessions": {
+      "title": "Sessions",
+      "description": "Users see and end their own sessions in <link>Security preferences</link>.",
+      "lifetime": "Session lifetime",
+      "lifetimeHint": "Each visit extends the session to this long. Applies to new sign-ins and the next visit.",
+      "idle": "Sign out when idle",
+      "idleHint": "Ends sessions with no page loads or actions for this long.",
+      "perUser": "Sessions per user",
+      "perUserHint": "Signing in beyond the limit ends that user’s least recently used session."
+    },
+    "signOutEveryone": {
+      "title": "Sign out everyone",
+      "dirty": "Save or discard your changes first.",
+      "description": "Immediately ends every session and open viewer, including yours. API tokens keep working.",
+      "action": "Sign out everyone…",
+      "failed": "Could not sign everyone out",
+      "confirmTitle": "Sign out everyone?",
+      "confirmDescription": "Every user, including you, must sign in again. Open viewers close. API tokens keep working.",
+      "pending": "Signing out…"
+    },
+    "apiTokens": {
+      "title": "API tokens",
+      "description": "Personal tokens for scripts and the public API. Group permissions decide who can create them.",
+      "maxExpiry": "Longest token lifetime",
+      "maxExpiryHint": "Existing tokens keep their expiry date."
+    },
+    "usersGroups": {
+      "title": "Users and groups",
+      "description": "Defaults for new accounts and what people can change on their own profile.",
+      "defaultGroups": "Default groups",
+      "defaultGroupsHint": "Preselected when you create a user. Accounts created through the API without groups join them.",
+      "newUsersChangePassword": "New users change their password",
+      "newUsersChangePasswordHint": "Asks for a new password at the first sign-in. Password resets by an administrator always ask.",
+      "disableInactive": "Disable inactive accounts",
+      "disableInactiveHint": "Checked every hour and at sign-in. Administrator accounts are never disabled automatically.",
+      "editAvatar": "Users can change their profile photo"
+    },
+    "reset": {
+      "title": "Reset",
+      "description": "Return every value on this page to its built-in default.",
+      "restoreTitle": "Restore account policy defaults",
+      "restoreDescription": "Discards unsaved edits and immediately restores these rules for every account.",
+      "action": "Restore defaults…",
+      "confirmTitle": "Restore account policy defaults?",
+      "confirmDescription": "This restores the default password, sign-in, session and new account rules for everyone.",
+      "confirmAction": "Restore defaults",
+      "pending": "Restoring…"
     }
   },
   "userLanguage": {
     "createDescription": "Preselected from the default language in Account policy. The user can change it in Preferences.",
     "editDescription": "The language this user sees. They can change it in Preferences."
+  },
+  "editor": {
+    "userTabs": "User settings",
+    "groupTabs": "Group settings",
+    "tabs": {
+      "account": "Account",
+      "details": "Details",
+      "groups": "Groups",
+      "permissions": "Permissions",
+      "quotas": "Quotas"
+    },
+    "membership": {
+      "title": "Group membership",
+      "description": "Later groups take precedence when permissions or quotas conflict. The Administrators group always grants full access."
+    },
+    "permissions": {
+      "userDescription": "Group membership determines this user’s permissions. Changing membership affects this account. Editing a group’s permissions affects all its members.",
+      "groupDescription": "Grant or deny permissions for members. Not set leaves a permission to other groups; later groups take precedence."
+    },
+    "quotas": {
+      "description": "Resource limits for applications and sessions. Changes apply when you save."
+    },
+    "loading": "Loading settings"
+  },
+  "createGroup": {
+    "created": "Group created",
+    "createFailed": "Could not create group",
+    "trigger": "New group",
+    "title": "Create group",
+    "description": "Set the permissions and quotas inherited by group members.",
+    "progress": "Group creation progress",
+    "stepLabel": "{number}. {step}",
+    "steps": {
+      "details": "Details",
+      "quotas": "Quotas",
+      "permissions": "Permissions"
+    },
+    "name": "Name",
+    "namePlaceholder": "Support operators",
+    "descriptionLabel": "Description",
+    "descriptionHint": "Optional context shown anywhere this group is selected.",
+    "descriptionPlaceholder": "Describe who should belong to this group.",
+    "back": "Back",
+    "next": "Next",
+    "creating": "Creating…",
+    "submit": "Create group"
+  },
+  "createUser": {
+    "created": "User created",
+    "createFailed": "Could not create user",
+    "trigger": "New user",
+    "title": "Create User",
+    "description": "Create a username/password account and assign its groups.",
+    "username": "Username",
+    "temporaryPassword": "Temporary Password",
+    "password": "Password",
+    "changeRequired": "Change required",
+    "changeRequiredHint": "The user must set a new password on first login.",
+    "passwordHint": "The user signs in with this password. They can change it later in their security settings.",
+    "passwordPlaceholder": "Minimum {count, plural, one {# character} other {# characters}}",
+    "hidePassword": "Hide temporary password",
+    "showPassword": "Show temporary password",
+    "generatePassword": "Generate password",
+    "generate": "Generate",
+    "copyPassword": "Copy temporary password",
+    "groups": "Groups",
+    "creating": "Creating…",
+    "submit": "Create User",
+    "usernamePlaceholder": "admin"
+  },
+  "membership": {
+    "edit": "Edit membership",
+    "dialogTitle": "Edit group membership",
+    "dialogDescription": "Choose groups for this user. You can adjust their priority in the Groups tab.",
+    "groups": "Groups",
+    "groupsHint": "Removing every group restores the default group. Choose Save User to apply membership changes to this account.",
+    "apply": "Apply membership",
+    "assignedCount": "{count, plural, one {# assigned group} other {# assigned groups}}. Changes apply when you save.",
+    "search": "Search assigned groups",
+    "gridLabel": "Assigned groups",
+    "emptyTitle": "No groups assigned",
+    "emptyDescription": "Use Edit membership to assign groups and grant access.",
+    "grid": {
+      "moveEarlier": "Move {name} earlier",
+      "moveLater": "Move {name} later",
+      "remove": "Remove {name}",
+      "group": "Group",
+      "priority": "Priority",
+      "actions": "Membership actions"
+    },
+    "picker": {
+      "placeholder": "Search and add groups",
+      "empty": "No groups match your search.",
+      "selected": "{selected} of {count, plural, one {# group} other {# groups}} selected"
+    }
+  },
+  "groupList": {
+    "group": "Group",
+    "deleted": "Selected groups deleted",
+    "deleteFailed": "Some groups could not be deleted",
+    "label": "Group list",
+    "search": "Search groups",
+    "deleteSelected": "Delete selected",
+    "gridLabel": "Groups",
+    "emptyTitle": "No groups yet",
+    "emptyDescription": "Create a group to manage shared permissions and quotas.",
+    "deleteSelectedCount": "Delete selected ({count})",
+    "open": "Open group",
+    "delete": "Delete",
+    "confirm": {
+      "titleOne": "Delete {name}?",
+      "titleMany": "Delete {count} selected groups?",
+      "description": "Members lose the permissions and quotas they inherit from the deleted groups.",
+      "action": "{count, plural, one {Delete group} other {Delete groups}}",
+      "pending": "Deleting…"
+    }
+  },
+  "quotas": {
+    "unlimited": "Unlimited",
+    "setUnlimited": "Set {label} to unlimited",
+    "maxOpenApps": {
+      "label": "Max Open Apps",
+      "description": "Maximum running or provisioning apps for the user.",
+      "suffix": " apps",
+      "unit": "apps",
+      "value": "{value, plural, one {# app} other {# apps}}"
+    },
+    "maxSessionSeconds": {
+      "label": "Max Session Limit",
+      "description": "Maximum inactivity timeout the user can request.",
+      "suffix": "s",
+      "unit": "seconds",
+      "value": "{value, plural, one {# second} other {# seconds}}"
+    },
+    "maxMemoryMb": {
+      "label": "Max RAM",
+      "description": "Maximum per-container memory limit.",
+      "suffix": " MB",
+      "unit": "MB",
+      "value": "{value, number} MB"
+    },
+    "maxCpuCpus": {
+      "label": "Max CPU",
+      "description": "Maximum per-container CPU limit.",
+      "suffix": " cores",
+      "unit": "cores",
+      "value": "{value, plural, one {# core} other {# cores}}"
+    }
+  },
+  "permissionCategory": {
+    "integrations": "Integrations",
+    "application-lifecycle": "Application lifecycle",
+    "external-devices": "External devices",
+    "apk-management": "APK management",
+    "runtime-configuration": "Runtime configuration",
+    "network-access": "Network access",
+    "profiles-diagnostics": "Profiles and diagnostics",
+    "viewer-files": "Viewer and files",
+    "automations": "Automations"
+  },
+  "permission": {
+    "api-tokens:manage": {
+      "name": "Use personal API tokens",
+      "description": "Issue personal tokens and access the public API with the account’s current permissions."
+    },
+    "devices:enroll-external": {
+      "name": "Enroll external devices",
+      "description": "Discover approved USB devices and register and verify external Android devices for this account."
+    },
+    "devices:use-external": {
+      "name": "Use external devices",
+      "description": "Connect to external devices you own and use their viewer and automation tools with the required permissions."
+    },
+    "applications:create": {
+      "name": "Create applications",
+      "description": "Create managed application containers."
+    },
+    "applications:start": {
+      "name": "Start applications",
+      "description": "Start application containers and open runtime sessions."
+    },
+    "applications:stop": {
+      "name": "Stop applications",
+      "description": "Stop owned application containers."
+    },
+    "applications:delete": {
+      "name": "Delete applications",
+      "description": "Delete owned applications and their managed runtime resources."
+    },
+    "applications:update-apk": {
+      "name": "Update APK",
+      "description": "Change the APK on a managed device you own."
+    },
+    "applications:upload-apk": {
+      "name": "Upload APK",
+      "description": "Upload Android app packages to your account."
+    },
+    "apks:review": {
+      "name": "Review APKs across accounts",
+      "description": "Review uploaded APKs and their inspection results across all accounts."
+    },
+    "apks:delete": {
+      "name": "Delete APK files",
+      "description": "Delete unused APK files and their upload records. Requires Review APKs across accounts."
+    },
+    "apks:block": {
+      "name": "Manage APK blocks",
+      "description": "Block or unblock APK uploads and installs across the platform. Requires Review APKs across accounts."
+    },
+    "applications:change-base-image": {
+      "name": "Change base image",
+      "description": "Choose a different base container image while creating apps."
+    },
+    "applications:use-redroid-images": {
+      "name": "Use Redroid images",
+      "description": "Run images whose name starts with redroid."
+    },
+    "applications:use-custom-images": {
+      "name": "Use custom images",
+      "description": "Run non-Redroid images such as custom Android or utility images."
+    },
+    "applications:change-resources": {
+      "name": "Change resources",
+      "description": "Set CPU and memory limits."
+    },
+    "applications:change-session-limit": {
+      "name": "Change session limit",
+      "description": "Change inactivity timeout and session length related settings."
+    },
+    "applications:change-container-args": {
+      "name": "Change container arguments",
+      "description": "Override container command arguments. While devices run privileged, only administrators can change arguments other than display settings."
+    },
+    "applications:configure-egress": {
+      "name": "Configure egress",
+      "description": "Edit per-application network allowlists."
+    },
+    "applications:use-internet": {
+      "name": "Use internet egress",
+      "description": "Allow broad outbound internet ranges such as 0.0.0.0/0."
+    },
+    "applications:use-egress-gateways": {
+      "name": "Use egress gateways",
+      "description": "Route devices you can configure through an egress gateway."
+    },
+    "applications:switch-profile": {
+      "name": "Switch profiles",
+      "description": "Run an app with another persistent or temporary profile."
+    },
+    "applications:view-logs": {
+      "name": "View logs",
+      "description": "Read container and ADB logs for owned applications."
+    },
+    "applications:transfer-files": {
+      "name": "Transfer files",
+      "description": "Upload and download files through the live viewer workspace. While devices run privileged, only administrators can change files outside shared storage."
+    },
+    "applications:manage-files": {
+      "name": "Manage files",
+      "description": "Create folders, rename entries, and permanently delete files in live application storage. Requires Transfer files."
+    },
+    "applications:sync-clipboard": {
+      "name": "Sync clipboard",
+      "description": "Read and write the application clipboard from the browser."
+    },
+    "applications:control-viewer": {
+      "name": "Control viewer",
+      "description": "Send navigation, rotation, power, and volume commands to owned viewer sessions."
+    },
+    "applications:capture-screenshot": {
+      "name": "Capture screenshots",
+      "description": "Save screenshots from the live viewer workspace."
+    },
+    "applications:view-backend-details": {
+      "name": "View backend details",
+      "description": "See container IDs, names, network names, volume names, and ADB endpoints."
+    },
+    "automations:manage": {
+      "name": "Manage automations",
+      "description": "Create, edit, import, export, and delete owned automations."
+    },
+    "automations:run": {
+      "name": "Run workflows",
+      "description": "Run owned workflows against owned application containers."
+    },
+    "automations:run-adb-shell": {
+      "name": "Run ADB shell steps",
+      "description": "Allow automation steps that run Android shell commands. Only administrators can use them while devices run privileged, because a privileged shell can reach the host."
+    },
+    "automations:manage-network": {
+      "name": "Manage automation network policy",
+      "description": "Allow automation steps that change app container network restrictions and allowlists."
+    },
+    "automations:run-ai": {
+      "name": "Run AI automations",
+      "description": "Allow automation steps that use configured AI providers and tool calls."
+    }
+  },
+  "permissionEditor": {
+    "set": "Set {name}",
+    "unset": "Not set",
+    "allow": "Grant",
+    "deny": "Deny",
+    "granted": "Granted",
+    "notGranted": "Not granted",
+    "fromGroup": "From {group}",
+    "noGroup": "Not granted by a group",
+    "permission": "Permission",
+    "effective": "Effective access",
+    "setting": "Group setting",
+    "grantedCount": "{granted} of {count} permissions granted",
+    "search": "Search permissions",
+    "category": "Permission category",
+    "allCategories": "All categories",
+    "empty": "No matching permissions",
+    "applyOnSave": "Changes apply when you save."
+  },
+  "userList": {
+    "updating": "Updating…",
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled"
+    },
+    "passwordChange": "Password change",
+    "columns": {
+      "user": "User",
+      "groups": "Groups",
+      "status": "Status"
+    },
+    "search": "Search users",
+    "filters": {
+      "anyStatus": "Any status",
+      "mfa": "MFA",
+      "anyMfa": "Any MFA state",
+      "mfaEnabled": "Enabled",
+      "mfaDisabled": "Disabled"
+    },
+    "enableSelected": "Enable selected",
+    "disableSelected": "Disable selected",
+    "deleteSelected": "Delete selected",
+    "gridLabel": "Users",
+    "emptyTitle": "No users yet",
+    "emptyDescription": "Add a user to grant access to the platform.",
+    "enableSelectedCount": "Enable selected ({count})",
+    "disableSelectedCount": "Disable selected ({count})",
+    "deleteSelectedCount": "Delete selected ({count})",
+    "enable": "Enable user",
+    "disable": "Disable user…",
+    "delete": "Delete"
+  },
+  "page": {
+    "section": "Users & groups",
+    "groups": "Groups",
+    "groupsDescription": "Groups provide the permissions and quotas that members inherit.",
+    "users": "Users",
+    "user": "User",
+    "group": "Group"
+  },
+  "groupEditor": {
+    "saveFailed": "Could not save group",
+    "description": "Default permissions and quotas for group members.",
+    "saving": "Saving…",
+    "save": "Save Group",
+    "adminQuotasDescription": "Resource limits for applications and sessions.",
+    "adminQuotasTitle": "Unlimited quotas",
+    "adminQuotas": "Administrators have unlimited quotas. Group resource limits do not restrict administrator users."
+  },
+  "userEditor": {
+    "saveFailed": "Could not save user",
+    "description": "Account settings, quotas, groups, and permissions.",
+    "passwordChangeRequired": "Password change required",
+    "saving": "Saving…",
+    "save": "Save User",
+    "quotasDescription": "Effective limits from the selected groups."
+  },
+  "users": {
+    "deleted": "User deleted",
+    "deleteFailed": "Could not delete user",
+    "selectedDisabled": "Selected users disabled",
+    "selectedEnabled": "Selected users enabled",
+    "disabled": "User disabled",
+    "enabled": "User enabled",
+    "updateFailed": "Some users could not be updated",
+    "selectedDeleted": "Selected users deleted",
+    "selectedDeleteFailed": "Some users could not be deleted",
+    "listLabel": "User list",
+    "disableConfirm": {
+      "titleOne": "Disable {name}?",
+      "titleMany": "Disable {count} users?",
+      "description": "Disabling access signs users out and prevents new sign-ins. You can enable them again later.",
+      "showUsernames": "{count, plural, one {Show username} other {Show usernames}}",
+      "action": "{count, plural, one {Disable user} other {Disable users}}",
+      "pending": "Disabling…"
+    },
+    "deleteConfirm": {
+      "titleOne": "Delete {name}?",
+      "titleFallback": "Delete user?",
+      "descriptionOne": "Rebroid removes the account and keeps its existing deployments.",
+      "actionOne": "Delete user",
+      "titleMany": "Delete {count} selected users?",
+      "descriptionMany": "Rebroid removes the selected accounts and keeps their existing deployments.",
+      "actionMany": "Delete users",
+      "pending": "Deleting…"
+    }
+  },
+  "notFound": {
+    "groupTitle": "Group not found",
+    "groupDescription": "The group may have been removed or the link may be stale.",
+    "groupBack": "Back to groups",
+    "userTitle": "User not found",
+    "userDescription": "The account may have been removed or the link may be stale.",
+    "userBack": "Back to users"
+  },
+  "identity": {
+    "title": "Identity",
+    "username": "Username",
+    "displayName": "Display name",
+    "password": "Password",
+    "newPassword": "New password",
+    "newPasswordHint": "Leave empty to keep the current password. A reset requires a change at the next sign-in.",
+    "status": "Account status",
+    "active": "Active account",
+    "activeHint": "Allow this user to sign in.",
+    "appearance": "Appearance"
+  },
+  "groupDetails": {
+    "title": "Group details",
+    "name": "Name",
+    "nameHint": "A recognizable name for this group.",
+    "notes": "Notes",
+    "description": "Description",
+    "descriptionHint": "Help administrators choose the right group for a user."
   }
 }

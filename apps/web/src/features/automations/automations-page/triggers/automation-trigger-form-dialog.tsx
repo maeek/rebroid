@@ -1,6 +1,7 @@
 'use client'
 
 import { IconDeviceFloppy, IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
@@ -54,6 +55,8 @@ export function AutomationTriggerFormDialog({
   onUpdateWorkflow: (automationId: string) => void
   onUpdateTargetApplication: (targetDeviceId: string) => void
 }) {
+  const t = useTranslations('automationTriggers.form')
+  const tOptions = useTranslations('automationTriggers.options')
   const selectedWorkflow = automations.find(automation => automation.id === form?.automationId)
   const validTarget = Boolean(selectedApplication && selectedWorkflow)
   const fieldProps = { saving, onUpdateForm }
@@ -82,11 +85,11 @@ export function AutomationTriggerFormDialog({
           showCloseButton={!saving}
         >
           <DialogHeader className='shrink-0 pr-6'>
-            <DialogTitle>{form?.id ? 'Edit schedule' : 'New schedule'}</DialogTitle>
+            <DialogTitle>{form?.id ? t('editTitle') : t('newTitle')}</DialogTitle>
             <DialogDescription>
               {workflowFixed && selectedWorkflow
-                ? `Run ${selectedWorkflow.name} at set times on a device.`
-                : 'Choose a workflow, target device, and schedule.'}
+                ? t('descriptionForWorkflow', { workflow: selectedWorkflow.name })
+                : t('description')}
             </DialogDescription>
           </DialogHeader>
           {form ? (
@@ -110,7 +113,7 @@ export function AutomationTriggerFormDialog({
                       />
                     </div>
                     <fieldset className='grid min-w-0 gap-4'>
-                      <legend className='mb-4 text-sm font-medium'>Device</legend>
+                      <legend className='mb-4 text-sm font-medium'>{t('deviceLegend')}</legend>
                       <TriggerTargetFields
                         form={form}
                         {...targetProps}
@@ -132,7 +135,7 @@ export function AutomationTriggerFormDialog({
                           direction='right'
                           className='size-4'
                         />
-                        Description and tags
+                        {t('descriptionAndTags')}
                       </DisclosureSummary>
                       <div className='grid gap-4 pt-3'>
                         <TriggerDescriptionFields
@@ -148,7 +151,7 @@ export function AutomationTriggerFormDialog({
                     className='grid min-w-0 items-start gap-x-form-column gap-y-6 lg:grid-cols-2 xl:grid-cols-3'
                   >
                     <fieldset className='grid min-w-0 gap-4'>
-                      <legend className='mb-4 text-sm font-medium'>Schedule details</legend>
+                      <legend className='mb-4 text-sm font-medium'>{t('detailsLegend')}</legend>
                       <TriggerNameField
                         form={form}
                         {...fieldProps}
@@ -159,29 +162,25 @@ export function AutomationTriggerFormDialog({
                       />
                     </fieldset>
                     <fieldset className='grid min-w-0 gap-4'>
-                      <legend className='mb-4 text-sm font-medium'>Workflow and target</legend>
+                      <legend className='mb-4 text-sm font-medium'>{t('workflowLegend')}</legend>
                       <FormField
-                        label='Workflow'
+                        label={t('workflowLabel')}
                         field='automationId'
                         className='wrap-anywhere'
                         description={
                           selectedWorkflow
-                            ? triggerWorkflowOption(selectedWorkflow).description
-                            : 'Search by name, description, ID, or tag.'
+                            ? triggerWorkflowOption(tOptions)(selectedWorkflow).description
+                            : t('workflowHint')
                         }
-                        error={
-                          form.automationId && !selectedWorkflow
-                            ? 'This workflow is no longer available. Choose another workflow.'
-                            : undefined
-                        }
+                        error={form.automationId && !selectedWorkflow ? t('workflowMissing') : undefined}
                         layout='vertical'
                         required
                       >
                         <SingleSelectCombobox
-                          options={automations.map(triggerWorkflowOption)}
+                          options={automations.map(triggerWorkflowOption(tOptions))}
                           value={form.automationId}
                           disabled={saving}
-                          placeholder='Search workflows'
+                          placeholder={t('searchWorkflows')}
                           onValueChange={onUpdateWorkflow}
                         />
                       </FormField>
@@ -205,7 +204,7 @@ export function AutomationTriggerFormDialog({
               </div>
               {selectedWorkflow && selectedApplication && form.enabled && (
                 <p className='text-sm text-foreground-muted'>
-                  This schedule will run {selectedWorkflow.name} on {selectedApplication.name}.
+                  {t('summary', { workflow: selectedWorkflow.name, target: selectedApplication.name })}
                 </p>
               )}
               <DialogActions
@@ -214,11 +213,11 @@ export function AutomationTriggerFormDialog({
                 submitLabel={
                   <>
                     {form.id ? <IconDeviceFloppy className='size-4' /> : <IconPlus className='size-4' />}
-                    {form.id ? 'Save changes' : 'Create schedule'}
+                    {form.id ? t('saveChanges') : t('create')}
                   </>
                 }
                 pending={saving}
-                pendingLabel={form.id ? 'Saving…' : 'Creating…'}
+                pendingLabel={form.id ? t('saving') : t('creating')}
                 disabled={form.name.trim().length < 2 || !validTarget}
               />
             </form>

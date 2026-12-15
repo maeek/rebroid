@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
@@ -13,6 +14,7 @@ const buildPath = (jobId: string) => `/api/bff/platform/image-builds/${encodeURI
 
 export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) => {
   const failureText = useFailureText()
+  const t = useTranslations('platformImageBuilder.toasts')
   const [activeJob, setActiveJob] = useState(initialJob)
   const currentJob = useRef(initialJob)
   const pending = useRef(false)
@@ -51,7 +53,7 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
       setActiveJob(job)
       toast({ title: successTitle, variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not start build', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('startFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       pending.current = false
       setMutation(null)
@@ -66,10 +68,10 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
     try {
       const next = await sendBff<ContainerImageBuildJob>(`${buildPath(job.id)}/cancel`, {})
       if (acceptSnapshot(job.id, next) && next.status === 'cancelled') {
-        toast({ title: 'Build cancelled', variant: 'success' })
+        toast({ title: t('buildCancelled'), variant: 'success' })
       }
     } catch (error) {
-      toast({ title: 'Could not cancel build', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('cancelFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       pending.current = false
       setMutation(null)
@@ -81,10 +83,10 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
     setIsSettingDefault(true)
     try {
       await saveOrchestratorUiSettings({ defaultContainerImage: activeJob.targetImage })
-      toast({ title: 'Default image updated', variant: 'success' })
+      toast({ title: t('defaultUpdated'), variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not update default image',
+        title: t('defaultUpdateFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })

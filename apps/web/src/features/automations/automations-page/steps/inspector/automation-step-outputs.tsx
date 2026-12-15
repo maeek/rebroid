@@ -1,16 +1,20 @@
 import { controlStepOutputs } from '@rebroid/core/automation/metadata'
+import { useTranslations } from 'next-intl'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 /** What a step makes available to later steps, for the inspector's Output tab. */
 export function AutomationStepOutputs({ step, command }: { step: AutomationStepForm; command?: AutomationCommand }) {
+  const t = useTranslations('automationSteps.outputs')
   const outputs = step.kind === 'action' ? (command?.outputs ?? []) : (controlStepOutputs[`flow.${step.kind}`] ?? [])
-  if (outputs.length === 0) return <p className='text-sm text-foreground-muted'>This step has no outputs.</p>
+  if (outputs.length === 0) return <p className='text-sm text-foreground-muted'>{t('empty')}</p>
   return (
     <div className='grid gap-3'>
       <p className='text-sm text-pretty text-foreground-muted'>
-        Later steps can use these values by referring to{' '}
-        <code className='font-mono text-foreground'>{step.id || 'this step'}</code> in their fields.
+        {t.rich('intro', {
+          step: step.id || t('thisStep'),
+          code: chunks => <code className='font-mono text-foreground'>{chunks}</code>
+        })}
       </p>
       <ul className='grid divide-y divide-surface-border/50'>
         {outputs.map(output => (

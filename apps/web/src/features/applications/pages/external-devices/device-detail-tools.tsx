@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
@@ -49,6 +50,7 @@ export function ExternalDetailConnection({
   viewerAttachmentId?: string | null
   resumeWorkflowHref?: string
 }) {
+  const t = useTranslations('applications.externalDevices.tools')
   const router = useRouter()
   const [device, setDevice] = useState(initial)
   return (
@@ -81,7 +83,7 @@ export function ExternalDetailConnection({
           asChild
           className='w-fit'
         >
-          <Link href={resumeWorkflowHref}>Review workflow run</Link>
+          <Link href={resumeWorkflowHref}>{t('reviewWorkflowRun')}</Link>
         </Button>
       ) : null}
     </>
@@ -89,6 +91,7 @@ export function ExternalDetailConnection({
 }
 
 export function ExternalDeviceDiagnostics({ device, attachmentId }: { device: ExternalDevice; attachmentId: string }) {
+  const t = useTranslations('applications.externalDevices.tools')
   const [pending, setPending] = useState(false)
   const [log, setLog] = useState<ExternalDeviceLogcat>()
   const [error, setError] = useState('')
@@ -101,7 +104,7 @@ export function ExternalDeviceDiagnostics({ device, attachmentId }: { device: Ex
         await sendBff<ExternalDeviceLogcat>(`${externalDeviceBffPath}/${device.id}`, { action: 'logcat', attachmentId })
       )
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not read Android logs.')
+      setError(cause instanceof Error ? cause.message : t('logsFailed'))
     } finally {
       setPending(false)
     }
@@ -113,24 +116,24 @@ export function ExternalDeviceDiagnostics({ device, attachmentId }: { device: Ex
         attachmentId={attachmentId}
       />
       <Section
-        title='Android logs'
+        title={t('logsTitle')}
         surface='panel'
       >
         <MutationButton
           className='w-fit'
           variant='outline'
           pending={pending}
-          pendingLabel='Reading…'
+          pendingLabel={t('reading')}
           onClick={() => void read()}
         >
-          Read Android logs
+          {t('readLogs')}
         </MutationButton>
         {error ? <Notice tone='danger'>{error}</Notice> : null}
         {log ? (
           <LogsConsole
-            output={{ label: 'Recent Android logs', className: 'max-h-80' }}
+            output={{ label: t('recentLogs'), className: 'max-h-80' }}
             log={log}
-            emptyMessage='No recent log entries.'
+            emptyMessage={t('noLogs')}
           />
         ) : null}
       </Section>

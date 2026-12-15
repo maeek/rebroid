@@ -24,7 +24,7 @@ import {
   selectionAfterDelete,
   WORKFLOW_START_KEY
 } from '../shared/automation-step-selection'
-import { stepTitle } from '../shared/automation-step-utils'
+import { useStepText } from '../shared/automation-step-utils'
 import {
   findStepById,
   findStepLocation,
@@ -99,6 +99,8 @@ export function WorkflowStepsEditor({
   const canvasRef = useRef<WorkflowCanvasHandle | null>(null)
   const inspectorId = useId()
   const { reportMove, announcement } = useReorderFeedback(workspaceRef)
+  const stepText = useStepText()
+  const { t } = stepText
   const findStepButton = useCallback(
     (key: string | null) =>
       Array.from(workspaceRef.current?.querySelectorAll<HTMLButtonElement>('button[data-step-select]') ?? []).find(
@@ -131,11 +133,11 @@ export function WorkflowStepsEditor({
       onChange(next)
       reportMove(
         stepId,
-        stepTitle(moved, moved.kind === 'action' ? commandByUses.get(moved.uses) : undefined),
+        stepText.title(moved, moved.kind === 'action' ? commandByUses.get(moved.uses) : undefined),
         after.index + 1
       )
     },
-    [safeSteps, onChange, reportMove, commandByUses]
+    [safeSteps, onChange, reportMove, commandByUses, stepText]
   )
 
   const deleteStep = useCallback(
@@ -277,9 +279,9 @@ export function WorkflowStepsEditor({
     (nextStep: AutomationStepForm) => {
       onChange([...safeSteps, nextStep])
       selectStep(nextStep.clientKey)
-      toast({ title: 'Block pasted' })
+      toast({ title: t('clipboard.pasted') })
     },
-    [onChange, selectStep, safeSteps]
+    [onChange, selectStep, safeSteps, t]
   )
 
   useEffect(() => {
@@ -391,8 +393,8 @@ export function WorkflowStepsEditor({
 
   const issueCount = referenceIssues?.size ?? 0
   const firstIssue = referenceIssues?.keys().next().value
-  const issueText = issueCount === 1 ? '1 step has broken references' : `${issueCount} steps have broken references`
-  const workflowWarning = hasInvalidSteps ? 'Some invalid steps are hidden. Fix the YAML before saving.' : issueText
+  const issueText = t('editor.brokenReferences', { count: issueCount })
+  const workflowWarning = hasInvalidSteps ? t('editor.invalidStepsHidden') : issueText
 
   const startContent = (
     <div className='grid gap-6'>
@@ -405,7 +407,7 @@ export function WorkflowStepsEditor({
         <Notice
           tone='warning'
           title={issueText}
-          description='Select an affected step to fix its references before saving.'
+          description={t('editor.brokenReferencesDescription')}
         >
           <ul className='grid gap-1'>
             {Array.from(referenceIssues ?? [], ([clientKey, { step, id }]) => (
@@ -417,7 +419,10 @@ export function WorkflowStepsEditor({
                   className='h-auto whitespace-normal break-all px-0 text-left'
                   onClick={() => selectStep(clientKey)}
                 >
-                  {stepTitle(step, step.kind === 'action' ? commandByUses.get(step.uses) : undefined)} ({id})
+                  {t('editor.issueStep', {
+                    step: stepText.title(step, step.kind === 'action' ? commandByUses.get(step.uses) : undefined),
+                    id
+                  })}
                 </Button>
               </li>
             ))}

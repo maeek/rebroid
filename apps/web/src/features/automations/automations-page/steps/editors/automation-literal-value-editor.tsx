@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -14,7 +15,7 @@ const literalInputValue = (value: unknown) => {
 export function AutomationLiteralValueEditor({
   id,
   value,
-  label = 'Value',
+  label,
   onChange
 }: {
   id: string
@@ -22,13 +23,14 @@ export function AutomationLiteralValueEditor({
   label?: string
   onChange: (value: unknown) => void
 }) {
+  const t = useTranslations('automationSteps.literal')
   const kind = resolveLiteralKind(value)
 
   return (
     <div className='grid gap-x-form-column gap-y-3 md:grid-cols-[9rem_minmax(0,1fr)]'>
       <FormField
         controlId={`${id}-type`}
-        label='Type'
+        label={t('type')}
         layout='vertical'
       >
         <Select
@@ -42,16 +44,16 @@ export function AutomationLiteralValueEditor({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='string'>Text</SelectItem>
-            <SelectItem value='number'>Number</SelectItem>
-            <SelectItem value='boolean'>Boolean</SelectItem>
-            <SelectItem value='null'>Empty</SelectItem>
+            <SelectItem value='string'>{t('kind.string')}</SelectItem>
+            <SelectItem value='number'>{t('kind.number')}</SelectItem>
+            <SelectItem value='boolean'>{t('kind.boolean')}</SelectItem>
+            <SelectItem value='null'>{t('kind.null')}</SelectItem>
           </SelectContent>
         </Select>
       </FormField>
       <FormField
         controlId={id}
-        label={label}
+        label={label ?? t('value')}
         layout='vertical'
       >
         {kind === 'boolean' ? (
@@ -66,8 +68,8 @@ export function AutomationLiteralValueEditor({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='true'>True</SelectItem>
-              <SelectItem value='false'>False</SelectItem>
+              <SelectItem value='true'>{t('true')}</SelectItem>
+              <SelectItem value='false'>{t('false')}</SelectItem>
             </SelectContent>
           </Select>
         ) : (

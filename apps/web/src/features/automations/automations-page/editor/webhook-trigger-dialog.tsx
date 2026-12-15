@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { IconArrowLeft, IconClock, IconWebhook } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import {
@@ -26,7 +27,12 @@ import { cn } from '@/lib/utils'
 import { addWebhookListenerAction, createWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
-import { bindingIssue, listenerBindings, ListenerInputs } from '../../pages/webhooks/listener-inputs'
+import {
+  bindingIssue,
+  listenerBindings,
+  ListenerInputs,
+  useBindingIssueText
+} from '../../pages/webhooks/listener-inputs'
 import { ListenerTargetFields, useListenerTarget } from '../../pages/webhooks/listener-target'
 import { WebhookExpiryField, WebhookMethodField } from '../../pages/webhooks/method-field'
 import type { TriggerApplication } from '../triggers/automation-trigger-resource-options'
@@ -70,13 +76,15 @@ export function AddTriggerDialog({
   dirty: boolean
   onAdded: () => void
 }) {
+  const t = useTranslations('automationEditor.addTrigger')
   const failureText = useFailureText()
+  const issueText = useBindingIssueText()
   const router = useRouter()
   const sourceId = useId()
   const target = useListenerTarget(targets)
   const [source, setSource] = useState<'new' | 'existing'>(endpoints.length ? 'existing' : 'new')
   const [endpointId, setEndpointId] = useState('')
-  const [name, setName] = useState(workflow.name + ' webhook')
+  const [name, setName] = useState(() => t('defaultWebhookName', { name: workflow.name }))
   const [methods, setMethods] = useState<WebhookMethod[]>(['POST'])
   const [expiresAt, setExpiresAt] = useState<string | null>(null)
   const [bindings, setBindings] = useState({})
@@ -102,7 +110,7 @@ export function AddTriggerDialog({
     if (!ready || workflow.inputRevision === undefined) return
     const issue = bindingIssue(workflow, bindings)
     if (issue) {
-      setError(issue)
+      setError(issueText(issue))
       return
     }
     setPending(true)
@@ -145,17 +153,17 @@ export function AddTriggerDialog({
         {step === 'choose' && (
           <>
             <DialogHeader>
-              <DialogTitle>Add trigger</DialogTitle>
+              <DialogTitle>{t('title')}</DialogTitle>
               <DialogDescription>
-                Choose what starts {workflow.name}.
-                {dirty && ' Triggers run the saved workflow, so save your latest edits first.'}
+                {t('chooseDescription', { name: workflow.name })}
+                {dirty && ` ${t('dirtyNote')}`}
               </DialogDescription>
             </DialogHeader>
             <div className='grid gap-2 sm:grid-cols-2'>
               <TriggerTile
                 icon={IconClock}
-                title='Schedule'
-                description='Run at set times, such as every weekday at 9:00.'
+                title={t('scheduleTile')}
+                description={t('scheduleTileDescription')}
                 onClick={() => {
                   onOpenChange(false)
                   onSchedule()
@@ -163,8 +171,8 @@ export function AddTriggerDialog({
               />
               <TriggerTile
                 icon={IconWebhook}
-                title='Incoming webhook'
-                description='Run when another service sends a request to a URL.'
+                title={t('webhookTile')}
+                description={t('webhookTileDescription')}
                 onClick={() => setStep('webhook')}
               />
             </div>
@@ -173,10 +181,8 @@ export function AddTriggerDialog({
         {step === 'webhook' && done && created && (
           <>
             <DialogHeader>
-              <DialogTitle>Webhook trigger added</DialogTitle>
-              <DialogDescription>
-                Requests to this URL run {workflow.name}. Copy it into the sending service now: it is not shown again.
-              </DialogDescription>
+              <DialogTitle>{t('addedTitle')}</DialogTitle>
+              <DialogDescription>{t('addedDescription', { name: workflow.name })}</DialogDescription>
             </DialogHeader>
             <SecretReveal
               value={created.url}
@@ -185,19 +191,19 @@ export function AddTriggerDialog({
             <DialogFooter>
               <CopyButton
                 value={created.url}
-                label='Copy URL'
+                label={t('copyUrl')}
               />
-              <Button onClick={() => changeOpen(false)}>Done</Button>
+              <Button onClick={() => changeOpen(false)}>{t('done')}</Button>
             </DialogFooter>
           </>
         )}
         {step === 'webhook' && !(done && created) && (
           <>
             <DialogHeader>
-              <DialogTitle>Add webhook trigger</DialogTitle>
+              <DialogTitle>{t('webhookTitle')}</DialogTitle>
               <DialogDescription>
-                Run {workflow.name} when another service sends a request.
-                {dirty && ' Triggers run the saved workflow, so save your latest edits first.'}
+                {t('webhookDescription', { name: workflow.name })}
+                {dirty && ` ${t('dirtyNote')}`}
               </DialogDescription>
             </DialogHeader>
             <form
@@ -215,18 +221,18 @@ export function AddTriggerDialog({
                   id={sourceId}
                   className='mb-2 font-medium'
                 >
-                  Webhook
+                  {t('webhookLegend')}
                 </legend>
                 {created ? (
                   <div className='grid gap-2'>
-                    <p className='text-sm'>{created.name} was created. Copy its URL now: it is only shown once.</p>
+                    <p className='text-sm'>{t('createdNotice', { name: created.name })}</p>
                     <SecretReveal
                       value={created.url}
                       className='font-mono text-sm'
                     />
                     <CopyButton
                       value={created.url}
-                      label='Copy URL'
+                      label={t('copyUrl')}
                     />
                   </div>
                 ) : (
@@ -238,30 +244,30 @@ export function AddTriggerDialog({
                         onValueChange={(value: 'new' | 'existing') => setSource(value)}
                         className='grid gap-1 sm:grid-cols-2'
                       >
-                        <RadioOption value='existing'>Use an existing webhook</RadioOption>
-                        <RadioOption value='new'>Create a new webhook</RadioOption>
+                        <RadioOption value='existing'>{t('useExisting')}</RadioOption>
+                        <RadioOption value='new'>{t('createNew')}</RadioOption>
                       </RadioGroup>
                     )}
                     {source === 'existing' ? (
                       <FormField
                         layout='vertical'
-                        label='Webhook'
-                        description='Every workflow connected to it runs when it receives a request.'
+                        label={t('webhookLegend')}
+                        description={t('existingDescription')}
                         required
                       >
                         <SingleSelectCombobox
                           value={endpointId}
                           onValueChange={setEndpointId}
                           options={endpoints.map(item => ({ value: item.id, label: item.name }))}
-                          placeholder='Choose a webhook'
+                          placeholder={t('choosePlaceholder')}
                         />
                       </FormField>
                     ) : (
                       <>
                         <FormField
                           layout='vertical'
-                          label='Webhook name'
-                          description='You get its URL after you add the trigger.'
+                          label={t('nameLabel')}
+                          description={t('nameDescription')}
                           required
                         >
                           <Input
@@ -278,10 +284,12 @@ export function AddTriggerDialog({
                               direction='right'
                               className='size-4'
                             />
-                            Request options
+                            {t('requestOptions')}
                             <span className='text-xs'>
-                              · {methods.join(', ')}
-                              {expiresAt ? ' · expires' : ''}
+                              {t('requestSummary', {
+                                methods: methods.join(', '),
+                                expires: String(Boolean(expiresAt))
+                              })}
                             </span>
                           </DisclosureSummary>
                           <div className='grid gap-4 pt-3'>
@@ -305,7 +313,7 @@ export function AddTriggerDialog({
                 className='grid gap-3'
                 disabled={pending}
               >
-                <legend className='mb-2 font-medium'>Device</legend>
+                <legend className='mb-2 font-medium'>{t('device')}</legend>
                 <ListenerTargetFields
                   target={target}
                   targets={targets}
@@ -339,16 +347,16 @@ export function AddTriggerDialog({
                       disabled={pending}
                     >
                       <IconArrowLeft aria-hidden />
-                      Back
+                      {t('back')}
                     </Button>
                   )
                 }
-                cancelLabel={created ? 'Close' : 'Cancel'}
+                cancelLabel={created ? t('close') : t('cancel')}
                 onCancel={() => changeOpen(false)}
                 pending={pending}
-                pendingLabel={creating ? 'Creating…' : 'Adding…'}
+                pendingLabel={creating ? t('creating') : t('adding')}
                 disabled={!ready}
-                submitLabel={creating ? 'Create webhook and add trigger' : 'Add trigger'}
+                submitLabel={creating ? t('createAndAdd') : t('title')}
               />
             </form>
           </>

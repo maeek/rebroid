@@ -7,7 +7,7 @@ export const removeAllowedCidrAction = {
     category: 'Network',
     iconKey: 'network',
     field: 'cidr',
-    fieldLabel: 'CIDR'
+    fieldLabel: 'network.cidrLabel'
   }),
   renderEditor: CidrActionFields
 }

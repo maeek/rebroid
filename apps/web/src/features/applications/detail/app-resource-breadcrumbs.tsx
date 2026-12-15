@@ -1,5 +1,9 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
 import { PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
 
-export const AppResourceBreadcrumbs = ({ appName = 'Application' }: { appName?: string }) => (
-  <PageBreadcrumbs items={[{ label: 'Devices', href: '/devices' }, { label: appName }]} />
-)
+export const AppResourceBreadcrumbs = ({ appName }: { appName?: string }) => {
+  const t = useTranslations('applications.detail.breadcrumbs')
+  return <PageBreadcrumbs items={[{ label: t('devices'), href: '/devices' }, { label: appName ?? t('appFallback') }]} />
+}

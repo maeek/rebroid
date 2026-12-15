@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { bulkConfirmationText, type EgressGatewayBulkConfirmation } from '../egress-gateway-bulk-actions'
 
@@ -19,8 +20,9 @@ export const BulkEgressGatewaysDialog = ({
   onCancel: () => void
   onClosed: () => void
 }) => {
+  const t = useTranslations('platformEgressGateways')
   if (!confirmation) return null
-  const text = bulkConfirmationText(confirmation)
+  const text = bulkConfirmationText(t, confirmation)
   return (
     <ConfirmMutationDialog
       open={open}

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,7 +20,6 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { runAutomationFromEditorAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
-import { staleRunInputsMessage } from '@/shared/ui/automation/use-manual-run-inputs'
 import { WorkflowRunInputs } from '@/shared/ui/automation/workflow-run-inputs'
 import { useWorkflowTargetOptions, WorkflowTargetField, workflowTargetChoice } from './workflow-target-field'
 import type { AutomationRun, RunAutomationInput } from '@/shared/contracts/automation'
@@ -72,6 +72,7 @@ export function TestWorkflowOnDevice({
   label?: string
   onRunStarted: (started: WorkflowTestRun) => void
 }) {
+  const t = useTranslations('automationWorkflows.testRun')
   const [localOpen, setLocalOpen] = useState(false)
   const open = controlledOpen ?? localOpen
   const setOpen = onOpenChange ?? setLocalOpen
@@ -92,7 +93,7 @@ export function TestWorkflowOnDevice({
             aria-hidden
             className='size-4'
           />
-          {label ?? (unsaved ? 'Test draft' : 'Run on device')}
+          {label ?? (unsaved ? t('testDraft') : t('runOnDevice'))}
         </Button>
       </DialogTrigger>
       {open ? (
@@ -124,6 +125,7 @@ function TestRunDialog({
   close: () => void
   onRunStarted: (started: WorkflowTestRun) => void
 }) {
+  const t = useTranslations('automationWorkflows.testRun')
   const failureText = useFailureText()
   const [choice, setChoice] = useState(readLastTarget)
   const [values, setValues] = useState<Record<string, string>>({})
@@ -155,7 +157,7 @@ function TestRunDialog({
       )
       if ('staleInputs' in result) {
         setValues({})
-        toast({ title: 'Could not run workflow', description: staleRunInputsMessage, variant: 'danger' })
+        toast({ title: t('runFailed'), description: t('staleInputs'), variant: 'danger' })
         return
       }
       rememberTarget(workflowTargetChoice(target))
@@ -164,8 +166,8 @@ function TestRunDialog({
       close()
     } catch (error) {
       toast({
-        title: 'Could not run workflow',
-        ...failureText.toastFields(error, 'Check run history before starting the workflow again.'),
+        title: t('runFailed'),
+        ...failureText.toastFields(error, t('runFailedFallback')),
         variant: 'danger'
       })
     } finally {
@@ -177,38 +179,36 @@ function TestRunDialog({
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>{unsaved ? 'Test draft on a device' : 'Run on a device'}</DialogTitle>
+        <DialogTitle>{unsaved ? t('draftTitle') : t('title')}</DialogTitle>
         <DialogDescription>
-          {unsaved
-            ? 'Runs your current changes once. The saved workflow does not change.'
-            : `Runs “${workflow.name}” and keeps you in the editor.`}
+          {unsaved ? t('draftDescription') : t('description', { name: workflow.name })}
         </DialogDescription>
       </DialogHeader>
       <div className='grid gap-4'>
         {blocked ? (
           <Notice
             tone='warning'
-            title='Fix the workflow first'
-            description='The draft has errors, so it cannot run yet.'
+            title={t('blockedTitle')}
+            description={t('blockedDescription')}
           />
         ) : null}
         <WorkflowTargetField
           options={options}
           value={target ? choice : ''}
           onValueChange={setChoice}
-          label='Device'
-          placeholder='Choose a device'
+          label={t('deviceLabel')}
+          placeholder={t('devicePlaceholder')}
           empty={
             <Notice
-              title='No devices available'
-              description='You need a device you own before testing this workflow.'
+              title={t('noDevicesTitle')}
+              description={t('noDevicesDescription')}
             />
           }
         />
         {target?.kind === 'managed' ? (
           <FormField
             layout='horizontal'
-            label='Start the device if it is stopped'
+            label={t('startIfStopped')}
             controlId='workflow-test-start'
           >
             <Switch
@@ -232,7 +232,7 @@ function TestRunDialog({
               aria-hidden
               className='size-4'
             />
-            {unsaved ? 'Test draft' : 'Run'}
+            {unsaved ? t('testDraft') : t('run')}
           </>
         }
         disabled={!target || running || blocked || options.isFetching}

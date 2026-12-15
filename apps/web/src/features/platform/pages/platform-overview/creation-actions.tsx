@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { addDeviceAction } from '@/shared/model/applications/add-device-action'
@@ -12,5 +13,10 @@ export async function loadOverviewAddDevice() {
     hasPermission(permissions, 'devices:enroll-external') &&
     Boolean(isFeatureEffective(await loadFeatureFlags(), 'feature.external-devices'))
   const action = addDeviceAction(canCreate, canEnroll)
-  return action && { href: action.href, label: action.href === '/devices/new' ? 'Add device' : action.label }
+  if (!action) return null
+  const t = await getTranslations('platformPages.overview.addDevice')
+  let label = t('chooser')
+  if (canCreate && !canEnroll) label = t('managed')
+  else if (canEnroll && !canCreate) label = t('external')
+  return { href: action.href, label }
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { activeWorkflowRunsHref } from '@/features/automations/automations-page/traces/active-workflow-runs-href'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
@@ -15,7 +16,6 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
-import { deliveryStatusLabels } from '../../pages/webhooks/editor-grids'
 import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
 import { AutomationRunTrace } from './automation-run-trace'
 import { AutomationTracesSection } from './automation-traces-section'
@@ -57,6 +57,7 @@ export function AutomationTracesPage({
   initialRun?: AutomationRun
   selectedRunId?: string
 }) {
+  const t = useTranslations('automationRuns.page')
   const detail = useQuery({
     queryKey: ['workflow-trace-run', initialRun?.automationId, selectedRunId],
     queryFn: ({ signal }) => {
@@ -75,22 +76,22 @@ export function AutomationTracesPage({
   const editorHref = automation ? `/automations/${encodeURIComponent(automation.id)}` : undefined
   const historyHref = automation ? workflowTraceHref(automation.id) : '/automations/runs'
   const trail = [
-    { label: 'Workflows', href: '/automations' },
-    { label: automation?.name ?? 'Workflow', href: editorHref }
+    { label: t('workflows'), href: '/automations' },
+    { label: automation?.name ?? t('workflow'), href: editorHref }
   ]
   if (selectedRunId !== undefined) {
-    const runLabel = automation?.name ?? 'Workflow run'
+    const runLabel = automation?.name ?? t('workflowRun')
     const target = selectedRun && applications.find(app => app.id === selectedRun.targetDeviceId)
     return (
       <StandardPage>
         <PageHeader
-          section={{ label: 'Automations' }}
+          section={{ label: t('section') }}
           trail={
             automation || loading
-              ? [...trail, { label: 'Run history', href: historyHref }]
+              ? [...trail, { label: t('runHistory'), href: historyHref }]
               : [
                   {
-                    label: catalogDisabled ? 'Active workflow runs' : 'All runs',
+                    label: catalogDisabled ? t('activeRuns') : t('allRuns'),
                     href: catalogDisabled ? activeWorkflowRunsHref : '/automations/runs'
                   }
                 ]
@@ -108,7 +109,7 @@ export function AutomationTracesPage({
               runLabel
             )
           }
-          breadcrumbLabel='Run details'
+          breadcrumbLabel={t('runDetails')}
           description={
             target && selectedRun ? (
               <ResourceLink
@@ -126,28 +127,23 @@ export function AutomationTracesPage({
         <PageContent>
           {source ? (
             <p className='text-sm'>
-              Started by <ResourceLink href={source.href}>{source.name}</ResourceLink>
+              {t.rich('startedBy', {
+                source: () => <ResourceLink href={source.href}>{source.name}</ResourceLink>
+              })}
             </p>
           ) : (
             (selectedRun?.automationTriggerId || selectedRun?.webhookEndpointId) && (
               <p className='break-all text-sm text-foreground-muted'>
-                Recorded source · {selectedRun.automationTriggerId ?? selectedRun.webhookEndpointId}
+                {t('recordedSource', { id: selectedRun.automationTriggerId ?? selectedRun.webhookEndpointId ?? '' })}
               </p>
             )
           )}
           {loading ? (
             <WorkflowRunSummaryPanel
               loading
-              fields={[
-                'Run ID',
-                'Target device',
-                'Profile',
-                'Trigger',
-                'Created',
-                'Started',
-                'Finished',
-                'Duration'
-              ].map(label => ({ label, value: null }))}
+              fields={(
+                ['runId', 'targetDevice', 'profile', 'trigger', 'created', 'started', 'finished', 'duration'] as const
+              ).map(field => ({ label: t(`loadingFields.${field}`), value: null }))}
             />
           ) : null}
           {selectedRun ? (
@@ -161,9 +157,9 @@ export function AutomationTracesPage({
           {!loading && !selectedRun ? (
             <StateView
               kind='not-found'
-              title='Workflow run unavailable'
-              description='This run could not be found in this workflow.'
-              actions={[{ label: 'Run history', href: historyHref }]}
+              title={t('runUnavailable')}
+              description={t('runUnavailableDescription')}
+              actions={[{ label: t('runHistory'), href: historyHref }]}
             />
           ) : null}
         </PageContent>
@@ -176,17 +172,17 @@ export function AutomationTracesPage({
       className='gap-0'
     >
       <PageHeader
-        section={{ label: 'Automations' }}
+        section={{ label: t('section') }}
         trail={trail}
-        title={loading ? <PageTitleSkeleton /> : `${automation?.name} run history`}
+        title={loading ? <PageTitleSkeleton /> : t('title', { name: automation?.name ?? '' })}
         actions={canRun && automation ? <RunWorkflowOnDevice workflow={automation} /> : undefined}
-        breadcrumbLabel='Run history'
+        breadcrumbLabel={t('runHistory')}
       />
       <PageContent className='grid gap-6'>
-        {deliveries === null && <p role='status'>Recent webhook deliveries could not be loaded.</p>}
+        {deliveries === null && <p role='status'>{t('deliveriesFailed')}</p>}
         {automation && deliveries?.length ? (
           <details className='rounded-control border border-surface-border p-3'>
-            <summary className='cursor-pointer font-medium'>Recent webhook deliveries ({deliveries.length})</summary>
+            <summary className='cursor-pointer font-medium'>{t('deliveries', { count: deliveries.length })}</summary>
             <ul className='mt-2 divide-y divide-surface-border'>
               {deliveries.map(delivery => (
                 <li
@@ -196,8 +192,8 @@ export function AutomationTracesPage({
                   <div>
                     <ResourceLink href={'/automations/webhooks/' + encodeURIComponent(delivery.endpointId)}>
                       {delivery.endpointName}
-                    </ResourceLink>{' '}
-                    ·{' '}
+                    </ResourceLink>
+                    {' · '}
                     <DateTimeValue
                       compact
                       value={delivery.createdAt}
@@ -210,10 +206,10 @@ export function AutomationTracesPage({
                     >
                       {outcome.runId ? (
                         <ResourceLink href={workflowTraceHref(automation.id, outcome.runId)}>
-                          Run queued · Open run
+                          {t('deliveryRunQueued')}
                         </ResourceLink>
                       ) : (
-                        <span>Request received, no run started · {deliveryStatusLabels[outcome.status]}</span>
+                        <span>{t('deliveryNoRun', { status: outcome.status })}</span>
                       )}
                       {outcome.targetDeviceId && (
                         <span>
@@ -229,7 +225,7 @@ export function AutomationTracesPage({
                             encodeURIComponent(outcome.listenerId)
                           }
                         >
-                          Review inputs
+                          {t('reviewInputs')}
                         </ResourceLink>
                       )}
                     </div>

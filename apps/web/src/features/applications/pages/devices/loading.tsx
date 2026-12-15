@@ -2,6 +2,7 @@
 
 import { IconPlus } from '@tabler/icons-react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -13,6 +14,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 
 const noop = () => {}
 export function DevicesLoading() {
+  const t = useTranslations('applications.devices')
   const params = useSearchParams()
   const gallery = params.get('view') !== 'list'
   const source = params.get('source')
@@ -21,9 +23,9 @@ export function DevicesLoading() {
       renderPage={(toolbar, content) => (
         <StandardPage>
           <PageHeader
-            section={{ label: 'Devices' }}
+            section={{ label: t('title') }}
             compact
-            title='Devices'
+            title={t('title')}
             subtitle={
               <div className='flex h-5 items-center'>
                 <Skeleton className='h-3 w-16' />
@@ -33,7 +35,7 @@ export function DevicesLoading() {
             actions={
               <Button disabled>
                 <IconPlus aria-hidden />
-                Add device
+                {t('add.any')}
               </Button>
             }
           />
@@ -42,30 +44,31 @@ export function DevicesLoading() {
       )}
       search={{
         value: params.get('q') ?? '',
-        placeholder: 'Search devices',
-        label: 'Search by device name, APK, or package',
+        placeholder: t('search.placeholder'),
+        label: t('search.label'),
+        scopeLabel: t('title'),
         onChange: noop,
         onSubmit: noop
       }}
-      filter={{ button: { label: 'Filter & sort' }, content: <Skeleton className='h-9' /> }}
+      filter={{ button: { label: t('filters.button') }, content: <Skeleton className='h-9' /> }}
       disabled
       toolbarLayout='compact'
       refresh={
         <PlatformPageRefreshButton
           disabled
-          label='Refresh devices'
+          label={t('refresh')}
           onRefresh={noop}
         />
       }
     >
       <div
         role='status'
-        aria-label='Loading devices'
+        aria-label={t('loading')}
         className='grid min-w-0 gap-3'
       >
         {gallery ? (
           <section
-            aria-label='Devices'
+            aria-label={t('title')}
             className='@container/gallery grid min-w-0 gap-3'
           >
             {source !== 'external' && (
@@ -73,7 +76,7 @@ export function DevicesLoading() {
                 <Skeleton className='h-(--page-header-control-size) w-20' />
               </div>
             )}
-            <AppGalleryGrid label='Devices'>
+            <AppGalleryGrid label={t('title')}>
               {[0, 1, 2, 3].map(position => (
                 <AppGalleryCard
                   key={position}
@@ -86,11 +89,11 @@ export function DevicesLoading() {
           <div className='grid min-w-0 gap-7'>
             {source !== 'external' && (
               <section
-                aria-label='Virtual devices'
+                aria-label={t('sections.managed')}
                 className='grid min-w-0 gap-3'
               >
                 <div className='flex h-[calc(var(--page-header-control-size)+0.5rem)] items-center gap-2'>
-                  <h2 className='font-medium'>Virtual devices</h2>
+                  <h2 className='font-medium'>{t('sections.managed')}</h2>
                   <Skeleton className='h-(--page-header-control-size) w-20' />
                 </div>
                 <Skeleton className='h-16' />
@@ -98,10 +101,10 @@ export function DevicesLoading() {
             )}
             {source !== 'managed' && (
               <section
-                aria-label='External devices'
+                aria-label={t('sections.external')}
                 className='grid min-w-0 gap-3'
               >
-                <h2 className='font-medium'>External devices</h2>
+                <h2 className='font-medium'>{t('sections.external')}</h2>
                 <Skeleton className='h-16' />
               </section>
             )}

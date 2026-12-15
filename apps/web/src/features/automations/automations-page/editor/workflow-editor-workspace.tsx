@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import { IconArrowBackUp, IconArrowForwardUp } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
@@ -35,6 +36,7 @@ export const WorkflowEditorWorkspace = ({
   onToggleYaml: () => void
 }) => {
   // The visual editor is a full-bleed canvas on xl: the toolbar floats over it as panels.
+  const t = useTranslations('automationEditor.workspace')
   const floating = !yamlOpen
   const workspaceRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLElement>(null)
@@ -96,7 +98,7 @@ export const WorkflowEditorWorkspace = ({
           )}
         >
           <PageBreadcrumbs
-            items={[{ label: 'Workflows', href: '/automations' }, { label: title }]}
+            items={[{ label: t('breadcrumb'), href: '/automations' }, { label: title }]}
             className={cn(
               'lg:mt-0 [&>ol]:min-h-(--page-header-control-size) [&>ol]:flex-nowrap [&>ol]:items-center',
               // The trail stays on one line, so the parent links keep their width and only the title truncates.
@@ -110,7 +112,7 @@ export const WorkflowEditorWorkspace = ({
               >
                 <EditableTitle
                   title={title}
-                  label='Workflow name'
+                  label={t('nameLabel')}
                   onRename={disabled || yamlOpen ? undefined : onRename}
                 />
               </span>
@@ -119,7 +121,7 @@ export const WorkflowEditorWorkspace = ({
         </div>
         <div
           role='group'
-          aria-label='Workflow edit history'
+          aria-label={t('history')}
           className={cn(
             'flex items-center',
             floating &&
@@ -131,8 +133,8 @@ export const WorkflowEditorWorkspace = ({
             type='button'
             size='icon-sm'
             variant='ghost'
-            aria-label='Undo'
-            title='Undo (Ctrl/⌘+Z)'
+            aria-label={t('undo')}
+            title={t('undoShortcut')}
             className='max-lg:size-11'
             disabled={disabled || !history?.canUndo}
             onClick={history?.undo}
@@ -143,8 +145,8 @@ export const WorkflowEditorWorkspace = ({
             type='button'
             size='icon-sm'
             variant='ghost'
-            aria-label='Redo'
-            title='Redo (Ctrl/⌘+Shift+Z)'
+            aria-label={t('redo')}
+            title={t('redoShortcut')}
             className='max-lg:size-11'
             disabled={disabled || !history?.canRedo}
             onClick={history?.redo}
@@ -192,7 +194,7 @@ export const WorkflowEditorWorkspace = ({
         )}
       >
         <fieldset
-          aria-label='Workflow editor'
+          aria-label={t('editorLabel')}
           disabled={disabled}
           inert={disabled || undefined}
           className={cn('relative z-0 min-w-0', yamlOpen && 'flex min-h-0 flex-1 flex-col')}
@@ -214,12 +216,13 @@ function EditorModeControl({
   disabled: boolean
   onToggleYaml: () => void
 }) {
+  const t = useTranslations('automationEditor.workspace')
   const option =
     'relative z-10 h-[calc(var(--page-header-control-visual-size)-0.25rem)] rounded-full px-3 whitespace-nowrap text-sm font-medium transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
   return (
     <div
       role='group'
-      aria-label='Editor mode'
+      aria-label={t('mode')}
       data-toolbar-pill=''
       className='relative hidden grid-cols-2 rounded-full bg-surface-band p-0.5 lg:grid'
     >
@@ -237,7 +240,7 @@ function EditorModeControl({
         className={cn(option, yamlOpen ? 'text-foreground-muted hover:text-foreground' : 'text-foreground')}
         onClick={yamlOpen ? onToggleYaml : undefined}
       >
-        Visual editor
+        {t('visualMode')}
       </button>
       <button
         type='button'
@@ -246,7 +249,7 @@ function EditorModeControl({
         className={cn(option, yamlOpen ? 'text-foreground' : 'text-foreground-muted hover:text-foreground')}
         onClick={yamlOpen ? undefined : onToggleYaml}
       >
-        YAML
+        {t('yamlMode')}
       </button>
     </div>
   )

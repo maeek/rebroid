@@ -1,0 +1,53 @@
+{
+  "policyFailure": {
+    "title": "Zasady sieciowe są niedostępne",
+    "description": "Odśwież stronę, aby wczytać zasady aplikacji."
+  },
+  "access": {
+    "approved": "Tylko zatwierdzone miejsca docelowe",
+    "internet": "Tylko internet",
+    "unrestricted": "Bez ograniczeń"
+  },
+  "columns": {
+    "application": "Aplikacja",
+    "runtime": "Środowisko uruchomieniowe",
+    "access": "Dostęp wychodzący",
+    "destinations": "Miejsca docelowe",
+    "enforcement": "Egzekwowanie przez zaporę"
+  },
+  "destinations": {
+    "all": "Wszystkie miejsca docelowe",
+    "internetOnly": "Internet, bez sieci lokalnych",
+    "defaultsOnly": "Tylko domyślne Rebroid",
+    "internetPlus": "Internet oraz",
+    "moreRanges": "{count, plural, one {# dozwolony zakres więcej} few {# dozwolone zakresy więcej} many {# dozwolonych zakresów więcej} other {# dozwolonego zakresu więcej}}"
+  },
+  "grid": {
+    "sectionTitle": "Zasady sieciowe",
+    "search": "Szukaj zasad",
+    "accessFilter": "Dostęp wychodzący",
+    "anyAccess": "Dowolny tryb dostępu",
+    "runtimeFilter": "Środowisko uruchomieniowe",
+    "anyRuntime": "Dowolny stan środowiska",
+    "enforcementFilter": "Egzekwowanie przez zaporę",
+    "anyEnforcement": "Dowolny stan egzekwowania",
+    "accessChip": "Dostęp",
+    "runtimeChip": "Środowisko",
+    "enforcementChip": "Egzekwowanie",
+    "rowsLabel": "Aplikacje objęte zaporą",
+    "emptyTitle": "Brak zasad aplikacji",
+    "emptyDescription": "Zasady sieciowe pojawią się tutaj po skonfigurowaniu kontenerów aplikacji."
+  },
+  "sync": {
+    "pending": "Synchronizowanie…",
+    "selected": "Synchronizuj zaznaczone ({count})",
+    "all": "Synchronizuj wszystkie reguły",
+    "allSynced": "Zsynchronizowano reguły zapory",
+    "allSyncedDescription": "Zapora odświeżyła reguły na podstawie zapisanych zasad i usunęła nieaktualne reguły.",
+    "partialTitle": "Nie udało się potwierdzić części reguł zapory",
+    "partialDescription": "Zsynchronizowano: {synced}. Do ponowienia pozostają zaznaczone: {failed}.",
+    "selectedSynced": "Zsynchronizowano zaznaczone reguły zapory",
+    "failed": "Nie udało się zsynchronizować reguł zapory",
+    "failedFallback": "Sprawdź usługę zapory i spróbuj ponownie."
+  }
+}

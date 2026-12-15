@@ -1,45 +1,45 @@
+import { useTranslations } from 'next-intl'
 import { SelectField, TextField } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import { createNoInputAction } from '../shared/definition-builders'
 import { DurationField } from '../shared/duration-field'
 import { stringInputValue } from '../shared/input-values'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
+
+/** An example value, the same in every language. */
+const settingKeyExample = 'screen_brightness…'
 
 export const expandQuickSettingsAction = createNoInputAction({
   uses: 'android.expandQuickSettings',
   category: 'Device',
   iconKey: 'device',
-  noInputMessage: 'Opens the Android Quick Settings panel.'
+  noInputMessage: 'systemPanels.expandQuickSettings'
 })
 export const collapsePanelsAction = createNoInputAction({
   uses: 'android.collapsePanels',
   category: 'Device',
   iconKey: 'device',
-  noInputMessage: 'Closes the open Android system panel.'
+  noInputMessage: 'systemPanels.collapsePanels'
 })
 
-export const openSystemSettingsAction: AutomationActionDefinition = {
-  uses: 'android.openSystemSettings',
-  category: 'Device',
-  iconKey: 'device',
-  defaultInput: () => ({ screen: 'main', timeoutMs: 10000 }),
-  summary: () => 'Main Settings screen',
-  renderEditor: ({ input, patchInput }) => (
+function OpenSystemSettingsEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
+  const t = useTranslations('automationActions')
+  return (
     <AdvancedActionFields
-      label='Settings options'
-      summary={input.timeoutMs !== undefined && input.timeoutMs !== 10000 ? 'Custom timeout' : undefined}
+      label={t('openSettings.advanced')}
+      summary={input.timeoutMs !== undefined && input.timeoutMs !== 10000 ? t('fields.customTimeout') : undefined}
     >
       <SelectField
         field='screen'
-        label='Settings screen'
+        label={t('openSettings.screen')}
         value={stringInputValue(input, 'screen', 'main')}
-        options={[{ value: 'main', label: 'Main Settings screen' }]}
+        options={[{ value: 'main', label: t('openSettings.mainScreen') }]}
         onChange={screen => patchInput({ screen })}
       />
       <DurationField
         input={input}
         field='timeoutMs'
-        label='Timeout'
+        label={t('fields.timeout')}
         fallback={10000}
         min={100}
         patchInput={patchInput}
@@ -48,45 +48,69 @@ export const openSystemSettingsAction: AutomationActionDefinition = {
   )
 }
 
-export const getSettingAction: AutomationActionDefinition = {
-  uses: 'android.getSetting',
+export const openSystemSettingsAction: AutomationActionDefinition = {
+  uses: 'android.openSystemSettings',
   category: 'Device',
   iconKey: 'device',
-  defaultInput: () => ({ namespace: 'system', key: '', timeoutMs: 10000 }),
-  summary: input => stringInputValue(input, 'key') || 'Choose a setting',
+  defaultInput: () => ({ screen: 'main', timeoutMs: 10000 }),
+  summary: (_input, t) => t('openSettings.mainScreen'),
   renderEditor: ({ input, patchInput }) => (
+    <OpenSystemSettingsEditor
+      input={input}
+      patchInput={patchInput}
+    />
+  )
+}
+
+function GetSettingEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
+  const t = useTranslations('automationActions')
+  return (
     <div className='grid gap-4'>
       <SelectField
         field='namespace'
-        label='Namespace'
+        label={t('getSetting.namespace')}
         value={stringInputValue(input, 'namespace', 'system')}
         options={[
-          { value: 'system', label: 'System' },
-          { value: 'secure', label: 'Secure' },
-          { value: 'global', label: 'Global' }
+          { value: 'system', label: t('getSetting.system') },
+          { value: 'secure', label: t('getSetting.secure') },
+          { value: 'global', label: t('getSetting.global') }
         ]}
         onChange={namespace => patchInput({ namespace })}
       />
       <TextField
         field='key'
-        label='Setting key'
-        placeholder='screen_brightness…'
+        label={t('getSetting.key')}
+        placeholder={settingKeyExample}
         value={stringInputValue(input, 'key')}
         onChange={key => patchInput({ key })}
       />
       <AdvancedActionFields
-        label='Read timeout'
-        summary={input.timeoutMs !== undefined && input.timeoutMs !== 10000 ? 'Custom timeout' : undefined}
+        label={t('getSetting.advanced')}
+        summary={input.timeoutMs !== undefined && input.timeoutMs !== 10000 ? t('fields.customTimeout') : undefined}
       >
         <DurationField
           input={input}
           field='timeoutMs'
-          label='Timeout'
+          label={t('fields.timeout')}
           fallback={10000}
           min={100}
           patchInput={patchInput}
         />
       </AdvancedActionFields>
     </div>
+  )
+}
+
+export const getSettingAction: AutomationActionDefinition = {
+  uses: 'android.getSetting',
+  category: 'Device',
+  iconKey: 'device',
+  defaultInput: () => ({ namespace: 'system', key: '', timeoutMs: 10000 }),
+  summary: (input, t) => stringInputValue(input, 'key') || t('getSetting.summaryEmpty'),
+  renderEditor: ({ input, patchInput }) => (
+    <GetSettingEditor
+      input={input}
+      patchInput={patchInput}
+    />
   )
 }

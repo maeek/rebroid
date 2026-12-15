@@ -2,34 +2,38 @@ import type { AndroidApplication } from '@/shared/contracts/application'
 import type { DisplaySidecarSession } from '@/shared/contracts/diagnostics'
 import type { SortingState } from '@tanstack/react-table'
 
-export const castingErrorMessage = (error: unknown) =>
-  (error instanceof Error ? error.message : 'Unknown error').replace(/display sidecar/gi, 'casting sidecar')
+export const castingErrorMessage = (error: unknown, fallback: string) =>
+  (error instanceof Error ? error.message : fallback).replace(/display sidecar/gi, 'casting sidecar')
 
-export const formatHealthDetail = (value: unknown) => {
-  if (value === null) return 'none'
+/** A raw health detail as display text; `null`, `true` and `false` use the given words. */
+export const formatHealthDetail = (value: unknown, words: { none: string; yes: string; no: string }) => {
+  if (value === null) return words.none
   if (typeof value === 'string') return value
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (typeof value === 'boolean') return value ? words.yes : words.no
   if (typeof value === 'number') return String(value)
   return undefined
 }
 
 export const activeStatuses = new Set(['created', 'active'])
 
-export const castingDetailLabels: Record<string, string> = {
-  autoStart: 'Auto start',
-  containerId: 'Container ID',
-  containerName: 'Container name',
-  error: 'Error',
-  exitCode: 'Exit code',
-  finishedAt: 'Finished at',
-  image: 'Image',
-  port: 'Port',
-  publishedHostPort: 'Published host port',
-  containerStatus: 'Container status',
-  oomKilled: 'Killed for running out of memory',
-  startedAt: 'Started at',
-  restartCount: 'Restart count'
-}
+/** Health details shown for the display service, in display order. */
+export const castingDetailKeys = [
+  'autoStart',
+  'containerId',
+  'containerName',
+  'error',
+  'exitCode',
+  'finishedAt',
+  'image',
+  'port',
+  'publishedHostPort',
+  'containerStatus',
+  'oomKilled',
+  'startedAt',
+  'restartCount'
+] as const
+
+export type CastingDetailKey = (typeof castingDetailKeys)[number]
 
 export const sortSessions = (sessions: DisplaySidecarSession[], sorting: SortingState) => {
   const activeSorting = sorting.length > 0 ? sorting : [{ id: 'lastActivityAt', desc: true }]

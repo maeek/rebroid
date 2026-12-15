@@ -1,14 +1,17 @@
 import type { ApkBlockScope, ApkLibraryAction, ApkLibraryEntry } from '@/shared/contracts/apk-library'
 
-export const statusFilters = { all: 'Any status', ready: 'Ready', blocked: 'Blocked' } as const
-export const usageFilters = { all: 'Any usage', unused: 'Unused', used: 'In use' } as const
-type StatusFilter = keyof typeof statusFilters
-type UsageFilter = keyof typeof usageFilters
+export const statusFilters = ['all', 'ready', 'blocked'] as const
+export const usageFilters = ['all', 'unused', 'used'] as const
+type StatusFilter = (typeof statusFilters)[number]
+type UsageFilter = (typeof usageFilters)[number]
 
-export const scopeLabels = {
-  sha256: 'Exact file (SHA-256)',
-  package: 'All versions of the Android package'
-} as const
+/** Why an entry is left out of an action. Labels are `applications.apks.exclusion.<id>`. */
+export type ActionExclusion =
+  | { id: 'fileRemoved' }
+  | { id: 'inUse'; apps: string[] }
+  | { id: 'noScopeValue' }
+  | { id: 'alreadyBlocked' }
+  | { id: 'notBlocked' }
 
 export const blockRuleValue = (entry: ApkLibraryEntry, scope: ApkBlockScope) =>
   scope === 'sha256' ? entry.sha256 : entry.packageName
@@ -37,25 +40,26 @@ export const filterLibraryEntries = (
   })
 }
 
-export const getActionExclusion = (entry: ApkLibraryEntry, action: ApkLibraryAction, scope: ApkBlockScope) => {
+export const getActionExclusion = (
+  entry: ApkLibraryEntry,
+  action: ApkLibraryAction,
+  scope: ApkBlockScope
+): ActionExclusion | null => {
   if (action === 'delete') {
-    if (entry.sizeBytes === null) return 'File already removed'
-    if (entry.apps.length) return `Used by ${entry.apps.map(app => app.name).join(', ')}`
+    if (entry.sizeBytes === null) return { id: 'fileRemoved' }
+    if (entry.apps.length) return { id: 'inUse', apps: entry.apps.map(app => app.name) }
     return null
   }
-  if (action === 'block' && entry.sizeBytes === null) return 'File already removed'
-  if (!blockRuleValue(entry, scope)) return 'This APK has no value for this scope'
+  if (action === 'block' && entry.sizeBytes === null) return { id: 'fileRemoved' }
+  if (!blockRuleValue(entry, scope)) return { id: 'noScopeValue' }
   const hasRule = entry.rules.some(rule => rule.scope === scope)
-  if (action === 'block' && hasRule) return 'Already blocked at this scope'
-  if (action === 'unblock' && !hasRule) return 'There is no block at this scope'
+  if (action === 'block' && hasRule) return { id: 'alreadyBlocked' }
+  if (action === 'unblock' && !hasRule) return { id: 'notBlocked' }
   return null
 }
 
 export const availableBlockScopes = (entries: ApkLibraryEntry[], action: 'block' | 'unblock'): ApkBlockScope[] =>
   (['sha256', 'package'] as const).filter(scope => entries.some(entry => !getActionExclusion(entry, action, scope)))
 
-export const readLibraryFilter = <T extends string>(
-  value: string | null,
-  allowed: Record<T, string>,
-  fallback: T
-): T => (value && Object.hasOwn(allowed, value) ? (value as T) : fallback)
+export const readLibraryFilter = <T extends string>(value: string | null, allowed: readonly T[], fallback: T): T =>
+  value && (allowed as readonly string[]).includes(value) ? (value as T) : fallback

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { AppViewerActions } from '@/features/applications/viewer/actions/app-viewer-actions'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
@@ -18,6 +19,7 @@ export const AppWorkspaceContent = ({ toolId }: { toolId: RuntimeToolId }) => {
 }
 
 export const AppWorkspaceLayout = ({ toolId, children }: { toolId: RuntimeToolId; children: ReactNode }) => {
+  const t = useTranslations('applications.detail.workspace')
   const { app, permissions, isForeignOwnedApp, canViewAuditActivity } = useApplicationViewerApp()
   return (
     <AppResourceLayout
@@ -43,11 +45,11 @@ export const AppWorkspaceLayout = ({ toolId, children }: { toolId: RuntimeToolId
     >
       {isForeignOwnedApp ? (
         <Notice
-          title='Runtime tools are private'
+          title={t('privateTitle')}
           description={
             hasPermission(permissions, 'applications:create')
-              ? 'Use Copy to my apps to use runtime tools with a separate copy of this app.'
-              : 'Only the app owner can use these runtime tools.'
+              ? t('privateCopyDescription')
+              : t('privateOwnerDescription')
           }
         />
       ) : (

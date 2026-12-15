@@ -8,6 +8,7 @@ import {
   IconDeselect,
   IconTrash
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -17,8 +18,6 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useAppsListContext } from './apps-list-context'
-
-const itemCount = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`
 
 export function AppsSelectionActions() {
   const {
@@ -35,6 +34,7 @@ export function AppsSelectionActions() {
     startableSelectedCount,
     stoppableSelectedCount
   } = useAppsListContext()
+  const t = useTranslations('applications.list.selection')
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -44,14 +44,14 @@ export function AppsSelectionActions() {
           size='sm'
           disabled={isBulkWorking}
         >
-          Actions{' '}
+          {t('actions')}{' '}
           <IconChevronDown
             aria-hidden
             className='size-3.5'
           />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent aria-label='Managed device actions'>
+      <DropdownMenuContent aria-label={t('menuLabel')}>
         {canStart && (
           <DropdownMenuItem
             disabled={isBulkWorking || startableSelectedCount === 0}
@@ -61,7 +61,7 @@ export function AppsSelectionActions() {
               aria-hidden
               className='size-4'
             />{' '}
-            Start {itemCount(startableSelectedCount)}
+            {t('start', { count: startableSelectedCount })}
           </DropdownMenuItem>
         )}
         {canStop && (
@@ -73,7 +73,7 @@ export function AppsSelectionActions() {
               aria-hidden
               className='size-4'
             />{' '}
-            Stop {itemCount(stoppableSelectedCount)}
+            {t('stop', { count: stoppableSelectedCount })}
           </DropdownMenuItem>
         )}
         {canDelete && (
@@ -86,7 +86,7 @@ export function AppsSelectionActions() {
               aria-hidden
               className='size-4'
             />{' '}
-            Delete {itemCount(deletableSelectedCount)}
+            {t('delete', { count: deletableSelectedCount })}
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
@@ -98,7 +98,7 @@ export function AppsSelectionActions() {
             aria-hidden
             className='size-4'
           />{' '}
-          Select all
+          {t('selectAll')}
         </DropdownMenuItem>
         <DropdownMenuItem
           disabled={isBulkWorking || selectionCount === 0}
@@ -108,7 +108,7 @@ export function AppsSelectionActions() {
             aria-hidden
             className='size-4'
           />{' '}
-          Clear selection
+          {t('clearSelection')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

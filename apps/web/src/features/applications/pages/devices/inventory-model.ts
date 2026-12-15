@@ -1,11 +1,6 @@
 import { isAppInProgress, isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
-import {
-  externalDeviceHref,
-  externalDeviceStatusLabel,
-  externalDeviceViewerHref
-} from '@/shared/model/applications/external-device-links'
+import { externalDeviceHref, externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
 import type { ExternalDevice, ExternalDeviceAvailability } from '@/shared/contracts/external-device'
 
@@ -19,28 +14,20 @@ export type ExternalInventory = {
   administrator: boolean
   userId: string
 }
-export const managementLabels = { managed: 'Virtual device', external: 'External' } as const
-export const sourceOptions = { all: 'All sources', ...managementLabels }
-export const statusOptions = {
-  all: 'All statuses',
-  running: 'Running',
-  stopped: 'Stopped',
-  working: 'In progress',
-  error: 'Needs attention',
-  ready: 'Verified and connected',
-  disconnected: 'Disconnected',
-  verification: 'Verification required'
-}
-export const ownershipOptions = { all: 'All owners', mine: 'Owned by me', others: 'Owned by others' }
+/** Filter and sort choices by id; the page labels them as `applications.devices.filters.<filter>.<id>`. */
+export const inventoryChoices = {
+  source: ['all', 'managed', 'external'],
+  status: ['all', 'running', 'stopped', 'working', 'error', 'ready', 'disconnected', 'verification'],
+  owner: ['all', 'mine', 'others'],
+  sort: ['smart', 'name', 'descending', 'running', 'recent'],
+  view: ['gallery', 'list']
+} as const
 /** `smart` puts running devices first, then names, and lets the gallery fill row gaps around wide screens. */
 export const defaultSort = 'smart'
-export const sortOptions = {
-  smart: 'Smart',
-  name: 'Name A–Z',
-  descending: 'Name Z–A',
-  running: 'Running first',
-  recent: 'Recently opened'
-}
+export const isInventoryChoice = <Filter extends keyof typeof inventoryChoices>(
+  filter: Filter,
+  value: string
+): value is (typeof inventoryChoices)[Filter][number] => (inventoryChoices[filter] as readonly string[]).includes(value)
 export const readFilters = (params: Pick<URLSearchParams, 'get'>) => ({
   query: params.get('q')?.trim() ?? '',
   source: params.get('source') ?? 'all',
@@ -49,12 +36,8 @@ export const readFilters = (params: Pick<URLSearchParams, 'get'>) => ({
 })
 export const titleForDevice = (device: InventoryDevice) =>
   device.kind === 'managed' ? appResourceHref(device.id) : externalDeviceHref(device.id)
-export const statusForDevice = (device: InventoryDevice) =>
-  device.kind === 'managed'
-    ? getAppStatusLabel(device.status, device.lifecycleStage)
-    : externalDeviceStatusLabel[device.connection.state]
 const statusMatches = (device: InventoryDevice, filter: string) => {
-  if (!Object.hasOwn(statusOptions, filter) || filter === 'all') return true
+  if (!isInventoryChoice('status', filter) || filter === 'all') return true
   if (device.kind === 'managed')
     return filter === 'working' ? isAppInProgress(device.status, device.lifecycleStage) : device.status === filter
   const { state } = device.connection
@@ -63,12 +46,15 @@ const statusMatches = (device: InventoryDevice, filter: string) => {
   if (filter === 'verification') return state.startsWith('awaiting_')
   return state === filter
 }
-export function packageMatch(device: InventoryDevice, query: string) {
+/** The APK field a search matched when the device name did not, such as its package name. */
+export type PackageMatch = { field: 'apk' | 'package'; value: string }
+export function packageMatch(device: InventoryDevice, query: string): PackageMatch | null {
   if (device.kind !== 'managed' || !query) return null
   const search = query.toLocaleLowerCase()
   if (device.name.toLocaleLowerCase().includes(search)) return null
-  if (device.apkLabel?.toLocaleLowerCase().includes(search)) return `APK · ${device.apkLabel}`
-  if (device.apkPackageName?.toLocaleLowerCase().includes(search)) return `Package · ${device.apkPackageName}`
+  if (device.apkLabel?.toLocaleLowerCase().includes(search)) return { field: 'apk', value: device.apkLabel }
+  if (device.apkPackageName?.toLocaleLowerCase().includes(search))
+    return { field: 'package', value: device.apkPackageName }
   return null
 }
 export function matchesInventory(device: InventoryDevice, filters: ReturnType<typeof readFilters>, userId: string) {
@@ -84,26 +70,28 @@ export function matchesInventory(device: InventoryDevice, filters: ReturnType<ty
     !!packageMatch(device, query)
   )
 }
+/** A device's primary action; the page labels it as `applications.devices.action.<action>`. */
+export type DeviceActionId = 'details' | 'openLiveScreen' | 'start' | 'verify' | 'reconnect'
 export function deviceAction(
   device: InventoryDevice,
   access: { userId: string; canStart: boolean; canEnroll: boolean; canConnect: boolean; externalEnabled: boolean }
-) {
+): { action: DeviceActionId; href: string | null } {
   const owned = device.ownerUserId === access.userId
-  const detail = { label: 'View details', href: titleForDevice(device) }
+  const detail = { action: 'details' as const, href: titleForDevice(device) }
   if (device.kind === 'managed') {
     if (!owned || isAppInProgress(device.status, device.lifecycleStage)) return detail
     if (device.status === 'running' && device.lifecycleStage === 'ready')
-      return { label: 'Open live screen', href: `/viewer/devices/${encodeURIComponent(device.id)}` }
-    if (isAppStartable(device.status) && access.canStart) return { label: 'Start', href: null }
+      return { action: 'openLiveScreen', href: `/viewer/devices/${encodeURIComponent(device.id)}` }
+    if (isAppStartable(device.status) && access.canStart) return { action: 'start', href: null }
     return detail
   }
   if (!owned || !access.externalEnabled) return detail
   const { state, attachmentId, attemptId } = device.connection
   if (state === 'ready' && attachmentId && access.canConnect)
-    return { label: 'Open live screen', href: externalDeviceViewerHref(device.id, attachmentId) }
+    return { action: 'openLiveScreen', href: externalDeviceViewerHref(device.id, attachmentId) }
   if (state === 'awaiting_verification' && attemptId && access.canEnroll)
-    return { label: 'Verify device', href: externalDeviceHref(device.id, 'connection') }
+    return { action: 'verify', href: externalDeviceHref(device.id, 'connection') }
   if ((state === 'offline' || state === 'disconnected') && access.canConnect)
-    return { label: 'Reconnect', href: externalDeviceHref(device.id, 'connection') }
+    return { action: 'reconnect', href: externalDeviceHref(device.id, 'connection') }
   return detail
 }

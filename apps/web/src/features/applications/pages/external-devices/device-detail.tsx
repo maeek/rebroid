@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from 'react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -49,6 +50,7 @@ export async function ExternalDeviceDetail({
   ) => ReactNode
 }) {
   if (!z.uuid().safeParse(id).success) notFound()
+  const t = await getTranslations('applications.externalDevices.detail')
   const user = await getCurrentUserContext()
   const manifestPromise = loadFeatureFlags()
   const device = await externalDeviceClient
@@ -91,17 +93,17 @@ export async function ExternalDeviceDetail({
   const connectionHref = externalDeviceHref(id, 'connection') + launchQuery
   const requiresConnection = (
     <Notice
-      title='Verified connection required'
+      title={t('connectionRequiredTitle')}
       actions={
         <Button
           asChild
           variant='outline'
         >
-          <Link href={connectionHref}>Open Connection</Link>
+          <Link href={connectionHref}>{t('openConnection')}</Link>
         </Button>
       }
     >
-      Connect and verify this device to use this tool.
+      {t('connectionRequired')}
     </Notice>
   )
 
@@ -163,7 +165,7 @@ export async function ExternalDeviceDetail({
           />
         )
       } else if (attachment) {
-        workflowRun = <Notice>Create a saved workflow to run it on this device.</Notice>
+        workflowRun = <Notice>{t('noWorkflows')}</Notice>
       }
       return (
         <>
@@ -211,16 +213,14 @@ export async function ExternalDeviceDetail({
       openScreen={Boolean(search.attachment && attachment && canUse)}
     >
       {canUse || canEnroll || user.isPlatformAdmin ? <RememberExternalDevice id={id} /> : null}
-      {requested && requested !== view ? (
-        <Notice>This view is unavailable for this device. Showing Overview.</Notice>
-      ) : null}
+      {requested && requested !== view ? <Notice>{t('viewUnavailable')}</Notice> : null}
       <Suspense
         key={view}
         fallback={
           view === 'connection' && device.connection.state === 'ready' && device.connection.attachmentId ? (
             <Notice
               loading
-              title='Checking connection…'
+              title={t('checkingConnection')}
             />
           ) : (
             <DeviceSectionLoading view={view} />

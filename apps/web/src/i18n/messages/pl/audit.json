@@ -1,0 +1,280 @@
+{
+  "actor": {
+    "system": "System"
+  },
+  "action": {
+    "api": {
+      "request": "Żądanie API"
+    },
+    "apk": {
+      "publish": "Publikacja APK",
+      "upload": "Przesłanie APK"
+    },
+    "application": {
+      "create": "Utworzenie aplikacji",
+      "update": "Aktualizacja aplikacji",
+      "delete": "Usunięcie aplikacji",
+      "start": "Uruchomienie aplikacji",
+      "stop": "Zatrzymanie aplikacji",
+      "clone": "Klonowanie aplikacji",
+      "recreate": "Ponowne utworzenie aplikacji",
+      "apk": {
+        "update": "Aktualizacja APK aplikacji"
+      },
+      "clone_icon_failed": "Kopiowanie ikony sklonowanej aplikacji",
+      "icon_cleanup_failed": "Usunięcie ikony aplikacji",
+      "delete_cleanup_deferred": "Odroczenie czyszczenia aplikacji",
+      "delete_cleanup_discard_failed": "Porzucenie czyszczenia aplikacji",
+      "delete_cleanup_not_removing": "Pominięcie czyszczenia aplikacji",
+      "external": {
+        "connect": "Podłączenie urządzenia zewnętrznego",
+        "disconnect": "Odłączenie urządzenia zewnętrznego",
+        "forget": "Zapomnienie urządzenia zewnętrznego",
+        "register": "Rejestracja urządzenia zewnętrznego",
+        "remember": "Zapamiętanie urządzenia zewnętrznego",
+        "verify": "Weryfikacja urządzenia zewnętrznego"
+      },
+      "file": {
+        "delete": "Usunięcie pliku aplikacji",
+        "directory": {
+          "create": "Utworzenie folderu aplikacji"
+        },
+        "download": "Pobranie pliku aplikacji",
+        "rename": "Zmiana nazwy pliku aplikacji",
+        "upload": "Przesłanie pliku aplikacji"
+      },
+      "network": {
+        "apply": "Zastosowanie zasad sieciowych",
+        "reconcile": "Uzgodnienie zasad sieciowych",
+        "update": "Aktualizacja zasad sieciowych",
+        "route": "Zmiana trasy do internetu"
+      },
+      "profile": {
+        "delete": "Usunięcie profilu aplikacji"
+      },
+      "screenshot": {
+        "capture": "Wykonanie zrzutu ekranu"
+      },
+      "viewer": {
+        "control": "Sterowanie aplikacją w podglądzie"
+      }
+    },
+    "audit": {
+      "export": "Eksport dziennika audytu",
+      "purge": "Wyczyszczenie dziennika audytu",
+      "record_failed": "Zapis zdarzenia audytu",
+      "retention": {
+        "update": "Zmiana okresu przechowywania dziennika audytu"
+      }
+    },
+    "auth": {
+      "account": {
+        "disabled_inactive": "Wyłączenie nieaktywnego konta"
+      },
+      "api_token": {
+        "create": "Utworzenie tokenu API",
+        "revoke": "Unieważnienie tokenu API"
+      },
+      "initial_admin_password_file_deleted": "Usunięcie pliku z początkowym hasłem administratora",
+      "initial_admin_password_file_delete_failed": "Usunięcie pliku z początkowym hasłem administratora",
+      "login": {
+        "success": "Logowanie",
+        "failure": "Logowanie",
+        "lockout": "Blokada logowania"
+      },
+      "primary_credentials": {
+        "success": "Weryfikacja danych logowania",
+        "failure": "Weryfikacja danych logowania"
+      },
+      "sessions": {
+        "revoke": "Wylogowanie sesji",
+        "revoke_all": "Wylogowanie wszystkich"
+      }
+    },
+    "automation": {
+      "create": "Utworzenie przepływu pracy",
+      "update": "Aktualizacja przepływu pracy",
+      "delete": "Usunięcie przepływu pracy",
+      "run": "Uruchomienie przepływu pracy",
+      "step": {
+        "run": "Uruchomienie kroku przepływu pracy"
+      },
+      "ai": {
+        "run": "Uruchomienie kroku AI"
+      },
+      "authorization_rejected": "Autoryzacja uruchomienia przepływu pracy",
+      "authorization_unavailable": "Autoryzacja uruchomienia przepływu pracy",
+      "trigger": {
+        "create": "Utworzenie wyzwalacza",
+        "update": "Aktualizacja wyzwalacza",
+        "delete": "Usunięcie wyzwalacza",
+        "run": "Uruchomienie wyzwalacza"
+      }
+    },
+    "backup": {
+      "created": "Utworzenie kopii zapasowej",
+      "cancelled": "Anulowanie kopii zapasowej",
+      "downloaded": "Pobranie kopii zapasowej",
+      "uploaded": "Przesłanie kopii zapasowej",
+      "deleted": "Usunięcie kopii zapasowej",
+      "restore": {
+        "requested": "Zlecenie przywrócenia"
+      },
+      "restored": "Przywrócenie kopii zapasowej",
+      "restore_result_unavailable": "Odczyt wyniku przywracania",
+      "snapshot_cancel_failed": "Anulowanie migawki kopii zapasowej"
+    },
+    "docker": {
+      "container": {
+        "start": "Uruchomienie kontenera",
+        "stop": "Zatrzymanie kontenera",
+        "remove": "Usunięcie kontenera",
+        "terminal": {
+          "open": "Otwarcie terminala kontenera",
+          "close": "Zamknięcie terminala kontenera"
+        }
+      },
+      "image": {
+        "pull": "Pobranie obrazu",
+        "remove": "Usunięcie obrazu"
+      },
+      "image_build": {
+        "start": "Rozpoczęcie budowania obrazu",
+        "cancel": "Anulowanie budowania obrazu",
+        "context_file": {
+          "upload": "Przesłanie pliku kontekstu budowania",
+          "remove": "Usunięcie pliku kontekstu budowania"
+        },
+        "gapps_cache": {
+          "clear": "Wyczyszczenie pamięci podręcznej GApps"
+        },
+        "gapps_patch": {
+          "start": "Rozpoczęcie instalacji GApps"
+        },
+        "recipe": {
+          "create": "Utworzenie przepisu budowania"
+        }
+      },
+      "network": {
+        "detach": "Odłączenie sieci",
+        "remove": "Usunięcie sieci"
+      },
+      "volume": {
+        "remove": "Usunięcie woluminu"
+      }
+    },
+    "egress_gateway": {
+      "create": "Utworzenie bramy wyjściowej",
+      "update": "Aktualizacja bramy wyjściowej",
+      "delete": "Usunięcie bramy wyjściowej",
+      "rename": "Zmiana nazwy bramy wyjściowej",
+      "test": "Test bramy wyjściowej",
+      "attach": "Podłączenie kontenera bramy wyjściowej",
+      "rebuild": "Przebudowa bramy wyjściowej",
+      "container_replaced": "Wymiana kontenera bramy wyjściowej"
+    },
+    "group": {
+      "create": "Utworzenie grupy",
+      "update": "Aktualizacja grupy",
+      "delete": "Usunięcie grupy"
+    },
+    "scheduled_task": {
+      "update": "Aktualizacja zaplanowanego zadania"
+    },
+    "settings": {
+      "account_policy": {
+        "update": "Aktualizacja zasad kont",
+        "reset": "Przywrócenie domyślnych zasad kont"
+      },
+      "ai_provider": {
+        "create": "Dodanie dostawcy AI",
+        "update": "Aktualizacja dostawcy AI",
+        "delete": "Usunięcie dostawcy AI"
+      },
+      "ai_provider_model": {
+        "create": "Dodanie modelu AI",
+        "update": "Aktualizacja modelu AI",
+        "delete": "Usunięcie modelu AI",
+        "download": "Pobranie modelu AI"
+      },
+      "android_rendering": {
+        "update": "Aktualizacja renderowania Androida"
+      },
+      "docker_limits": {
+        "update": "Aktualizacja limitów Dockera"
+      },
+      "external_adb": {
+        "tcp_policy": {
+          "update": "Aktualizacja zasad TCP zewnętrznego ADB"
+        },
+        "trust_policy": {
+          "update": "Aktualizacja zasad zaufania zewnętrznego ADB"
+        }
+      },
+      "features": {
+        "update": "Aktualizacja funkcji platformy"
+      },
+      "log_level": {
+        "update": "Zmiana poziomu logów"
+      },
+      "orchestrator": {
+        "update": "Aktualizacja domyślnych ustawień środowiska",
+        "reset": "Przywrócenie domyślnych ustawień środowiska"
+      },
+      "runtime": {
+        "update": "Aktualizacja ustawień środowiska"
+      },
+      "web": {
+        "update": "Aktualizacja ustawień interfejsu webowego"
+      }
+    },
+    "user": {
+      "create": "Utworzenie użytkownika",
+      "update": "Aktualizacja użytkownika",
+      "delete": "Usunięcie użytkownika",
+      "disable": "Wyłączenie użytkownika",
+      "enable": "Włączenie użytkownika"
+    }
+  },
+  "value": {
+    "success": "Sukces",
+    "failure": "Niepowodzenie",
+    "api": "API",
+    "apk": "APK",
+    "application": "Aplikacja",
+    "audit": "Audyt",
+    "auth": "Uwierzytelnianie",
+    "automation": "Automatyzacja",
+    "backup": "Kopia zapasowa",
+    "device": "Urządzenie",
+    "docker": "Docker",
+    "group": "Grupa",
+    "network": "Sieć",
+    "settings": "Ustawienia",
+    "user": "Użytkownik",
+    "account_policy": "Zasady kont",
+    "ai_provider": "Dostawca AI",
+    "android_rendering": "Renderowanie Androida",
+    "api_access": "Dostęp do API",
+    "audit_log": "Dziennik audytu",
+    "backup_file": "Plik kopii zapasowej",
+    "backup_job": "Zadanie kopii zapasowej",
+    "docker_container": "Kontener Dockera",
+    "docker_image": "Obraz Dockera",
+    "docker_image_build": "Budowanie obrazu Dockera",
+    "docker_image_build_cache": "Pamięć podręczna budowania obrazów Dockera",
+    "docker_image_build_context_file": "Plik kontekstu budowania obrazu Dockera",
+    "docker_image_build_recipe": "Przepis budowania obrazu Dockera",
+    "docker_network": "Sieć Dockera",
+    "docker_operation_limits": "Limity operacji Dockera",
+    "docker_volume": "Wolumin Dockera",
+    "egress_gateway": "Brama wyjściowa",
+    "external_adb_policy": "Zasady zewnętrznego ADB",
+    "feature_flags": "Funkcje platformy",
+    "log_level": "Poziom logów",
+    "network_policy": "Zasady sieciowe",
+    "scheduled_task": "Zaplanowane zadanie",
+    "ui_settings": "Ustawienia interfejsu",
+    "web_settings": "Ustawienia interfejsu webowego"
+  }
+}

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useStopConfirmation } from '@/hooks/use-stop-confirmation'
 import { useAppsListContext } from './apps-list-context'
@@ -5,30 +6,7 @@ import type { BulkAction } from './apps-list-context'
 
 type DialogTone = 'danger' | 'warning'
 
-const actionLabels: Record<BulkAction, { singular: string; plural: string }> = {
-  stop: { singular: 'Stop app', plural: 'Stop apps' },
-  delete: { singular: 'Delete app', plural: 'Delete apps' }
-}
-
-const dialogActions: Record<BulkAction, { verb: string; tone: DialogTone }> = {
-  stop: {
-    verb: 'Stop',
-    tone: 'warning'
-  },
-  delete: {
-    verb: 'Delete',
-    tone: 'danger'
-  }
-}
-
-const pluralizeApps = (count: number) => `app${count === 1 ? '' : 's'}`
-
-const deleteDescription = (removeDataOnDelete: boolean, bulk = false) => {
-  const target = bulk ? 'the selected apps' : 'the app'
-  return removeDataOnDelete
-    ? `Permanently delete ${target} and saved profile data.`
-    : `Permanently remove ${target} from Rebroid. Saved profile data is kept where possible.`
-}
+const dialogTones: Record<BulkAction, DialogTone> = { stop: 'warning', delete: 'danger' }
 
 export const AppsListBulkDialog = () => {
   const {
@@ -43,6 +21,11 @@ export const AppsListBulkDialog = () => {
     pendingAppAction,
     removeDataOnDelete
   } = useAppsListContext()
+  const t = useTranslations('applications.list.dialog')
+  const deleteDescription = (removeData: boolean, bulk = false) => {
+    if (bulk) return removeData ? t('deleteBulkWithData') : t('deleteBulkKeepData')
+    return removeData ? t('deleteWithData') : t('deleteKeepData')
+  }
 
   const selectedAction = bulkAction ?? 'delete'
   const pendingAction = pendingAppAction?.action ?? 'delete'
@@ -52,23 +35,27 @@ export const AppsListBulkDialog = () => {
   if (bulkAction !== 'stop') stopTargets = pendingAppAction?.action === 'stop' ? [pendingAppAction.app] : []
   const stop = useStopConfirmation(stopTargets)
   const selectedDetails =
-    appCount > 0 ? { label: 'Selected apps', content: confirmedApps.map(app => app.name).join(', ') } : undefined
+    appCount > 0 ? { label: t('selectedApps'), content: confirmedApps.map(app => app.name).join(', ') } : undefined
 
   return (
     <>
       <ConfirmMutationDialog
         open={bulkAction !== null}
-        title={`${dialogActions[selectedAction].verb} ${appCount} selected ${pluralizeApps(appCount)}?`}
+        title={
+          selectedAction === 'stop'
+            ? t('stopBulkTitle', { count: appCount })
+            : t('deleteBulkTitle', { count: appCount })
+        }
         description={
           selectedAction === 'stop'
             ? stop.description
             : deleteDescription(bulkProgress?.removeDataOnDelete ?? removeDataOnDelete, true)
         }
         details={selectedAction === 'stop' ? (stop.details ?? selectedDetails) : selectedDetails}
-        tone={dialogActions[selectedAction].tone}
-        confirmLabel={actionLabels[selectedAction].plural}
+        tone={dialogTones[selectedAction]}
+        confirmLabel={selectedAction === 'stop' ? t('stopBulk') : t('deleteBulk')}
         confirmDisabled={appCount === 0 || (selectedAction === 'stop' && stop.checking)}
-        pendingLabel={bulkAction === 'stop' ? 'Sending stop requests…' : 'Sending delete requests…'}
+        pendingLabel={bulkAction === 'stop' ? t('sendingStop') : t('sendingDelete')}
         pending={isBulkWorking}
         onOpenChange={open => {
           if (!open) {
@@ -83,19 +70,26 @@ export const AppsListBulkDialog = () => {
             aria-atomic='true'
             className='text-sm tabular-nums text-foreground-muted'
           >
-            {bulkProgress.accepted} accepted · {appCount - bulkProgress.accepted - bulkProgress.failed} pending ·{' '}
-            {bulkProgress.failed} failed
+            {t('progress', {
+              accepted: bulkProgress.accepted,
+              pending: appCount - bulkProgress.accepted - bulkProgress.failed,
+              failed: bulkProgress.failed
+            })}
           </p>
         ) : null}
       </ConfirmMutationDialog>
       <ConfirmMutationDialog
         open={pendingAppAction !== null}
-        title={`${dialogActions[pendingAction].verb} ${pendingAppAction?.app.name ?? 'selected app'}?`}
+        title={
+          pendingAction === 'stop'
+            ? t('stopTitle', { name: pendingAppAction?.app.name ?? t('selectedApp') })
+            : t('deleteTitle', { name: pendingAppAction?.app.name ?? t('selectedApp') })
+        }
         description={pendingAction === 'stop' ? stop.description : deleteDescription(removeDataOnDelete)}
         confirmDisabled={pendingAction === 'stop' && stop.checking}
-        tone={dialogActions[pendingAction].tone}
-        confirmLabel={actionLabels[pendingAction].singular}
-        pendingLabel={pendingAppAction?.action === 'stop' ? 'Stopping…' : 'Deleting…'}
+        tone={dialogTones[pendingAction]}
+        confirmLabel={pendingAction === 'stop' ? t('stop') : t('delete')}
+        pendingLabel={pendingAppAction?.action === 'stop' ? t('stopping') : t('deleting')}
         pending={isBulkWorking}
         onOpenChange={open => {
           if (!open) {

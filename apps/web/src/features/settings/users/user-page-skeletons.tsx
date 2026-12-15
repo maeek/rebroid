@@ -1,6 +1,7 @@
 'use client'
 
 import { IconDeviceFloppy } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -27,21 +28,22 @@ const UsersHeaderSkeleton = ({
   trail?: Array<{ label: string; href?: string }>
   withAvatar?: boolean
 }) => {
+  const t = useTranslations('settingsUsers')
   return (
     <CompactPageHeader
       inlineActions
-      section={{ label: 'Users & groups' }}
+      section={{ label: t('page.section') }}
       trail={trail}
       title={<Skeleton className='h-9 w-48 max-w-[50vw] max-sm:h-7' />}
       breadcrumbLabel={title}
       actions={
         <MutationButton
-          pendingLabel='Saving…'
+          pendingLabel={withAvatar ? t('userEditor.saving') : t('groupEditor.saving')}
           success={false}
           disabled
         >
           <IconDeviceFloppy className='size-4' />
-          Save {withAvatar ? 'User' : 'Group'}
+          {withAvatar ? t('userEditor.save') : t('groupEditor.save')}
         </MutationButton>
       }
       description={description}
@@ -71,85 +73,94 @@ export const GroupsPageSkeleton = () => (
   />
 )
 
-export const UserEditPageSkeleton = () => (
-  <EditorPage className='gap-2'>
-    <UsersHeaderSkeleton
-      trail={[{ label: 'Users', href: '/security/users' }]}
-      title='User'
-      description='Account settings, quotas, groups, and permissions.'
-      withAvatar
-    />
-    <EditBodySkeleton variant='user' />
-  </EditorPage>
-)
-
-export const GroupEditPageSkeleton = () => (
-  <EditorPage className='gap-2'>
-    <UsersHeaderSkeleton
-      trail={[{ label: 'Groups', href: '/security/groups' }]}
-      title='Group'
-      description='Default permissions and quotas for group members.'
-    />
-    <EditBodySkeleton variant='group' />
-  </EditorPage>
-)
-
-const EditBodySkeleton = ({ variant }: { variant: 'user' | 'group' }) => (
-  <PageContent>
-    <AccessEditorLayout
-      identity={
-        <FormLoadingBoundary>
-          {variant === 'user' ? <UserAccountSections disabled /> : <GroupDetailsSections disabled />}
-        </FormLoadingBoundary>
-      }
-      loading
-      access={
-        variant === 'user' ? (
-          <GroupMembershipEditor
-            groups={[]}
-            selectedGroupIds={[]}
-            onChange={() => undefined}
-            loading
-          />
-        ) : undefined
-      }
-      permissionsAction={
-        variant === 'user' ? (
-          <GroupMembershipDialog
-            groups={[]}
-            selectedGroupIds={[]}
-            onChange={() => undefined}
-            disabled
-            label='Edit group membership'
-          />
-        ) : undefined
-      }
-      permissions={
-        <PermissionEditor
-          permissions={{}}
-          loading
-          onChange={variant === 'group' ? () => undefined : undefined}
-        />
-      }
-      quotasDescription={variant === 'user' ? 'Effective limits from the selected groups.' : undefined}
-      quotas={
-        variant === 'user' ? (
-          <EffectiveQuotaFields loading />
-        ) : (
-          <FormLoadingBoundary>
-            <QuotaFields
-              quotas={{}}
-              onChange={() => undefined}
-            />
-          </FormLoadingBoundary>
-        )
-      }
-    />
-    {variant === 'user' ? (
-      <AccountSessionsSection
-        userId={null}
-        loading
+export const UserEditPageSkeleton = () => {
+  const t = useTranslations('settingsUsers')
+  return (
+    <EditorPage className='gap-2'>
+      <UsersHeaderSkeleton
+        trail={[{ label: t('page.users'), href: '/security/users' }]}
+        title={t('page.user')}
+        description={t('userEditor.description')}
+        withAvatar
       />
-    ) : null}
-  </PageContent>
-)
+      <EditBodySkeleton variant='user' />
+    </EditorPage>
+  )
+}
+
+export const GroupEditPageSkeleton = () => {
+  const t = useTranslations('settingsUsers')
+  return (
+    <EditorPage className='gap-2'>
+      <UsersHeaderSkeleton
+        trail={[{ label: t('page.groups'), href: '/security/groups' }]}
+        title={t('page.group')}
+        description={t('groupEditor.description')}
+      />
+      <EditBodySkeleton variant='group' />
+    </EditorPage>
+  )
+}
+
+const EditBodySkeleton = ({ variant }: { variant: 'user' | 'group' }) => {
+  const t = useTranslations('settingsUsers')
+  return (
+    <PageContent>
+      <AccessEditorLayout
+        identity={
+          <FormLoadingBoundary>
+            {variant === 'user' ? <UserAccountSections disabled /> : <GroupDetailsSections disabled />}
+          </FormLoadingBoundary>
+        }
+        loading
+        access={
+          variant === 'user' ? (
+            <GroupMembershipEditor
+              groups={[]}
+              selectedGroupIds={[]}
+              onChange={() => undefined}
+              loading
+            />
+          ) : undefined
+        }
+        permissionsAction={
+          variant === 'user' ? (
+            <GroupMembershipDialog
+              groups={[]}
+              selectedGroupIds={[]}
+              onChange={() => undefined}
+              disabled
+              label={t('membership.dialogTitle')}
+            />
+          ) : undefined
+        }
+        permissions={
+          <PermissionEditor
+            permissions={{}}
+            loading
+            onChange={variant === 'group' ? () => undefined : undefined}
+          />
+        }
+        quotasDescription={variant === 'user' ? t('userEditor.quotasDescription') : undefined}
+        quotas={
+          variant === 'user' ? (
+            <EffectiveQuotaFields loading />
+          ) : (
+            <FormLoadingBoundary>
+              <QuotaFields
+                quotas={{}}
+                onChange={() => undefined}
+              />
+            </FormLoadingBoundary>
+          )
+        }
+      />
+      {variant === 'user' ? (
+        <AccountSessionsSection
+          userId={null}
+          loading
+        />
+      ) : null}
+    </PageContent>
+  )
+}

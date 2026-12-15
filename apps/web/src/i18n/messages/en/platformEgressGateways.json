@@ -1,0 +1,223 @@
+{
+  "actions": {
+    "add": "Add gateway",
+    "back": "Back",
+    "close": "Close",
+    "completeSetup": "Complete setup",
+    "details": "Details",
+    "done": "Done",
+    "save": "Save",
+    "saving": "Saving…",
+    "testing": "Testing…",
+    "testConnection": "Test connection",
+    "viewDetails": "View details",
+    "attachForMe": "Attach for me",
+    "rebuildGateway": "Rebuild gateway",
+    "editGateway": "Edit gateway",
+    "deleteGateway": "Delete gateway",
+    "moveGateway": "Move gateway"
+  },
+  "page": {
+    "section": "Networking",
+    "title": "Egress gateways",
+    "description": "Route device internet traffic through VPN containers you already run.",
+    "loadFailureTitle": "Unable to load egress gateways",
+    "loadFailureDescription": "Try again in a moment. If the runtime service stays offline, check System health."
+  },
+  "unavailable": {
+    "title": "Egress gateways are unavailable",
+    "fallbackReason": "This host cannot route devices through egress gateways.",
+    "routed": "Devices that use a gateway have no internet until this is fixed.",
+    "featureOff": "Turn it on under Feature management to add gateways.",
+    "hostSetup": "Gateways can be added once the host meets the requirements in the guide.",
+    "openFeatures": "Open Feature management",
+    "hostRequirements": "Host requirements"
+  },
+  "setupRequired": {
+    "title": "{name} needs a change to its VPN container",
+    "canAttach": "Docker cannot attach network {network} to {container} while its VPN tunnel is up. Rebroid can attach it for you, or you can attach it manually.",
+    "cannotAttach": "Docker cannot attach network {network} to {container} while its VPN tunnel is up. Rebroid cannot attach it while egress gateways are unavailable, so attach it manually."
+  },
+  "toasts": {
+    "addedTitle": "{name} added",
+    "connecting": "Rebroid is connecting to the container. Test the gateway once it shows Connected.",
+    "movedTitle": "{name} now uses {container}",
+    "notRestartedTitle": "{container} was not restarted",
+    "notAttached": "The network is not attached.",
+    "notAttachedKeep": "The network is not attached and Keep attached stays {keepAttached, select, on {on} other {off}}.",
+    "testFailedTitle": "Could not test {name}",
+    "testedTitle": "{name} reaches the internet",
+    "exitIpInCountry": "Exit IP {ip} in {country}.",
+    "exitIp": "Exit IP {ip}."
+  },
+  "bulk": {
+    "deleteTitle": "{count, plural, one {Delete {name}?} other {Delete # gateways?}}",
+    "deleteDescription": "Rebroid removes each gateway's egress network and the router it added to the container. The containers themselves keep running.",
+    "deleteSkipped": "{count, plural, one {# selected gateway is still used by devices, so it is not deleted.} other {# selected gateways are still used by devices, so they are not deleted.}} Set those devices to Direct or another gateway first.",
+    "deleteConfirm": "{count, plural, one {Delete gateway} other {Delete gateways}}",
+    "deleting": "Deleting…",
+    "deleteList": "Gateways to delete",
+    "rebuildTitle": "{count, plural, one {Rebuild {name}?} other {Rebuild # gateways?}}",
+    "rebuildDescription": "For each gateway, Rebroid removes the egress adapter, recreates its network if its settings are wrong, attaches the VPN container again and starts a new adapter. Devices on these gateways lose internet for a moment. Rebroid does not restart a VPN container here: a gateway that needs a restart stays selected, so you can rebuild it on its own.",
+    "rebuildConfirm": "{count, plural, one {Rebuild gateway} other {Rebuild gateways}}",
+    "rebuilding": "Rebuilding…",
+    "rebuildList": "Gateways to rebuild",
+    "testSkipped": "{count, plural, one {# selected gateway is stopped, failed or waiting on setup, so it is not tested} other {# selected gateways are stopped, failed or waiting on setup, so they are not tested}}",
+    "deleteSkippedTitle": "{count, plural, one {# selected gateway is still used by devices, so it is not deleted} other {# selected gateways are still used by devices, so they are not deleted}}",
+    "deletedTitle": "Selected gateways deleted",
+    "deleteFailedTitle": "Some gateways could not be deleted",
+    "rebuiltTitle": "Selected gateways rebuilt",
+    "rebuildFailedTitle": "Some gateways could not be rebuilt",
+    "testedTitle": "Selected gateways reach the internet",
+    "testFailedTitle": "Some gateways could not be tested",
+    "needsRestart": "{name} needs a restart of {container}. Rebuild it on its own to allow that."
+  },
+  "grid": {
+    "label": "Egress gateway list",
+    "searchPlaceholder": "Search gateways",
+    "notTested": "Not tested",
+    "rowDetails": "Details of {name}",
+    "testRow": "Test {name}",
+    "columns": {
+      "gateway": "Gateway",
+      "container": "Container",
+      "state": "State",
+      "details": "Details",
+      "lastExitIp": "Last exit IP",
+      "devices": "Devices"
+    },
+    "test": "Test",
+    "rebuild": "Rebuild",
+    "delete": "Delete",
+    "testSelected": "Test selected ({count})",
+    "rebuildSelected": "Rebuild selected ({count})",
+    "deleteSelected": "Delete selected ({count})",
+    "emptyTitle": "No egress gateways yet",
+    "emptyCanAdd": "Add a gateway to route device internet traffic through a VPN container you run.",
+    "emptyCannotAdd": "Gateways can be added once this host can route device traffic. The notice above says what is missing."
+  },
+  "details": {
+    "factsLabel": "Gateway details",
+    "container": "Container",
+    "composeService": "Compose service",
+    "none": "None",
+    "egressNetwork": "Egress network",
+    "gatewayAddress": "Gateway address",
+    "notAssigned": "Not assigned yet",
+    "lastExitIp": "Last exit IP",
+    "notTested": "Not tested",
+    "devices": "Devices",
+    "keepAttached": "Keep attached",
+    "on": "On",
+    "off": "Off",
+    "manualLabel": "Manual setup steps",
+    "manualAddNetwork": "Add network <code>{network}</code> to the <code>{service}</code> service. Keep the networks it already has.",
+    "copySnippet": "Copy compose snippet",
+    "manualRecreate": "Recreate it with <code>docker compose up -d {service}</code>. Containers that share its network are recreated with it.",
+    "reasonAttachManually": "Docker cannot attach network {network} to {container} while its VPN tunnel is up, and Rebroid cannot attach it while egress gateways are unavailable. Attach it manually.",
+    "setupStep": "Docker cannot attach network {network} while the VPN tunnel is up. Choose how to attach it.",
+    "manualStep": "Declare the network in your compose file, then recreate the container.",
+    "setupRequired": "Setup required",
+    "setupChoices": "Setup choices",
+    "attachForMeDescription": "Rebroid adjusts the tunnel’s routes for a moment. Nothing restarts.",
+    "attachUnavailable": "Not available while egress gateways are unavailable.",
+    "attachManually": "Attach manually",
+    "attachManuallyDescription": "Add the network to your compose file and recreate the container."
+  },
+  "keepAttached": {
+    "label": "Keep attached",
+    "description": "When {container} is recreated or restarted without the network, for example by <code>docker compose up</code>, Rebroid attaches it again. If that needs a restart, Rebroid restarts {container} and the containers that share its network."
+  },
+  "edit": {
+    "title": "Edit {name}",
+    "description": "Devices keep using this gateway under its new name or container.",
+    "name": "Name",
+    "containerDescription": "The VPN container this gateway sends traffic through. Type to search by name, image or ID.",
+    "emptyHint": "No other running container can take over this gateway. Start the new VPN container, then open this form again.",
+    "stillDetachedTitle": "Saving does not attach {container}",
+    "stillDetachedDescription": "Saving restarts nothing. Keep attached applies the next time the container is recreated or restarted. To attach it now, choose Attach for me instead.",
+    "moveTitle": "Move {name} to {container}?",
+    "moveDescription": "Rebroid detaches {from} and attaches {to} with the same address. {count, plural, =0 {No device uses this gateway now.} one {Its device has no internet until {to} connects; they never fall back to a direct route.} other {Its # devices have no internet until {to} connects; they never fall back to a direct route.}}",
+    "moving": "Moving…"
+  },
+  "delete": {
+    "title": "Delete {name}?",
+    "description": "Rebroid removes the egress network and the router it added to the container. The container itself keeps running.",
+    "pending": "Deleting…",
+    "inUseTitle": "{name} is still in use",
+    "inUseDescription": "Set these devices to Direct or another gateway on their Network tab, then delete the gateway.",
+    "devicesLabel": "Devices using this gateway"
+  },
+  "attach": {
+    "sharedLoading": "Looking for containers that share its network…",
+    "sharedFailed": "Could not list the containers that share its network",
+    "sharedNone": "No other container shares its network.",
+    "sharedRunning": "These containers share {container}'s network and lose it while it restarts. Rebroid restarts them after it:",
+    "sharedStopped": "These containers share {container}'s network. They are stopped, so Rebroid leaves them alone:",
+    "sharedLabel": "Containers that share its network",
+    "restarts": "Restarts",
+    "leftAlone": "Stopped, left alone",
+    "restartAndAttach": "Restart and attach",
+    "restartAndRebuild": "Restart and rebuild",
+    "restartTitle": "Restart {container} to attach the network?",
+    "restartDescription": "Rebroid stops {container}, attaches network {network} and starts it again. The VPN drops for a moment.",
+    "restarting": "Restarting…",
+    "rebuildTitle": "Rebuild {name}?",
+    "rebuildDescription": "Rebroid removes the egress adapter, reattaches {container} and starts a new adapter. {count, plural, =0 {No device uses this gateway now.} one {Its device loses internet for a moment.} other {Its # devices lose internet for a moment.}} Rebroid asks before it restarts the VPN container.",
+    "rebuilding": "Rebuilding…",
+    "attachTitle": "Attach {container} to its egress network?",
+    "attachDescription": "Rebroid adjusts {container}'s tunnel routes for a moment so Docker can attach network {network}, then puts them back. Nothing restarts and the VPN stays connected.",
+    "attachConfirm": "Attach network",
+    "attaching": "Attaching…",
+    "restartReason": "Docker still refused network {network} while {container}'s VPN tunnel is up. Its tunnel routes are as they were. Choose {action} to let Rebroid restart {container}.",
+    "unsettledAttach": "{message} Rebroid may still be attaching {container}. {next}",
+    "unsettledRebuild": "{message} Rebroid may still be rebuilding {container}. {next}",
+    "unsettledChecking": "Checking the gateway…",
+    "unsettledNowShows": "{name} now shows {state}. Try again only if it still needs it.",
+    "restartFailedTitle": "Attaching without a restart did not work",
+    "checkFailedTitle": "Could not check {container}",
+    "networkRecreatedTitle": "Network {network} is recreated",
+    "noContainerTitle": "No container named {container}",
+    "noContainerDescription": "Start it, or edit this gateway to choose another container.",
+    "attachFinishingTitle": "The attach may still be finishing",
+    "rebuildFinishingTitle": "The rebuild may still be finishing",
+    "keepAttachedNote": "Rebroid saves this only once {container} is attached."
+  },
+  "outcome": {
+    "rebuiltTitle": "{name} rebuilt",
+    "attachedTitle": "{container} attached",
+    "next": "Rebroid is starting the egress adapter; test the gateway once it shows Connected.",
+    "restarted": "Rebroid restarted {container} to attach network {network}.",
+    "restartedOthers": "Restarted {names}.",
+    "notRestarted": "{count, plural, one {Could not restart {names}: restart it yourself.} other {Could not restart {names}: restart them yourself.}}",
+    "routeSplit": "Network {network} is attached; nothing was restarted.",
+    "newAdapter": "Rebroid started a new egress adapter.",
+    "alreadyAttached": "{container} was already attached to network {network}."
+  },
+  "state": {
+    "connected": {
+      "label": "Connected",
+      "description": "The VPN container is running and devices on this gateway reach the internet through it."
+    },
+    "reconnecting": {
+      "label": "Reconnecting",
+      "description": "Rebroid is connecting to the VPN container. Devices on this gateway have no internet until it connects."
+    },
+    "container-stopped": {
+      "label": "Container stopped",
+      "description": "The VPN container is not running. Devices on this gateway have no internet until it runs."
+    },
+    "tunnel-down": {
+      "label": "Tunnel down",
+      "description": "The VPN container is running but its tunnel is down. Devices on this gateway have no internet until it is back."
+    },
+    "setup-required": {
+      "label": "Setup required",
+      "description": "Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then."
+    },
+    "failed": {
+      "label": "Failing",
+      "description": "Rebroid could not set up the gateway and keeps retrying. Devices on this gateway have no internet until it connects."
+    }
+  }
+}

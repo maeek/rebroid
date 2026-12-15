@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, renderHook, screen, waitFor } from '@testing-library/react'
+import { useTranslations } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { listEgressGatewayOptionsAction } from '@/server/orchestrator/egress-gateways/options-actions'
 import { getBackendActionInput, summarizeActionInput } from '../action-registry'
@@ -9,6 +10,8 @@ import type { EgressGatewayOption } from '@/shared/contracts/egress-gateways'
 vi.mock('@/server/orchestrator/egress-gateways/options-actions', () => ({
   listEgressGatewayOptionsAction: vi.fn()
 }))
+
+const englishActionTranslator = () => renderHook(() => useTranslations('automationActions')).result.current
 
 const gateways: EgressGatewayOption[] = [
   { id: 'gw-se', name: 'Sweden VPN', state: 'connected' },
@@ -37,11 +40,12 @@ beforeEach(() => {
 describe('Set egress gateway action', () => {
   it('defaults to Direct and summarizes the route', () => {
     expect(setEgressGatewayAction.defaultInput()).toEqual({ gateway: null, waitForExitIpChange: false })
-    expect(summarizeActionInput('container.network.setEgressGateway', { gateway: null })).toBe(
+    const t = englishActionTranslator()
+    expect(summarizeActionInput(t, 'container.network.setEgressGateway', { gateway: null })).toBe(
       'Route Direct for this run'
     )
     expect(
-      summarizeActionInput('container.network.setEgressGateway', {
+      summarizeActionInput(t, 'container.network.setEgressGateway', {
         gateway: 'Sweden VPN',
         waitForExitIpChange: true
       })

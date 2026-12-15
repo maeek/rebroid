@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
@@ -12,13 +13,6 @@ const statusVariant = (status: AutomationLastStatus) => {
   return 'neutral'
 }
 
-const statusLabel = (status: AutomationLastStatus) => {
-  if (status === 'never_run') return 'Never run'
-  if (status === 'success') return 'Success'
-  if (status === 'running') return 'Running'
-  return 'Failed'
-}
-
 type WorkflowRunResultProps = {
   status: AutomationLastStatus
   at: string | null
@@ -28,16 +22,18 @@ type WorkflowRunResultProps = {
   linkRun?: boolean
 }
 
-export const WorkflowRunStatus = ({ status }: { status: AutomationLastStatus }) =>
-  status === 'never_run' ? (
-    <span className='text-foreground-muted'>Never run</span>
+export const WorkflowRunStatus = ({ status }: { status: AutomationLastStatus }) => {
+  const t = useTranslations('automationWorkflows.runResult')
+  return status === 'never_run' ? (
+    <span className='text-foreground-muted'>{t('status', { status })}</span>
   ) : (
-    <Badge variant={statusVariant(status)}>{statusLabel(status)}</Badge>
+    <Badge variant={statusVariant(status)}>{t('status', { status })}</Badge>
   )
+}
 
-const runLinkLabel = (failed: boolean, hasRun: boolean) => {
-  if (!hasRun) return 'Open run history'
-  return failed ? 'View failure' : 'Open run'
+const runLinkKey = (failed: boolean, hasRun: boolean) => {
+  if (!hasRun) return 'openHistory'
+  return failed ? 'viewFailure' : 'openRun'
 }
 
 export const WorkflowRunDetailsLink = ({
@@ -47,6 +43,7 @@ export const WorkflowRunDetailsLink = ({
   runId,
   linkRun
 }: Omit<WorkflowRunResultProps, 'at'>) => {
+  const t = useTranslations('automationWorkflows.runResult')
   const failed = status === 'failed'
   if (!(linkRun && runId) && !(failed && (runId || error))) return null
 
@@ -55,7 +52,7 @@ export const WorkflowRunDetailsLink = ({
       href={workflowTraceHref(workflowId, runId)}
       className='text-sm'
     >
-      {runLinkLabel(failed, Boolean(runId))}
+      {t(runLinkKey(failed, Boolean(runId)))}
     </ResourceLink>
   )
 }

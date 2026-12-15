@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { IconGauge, IconInfoCircle, IconShieldCheck, IconUser, IconUsers } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
 import { Section } from '@/components/ui/section'
 import { TabsRoot, TabsList, TabsTrigger, TabsPanel } from '@/components/ui/tabs'
@@ -14,7 +15,7 @@ export const AccessEditorLayout = ({
   permissions,
   permissionsAction,
   quotas,
-  quotasDescription = 'Resource limits for applications and sessions. Changes apply when you save.',
+  quotasDescription,
   loading = false
 }: {
   identity: ReactNode
@@ -25,6 +26,7 @@ export const AccessEditorLayout = ({
   quotasDescription?: string
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsUsers.editor')
   const [selectedTab, setSelectedTab] = useState<string>()
   const tab = selectedTab ?? 'account'
   const IdentityIcon = access ? IconUser : IconInfoCircle
@@ -37,34 +39,34 @@ export const AccessEditorLayout = ({
       className={cn('grid min-w-0 gap-6', selectedTab && motion.revealPanel)}
     >
       <TabsList
-        ariaLabel={access ? 'User settings' : 'Group settings'}
+        ariaLabel={access ? t('userTabs') : t('groupTabs')}
         variant='resource'
       >
         <TabsTrigger
           value='account'
           icon={<IdentityIcon className='size-3.5' />}
         >
-          {access ? 'Account' : 'Details'}
+          {access ? t('tabs.account') : t('tabs.details')}
         </TabsTrigger>
         {access ? (
           <TabsTrigger
             value='groups'
             icon={<IconUsers className='size-3.5' />}
           >
-            Groups
+            {t('tabs.groups')}
           </TabsTrigger>
         ) : null}
         <TabsTrigger
           value='permissions'
           icon={<IconShieldCheck className='size-3.5' />}
         >
-          Permissions
+          {t('tabs.permissions')}
         </TabsTrigger>
         <TabsTrigger
           value='quotas'
           icon={<IconGauge className='size-3.5' />}
         >
-          Quotas
+          {t('tabs.quotas')}
         </TabsTrigger>
       </TabsList>
       <TabsPanel value='account'>
@@ -73,9 +75,9 @@ export const AccessEditorLayout = ({
       {access ? (
         <TabsPanel value='groups'>
           <Section
-            title={<DraftFieldLabel field='groupIds'>Group membership</DraftFieldLabel>}
-            aria-label='Group membership'
-            description='Later groups take precedence when permissions or quotas conflict. The Administrators group always grants full access.'
+            title={<DraftFieldLabel field='groupIds'>{t('membership.title')}</DraftFieldLabel>}
+            aria-label={t('membership.title')}
+            description={t('membership.description')}
             surface='plain'
           >
             {access}
@@ -84,13 +86,9 @@ export const AccessEditorLayout = ({
       ) : null}
       <TabsPanel value='permissions'>
         <Section
-          aria-label='Permissions'
+          aria-label={t('tabs.permissions')}
           actions={permissionsAction}
-          description={
-            access
-              ? 'Group membership determines this user’s permissions. Changing membership affects this account. Editing a group’s permissions affects all its members.'
-              : 'Grant or deny permissions for members. Not set leaves a permission to other groups; later groups take precedence.'
-          }
+          description={access ? t('permissions.userDescription') : t('permissions.groupDescription')}
           surface='plain'
         >
           {permissions}
@@ -98,8 +96,8 @@ export const AccessEditorLayout = ({
       </TabsPanel>
       <TabsPanel value='quotas'>
         <Section
-          aria-label='Quotas'
-          description={quotasDescription}
+          aria-label={t('tabs.quotas')}
+          description={quotasDescription ?? t('quotas.description')}
           surface='plain'
         >
           {quotas}
@@ -110,7 +108,7 @@ export const AccessEditorLayout = ({
           className='sr-only'
           role='status'
         >
-          Loading settings
+          {t('loading')}
         </span>
       ) : null}
     </TabsRoot>

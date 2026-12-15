@@ -7,7 +7,7 @@ import { externalDevicesConfigured } from '@/server/orchestrator/external-device
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { getOwnerDisplayName, getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { compareAppNames } from '@/shared/model/applications/app-sort'
-import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
+import { getAppStatusKey, getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { navigationAppsLimit } from '@/shared/model/recent-apps/recent-apps'
@@ -20,14 +20,14 @@ import type { RecentApp } from '@/shared/contracts/recent-app'
 const toRecentApp = async (
   app: Pick<RecentApp, 'id' | 'name' | 'displaySize'> & { currentStatus: RecentApp['status'] },
   openedAt: number,
-  statusLabel: string | null
+  status: Pick<RecentApp, 'statusKey' | 'statusLabel'>
 ): Promise<RecentApp> => ({
   id: app.id,
   name: app.name,
   icon: await getStoredAppIcon(app.id),
   openedAt,
   status: app.currentStatus,
-  statusLabel,
+  ...status,
   displaySize: app.displaySize ?? null
 })
 
@@ -64,8 +64,10 @@ const listVisibleApps = async (recentOnly: boolean): Promise<RecentApp[]> => {
 
   const entries = await Promise.all(
     navigationApps.map(async ({ app, openedAt }) => {
-      const statusLabel = getAppStatusLabel(app.currentStatus, app.lifecycleStage)
-      const entry = await toRecentApp(app, openedAt, statusLabel)
+      const entry = await toRecentApp(app, openedAt, {
+        statusKey: getAppStatusKey(app.currentStatus, app.lifecycleStage),
+        statusLabel: getAppStatusLabel(app.currentStatus, app.lifecycleStage)
+      })
       const isForeignOwned = user.isPlatformAdmin && app.ownerUserId !== user.ownerUserId
       return {
         ...entry,

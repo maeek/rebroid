@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react'
 import { IconClipboard, IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
@@ -18,19 +19,20 @@ type PickerProps = {
 
 /** The step picker dialog's content: search actions and blocks, or paste a copied block. */
 function StepPickerContent({ commands, insertLabel, onAdd, onPaste, close }: PickerProps & { close: () => void }) {
+  const t = useTranslations('automationSteps.addStep')
   const searchId = useId()
-  const title = insertLabel ? `Insert step ${insertLabel}` : 'Add step'
+  const title = insertLabel ? t('insertAt', { position: insertLabel }) : t('title')
   return (
     <DialogContent
       className='max-w-full gap-4 sm:max-w-lg'
       initialFocus={() => document.getElementById(searchId)}
     >
       <DialogTitle className='[overflow-wrap:anywhere]'>{title}</DialogTitle>
-      <DialogDescription className='sr-only'>Choose an action or a control block to insert.</DialogDescription>
+      <DialogDescription className='sr-only'>{t('description')}</DialogDescription>
       <div className='grid min-w-0 gap-2'>
         <AutomationActionPicker
           id={searchId}
-          aria-label='Search steps'
+          aria-label={t('search')}
           commands={commands}
           includeBlocks
           inline
@@ -55,7 +57,7 @@ function StepPickerContent({ commands, insertLabel, onAdd, onPaste, close }: Pic
             aria-hidden
             className='size-4'
           />
-          {insertLabel ? `Paste block ${insertLabel}` : 'Paste block'}
+          {insertLabel ? t('pasteAt', { position: insertLabel }) : t('paste')}
         </Button>
       </div>
     </DialogContent>
@@ -91,8 +93,9 @@ export function CanvasAddStep({
   highlighted = false,
   ...props
 }: PickerProps & { variant: 'edge' | 'placeholder'; highlighted?: boolean }) {
+  const t = useTranslations('automationSteps.addStep')
   const [open, setOpen] = useState(false)
-  const title = props.insertLabel ? `Insert step ${props.insertLabel}` : 'Add step'
+  const title = props.insertLabel ? t('insertAt', { position: props.insertLabel }) : t('title')
   const active = open || highlighted
   return (
     <Dialog
@@ -133,7 +136,7 @@ export function CanvasAddStep({
               aria-hidden
               className='size-4'
             />
-            Add step
+            {t('title')}
           </button>
         )}
       </DialogTrigger>

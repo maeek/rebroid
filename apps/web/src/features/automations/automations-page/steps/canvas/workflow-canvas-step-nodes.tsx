@@ -3,11 +3,13 @@
 import { type ReactNode } from 'react'
 import { IconAlertTriangle, IconArrowBackUp, IconGitBranch } from '@tabler/icons-react'
 import { type NodeProps } from '@xyflow/react'
+import { useTranslations } from 'next-intl'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { AutomationStepIcon } from '../catalog/automation-command-catalog'
 import { stepGroupForStep, stepGroupToneClassName } from '../catalog/automation-step-palette'
 import { StepLastRunStatus } from '../run-status/workflow-last-run'
-import { stepSummary } from '../shared/automation-step-utils'
+import { useStepText } from '../shared/automation-step-utils'
 import { useCanvasActions, type StepCanvasNode } from './workflow-canvas-actions'
 import { stepDetailRows } from './workflow-canvas-node-details'
 import { type CanvasFlowNode } from './workflow-canvas-render-state'
@@ -30,13 +32,14 @@ function SelectStepButton({
   className?: string
   children: ReactNode
 }) {
+  const t = useTranslations('automationSteps.stepNode')
   const actions = useCanvasActions()
   return (
     <button
       type='button'
       data-step-select={node.id}
       aria-pressed={selected}
-      aria-label={`Edit step ${node.index + 1}: ${title}`}
+      aria-label={t('edit', { position: node.index + 1, step: title })}
       aria-keyshortcuts='Alt+ArrowUp Alt+ArrowDown Delete'
       className={cn(
         'grid min-w-0 rounded-control text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -92,17 +95,17 @@ function InlineNumber({
 
 /** Adds a branch on the card itself: a case for a switch, an "else if" for a condition. */
 function AddBranchButton({ node }: { node: StepCanvasNode }) {
+  const t = useTranslations('automationSteps.stepNode')
   const actions = useCanvasActions()
   const { step } = node
   if (step.kind !== 'switch' && step.kind !== 'condition') return null
-  const label = step.kind === 'switch' ? 'Add case' : 'Add else if'
-  const description =
-    step.kind === 'switch' ? 'Add a case to this switch' : 'Add another check that runs when this one does not match'
+  const label = step.kind === 'switch' ? t('addCase') : t('addElseIf')
+  const description = step.kind === 'switch' ? t('addCaseDescription') : t('addElseIfDescription')
   return (
     <button
       type='button'
       title={description}
-      aria-label={`${label}: ${description.toLowerCase()}`}
+      aria-label={step.kind === 'switch' ? t('addCaseLabel') : t('addElseIfLabel')}
       className='nopan nodrag inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-surface-border/70 px-2 text-xs text-foreground-muted transition-colors duration-150 ease-out hover:border-primary/60 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
       onClick={event => {
         event.stopPropagation()
@@ -119,12 +122,15 @@ function AddBranchButton({ node }: { node: StepCanvasNode }) {
 }
 
 function StepDetails({ node }: { node: StepCanvasNode }) {
+  const stepText = useStepText()
+  const { t } = stepText
+  const format = useFormatters()
   const actions = useCanvasActions()
   const { step } = node
   if (step.kind === 'switch' || step.kind === 'condition') {
     return (
       <div className='flex min-w-0 items-center gap-2 text-xs'>
-        <p className='min-w-0 flex-1 truncate'>{stepSummary(step)}</p>
+        <p className='min-w-0 flex-1 truncate'>{stepText.summary(step)}</p>
         <AddBranchButton node={node} />
       </div>
     )
@@ -132,8 +138,8 @@ function StepDetails({ node }: { node: StepCanvasNode }) {
   if (step.kind === 'repeat' && step.mode === 'count') {
     return (
       <InlineNumber
-        label='Run'
-        suffix={step.count === 1 ? 'time' : 'times'}
+        label={t('stepNode.run')}
+        suffix={t('stepNode.timesSuffix', { count: step.count })}
         value={step.count}
         max={1000}
         onChange={count => actions.changeStep(node, { ...step, count })}
@@ -141,8 +147,13 @@ function StepDetails({ node }: { node: StepCanvasNode }) {
     )
   }
   // The action's own summary first, in words; then a line of simple settings the summary does not already say.
-  const summary = stepSummary(step)
-  const rows = stepDetailRows(step, summary)
+  const summary = stepText.summary(step)
+  const rows = stepDetailRows(step, summary, 2, {
+    on: t('stepNode.on'),
+    off: t('stepNode.off'),
+    input: name => t('stepNode.input', { name }),
+    seconds: value => t('stepNode.seconds', { value: format.number(value) })
+  })
   return (
     <div className='grid gap-0.5 text-xs'>
       {summary ? <p className='truncate'>{summary}</p> : null}
@@ -156,12 +167,13 @@ function StepDetails({ node }: { node: StepCanvasNode }) {
           ))}
         </p>
       ) : null}
-      {!summary && !rows.length ? <p className='truncate text-foreground-muted'>No settings</p> : null}
+      {!summary && !rows.length ? <p className='truncate text-foreground-muted'>{t('stepNode.noSettings')}</p> : null}
     </div>
   )
 }
 
 export function StepNodeView({ data }: NodeProps<CanvasFlowNode>) {
+  const t = useTranslations('automationSteps.stepNode')
   const { node, selected, title, broken, canMoveDown } = data
   if (node.kind !== 'step') return null
   const { step } = node
@@ -206,7 +218,7 @@ export function StepNodeView({ data }: NodeProps<CanvasFlowNode>) {
           </SelectStepButton>
           {broken ? (
             <IconAlertTriangle
-              aria-label='Broken reference'
+              aria-label={t('brokenReference')}
               className='size-4 shrink-0 text-warning'
             />
           ) : null}
@@ -223,6 +235,7 @@ export function StepNodeView({ data }: NodeProps<CanvasFlowNode>) {
 }
 
 export function RefNodeView({ data }: NodeProps<CanvasFlowNode>) {
+  const t = useTranslations('automationSteps.stepNode')
   const actions = useCanvasActions()
   const { node, selected, title, canMoveDown } = data
   if (node.kind !== 'ref' || node.step.kind !== 'ref') return null
@@ -255,11 +268,14 @@ export function RefNodeView({ data }: NodeProps<CanvasFlowNode>) {
           className='flex-1'
         >
           <span className='truncate text-xs'>
-            Go back to <span className='font-mono'>{step.target || '…'}</span>
+            {t.rich('goBackTo', {
+              target: step.target || '…',
+              mono: chunks => <span className='font-mono'>{chunks}</span>
+            })}
           </span>
         </SelectStepButton>
         <InlineNumber
-          label='Max'
+          label={t('max')}
           value={step.maxJumps}
           max={1000}
           onChange={maxJumps => actions.changeStep(node, { ...step, maxJumps })}

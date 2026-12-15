@@ -2,11 +2,11 @@
 
 import { createContext, useContext, useMemo } from 'react'
 import { IconEdit, IconLoader2, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { cn } from '@/lib/utils'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { AutomationRunStatusBadge } from '@/shared/ui/automation/automation-run-status-badge'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -35,22 +35,23 @@ export function EmptySchedules({
   missingWorkflows: boolean
   canCreateApp: boolean
 }) {
+  const t = useTranslations('automationTriggers.empty')
   let action: StateViewAction | undefined
-  if (missingWorkflows) action = { label: 'New workflow', href: '/automations/create' }
+  if (missingWorkflows) action = { label: t('newWorkflow'), href: '/automations/create' }
   else if (missingApps)
     action = canCreateApp
-      ? { label: inventoryLabels.create, href: '/devices/new?kind=managed' }
-      : { label: 'View devices', href: '/devices' }
-  let description = 'Choose a workflow, a device and a time to run it.'
-  if (missingApps && missingWorkflows) description = 'A schedule needs a workflow and a target device.'
-  else if (missingWorkflows) description = 'Create a workflow before adding a schedule.'
-  else if (missingApps) description = 'Choose a target you own to run the workflow on a schedule.'
+      ? { label: t('createDevice'), href: '/devices/new?kind=managed' }
+      : { label: t('viewDevices'), href: '/devices' }
+  let description = t('description')
+  if (missingApps && missingWorkflows) description = t('missingBoth')
+  else if (missingWorkflows) description = t('missingWorkflow')
+  else if (missingApps) description = t('missingDevice')
   return (
     <DataGridEmptyState
       headingLevel={2}
       artwork='trigger'
       artworkSize='page'
-      title='No schedules yet'
+      title={t('title')}
       description={description}
       actions={action ? [action] : undefined}
     />
@@ -65,6 +66,7 @@ type TriggerSwitchActions = {
 }
 const TriggerSwitchContext = createContext<TriggerSwitchActions | null>(null)
 const TriggerEnabledCell = ({ row }: DataGridCellContext<AutomationTrigger, unknown>) => {
+  const t = useTranslations('automationTriggers.table')
   const context = useContext(TriggerSwitchContext)
   if (!context) throw new Error('Trigger switches require their grid context.')
   const { busyId, disabled, toggleFeedback, onToggleEnabled } = context
@@ -76,7 +78,11 @@ const TriggerEnabledCell = ({ row }: DataGridCellContext<AutomationTrigger, unkn
         pending={toggleFeedback?.pendingId === row.original.id}
         success={toggleFeedback?.savedId === row.original.id}
         disabled={busy}
-        aria-label={`${row.original.enabled ? 'Disable' : 'Enable'} ${row.original.name}`}
+        aria-label={
+          row.original.enabled
+            ? t('disableNamed', { name: row.original.name })
+            : t('enableNamed', { name: row.original.name })
+        }
         onCheckedChange={enabled => void onToggleEnabled(row.original, enabled)}
       />
     </div>
@@ -143,15 +149,16 @@ export function AutomationTriggersTable({
   toggleFeedback?: { pendingId: string | null; savedId: string | null }
   onToggleEnabled: (trigger: AutomationTrigger, enabled: boolean) => Promise<void>
 }) {
+  const t = useTranslations('automationTriggers.table')
   const columns = useMemo<DataGridColumnDef<AutomationTrigger>[]>(
     () => [
       {
         id: 'name',
         accessorFn: trigger => trigger.name,
-        header: 'Name',
+        header: t('columns.name'),
         size: 352,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: 'Name', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('columns.name'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => {
           const trigger = row.original
           const automation = automationById.get(trigger.automationId)
@@ -189,10 +196,14 @@ export function AutomationTriggersTable({
       },
       {
         id: 'target',
-        header: 'Target',
+        header: t('columns.target'),
         size: 288,
         enableSorting: false,
-        meta: { compactSlot: 'details', label: 'Target', skeleton: { kind: 'stacked', secondaryHeight: 'h-5' } },
+        meta: {
+          compactSlot: 'details',
+          label: t('columns.target'),
+          skeleton: { kind: 'stacked', secondaryHeight: 'h-5' }
+        },
         cell: ({ row }) => {
           const trigger = row.original
           const application = applicationById.get(trigger.targetDeviceId)
@@ -210,8 +221,11 @@ export function AutomationTriggersTable({
               </ResourceLink>
               <span className='truncate'>
                 {application?.external
-                  ? 'Verified attachment required'
-                  : `${trigger.profileName ?? 'default'} / ${trigger.profileMode ?? 'persistent'}`}
+                  ? t('verifiedAttachmentRequired')
+                  : t('profile', {
+                      name: trigger.profileName ?? 'default',
+                      mode: trigger.profileMode ?? 'persistent'
+                    })}
               </span>
             </div>
           )
@@ -219,31 +233,31 @@ export function AutomationTriggersTable({
       },
       {
         id: 'schedule',
-        header: 'Schedule',
+        header: t('columns.schedule'),
         size: 176,
         enableSorting: false,
-        meta: { compactSlot: 'details', label: 'Schedule', skeleton: { kind: 'text', width: 'w-32' } },
+        meta: { compactSlot: 'details', label: t('columns.schedule'), skeleton: { kind: 'text', width: 'w-32' } },
         cell: ({ row }) => <ScheduleValue expression={getScheduleCron(row.original)} />
       },
       {
         id: 'nextRunAt',
         accessorFn: trigger => trigger.nextRunAt ?? '',
-        header: 'Next run',
+        header: t('columns.nextRun'),
         size: 176,
-        meta: { label: 'Next run', skeleton: { kind: 'text', width: 'w-32' } },
+        meta: { label: t('columns.nextRun'), skeleton: { kind: 'text', width: 'w-32' } },
         cell: ({ row }) => (
           <DataGridTime
             value={row.original.enabled ? row.original.nextRunAt : null}
-            emptyLabel='No run scheduled'
+            emptyLabel={t('noRunScheduled')}
           />
         )
       },
       {
         id: 'lastRunAt',
         accessorFn: trigger => trigger.lastRunAt ?? '',
-        header: 'Last run',
+        header: t('columns.lastRun'),
         size: 176,
-        meta: { compactSlot: 'details', label: 'Last run', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'details', label: t('columns.lastRun'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => {
           const trigger = row.original
           const receipt = triggerRuns?.get(trigger.id)
@@ -257,7 +271,7 @@ export function AutomationTriggersTable({
                   aria-hidden
                   className='size-4 shrink-0 motion-safe:animate-spin'
                 />
-                Queueing…
+                {t('queueing')}
               </span>
             )
           }
@@ -276,7 +290,7 @@ export function AutomationTriggersTable({
                   href={workflowTraceHref(receipt.automationId, receipt.id)}
                   className='text-sm'
                 >
-                  Open run
+                  {t('openRun')}
                 </ResourceLink>
               </div>
             )
@@ -296,13 +310,13 @@ export function AutomationTriggersTable({
       {
         id: 'enabled',
         accessorFn: trigger => String(trigger.enabled),
-        header: 'Enabled',
+        header: t('columns.enabled'),
         size: 128,
-        meta: { compactSlot: 'control', label: 'Enabled', skeleton: { kind: 'text', width: 'w-12' } },
+        meta: { compactSlot: 'control', label: t('columns.enabled'), skeleton: { kind: 'text', width: 'w-12' } },
         cell: TriggerEnabledCell
       }
     ],
-    [applicationById, automationById, disabled, onEdit, triggerRuns]
+    [applicationById, automationById, disabled, onEdit, t, triggerRuns]
   )
 
   return (
@@ -335,13 +349,13 @@ export function AutomationTriggersTable({
                     disabled={disabled}
                     onSelect={() => void onEnableSelected()}
                   >
-                    Enable selected ({selectedIds.size})
+                    {t('enableSelected', { count: selectedIds.size })}
                   </ContextMenuItem>
                   <ContextMenuItem
                     disabled={disabled}
                     onSelect={() => void onDisableSelected()}
                   >
-                    Disable selected ({selectedIds.size})
+                    {t('disableSelected', { count: selectedIds.size })}
                   </ContextMenuItem>
                   {onRunSelected ? (
                     <ContextMenuItem
@@ -349,7 +363,7 @@ export function AutomationTriggersTable({
                       onSelect={() => void onRunSelected()}
                     >
                       <IconPlayerPlayFilled className='size-4' />
-                      Run selected ({selectedIds.size})
+                      {t('runSelected', { count: selectedIds.size })}
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem
@@ -358,7 +372,7 @@ export function AutomationTriggersTable({
                     onSelect={onDeleteSelected}
                   >
                     <IconTrash className='size-4' />
-                    Delete selected ({selectedIds.size})
+                    {t('deleteSelected', { count: selectedIds.size })}
                   </ContextMenuItem>
                 </>
               ) : null}
@@ -367,7 +381,7 @@ export function AutomationTriggersTable({
                 onSelect={() => onEdit(row.original)}
               >
                 <IconEdit className='size-4' />
-                Edit
+                {t('edit')}
               </ContextMenuItem>
               {onRun ? (
                 <ContextMenuItem
@@ -375,7 +389,7 @@ export function AutomationTriggersTable({
                   onSelect={() => void onRun(row.original)}
                 >
                   <IconPlayerPlayFilled className='size-4' />
-                  Run now
+                  {t('runNow')}
                 </ContextMenuItem>
               ) : null}
               <ContextMenuItem
@@ -384,7 +398,7 @@ export function AutomationTriggersTable({
                 onSelect={() => onDelete(row.original)}
               >
                 <IconTrash className='size-4' />
-                Delete
+                {t('delete')}
               </ContextMenuItem>
             </>
           )

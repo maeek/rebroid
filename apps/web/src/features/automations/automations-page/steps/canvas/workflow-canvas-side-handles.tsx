@@ -1,6 +1,7 @@
 'use client'
 
 import { Handle, Position } from '@xyflow/react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import styles from './workflow-canvas.module.css'
 
@@ -11,11 +12,10 @@ const sides = [
   ['left', Position.Left]
 ] as const
 
-const handleTitle = (side: (typeof sides)[number][0], failurePath: boolean) => {
-  if (side === 'top') return 'Drag to add a step before this one, or to an earlier step to loop back to it'
-  if (side !== 'bottom' && failurePath)
-    return 'Drag to add what happens when this step fails, or to an earlier step to loop back to it'
-  return 'Drag to add the next step, or to an earlier step to loop back to it'
+const handleTitleKey = (side: (typeof sides)[number][0], failurePath: boolean) => {
+  if (side === 'top') return 'before'
+  if (side !== 'bottom' && failurePath) return 'failure'
+  return 'next'
 }
 
 /**
@@ -31,21 +31,24 @@ export const SideHandles = ({
   occupied?: string[]
   /** An action's sides start the path it takes when it fails. */
   failurePath?: boolean
-}) => (
-  <>
-    {sides.map(([id, position]) => (
-      <Handle
-        key={id}
-        id={id}
-        type='source'
-        position={position}
-        isConnectable={connectable}
-        title={connectable ? handleTitle(id, failurePath) : undefined}
-        className={cn(
-          connectable ? styles.handle : styles.hiddenHandle,
-          connectable && (occupied.includes(id) ? styles.occupied : styles.free)
-        )}
-      />
-    ))}
-  </>
-)
+}) => {
+  const t = useTranslations('automationSteps.handles')
+  return (
+    <>
+      {sides.map(([id, position]) => (
+        <Handle
+          key={id}
+          id={id}
+          type='source'
+          position={position}
+          isConnectable={connectable}
+          title={connectable ? t(handleTitleKey(id, failurePath)) : undefined}
+          className={cn(
+            connectable ? styles.handle : styles.hiddenHandle,
+            connectable && (occupied.includes(id) ? styles.occupied : styles.free)
+          )}
+        />
+      ))}
+    </>
+  )
+}

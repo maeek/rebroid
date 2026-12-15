@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { IconExternalLink, IconPlus } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { toast } from '@/hooks/use-toast'
@@ -25,6 +26,7 @@ import { EditEgressGatewayDialog } from './ui/edit-egress-gateway-dialog'
 import { EgressGatewayDetailsDialog, type EgressGatewayDetailsStep } from './ui/egress-gateway-details-dialog'
 import { EgressGatewaysGrid } from './ui/egress-gateways-grid'
 import { useEgressGatewayBulkActions } from './use-egress-gateway-bulk-actions'
+import type { EgressGatewayTranslator } from './egress-gateway-translator'
 import type { EgressGateway, EgressGatewayList } from '@/shared/contracts/egress-gateways'
 
 // Gateway states change as VPN containers restart and tunnels reconnect.
@@ -33,12 +35,15 @@ const refreshIntervalMs = 10_000
 const emptyList: EgressGatewayList = { availability: { available: true, reason: null }, gateways: [] }
 
 /** Closing the restart prompt leaves the gateway as it was, including a Keep attached choice made in it. */
-const declinedRestartToast = (gateway: EgressGateway, keepAttachedChanged: boolean) => {
-  const keepAttached = gateway.keepAttached ? 'on' : 'off'
+const declinedRestartToast = (t: EgressGatewayTranslator, gateway: EgressGateway, keepAttachedChanged: boolean) => {
   const unchanged = keepAttachedChanged
-    ? `The network is not attached and Keep attached stays ${keepAttached}.`
-    : 'The network is not attached.'
-  return { title: `${gateway.containerName} was not restarted`, description: unchanged, variant: 'neutral' as const }
+    ? t('toasts.notAttachedKeep', { keepAttached: gateway.keepAttached ? 'on' : 'off' })
+    : t('toasts.notAttached')
+  return {
+    title: t('toasts.notRestartedTitle', { container: gateway.containerName }),
+    description: unchanged,
+    variant: 'neutral' as const
+  }
 }
 
 const hostRequirementsHref = 'https://github.com/maeek/rebroid/blob/main/docs/egress-gateways.md#host-requirements'
@@ -47,21 +52,16 @@ const hostRequirementsHref = 'https://github.com/maeek/rebroid/blob/main/docs/eg
 const featureOffReasons = new Set(['Firewall enforcement is turned off.', 'Egress gateways are turned off.'])
 
 const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
+  const t = useTranslations('platformEgressGateways.unavailable')
   if (list.availability.available) return null
   const routed = list.gateways.some(gateway => gateway.deviceCount > 0)
-  const reason = list.availability.reason ?? 'This host cannot route devices through egress gateways.'
+  const reason = list.availability.reason ?? t('fallbackReason')
   const featureOff = featureOffReasons.has(reason)
   return (
     <Notice
       tone='warning'
-      title='Egress gateways are unavailable'
-      description={[
-        reason,
-        routed ? 'Devices that use a gateway have no internet until this is fixed.' : null,
-        featureOff
-          ? 'Turn it on under Feature management to add gateways.'
-          : 'Gateways can be added once the host meets the requirements in the guide.'
-      ]
+      title={t('title')}
+      description={[reason, routed ? t('routed') : null, featureOff ? t('featureOff') : t('hostSetup')]
         .filter(Boolean)
         .join(' ')}
       actions={
@@ -71,7 +71,7 @@ const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
             variant='outline'
             size='sm'
           >
-            <Link href='/platform/features'>Open Feature management</Link>
+            <Link href='/platform/features'>{t('openFeatures')}</Link>
           </Button>
         ) : (
           <Button
@@ -84,7 +84,7 @@ const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
               target='_blank'
               rel='noreferrer'
             >
-              Host requirements
+              {t('hostRequirements')}
               <IconExternalLink
                 aria-hidden
                 className='size-4'
@@ -97,15 +97,10 @@ const UnavailableNotice = ({ list }: { list: EgressGatewayList }) => {
   )
 }
 
-const setupRequiredDescription = (gateway: EgressGateway, canAttach: boolean) => {
+const setupRequiredDescription = (t: EgressGatewayTranslator, gateway: EgressGateway, canAttach: boolean) => {
   if (gateway.problem !== 'route-conflict') return gateway.stateReason ?? undefined
-  const conflict =
-    `Docker cannot attach network ${gateway.egressNetworkName} to ${gateway.containerName} ` +
-    'while its VPN tunnel is up.'
-  const next = canAttach
-    ? 'Rebroid can attach it for you, or you can attach it manually.'
-    : 'Rebroid cannot attach it while egress gateways are unavailable, so attach it manually.'
-  return `${conflict} ${next}`
+  const values = { network: gateway.egressNetworkName, container: gateway.containerName }
+  return canAttach ? t('setupRequired.canAttach', values) : t('setupRequired.cannotAttach', values)
 }
 
 /** Gateways that wait on a change to their VPN container; Rebroid cannot fix them by retrying. */
@@ -118,6 +113,7 @@ const SetupRequiredNotices = ({
   canAttach: boolean
   onOpen: (gateway: EgressGateway, step: EgressGatewayDetailsStep) => void
 }) => {
+  const t = useTranslations('platformEgressGateways')
   const waiting = gateways.filter(gateway => gateway.state === 'setup-required')
   if (!waiting.length) return null
   return (
@@ -126,8 +122,8 @@ const SetupRequiredNotices = ({
         <Notice
           key={gateway.id}
           tone='warning'
-          title={`${gateway.name} needs a change to its VPN container`}
-          description={setupRequiredDescription(gateway, canAttach)}
+          title={t('setupRequired.title', { name: gateway.name })}
+          description={setupRequiredDescription(t, gateway, canAttach)}
           actions={
             <>
               {gateway.problem === 'route-conflict' ? (
@@ -135,7 +131,7 @@ const SetupRequiredNotices = ({
                   size='sm'
                   onClick={() => onOpen(gateway, 'setup')}
                 >
-                  Complete setup
+                  {t('actions.completeSetup')}
                 </Button>
               ) : null}
               <Button
@@ -143,7 +139,7 @@ const SetupRequiredNotices = ({
                 size='sm'
                 onClick={() => onOpen(gateway, 'overview')}
               >
-                Details
+                {t('actions.details')}
               </Button>
             </>
           }
@@ -168,6 +164,7 @@ export const EgressGatewaysPageClient = ({
   requestId?: string
   api?: EgressGatewaysApi
 }) => {
+  const t = useTranslations('platformEgressGateways')
   const [list, setList] = useState(initialList ?? emptyList)
   const [adding, setAdding] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -209,9 +206,9 @@ export const EgressGatewaysPageClient = ({
       className='gap-2'
     >
       <CompactPageHeader
-        section={{ label: 'Networking' }}
-        title='Egress gateways'
-        description='Route device internet traffic through VPN containers you already run.'
+        section={{ label: t('page.section') }}
+        title={t('page.title')}
+        description={t('page.description')}
         actions={
           // While the host can't route, the notice below says why and what to do instead.
           available ? (
@@ -221,7 +218,7 @@ export const EgressGatewaysPageClient = ({
               onClick={() => setAdding(true)}
             >
               <IconPlus className='size-4' />
-              Add gateway
+              {t('actions.add')}
             </Button>
           ) : null
         }
@@ -230,8 +227,8 @@ export const EgressGatewaysPageClient = ({
         {failed ? (
           <PageLoadFailure
             requestId={requestId}
-            title='Unable to load egress gateways'
-            description='Try again in a moment. If the runtime service stays offline, check System health.'
+            title={t('page.loadFailureTitle')}
+            description={t('page.loadFailureDescription')}
           />
         ) : (
           <>
@@ -271,8 +268,8 @@ export const EgressGatewaysPageClient = ({
         onCreated={gateway => {
           setList(current => addGateway(current, gateway))
           toast({
-            title: `${gateway.name} added`,
-            description: 'Rebroid is connecting to the container. Test the gateway once it shows Connected.',
+            title: t('toasts.addedTitle', { name: gateway.name }),
+            description: t('toasts.connecting'),
             variant: 'success'
           })
         }}
@@ -303,8 +300,8 @@ export const EgressGatewaysPageClient = ({
             setList(current => updateListedGateway(current, gateway))
             if (gateway.containerName !== editing.containerName)
               toast({
-                title: `${gateway.name} now uses ${gateway.containerName}`,
-                description: 'Rebroid is connecting to the container. Test the gateway once it shows Connected.',
+                title: t('toasts.movedTitle', { name: gateway.name, container: gateway.containerName }),
+                description: t('toasts.connecting'),
                 variant: 'success'
               })
           }}
@@ -319,10 +316,10 @@ export const EgressGatewaysPageClient = ({
           api={api}
           onDone={result => {
             setList(current => updateListedGateway(current, result.gateway))
-            toast(attachOutcomeToast(repairing.mode, result))
+            toast(attachOutcomeToast(t, repairing.mode, result))
           }}
           onRefresh={refreshList}
-          onDeclined={keepAttachedChanged => toast(declinedRestartToast(repaired, keepAttachedChanged))}
+          onDeclined={keepAttachedChanged => toast(declinedRestartToast(t, repaired, keepAttachedChanged))}
           onClosed={() => setRepairing(null)}
         />
       ) : null}

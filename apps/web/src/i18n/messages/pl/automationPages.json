@@ -1,0 +1,307 @@
+{
+  "sections": {
+    "automations": "Automatyzacje",
+    "workflows": "Przepływy pracy"
+  },
+  "routes": {
+    "workflows": "Przepływy pracy",
+    "newWorkflow": "Nowy przepływ pracy",
+    "workflow": "Przepływ pracy",
+    "schedules": "Harmonogramy",
+    "webhooks": "Webhooki",
+    "webhook": "Webhook"
+  },
+  "activeRuns": {
+    "title": "Aktywne uruchomienia przepływów pracy",
+    "description": "Oczekujące i trwające uruchomienia wszystkich Twoich przepływów pracy.",
+    "columns": {
+      "workflow": "Uruchomienie przepływu pracy",
+      "target": "Urządzenie docelowe",
+      "status": "Stan",
+      "queuedAt": "W kolejce od"
+    },
+    "viewRun": "Pokaż uruchomienie",
+    "runId": "Uruchomienie {id}",
+    "openDevice": "Otwórz urządzenie",
+    "search": "Szukaj aktywnych uruchomień",
+    "searchScope": "Aktywne uruchomienia",
+    "searchDetail": "{target} · {status, select, queued {W kolejce} running {Trwa} other {{status}}}",
+    "gridLabel": "Aktywne uruchomienia przepływów pracy",
+    "emptyTitle": "Brak aktywnych uruchomień przepływów pracy",
+    "emptyDescription": "Tutaj pojawiają się przepływy pracy oczekujące w kolejce i trwające."
+  },
+  "allRuns": {
+    "title": "Wszystkie uruchomienia",
+    "description": "Przeglądaj uruchomienia przepływów pracy.",
+    "emptyTitle": "Brak uruchomień",
+    "emptyDescription": "Uruchomienia przepływów pracy pojawiają się tutaj po rozpoczęciu. Otwórz uruchomienie, aby zobaczyć jego kroki i wynik.",
+    "viewWorkflows": "Pokaż przepływy pracy",
+    "newWorkflow": "Nowy przepływ pracy"
+  },
+  "traces": {
+    "runDetails": "Szczegóły uruchomienia",
+    "runHistory": "Historia uruchomień",
+    "description": "Przeglądaj historię wykonania przepływu pracy."
+  },
+  "webhooks": {
+    "state": {
+      "enabled": "Włączony",
+      "disabled": "Wyłączony",
+      "expired": "Wygasł"
+    },
+    "deliveryStatus": {
+      "queued": "Uruchomienie w kolejce",
+      "target_busy": "Urządzenie docelowe zajęte",
+      "invalid_inputs": "Nieprawidłowe dane wejściowe",
+      "workflow_changed": "Pominięto, ponieważ przepływ pracy się zmienił",
+      "unavailable": "Niedostępne"
+    },
+    "saving": "Zapisywanie…",
+    "list": {
+      "description": "Odbieraj zdarzenia i uruchamiaj subskrybujące je przepływy pracy.",
+      "search": "Szukaj webhooków",
+      "refresh": "Odśwież webhooki",
+      "emptyTitle": "Brak webhooków",
+      "emptyDescription": "Połącz zdarzenie zewnętrzne z przepływami pracy, które ma uruchamiać.",
+      "workflowsDisabled": "Przepływy pracy są wyłączone.",
+      "open": "Otwórz {name}",
+      "openEditor": "Otwórz edytor"
+    },
+    "columns": {
+      "webhook": "Webhook",
+      "status": "Stan",
+      "listeners": "Odbiorniki",
+      "lastTriggered": "Ostatnie wywołanie",
+      "noDelivery": "Brak zarejestrowanych dostarczeń"
+    },
+    "bulk": {
+      "enable": "Włącz",
+      "enabling": "Włączanie…",
+      "disable": "Wyłącz",
+      "disabling": "Wyłączanie…",
+      "delete": "Usuń",
+      "deleting": "Usuwanie…",
+      "enableSelected": "Włącz zaznaczone ({count})",
+      "disableSelected": "Wyłącz zaznaczone ({count})",
+      "deleteSelected": "Usuń zaznaczone ({count})",
+      "enabled": "Zaznaczone webhooki zostały włączone",
+      "disabled": "Zaznaczone webhooki zostały wyłączone",
+      "deleted": "Zaznaczone webhooki zostały usunięte",
+      "updateFailed": "Nie udało się zaktualizować niektórych webhooków",
+      "deleteFailed": "Nie udało się usunąć niektórych webhooków",
+      "disableTitle": "{count, plural, one {Wyłączyć # webhook?} few {Wyłączyć # webhooki?} many {Wyłączyć # webhooków?} other {Wyłączyć # webhooka?}}",
+      "disableConfirm": "{count, plural, one {Wyłącz # webhook} few {Wyłącz # webhooki} many {Wyłącz # webhooków} other {Wyłącz # webhooka}}",
+      "disableDescription": "Zaznaczone webhooki przestaną przyjmować dostarczenia dla wszystkich odbiorników.",
+      "deleteTitle": "{count, plural, one {Usunąć # webhook?} few {Usunąć # webhooki?} many {Usunąć # webhooków?} other {Usunąć # webhooka?}}",
+      "deleteConfirm": "{count, plural, one {Usuń # webhook} few {Usuń # webhooki} many {Usuń # webhooków} other {Usuń # webhooka}}",
+      "deleteDescription": "Usuń zaznaczone webhooki wraz z ich odbiornikami i unieważnij ich adresy URL."
+    },
+    "actions": {
+      "copyLink": "Kopiuj link",
+      "copied": "Skopiowano link webhooka",
+      "copyFailed": "Nie udało się skopiować linku webhooka",
+      "rename": "Zmień nazwę webhooka",
+      "rotate": "Wygeneruj nowy URL",
+      "rotateTitle": "Wygenerować nowy URL?",
+      "rotateDescription": "Nadawcy używający starego adresu URL webhooka „{name}” będą potrzebować nowego.",
+      "enable": "Włącz webhook",
+      "enableTitle": "Włączyć webhook?",
+      "enableDescription": "„{name}” ponownie będzie przyjmować dostarczenia.",
+      "disable": "Wyłącz webhook",
+      "disableTitle": "Wyłączyć webhook?",
+      "disableDescription": "„{name}” przestanie przyjmować dostarczenia dla wszystkich odbiorników.",
+      "delete": "Usuń webhook",
+      "deleteTitle": "Usunąć webhook?",
+      "deleteDescription": "Usuń „{name}” wraz z odbiornikami i unieważnij jego adres URL.",
+      "affectedWorkflows": "Dotyczy przepływów pracy: {workflows}."
+    },
+    "create": {
+      "action": "Utwórz webhook",
+      "newAction": "Utwórz nowy webhook",
+      "title": "Utwórz webhook",
+      "description": "Nazwij źródło zdarzeń. Przepływy pracy możesz dodać jako odbiorniki po utworzeniu.",
+      "descriptionInline": "Nazwij punkt końcowy, aby otrzymać adres URL dla nadawcy.",
+      "name": "Nazwa",
+      "creating": "Tworzenie…",
+      "continue": "Kontynuuj konfigurację"
+    },
+    "rename": {
+      "title": "Zmień nazwę webhooka",
+      "description": "Wybierz nową nazwę dla „{name}”.",
+      "save": "Zapisz nazwę"
+    },
+    "urlDialog": {
+      "title": "Skopiuj adres URL webhooka",
+      "description": "Zapisz ten adres URL w swojej integracji. Każdy, kto go zna, może wysłać zdarzenie.",
+      "copy": "Kopiuj URL",
+      "done": "Gotowe"
+    },
+    "endpoint": {
+      "url": "Adres URL webhooka",
+      "maskedUrl": "Ukryty adres URL webhooka",
+      "actions": "Akcje webhooka"
+    },
+    "removeListener": {
+      "action": "Usuń odbiornik",
+      "title": "Usunąć odbiornik?",
+      "description": "Przyszłe dostarczenia nie będą już uruchamiać tego odbiornika dla „{name}”."
+    },
+    "settings": {
+      "title": "Szczegóły webhooka",
+      "saving": "Zapisywanie…",
+      "save": "Zapisz zmiany",
+      "appliesTo": "Te ustawienia dotyczą: {workflows}."
+    },
+    "fields": {
+      "methods": "Dozwolone metody HTTP",
+      "getWarning": "Otwarcie lub podgląd tego linku może uruchomić jego przepływy pracy.",
+      "methodRequired": "Wybierz co najmniej jedną metodę.",
+      "expiresAt": "Wygasa",
+      "expiresAtHint": "Czas lokalny. Pozostaw puste, aby link nie wygasał.",
+      "clearExpiration": "Wyczyść datę wygaśnięcia",
+      "futureExpiration": "Wybierz przyszłą datę wygaśnięcia."
+    },
+    "editor": {
+      "back": "Wróć do webhooków",
+      "name": "Nazwa webhooka",
+      "listeners": "Odbiorniki",
+      "recentDeliveries": "Ostatnie dostarczenia",
+      "refreshDeliveries": "Odśwież dostarczenia"
+    },
+    "review": {
+      "listenerRemoved": "Odbiornik usunięty",
+      "workflowsDisabled": "Przepływy pracy są wyłączone",
+      "runPermission": "Przegląd wymaga uprawnienia do uruchamiania przepływów pracy",
+      "unavailable": "Przepływ pracy lub urządzenie docelowe jest niedostępne",
+      "devicePermission": "Przegląd wymaga uprawnień do urządzenia"
+    },
+    "listeners": {
+      "workflow": "Przepływ pracy",
+      "target": "Urządzenie docelowe",
+      "mappings": "Mapowania danych wejściowych",
+      "noMappings": "Brak",
+      "actions": "Akcje",
+      "gridLabel": "Odbiorniki webhooka",
+      "emptyTitle": "Brak odbiorników",
+      "emptyDescription": "Odbiorniki łączą ten punkt końcowy z przepływami pracy i urządzeniami docelowymi."
+    },
+    "deliveries": {
+      "received": "Odebrano",
+      "id": "ID dostarczenia",
+      "outcomes": "Wyniki odbiorników",
+      "openRun": "Otwórz uruchomienie",
+      "noListeners": "Brak aktywnych odbiorników",
+      "gridLabel": "Dostarczenia webhooka",
+      "emptyTitle": "Brak dostarczeń",
+      "emptyDescription": "Tutaj pojawiają się przychodzące zdarzenia i wyniki ich odbiorników."
+    },
+    "listener": {
+      "add": "Dodaj odbiornik",
+      "addDescription": "Wybierz, co ma się uruchomić, gdy ten punkt końcowy odbierze zdarzenie.",
+      "editTitle": "Edytuj powiązania odbiornika",
+      "editDescription": "Sprawdź dane wejściowe przepływu pracy {workflow} na urządzeniu {device}. Zapisz powiązania dla przyszłych dostarczeń.",
+      "editBindings": "Edytuj powiązania",
+      "reviewInputs": "Sprawdź dane wejściowe",
+      "reviewBindings": "Sprawdź powiązania",
+      "workflow": "Przepływ pracy",
+      "chooseWorkflow": "Wybierz przepływ pracy",
+      "summary": "Gdy {endpoint} odbierze żądanie, uruchom {workflow} na urządzeniu {device}.",
+      "saving": "Zapisywanie…",
+      "save": "Zapisz powiązania",
+      "pointerIssue": "Popraw wskaźnik treści żądania dla „{key}”.",
+      "requiredIssue": "Wybierz źródło dla wymaganego pola „{key}”."
+    },
+    "bindings": {
+      "legend": "Powiązania danych wejściowych",
+      "source": "Źródło: {key}",
+      "required": "Pole wymagane",
+      "optional": "Pole opcjonalne",
+      "workflowDefault": "Wartość domyślna przepływu pracy",
+      "unbound": "Bez powiązania",
+      "requestBody": "Treść żądania",
+      "savedSecret": "Zapisany sekret",
+      "savedText": "Zapisany tekst",
+      "pointer": "JSON Pointer: {key}",
+      "pointerHint": "Pusty wskaźnik wybiera całą treść JSON.",
+      "pointerFormat": "Wskaźnik musi zaczynać się od „/”, na przykład {example}.",
+      "secretSaved": "Sekret zapisany",
+      "replaceSecret": "Zastąp sekret",
+      "removeSecret": "Usuń sekret",
+      "keepSecret": "Zachowaj zapisany sekret",
+      "secretValue": "Sekret: {key}",
+      "textValue": "Tekst: {key}",
+      "removeTitle": "Usunąć zapisany sekret?",
+      "removeDescription": "Zapisanie tego odbiornika usunie zapisaną wartość pola {key}.",
+      "removing": "Usuwanie…"
+    },
+    "target": {
+      "device": "Urządzenie docelowe",
+      "choose": "Wybierz urządzenie",
+      "externalHint": "To urządzenie musi mieć zweryfikowane połączenie w chwili dostarczenia, chyba że pozwolisz przepływom pracy je połączyć.",
+      "start": "Uruchom aplikację w razie potrzeby",
+      "profile": "Wybierz profil"
+    }
+  },
+  "stepTrial": {
+    "title": "Wypróbuj krok",
+    "description": "Wykonuje teraz jeden krok na tym urządzeniu. Nic nie jest zapisywane i krok nie pojawi się w historii uruchomień.",
+    "columns": {
+      "step": "Krok",
+      "status": "Stan",
+      "result": "Wynik",
+      "time": "Czas"
+    },
+    "status": "{status, select, notStarted {Nie rozpoczęto} running {Trwa} canceled {Anulowany} passed {Zaliczony} failed {Niezaliczony} other {{status}}}",
+    "otherGroup": "Inne",
+    "loading": "Wczytywanie kroków…",
+    "choose": "Wybierz krok",
+    "loadFailed": "Nie udało się wczytać kroków",
+    "retry": "Ponów",
+    "connectTitle": "Połącz urządzenie, aby wypróbować kroki",
+    "connectDescription": "Kroki są wykonywane przez zweryfikowane połączenie. Otwórz podgląd urządzenia, aby je połączyć.",
+    "startTitle": "Uruchom urządzenie, aby wypróbować kroki",
+    "startDescription": "Kroki są wykonywane na urządzeniu w obecnym stanie, bez uruchamiania go i bez zmiany profilu.",
+    "run": "Uruchom krok",
+    "running": "Wykonywanie…",
+    "pick": "Wskaż na ekranie",
+    "picking": "Kliknij ekran na żywo…",
+    "tried": "Wypróbowane kroki",
+    "clear": "Wyczyść",
+    "selectIdle": "Zaznacz kroki, które zadziałały, aby je zachować",
+    "copyYaml": "Kopiuj jako YAML",
+    "openWorkflow": "Otwórz jako nowy przepływ pracy",
+    "copied": "{count, plural, one {Skopiowano krok} few {Skopiowano # kroki} many {Skopiowano # kroków} other {Skopiowano # kroku}}",
+    "copyFailed": "Nie udało się skopiować kroków",
+    "workflowName": "Wypróbowane kroki"
+  },
+  "recorder": {
+    "title": "Nagrywaj kroki",
+    "description": "Korzystaj z ekranu na żywo jak zwykle. Dotknięcia, przesunięcia, wpisany tekst i przyciski urządzenia staną się krokami przepływu pracy.",
+    "connectTitle": "Połącz urządzenie, aby nagrywać kroki",
+    "startTitle": "Uruchom urządzenie, aby nagrywać kroki",
+    "notReadyDescription": "Nagrywanie śledzi Twoje działania na ekranie na żywo.",
+    "typedTitle": "Wpisywany tekst jest zapisywany na bieżąco",
+    "typedDescription": "Nie wpisuj haseł ani innych sekretów podczas nagrywania. Zamiast tego dodaj je do przepływu pracy jako tajne dane wejściowe.",
+    "keepPauses": "Dodawaj krok oczekiwania dla przerw dłuższych niż {duration}",
+    "start": "Rozpocznij nagrywanie",
+    "continue": "Kontynuuj nagrywanie",
+    "stop": "Zatrzymaj nagrywanie",
+    "recording": "{count, plural, one {Nagrywanie · # krok} few {Nagrywanie · # kroki} many {Nagrywanie · # kroków} other {Nagrywanie · # kroku}}",
+    "recorded": "Nagrane kroki",
+    "selectIdle": "Zaznacz kroki, aby je usunąć",
+    "remove": "Usuń",
+    "longPress": "Długie naciśnięcie",
+    "workflowName": "Nagrane kroki",
+    "columns": {
+      "order": "Kolejność",
+      "step": "Krok",
+      "detail": "Szczegóły"
+    },
+    "summary": {
+      "point": "{x} w poziomie, {y} w pionie",
+      "press": "{point} · {duration}",
+      "swipe": "Od {start} do {end}",
+      "text": "„{text}”"
+    }
+  }
+}

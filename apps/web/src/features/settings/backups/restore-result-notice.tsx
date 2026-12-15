@@ -1,12 +1,17 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
-import { formatBackupTime, restoreResultWarnings } from './model/restore-presentation'
+import { formatBackupTime, restoreResultWarnings, type BackupsTranslator } from './model/restore-presentation'
 import type { RestoreResult } from '@/shared/contracts/backups'
 
-const restoredFrom = ({ backup }: RestoreResult) =>
-  `${backup.fileName}, made ${formatBackupTime(backup.createdAt)} by Rebroid ${backup.rebroidVersion}.`
+const restoredFrom = (t: BackupsTranslator, { backup }: RestoreResult) =>
+  t('restoreResult.restoredFrom', {
+    fileName: backup.fileName,
+    createdAt: formatBackupTime(backup.createdAt),
+    version: backup.rebroidVersion
+  })
 
 /** The last restore, shown on the Backups page until an administrator dismisses it. */
 export const RestoreResultNotice = ({
@@ -18,15 +23,16 @@ export const RestoreResultNotice = ({
   dismissing?: boolean
   onDismiss: () => void
 }) => {
+  const t = useTranslations('settingsBackups')
   const dismiss = (
     <MutationButton
       size='sm'
       variant='ghost'
       pending={dismissing}
-      pendingLabel='Dismissing…'
+      pendingLabel={t('restoreResult.dismissing')}
       onClick={onDismiss}
     >
-      Dismiss
+      {t('restoreResult.dismiss')}
     </MutationButton>
   )
   if (result.status !== 'succeeded') {
@@ -34,25 +40,29 @@ export const RestoreResultNotice = ({
     return (
       <Notice
         tone='danger'
-        title={rolledBack ? 'Restore failed and was rolled back' : 'Restore failed'}
-        description={`${result.error ?? 'The restore did not finish.'} ${
-          rolledBack ? 'Rebroid started on the state it had before the restore.' : 'Check the orchestrator logs.'
-        }`}
+        title={rolledBack ? t('restoreResult.failedRolledBack') : t('restoreResult.failed')}
+        description={t(rolledBack ? 'restoreResult.rolledBackDescription' : 'restoreResult.failedDescription', {
+          error: result.error ?? t('restoreResult.didNotFinish')
+        })}
         actions={dismiss}
       >
-        <p className='text-foreground-muted'>Tried to restore {restoredFrom(result)}</p>
+        <p className='text-foreground-muted'>
+          {t('restoreResult.triedToRestore', { source: restoredFrom(t, result) })}
+        </p>
       </Notice>
     )
   }
-  const warnings = restoreResultWarnings(result)
-  const kept = result.preRestoreFolder
-    ? ` The replaced state is kept in ${result.preRestoreFolder} in the backups directory.`
-    : ''
+  const warnings = restoreResultWarnings(t, result)
+  const source = restoredFrom(t, result)
   return (
     <Notice
       tone={warnings.length ? 'warning' : 'success'}
-      title={warnings.length ? 'Backup restored with warnings' : 'Backup restored'}
-      description={`Restored ${restoredFrom(result)}${kept}`}
+      title={warnings.length ? t('restoreResult.restoredWithWarnings') : t('restoreResult.restored')}
+      description={
+        result.preRestoreFolder
+          ? t('restoreResult.restoredKeptDescription', { source, folder: result.preRestoreFolder })
+          : t('restoreResult.restoredDescription', { source })
+      }
       actions={dismiss}
     >
       {warnings.length ? (

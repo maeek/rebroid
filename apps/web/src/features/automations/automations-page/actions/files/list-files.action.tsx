@@ -5,7 +5,7 @@ export const listFilesAction = createTextAction({
   category: 'Files',
   iconKey: 'files',
   field: 'path',
-  fieldLabel: 'Android directory path',
-  fieldDescription: 'Returns the entries under this directory.',
+  fieldLabel: 'files.directory',
+  fieldDescription: 'files.listDescription',
   placeholder: '/sdcard/Download…'
 })

@@ -10,6 +10,7 @@ import {
   workflowContext,
   type JsonSchema
 } from './automation-yaml-language-utils'
+import type { AutomationYamlTranslator } from './automation-yaml-text'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type * as Monaco from 'monaco-editor'
 
@@ -17,16 +18,18 @@ export const validateAutomationYamlModel = ({
   monaco,
   model,
   commands,
-  schema
+  schema,
+  t
 }: {
   monaco: typeof Monaco
   model: Monaco.editor.ITextModel
   commands: AutomationCommand[]
   schema: JsonSchema
+  t: AutomationYamlTranslator
 }): Monaco.editor.IMarkerData[] => {
   const markers: Monaco.editor.IMarkerData[] = []
   const parsed = parseDocument(model.getValue(), { prettyErrors: false })
-  for (const error of parsed.errors) markers.push(yamlParseMarker(monaco, model, error))
+  for (const error of parsed.errors) markers.push(yamlParseMarker(t, monaco, model, error))
 
   for (let lineNumber = 1; lineNumber <= model.getLineCount(); lineNumber += 1) {
     const line = model.getLineContent(lineNumber)
@@ -35,7 +38,7 @@ export const validateAutomationYamlModel = ({
       const uses = usesMatch[2] ?? ''
       const validUses = commands.map(command => command.uses)
       if (!uses || !validUses.includes(uses)) {
-        markers.push(enumMarker(monaco, lineNumber, usesMatch[1]?.length ?? 0, uses, validUses))
+        markers.push(enumMarker(t, monaco, lineNumber, usesMatch[1]?.length ?? 0, uses, validUses))
       }
       continue
     }
@@ -44,6 +47,7 @@ export const validateAutomationYamlModel = ({
     if (withMatch) {
       markers.push(
         ...missingRequiredPropertyMarkers({
+          t,
           monaco,
           model,
           commands,
@@ -69,7 +73,7 @@ export const validateAutomationYamlModel = ({
       !allowsAdditionalProperties(schemaContext.parentSchema) &&
       !(propertyName in propertiesOf(schemaContext.parentSchema))
     ) {
-      markers.push(unknownPropertyMarker(monaco, lineNumber, propertyStartOffset, propertyName))
+      markers.push(unknownPropertyMarker(t, monaco, lineNumber, propertyStartOffset, propertyName))
       continue
     }
 
@@ -81,6 +85,7 @@ export const validateAutomationYamlModel = ({
     if (values.length > 0 && !inputBinding && !values.includes(value)) {
       markers.push(
         enumMarker(
+          t,
           monaco,
           lineNumber,
           line.indexOf(rawValue, propertyStartOffset + propertyName.length),
@@ -95,6 +100,7 @@ export const validateAutomationYamlModel = ({
 }
 
 const missingRequiredPropertyMarkers = ({
+  t,
   monaco,
   model,
   commands,
@@ -102,6 +108,7 @@ const missingRequiredPropertyMarkers = ({
   withIndent,
   lineLength
 }: {
+  t: AutomationYamlTranslator
   monaco: typeof Monaco
   model: Monaco.editor.ITextModel
   commands: AutomationCommand[]
@@ -128,7 +135,7 @@ const missingRequiredPropertyMarkers = ({
     .filter(property => !presentProperties.has(property))
     .map(property => ({
       severity: monaco.MarkerSeverity.Error,
-      message: `Missing required property: ${property}`,
+      message: t('missingProperty', { property }),
       startLineNumber: lineNumber,
       endLineNumber: lineNumber,
       startColumn: Math.max(lineLength - 'with'.length, 0) + 1,
@@ -137,6 +144,7 @@ const missingRequiredPropertyMarkers = ({
 }
 
 const enumMarker = (
+  t: AutomationYamlTranslator,
   monaco: typeof Monaco,
   lineNumber: number,
   startOffset: number,
@@ -144,7 +152,7 @@ const enumMarker = (
   values: string[]
 ): Monaco.editor.IMarkerData => ({
   severity: monaco.MarkerSeverity.Error,
-  message: `Expected one of: ${values.join(', ')}`,
+  message: t('expectedOneOf', { values: values.join(', ') }),
   startLineNumber: lineNumber,
   endLineNumber: lineNumber,
   startColumn: startOffset + 1,
@@ -152,13 +160,14 @@ const enumMarker = (
 })
 
 const unknownPropertyMarker = (
+  t: AutomationYamlTranslator,
   monaco: typeof Monaco,
   lineNumber: number,
   startOffset: number,
   propertyName: string
 ): Monaco.editor.IMarkerData => ({
   severity: monaco.MarkerSeverity.Error,
-  message: `Unknown property: ${propertyName}`,
+  message: t('unknownProperty', { property: propertyName }),
   startLineNumber: lineNumber,
   endLineNumber: lineNumber,
   startColumn: startOffset + 1,
@@ -166,6 +175,7 @@ const unknownPropertyMarker = (
 })
 
 const yamlParseMarker = (
+  t: AutomationYamlTranslator,
   monaco: typeof Monaco,
   model: Monaco.editor.ITextModel,
   error: unknown
@@ -177,7 +187,7 @@ const yamlParseMarker = (
       ? Math.min(Math.max(linePosition.line, 1), model.getLineCount())
       : 1
   const column = isRecord(linePosition) && typeof linePosition.col === 'number' ? Math.max(linePosition.col, 1) : 1
-  const message = isRecord(error) && typeof error.message === 'string' ? error.message : 'Invalid YAML syntax.'
+  const message = isRecord(error) && typeof error.message === 'string' ? error.message : t('invalidSyntax')
 
   return {
     severity: monaco.MarkerSeverity.Error,

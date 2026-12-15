@@ -1,7 +1,9 @@
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { ImagePullProgress } from '@/features/applications/viewer/components/image-pull-progress'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
+import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { ApplicationFailureNotice } from './app-failure-notice'
 import { AppStatusNoticeTransition } from './app-status-notice-transition'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
@@ -11,7 +13,7 @@ const hasApplicationFailed = (app: Pick<AppDefinition, 'status' | 'lifecycleStag
   app.status === 'error' || app.lifecycleStage === 'error'
 
 const ProgressNotice = ({ app }: { app: AppDefinition }) => {
-  const statusLabel = getAppStatusLabel(app.status, app.lifecycleStage)
+  const statusLabel = useAppStatusLabel()(app.status, app.lifecycleStage)
   const title = app.statusDetail?.title ?? statusLabel
   const description = app.statusDetail?.description ?? app.statusMessage
   return (
@@ -49,6 +51,7 @@ export const AppViewerStatusSection = ({
   /** Disables the failure notice's Start app, such as while the configuration page has unsaved edits. */
   startBlocked?: boolean
 }) => {
+  const t = useTranslations('applications.detail.statusSection')
   const failed = hasApplicationFailed(app)
   const inProgress = !failed && isAppInProgress(app.status, app.lifecycleStage) && hasProgressExplanation(app)
   let tone: 'danger' | 'info' | null = null
@@ -73,8 +76,8 @@ export const AppViewerStatusSection = ({
           {app.recreateContainerOnNextStart ? (
             <Notice
               tone='warning'
-              title='Runtime update pending'
-              description='The container will be recreated with these changes on its next start.'
+              title={t('runtimeUpdateTitle')}
+              description={t('runtimeUpdateDescription')}
             />
           ) : null}
         </div>

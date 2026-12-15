@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, renderHook, screen } from '@testing-library/react'
+import { useTranslations } from 'next-intl'
 import { expect, it, vi } from 'vitest'
 import { AutomationGridFilterControls, automationGridFilterSummary } from './automation-grid-filter-controls'
 
@@ -29,5 +30,6 @@ it('keeps a tag named all distinct from clearing the tag filter', async () => {
   fireEvent.pointerDown(clear, { pointerType: 'mouse' })
   fireEvent.click(clear)
   expect(onUpdateGrid).toHaveBeenLastCalledWith({ tag: undefined, page: 1 })
-  expect(automationGridFilterSummary({ ...props, gridQuery: { lastRun: 'all' } })).toEqual([])
+  const t = renderHook(() => useTranslations('automationWorkflows.filters')).result.current
+  expect(automationGridFilterSummary(t, { ...props, gridQuery: { lastRun: 'all' } })).toEqual([])
 })

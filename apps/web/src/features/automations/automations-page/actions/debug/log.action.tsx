@@ -5,8 +5,8 @@ export const logAction = createTextAction({
   category: 'Debug',
   iconKey: 'debug',
   field: 'message',
-  fieldLabel: 'Message',
-  fieldDescription: 'Writes the message to this step’s run result.',
+  fieldLabel: 'debug.message',
+  fieldDescription: 'debug.messageDescription',
   maskSummary: true,
   multiline: true
 })

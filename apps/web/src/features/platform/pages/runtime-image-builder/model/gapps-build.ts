@@ -1,6 +1,6 @@
 import type { ContainerImageBuildJob } from '@/shared/contracts/platform'
 
-// Jobs saved before workflow snapshots always used this step order.
+// Jobs saved before workflow snapshots always used this step order. The page words the labels by step id.
 export const legacyGappsSteps: NonNullable<ContainerImageBuildJob['workflow']>['steps'] = [
   { id: 'queued', label: 'Queued' },
   { id: 'pulling_base', label: 'Pull ReDroid base' },
@@ -11,3 +11,17 @@ export const legacyGappsSteps: NonNullable<ContainerImageBuildJob['workflow']>['
   { id: 'validating_image', label: 'Validate image metadata' },
   { id: 'complete', label: 'Complete' }
 ]
+
+const legacyGappsStepIds = [
+  'queued',
+  'pulling_base',
+  'resolving_sources',
+  'building_gapps',
+  'validating_payload',
+  'building_image',
+  'validating_image',
+  'complete'
+] as const
+
+export const isLegacyGappsStepId = (id: string): id is (typeof legacyGappsStepIds)[number] =>
+  (legacyGappsStepIds as readonly string[]).includes(id)

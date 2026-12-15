@@ -1,25 +1,18 @@
+import { useTranslations } from 'next-intl'
 import { NumberField } from '../shared/action-fields'
 import { numberInputValue } from '../shared/input-values'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
 
-export const tapAction: AutomationActionDefinition = {
-  uses: 'android.tap',
-  category: 'Touch',
-  iconKey: 'click',
-  defaultInput: () => ({ x: 100, y: 100 }),
-  normalizeInput: input => ({
-    x: numberInputValue(input, 'x', 100),
-    y: numberInputValue(input, 'y', 100)
-  }),
-  summary: input => `(${numberInputValue(input, 'x', 100)}, ${numberInputValue(input, 'y', 100)}) px`,
-  renderEditor: ({ input, patchInput }) => (
+function TapEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
+  const t = useTranslations('automationActions')
+  return (
     <div className='grid gap-4'>
-      <p className='text-sm text-foreground-muted'>Measured from the top-left corner of the Android display.</p>
+      <p className='text-sm text-foreground-muted'>{t('fields.fromTopLeft')}</p>
       <div className='grid grid-cols-2 gap-3'>
         {(
           [
-            ['x', 'X', 100],
-            ['y', 'Y', 100]
+            ['x', t('pixels.x'), 100],
+            ['y', t('pixels.y'), 100]
           ] as const
         ).map(([field, label, fallback]) => (
           <NumberField
@@ -35,5 +28,24 @@ export const tapAction: AutomationActionDefinition = {
         ))}
       </div>
     </div>
+  )
+}
+
+export const tapAction: AutomationActionDefinition = {
+  uses: 'android.tap',
+  category: 'Touch',
+  iconKey: 'click',
+  defaultInput: () => ({ x: 100, y: 100 }),
+  normalizeInput: input => ({
+    x: numberInputValue(input, 'x', 100),
+    y: numberInputValue(input, 'y', 100)
+  }),
+  summary: (input, t) =>
+    t('pixels.point', { x: numberInputValue(input, 'x', 100), y: numberInputValue(input, 'y', 100) }),
+  renderEditor: ({ input, patchInput }) => (
+    <TapEditor
+      input={input}
+      patchInput={patchInput}
+    />
   )
 }

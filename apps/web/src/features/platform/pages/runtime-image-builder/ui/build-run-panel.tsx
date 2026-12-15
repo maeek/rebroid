@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { IconCheck } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -40,6 +41,7 @@ export const BuildRunPanel = ({
   children?: ReactNode
   loading?: boolean
 }) => {
+  const t = useTranslations('platformImageBuilder')
   if (!loading && !starting && !job) {
     return (
       <StateView
@@ -48,8 +50,8 @@ export const BuildRunPanel = ({
         headingLevel={2}
         artwork='build'
         artworkSize='panel'
-        title='No build started'
-        description='Review the configuration and build checks, then choose Build image.'
+        title={t('run.emptyTitle')}
+        description={t('run.emptyDescription')}
       />
     )
   }
@@ -60,7 +62,7 @@ export const BuildRunPanel = ({
   return (
     <PlatformResourceSection
       surface='plain'
-      title='Build status'
+      title={t('run.title')}
       contentClassName='gap-5'
       actions={
         running && !starting ? (
@@ -69,10 +71,10 @@ export const BuildRunPanel = ({
             variant='ghost'
             animate
             pending={cancelling}
-            pendingLabel='Cancelling…'
+            pendingLabel={t('actions.cancelling')}
             onClick={onCancel}
           >
-            Cancel build
+            {t('actions.cancelBuild')}
           </MutationButton>
         ) : undefined
       }
@@ -87,10 +89,10 @@ export const BuildRunPanel = ({
               aria-atomic='true'
               className='grid gap-1 text-sm'
             >
-              <p className='font-medium'>{contextUpload ? 'Uploading build context…' : 'Submitting build request…'}</p>
+              <p className='font-medium'>{contextUpload ? t('run.uploadingContext') : t('run.submitting')}</p>
               {contextUpload && contextUpload.total > 0 ? (
                 <p className='tabular-nums text-foreground-muted'>
-                  {contextUpload.completed} of {contextUpload.total} files uploaded
+                  {t('run.filesUploaded', { completed: contextUpload.completed, total: contextUpload.total })}
                 </p>
               ) : null}
             </div>
@@ -112,7 +114,7 @@ export const BuildRunPanel = ({
                         className='size-3.5'
                       />
                     ) : null}
-                    {job.status}
+                    {t('run.status', { status: job.status })}
                   </StateTransition>
                 </Badge>
                 <span className='min-w-0 break-all font-mono text-sm'>{job.targetImage}</span>
@@ -120,7 +122,7 @@ export const BuildRunPanel = ({
               {job.error ? (
                 <Notice
                   tone={job.status === 'cancelled' ? 'info' : 'danger'}
-                  title={job.status === 'cancelled' ? 'Build cancelled' : 'Build failed'}
+                  title={job.status === 'cancelled' ? t('run.cancelledTitle') : t('run.failedTitle')}
                   description={job.error}
                 />
               ) : null}
@@ -136,7 +138,7 @@ export const BuildRunPanel = ({
                     <DetailFields
                       fields={[
                         {
-                          label: 'Built image',
+                          label: t('run.builtImage'),
                           value: job.imageId ? (
                             <ResourceLink href={`/runtime/images/${encodeURIComponent(job.imageId)}`}>
                               {job.targetImage}
@@ -156,10 +158,10 @@ export const BuildRunPanel = ({
                         type='button'
                         variant='secondary'
                         pending={settingDefault}
-                        pendingLabel='Updating default…'
+                        pendingLabel={t('run.updatingDefault')}
                         onClick={onSetAsDefault}
                       >
-                        Use as default
+                        {t('run.useAsDefault')}
                       </MutationButton>
                     </div>
                   </>

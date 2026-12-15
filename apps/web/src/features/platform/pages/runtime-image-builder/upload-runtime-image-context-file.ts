@@ -4,10 +4,13 @@ import type { ContainerImageBuildContextFile } from '@/shared/contracts/platform
 export const uploadRuntimeImageContextFile = ({
   contextPath,
   file,
-  onProgress
+  onProgress,
+  failureMessage
 }: {
   contextPath: string
   file: File
+  /** Shown when the upload fails without a reason from the server. */
+  failureMessage: string
   onProgress?: (progress: number) => void
 }) => {
   const body = new FormData()
@@ -16,7 +19,7 @@ export const uploadRuntimeImageContextFile = ({
   const query = new URLSearchParams({ contextPath })
   return uploadFormDataWithProgress<ContainerImageBuildContextFile>({
     body,
-    failureMessage: 'Build context upload failed.',
+    failureMessage,
     onProgress,
     url: `/api/runtime-images/build-context/upload?${query.toString()}`
   })

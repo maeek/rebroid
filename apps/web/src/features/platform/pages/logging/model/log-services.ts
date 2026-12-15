@@ -11,17 +11,15 @@ export type LogService = AdjustableLogService | 'edge' | 'ocr-sidecar' | 'firewa
 
 /** How an administrator changes a service's level, if at all. */
 type LogLevelControl =
-  /** `info` and `debug` say what each adds, from what the service writes at that level. */
-  | { kind: 'runtime'; info: string; debug: string }
+  /** Each level's summary says what the service adds there, from what it writes at that level. */
+  | 'runtime'
   /** Read from REBROID_LOG_LEVEL when the container starts. */
-  | { kind: 'startup' }
+  | 'startup'
   /** The service writes one fixed set of levels. */
-  | { kind: 'fixed' }
+  | 'fixed'
 
 export type LogServiceInfo = {
   service: LogService
-  label: string
-  role: string
   /** The container whose Docker log holds its lines. */
   component: ServiceLogComponent
   control: LogLevelControl
@@ -29,90 +27,18 @@ export type LogServiceInfo = {
 
 /** Every Rebroid service that writes diagnostic logs: those that change at runtime first. */
 export const logServices: readonly LogServiceInfo[] = [
-  {
-    service: 'orchestrator',
-    label: 'Orchestrator',
-    role: 'Devices, workflows and Docker',
-    component: 'rebroid',
-    control: {
-      kind: 'runtime',
-      info: 'start-up, device, gateway and cleanup events',
-      debug: 'every API request and background retries'
-    }
-  },
-  {
-    service: 'web',
-    label: 'Web console',
-    role: 'Pages and sign-in',
-    component: 'rebroid',
-    control: { kind: 'runtime', info: 'first sign-in setup', debug: 'settings sync retries' }
-  },
-  {
-    service: 'display-sidecar',
-    label: 'Display',
-    role: 'Device screen streaming',
-    component: 'display-sidecar',
-    control: {
-      kind: 'runtime',
-      info: 'start-up and device checks',
-      debug: "every API request and each stream's connection steps"
-    }
-  },
-  {
-    service: 'external-adb',
-    label: 'External devices',
-    role: 'ADB broker for phones and VMs',
-    component: 'external-adb',
-    control: { kind: 'runtime', info: 'start-up', debug: 'every API request and device verification steps' }
-  },
-  {
-    service: 'edge',
-    label: 'HTTPS entry point',
-    role: 'nginx; requests only at Debug',
-    component: 'rebroid',
-    control: { kind: 'startup' }
-  },
-  {
-    service: 'ocr-sidecar',
-    label: 'OCR',
-    role: 'Screen text for workflows',
-    component: 'ocr-sidecar',
-    control: { kind: 'startup' }
-  },
-  {
-    service: 'firewall-agent',
-    label: 'Firewall agent',
-    role: 'Per-device outbound rules',
-    component: 'firewall-agent',
-    control: { kind: 'fixed' }
-  },
-  {
-    service: 'egress-adapter',
-    label: 'Egress adapters',
-    role: 'VPN gateway routing',
-    component: 'egress-adapter',
-    control: { kind: 'fixed' }
-  }
+  { service: 'orchestrator', component: 'rebroid', control: 'runtime' },
+  { service: 'web', component: 'rebroid', control: 'runtime' },
+  { service: 'display-sidecar', component: 'display-sidecar', control: 'runtime' },
+  { service: 'external-adb', component: 'external-adb', control: 'runtime' },
+  { service: 'edge', component: 'rebroid', control: 'startup' },
+  { service: 'ocr-sidecar', component: 'ocr-sidecar', control: 'startup' },
+  { service: 'firewall-agent', component: 'firewall-agent', control: 'fixed' },
+  { service: 'egress-adapter', component: 'egress-adapter', control: 'fixed' }
 ]
 
-export const logServiceInfo = (service: LogService) => logServices.find(info => info.service === service)
-
-export const logLevelOptions = [
-  { value: 'error', label: 'Errors' },
-  { value: 'warn', label: 'Warnings' },
-  { value: 'info', label: 'Info' },
-  { value: 'debug', label: 'Debug' }
-] as const satisfies readonly { value: LogLevel; label: string }[]
-
-/** What a service writes at a level: each level adds to the one before it. */
-export const logLevelSummary = (control: Extract<LogLevelControl, { kind: 'runtime' }>, level: LogLevel) => {
-  if (level === 'error') return 'Failures only.'
-  if (level === 'warn') return 'Failures and problems it recovered from.'
-  if (level === 'info') return `Warnings, plus ${control.info}.`
-  return `Info, plus ${control.debug}.`
-}
-
-export const logLevelLabel = (level: LogLevel) => logLevelOptions.find(option => option.value === level)?.label ?? level
+/** Levels an administrator can choose, quietest first. */
+export const logLevels = ['error', 'warn', 'info', 'debug'] as const satisfies readonly LogLevel[]
 
 /** Which of the deployment's containers a service's lines come from; absent until logs are read. */
 export type LogServicePresence = 'running' | 'stopped' | 'missing'
@@ -182,12 +108,7 @@ const severityRank: Record<LogSeverity, number> = { trace: 0, debug: 1, info: 2,
 
 const levelFilterRank: Record<Exclude<LogLevelFilter, 'all'>, number> = { info: 2, warn: 3, error: 4 }
 
-export const logLevelFilterOptions = [
-  { value: 'all', label: 'All levels' },
-  { value: 'info', label: 'Info and above' },
-  { value: 'warn', label: 'Warnings and errors' },
-  { value: 'error', label: 'Errors only' }
-] as const satisfies readonly { value: LogLevelFilter; label: string }[]
+export const logLevelFilters = ['all', 'info', 'warn', 'error'] as const satisfies readonly LogLevelFilter[]
 
 export type LogEntryFilters = { service: LogService | 'all'; level: LogLevelFilter; search: string }
 

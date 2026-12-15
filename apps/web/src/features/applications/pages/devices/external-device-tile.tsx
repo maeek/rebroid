@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { focusRingClassName } from '@/components/ui/surface'
 import { useInView } from '@/hooks/use-in-view'
 import { sendBff } from '@/lib/http/bff'
@@ -12,10 +13,11 @@ import {
   type ExternalDevice,
   type ExternalDeviceScreenshot
 } from '@/shared/contracts/external-device'
-import { externalDeviceHref, externalDeviceStatusLabel } from '@/shared/model/applications/external-device-links'
+import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { rememberDeviceScreenRatio, useDeviceScreenRatio } from '@/shared/model/devices/device-screen-ratio'
 import { DeviceScreenImage, type DeviceScreenPreview } from '@/shared/ui/app-icon/app-gallery-tile'
 import { useDeviceGalleryItemProps } from '@/shared/ui/app-icon/device-gallery'
+import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import {
   DeviceFrameSlot,
   deviceQuickActionClassName,
@@ -28,6 +30,7 @@ const refreshIntervalMs = 60_000
 
 /** The phone's screen, captured while its tile is near the viewport and refreshed every minute. */
 function useExternalScreenPreview(device: ExternalDevice, attachmentId: string | null, visible: boolean) {
+  const t = useTranslations('applications.devices.tile')
   const [failed, setFailed] = useState<string>()
   const { data } = useQuery({
     queryKey: ['external-devices', 'screenshot', device.id, attachmentId],
@@ -48,7 +51,7 @@ function useExternalScreenPreview(device: ExternalDevice, attachmentId: string |
   if (!attachmentId || !src || failed === src) return undefined
   const preview: DeviceScreenPreview = {
     src,
-    alt: `Screen of ${device.name}`,
+    alt: t('screenOf', { name: device.name }),
     onLoad: (width, height) => rememberDeviceScreenRatio(device.id, width, height),
     onError: () => setFailed(src)
   }
@@ -72,6 +75,9 @@ export function ExternalDeviceInventoryTile({
   /** Steps aside while virtual devices are being selected, since external ones cannot join a bulk action. */
   inactive?: boolean
 }) {
+  const t = useTranslations('applications.devices.tile')
+  const sharedT = useTranslations('sharedUi.externalDevice')
+  const stateLabel = useExternalDeviceStateLabel()
   const statusId = useId()
   const tile = useRef<HTMLLIElement>(null)
   const gallery = useDeviceGalleryItemProps()
@@ -80,7 +86,7 @@ export function ExternalDeviceInventoryTile({
   const visible = useInView(tile, !!attachmentId)
   const preview = useExternalScreenPreview(device, attachmentId, visible)
   const screen = deviceScreenProps(useDeviceScreenRatio(device.id, device.connection.displaySize ?? undefined))
-  const detail = externalDeviceDetail(device.transport, identifier)
+  const detail = externalDeviceDetail(device.transport, identifier, sharedT('external'))
   const deviceHref = externalDeviceHref(device.id)
   const quickAction = primaryAction && primaryAction.href !== deviceHref ? primaryAction : undefined
   return (
@@ -108,7 +114,9 @@ export function ExternalDeviceInventoryTile({
         href={deviceHref}
         prefetch={false}
         tabIndex={inactive ? -1 : undefined}
-        aria-label={identifier ? `Open ${device.name} (${identifier})` : `Open ${device.name}`}
+        aria-label={
+          identifier ? t('openWithId', { name: device.name, id: identifier }) : t('open', { name: device.name })
+        }
         aria-describedby={statusId}
         className={cn(focusRingClassName, 'block rounded-panel touch:select-none')}
       >
@@ -135,7 +143,7 @@ export function ExternalDeviceInventoryTile({
             id={statusId}
             className='sr-only'
           >
-            {externalDeviceStatusLabel[state]}
+            {stateLabel(state)}
           </span>
         </div>
       </Link>
@@ -146,7 +154,7 @@ export function ExternalDeviceInventoryTile({
               <Link
                 href={quickAction.href}
                 prefetch={false}
-                aria-label={`${quickAction.label} — ${device.name}`}
+                aria-label={t('quickAction', { action: quickAction.label, name: device.name })}
                 className={cn(focusRingClassName, deviceQuickActionClassName, 'pointer-events-auto translate-y-[150%]')}
               >
                 {quickAction.label.replace(/…$/, '')}

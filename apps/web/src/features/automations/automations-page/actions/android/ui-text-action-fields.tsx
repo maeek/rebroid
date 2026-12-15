@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { SelectField, TextField } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import { DurationField } from '../shared/duration-field'
@@ -14,38 +15,39 @@ export const normalizeUiTextInput = (input: Record<string, unknown>) => ({
 })
 
 export function UiTextActionFields({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
+  const t = useTranslations('automationActions.uiText')
   return (
     <div className='grid gap-3'>
       <TextField
         field='text'
-        label='Text or accessibility label'
+        label={t('text')}
         value={stringInputValue(input, 'text')}
         onChange={value => patchInput({ text: value })}
       />
       <SelectField
         field='match'
-        label='Label match'
+        label={t('match')}
         value={stringInputValue(input, 'match', 'exact')}
         options={[
-          { value: 'exact', label: 'Exact label' },
-          { value: 'contains', label: 'Contains text' }
+          { value: 'exact', label: t('exact') },
+          { value: 'contains', label: t('contains') }
         ]}
         onChange={value => patchInput({ match: value })}
       />
       <DurationField
         input={input}
         field='timeoutMs'
-        label='Wait up to'
+        label={t('waitUpTo')}
         fallback={10000}
         min={100}
         presets={[5, 10, 15, 30]}
         patchInput={patchInput}
       />
       <AdvancedActionFields
-        label='Polling interval'
+        label={t('interval')}
         summary={
           typeof input.intervalMs === 'number' && input.intervalMs !== 1000
-            ? `Check every ${input.intervalMs / 1000} s`
+            ? t('intervalSummary', { seconds: input.intervalMs / 1000 })
             : undefined
         }
         open={typeof input.intervalMs === 'number' && (input.intervalMs < 250 || input.intervalMs > 10000)}
@@ -53,7 +55,7 @@ export function UiTextActionFields({ input, patchInput }: Pick<AutomationActionE
         <DurationField
           input={input}
           field='intervalMs'
-          label='Check every'
+          label={t('checkEvery')}
           fallback={1000}
           min={250}
           max={10000}

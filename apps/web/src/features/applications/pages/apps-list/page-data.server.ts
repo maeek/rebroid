@@ -1,4 +1,5 @@
 import { unstable_rethrow } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { toActionError } from '@/server/actions/safe-action'
 import { getStoredAppIcons } from '@/server/app-icons/store'
 import { getRequestId } from '@/server/observability/request-id'
@@ -22,12 +23,13 @@ export const getAppsListPageData = async () => {
     })
     .catch(async error => {
       unstable_rethrow(error)
-      const failure = toActionError(error, await getRequestId(), 'Could not load applications.')
+      const t = await getTranslations('applications.appsListPage')
+      const failure = toActionError(error, await getRequestId(), t('loadFailed'))
       if (failure.code === 'unauthenticated' || failure.code === 'forbidden') throw error
       return {
         apps: [],
         appsLoadedAt: undefined,
-        orchestratorError: `${failure.message} Reference: ${failure.requestId}`
+        orchestratorError: t('loadFailedWithReference', { message: failure.message, requestId: failure.requestId })
       }
     })
   const [initialSettings, gallery] = await Promise.all([initialSettingsPromise, appsPromise])

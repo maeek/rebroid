@@ -1,0 +1,326 @@
+{
+  "summary": {
+    "noRules": "Brak skonfigurowanych reguł",
+    "rule": "{value} {operator}",
+    "ruleWithCompare": "{value} {operator} {compare}",
+    "unsetValue": "nieustawione",
+    "unsetCompare": "(nieustawione)",
+    "if": "Jeśli {rule}",
+    "while": "Dopóki {rule}",
+    "moreRules": "{condition} ({count, plural, one {jeszcze # reguła} few {jeszcze # reguły} many {jeszcze # reguł} other {jeszcze # reguły}})",
+    "match": "Dopasuj {value}",
+    "times": "{count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}",
+    "whileUpTo": "{condition} (maks. {count, plural, one {# iteracja} few {# iteracje} many {# iteracji} other {# iteracji}})",
+    "goBack": "Do {target}, maks. {count, plural, one {# raz} few {# razy} many {# razy} other {# razy}}",
+    "noTarget": "(brak celu)",
+    "usesInput": "Używa wejścia przepływu → {key}",
+    "usesOutput": "Używa {step} → {output}"
+  },
+  "inspector": {
+    "startSettings": "Ustawienia startu",
+    "start": "Start",
+    "close": "Zamknij inspektor",
+    "stepConfiguration": "Konfiguracja kroku",
+    "startDescription": "Jak uruchamia się ten przepływ i jakie wartości przyjmuje.",
+    "editStep": "Edytuj krok",
+    "editStepDescription": "Edytuj wybrany krok przepływu.",
+    "editVisually": "Edytuj wizualnie",
+    "editYaml": "Edytuj YAML",
+    "tabs": {
+      "label": "Szczegóły kroku",
+      "settings": "Ustawienia",
+      "output": "Wyjście",
+      "lastRun": "Ostatnie uruchomienie"
+    },
+    "emptyBranch": {
+      "title": "Dodaj krok do tego bloku",
+      "condition": "Gałąź „Wtedy” musi mieć co najmniej jeden krok.",
+      "repeat": "Treść powtórzenia musi mieć co najmniej jeden krok.",
+      "switch": "Każdy przypadek musi mieć co najmniej jeden krok."
+    },
+    "issues": {
+      "title": "Nieprawidłowe odwołania do kroków",
+      "item": "{field} używa <code>{reference}</code>, {reason}",
+      "field": {
+        "source": "Źródło dla {key}",
+        "switchValue": "Wartość przełącznika",
+        "ruleValue": "Wartość reguły {rule} w grupie {group}",
+        "ruleComparison": "Porównanie reguły {rule} w grupie {group}"
+      },
+      "reason": {
+        "unavailable": "które nie jest dostępne w tym kroku.",
+        "singleInput": "które musi wskazywać jeden klucz wejścia przepływu.",
+        "missingInput": "którego brakuje w wejściach przepływu.",
+        "wrongInputType": "ale to pole nie może używać wejścia przepływu typu {type}."
+      }
+    }
+  },
+  "stepMenu": {
+    "more": "Więcej akcji kroku",
+    "moveUp": "Przenieś krok w górę",
+    "moveDown": "Przenieś krok w dół",
+    "duplicate": "Duplikuj",
+    "replace": "Zastąp blok",
+    "replaceDescription": "Nowy blok zaczyna z ustawieniami domyślnymi.",
+    "searchActions": "Szukaj akcji",
+    "delete": "Usuń krok"
+  },
+  "outputs": {
+    "empty": "Ten krok nie ma wyjść.",
+    "intro": "Późniejsze kroki mogą używać tych wartości, odwołując się w swoich polach do <code>{step}</code>.",
+    "thisStep": "tego kroku"
+  },
+  "picker": {
+    "searchSteps": "Szukaj kroków",
+    "searchActions": "Szukaj akcji"
+  },
+  "blocks": {
+    "condition": "Wybierz między „Wtedy” a „W przeciwnym razie”.",
+    "switch": "Wybierz pierwszy przypadek pasujący do wartości.",
+    "repeat": "Uruchamiaj kroki określoną liczbę razy lub dopóki warunek jest spełniony.",
+    "goBack": "Wróć do wcześniejszego kroku, maksymalnie określoną liczbę razy. Możesz też przeciągnąć od kroku do wcześniejszego."
+  },
+  "library": {
+    "addItem": "Dodaj: {step}",
+    "dragHint": "Przeciągnij na kanwę albo kliknij, aby dodać po wybranym kroku.",
+    "search": "Szukaj kroków",
+    "noMatch": "Żaden krok nie pasuje do „{query}”.",
+    "groupSteps": "Kroki: {group}",
+    "addStep": "Dodaj krok",
+    "addStepDescription": "Wybierz krok do dodania po wybranym kroku.",
+    "label": "Biblioteka kroków",
+    "show": "Pokaż bibliotekę kroków",
+    "title": "Kroki",
+    "fold": "Zwiń bibliotekę kroków"
+  },
+  "canvas": {
+    "zoomIn": "Powiększ",
+    "zoomOut": "Pomniejsz",
+    "fitToView": "Dopasuj do widoku",
+    "editorToolbar": "Edytor przepływu",
+    "addStep": "Dodaj krok",
+    "undo": "Cofnij",
+    "redo": "Ponów",
+    "fit": "Dopasuj",
+    "label": "Kanwa przepływu"
+  },
+  "outcomes": {
+    "change": "{outcome}: zmień, co się stanie",
+    "choice": {
+      "continue": "Przejdź do następnego kroku",
+      "runSteps": "Uruchom kroki i kontynuuj",
+      "stop": "Zatrzymaj uruchomienie",
+      "fail": "Zakończ uruchomienie błędem"
+    },
+    "removePath": "Usuń tę ścieżkę",
+    "title": "Wyniki",
+    "description": "Ścieżka uruchamia swoje kroki obok tego kroku na kanwie, a potem przepływ jest kontynuowany. Dopóki nie ma kroków, obowiązuje ustawienie domyślne.",
+    "timeLimit": "Limit czasu",
+    "timeLimitHint": "Pozostaw puste, aby nie ograniczać czasu poza własnymi oczekiwaniami kroku.",
+    "timeLimitRange": "Wpisz od {min} do {max} sekund.",
+    "seconds": "sekundy",
+    "noLimit": "Bez limitu",
+    "when": {
+      "onSuccess": "Gdy się powiedzie",
+      "onFailure": "Gdy się nie powiedzie",
+      "onTimeout": "Gdy przekroczy czas"
+    },
+    "default": {
+      "onSuccess": "Domyślnie: przejdź do następnego kroku",
+      "onFailure": "Domyślnie: zakończ uruchomienie błędem",
+      "onTimeout": "Domyślnie: tak samo jak przy błędzie"
+    }
+  },
+  "yaml": {
+    "title": "Wejście YAML",
+    "label": "YAML wejścia kroku",
+    "notAnObject": "Wejście kroku musi być obiektem YAML.",
+    "invalid": "Nieprawidłowy YAML."
+  },
+  "start": {
+    "paused": "{label} (wstrzymane)",
+    "edit": "Edytuj sposób uruchamiania przepływu i jego wejścia",
+    "title": "Start",
+    "manualAndAutomatic": "Uruchamianie ręczne i automatyczne",
+    "manual": "Uruchamiany ręcznie",
+    "noInputs": "Brak wejść. Wybierz, aby dodać.",
+    "more": "+{count}"
+  },
+  "end": {
+    "fail": "Zakończ błędem",
+    "stop": "Zatrzymaj"
+  },
+  "clipboard": {
+    "copied": "Skopiowano blok",
+    "copyFailed": "Nie udało się skopiować bloku",
+    "pasted": "Wklejono blok",
+    "pasteFailed": "Nie udało się wkleić bloku",
+    "notABlock": "Schowek nie zawiera bloku przepływu"
+  },
+  "toolbar": {
+    "label": "Akcje kroku",
+    "menu": "Menu kroku",
+    "delete": "Usuń",
+    "loopBack": "Wróć stąd w pętli",
+    "addFailurePath": "Dodaj ścieżkę dla błędu",
+    "addTimeoutPath": "Dodaj ścieżkę dla przekroczenia czasu",
+    "continueOnFailure": "Kontynuuj w razie błędu"
+  },
+  "addStep": {
+    "title": "Dodaj krok",
+    "insertAt": "Wstaw krok {position}",
+    "description": "Wybierz akcję lub blok sterujący do wstawienia.",
+    "search": "Szukaj kroków",
+    "paste": "Wklej blok",
+    "pasteAt": "Wklej blok {position}"
+  },
+  "insertPosition": {
+    "before": "przed krokiem „{step}”",
+    "end": "na końcu",
+    "branchEnd": "na końcu tej gałęzi"
+  },
+  "branches": {
+    "then": "Wtedy",
+    "otherwise": "W przeciwnym razie",
+    "eachTime": "Za każdym razem",
+    "repeat": "Powtórz",
+    "outcome": {
+      "success": "Powodzenie",
+      "failure": "Błąd",
+      "timeout": "Przekroczono czas"
+    },
+    "jumps": "maks. {count}×"
+  },
+  "handles": {
+    "before": "Przeciągnij, aby dodać krok przed tym, albo do wcześniejszego kroku, aby do niego wrócić",
+    "failure": "Przeciągnij, aby dodać, co ma się stać, gdy ten krok się nie powiedzie, albo do wcześniejszego kroku, aby do niego wrócić",
+    "next": "Przeciągnij, aby dodać następny krok, albo do wcześniejszego kroku, aby do niego wrócić"
+  },
+  "stepNode": {
+    "edit": "Edytuj krok {position}: {step}",
+    "addCase": "Dodaj przypadek",
+    "addElseIf": "Dodaj „w przeciwnym razie, jeśli”",
+    "addCaseDescription": "Dodaj przypadek do tego przełącznika",
+    "addElseIfDescription": "Dodaj kolejne sprawdzenie, które działa, gdy to nie pasuje",
+    "addCaseLabel": "Dodaj przypadek do tego przełącznika",
+    "addElseIfLabel": "Dodaj „w przeciwnym razie, jeśli”: kolejne sprawdzenie, które działa, gdy to nie pasuje",
+    "run": "Uruchom",
+    "timesSuffix": "{count, plural, one {raz} few {razy} many {razy} other {razy}}",
+    "on": "wł.",
+    "off": "wył.",
+    "input": "wejście {name}",
+    "seconds": "{value} s",
+    "noSettings": "Brak ustawień",
+    "brokenReference": "Nieprawidłowe odwołanie",
+    "goBackTo": "Wróć do <mono>{target}</mono>",
+    "max": "Maks."
+  },
+  "editor": {
+    "brokenReferences": "{count, plural, one {# krok ma nieprawidłowe odwołania} few {# kroki mają nieprawidłowe odwołania} many {# kroków ma nieprawidłowe odwołania} other {# kroku ma nieprawidłowe odwołania}}",
+    "invalidStepsHidden": "Niektóre nieprawidłowe kroki są ukryte. Popraw YAML przed zapisaniem.",
+    "brokenReferencesDescription": "Wybierz krok, którego to dotyczy, i popraw jego odwołania przed zapisaniem.",
+    "issueStep": "{step} ({id})"
+  },
+  "condition": {
+    "groupsHint": "Wszystkie reguły w grupie muszą pasować. Wystarczy, że pasuje dowolna grupa.",
+    "or": "Lub",
+    "addRule": "Dodaj regułę ORAZ",
+    "addGroup": "Dodaj grupę LUB",
+    "value": "Wartość",
+    "operator": "Warunek",
+    "delete": "Usuń warunek",
+    "compareWith": "Porównaj z"
+  },
+  "literal": {
+    "type": "Typ",
+    "value": "Wartość",
+    "kind": {
+      "string": "Tekst",
+      "number": "Liczba",
+      "boolean": "Wartość logiczna",
+      "null": "Pusta"
+    },
+    "true": "Prawda",
+    "false": "Fałsz"
+  },
+  "blockSettings": {
+    "condition": "Warunek",
+    "valueToMatch": "Wartość do dopasowania",
+    "cases": "Przypadki",
+    "casesDescription": "Uruchamia pierwsze dokładne dopasowanie. W przeciwnym razie przepływ używa gałęzi „W przeciwnym razie”, jeśli ma ona kroki.",
+    "addCase": "Dodaj przypadek",
+    "caseValue": "Wartość przypadku {position}",
+    "duplicateCase": "Wcześniejszy przypadek już pasuje do tej wartości.",
+    "caseTypeMismatch": "Ten przypadek ma inny typ niż dopasowywana wartość.",
+    "deleteCase": "Usuń przypadek",
+    "mode": "Tryb",
+    "modeCount": "Powtarzaj określoną liczbę razy",
+    "modeWhile": "Dopóki warunek jest spełniony",
+    "count": "Liczba powtórzeń",
+    "maxIterations": "Maksymalna liczba iteracji",
+    "maxIterationsWhile": "Warunek jest sprawdzany przed każdą iteracją. Treść może nie wykonać się ani razu.",
+    "maxIterationsCount": "Ten limit ogranicza liczbę powtórzeń.",
+    "chooseTarget": "Wybierz, dokąd wrócić",
+    "chooseTargetDescription": "Odwołanie może przejść tylko do wcześniejszego kroku na swojej liście albo do bloku, który je zawiera.",
+    "target": "Wróć do",
+    "targetPlaceholder": "Wybierz krok",
+    "targetOption": "{step} ({id})",
+    "maxJumps": "Maksymalna liczba powrotów",
+    "maxJumpsDescription": "Liczone dla całego uruchomienia. Po wyczerpaniu przepływ przechodzi do następnego kroku.",
+    "wholeNumber": "Wpisz liczbę całkowitą od {min} do {max, number}."
+  },
+  "lastRun": {
+    "stepStatus": {
+      "success": "Zaliczony",
+      "failed": "Niepowodzenie",
+      "skipped": "Pominięty"
+    },
+    "stepLabel": "Ostatnie uruchomienie: {status}",
+    "stepLabelWithDuration": "Ostatnie uruchomienie: {status} w {duration}",
+    "summary": "Ostatnie uruchomienie: <strong>{status, select, queued {w kolejce} running {w toku} success {zaliczone} failed {nieudane} canceled {anulowane} other {{status}}}</strong>",
+    "stepsDone": " · ukończono {count, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}}",
+    "viewRun": "Zobacz uruchomienie",
+    "neverRun": "Ten przepływ nie był jeszcze uruchamiany.",
+    "result": "Wynik",
+    "duration": "Czas trwania",
+    "run": "Uruchomienie",
+    "stepNotRun": "Ten krok nie został wykonany w ostatnim uruchomieniu."
+  },
+  "binding": {
+    "secret": "Sekret",
+    "text": "Tekst",
+    "workflowInputs": "Wejścia przepływu",
+    "useInputOrOutput": "Użyj wejścia lub wyjścia",
+    "useOutput": "Użyj wyjścia kroku",
+    "changeSource": "Zmień źródło",
+    "useInputOrOutputFor": "Użyj wejścia lub wyjścia dla pola {field}",
+    "useOutputFor": "Użyj wyjścia kroku dla pola {field}",
+    "changeSourceFor": "Zmień źródło pola {field}",
+    "valueFor": "Wartość pola {field}",
+    "searchFor": "Szukaj źródeł dla pola {field}",
+    "searchInputsAndOutputs": "Szukaj zmiennych i wyjść kroków",
+    "searchOutputs": "Szukaj wyjść kroków",
+    "acceptsTextInputs": "To pole przyjmuje wejścia tekstowe.",
+    "noInputs": "Dodaj wejście przepływu, aby ustawiać tę wartość przy uruchomieniu przepływu.",
+    "addInput": "Dodaj wejście przepływu",
+    "secretInput": "Wejście tajne",
+    "textInput": "Wejście tekstowe",
+    "unavailable": "Niedostępne",
+    "quickInputsFor": "Użyj wejścia przepływu dla pola {field}",
+    "useInput": "Użyj wejścia",
+    "useInputFor": "Użyj wejścia {input} dla pola {field}",
+    "useInputTitle": "Użyj {input} przy uruchomieniu przepływu",
+    "useFixedValue": "Użyj stałej wartości",
+    "useFixedValueFor": "Użyj stałej wartości dla pola {field}",
+    "removeReferenceFor": "Usuń odwołanie do wyjścia dla pola {field}"
+  },
+  "reference": {
+    "runContext": "Kontekst uruchomienia",
+    "previousSteps": "Poprzednie kroki",
+    "enterValue": "Wpisz wartość",
+    "literal": "Wartość stała",
+    "unavailable": "{value} (niedostępne)",
+    "placeholder": "Znajdź wartość lub wyjście",
+    "enteredValue": "Wpisana wartość"
+  }
+}

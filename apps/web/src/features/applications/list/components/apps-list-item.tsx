@@ -7,13 +7,13 @@ import {
   IconX
 } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
-import { exportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
-import { useFailureText } from '@/hooks/use-failure-text'
+import { useExportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
 import { cn } from '@/lib/utils'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
-import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
+import { getAppStatusKey, getAppStatusLabel } from '@/shared/model/applications/app-status-label'
 import { AppGalleryCard } from '@/shared/ui/app-icon/app-gallery-card'
 import { deviceQuickActionClassName } from '@/shared/ui/device-frame/device-frame'
 import { useAppsListContext } from './apps-list-context'
@@ -41,7 +41,8 @@ export const AppsListItem = ({
   canDelete: boolean
   canViewSnapshot?: boolean
 }) => {
-  const failureText = useFailureText()
+  const t = useTranslations('applications.list.item')
+  const exportDefinition = useExportDeviceDefinition()
   const { isManaging, isBulkWorking, openPendingAppAction, selectedIds, startApp, startManaging, toggleSelected } =
     useAppsListContext()
   const busy = isAppInProgress(app.status, app.lifecycleStage) || isBulkWorking
@@ -55,8 +56,9 @@ export const AppsListItem = ({
         name: app.name,
         icon: app.icon,
         status: app.status,
+        statusKey: getAppStatusKey(app.status, app.lifecycleStage),
         statusLabel: getAppStatusLabel(app.status, app.lifecycleStage),
-        ownerDisplayName: showOwner ? (app.ownerDisplayName ?? 'Unknown owner') : null,
+        ownerDisplayName: showOwner ? (app.ownerDisplayName ?? t('unknownOwner')) : null,
         detail: detail ?? app.apkLabel ?? app.apkPackageName,
         canClone,
         canViewSnapshot,
@@ -79,12 +81,12 @@ export const AppsListItem = ({
             type='button'
             variant='ghost'
             size='sm'
-            aria-label={`${app.running ? 'Stop' : 'Start'} ${app.name}`}
+            aria-label={app.running ? t('stopNamed', { name: app.name }) : t('startNamed', { name: app.name })}
             className={cn(deviceQuickActionClassName, 'hover:text-white')}
             onClick={() => (app.running ? openPendingAppAction({ action: 'stop', app }) : void startApp(app))}
           >
             {app.running ? <IconPlayerStopFilled aria-hidden /> : <IconPlayerPlayFilled aria-hidden />}
-            {app.running ? 'Stop' : 'Start'}
+            {app.running ? t('stop') : t('start')}
           </Button>
         ) : undefined
       }
@@ -97,7 +99,7 @@ export const AppsListItem = ({
                 prefetch={false}
               >
                 <IconDeviceMobile aria-hidden />
-                Open live screen
+                {t('openLiveScreen')}
               </Link>
             </DropdownMenuItem>
           )}
@@ -108,15 +110,15 @@ export const AppsListItem = ({
               onClick={() => (app.running ? openPendingAppAction({ action: 'stop', app }) : void startApp(app))}
             >
               {app.running ? <IconPlayerStopFilled className='size-4' /> : <IconPlayerPlayFilled className='size-4' />}
-              {app.running ? 'Stop device…' : 'Start device'}
+              {app.running ? t('stopDevice') : t('startDevice')}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem
             className='gap-2'
-            onSelect={() => void exportDeviceDefinition(failureText, app.id)}
+            onSelect={() => void exportDefinition(app.id)}
           >
             <IconFileExport className='size-4' />
-            Export definition
+            {t('exportDefinition')}
           </DropdownMenuItem>
           {canDelete ? (
             <DropdownMenuItem
@@ -125,7 +127,7 @@ export const AppsListItem = ({
               onClick={() => openPendingAppAction({ action: 'delete', app })}
             >
               {app.status === 'provisioning' ? <IconX className='size-4' /> : <IconTrash className='size-4' />}
-              {app.status === 'provisioning' ? 'Cancel and delete…' : 'Delete device…'}
+              {app.status === 'provisioning' ? t('cancelAndDelete') : t('deleteDevice')}
             </DropdownMenuItem>
           ) : null}
         </>

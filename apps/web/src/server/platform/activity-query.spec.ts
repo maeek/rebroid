@@ -5,6 +5,10 @@ import { getPlatformActivity } from './activity-query'
 import type { AuditEvent, AuditEventPage } from '@/shared/contracts/audit'
 
 vi.mock('server-only', () => ({}))
+vi.mock('@/server/audit/audit-messages', async () => {
+  const { englishAuditMessages } = await import('@/shared/model/audit-event-presentation')
+  return { getAuditMessages: async () => englishAuditMessages }
+})
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: vi.fn() }))
 vi.mock('@/server/persistence/audit-repository', () => ({ listAuditEvents: vi.fn() }))
 

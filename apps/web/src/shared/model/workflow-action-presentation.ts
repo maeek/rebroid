@@ -13,6 +13,21 @@ export const automationActionGroups = [
 ] as const
 
 type Group = (typeof automationActionGroups)[number]
+
+/** Message ids for the groups, looked up as `catalog.actionGroup.<id>`. */
+export const automationActionGroupKeys: Readonly<Record<Group, string>> = {
+  'Flow control': 'flowControl',
+  'Device & apps': 'deviceApps',
+  'Touch & gestures': 'touchGestures',
+  'Text & clipboard': 'textClipboard',
+  Timing: 'timing',
+  Checks: 'checks',
+  'Screen & vision': 'screenVision',
+  Files: 'files',
+  Network: 'network',
+  AI: 'ai',
+  Debugging: 'debugging'
+}
 type Presentation = readonly [group: Group, label: string, keywords?: string]
 
 export const automationActionPresentation: Readonly<Partial<Record<string, Presentation>>> = {

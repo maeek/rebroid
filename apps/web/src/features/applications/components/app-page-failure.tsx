@@ -1,6 +1,6 @@
 'use client'
 
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
+import { useTranslations } from 'next-intl'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 
 export type AppPageFailureState = {
@@ -8,24 +8,11 @@ export type AppPageFailureState = {
   requestId?: string
 }
 
-const failureContent = {
-  'invalid-link': {
-    title: 'Invalid app link',
-    description: `Find your ${inventoryLabels.managedItem} in ${inventoryLabels.managed} or ask for a new link.`
-  },
-  'not-found': {
-    title: 'App not found',
-    description: 'The app may have been removed, or your account may not have access to it.'
-  },
-  unavailable: {
-    title: 'Could not load app',
-    description: 'We couldn’t load the app details. Try again in a moment.'
-  }
-}
-
 export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: AppPageFailureState }) => {
   const { kind, requestId } = failure
-  const { title, description } = failureContent[kind]
+  const t = useTranslations('applications.components.pageFailure')
+  const title = t(`${kind}.title`)
+  const description = t(`${kind}.description`)
 
   return (
     <PageLoadFailure
@@ -38,7 +25,7 @@ export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: 
       artwork={kind === 'invalid-link' ? 'error' : undefined}
       requestId={requestId}
       backAction={{
-        label: `View ${inventoryLabels.managed.toLowerCase()}`,
+        label: t('back'),
         href: '/devices',
         variant: kind === 'unavailable' ? 'secondary' : 'primary'
       }}

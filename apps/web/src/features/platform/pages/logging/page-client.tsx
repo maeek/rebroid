@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
@@ -39,6 +40,7 @@ export const LoggingPageClient = ({
   initialSettings: LogLevelSettings
   loading?: boolean
 }) => {
+  const t = useTranslations('platformLogging.page')
   const failureText = useFailureText()
   const [committed, setCommitted] = useState(initialSettings)
   const [draft, setDraft] = useState(() => draftFrom(initialSettings))
@@ -65,7 +67,7 @@ export const LoggingPageClient = ({
       setCommitted(saved)
       saveFeedback.confirmSaved(JSON.stringify(next))
     } catch (error) {
-      toast({ title: 'Could not save the log levels', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setSaving(false)
     }
@@ -85,20 +87,18 @@ export const LoggingPageClient = ({
     >
       <StandardPage className='gap-2'>
         <CompactPageHeader
-          section={{ label: 'Administration', href: '/admin' }}
-          title='Service logs'
-          description={
-            <>
-              Diagnostic output from Rebroid&apos;s own services, for troubleshooting. What people did is in the{' '}
+          section={{ label: t('section'), href: '/admin' }}
+          title={t('title')}
+          description={t.rich('description', {
+            link: chunks => (
               <Link
                 href='/security/audit-log'
                 className='text-primary underline-offset-4 hover:underline'
               >
-                Audit log
+                {chunks}
               </Link>
-              .
-            </>
-          }
+            )
+          })}
         />
         <PageContent className='gap-8'>
           <fieldset

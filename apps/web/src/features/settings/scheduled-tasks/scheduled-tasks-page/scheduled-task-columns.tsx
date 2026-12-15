@@ -1,4 +1,5 @@
 import { IconPlayerPlay } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
@@ -14,6 +15,7 @@ import type { DataGridCellContext, DataGridColumnDef } from '@/shared/ui/data-gr
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
 const ScheduledTaskEnabledCell = ({ row }: DataGridCellContext<ScheduledTask, unknown>) => {
+  const t = useTranslations('settingsScheduledTasks.row')
   const { busyTaskId, toggleEnabled, toggleFeedback } = useScheduledTasksControllerContext()
   return (
     <MutationSwitch
@@ -21,7 +23,7 @@ const ScheduledTaskEnabledCell = ({ row }: DataGridCellContext<ScheduledTask, un
       pending={toggleFeedback?.pendingId === row.original.id}
       success={toggleFeedback?.savedId === row.original.id}
       disabled={busyTaskId !== null}
-      aria-label={`${row.original.enabled ? 'Disable' : 'Enable'} ${row.original.name}`}
+      aria-label={t(row.original.enabled ? 'disable' : 'enable', { name: row.original.name })}
       onCheckedChange={enabled => void toggleEnabled(row.original, enabled)}
     />
   )
@@ -34,6 +36,7 @@ const ScheduledTaskRunCell = ({
   task: ScheduledTask
   requestRun: (task: ScheduledTask) => void
 }) => {
+  const t = useTranslations('settingsScheduledTasks.row')
   const { busyTaskId, runningTaskId } = useScheduledTasksControllerContext()
   return (
     <MutationButton
@@ -42,32 +45,47 @@ const ScheduledTaskRunCell = ({
       size='sm'
       pending={runningTaskId === task.id}
       disabled={busyTaskId !== null}
-      aria-label={`Run ${task.name} now`}
+      aria-label={t('run', { name: task.name })}
       onClick={() => requestRun(task)}
     >
       <IconPlayerPlay
         aria-hidden='true'
         className='size-4'
       />
-      Run now
+      {t('runNow')}
     </MutationButton>
   )
 }
 
-const taskDetail = (task: ScheduledTask, action: string) => {
-  const parts: string[] = [task.kind === 'predefined' ? 'Built-in' : 'Custom']
+const ScheduledTaskDetail = ({ task, action }: { task: ScheduledTask; action: string }) => {
+  const t = useTranslations('settingsScheduledTasks.row')
+  const parts: string[] = [task.kind === 'predefined' ? t('builtIn') : t('custom')]
   if (task.kind === 'custom' && action.trim().toLowerCase() !== task.name.trim().toLowerCase()) parts.push(action)
   if (actionKeepsHistory(task.actionType))
-    parts.push(`${task.payload?.retentionDays ?? defaultRetentionDaysFor(task.actionType)} days`)
-  if (task.kind === 'predefined' && task.actionType === 'prune_all') parts.push('runs every Docker cleanup')
-  return parts.join(' · ')
+    parts.push(t('retentionDays', { days: task.payload?.retentionDays ?? defaultRetentionDaysFor(task.actionType) }))
+  if (task.kind === 'predefined' && task.actionType === 'prune_all') parts.push(t('runsEveryCleanup'))
+  return <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>{parts.join(' · ')}</span>
 }
+
+const ScheduledTaskNextRun = ({ task }: { task: ScheduledTask }) => {
+  const t = useTranslations('settingsScheduledTasks.row')
+  return (
+    <DataGridTime
+      value={task.enabled ? task.nextRunAt : null}
+      emptyLabel={t('noScheduledRun')}
+    />
+  )
+}
+
+type ColumnTranslator = ReturnType<typeof useTranslations<'settingsScheduledTasks.columns'>>
 
 export const scheduledTaskColumns = ({
   actionLabel,
   openEditForm,
-  requestRun
+  requestRun,
+  t
 }: {
+  t: ColumnTranslator
   actionLabel: (task: ScheduledTask) => string
   openEditForm: (task: ScheduledTask) => void
   requestRun: (task: ScheduledTask) => void
@@ -75,10 +93,10 @@ export const scheduledTaskColumns = ({
   {
     id: 'name',
     accessorFn: task => task.name,
-    header: 'Task',
+    header: t('task'),
     size: 288,
     enableHiding: false,
-    meta: { label: 'Task', compactSlot: 'title', skeleton: { kind: 'stacked' } },
+    meta: { label: t('task'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
     cell: ({ row: { original: task } }) => (
       <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
         <Button
@@ -89,20 +107,21 @@ export const scheduledTaskColumns = ({
         >
           {task.name}
         </Button>
-        <span className={cn('text-xs text-foreground-muted', styles.settingsWideOnly)}>
-          {taskDetail(task, actionLabel(task))}
-        </span>
+        <ScheduledTaskDetail
+          task={task}
+          action={actionLabel(task)}
+        />
       </div>
     )
   },
   {
     id: 'enabled',
     accessorFn: task => task.enabled,
-    header: 'Enabled',
+    header: t('enabled'),
     size: 112,
     enableHiding: false,
     meta: {
-      label: 'Enabled',
+      label: t('enabled'),
       compactSlot: 'control',
       skeleton: { kind: 'custom', render: () => <Skeleton className='h-5 w-9 rounded-full' /> }
     },
@@ -111,9 +130,9 @@ export const scheduledTaskColumns = ({
   {
     id: 'schedule',
     accessorFn: task => task.cronExpression,
-    header: 'Schedule',
+    header: t('schedule'),
     size: 192,
-    meta: { label: 'Schedule', compactSlot: 'details', skeleton: { kind: 'stacked' } },
+    meta: { label: t('schedule'), compactSlot: 'details', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => (
       <ScheduleValue
         expression={row.original.cronExpression}
@@ -124,33 +143,28 @@ export const scheduledTaskColumns = ({
   {
     id: 'nextRunAt',
     accessorFn: task => (task.enabled ? (task.nextRunAt ?? '') : ''),
-    header: 'Next run',
+    header: t('nextRun'),
     size: 192,
-    meta: { label: 'Next run', skeleton: { kind: 'stacked' } },
-    cell: ({ row }) => (
-      <DataGridTime
-        value={row.original.enabled ? row.original.nextRunAt : null}
-        emptyLabel='No scheduled run'
-      />
-    )
+    meta: { label: t('nextRun'), skeleton: { kind: 'stacked' } },
+    cell: ({ row }) => <ScheduledTaskNextRun task={row.original} />
   },
   {
     id: 'lastRunAt',
     accessorFn: task => task.lastRunAt ?? '',
-    header: 'Last run',
+    header: t('lastRun'),
     size: 208,
-    meta: { label: 'Last run', compactSlot: 'details', skeleton: { kind: 'stacked' } },
+    meta: { label: t('lastRun'), compactSlot: 'details', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => <ScheduledTaskLastRun task={row.original} />
   },
   {
     id: 'run',
-    header: () => <span className='sr-only'>Run now</span>,
+    header: () => <span className='sr-only'>{t('runNow')}</span>,
     size: 160,
     enableHiding: false,
     enableResizing: false,
     enableSorting: false,
     meta: {
-      label: 'Run now',
+      label: t('runNow'),
       // Narrow cards offer Run now from the row menu instead of a separate row.
       skeleton: { kind: 'custom', render: () => <Skeleton className='h-8 w-24 rounded-full' /> }
     },

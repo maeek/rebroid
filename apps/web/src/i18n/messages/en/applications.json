@@ -1,0 +1,1753 @@
+{
+  "apks": {
+    "audience": {
+      "account": "Only me",
+      "shared": "All library users"
+    },
+    "status": {
+      "ready": "Ready",
+      "blocked": "Blocked"
+    },
+    "scope": {
+      "sha256": "Exact file (SHA-256)",
+      "package": "All versions of the Android package"
+    },
+    "action": {
+      "block": "Block APKs",
+      "unblock": "Unblock APKs",
+      "delete": "Delete files"
+    },
+    "exclusion": {
+      "fileRemoved": "File already removed",
+      "inUse": "Used by {apps}",
+      "noScopeValue": "This APK has no value for this scope",
+      "alreadyBlocked": "Already blocked at this scope",
+      "notBlocked": "There is no block at this scope"
+    },
+    "filter": {
+      "status": {
+        "label": "Status",
+        "all": "Any status",
+        "ready": "Ready",
+        "blocked": "Blocked"
+      },
+      "usage": {
+        "label": "Usage",
+        "all": "Any usage",
+        "unused": "Unused",
+        "used": "In use"
+      }
+    },
+    "refreshFailed": "Could not refresh APKs",
+    "library": {
+      "section": "Administration",
+      "title": "APK review",
+      "loadFailed": "Could not load uploaded APKs.",
+      "backToDevices": "Go to devices",
+      "refreshFailed": "Could not refresh the APK review.",
+      "actionFailed": "The APK operation failed.",
+      "skippedEntry": "{name} · {reason}",
+      "unknownApk": "APK",
+      "result": {
+        "blocked": "{target, select, package {{count, plural, one {# package blocked.} other {# packages blocked.}}} other {{count, plural, one {# APK blocked.} other {# APKs blocked.}}}}",
+        "unblocked": "{target, select, package {{count, plural, one {# package unblocked.} other {# packages unblocked.}}} other {{count, plural, one {# APK unblocked.} other {# APKs unblocked.}}}}",
+        "deleted": "{count, plural, one {# file deleted} other {# files deleted}} · {size} freed.",
+        "withSkipped": "{message} {count} skipped."
+      },
+      "search": "Search APKs",
+      "filterTitle": "Filter APKs",
+      "refresh": "Refresh APK review",
+      "selectionLimit": "Select up to {max} APKs per operation.",
+      "review": "Review {name}",
+      "emptyTitle": "No APKs to review",
+      "emptyDescription": "When someone uploads an Android package, its inspection results appear here.",
+      "columns": {
+        "apk": "APK",
+        "shared": "Shared",
+        "status": "Status",
+        "uploads": "Uploads",
+        "usedBy": "Used by",
+        "usage": "{count, plural, =0 {Unused} one {# device} other {# devices}}",
+        "compactUsage": "{size} · {count, plural, =0 {Unused} one {Used by # device} other {Used by # devices}}",
+        "fileRemoved": "File removed",
+        "onDisk": "On disk"
+      },
+      "bulk": {
+        "actions": "Actions",
+        "title": "APK actions",
+        "selected": "{count} selected",
+        "none": "No actions available",
+        "clearSelection": "Clear selection",
+        "done": "Done"
+      },
+      "actionDialog": {
+        "title": "{action}?",
+        "description": {
+          "block": "Block future uploads and installs across Rebroid. Existing installations stay on devices.",
+          "unblock": "Remove the selected type of block. Other matching rules can still block the APK.",
+          "delete": "Permanently remove unused files and their upload records. Existing blocks stay in effect."
+        },
+        "pending": "Applying…",
+        "scope": "Block scope",
+        "scopeHint": {
+          "sha256": "Matches only the selected file checksum.",
+          "package": "Matches every version and signer of that package."
+        },
+        "reason": "Reason",
+        "packageTargets": "{count, plural, one {# package name} other {# package names}} · {names}",
+        "checksumTargets": "{count, plural, one {# file checksum} other {# file checksums}}",
+        "matchingEntries": "{count, plural, one {# library entry matches} other {# library entries match}} this scope.",
+        "affectedDevices": "Devices that will need a replacement APK for future installs: {devices}.",
+        "reclaim": "{count, plural, one {# file} other {# files}} · {size} to reclaim",
+        "skipped": "Will be skipped",
+        "skippedEntry": "{name} · {reason}"
+      },
+      "inspector": {
+        "summary": "{status} · {size}",
+        "fileRemoved": "File removed",
+        "fileDetails": "File details",
+        "usedBy": "Used by",
+        "noDevices": "No devices",
+        "filename": "Filename",
+        "packageName": "Package name",
+        "uploadRecords": "Upload records",
+        "availability": "Availability",
+        "sharedLibrary": "Shared library",
+        "uploaderIds": "Uploader account IDs",
+        "inspection": "APK inspection",
+        "playServicesLabel": "Google Play services",
+        "playServices": {
+          "required": "References in the manifest",
+          "likely": "References in bytecode",
+          "not_detected": "No references detected",
+          "unknown": "Inconclusive"
+        },
+        "findings": "Findings",
+        "evidence": {
+          "manifest_gms_version": "Google Play services version metadata",
+          "manifest_google_shared_library": "Google shared library",
+          "manifest_fcm_receiver": "Firebase messaging receiver",
+          "manifest_google_service_binding": "Google service binding",
+          "dex_google_play_services": "Google Play services classes",
+          "dex_play_core": "Google Play Core classes",
+          "dex_play_integrity": "Google Play Integrity classes",
+          "dex_firebase_messaging": "Firebase messaging classes",
+          "analysis_failed": "Inspection could not complete",
+          "dex_scan_limit_exceeded": "Bytecode scan limit reached"
+        },
+        "activeBlocks": "Active blocks",
+        "block": "Block APK",
+        "unblock": "Unblock APK",
+        "delete": "Delete file"
+      }
+    },
+    "catalog": {
+      "title": "APK library",
+      "loadFailed": "Could not load your available APKs.",
+      "backToDevices": "Go to devices",
+      "allApks": "All APKs",
+      "refreshFailed": "Could not refresh the APK library.",
+      "empty": {
+        "title": "No APKs yet",
+        "description": "Your saved packages and APKs shared by an administrator appear here.",
+        "noMatchesTitle": "No matching APKs",
+        "noMatchesDescription": "Try another search or availability filter.",
+        "uploadDescription": "Save Android app packages here to use on your devices."
+      },
+      "upload": "Upload APK",
+      "search": "Search APKs",
+      "availability": "Availability",
+      "refresh": "Refresh APK library",
+      "staleTitle": "APK library could not be refreshed",
+      "staleDescription": "Showing your last loaded packages.",
+      "unavailable": "This APK is unavailable in your library.",
+      "view": "View {name}",
+      "retry": "Retry",
+      "details": {
+        "sharedDescription": "Everyone with APK library access can use this file.",
+        "privateDescription": "Only you can use this file from your library.",
+        "title": "File details",
+        "filename": "Filename",
+        "package": "Android package",
+        "size": "Size"
+      },
+      "columns": {
+        "apk": "APK",
+        "file": "File",
+        "availability": "Availability",
+        "size": "Size"
+      },
+      "drop": {
+        "title": "Drop APKs to upload",
+        "description": "Review the files before uploading."
+      },
+      "createWithApk": "Create device with this APK"
+    },
+    "upload": {
+      "chooseApk": "Choose an .apk file.",
+      "failed": "APK upload failed.",
+      "retry": "Try uploading the APK again.",
+      "tooLarge": "APK is too large",
+      "tooLargeDescription": "The configured upload limit is {limit}.",
+      "tooLargeInline": "APK is too large. The configured upload limit is {limit}.",
+      "dialog": {
+        "title": "Upload APK",
+        "description": "Choose Android app packages to add to your library.",
+        "filesInput": "APK files",
+        "addFiles": "Add files",
+        "chooseFiles": "Choose files",
+        "dropHint": "or drop .apk files here",
+        "selectedFiles": "Selected files",
+        "notApk": "Requires an .apk file. This file will be skipped.",
+        "remove": "Remove {name}",
+        "audienceHeading": "Who can use these files?",
+        "sharedDescription": "Everyone with APK library access can use these files on their devices.",
+        "privateDescription": "Only you can use these files from your library.",
+        "submitShared": "Upload and share",
+        "submitPrivate": "Upload privately"
+      },
+      "queue": {
+        "summaryShared": "{saved} of {count} shared",
+        "summaryUploaded": "{saved} of {count} uploaded",
+        "summaryFailed": "{count} failed",
+        "summarySkipped": "{count} skipped",
+        "title": "APK uploads",
+        "retryFailed": "Retry failed",
+        "clear": "Clear results",
+        "results": "Upload results",
+        "status": {
+          "queued": "Queued",
+          "uploading": "Uploading",
+          "saved": "Uploaded",
+          "failed": "Failed",
+          "skipped": "Skipped",
+          "shared": "Shared"
+        },
+        "inspecting": "Inspecting…",
+        "uploadingProgress": "Uploading {progress}%",
+        "progress": "Upload progress for {name}"
+      }
+    },
+    "picker": {
+      "trigger": "Choose APK",
+      "unavailable": "This APK is unavailable. Choose another file.",
+      "title": "Choose a saved APK",
+      "description": "Choose from your uploads or the shared library.",
+      "loadFailed": "Could not load saved APKs.",
+      "loading": "Loading saved APKs…",
+      "empty": "No saved APKs are available.",
+      "field": "Saved APK",
+      "sharedLibrary": "Shared library",
+      "search": "Search APKs",
+      "retry": "Retry",
+      "selecting": "Selecting…",
+      "submit": "Use APK"
+    }
+  },
+  "appsListPage": {
+    "loadFailed": "Could not load applications.",
+    "loadFailedWithReference": "{message} Reference: {requestId}"
+  },
+  "components": {
+    "pageFailure": {
+      "invalid-link": {
+        "title": "Invalid app link",
+        "description": "Find your virtual device in Virtual devices or ask for a new link."
+      },
+      "not-found": {
+        "title": "App not found",
+        "description": "The app may have been removed, or your account may not have access to it."
+      },
+      "unavailable": {
+        "title": "Could not load app",
+        "description": "We couldn’t load the app details. Try again in a moment."
+      },
+      "back": "View virtual devices"
+    },
+    "lifecycle": {
+      "inactivityTimeout": "Inactivity timeout",
+      "inactivityTimeoutDescription": "Idle seconds. Use -1 to keep running.",
+      "secondsSuffix": "sec",
+      "ramLimit": "RAM limit",
+      "resetRamLimit": "Reset RAM limit to default",
+      "ramLimitDescription": "In MB. Blank uses the default.",
+      "adjustRamLimit": "Adjust RAM limit",
+      "cpuLimit": "CPU limit",
+      "resetCpuLimit": "Reset CPU limit to default",
+      "cpuLimitDescription": "Cores can be fractional. Blank for default.",
+      "adjustCpuLimit": "Adjust CPU limit",
+      "coresSuffix": "cores",
+      "defaultPlaceholder": "Default"
+    },
+    "containerRuntime": {
+      "image": "Image",
+      "imageDescription": "Container image used to boot this managed app runtime.",
+      "arguments": "Container arguments",
+      "argumentsDescription": "Optional Docker Cmd override. Use a long-running command for images that would otherwise exit immediately, for example sleep infinity."
+    },
+    "deviceForm": {
+      "defaultTag": "Default",
+      "runtimeImage": {
+        "withGooglePlay": "{version, select, none {Android} other {Android {version}}} with Google Play services.",
+        "withoutGooglePlay": "{version, select, none {Android} other {Android {version}}} without Google Play services.",
+        "android": "Android {version}.",
+        "unknown": "Container image used to boot Android."
+      },
+      "display": {
+        "label": "Display",
+        "kind": {
+          "phone": "Phone",
+          "tablet": "Tablet",
+          "custom": "Custom"
+        },
+        "summary": "{kind} · {width} × {height} px · {dpi} dpi",
+        "incomplete": "Enter a width, height and density.",
+        "screenSize": "Screen size",
+        "width": "Width",
+        "height": "Height",
+        "dpi": "DPI"
+      },
+      "name": {
+        "resetIcon": "Reset icon",
+        "useDefaultIcon": "Use default icon",
+        "useApkIcon": "Use APK icon",
+        "iconFallback": "App",
+        "label": "Name",
+        "description": "Shown in the device list and the viewer. At least 2 characters.",
+        "placeholder": "e.g. Checkout testing",
+        "iconInput": "App icon",
+        "preparingIcon": "Preparing…",
+        "changeIcon": "Change icon"
+      },
+      "apk": {
+        "label": "APK <optional>optional</optional>",
+        "description": "Installed on first boot. You can also install apps later from the device page.",
+        "remove": "Remove",
+        "uploading": "Uploading {progress}%",
+        "analyzing": "Analyzing…",
+        "progress": "File upload progress",
+        "replace": "Replace",
+        "fromLibrary": "From library",
+        "dropTitle": "Drop an APK here",
+        "dropHint": "or pick one",
+        "upload": "Upload file",
+        "chooseFromLibrary": "Choose from library",
+        "fileInput": "APK file",
+        "googlePlay": {
+          "included": "Google Play services included",
+          "includedDescription": "The APK needs them and the selected image has them."
+        }
+      }
+    },
+    "outboundDestinations": {
+      "broadAccess": "These destinations require internet access permission. Enter narrower IPv4 ranges.",
+      "invalidLine": "Line {line} has an invalid IPv4 address or range ({entry}).",
+      "empty": "Enter an IPv4 address or CIDR range.",
+      "invalidEntry": "{entry} is not an IPv4 address or CIDR range.",
+      "alreadyAllowed": "{count, plural, one {This destination is already allowed.} other {These destinations are already allowed.}}"
+    },
+    "networkPolicy": {
+      "title": "Network access",
+      "description": "Choose where this device can connect. Rebroid services always stay reachable.",
+      "needsInternet": "Needs permission to use the internet.",
+      "outboundAccess": "Outbound access",
+      "mode": {
+        "approved": "Approved destinations only",
+        "internet": "Internet only",
+        "unrestricted": "Unrestricted"
+      },
+      "modeDescription": {
+        "approved": "Rebroid services and the destinations you list below.",
+        "internet": "The internet, but not your local network or other private networks.",
+        "unrestricted": "Any destination, including your local network."
+      },
+      "modeDescriptionNoInternet": "{description} Internet only and Unrestricted need permission to use the internet.",
+      "allowedLocal": "Allowed local destinations",
+      "allowed": "Allowed destinations",
+      "count": "{count, plural, one {# destination} other {# destinations}}",
+      "editAsText": "Edit as text",
+      "addLabel": "Add IPv4 destination",
+      "entryDescription": {
+        "approved": "An address or a CIDR range. Paste several at once, separated by commas or spaces.",
+        "internet": "Local addresses this device may still reach, such as a printer or a server. Paste several at once, separated by commas or spaces."
+      },
+      "add": "Add",
+      "rebroidServices": "Rebroid services",
+      "rebroidServicesDescription": "API, display service and platform defaults",
+      "editLocalTitle": "Edit allowed local destinations",
+      "editTitle": "Edit allowed destinations",
+      "editDescription": "Saving replaces the list. Save the page to apply it.",
+      "useList": "Use list"
+    },
+    "egressRoute": {
+      "title": "Internet route",
+      "description": "How this device reaches the internet. ADB, the display and other Rebroid services always connect directly, and so do local addresses on networks this server is attached to.",
+      "direct": "Direct",
+      "summary": "{name} · {state}",
+      "loadFailed": "Could not load egress gateways.",
+      "headingSeparator": ": ",
+      "noPermission": "You need permission to use egress gateways to change the internet route.",
+      "gateway": "Gateway",
+      "gatewayDescription": "Devices on the same gateway share its exit IP.",
+      "mode": {
+        "gateway": "Through an egress gateway",
+        "directDescription": "Through the server’s own internet connection.",
+        "gatewayDescription": "Through a VPN container. If the gateway is down, the device has no internet."
+      },
+      "noTraffic": {
+        "title": "The gateway carries no traffic",
+        "description": "This device may reach only approved local addresses, and those always connect directly. For traffic to use the gateway, choose Internet only or Unrestricted under Network access, or approve an internet destination."
+      },
+      "switching": {
+        "title": "Open connections drop when you switch",
+        "description": "The new route applies as soon as you save, without a restart. Apps reconnect on their own."
+      },
+      "down": {
+        "title": "No internet through {name}",
+        "description": "{state}. {detail} {nextStep}",
+        "nextStepChange": "To use the server’s own connection meanwhile, set the internet route to Direct and save.",
+        "nextStepAdmin": "A platform administrator can check the gateway under Networking."
+      },
+      "added": {
+        "title": "{name} added",
+        "description": "Rebroid is connecting to the container. It shows Connected once the tunnel is up."
+      },
+      "card": {
+        "add": "Add gateway",
+        "loadFailed": "Could not load egress gateways",
+        "retry": "Retry",
+        "emptyTitle": "No egress gateways yet",
+        "emptyManage": "Add one on a VPN container you run, then choose it here.",
+        "emptyAdmin": "A platform administrator can add one under Networking.",
+        "change": "Change",
+        "choose": "Choose",
+        "changeLabel": "Change gateway",
+        "chooseLabel": "Choose gateway",
+        "manage": "Manage egress gateways",
+        "noneChosenTitle": "No gateway chosen",
+        "noneChosenDescription": "Choose the gateway this device reaches the internet through.",
+        "previous": "was {name}"
+      },
+      "state": {
+        "connected": {
+          "label": "Connected",
+          "description": "The VPN container is running and devices on this gateway reach the internet through it."
+        },
+        "reconnecting": {
+          "label": "Reconnecting",
+          "description": "Rebroid is connecting to the VPN container. Devices on this gateway have no internet until it connects."
+        },
+        "container-stopped": {
+          "label": "Container stopped",
+          "description": "The VPN container is not running. Devices on this gateway have no internet until it runs."
+        },
+        "tunnel-down": {
+          "label": "Tunnel down",
+          "description": "The VPN container is running but its tunnel is down. Devices on this gateway have no internet until it is back."
+        },
+        "setup-required": {
+          "label": "Setup required",
+          "description": "Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then."
+        },
+        "failed": {
+          "label": "Failing",
+          "description": "Rebroid could not set up the gateway and keeps retrying. Devices on this gateway have no internet until it connects."
+        }
+      }
+    }
+  },
+  "connectDevice": {
+    "unavailableTitle": "Connecting devices is unavailable",
+    "unavailableOff": "External devices are turned off or their broker is not ready.",
+    "unavailableNoPrivilege": "Ask an administrator for the Enroll external devices privilege.",
+    "openFailed": "Could not open device connection"
+  },
+  "create": {
+    "form": {
+      "title": "Create virtual device",
+      "description": "A separate Android environment. Add an APK now or install apps later.",
+      "devicesSection": "Devices",
+      "displayKind": {
+        "phone": "Phone",
+        "tablet": "Tablet",
+        "custom": "Custom display"
+      },
+      "networkSummary": {
+        "restricted": "Approved destinations only",
+        "unrestricted": "Unrestricted internet access"
+      },
+      "chooseGateway": "Choose a gateway, or keep the device Direct.",
+      "reviewFields": "Review the highlighted fields and try again.",
+      "created": "Creation started",
+      "createdIconSaving": "Saving the app icon in the background.",
+      "createdTrack": "Track provisioning on the app page.",
+      "iconSaved": "App icon saved",
+      "iconSaveFailed": "Could not save the app icon",
+      "iconSaveFailedHint": "You can add an icon from the app’s Configuration page.",
+      "facts": {
+        "android": "Android {version}",
+        "displayFromImage": "Display set by the image",
+        "approvedTraffic": "Approved traffic only",
+        "unrestrictedTraffic": "Unrestricted traffic",
+        "throughGateway": "Through {gateway}"
+      },
+      "failureTitle": "Could not create virtual device",
+      "retryWithUpdates": "Try creating the app again with your updated settings.",
+      "goToFirstError": "Go to first error",
+      "requestId": "Request ID {id}",
+      "importFailedTitle": "Could not import the file",
+      "importFailedDescription": "{error} The form was not changed.",
+      "internetPermissionTitle": "Internet access permission required",
+      "internetPermissionBody": "Firewall is unavailable. Ask an administrator to enable it or grant unrestricted internet access before creating this app.",
+      "deviceSection": "Device",
+      "appSection": "App",
+      "opening": "Opening…",
+      "creating": "Creating…",
+      "replaceTitle": "Replace what you entered?",
+      "replaceDescription": "The form is filled again from {file}. Values you entered or changed here, and the selected APK and icon, are replaced.",
+      "replaceFileFallback": "the file",
+      "replaceConfirm": "Replace",
+      "replaceCancel": "Keep my values"
+    },
+    "validation": {
+      "nameTooShort": "Enter a name with at least 2 characters.",
+      "positiveWholeNumber": "Enter a whole number greater than zero."
+    },
+    "readiness": {
+      "name": "Name",
+      "addName": "Add a name",
+      "required": "required",
+      "apkUploading": "APK is uploading",
+      "installs": "Installs",
+      "noApk": "No APK",
+      "noApkDetail": "optional, install apps later",
+      "googlePlayIncluded": "Image includes Google Play services",
+      "googlePlayMissing": "Image lacks Google Play services",
+      "googlePlayUnconfirmed": "Google Play services unconfirmed",
+      "googlePlayNeeded": "the APK needs them",
+      "preparingIcon": "Preparing the icon",
+      "internetNeeded": "Internet access needed",
+      "askAdministrator": "ask an administrator",
+      "fixFields": "Fix {count, plural, one {# highlighted field} other {# highlighted fields}}",
+      "next": {
+        "ready": "Ready to create",
+        "needsInternet": "Needs internet access",
+        "addName": "Add a name",
+        "fixFields": "Fix {count, plural, one {# highlighted field} other {# highlighted fields}}",
+        "uploading": "Uploading the APK…",
+        "preparingIcon": "Preparing the icon…"
+      },
+      "hint": {
+        "ready": "Ready to create",
+        "needsInternet": "Ask an administrator for internet access",
+        "addName": "Add a name to continue",
+        "fixFields": "Fix {count, plural, one {# highlighted field} other {# highlighted fields}} to continue",
+        "uploading": "Waiting for the APK upload",
+        "preparingIcon": "Waiting for the icon"
+      }
+    },
+    "summary": {
+      "createDevice": "Create device",
+      "create": "Create",
+      "notes": "{count, plural, =0 {Ready} one {# note} other {# notes}}",
+      "creatingDevice": "Creating the device…",
+      "label": "New device summary",
+      "discard": "Discard",
+      "showDetails": "Show what will be created",
+      "newDevice": "New device",
+      "display": "Display",
+      "displaySize": "{width} × {height}",
+      "checklist": "Before you create",
+      "whatHappensNext": "What happens next",
+      "nextSteps": "Rebroid creates the container and boots Android{installsApk, select, true {, then installs the APK} other {}}. You’ll follow each step on the device page."
+    },
+    "environment": {
+      "title": "Android environment",
+      "description": "Set to the platform defaults. Change only what this device needs.",
+      "image": "Android image",
+      "display": "Display",
+      "defaultDisplay": "Uses the default display.",
+      "displayFromImage": "Set by the image.",
+      "limits": "Lifecycle and resources",
+      "hideLimits": "Hide lifecycle and resources",
+      "changeLimits": "Change lifecycle and resources",
+      "done": "Done",
+      "change": "Change",
+      "timeout": {
+        "keepsRunning": "Keeps running when idle",
+        "stopsImmediately": "Stops as soon as it is idle",
+        "minutes": "Stops after {minutes} min idle",
+        "seconds": "Stops after {seconds} s idle"
+      },
+      "resources": {
+        "defaults": "Default RAM and CPU limits",
+        "memory": "{memory} MB RAM",
+        "defaultMemory": "Default RAM",
+        "cpu": "{cpu} CPU",
+        "defaultCpu": "default CPU"
+      }
+    },
+    "runtimeArguments": {
+      "title": "Runtime arguments",
+      "effective": "Effective arguments",
+      "copyEffective": "Copy effective arguments",
+      "effectiveHint": "Includes your overrides. GPU rendering is set in Administration → Android defaults and applies at startup.",
+      "redroidLabel": "Additional ReDroid arguments",
+      "containerLabel": "Container arguments",
+      "redroidHint": "Override matching androidboot or property values, such as FPS or proxy settings. Managed ADB uses TCP port 5555.",
+      "containerHint": "Optional Docker Cmd override for images that would otherwise exit."
+    },
+    "googlePlay": {
+      "verdict": {
+        "required": {
+          "title": "Google Play services required",
+          "description": "The APK manifest contains a direct Google services declaration."
+        },
+        "likely": {
+          "title": "Google Play services likely",
+          "description": "The APK code references Google Play, Play Core, Play Integrity, or Firebase Messaging."
+        },
+        "not_detected": {
+          "title": "No Google Play dependency detected",
+          "description": "Static analysis found no known signal. This is not a guarantee that every feature works without Play services."
+        },
+        "unknown": {
+          "title": "Google Play compatibility unknown",
+          "description": "The APK could not be fully analyzed, but the upload remains valid."
+        }
+      },
+      "includedTitle": "Google Play services included",
+      "includedDescription": "The selected runtime image includes Google Play services. You can create this app.",
+      "useRecommended": "Use recommended image",
+      "buildImage": "Build Google Play image",
+      "imageLacks": "This runtime image does not include Google Play services.",
+      "imageUnconfirmed": "Rebroid could not confirm whether this runtime image includes Google Play services.",
+      "askForImage": "Ask an administrator for a compatible runtime image.",
+      "askToCheck": "Ask an administrator to check this image."
+    },
+    "networking": {
+      "title": "Networking",
+      "access": {
+        "approved": "Approved destinations only",
+        "internet": "Internet only",
+        "unrestricted": "Unrestricted"
+      },
+      "destinations": "{count, plural, one {# destination} other {# destinations}}",
+      "route": "Route: {route}",
+      "direct": "Direct",
+      "chooseGateway": "Choose a gateway",
+      "egressGateway": "Egress gateway",
+      "hide": "Hide networking",
+      "change": "Change networking",
+      "done": "Done",
+      "changeButton": "Change",
+      "networkAccess": "Network access",
+      "internetRoute": "Internet route"
+    },
+    "importNotice": {
+      "title": "Filled from {file}",
+      "applied": "The file set the {settings}. Everything else keeps its default.",
+      "nothingApplied": "The file had no values this form could use, so every field keeps its default.",
+      "reviewHint": "Review the runtime arguments and network settings, then create the device. Nothing is created until you do.",
+      "missingApk": "<strong>APK not found.</strong> The file expects {apk}, which is not in your APK library. Upload or choose it in the App section, or create the device without it.",
+      "apkWithPackage": "{file} ({package})",
+      "apkByHash": "an APK with SHA-256 {hash}…",
+      "notApplied": "<strong>Not applied.</strong> These values from the file keep the form’s defaults:",
+      "notAppliedValue": "{setting} ({value})"
+    },
+    "media": {
+      "apkUnavailable": "The selected APK is unavailable. Choose another APK or continue without one.",
+      "uploadFailed": "Could not upload APK",
+      "apkReady": "APK ready",
+      "iconExtracted": "Launcher icon was extracted.",
+      "noIcon": "No direct launcher icon was found in the APK.",
+      "chooseOtherImage": "Choose a different image."
+    }
+  },
+  "createAppPage": {
+    "description": "Configure a new managed Android device."
+  },
+  "definition": {
+    "file": "Device definition file",
+    "importing": "Importing…",
+    "import": "Import from file",
+    "importFailed": "Could not import {file}",
+    "exported": "Definition exported",
+    "exportedDescription": "Your browser saves it as {file}.",
+    "exportFailed": "Could not export the device",
+    "exportFailedFallback": "The device definition could not be exported.",
+    "setting": {
+      "name": "name",
+      "image": "Android image",
+      "args": "runtime arguments",
+      "resources": "resource limits",
+      "network": "network access",
+      "route": "internet route",
+      "timeout": "idle timeout",
+      "apk": "APK"
+    },
+    "reason": {
+      "image": "Your account cannot choose the Android image.",
+      "args": "Your account cannot change runtime arguments.",
+      "resources": "Your account cannot change resource limits.",
+      "session": "Your account cannot change the idle timeout.",
+      "firewallOff": "The Firewall feature is off.",
+      "network": "Your account cannot change network access.",
+      "internet": "Your account cannot allow unrestricted internet access.",
+      "egressOff": "The Egress gateways feature is off.",
+      "egress": "Your account cannot use egress gateways.",
+      "egressUnread": "Egress gateways could not be loaded.",
+      "egressUnknown": "No egress gateway has this name on this server."
+    },
+    "startsDirect": "{reason} The device starts Direct.",
+    "error": {
+      "tooLarge": "The file is larger than {kb} KB. A device definition is much smaller.",
+      "empty": "The file is empty.",
+      "severalDocuments": "The file has several YAML documents. Put one device in each file.",
+      "invalidYaml": "The file is not valid YAML: {detail}",
+      "invalidYamlLine": "The file is not valid YAML (line {line}): {detail}",
+      "tooManyAliases": "The file uses too many YAML aliases.",
+      "notDefinition": "This is not a Rebroid device definition. Expected apiVersion {apiVersion} and kind {kind}.",
+      "unknownKeys": "{count, plural, one {Unknown key} other {Unknown keys}} {keys}.",
+      "wrongType": "{path}: expected {expected}.",
+      "duration": "{path}: use a duration such as 30s, 15m or 2h, or never.",
+      "sha256": "{path}: expected a 64-character hexadecimal SHA-256 hash.",
+      "invalid": "{path}: {detail}.",
+      "invalidFile": "The file: {detail}.",
+      "unreadable": "The file could not be read.",
+      "draftMissing": "The imported file is no longer available. Import it again."
+    }
+  },
+  "detail": {
+    "breadcrumbs": {
+      "devices": "Devices",
+      "appFallback": "Application"
+    },
+    "views": {
+      "overview": "Overview",
+      "configuration": "Configuration",
+      "network": "Network",
+      "activity": "Activity",
+      "diagnostics": "Diagnostics",
+      "ai-agent": "AI agent",
+      "workflows": "Workflows",
+      "files": "Files",
+      "profiles": "Profiles",
+      "connection": "Connection"
+    },
+    "navigation": {
+      "label": "App sections"
+    },
+    "layout": {
+      "openLiveScreen": "Open live screen",
+      "viewDeviceStatus": "View device status",
+      "device": "Device",
+      "deviceWorkspaceView": "Device workspace view",
+      "appWorkspaceView": "App workspace view",
+      "backTo": "Back to {view}",
+      "androidDevice": "Android device"
+    },
+    "placement": {
+      "moveTop": "Move viewer to top",
+      "moveRight": "Move viewer to the right"
+    },
+    "streamIssue": {
+      "title": "Last streaming issue",
+      "transport": "Transport",
+      "transportUnknown": "Unknown",
+      "display": "Display",
+      "mainDisplay": "Main display",
+      "virtualDisplay": "Virtual display ({id})",
+      "observedAt": "Observed at",
+      "stage": "Stage",
+      "closeCode": "Socket close code",
+      "attemptId": "Attempt ID"
+    },
+    "streaming": {
+      "title": "Streaming settings",
+      "description": "Viewer quality, transport, and audio. Bitrate applies when you pause editing.",
+      "metricsDisplay": "Metrics display",
+      "staleSample": "Stale sample from",
+      "sampleTaken": "Sample taken"
+    },
+    "workspace": {
+      "privateTitle": "Runtime tools are private",
+      "privateCopyDescription": "Use Copy to my apps to use runtime tools with a separate copy of this app.",
+      "privateOwnerDescription": "Only the app owner can use these runtime tools."
+    },
+    "viewerPane": {
+      "privateTitle": "Live display is private",
+      "privateCopyDescription": "Use Copy to my apps to create a separate app with its own live display.",
+      "privateOwnerDescription": "Only the app owner can open this live display."
+    },
+    "network": {
+      "unavailableTitle": "Network access settings unavailable",
+      "firewallOff": "The Firewall feature is turned off.",
+      "noPermission": "You need permission to configure app network access.",
+      "availabilityUnknown": "Firewall availability could not be checked."
+    },
+    "owner": {
+      "label": "Owner: {owner}",
+      "unknown": "Unknown"
+    },
+    "statusSection": {
+      "runtimeUpdateTitle": "Runtime update pending",
+      "runtimeUpdateDescription": "The container will be recreated with these changes on its next start."
+    },
+    "failure": {
+      "links": {
+        "edit_runtime": "Edit runtime",
+        "edit_resources": "Edit resources",
+        "open_configuration": "Open configuration"
+      },
+      "startError": "Could not start app",
+      "starting": "Starting…",
+      "start": "Start app",
+      "inspect": "Inspect failure",
+      "operation": "Operation",
+      "stage": "Stage",
+      "cause": "Cause",
+      "code": "Code",
+      "exitCode": "Exit code",
+      "when": "When",
+      "earlierFailure": "Earlier failure",
+      "earlierFailureValue": "{code} during {operation}",
+      "technicalMessage": "Technical message",
+      "copyDetails": "Copy details"
+    },
+    "home": {
+      "adminViewTitle": "Administrator view",
+      "adminViewDescription": "Owned by {owner}. Runtime interaction is restricted.",
+      "anotherUser": "another user",
+      "activityUnavailableTitle": "Activity unavailable",
+      "activityUnavailableDescription": "Audit activity is available to platform administrators.",
+      "logsTitle": "Application logs",
+      "logsDescription": "Inspect startup output and Android logs.",
+      "diagnosticsUnavailableTitle": "Diagnostics unavailable",
+      "diagnosticsUnavailableDescription": "You do not have permission to inspect this app."
+    },
+    "summary": {
+      "title": "Configuration summary",
+      "name": "Name",
+      "apk": "APK",
+      "reviewApk": "Review APK",
+      "noApk": "No APK configured",
+      "runtimeImage": "Runtime image",
+      "profile": "Profile",
+      "profileValue": "{name} · {mode, select, persistent {persistent} temporary {temporary} other {{mode}}}",
+      "memoryLimit": "Memory limit",
+      "cpuLimit": "CPU limit",
+      "runtimeDefault": "Runtime default",
+      "memoryValue": "{value} MB",
+      "cpuValue": "{count, plural, one {# core} other {# cores}}",
+      "outboundAccess": "Outbound access",
+      "internetRoute": "Internet route",
+      "outboundModes": {
+        "approved": "Approved destinations only",
+        "internet": "Internet only",
+        "unrestricted": "Unrestricted"
+      }
+    },
+    "skeleton": {
+      "start": "Start"
+    }
+  },
+  "devices": {
+    "title": "Devices",
+    "allDevices": "All devices",
+    "results": "Device results",
+    "loading": "Loading devices",
+    "refresh": "Refresh devices",
+    "retry": "Retry",
+    "retrying": "Retrying…",
+    "count": "{count, plural, one {# device} other {# devices}}",
+    "countAvailable": "{count, plural, one {# device in available results} other {# devices in available results}}",
+    "source": {
+      "managed": "Virtual device",
+      "external": "External"
+    },
+    "packageMatch": {
+      "apk": "APK · {value}",
+      "package": "Package · {value}"
+    },
+    "action": {
+      "details": "View details",
+      "openLiveScreen": "Open live screen",
+      "start": "Start",
+      "verify": "Verify device",
+      "reconnect": "Reconnect"
+    },
+    "add": {
+      "any": "Add device",
+      "managed": "Create virtual device",
+      "external": "Connect existing device"
+    },
+    "addTile": {
+      "managed": "New virtual device",
+      "external": "Connect a phone"
+    },
+    "sections": {
+      "managed": "Virtual devices",
+      "external": "External devices"
+    },
+    "selection": {
+      "done": "Done",
+      "select": "Select",
+      "selectManaged": "Select virtual devices"
+    },
+    "search": {
+      "placeholder": "Search devices",
+      "label": "Search by device name, APK, or package"
+    },
+    "filters": {
+      "button": "Filter & sort",
+      "title": "Filter and sort devices",
+      "description": "Changes apply immediately.",
+      "source": {
+        "label": "Management",
+        "all": "All sources",
+        "managed": "Virtual device",
+        "external": "External"
+      },
+      "status": {
+        "label": "Status",
+        "all": "All statuses",
+        "running": "Running",
+        "stopped": "Stopped",
+        "working": "In progress",
+        "error": "Needs attention",
+        "ready": "Verified and connected",
+        "disconnected": "Disconnected",
+        "verification": "Verification required"
+      },
+      "owner": {
+        "label": "Ownership",
+        "all": "All owners",
+        "mine": "Owned by me",
+        "others": "Owned by others"
+      },
+      "sort": {
+        "label": "Sort by",
+        "smart": "Smart",
+        "name": "Name A–Z",
+        "descending": "Name Z–A",
+        "running": "Running first",
+        "recent": "Recently opened"
+      },
+      "view": {
+        "label": "View",
+        "gallery": "Gallery",
+        "list": "List"
+      }
+    },
+    "pagination": {
+      "label": "{section} pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page, number} of {total, number}"
+    },
+    "unavailable": {
+      "external": "External devices could not be loaded",
+      "managed": "Virtual devices could not be loaded",
+      "all": "Device list unavailable",
+      "refreshFailed": "Device list could not be refreshed",
+      "partialDescription": "Showing available devices. Status may be out of date.",
+      "description": "Try again to load the device list."
+    },
+    "empty": {
+      "title": "No devices yet",
+      "description": "Devices you can access will appear here.",
+      "descriptionAny": "Create a virtual Android device or connect a phone or VM you already use.",
+      "descriptionManaged": "Create a virtual Android device for your work. You can choose an APK to install.",
+      "descriptionExternal": "Connect an Android phone or VM you already have."
+    },
+    "noResults": {
+      "title": "No matching devices",
+      "titleAvailable": "No matches in the available devices",
+      "description": "Try another device name, APK, or package, or clear the current filters.",
+      "clear": "Clear search and filters"
+    },
+    "row": {
+      "select": "Select {name} ({id})",
+      "actionsFor": "Actions for {name}",
+      "configuration": "Configuration",
+      "exportDefinition": "Export definition",
+      "copyToMine": "Copy to my devices",
+      "stop": "Stop…",
+      "delete": "Delete…",
+      "cancelAndDelete": "Cancel and delete…"
+    },
+    "tile": {
+      "screenOf": "Screen of {name}",
+      "open": "Open {name}",
+      "openWithId": "Open {name} ({id})",
+      "quickAction": "{action} — {name}"
+    },
+    "chooser": {
+      "title": "Add device",
+      "options": "Device setup options",
+      "managed": {
+        "title": "Create virtual device",
+        "description": "Start a new Android environment managed by Rebroid. You can choose an APK to install."
+      },
+      "external": {
+        "title": "Connect existing device",
+        "description": "Register an Android phone or VM you already have, then verify its connection."
+      }
+    }
+  },
+  "externalDevices": {
+    "serviceFallback": "Try again when the device service is available.",
+    "availability": {
+      "not_configured": {
+        "title": "ADB broker is not configured",
+        "detail": "Set the external ADB broker URL and shared secret for the orchestrator. The main Compose stack supplies the URL."
+      },
+      "feature_disabled": {
+        "title": "External devices are turned off",
+        "detail": "Enable External devices in Feature management to allow registration and connections."
+      },
+      "broker_unavailable": {
+        "title": "ADB broker is unavailable",
+        "detail": "Rebroid could not confirm the broker is reachable and accepts its configuration. Check the broker service and shared secret."
+      },
+      "featureManagement": "Feature management",
+      "checking": "Checking…",
+      "checkAgain": "Check broker again",
+      "contactAdministrator": "Contact your Rebroid administrator to restore external device access."
+    },
+    "setup": {
+      "label": "Device connection setup",
+      "progressLabel": "Device setup progress",
+      "steps": {
+        "connect": "Connect",
+        "verify": "Verify",
+        "open": "Open live screen"
+      },
+      "stepComplete": ", complete"
+    },
+    "disconnect": {
+      "failedTitle": "Could not disconnect the device",
+      "failedFallback": "Check the connection and try again.",
+      "pending": "Disconnecting…",
+      "action": "Disconnect"
+    },
+    "profile": {
+      "notReported": "Not reported",
+      "notReportedYet": "Not reported yet",
+      "model": "Model",
+      "android": "Android",
+      "screen": "Screen",
+      "screenSize": "{width} × {height}",
+      "extraDisplay": "Extra display",
+      "none": "None",
+      "software": "{android} · One UI {oneUi}",
+      "androidRelease": "{release} (API {sdk})",
+      "apiLevel": "API {sdk}",
+      "extraDisplays": {
+        "samsung-dex": "Samsung DeX",
+        "second": "Second display"
+      }
+    },
+    "verdict": {
+      "dexAvailable": {
+        "title": "DeX is available",
+        "description": "Open the live screen and choose DeX desktop."
+      },
+      "secondAvailable": {
+        "title": "A second display is available",
+        "description": "Choose Second display above the live screen."
+      },
+      "phoneOnly": {
+        "title": "Only the phone screen is available",
+        "description": "A second display needs Android 10 or later."
+      },
+      "notStoredTitle": {
+        "dex": "DeX is supported but not offered yet",
+        "second": "A second display is supported but not offered yet"
+      },
+      "foundByBroker": {
+        "dex": "The device broker found DeX, but this console did not store it. Update the orchestrator, then disconnect and connect the device again.",
+        "second": "The device broker found a second display, but this console did not store it. Update the orchestrator, then disconnect and connect the device again."
+      },
+      "verifiedBefore": {
+        "dex": "This connection was verified before DeX was checked. Disconnect and connect the device again to offer it on the live screen.",
+        "second": "This connection was verified before a second display was checked. Disconnect and connect the device again to offer it on the live screen."
+      }
+    },
+    "desktopMode": {
+      "title": "Extra displays",
+      "description": "Checks whether the live screen can open Samsung DeX or a second display besides the phone screen.",
+      "checking": "Checking…",
+      "checkAgain": "Check again",
+      "check": "Check displays",
+      "failed": "Could not check the device displays.",
+      "offered": {
+        "dex": "DeX desktop",
+        "second": "Second display",
+        "phone": "Phone screen only"
+      },
+      "fields": {
+        "manufacturer": "Manufacturer",
+        "model": "Model",
+        "android": "Android",
+        "oneUi": "One UI",
+        "foundAtConnection": "Found at connection",
+        "offeredOnLiveScreen": "Offered on the live screen",
+        "dexComponents": "DeX components",
+        "noneListed": "None listed",
+        "checked": "Checked"
+      }
+    },
+    "workflowConnect": {
+      "label": "Let workflows connect it",
+      "description": "Schedules, webhooks and shortcuts connect it while it is offline and disconnect it afterwards."
+    },
+    "remember": {
+      "title": "Remember {name}?",
+      "description": "Next time you connect, Rebroid checks a secret saved on {name} instead of asking for a code.",
+      "warning": "Only remember devices you control. Anyone with shell access to {name} can read the secret.",
+      "failedTitle": "Device not remembered",
+      "cancel": "Not now",
+      "pending": "Remembering…",
+      "submit": "Remember device"
+    },
+    "copy": {
+      "connectTitle": "Connect {name}",
+      "help": {
+        "usb": "Plug the device into its registered USB port, then connect to it.",
+        "tcp": "Connect using the saved ADB address. Keep the device online while you verify it.",
+        "newAddress": "Enter the device’s current ADB address. On a wireless phone, find the IP address and port in Wireless debugging."
+      },
+      "recovery": {
+        "usb": "Check the USB cable and reconnect the device to its registered port.",
+        "tcp": "Check that ADB debugging is on and the device is reachable at its current address and port."
+      },
+      "failure": {
+        "verification_required": "Connect again and verify the new connection.",
+        "attempt_expired": "The connection expired. Connect again to continue.",
+        "broker_unavailable": "The ADB broker is unavailable. Try again when the service is back."
+      },
+      "connecting": {
+        "title": "Connecting to your device",
+        "help": "Rebroid is looking for this device through the ADB broker."
+      },
+      "awaiting_android_approval": {
+        "title": "Approve the connection on Android",
+        "help": "Compare the ADB host fingerprint with the debugging prompt on Android before approving, then select Check connection."
+      },
+      "awaiting_usb_replug": {
+        "title": "Reconnect the USB cable",
+        "help": "Unplug this phone, select Check connection, then plug it back into the same USB port and check again."
+      },
+      "verify": {
+        "usbTitle": "Verify your USB device",
+        "tcpTitle": "Verify your phone",
+        "usbHelp": "Confirm that this is the USB device you just connected or approved.",
+        "tcpHelp": "Look for “Rebroid device verification” in the Shell notifications on {name}."
+      },
+      "ready": {
+        "title": "{name} is connected",
+        "usb": "Verified over USB.",
+        "tcp": "Verified over TCP.",
+        "remembered": "{verified} Remembered: connecting skips verification until you stop remembering it.",
+        "rememberedUntil": "{verified} Remembered: connecting skips verification until {until, date, medium}."
+      },
+      "needsEnroll": "Ask an administrator with Enroll external devices permission to verify this connection.",
+      "needsUse": "Use external devices permission is required to connect and open the viewer.",
+      "ownerOnly": "The device owner can connect and open the viewer."
+    },
+    "connection": {
+      "codeMismatch": "Verification did not complete. Check the six digits in the Shell notification and try again.",
+      "codeStatus": {
+        "verifying": "Verifying code…",
+        "sending": "Sending code…",
+        "unconfirmed": "Delivery could not be confirmed. Enter the code if it arrived.",
+        "sent": "Notification sent."
+      },
+      "working": "Working…",
+      "actions": "Device actions",
+      "checkConnection": "Check connection",
+      "cancelConnection": "Cancel connection",
+      "disconnect": "Disconnect",
+      "rememberDevice": "Remember device…",
+      "stopRemembering": "Stop remembering",
+      "forgetDevice": "Forget device…",
+      "connectFailedTitle": "Could not connect to the device",
+      "actionFailedTitle": "Device action failed",
+      "openLiveScreen": "Open live screen",
+      "unavailableTitle": "External device connections are unavailable",
+      "unavailable": "External device connections are unavailable.",
+      "notRememberedTitle": "Device not remembered",
+      "notRememberedDescription": "Rebroid could not save its secret on the device. You will verify it again next time.",
+      "codeLabel": "Verification code",
+      "codeDescription": "Enter or paste all six digits to verify automatically.",
+      "tryAgain": "Try again",
+      "resendCode": "Resend code",
+      "newAddressLabel": "Current IP address and connection port",
+      "connecting": "Connecting…",
+      "retryConnection": "Retry connection",
+      "connect": "Connect",
+      "useNewAddress": "Use a new address or port",
+      "useSavedAddress": "Use saved address",
+      "verifyUsb": "Verify USB device",
+      "showVerificationDetails": "Show verification details",
+      "compareFingerprint": "Compare this fingerprint with Android before approving: <code>{fingerprint}</code>",
+      "otherMethods": "Other verification methods",
+      "showInstructions": "Show VM or Android prompt instructions",
+      "vmChallenge": "From the VM console, write <code>{challenge}</code> to <code>{path}</code>.",
+      "verifyVmChallenge": "Verify VM challenge",
+      "comparePrompt": "Compare this fingerprint with the Android debugging prompt: <code>{fingerprint}</code>",
+      "confirmPrompt": "Confirm matching Android prompt",
+      "forget": {
+        "title": "Forget device",
+        "description": "Remove {name} from Rebroid and end its connection.",
+        "confirm": "Forget device",
+        "pending": "Forgetting…"
+      }
+    },
+    "details": {
+      "title": "Device details",
+      "connectionType": "Connection type",
+      "usb": "USB",
+      "tcp": "ADB over TCP",
+      "connectionStatus": "Connection status",
+      "lastChecked": "Last checked",
+      "awaitingFirstConnection": "Awaiting first connection",
+      "registered": "Registered",
+      "sections": "Device sections"
+    },
+    "views": {
+      "overview": "Overview",
+      "connection": "Connection",
+      "activity": "Activity",
+      "diagnostics": "Diagnostics",
+      "workflows": "Workflows",
+      "ai-agent": "AI agent"
+    },
+    "tools": {
+      "reviewWorkflowRun": "Review workflow run",
+      "logsTitle": "Android logs",
+      "reading": "Reading…",
+      "readLogs": "Read Android logs",
+      "logsFailed": "Could not read Android logs.",
+      "recentLogs": "Recent Android logs",
+      "noLogs": "No recent log entries."
+    },
+    "detail": {
+      "connectionRequiredTitle": "Verified connection required",
+      "openConnection": "Open Connection",
+      "connectionRequired": "Connect and verify this device to use this tool.",
+      "noWorkflows": "Create a saved workflow to run it on this device.",
+      "viewUnavailable": "This view is unavailable for this device. Showing Overview.",
+      "checkingConnection": "Checking connection…"
+    }
+  },
+  "externalViewer": {
+    "serviceFallback": "Try again when the device service is available.",
+    "privateTitle": "Live display is private",
+    "privateDescription": "Only the authorized device owner can open this screen.",
+    "staleTitle": "Device connection changed",
+    "staleDescription": "Open Connection to review the current attachment.",
+    "connectDescription": "Connect and verify this device to open its live screen.",
+    "couldNotConnect": "Could not connect",
+    "connectNamed": "Connect {name} to open its live screen.",
+    "connecting": "Connecting…",
+    "connect": "Connect",
+    "connectionDetails": "Connection details",
+    "reconnectViewer": "Reconnect viewer",
+    "chooseDisplay": {
+      "title": "Choose a display",
+      "description": "This phone can run Samsung DeX on a separate desktop. Only the display you choose is streamed."
+    },
+    "displays": {
+      "phone": "Phone screen",
+      "dex": "DeX desktop",
+      "second": "Second display"
+    },
+    "deviceScreen": "Device screen",
+    "displayField": {
+      "label": "Display",
+      "description": "Switching restarts the stream."
+    },
+    "displayGroup": "Device display",
+    "unavailableTitle": "Viewer unavailable",
+    "grantFailed": "Check the device connection, then try again.",
+    "actionFailed": {
+      "title": "Device action failed",
+      "description": "Check the device connection and try again."
+    },
+    "workflow": {
+      "title": "Run workflow",
+      "workflowLabel": "Workflow",
+      "placeholder": "Choose a workflow",
+      "unavailable": "The requested workflow is unavailable. Choose another workflow.",
+      "queuing": "Queuing…",
+      "run": "Run workflow",
+      "stopping": "Stopping…",
+      "stop": "Stop workflow",
+      "startFailed": "The workflow could not start.",
+      "failed": "Workflow failed.",
+      "completed": "Workflow completed.",
+      "canceled": "Workflow canceled."
+    }
+  },
+  "hooks": {
+    "runtimeValidation": {
+      "enterNumber": "Enter a number.",
+      "enterValue": "Enter a value.",
+      "max": "Enter a value of {max} or less.",
+      "min": "Enter a value of {min} or more.",
+      "step": "Enter a value in increments of {step}."
+    }
+  },
+  "list": {
+    "toast": {
+      "startFailed": "Could not start app",
+      "stopFailed": "Could not stop app",
+      "deleteFailed": "Could not delete app"
+    },
+    "bulkResult": {
+      "start": {
+        "failedTitle": "Some apps could not be started",
+        "failedDescription": "{count, plural, one {# start request failed.} other {# start requests failed.}}",
+        "requested": "Start requested for selected apps"
+      },
+      "stop": {
+        "failedTitle": "Some apps could not be stopped",
+        "failedDescription": "{count, plural, one {# stop request failed.} other {# stop requests failed.}}",
+        "requested": "Stop requested for selected apps"
+      },
+      "delete": {
+        "failedTitle": "Some apps could not be deleted",
+        "failedDescription": "{count, plural, one {# delete request failed.} other {# delete requests failed.}}",
+        "requested": "Removal requested for selected apps"
+      }
+    },
+    "dialog": {
+      "stopBulkTitle": "{count, plural, one {Stop # selected app?} other {Stop # selected apps?}}",
+      "deleteBulkTitle": "{count, plural, one {Delete # selected app?} other {Delete # selected apps?}}",
+      "stopTitle": "Stop {name}?",
+      "deleteTitle": "Delete {name}?",
+      "selectedApp": "selected app",
+      "selectedApps": "Selected apps",
+      "stop": "Stop app",
+      "delete": "Delete app",
+      "stopBulk": "Stop apps",
+      "deleteBulk": "Delete apps",
+      "deleteWithData": "Permanently delete the app and saved profile data.",
+      "deleteKeepData": "Permanently remove the app from Rebroid. Saved profile data is kept where possible.",
+      "deleteBulkWithData": "Permanently delete the selected apps and saved profile data.",
+      "deleteBulkKeepData": "Permanently remove the selected apps from Rebroid. Saved profile data is kept where possible.",
+      "sendingStop": "Sending stop requests…",
+      "sendingDelete": "Sending delete requests…",
+      "stopping": "Stopping…",
+      "deleting": "Deleting…",
+      "progress": "{accepted, number} accepted · {pending, number} pending · {failed, number} failed"
+    },
+    "selection": {
+      "actions": "Actions",
+      "menuLabel": "Managed device actions",
+      "start": "{count, plural, one {Start # item} other {Start # items}}",
+      "stop": "{count, plural, one {Stop # item} other {Stop # items}}",
+      "delete": "{count, plural, one {Delete # item} other {Delete # items}}",
+      "selectAll": "Select all",
+      "clearSelection": "Clear selection"
+    },
+    "item": {
+      "unknownOwner": "Unknown owner",
+      "startNamed": "Start {name}",
+      "stopNamed": "Stop {name}",
+      "start": "Start",
+      "stop": "Stop",
+      "openLiveScreen": "Open live screen",
+      "stopDevice": "Stop device…",
+      "startDevice": "Start device",
+      "exportDefinition": "Export definition",
+      "cancelAndDelete": "Cancel and delete…",
+      "deleteDevice": "Delete device…"
+    }
+  },
+  "manage": {
+    "form": {
+      "displayNumberError": "Enter a whole number greater than zero.",
+      "startBlocked": "Save or discard your changes before starting the device.",
+      "noteApkNow": "APK installs right after saving",
+      "noteApkNextStart": "APK installs on next start",
+      "noteAfterRestart": "Applies after the next restart",
+      "noteNextStart": "Applies on next start",
+      "iconTooLarge": "Choose an image under {size}.",
+      "iconPrepareFailed": "Could not prepare the icon.",
+      "undoIcon": "Undo icon change",
+      "removeIcon": "Remove icon",
+      "iconSaveFailed": "Could not save the icon change.",
+      "otherSettingsSaved": "Other settings were saved. {message}",
+      "apkChangeFailed": "Could not change the APK.",
+      "saveFailed": "Could not save the device",
+      "sectionDevice": "Device",
+      "sectionApp": "App",
+      "sectionLifecycle": "Lifecycle and resources",
+      "apkLabel": "APK",
+      "apkRunning": "Saving a new APK installs it right away on this running device.",
+      "apkNextStart": "A new APK installs the next time the device starts.",
+      "undo": "Undo"
+    },
+    "apk": {
+      "uploadErrorTitle": "Could not upload APK",
+      "uploadFailed": "Could not upload the APK."
+    },
+    "environment": {
+      "title": "Android environment",
+      "description": "Image and display changes apply the next time the device starts. Its data is kept.",
+      "image": "Android image",
+      "imageFallbackDescription": "Container image used to boot Android.",
+      "imageModified": "Applies on the next start. Moving to an older Android version can stop installed apps from working.",
+      "display": "Display",
+      "displayValue": "{width} × {height} px",
+      "displayValueDpi": "{width} × {height} px · {dpi} dpi",
+      "outboundTraffic": "Outbound traffic",
+      "outboundApprovedOnly": "Approved destinations only.",
+      "trafficUnrestricted": "Unrestricted. Any destination, including your local network.",
+      "trafficInternet": "{count, plural, =0 {Internet only. Your local network is blocked.} one {Internet only. Your local network is blocked, plus # local destination.} other {Internet only. Your local network is blocked, plus # local destinations.}}",
+      "trafficApproved": "{count, plural, =0 {Approved destinations only.} one {Approved destinations only, plus # extra destination.} other {Approved destinations only, plus # extra destinations.}}",
+      "network": "Network",
+      "runtimeArguments": "Runtime arguments",
+      "argsRedroid": "Set Android GPU rendering in Administration → Android defaults.",
+      "argsGeneric": "Optional Docker command override. Use a long-running command if the image would otherwise exit."
+    },
+    "network": {
+      "savedCheckEnforcement": "Settings saved. Check firewall enforcement.",
+      "updateFailed": "Could not update network access",
+      "routeFailedAfterPolicy": "Network access saved. Could not change the internet route.",
+      "routeFailed": "Could not change the internet route",
+      "routeFailedRetry": "Could not change the internet route. Try again.",
+      "refreshed": "Firewall rules refreshed",
+      "requestFailed": "The request could not be completed. Try again.",
+      "chooseGateway": "Choose a gateway, or keep the device Direct.",
+      "retrying": "Retrying…",
+      "retry": "Retry enforcement",
+      "requestId": "Request ID {id}",
+      "verifyFailed": "Could not verify the saved policy.",
+      "enforcementTitle": "Firewall enforcement",
+      "appliesRunning": "Applies to the running device"
+    },
+    "profiles": {
+      "removeErrorTitle": "Could not remove profile",
+      "removedTitle": "Profile removed",
+      "removedDescription": "{name} was deleted with its saved data.",
+      "confirmTitle": "Remove profile?",
+      "confirmDescription": "Permanently delete “{name}” and its saved data.",
+      "confirmLabel": "Remove profile",
+      "pending": "Removing…",
+      "title": "Profiles",
+      "description": "Saved app data. The active profile cannot be removed.",
+      "empty": "No saved persistent profiles are available yet.",
+      "gridLabel": "Saved profiles",
+      "active": "Active",
+      "itemDescription": "Persistent runtime data volume for this application profile.",
+      "remove": "Remove"
+    },
+    "technical": {
+      "deviceTitle": "Device",
+      "deviceDescription": "The saved device and its Android profile.",
+      "containerTitle": "Container",
+      "containerDescription": "The Docker runtime that runs Android.",
+      "networkTitle": "Network",
+      "networkDescription": "How the device reaches the display service, ADB and the internet.",
+      "appId": "App ID",
+      "apk": "APK",
+      "noApk": "No APK uploaded",
+      "profile": "Profile",
+      "profileValue": "{name} / {mode, select, persistent {persistent} temporary {temporary} other {{mode}}}",
+      "updated": "Updated",
+      "containerName": "Container name",
+      "containerId": "Container ID",
+      "notCreated": "Not created",
+      "image": "Image",
+      "volume": "Volume",
+      "temporaryData": "Temporary container data",
+      "containerCommand": "Container command",
+      "unavailable": "Unavailable",
+      "network": "Network",
+      "transport": "Transport",
+      "adb": "ADB",
+      "firewallEnforcement": "Firewall enforcement",
+      "lastFirewallCheck": "Last firewall check",
+      "policyMessage": "Policy message"
+    }
+  },
+  "model": {
+    "failure": {
+      "operation": {
+        "provision": "Setup",
+        "start": "Start",
+        "install_apk": "APK install",
+        "stop": "Stop",
+        "remove": "Removal",
+        "recreate": "Runtime recreation",
+        "runtime": "Running"
+      },
+      "stage": {
+        "ready": "Ready",
+        "stopping": "Stopping",
+        "stopped": "Stopped",
+        "removing": "Removing",
+        "removed": "Removed",
+        "error": "Already failed"
+      },
+      "code": {
+        "container_command_failed": "Setup command failed",
+        "container_exited": "Container exited",
+        "container_oom_killed": "Out of memory",
+        "container_missing": "Container missing",
+        "startup_command_finished": "Command finished immediately",
+        "container_engine_unavailable": "Container engine unavailable",
+        "operation_timed_out": "Timed out",
+        "lifecycle_interrupted": "Interrupted by a restart",
+        "cleanup_failed": "Cleanup failed",
+        "runtime_image_missing": "Runtime image missing",
+        "unknown": "Unrecognized failure"
+      },
+      "startAgain": "Start the app again.",
+      "chooseApkAgain": "Choose the APK again in Configuration.",
+      "outOfMemory": {
+        "title": "App stopped: out of memory",
+        "description": "The host ran out of memory for this app. Raise its memory limit or free memory on the host, then start it again."
+      },
+      "startupFinished": {
+        "title": "App stopped right after starting",
+        "withCommand": "The container command finished immediately. Managed apps need a long-running primary process. Change the runtime arguments, then start the app again.",
+        "withoutCommand": "The runtime image finished its default command immediately. Plain images such as ubuntu need a long-running command like \"sleep infinity\". Add runtime arguments, then start the app again."
+      },
+      "containerMissing": {
+        "title": "App container is missing",
+        "description": "The container was removed outside Rebroid. Start the app to create a fresh one."
+      },
+      "exitedRunning": {
+        "title": "App stopped unexpectedly",
+        "description": "The container exited while the app was running. Start it again, and check the logs if it keeps stopping."
+      },
+      "exitedStarting": {
+        "title": "App stopped while starting",
+        "description": "The container exited before Android finished booting. Check the logs for the cause, then start the app again."
+      },
+      "commandFailed": {
+        "title": "App setup failed",
+        "description": "A setup command inside the container failed. Check the runtime image and arguments, and the logs for the failing command."
+      },
+      "engineUnavailable": {
+        "title": "Container engine is unavailable",
+        "description": {
+          "provision": "Rebroid could not reach Docker or Podman. Ask a platform administrator to check the container engine, then set up the app again.",
+          "start": "Rebroid could not reach Docker or Podman. Ask a platform administrator to check the container engine, then start the app again.",
+          "install_apk": "Rebroid could not reach Docker or Podman. Ask a platform administrator to check the container engine, then install the APK again.",
+          "stop": "Rebroid could not reach Docker or Podman. Ask a platform administrator to check the container engine, then stop the app again.",
+          "remove": "Rebroid could not reach Docker or Podman. Ask a platform administrator to check the container engine, then remove the app again.",
+          "recreate": "Rebroid could not reach Docker or Podman. Ask a platform administrator to check the container engine, then recreate the runtime again.",
+          "runtime": "Rebroid could not reach Docker or Podman. Ask a platform administrator to check the container engine, then keep the app running again."
+        }
+      },
+      "timedOut": {
+        "title": {
+          "provision": "Could not set up the app in time",
+          "start": "Could not start the app in time",
+          "install_apk": "Could not install the APK in time",
+          "stop": "Could not stop the app in time",
+          "remove": "Could not remove the app in time",
+          "recreate": "Could not recreate the runtime in time",
+          "runtime": "Could not keep the app running in time"
+        },
+        "description": "The operation did not finish before its deadline. {startAgain} If it keeps timing out, check the host load and the logs."
+      },
+      "interrupted": {
+        "title": {
+          "provision": "Setup was interrupted",
+          "start": "Start was interrupted",
+          "install_apk": "APK install was interrupted",
+          "stop": "Stop was interrupted",
+          "remove": "Removal was interrupted",
+          "recreate": "Runtime recreation was interrupted",
+          "runtime": "Running was interrupted"
+        },
+        "description": {
+          "provision": "Rebroid restarted while this app was setting up.",
+          "start": "Rebroid restarted while this app was starting.",
+          "install_apk": "Rebroid restarted while this app was installing its APK.",
+          "stop": "Rebroid restarted while this app was stopping.",
+          "remove": "Rebroid restarted while this app was being removed.",
+          "recreate": "Rebroid restarted while this app was recreating its runtime.",
+          "runtime": "Rebroid restarted while this app was running."
+        }
+      },
+      "cleanup": {
+        "title": {
+          "provision": "Setup did not finish cleanly",
+          "start": "Start did not finish cleanly",
+          "install_apk": "APK install did not finish cleanly",
+          "stop": "Stop did not finish cleanly",
+          "remove": "Removal paused",
+          "recreate": "Runtime recreation did not finish cleanly",
+          "runtime": "Running did not finish cleanly"
+        },
+        "removeDescription": "Rebroid could not remove all of this app’s resources. It tries again after a restart.",
+        "description": "The app stopped, but its runtime could not be cleaned up. Start the app again to replace the runtime."
+      },
+      "imageMissing": {
+        "title": "Runtime image needs a rebuild",
+        "description": "This app was restored from a backup, but its runtime image is not on this host. Ask a platform administrator to rebuild it in Images, or choose another image, then start the app."
+      },
+      "unknown": {
+        "title": {
+          "provision": "Could not set up the app",
+          "start": "Could not start the app",
+          "install_apk": "Could not install the APK",
+          "stop": "Could not stop the app",
+          "remove": "Could not remove the app",
+          "recreate": "Could not recreate the runtime",
+          "runtime": "Could not keep the app running"
+        },
+        "description": "Rebroid did not recognize the cause. {startAgain} If it fails again, check the logs."
+      },
+      "unrecorded": {
+        "title": "App needs attention",
+        "description": "Rebroid did not record the cause of this failure. Start the app again, or check the logs."
+      }
+    }
+  },
+  "registerDevice": {
+    "dialog": {
+      "title": "Connect existing device",
+      "pairedDescription": "Give your paired device a name and register it. Next, connect and verify it to open the viewer.",
+      "connectDescription": "Pair an Android phone over Wi-Fi or register an existing ADB connection.",
+      "registerOnlyDescription": "You can register this device now. Ask an administrator for Use external devices permission to connect it.",
+      "editAddress": "Edit address",
+      "nameLabel": "Name",
+      "phonePlaceholder": "Lab phone…",
+      "vmPlaceholder": "Android test VM…",
+      "registering": "Registering…",
+      "pairedWithPort": "Paired with {host}:{port}.",
+      "pairedWithoutPort": "Paired with {host}. Enter the connection port on the main Wireless debugging screen."
+    },
+    "errors": {
+      "invalidEndpoint": "Enter an IPv4 address and a port from 1 to 65535.",
+      "checkFailed": "Try checking the connection again.",
+      "scanFailed": "Could not check USB devices.",
+      "registrationUnconfirmed": "Rebroid could not confirm the new device registration.",
+      "registerFailed": "Could not register the device."
+    },
+    "tcp": {
+      "checks": {
+        "reachable": {
+          "title": "TCP port reachable",
+          "description": "The broker can reach this port. Verify ADB after registration."
+        },
+        "not_allowed": {
+          "title": "Endpoint not approved",
+          "description": "An administrator must allow this address in the External ADB TCP allowlist."
+        },
+        "network_blocked": {
+          "title": "Broker network is protected",
+          "description": "Use the phone’s Wi-Fi address. If it shares a LAN with the broker, configure that LAN as the broker’s device interface."
+        },
+        "refused": {
+          "title": "Connection refused",
+          "description": "Check that ADB is listening on this port."
+        },
+        "timed_out": {
+          "title": "Connection timed out",
+          "description": "Check the device address, network route, and firewall rules."
+        },
+        "unreachable": {
+          "title": "Endpoint unreachable",
+          "description": "Check that the device is online and reachable from the Rebroid host."
+        }
+      },
+      "addressLabel": "IP address",
+      "portLabel": "TCP port",
+      "checking": "Checking…",
+      "check": "Check connection",
+      "allowDescription": "Allow TCP ports for this device address ({address}/32).",
+      "allowing": "Allowing…",
+      "allow": "Allow this device address",
+      "checkUnavailable": "Connection check unavailable"
+    },
+    "usb": {
+      "label": "USB device",
+      "placeholder": "Select a USB device",
+      "noneFound": "No USB devices found on approved ports.",
+      "findPhone": "Find your phone",
+      "instructions": "Plug your phone into an approved USB port on the Rebroid host and enable USB debugging.",
+      "checking": "Checking…",
+      "scanAgain": "Scan again",
+      "find": "Find USB devices"
+    },
+    "transport": {
+      "wireless": "Pair over Wi-Fi",
+      "tcp": "Enter TCP address manually",
+      "usb": "Use USB"
+    },
+    "wireless": {
+      "sectionLabel": "Wireless debugging",
+      "title": "Wireless pairing",
+      "methodLabel": "Pairing method",
+      "qr": "QR code",
+      "code": "Pairing code",
+      "qrTitle": "Scan in Android Wireless debugging",
+      "qrOpenSettings": "On your phone, open <strong>Developer options → Wireless debugging</strong>.",
+      "qrScan": "Tap <strong>Pair device with QR code</strong> and scan this code.",
+      "qrStalls": "If the scan stalls, choose Pairing code above.",
+      "refreshQr": "Refresh QR code",
+      "codeInstructions": "In Wireless debugging, tap Pair device with pairing code. Enter the address, pairing port and six-digit code from that window.",
+      "addressLabel": "Pairing IP address",
+      "portLabel": "Pairing port",
+      "codeLabel": "Android pairing code",
+      "pairing": "Pairing…",
+      "pair": "Pair device",
+      "expired": "This QR code expired. Generate a new one or use the six-digit code.",
+      "status": {
+        "waiting": "Waiting for the phone to scan…",
+        "busy": "The broker is pairing another device. Try again shortly.",
+        "failed": "Pairing failed. Open a fresh pairing code on the phone or scan a new QR code.",
+        "network_blocked": "This address is on a protected broker network. Use a configured device interface or a routed device LAN.",
+        "not_allowed": "An administrator must approve this device address.",
+        "discovery_unavailable": "The broker could not read wireless discovery. Use the six-digit pairing code."
+      },
+      "needsApproval": "Address {host} needs approval for its pairing and connection ports.",
+      "allow": "Allow this device address",
+      "serviceUnreachable": "Rebroid could not reach the pairing service. Check the connection and retry discovery.",
+      "pairFailed": "Could not pair this device.",
+      "allowFailed": "Could not allow the device address.",
+      "retryDiscovery": "Retry discovery"
+    }
+  },
+  "state": {
+    "app": {
+      "error": "Error",
+      "stopping": "Stopping",
+      "provisioning": "Provisioning",
+      "running": "Running",
+      "stopped": "Stopped",
+      "removing": "Removing",
+      "removed": "Removed",
+      "queued": "Queued",
+      "image_checking": "Checking image",
+      "image_pulling": "Pulling image",
+      "volume_creating": "Creating storage",
+      "network_creating": "Creating network",
+      "orchestrator_network_connecting": "Connecting network",
+      "container_creating": "Creating container",
+      "container_starting": "Starting container",
+      "android_booting": "Booting Android",
+      "apk_installing": "Installing APK"
+    },
+    "external": {
+      "disconnected": "Disconnected",
+      "connecting": "Connecting…",
+      "awaiting_android_approval": "Awaiting Android approval",
+      "awaiting_usb_replug": "Awaiting USB reconnection",
+      "awaiting_verification": "Awaiting verification",
+      "ready": "Verified and connected",
+      "offline": "Offline"
+    }
+  }
+}

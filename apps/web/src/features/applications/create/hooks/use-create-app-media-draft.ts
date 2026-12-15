@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
-import { uploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
+import { useTranslations } from 'next-intl'
+import { useUploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
@@ -23,13 +24,15 @@ export function useCreateAppMediaDraft({
   clearApkFieldError: () => void
   onApkApplied: (apk: UploadedApk) => void
 }) {
+  const t = useTranslations('applications.create.media')
   const failureText = useFailureText()
+  const uploadApkWithFeedback = useUploadApkWithFeedback()
   const [uploadedApk, setUploadedApk] = useState<UploadedApk | null>(initialUploadedApk ?? null)
   const [pendingApkName, setPendingApkName] = useState<string | null>(null)
   const [apkUploadProgress, setApkUploadProgress] = useState<number | null>(null)
   const [apkUploadTransfer, setApkUploadTransfer] = useState<UploadTransfer | null>(null)
   const [apkError, setApkError] = useState<string | undefined>(
-    apkSelectionUnavailable ? 'The selected APK is unavailable. Choose another APK or continue without one.' : undefined
+    apkSelectionUnavailable ? t('apkUnavailable') : undefined
   )
   const [manualIconPreview, setManualIconPreview] = useState<string | null>(null)
   const [isPreparingIcon, setIsPreparingIcon] = useState(false)
@@ -54,7 +57,7 @@ export function useCreateAppMediaDraft({
     setPendingApkName(file.name)
     try {
       const uploaded = await uploadApkWithFeedback({
-        errorTitle: 'Could not upload APK',
+        errorTitle: t('uploadFailed'),
         file,
         maxApkUploadSizeMb,
         onProgress: setApkUploadProgress,
@@ -65,10 +68,8 @@ export function useCreateAppMediaDraft({
 
       applyApk(uploaded)
       toast({
-        title: 'APK ready',
-        description: uploaded.extractedIconDataUrl
-          ? 'Launcher icon was extracted.'
-          : 'No direct launcher icon was found in the APK.',
+        title: t('apkReady'),
+        description: uploaded.extractedIconDataUrl ? t('iconExtracted') : t('noIcon'),
         variant: 'success'
       })
     } finally {
@@ -88,7 +89,7 @@ export function useCreateAppMediaDraft({
     try {
       setManualIconPreview(await optimizeIconFile(file))
     } catch (error) {
-      setIconError(failureText.message(error, 'Choose a different image.'))
+      setIconError(failureText.message(error, t('chooseOtherImage')))
     } finally {
       setIsPreparingIcon(false)
     }

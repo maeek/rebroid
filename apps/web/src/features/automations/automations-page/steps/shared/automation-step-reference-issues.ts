@@ -16,7 +16,20 @@ import type {
   WorkflowInputDeclaration
 } from '@rebroid/core/automation/definition'
 
-type StepReferenceIssue = { field: string; reference: string; reason: string }
+/** Which field holds a broken reference; the UI words it. */
+export type StepReferenceIssueField =
+  | { kind: 'source'; key: string }
+  | { kind: 'switchValue' }
+  | { kind: 'ruleValue' | 'ruleComparison'; group: number; rule: number }
+
+/** Why the reference is broken; the UI words it. */
+export type StepReferenceIssueReason =
+  | { kind: 'unavailable' }
+  | { kind: 'singleInput' }
+  | { kind: 'missingInput' }
+  | { kind: 'wrongInputType'; type: string }
+
+type StepReferenceIssue = { field: StepReferenceIssueField; reference: string; reason: StepReferenceIssueReason }
 
 export type StepReferenceIssues = {
   step: AutomationStepForm
@@ -35,7 +48,11 @@ export const collectStepReferenceIssues = (
   const affected = new Map<string, StepReferenceIssues>()
   visitStepScopes(steps, (step, id, scope, ancestors) => {
     const issues: StepReferenceIssue[] = []
-    const check = (field: string, reference: AutomationValueRef | undefined, expectedType?: AutomationValueType) => {
+    const check = (
+      field: StepReferenceIssueField,
+      reference: AutomationValueRef | undefined,
+      expectedType?: AutomationValueType
+    ) => {
       if (reference?.source !== 'stepOutput') return
       const stepId = reference.stepId.trim()
       const outputKey = reference.outputKey.trim()
@@ -47,15 +64,15 @@ export const collectStepReferenceIssues = (
       const matchesOutput =
         !outputs || outputs.some(output => output.key === outputKey && (!expectedType || output.type === expectedType))
       if (stepId && outputKey && (!source || !matchesOutput)) {
-        issues.push({ field, reference: `${stepId}.${outputKey}`, reason: 'which is unavailable at this step.' })
+        issues.push({ field, reference: `${stepId}.${outputKey}`, reason: { kind: 'unavailable' } })
       }
     }
     const checkExpression = (expression: AutomationConditionExpression) => {
       expression.groups.forEach((group, groupIndex) => {
         group.conditions.forEach((rule, index) => {
-          const label = `Group ${groupIndex + 1}, rule ${index + 1}`
-          check(`${label} value`, rule.value)
-          if (!unaryOperators.has(rule.operator)) check(`${label} comparison`, rule.compare)
+          const position = { group: groupIndex + 1, rule: index + 1 }
+          check({ kind: 'ruleValue', ...position }, rule.value)
+          if (!unaryOperators.has(rule.operator)) check({ kind: 'ruleComparison', ...position }, rule.compare)
         })
       })
     }
@@ -66,17 +83,17 @@ export const collectStepReferenceIssues = (
         for (const [key, input] of Object.entries(parseStepInput(step))) {
           const property: unknown =
             properties && typeof properties === 'object' ? Reflect.get(properties, key) : undefined
-          const field = `Source for ${key}`
+          const field: StepReferenceIssueField = { kind: 'source', key }
           const fieldType = actionInputBindingType(step.uses, key, property)
           if (typeof input === 'object' && input !== null && Object.hasOwn(input, '$input')) {
             const name = workflowInputKey(input)
             const type = name && declarations.get(name)
             if (!name || Object.keys(input).length !== 1) {
-              issues.push({ field, reference: '$input', reason: 'which must specify a single workflow input key.' })
+              issues.push({ field, reference: '$input', reason: { kind: 'singleInput' } })
             } else if (!type) {
-              issues.push({ field, reference: name, reason: 'which is missing from Workflow inputs.' })
+              issues.push({ field, reference: name, reason: { kind: 'missingInput' } })
             } else if (fieldType !== 'string' || !acceptsWorkflowInput(step.uses, key, type)) {
-              issues.push({ field, reference: name, reason: `but this field cannot use a ${type} workflow input.` })
+              issues.push({ field, reference: name, reason: { kind: 'wrongInputType', type } })
             }
           } else {
             check(field, actionInputBinding(input), fieldType)
@@ -88,7 +105,7 @@ export const collectStepReferenceIssues = (
         checkExpression(step.condition)
         break
       case 'switch':
-        check('Switch value', step.value)
+        check({ kind: 'switchValue' }, step.value)
         break
       case 'repeat':
         if (step.mode === 'while') checkExpression(step.while)

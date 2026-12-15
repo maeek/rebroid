@@ -5,6 +5,22 @@ import type { AutomationStepForm } from '../../editor/builder-utils'
 
 export type StepDetailRow = { label: string; value: string }
 
+/** How setting values read on a card, in the active language. */
+export type StepDetailText = {
+  on: string
+  off: string
+  input: (name: string) => string
+  /** A whole or one-decimal number of seconds, such as "10 s" or "0.3 s". */
+  seconds: (seconds: number) => string
+}
+
+const englishDetailText: StepDetailText = {
+  on: 'on',
+  off: 'off',
+  input: name => `input ${name}`,
+  seconds: value => `${value} s`
+}
+
 const humanize = (key: string) => {
   const words = key
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -16,17 +32,17 @@ const humanize = (key: string) => {
 
 const shorten = (text: string, max = 32) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
 
-const seconds = (ms: number) => `${Number((ms / 1000).toFixed(ms % 1000 === 0 ? 0 : 1))} s`
+const seconds = (ms: number) => Number((ms / 1000).toFixed(ms % 1000 === 0 ? 0 : 1))
 
 /** A setting as a short phrase, or null for empty values and for objects and lists, which read badly on a card. */
-const formatValue = (key: string, value: unknown): string | null => {
+const formatValue = (text: StepDetailText, key: string, value: unknown): string | null => {
   if (value === null || value === undefined || value === '') return null
   const input = workflowInputKey(value)
-  if (input) return `input ${input}`
+  if (input) return text.input(input)
   const binding = actionInputBinding(value)
   if (binding) return `${binding.stepId} → ${binding.outputKey}`
-  if (typeof value === 'boolean') return value ? 'on' : 'off'
-  if (typeof value === 'number') return /Ms$/.test(key) ? seconds(value) : String(value)
+  if (typeof value === 'boolean') return value ? text.on : text.off
+  if (typeof value === 'number') return /Ms$/.test(key) ? text.seconds(seconds(value)) : String(value)
   if (typeof value === 'string') return shorten(value)
   return null
 }
@@ -35,12 +51,17 @@ const formatValue = (key: string, value: unknown): string | null => {
  * Up to two of an action's simple settings, for the line under its summary on the canvas. Settings the summary
  * already mentions are left out.
  */
-export const stepDetailRows = (step: AutomationStepForm, summary = '', limit = 2): StepDetailRow[] => {
+export const stepDetailRows = (
+  step: AutomationStepForm,
+  summary = '',
+  limit = 2,
+  text: StepDetailText = englishDetailText
+): StepDetailRow[] => {
   if (step.kind !== 'action') return []
   const said = summary.toLowerCase()
   const rows: StepDetailRow[] = []
   for (const [key, value] of Object.entries(parseStepInput(step))) {
-    const formatted = formatValue(key, value)
+    const formatted = formatValue(text, key, value)
     if (!formatted || said.includes(formatted.toLowerCase())) continue
     rows.push({ label: humanize(key.replace(/Ms$/, '')), value: formatted })
     if (rows.length === limit) break

@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { IconAlertTriangle, IconLoader2, IconPlayerPlay } from '@tabler/icons-react'
-import { presentApplicationFailure } from '@/features/applications/model/application-failure'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { useApplicationFailureText } from '@/features/applications/model/application-failure'
 import type { ViewerTranslator } from '@/features/applications/viewer/viewer-translator'
 
 export type ViewerPlaceholder = {
@@ -70,14 +70,18 @@ const unloadedPlaceholder = (t: PlaceholderTranslator): ViewerPlaceholder => ({
 const getPlaceholderProgress = (app: AppDefinition, rule: ViewerPlaceholderRule) => rule.showProgress?.(app) ?? false
 
 /** What the viewer shows instead of a live display; `t` is the `viewer.player.placeholder` translator. */
-export const getViewerPlaceholder = (t: PlaceholderTranslator, app?: AppDefinition): ViewerPlaceholder => {
+export const getViewerPlaceholder = (
+  t: PlaceholderTranslator,
+  app: AppDefinition | undefined,
+  presentFailure: ReturnType<typeof useApplicationFailureText>['present']
+): ViewerPlaceholder => {
   if (!app) {
     return unloadedPlaceholder(t)
   }
 
   const rule = statusPlaceholders[app.status] ?? fallbackPlaceholder
   if (app.status === 'error') {
-    const failure = presentApplicationFailure(app.failure, { hasContainerCommand: Boolean(app.containerArgs?.trim()) })
+    const failure = presentFailure(app.failure, { hasContainerCommand: Boolean(app.containerArgs?.trim()) })
     return {
       title: failure.title,
       description: failure.description,

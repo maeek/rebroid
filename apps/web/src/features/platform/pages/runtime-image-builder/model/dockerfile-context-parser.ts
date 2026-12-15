@@ -1,5 +1,9 @@
 import { normalizeBuildContextPath } from './dockerfile-context-path'
-import type { DockerfileContextInstruction, DockerfileContextReference } from './dockerfile-context-types'
+import type {
+  DockerfileContextInstruction,
+  DockerfileContextReason,
+  DockerfileContextReference
+} from './dockerfile-context-types'
 
 type LogicalDockerfileLine = {
   lineNumber: number
@@ -66,7 +70,7 @@ const parseInstructionSources = (
     const optionTokens = tokenizeShellWords(argumentsText.slice(0, jsonStart))
     const jsonText = argumentsText.slice(jsonStart)
     if (hasStageCopyOption(optionTokens)) {
-      return [ignoredReference(instruction, lineNumber, jsonText, 'Stage copies do not use the build context.')]
+      return [ignoredReference(instruction, lineNumber, jsonText, 'stageCopy')]
     }
     return parseJsonInstructionSources(instruction, jsonText, lineNumber)
   }
@@ -74,7 +78,7 @@ const parseInstructionSources = (
   const tokens = tokenizeShellWords(argumentsText)
   const { options, rest } = splitDockerfileOptions(tokens)
   if (hasStageCopyOption(options)) {
-    return [ignoredReference(instruction, lineNumber, rest.join(' '), 'Stage copies do not use the build context.')]
+    return [ignoredReference(instruction, lineNumber, rest.join(' '), 'stageCopy')]
   }
   if (rest.length < 2) {
     return []
@@ -91,16 +95,14 @@ const parseJsonInstructionSources = (
   try {
     const values = JSON.parse(jsonText) as unknown
     if (!Array.isArray(values) || values.length < 2 || values.some(value => typeof value !== 'string')) {
-      return [
-        unsupportedReference(instruction, lineNumber, jsonText, 'JSON form must include sources and destination.')
-      ]
+      return [unsupportedReference(instruction, lineNumber, jsonText, 'jsonShape')]
     }
 
     return (values as string[])
       .slice(0, -1)
       .map((source, index) => referenceFromSource(instruction, lineNumber, source, index))
   } catch {
-    return [unsupportedReference(instruction, lineNumber, jsonText, 'Could not parse Dockerfile JSON form.')]
+    return [unsupportedReference(instruction, lineNumber, jsonText, 'jsonParse')]
   }
 }
 
@@ -114,32 +116,27 @@ const referenceFromSource = (
   const trimmedSource = source.trim()
 
   if (trimmedSource.startsWith('<<')) {
-    return unsupportedReference(
-      instruction,
-      lineNumber,
-      source,
-      'Here-doc sources are not imported from local context.'
-    )
+    return unsupportedReference(instruction, lineNumber, source, 'heredoc')
   }
   if (remoteUrlPattern.test(trimmedSource)) {
-    return ignoredReference(instruction, lineNumber, source, 'Remote sources are fetched by Docker.')
+    return ignoredReference(instruction, lineNumber, source, 'remote')
   }
   if (globPattern.test(trimmedSource)) {
-    return unsupportedReference(instruction, lineNumber, source, 'Wildcard Dockerfile sources are not supported yet.')
+    return unsupportedReference(instruction, lineNumber, source, 'wildcard')
   }
   if (trimmedSource.includes('$')) {
-    return unsupportedReference(instruction, lineNumber, source, 'Variable Dockerfile sources are not supported yet.')
+    return unsupportedReference(instruction, lineNumber, source, 'variable')
   }
   if (trimmedSource.startsWith('/')) {
-    return ignoredReference(instruction, lineNumber, source, 'Absolute sources are outside the build context.')
+    return ignoredReference(instruction, lineNumber, source, 'absolute')
   }
 
   const contextPath = normalizeBuildContextPath(trimmedSource)
   if (contextPath === null) {
-    return ignoredReference(instruction, lineNumber, source, 'Sources cannot traverse outside the build context.')
+    return ignoredReference(instruction, lineNumber, source, 'traversal')
   }
   if (!contextPath) {
-    return unsupportedReference(instruction, lineNumber, source, 'Whole-root context imports are not supported yet.')
+    return unsupportedReference(instruction, lineNumber, source, 'wholeRoot')
   }
 
   return {
@@ -158,7 +155,7 @@ const unsupportedReference = (
   instruction: DockerfileContextInstruction,
   lineNumber: number,
   source: string,
-  reason: string
+  reason: DockerfileContextReason
 ): DockerfileContextReference => ({
   contextPath: null,
   directoryHint: false,
@@ -174,7 +171,7 @@ const ignoredReference = (
   instruction: DockerfileContextInstruction,
   lineNumber: number,
   source: string,
-  reason: string
+  reason: DockerfileContextReason
 ): DockerfileContextReference => ({
   contextPath: null,
   directoryHint: false,

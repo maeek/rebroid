@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconCopy, IconCrosshair, IconFilePlus, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -12,7 +13,9 @@ import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useCopyAction } from '@/hooks/use-copy-action'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { type Formatters } from '@/lib/formatters'
 import { getBff } from '@/lib/http/bff'
+import { useFormatters } from '@/lib/use-formatters'
 import { runAutomationStepAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import {
@@ -34,8 +37,8 @@ import {
 } from '../automations-page/actions/action-registry'
 import { AutomationInputContext } from '../automations-page/steps/value-ref/automation-input-bindings'
 import {
-  formatStepDuration,
   isFinishedStepRun,
+  stepDurationOptions,
   stepPoint,
   stepRunDurationMs,
   stepTakesPoint,
@@ -56,14 +59,14 @@ const pollLimitMs = 6 * 60_000
 type StepCommands = { ownerUserId: string; commands: AutomationCommand[] }
 
 /** The editor's own name and group for a step, so both list it the same way. */
-const stepOption = (command: AutomationCommand) => {
+const stepOption = (command: AutomationCommand, otherGroup: string) => {
   const [group, label, keywords] = automationActionPresentation[command.uses] ?? []
   return {
     value: command.uses,
     label: label ?? command.label,
     description: command.description,
     keywords: [command.uses, ...(keywords ? [keywords] : [])],
-    group: group ?? 'Other'
+    group: group ?? otherGroup
   }
 }
 
@@ -83,13 +86,15 @@ const waitForStepRun = async (run: AutomationRun, onUpdate: (run: AutomationRun)
   return current
 }
 
-const triedStepColumns: DataGridColumnDef<TriedStep>[] = [
+type StepTrialText = ReturnType<typeof useTranslations<'automationPages.stepTrial'>>
+
+const triedStepColumns = (t: StepTrialText, formatters: Formatters): DataGridColumnDef<TriedStep>[] => [
   {
     id: 'step',
-    header: 'Step',
+    header: t('columns.step'),
     size: 260,
     enableHiding: false,
-    meta: { label: 'Step', compactSlot: 'title' },
+    meta: { label: t('columns.step'), compactSlot: 'title' },
     cell: ({ row }) => (
       <div className='grid min-w-0 gap-0.5'>
         <span className='font-medium'>{row.original.label}</span>
@@ -99,39 +104,45 @@ const triedStepColumns: DataGridColumnDef<TriedStep>[] = [
   },
   {
     id: 'status',
-    header: 'Status',
+    header: t('columns.status'),
     size: 112,
-    meta: { label: 'Status', compactSlot: 'status' },
+    meta: { label: t('columns.status'), compactSlot: 'status' },
     cell: ({ row }) => {
       const outcome = triedStepOutcome(row.original)
       return (
         <DataGridStatus
           tone={outcome.tone}
-          pulse={outcome.label === 'Running'}
+          pulse={outcome.status === 'running'}
         >
-          {outcome.label}
+          {t('status', { status: outcome.status })}
         </DataGridStatus>
       )
     }
   },
   {
     id: 'result',
-    header: 'Result',
+    header: t('columns.result'),
     size: 220,
-    meta: { label: 'Result', compactSlot: 'details' },
+    meta: { label: t('columns.result'), compactSlot: 'details' },
     cell: ({ row }) => <span className='line-clamp-2 break-words'>{triedStepDetail(row.original) || '—'}</span>
   },
   {
     id: 'duration',
-    header: 'Time',
+    header: t('columns.time'),
     size: 88,
-    meta: { label: 'Time' },
-    cell: ({ row }) => <span className='tabular-nums'>{formatStepDuration(stepRunDurationMs(row.original.run))}</span>
+    meta: { label: t('columns.time') },
+    cell: ({ row }) => {
+      const ms = stepRunDurationMs(row.original.run)
+      return <span className='tabular-nums'>{ms === null ? '—' : formatters.duration(ms, stepDurationOptions)}</span>
+    }
   }
 ]
 
 /** Tries one workflow step at a time on the device, and turns the steps that worked into a workflow. */
 export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: WorkflowStepToolsTarget) {
+  const t = useTranslations('automationPages.stepTrial')
+  const formatters = useFormatters()
+  const columns = useMemo(() => triedStepColumns(t, formatters), [t, formatters])
   const failureText = useFailureText()
   const router = useRouter()
   const commandsQuery = useQuery({
@@ -146,9 +157,13 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     [commandsQuery.data]
   )
   const options = useMemo(
-    () => commands.map(stepOption).sort((a, b) => groupOrder(a.group) - groupOrder(b.group)),
-    [commands]
+    () =>
+      commands
+        .map(command => stepOption(command, t('otherGroup')))
+        .sort((a, b) => groupOrder(a.group) - groupOrder(b.group)),
+    [commands, t]
   )
+  const tActions = useTranslations('automationActions')
   const [uses, setUses] = useState('')
   const selectedUses = uses || (commands.some(command => command.uses === preferredStep) ? preferredStep : '')
   const command = commands.find(item => item.uses === selectedUses)
@@ -192,7 +207,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
         id,
         uses: selectedUses,
         label: options.find(option => option.value === selectedUses)?.label ?? selectedUses,
-        summary: summarizeActionInput(selectedUses, input, command),
+        summary: summarizeActionInput(tActions, selectedUses, input, command),
         input,
         run: null
       },
@@ -229,14 +244,18 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
 
   const selectedSteps = tried.filter(step => selectedIds.has(step.id)).reverse()
   const copyYaml = useCopyAction({
-    success: selectedSteps.length === 1 ? 'Step copied' : `${selectedSteps.length} steps copied`,
-    failure: 'Could not copy the steps'
+    success: t('copied', { count: selectedSteps.length }),
+    failure: t('copyFailed')
   })
   const openWorkflow = () => {
     const ownerUserId = commandsQuery.data?.ownerUserId
     const sourceRunId = selectedSteps.findLast(step => step.run)?.run?.id
     if (!ownerUserId || !sourceRunId) return
-    storePendingAutomationDraft({ yaml: triedStepsWorkflowYaml(selectedSteps), ownerUserId, sourceRunId })
+    storePendingAutomationDraft({
+      yaml: triedStepsWorkflowYaml(selectedSteps, t('workflowName')),
+      ownerUserId,
+      sourceRunId
+    })
     router.push('/automations/create')
   }
 
@@ -244,9 +263,14 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     return (
       <Notice
         tone='warning'
-        title='Could not load steps'
+        title={t('loadFailed')}
         description={failureText.message(commandsQuery.error)}
-        retry={{ onRetry: () => void commandsQuery.refetch(), label: 'Retry', variant: 'outline', placement: 'body' }}
+        retry={{
+          onRetry: () => void commandsQuery.refetch(),
+          label: t('retry'),
+          variant: 'outline',
+          placement: 'body'
+        }}
       />
     )
   }
@@ -256,12 +280,8 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
   if (!ready) {
     notReady = (
       <Notice
-        title={external ? 'Connect the device to try steps' : 'Start the device to try steps'}
-        description={
-          external
-            ? 'Steps run over the verified connection. Open the device viewer to connect it.'
-            : 'Steps run on the device as it is now, without starting it or changing its profile.'
-        }
+        title={external ? t('connectTitle') : t('startTitle')}
+        description={external ? t('connectDescription') : t('startDescription')}
       />
     )
   }
@@ -271,13 +291,13 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
       {notReady}
       <Section
         surface='panel'
-        title='Try a step'
-        description='Runs one step on this device now. Nothing is saved, and it does not appear in run history.'
+        title={t('title')}
+        description={t('description')}
         headingSpacing='compact'
         contentClassName='grid gap-4'
       >
         <FormField
-          label='Step'
+          label={t('columns.step')}
           layout='vertical'
           controlId='step-trial-command'
           controlOwnsLoading
@@ -286,7 +306,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
             id='step-trial-command'
             value={selectedUses}
             disabled={commandsQuery.isPending}
-            placeholder={commandsQuery.isPending ? 'Loading steps…' : 'Choose a step'}
+            placeholder={commandsQuery.isPending ? t('loading') : t('choose')}
             options={options}
             onValueChange={setUses}
           />
@@ -311,12 +331,12 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
           <MutationButton
             animate
             pending={running}
-            pendingLabel='Running…'
+            pendingLabel={t('running')}
             disabled={!selectedUses || !ready}
             onClick={() => void runStep()}
           >
             <IconPlayerPlay />
-            Run step
+            {t('run')}
           </MutationButton>
           {stepTakesPoint(selectedUses) ? (
             <Button
@@ -326,7 +346,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
               onClick={() => void pickPoint()}
             >
               <IconCrosshair />
-              {picking ? 'Click the live screen…' : 'Pick on screen'}
+              {picking ? t('picking') : t('pick')}
             </Button>
           ) : null}
         </div>
@@ -334,7 +354,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
       {tried.length > 0 ? (
         <Section
           surface='plain'
-          title='Tried steps'
+          title={t('tried')}
           headingSpacing='compact'
           contentClassName='grid gap-3'
           actions={
@@ -348,14 +368,14 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
               }}
             >
               <IconTrash />
-              Clear
+              {t('clear')}
             </Button>
           }
         >
           <DataGridSelectionBar
             active={selectedIds.size > 0}
             count={selectedIds.size}
-            idle='Select the steps that worked to keep them'
+            idle={t('selectIdle')}
             onClear={clearSelection}
           >
             <Button
@@ -364,7 +384,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
               onClick={() => void copyYaml(triedStepsYaml(selectedSteps))}
             >
               <IconCopy />
-              Copy as YAML
+              {t('copyYaml')}
             </Button>
             <Button
               variant='secondary'
@@ -373,11 +393,11 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
               onClick={openWorkflow}
             >
               <IconFilePlus />
-              Open as new workflow
+              {t('openWorkflow')}
             </Button>
           </DataGridSelectionBar>
           <DataGrid
-            columns={triedStepColumns}
+            columns={columns}
             data={tried}
             getRowId={step => step.id}
             selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { IconDatabase, IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -22,6 +23,7 @@ import { VirtualCardGrid } from '@/shared/ui/virtual-card-grid'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 export const AppManageProfiles = () => {
+  const t = useTranslations('applications.manage.profiles')
   const failureText = useFailureText()
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
@@ -70,10 +72,10 @@ export const AppManageProfiles = () => {
       <ConfirmMutationDialog
         open={Boolean(profileToDelete)}
         onOpenChange={open => !open && setProfileToDelete(null)}
-        title='Remove profile?'
-        description={`Permanently delete “${profileToDelete}” and its saved data.`}
-        confirmLabel='Remove profile'
-        pendingLabel='Removing…'
+        title={t('confirmTitle')}
+        description={t('confirmDescription', { name: profileToDelete ?? '' })}
+        confirmLabel={t('confirmLabel')}
+        pendingLabel={t('pending')}
         error={deleteError}
         pending={deleting}
         onConfirm={() => void deleteProfile()}
@@ -94,73 +96,74 @@ export const AppProfilesSection = ({
   canDeleteProfiles?: boolean
   onRemove: (name: string) => void
   loading?: boolean
-}) => (
-  <Section
-    surface='plain'
-    className={editorSectionClassName}
-    title='Profiles'
-    description='Saved app data. The active profile cannot be removed.'
-    headingSpacing='default'
-    contentClassName='gap-3'
-  >
-    <Visible when={!loading && profiles.length === 0}>
-      <StateView
-        kind='empty'
-        artwork='accounts'
-        title='No saved persistent profiles are available yet.'
-      />
-    </Visible>
-    <VirtualCardGrid
-      label='Saved profiles'
-      items={(loading
-        ? Array.from({ length: 3 }, (_, index) => ({ name: String(index), mode: 'persistent' as const }))
-        : profiles
-      ).map(profile => ({ ...profile, id: profile.name }))}
-      rowClassName='gap-3'
-      rowGapClassName='pb-3'
-      estimatedRowHeight={72}
-      renderItem={profile => {
-        const isActive = activeProfileName === profile.name
-        const canRemove = !loading && canDeleteProfiles && !isActive
+}) => {
+  const t = useTranslations('applications.manage.profiles')
+  return (
+    <Section
+      surface='plain'
+      className={editorSectionClassName}
+      title={t('title')}
+      description={t('description')}
+      headingSpacing='default'
+      contentClassName='gap-3'
+    >
+      <Visible when={!loading && profiles.length === 0}>
+        <StateView
+          kind='empty'
+          artwork='accounts'
+          title={t('empty')}
+        />
+      </Visible>
+      <VirtualCardGrid
+        label={t('gridLabel')}
+        items={(loading
+          ? Array.from({ length: 3 }, (_, index) => ({ name: String(index), mode: 'persistent' as const }))
+          : profiles
+        ).map(profile => ({ ...profile, id: profile.name }))}
+        rowClassName='gap-3'
+        rowGapClassName='pb-3'
+        estimatedRowHeight={72}
+        renderItem={profile => {
+          const isActive = activeProfileName === profile.name
+          const canRemove = !loading && canDeleteProfiles && !isActive
 
-        return (
-          <div className='flex min-w-0 flex-wrap items-center gap-3 rounded-control bg-surface-band/30 p-3'>
-            <span className='grid size-9 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted'>
-              <IconDatabase className='size-4' />
-            </span>
-            <div className='min-w-0 flex-1 basis-40'>
-              <div className='flex flex-wrap items-center gap-2'>
-                <p className='text-sm font-medium [overflow-wrap:anywhere]'>
-                  {loading ? (
-                    <Skeleton
-                      as='span'
-                      className='my-0.5 block h-4 w-32'
-                    />
-                  ) : (
-                    profile.name
-                  )}
-                </p>
-                <Visible when={isActive}>
-                  <Badge variant='outline'>Active</Badge>
-                </Visible>
+          return (
+            <div className='flex min-w-0 flex-wrap items-center gap-3 rounded-control bg-surface-band/30 p-3'>
+              <span className='grid size-9 shrink-0 place-items-center rounded-control bg-surface-band text-foreground-muted'>
+                <IconDatabase className='size-4' />
+              </span>
+              <div className='min-w-0 flex-1 basis-40'>
+                <div className='flex flex-wrap items-center gap-2'>
+                  <p className='text-sm font-medium [overflow-wrap:anywhere]'>
+                    {loading ? (
+                      <Skeleton
+                        as='span'
+                        className='my-0.5 block h-4 w-32'
+                      />
+                    ) : (
+                      profile.name
+                    )}
+                  </p>
+                  <Visible when={isActive}>
+                    <Badge variant='outline'>{t('active')}</Badge>
+                  </Visible>
+                </div>
+                <p className='text-xs text-foreground-muted'>{t('itemDescription')}</p>
               </div>
-              <p className='text-xs text-foreground-muted'>
-                Persistent runtime data volume for this application profile.
-              </p>
+              <Button
+                type='button'
+                variant='danger'
+                size='sm'
+                disabled={!canRemove}
+                onClick={() => onRemove(profile.name)}
+              >
+                <IconTrash className='size-4' />
+                {t('remove')}
+              </Button>
             </div>
-            <Button
-              type='button'
-              variant='danger'
-              size='sm'
-              disabled={!canRemove}
-              onClick={() => onRemove(profile.name)}
-            >
-              <IconTrash className='size-4' />
-              Remove
-            </Button>
-          </div>
-        )
-      }}
-    />
-  </Section>
-)
+          )
+        }}
+      />
+    </Section>
+  )
+}

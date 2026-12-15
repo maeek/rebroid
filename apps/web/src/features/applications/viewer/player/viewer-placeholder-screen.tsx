@@ -3,6 +3,7 @@ import { IconLoader2, IconPlayerPlay } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Visible } from '@/components/ui/visible'
+import { useApplicationFailureText } from '@/features/applications/model/application-failure'
 import { ImagePullProgress } from '@/features/applications/viewer/components/image-pull-progress'
 import { getViewerPlaceholder } from '@/features/applications/viewer/player/viewer-placeholder'
 import { cn } from '@/lib/utils'
@@ -34,7 +35,11 @@ export const ViewerPlaceholderScreen = ({
   role?: 'status' | 'alert'
 }) => {
   const t = useTranslations('viewer.player.placeholder')
-  const viewerPlaceholder = useMemo(() => placeholder ?? getViewerPlaceholder(t, app), [app, placeholder, t])
+  const failureText = useApplicationFailureText()
+  const viewerPlaceholder = useMemo(
+    () => placeholder ?? getViewerPlaceholder(t, app, failureText.present),
+    [app, placeholder, t, failureText]
+  )
   const provisioningSteps = app && !placeholder ? getProvisioningSteps(app) : null
 
   return (

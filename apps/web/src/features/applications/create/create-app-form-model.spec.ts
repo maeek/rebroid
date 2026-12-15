@@ -1,4 +1,6 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import { getCustomDisplayConfig } from '../components/device-form/display-values'
 import {
   appNameFromApk,
@@ -9,6 +11,8 @@ import {
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { UploadedApk } from '@/shared/contracts/application'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'applications.create.validation' })
 
 const settings = {
   defaultContainerImage: 'redroid/redroid:13.0.0',
@@ -43,11 +47,11 @@ describe('create app form model', () => {
 
   it('identifies each invalid name and custom display field', () => {
     const draft = values({ name: ' A ', redroidDisplayProfileId: 'custom', redroidCustomDisplayWidth: '0' })
-    expect(validateCreateAppDraft(draft, true)).toEqual({
+    expect(validateCreateAppDraft(t, draft, true)).toEqual({
       name: ['Enter a name with at least 2 characters.'],
       redroidCustomDisplayWidth: ['Enter a whole number greater than zero.']
     })
-    expect(validateCreateAppDraft({ ...draft, name: 'App' }, false)).toEqual({})
+    expect(validateCreateAppDraft(t, { ...draft, name: 'App' }, false)).toEqual({})
   })
 
   it('builds create input according to permission gates', () => {

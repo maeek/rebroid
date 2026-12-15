@@ -2,12 +2,13 @@
 
 import { useContext, type ReactNode } from 'react'
 import { IconFileCode, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { AutomationStepIcon } from '../catalog/automation-command-catalog'
-import { stepTitle } from '../shared/automation-step-utils'
+import { useStepText } from '../shared/automation-step-utils'
 import type { AutomationStepForm } from '../../editor/builder-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
@@ -26,6 +27,8 @@ export function AutomationStepInspectorHeader({
   onToggleYaml?: () => void
   onClose?: () => void
 }) {
+  const t = useTranslations('automationSteps.inspector')
+  const stepText = useStepText()
   const loading = useContext(FormLoadingContext)
   return (
     <div className='flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 px-6 pt-6 pb-4 max-sm:px-4 max-sm:pt-4'>
@@ -50,7 +53,7 @@ export function AutomationStepInspectorHeader({
                   className='block h-6 w-40 max-w-full'
                 />
               ) : (
-                stepTitle(step, command)
+                stepText.title(step, command)
               )}
             </h3>
           </div>
@@ -62,7 +65,7 @@ export function AutomationStepInspectorHeader({
             type='button'
             variant='ghost'
             size='icon-md'
-            aria-label={yamlMode ? 'Edit visually' : 'Edit YAML'}
+            aria-label={yamlMode ? t('editVisually') : t('editYaml')}
             onClick={onToggleYaml}
           >
             <IconFileCode className='size-4' />
@@ -74,7 +77,7 @@ export function AutomationStepInspectorHeader({
             type='button'
             variant='ghost'
             size='icon-md'
-            aria-label='Close inspector'
+            aria-label={t('close')}
             onClick={onClose}
           >
             <IconX className='size-4' />

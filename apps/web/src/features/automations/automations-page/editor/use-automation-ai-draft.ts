@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useTranslations } from 'next-intl'
 import { readBffFailure } from '@/lib/http/bff'
 import { readAutomationDraftStream } from '@/shared/model/automation-draft/read-automation-draft-stream'
 import { definitionToForm } from './builder-utils'
@@ -22,8 +23,8 @@ const eventId = () =>
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(16).slice(2)}`
 
-const responseErrorMessage = async (response: Response) =>
-  (await readBffFailure(response, response.statusText || 'Draft request failed.')).message
+const responseErrorMessage = async (response: Response, fallback: string) =>
+  (await readBffFailure(response, response.statusText || fallback)).message
 
 export const useAutomationAiDraft = ({
   commitEditorChange,
@@ -36,6 +37,7 @@ export const useAutomationAiDraft = ({
   canUseAi: boolean
   workflowId: string | null
 }) => {
+  const t = useTranslations('automationEditor.aiDraft')
   const [aiDraftOpen, setAiDraftOpenState] = useState(false)
   const [aiDraftPrompt, setAiDraftPrompt] = useState('')
   const [aiDraftStatus, setAiDraftStatus] = useState<AiDraftStatus>('idle')
@@ -65,7 +67,7 @@ export const useAutomationAiDraft = ({
     abortRef.current = null
     setBusy(false)
     setAiDraftStatus('idle')
-    appendLog('draft.canceled', 'Draft generation was canceled.')
+    appendLog('draft.canceled', t('canceled'))
   }
 
   const resetDraftState = () => {
@@ -91,7 +93,7 @@ export const useAutomationAiDraft = ({
       body: JSON.stringify(input),
       signal
     })
-    if (!response.ok) throw new Error(await responseErrorMessage(response))
+    if (!response.ok) throw new Error(await responseErrorMessage(response, t('requestFailed')))
     const outcome = await readAutomationDraftStream(response.body, {
       signal,
       onEvent: event => appendLog(event.type, event.message)
@@ -133,7 +135,7 @@ export const useAutomationAiDraft = ({
     } catch (error) {
       if (controller.signal.aborted) return
       setAiDraftStatus('failed')
-      setAiDraftError(error instanceof Error ? error.message : 'Draft generation failed.')
+      setAiDraftError(error instanceof Error ? error.message : t('generationFailed'))
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null

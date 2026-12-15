@@ -1,6 +1,7 @@
 'use client'
 
 import { IconRefresh } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -10,39 +11,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { ExternalDeviceRegistration } from './use-external-device-registration'
 import type { ExternalTcpCheck } from '@/shared/contracts/external-device'
 
-const tcpCheckNotices = {
-  reachable: {
-    tone: 'success',
-    title: 'TCP port reachable',
-    description: 'The broker can reach this port. Verify ADB after registration.'
-  },
-  not_allowed: {
-    tone: 'warning',
-    title: 'Endpoint not approved',
-    description: 'An administrator must allow this address in the External ADB TCP allowlist.'
-  },
-  network_blocked: {
-    tone: 'warning',
-    title: 'Broker network is protected',
-    description:
-      'Use the phone’s Wi-Fi address. If it shares a LAN with the broker, configure that LAN as the broker’s device interface.'
-  },
-  refused: {
-    tone: 'warning',
-    title: 'Connection refused',
-    description: 'Check that ADB is listening on this port.'
-  },
-  timed_out: {
-    tone: 'warning',
-    title: 'Connection timed out',
-    description: 'Check the device address, network route, and firewall rules.'
-  },
-  unreachable: {
-    tone: 'warning',
-    title: 'Endpoint unreachable',
-    description: 'Check that the device is online and reachable from the Rebroid host.'
-  }
-} satisfies Record<ExternalTcpCheck['status'], { tone: NoticeTone; title: string; description: string }>
+const tcpCheckTones = {
+  reachable: 'success',
+  not_allowed: 'warning',
+  network_blocked: 'warning',
+  refused: 'warning',
+  timed_out: 'warning',
+  unreachable: 'warning'
+} satisfies Record<ExternalTcpCheck['status'], NoticeTone>
 
 /** Address, port and reachability check of a TCP registration. */
 export function TcpEndpointFields({
@@ -52,6 +28,7 @@ export function TcpEndpointFields({
   registration: ExternalDeviceRegistration
   canManageBroker: boolean
 }) {
+  const t = useTranslations('applications.registerDevice')
   const { state, dispatch, addressInput, wirelessOpen, busy, checkTcp } = registration
   const { address, port, pending, tcpCheck } = state
   const canAllow = tcpCheck === 'not_allowed' && canManageBroker
@@ -63,10 +40,10 @@ export function TcpEndpointFields({
     >
       <div className='grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
         <FormField
-          label='IP address'
+          label={t('tcp.addressLabel')}
           layout='vertical'
           required
-          error={state.addressError || undefined}
+          error={state.addressInvalid ? t('errors.invalidEndpoint') : undefined}
         >
           <Input
             ref={addressInput}
@@ -81,7 +58,7 @@ export function TcpEndpointFields({
           />
         </FormField>
         <FormField
-          label='TCP port'
+          label={t('tcp.portLabel')}
           layout='vertical'
           required
         >
@@ -104,18 +81,17 @@ export function TcpEndpointFields({
         className='w-fit'
         pending={pending === 'check'}
         disabled={busy || !address.trim() || !port.trim()}
-        pendingLabel='Checking…'
+        pendingLabel={t('tcp.checking')}
         onClick={() => void checkTcp()}
       >
-        Check connection
+        {t('tcp.check')}
       </MutationButton>
       {tcpCheck ? (
         <Notice
-          {...tcpCheckNotices[tcpCheck]}
+          tone={tcpCheckTones[tcpCheck]}
+          title={t(`tcp.checks.${tcpCheck}.title`)}
           description={
-            canAllow
-              ? `Allow TCP ports for this device address (${address.trim()}/32).`
-              : tcpCheckNotices[tcpCheck].description
+            canAllow ? t('tcp.allowDescription', { address: address.trim() }) : t(`tcp.checks.${tcpCheck}.description`)
           }
           actions={
             canAllow ? (
@@ -123,11 +99,11 @@ export function TcpEndpointFields({
                 type='button'
                 variant='secondary'
                 pending={pending === 'allow'}
-                pendingLabel='Allowing…'
+                pendingLabel={t('tcp.allowing')}
                 disabled={busy}
                 onClick={() => void checkTcp(true)}
               >
-                Allow this device address
+                {t('tcp.allow')}
               </MutationButton>
             ) : undefined
           }
@@ -136,7 +112,7 @@ export function TcpEndpointFields({
       {state.tcpCheckError ? (
         <Notice
           tone='danger'
-          title='Connection check unavailable'
+          title={t('tcp.checkUnavailable')}
           description={state.tcpCheckError}
         />
       ) : null}
@@ -146,6 +122,7 @@ export function TcpEndpointFields({
 
 /** USB candidate scan and selection. */
 export function UsbCandidateFields({ registration }: { registration: ExternalDeviceRegistration }) {
+  const t = useTranslations('applications.registerDevice.usb')
   const { state, dispatch, busy, scan } = registration
   const { candidates } = state
   return (
@@ -153,7 +130,7 @@ export function UsbCandidateFields({ registration }: { registration: ExternalDev
       <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end'>
         {candidates?.length ? (
           <FormField
-            label='USB device'
+            label={t('label')}
             layout='vertical'
           >
             <Select
@@ -162,7 +139,7 @@ export function UsbCandidateFields({ registration }: { registration: ExternalDev
               disabled={busy}
             >
               <SelectTrigger className='w-full'>
-                <SelectValue placeholder='Select a USB device' />
+                <SelectValue placeholder={t('placeholder')} />
               </SelectTrigger>
               <SelectContent>
                 {candidates.map(candidate => (
@@ -182,11 +159,9 @@ export function UsbCandidateFields({ registration }: { registration: ExternalDev
               role='status'
               className='text-sm font-medium'
             >
-              {candidates ? 'No USB devices found on approved ports.' : 'Find your phone'}
+              {candidates ? t('noneFound') : t('findPhone')}
             </p>
-            <p className='text-sm text-foreground-muted'>
-              Plug your phone into an approved USB port on the Rebroid host and enable USB debugging.
-            </p>
+            <p className='text-sm text-foreground-muted'>{t('instructions')}</p>
           </div>
         )}
         <MutationButton
@@ -195,14 +170,14 @@ export function UsbCandidateFields({ registration }: { registration: ExternalDev
           className='w-fit'
           pending={state.pending === 'scan'}
           disabled={busy}
-          pendingLabel='Checking…'
+          pendingLabel={t('checking')}
           onClick={() => void scan()}
         >
           <IconRefresh
             aria-hidden
             className='size-4'
           />
-          {candidates ? 'Scan again' : 'Find USB devices'}
+          {candidates ? t('scanAgain') : t('find')}
         </MutationButton>
       </div>
       {state.scanError ? <Notice tone='danger'>{state.scanError}</Notice> : null}
@@ -220,6 +195,7 @@ export function TransportLinks({
   canConnect: boolean
   canEnrollUsb: boolean
 }) {
+  const t = useTranslations('applications.registerDevice.transport')
   const { state, dispatch, wirelessOpen, busy } = registration
   if (!canConnect && !canEnrollUsb) return null
   return (
@@ -232,7 +208,7 @@ export function TransportLinks({
           disabled={busy}
           onClick={() => dispatch({ type: 'choose-transport', selection: 'wireless' })}
         >
-          Pair over Wi-Fi
+          {t('wireless')}
         </Button>
       ) : null}
       {state.selection !== 'tcp' ? (
@@ -243,7 +219,7 @@ export function TransportLinks({
           disabled={busy}
           onClick={() => dispatch({ type: 'choose-transport', selection: 'tcp' })}
         >
-          Enter TCP address manually
+          {t('tcp')}
         </Button>
       ) : null}
       {canEnrollUsb && state.selection !== 'usb' ? (
@@ -254,7 +230,7 @@ export function TransportLinks({
           disabled={busy}
           onClick={() => dispatch({ type: 'choose-transport', selection: 'usb' })}
         >
-          Use USB
+          {t('usb')}
         </Button>
       ) : null}
     </div>

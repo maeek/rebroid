@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
+import { renderWithLocale } from '@/test/i18n'
 import { LoggingPageClient } from './page-client'
 import type { LogLevelSettings } from '@/shared/contracts/log-level'
 import type { ServiceLogs } from '@/shared/contracts/service-logs'
@@ -66,6 +67,15 @@ describe('Service logs page', () => {
     expect(screen.getByRole('region', { name: 'Set at deployment' })).toHaveTextContent(/OCR.*Warnings/)
     expect(screen.queryByRole('radiogroup', { name: 'OCR log level' })).toBeNull()
     expect(await screen.findAllByText('Not deployed', { exact: false })).not.toHaveLength(0)
+  })
+
+  it('names services, levels and line counts in Polish', async () => {
+    renderWithLocale(<LoggingPageClient initialSettings={settings} />, 'pl')
+    expect(screen.getByRole('radiogroup', { name: 'Poziom logowania: Konsola webowa' })).toBeVisible()
+    expect(screen.getByText('Usługi startują z poziomem: Ostrzeżenia')).toBeVisible()
+    expect(screen.getByText('Ostrzeżenia oraz konfiguracja przy pierwszym logowaniu.')).toBeVisible()
+    expect(screen.getByRole('combobox', { name: 'Liczba wierszy' })).toHaveTextContent('500 wierszy')
+    expect(await screen.findByText(/2 z 2 wpisów/)).toBeVisible()
   })
 
   it('says what the selected level adds for that service', () => {

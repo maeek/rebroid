@@ -12,6 +12,7 @@ import {
   IconCircleX,
   IconLoader2
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogTitle } from '@/components/ui/responsive-dialog'
@@ -43,8 +44,6 @@ type CreateAppSummaryProps = {
   onDiscard?: () => void
 }
 
-const createLabel = 'Create device'
-
 const toneIcons: Record<CreateAppReadinessTone, { Icon: ComponentType<{ className?: string }>; className: string }> = {
   done: { Icon: IconCircleCheck, className: 'text-success' },
   todo: { Icon: IconCircleDashed, className: 'text-foreground-muted' },
@@ -54,11 +53,6 @@ const toneIcons: Record<CreateAppReadinessTone, { Icon: ComponentType<{ classNam
   optional: { Icon: IconCircle, className: 'text-foreground-muted/70' }
 }
 
-const notesLabel = (count: number) => {
-  if (count === 0) return 'Ready'
-  return count === 1 ? '1 note' : `${count} notes`
-}
-
 /**
  * What Create will produce, what still blocks it and what happens after it. A sticky card beside the form on wide
  * desktop pages; elsewhere a bar pinned to the bottom, in the mobile navigation's place on narrow screens, which opens
@@ -66,16 +60,17 @@ const notesLabel = (count: number) => {
  */
 export const CreateAppSummary = (props: CreateAppSummaryProps) => {
   const { formId, readiness, creating, pendingLabel, disabled, takeover: takesOver, onDiscard } = props
+  const t = useTranslations('applications.create.summary')
   const [detailsOpen, setDetailsOpen] = useState(false)
   const createDisabled = disabled || !readiness.ready
   const attention = readiness.items.filter(item => item.tone === 'warning' || item.tone === 'blocked').length
   let barText = readiness.nextStep
-  if (readiness.ready) barText = [notesLabel(attention), props.facts[0]].filter(Boolean).join(' · ')
-  if (creating) barText = 'Creating the device…'
+  if (readiness.ready) barText = [t('notes', { count: attention }), props.facts[0]].filter(Boolean).join(' · ')
+  if (creating) barText = t('creatingDevice')
 
   return (
     <aside
-      aria-label='New device summary'
+      aria-label={t('label')}
       // Below the desktop layout the bar takes the mobile navigation's place, and gives it back on a blank form.
       data-mobile-chrome-takeover={takesOver ? '' : undefined}
       className={cn(
@@ -102,7 +97,7 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
               type='button'
               variant='ghost'
               size='icon-sm'
-              aria-label='Discard'
+              aria-label={t('discard')}
               className='shrink-0 bg-surface-band max-lg:size-10 lg:@min-[60rem]/create:hidden'
               onClick={onDiscard}
             >
@@ -126,7 +121,7 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
             />
             <span className='truncate lg:@min-[60rem]/create:hidden'>{barText}</span>
             <span className='hidden lg:@min-[60rem]/create:inline'>
-              {creating ? 'Creating the device…' : readiness.hint}
+              {creating ? t('creatingDevice') : readiness.hint}
             </span>
           </p>
           <Button
@@ -134,7 +129,7 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
             variant='ghost'
             size='icon-sm'
             className='shrink-0 text-foreground-muted hover:text-foreground lg:@min-[60rem]/create:hidden'
-            aria-label='Show what will be created'
+            aria-label={t('showDetails')}
             aria-haspopup='dialog'
             onClick={() => setDetailsOpen(true)}
           >
@@ -149,7 +144,7 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
               dialogClassName='max-h-[85dvh] sm:max-w-[30rem]'
             >
               <div className='grid min-h-0 gap-5 overflow-y-auto px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]'>
-                <ResponsiveDialogTitle className='sr-only'>New device</ResponsiveDialogTitle>
+                <ResponsiveDialogTitle className='sr-only'>{t('newDevice')}</ResponsiveDialogTitle>
                 <CreateAppSummaryDetails {...props} />
                 <MutationButton
                   type='submit'
@@ -160,7 +155,7 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
                   className='w-full'
                   onClick={() => setDetailsOpen(false)}
                 >
-                  {createLabel}
+                  {t('createDevice')}
                 </MutationButton>
               </div>
             </ResponsiveDialogContent>
@@ -178,9 +173,9 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
               aria-hidden='true'
               className='lg:@min-[60rem]/create:hidden'
             >
-              Create
+              {t('create')}
             </span>
-            <span className='max-lg:sr-only @max-[60rem]/create:sr-only'>{createLabel}</span>
+            <span className='max-lg:sr-only @max-[60rem]/create:sr-only'>{t('createDevice')}</span>
           </MutationButton>
         </div>
       </div>
@@ -190,9 +185,10 @@ export const CreateAppSummary = (props: CreateAppSummaryProps) => {
 
 /** The same phone frame as the Devices page, at the chosen screen shape, with the new app on its screen. */
 const DevicePreview = ({ display, name, icon }: { display?: Display; name: string; icon: string | null }) => {
+  const t = useTranslations('applications.create.summary')
   const ratio = display ? display.width / display.height : undefined
   const screen = deviceScreenProps(ratio)
-  const appName = name || 'New device'
+  const appName = name || t('newDevice')
   // The shared stage is as tall as a portrait phone and stands frames on its bottom edge. Here the stage takes the
   // frame's own height across its column (no taller than that phone), so tablets and landscape screens sit at the top
   // beside the details instead of below empty space.
@@ -241,6 +237,7 @@ const DevicePreview = ({ display, name, icon }: { display?: Display; name: strin
 }
 
 const CreateAppSummaryDetails = ({ name, icon, facts, display, installsApk, readiness }: CreateAppSummaryProps) => {
+  const t = useTranslations('applications.create.summary')
   const trimmedName = name.trim()
   return (
     <>
@@ -251,7 +248,7 @@ const CreateAppSummaryDetails = ({ name, icon, facts, display, installsApk, read
           icon={icon}
         />
         <div className='grid min-w-0 content-start gap-1 pt-1'>
-          <p className='truncate text-sm font-medium touch:text-base'>{trimmedName || 'New device'}</p>
+          <p className='truncate text-sm font-medium touch:text-base'>{trimmedName || t('newDevice')}</p>
           {facts.map(fact => (
             <p
               key={fact}
@@ -262,16 +259,16 @@ const CreateAppSummaryDetails = ({ name, icon, facts, display, installsApk, read
           ))}
           {display ? (
             <p className='mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-band/70 px-2.5 py-1 text-xs text-foreground-muted'>
-              Display
+              {t('display')}
               <span className='whitespace-nowrap text-foreground tabular-nums'>
-                {display.width} × {display.height}
+                {t('displaySize', { width: display.width, height: display.height })}
               </span>
             </p>
           ) : null}
         </div>
       </div>
       <ul
-        aria-label='Before you create'
+        aria-label={t('checklist')}
         className='grid gap-2.5 border-t border-surface-border/45 pt-4'
       >
         {readiness.items.map(item => {
@@ -287,18 +284,15 @@ const CreateAppSummaryDetails = ({ name, icon, facts, display, installsApk, read
               />
               <span className='min-w-0 [overflow-wrap:anywhere]'>
                 <span className={cn(item.tone === 'optional' && 'text-foreground-muted')}>{item.label}</span>
-                {item.detail ? <span className='text-xs text-foreground-muted'> · {item.detail}</span> : null}
+                {item.detail ? <span className='text-xs text-foreground-muted'>{` · ${item.detail}`}</span> : null}
               </span>
             </li>
           )
         })}
       </ul>
       <div className='grid gap-1 border-t border-surface-border/45 pt-4'>
-        <p className='text-xs text-foreground-muted'>What happens next</p>
-        <p className='text-sm leading-5'>
-          Rebroid creates the container and boots Android{installsApk ? ', then installs the APK' : ''}. You’ll follow
-          each step on the device page.
-        </p>
+        <p className='text-xs text-foreground-muted'>{t('whatHappensNext')}</p>
+        <p className='text-sm leading-5'>{t('nextSteps', { installsApk: String(installsApk) })}</p>
       </div>
     </>
   )

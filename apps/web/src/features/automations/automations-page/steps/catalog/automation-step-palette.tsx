@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import {
   IconBug,
   IconCheck,
@@ -12,9 +13,12 @@ import {
   IconTypography,
   type Icon
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
+import { useCatalogLabel } from '@/i18n/catalog'
 import { automationActionGroups, automationActionPresentation } from '@/shared/model/workflow-action-presentation'
 import { blockOptions } from './automation-action-picker'
 import type { AutomationStepForm } from '../../editor/builder-utils'
+import type { CatalogLabelFn, StepsTranslator } from '../shared/automation-step-utils'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 export type StepGroup = (typeof automationActionGroups)[number]
@@ -27,6 +31,9 @@ export type StepPaletteItem = {
   keywords: string
   group: StepGroup
 }
+
+/** Translators the palette needs: the `automationSteps` namespace and catalog labels. */
+export type StepPaletteText = { t: StepsTranslator; label: CatalogLabelFn }
 
 /** The drag payload a library item carries onto the canvas. */
 export const STEP_DRAG_TYPE = 'application/x-rebroid-step'
@@ -57,14 +64,13 @@ export const stepGroupToneClassName = (group: StepGroup) => {
 export const stepGroupForStep = (step: AutomationStepForm): StepGroup =>
   step.kind === 'action' ? (automationActionPresentation[step.uses]?.[0] ?? 'Device & apps') : 'Flow control'
 
-const goBackItem: StepPaletteItem = {
+const goBackItem = ({ t, label }: StepPaletteText): StepPaletteItem => ({
   choice: 'ref',
-  label: 'Go back',
-  description:
-    'Loop back to an earlier step, up to a set number of times. You can also drag from a step to an earlier one.',
-  keywords: 'loop ref jump retry',
+  label: label('action', 'flow.ref', 'Go back'),
+  description: t('blocks.goBack'),
+  keywords: 'loop ref jump retry go back',
   group: 'Flow control'
-}
+})
 
 const presentationOrder = Object.keys(automationActionPresentation)
 const presentationRank = (uses: string) => {
@@ -76,28 +82,29 @@ const presentationRank = (uses: string) => {
  * Every step people can add, grouped in the catalog's order. Within a group the common steps come first: the blocks
  * lead Flow control, and actions follow the presentation table's order.
  */
-export const stepPaletteGroups = (commands: readonly AutomationCommand[]) => {
+export const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPaletteText) => {
+  const { label } = text
   const items: StepPaletteItem[] = [
-    ...blockOptions.map(option => ({
+    ...blockOptions(text).map(option => ({
       choice: option.value,
       label: option.label,
       description: option.description,
       keywords: option.keywords.join(' '),
       group: option.group
     })),
-    goBackItem,
+    goBackItem(text),
     ...commands
       .toSorted((left, right) => presentationRank(left.uses) - presentationRank(right.uses))
       .map(command => {
-        const [group, label, keywords] = automationActionPresentation[command.uses] ?? [
+        const [group, englishLabel, keywords] = automationActionPresentation[command.uses] ?? [
           'Device & apps' as const,
           command.label || command.uses
         ]
         return {
           choice: command.uses,
-          label,
-          description: command.description || '',
-          keywords: `${command.uses} ${keywords ?? ''}`,
+          label: label('action', command.uses, englishLabel),
+          description: label('actionDescription', command.uses, command.description || ''),
+          keywords: `${command.uses} ${englishLabel} ${keywords ?? ''}`,
           group
         }
       })
@@ -105,4 +112,11 @@ export const stepPaletteGroups = (commands: readonly AutomationCommand[]) => {
   return automationActionGroups
     .map(group => ({ group, items: items.filter(item => item.group === group) }))
     .filter(entry => entry.items.length > 0)
+}
+
+/** `stepPaletteGroups` in the active language. */
+export const useStepPaletteGroups = (commands: readonly AutomationCommand[]) => {
+  const t = useTranslations('automationSteps')
+  const label = useCatalogLabel()
+  return useMemo(() => stepPaletteGroups(commands, { t, label }), [commands, label, t])
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { MultiSelectCombobox } from '@/components/ui/multi-select-combobox'
 import { buildAutomationTagCatalog, createAutomationTag } from '../shared/automation-tags'
@@ -22,13 +23,14 @@ export function AutomationTriggerTagPicker({
   disabled: boolean
   onChange: (tags: AutomationTag[]) => void
 }) {
+  const t = useTranslations('automationTriggers.tagPicker')
   const catalog = useMemo(() => buildAutomationTagCatalog([], [...value, ...suggestions]), [value, suggestions])
   const byName = useMemo(() => new Map(catalog.map(tag => [tag.name, tag])), [catalog])
   return (
     <FormField
-      label='Tags'
+      label={t('label')}
       field='tags'
-      description='Reuse a tag or type a new one and choose Create. Up to 48 characters per tag.'
+      description={t('description')}
       layout='vertical'
     >
       <MultiSelectCombobox
@@ -36,8 +38,8 @@ export function AutomationTriggerTagPicker({
         value={value.map(tag => tag.name)}
         createOption={createTagOption}
         disabled={disabled}
-        placeholder='Search or create tags'
-        emptyLabel='No matching tags. Enter up to 48 characters to create one.'
+        placeholder={t('placeholder')}
+        emptyLabel={t('empty')}
         className='max-h-28 overflow-y-auto transform-gpu'
         onValueChange={names => onChange(names.map(name => byName.get(name) ?? createAutomationTag(name)))}
       />

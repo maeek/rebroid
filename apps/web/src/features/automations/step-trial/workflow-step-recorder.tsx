@@ -1,53 +1,95 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IconCopy, IconFilePlus, IconPlayerRecordFilled, IconPlayerStopFilled, IconTrash } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useCopyAction } from '@/hooks/use-copy-action'
 import { getBff } from '@/lib/http/bff'
+import { useFormatters } from '@/lib/use-formatters'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { startViewerInputRecording } from '@/shared/model/viewer-input-recording'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { appendRecordedInput, recordedPauseMs, type RecordedStep } from './recorded-steps'
+import { appendRecordedInput, recordedPauseMs, type RecordedStep, type RecordedSummary } from './recorded-steps'
 import { triedStepsWorkflowYaml, triedStepsYaml } from './step-trial-model'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { RecordedPoint } from '@rebroid/core/android/viewer-input-recording'
 
-const recordedStepColumns: DataGridColumnDef<RecordedStep>[] = [
+type RecorderText = ReturnType<typeof useTranslations<'automationPages.recorder'>>
+
+/** Describes a recorded step's summary in the active language. */
+function useRecordedSummaryText() {
+  const t = useTranslations('automationPages.recorder.summary')
+  const format = useFormatter()
+  const formatters = useFormatters()
+  return useCallback(
+    (summary: RecordedSummary) => {
+      const percent = (value: number) => format.number(value, { style: 'percent', maximumFractionDigits: 1 })
+      const point = (value: RecordedPoint) => t('point', { x: percent(value.x), y: percent(value.y) })
+      switch (summary.kind) {
+        case 'point':
+          return point(summary.point)
+        case 'press':
+          return t('press', { point: point(summary.point), duration: formatters.duration(summary.durationMs) })
+        case 'swipe':
+          return t('swipe', { start: point(summary.start), end: point(summary.end) })
+        case 'text':
+          return t('text', { text: summary.text })
+        case 'wait':
+          return formatters.duration(summary.durationMs)
+        case 'literal':
+          return summary.value
+      }
+    },
+    [t, format, formatters]
+  )
+}
+
+const recordedStepColumns = (
+  t: RecorderText,
+  summaryText: (summary: RecordedSummary) => string
+): DataGridColumnDef<RecordedStep>[] => [
   {
     id: 'number',
     header: '#',
     size: 56,
-    meta: { label: 'Order' },
+    meta: { label: t('columns.order') },
     cell: ({ row }) => <span className='text-foreground-muted tabular-nums'>{row.index + 1}</span>
   },
   {
     id: 'step',
-    header: 'Step',
+    header: t('columns.step'),
     size: 220,
     enableHiding: false,
-    meta: { label: 'Step', compactSlot: 'title' },
-    cell: ({ row }) => <span className='font-medium'>{row.original.label}</span>
+    meta: { label: t('columns.step'), compactSlot: 'title' },
+    cell: ({ row }) => (
+      <span className='font-medium'>{row.original.longPress ? t('longPress') : row.original.label}</span>
+    )
   },
   {
     id: 'detail',
-    header: 'Detail',
+    header: t('columns.detail'),
     size: 320,
-    meta: { label: 'Detail', compactSlot: 'details' },
-    cell: ({ row }) => <span className='line-clamp-2 break-words'>{row.original.summary}</span>
+    meta: { label: t('columns.detail'), compactSlot: 'details' },
+    cell: ({ row }) => <span className='line-clamp-2 break-words'>{summaryText(row.original.summary)}</span>
   }
 ]
 
 /** Turns taps, swipes, typed text and device buttons on the live screen into workflow steps. */
 export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStepToolsTarget) {
+  const t = useTranslations('automationPages.recorder')
+  const ts = useTranslations('automationPages.stepTrial')
+  const formatters = useFormatters()
+  const summaryText = useRecordedSummaryText()
   const router = useRouter()
   const owner = useQuery({
     queryKey: ['workflow-step-commands', external],
@@ -67,6 +109,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
   const [steps, setSteps] = useState<RecordedStep[]>([])
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(steps)
   const canRecord = ready && recording
+  const columns = useMemo(() => recordedStepColumns(t, summaryText), [t, summaryText])
 
   useEffect(() => {
     if (!canRecord) return
@@ -76,15 +119,15 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
   }, [canRecord, deviceId])
 
   const copyYaml = useCopyAction({
-    success: steps.length === 1 ? 'Step copied' : `${steps.length} steps copied`,
-    failure: 'Could not copy the steps'
+    success: ts('copied', { count: steps.length }),
+    failure: ts('copyFailed')
   })
   const openWorkflow = () => {
     const ownerUserId = owner.data?.ownerUserId
     if (!ownerUserId) return
     setRecording(false)
     storePendingAutomationDraft({
-      yaml: triedStepsWorkflowYaml(steps, 'Recorded steps'),
+      yaml: triedStepsWorkflowYaml(steps, t('workflowName')),
       ownerUserId,
       sourceRunId: `recording-${steps[0]?.id ?? 'empty'}`
     })
@@ -95,28 +138,28 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
     <div className='grid min-w-0 gap-4'>
       {ready ? null : (
         <Notice
-          title={external ? 'Connect the device to record steps' : 'Start the device to record steps'}
-          description='Recording follows what you do on the live screen.'
+          title={external ? t('connectTitle') : t('startTitle')}
+          description={t('notReadyDescription')}
         />
       )}
       <Section
         surface='panel'
-        title='Record steps'
-        description='Use the live screen as usual. Taps, swipes, typed text and device buttons become workflow steps.'
+        title={t('title')}
+        description={t('description')}
         headingSpacing='compact'
         contentClassName='grid gap-4'
       >
         <Notice
           tone='warning'
-          title='Typed text is saved as you type it'
-          description='Don’t type passwords or other secrets while recording. Add them to the workflow as secret inputs instead.'
+          title={t('typedTitle')}
+          description={t('typedDescription')}
         />
         <label className='flex w-fit cursor-pointer items-center gap-3 text-sm'>
           <Checkbox
             checked={keepPauses}
             onCheckedChange={checked => setKeepPauses(checked === true)}
           />
-          Add a wait step for pauses longer than {recordedPauseMs / 1000} s
+          {t('keepPauses', { duration: formatters.duration(recordedPauseMs, { wholeSecondsFrom: 0 }) })}
         </label>
         <div className='flex flex-wrap items-center gap-3'>
           {recording ? (
@@ -125,7 +168,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
               onClick={() => setRecording(false)}
             >
               <IconPlayerStopFilled />
-              Stop recording
+              {t('stop')}
             </Button>
           ) : (
             <Button
@@ -133,7 +176,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
               onClick={() => setRecording(true)}
             >
               <IconPlayerRecordFilled />
-              {steps.length ? 'Continue recording' : 'Start recording'}
+              {steps.length ? t('continue') : t('start')}
             </Button>
           )}
           {canRecord ? (
@@ -145,7 +188,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
                 aria-hidden
                 className='size-2 rounded-full bg-danger motion-safe:animate-pulse'
               />
-              Recording · {steps.length === 1 ? '1 step' : `${steps.length} steps`}
+              {t('recording', { count: steps.length })}
             </span>
           ) : null}
         </div>
@@ -153,7 +196,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
       {steps.length > 0 ? (
         <Section
           surface='plain'
-          title='Recorded steps'
+          title={t('recorded')}
           headingSpacing='compact'
           contentClassName='grid gap-3'
           actions={
@@ -164,7 +207,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
                 onClick={() => void copyYaml(triedStepsYaml(steps))}
               >
                 <IconCopy />
-                Copy as YAML
+                {ts('copyYaml')}
               </Button>
               <Button
                 variant='secondary'
@@ -173,7 +216,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
                 onClick={openWorkflow}
               >
                 <IconFilePlus />
-                Open as new workflow
+                {ts('openWorkflow')}
               </Button>
               <Button
                 variant='ghost'
@@ -184,7 +227,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
                 }}
               >
                 <IconTrash />
-                Clear
+                {ts('clear')}
               </Button>
             </div>
           }
@@ -192,7 +235,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
           <DataGridSelectionBar
             active={selectedIds.size > 0}
             count={selectedIds.size}
-            idle='Select steps to remove them'
+            idle={t('selectIdle')}
             onClear={clearSelection}
           >
             <Button
@@ -204,11 +247,11 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
               }}
             >
               <IconTrash />
-              Remove
+              {t('remove')}
             </Button>
           </DataGridSelectionBar>
           <DataGrid
-            columns={recordedStepColumns}
+            columns={columns}
             data={steps}
             getRowId={item => item.id}
             selection={{ selectedIds, onSelectedIdsChange: setSelectedIds }}

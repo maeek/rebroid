@@ -1,29 +1,84 @@
+import { useTranslations } from 'next-intl'
+import { useCatalogLabel } from '@/i18n/catalog'
 import { NoInputState, TextField } from './action-fields'
 import { normalizeStringInput, stringInputValue } from './input-values'
 import type {
   AutomationActionCategory,
   AutomationActionDefinition,
-  AutomationActionIconKey
+  AutomationActionEditorProps,
+  AutomationActionIconKey,
+  AutomationActionMessageKey
 } from '../automation-action-definition'
 
 interface BaseActionOptions {
   uses: string
   category: AutomationActionCategory
   iconKey: AutomationActionIconKey
-  label?: string
-  description?: string
-  noInputMessage?: string
+  noInputMessage?: AutomationActionMessageKey
 }
 
-export const createNoInputAction = (options: BaseActionOptions): AutomationActionDefinition => ({
+function NoInputEditor({
+  message,
+  command
+}: {
+  message?: AutomationActionMessageKey
+  command: AutomationActionEditorProps['command']
+}) {
+  const t = useTranslations('automationActions')
+  const catalogLabel = useCatalogLabel()
+  let fallback: string | undefined
+  if (command) fallback = catalogLabel('actionDescription', command.uses, command.description)
+  return <NoInputState message={message ? t(message) : fallback} />
+}
+
+export const createNoInputAction = ({ noInputMessage, ...options }: BaseActionOptions): AutomationActionDefinition => ({
   ...options,
   defaultInput: () => ({}),
-  summary: () => options.noInputMessage ?? options.description ?? '',
+  summary: (_input, t) => (noInputMessage ? t(noInputMessage) : ''),
   renderEditor: ({ command }) => (
-    <NoInputState message={options.noInputMessage ?? options.description ?? command?.description} />
+    <NoInputEditor
+      message={noInputMessage}
+      command={command}
+    />
   )
 })
 
+interface TextActionOptions {
+  field: string
+  fieldLabel: AutomationActionMessageKey
+  defaultValue?: string
+  multiline?: boolean
+  fieldDescription?: AutomationActionMessageKey
+  placeholder?: string
+  maskSummary?: boolean
+}
+
+function TextActionEditor({
+  field,
+  fieldLabel,
+  multiline = false,
+  fieldDescription,
+  placeholder,
+  input,
+  patchInput
+}: TextActionOptions & Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
+  const t = useTranslations('automationActions')
+  const value = stringInputValue(input, field)
+  return (
+    <TextField
+      field={field}
+      label={t(fieldLabel)}
+      multiline={multiline}
+      description={fieldDescription ? t(fieldDescription) : undefined}
+      placeholder={placeholder}
+      error={!multiline && field === 'path' && value && !value.startsWith('/') ? t('fields.absolutePath') : undefined}
+      value={value}
+      onChange={next => patchInput({ [field]: next })}
+    />
+  )
+}
+
+/** A single text field. `placeholder` holds example values (paths, IDs), not prose, so it is not translated. */
 export const createTextAction = ({
   field,
   fieldLabel,
@@ -33,39 +88,24 @@ export const createTextAction = ({
   placeholder,
   maskSummary = false,
   ...options
-}: BaseActionOptions & {
-  field: string
-  fieldLabel: string
-  defaultValue?: string
-  multiline?: boolean
-  fieldDescription?: string
-  placeholder?: string
-  maskSummary?: boolean
-}): AutomationActionDefinition => ({
+}: BaseActionOptions & TextActionOptions): AutomationActionDefinition => ({
   ...options,
   defaultInput: () => ({ [field]: defaultValue }),
   normalizeInput: input => normalizeStringInput(input, field, defaultValue),
-  summary: input => {
+  summary: (input, t) => {
     const value = stringInputValue(input, field)
-    return maskSummary ? `${value.length} characters` : value || fieldDescription || ''
+    if (maskSummary) return t('fields.characters', { count: value.length })
+    return value || (fieldDescription ? t(fieldDescription) : '')
   },
-  renderEditor: ({ input, patchInput }) => {
-    const value = stringInputValue(input, field)
-    return (
-      <TextField
-        field={field}
-        label={fieldLabel}
-        multiline={multiline}
-        description={fieldDescription}
-        placeholder={placeholder}
-        error={
-          !multiline && field === 'path' && value && !value.startsWith('/')
-            ? 'Enter an absolute Android path beginning with /.'
-            : undefined
-        }
-        value={value}
-        onChange={next => patchInput({ [field]: next })}
-      />
-    )
-  }
+  renderEditor: ({ input, patchInput }) => (
+    <TextActionEditor
+      field={field}
+      fieldLabel={fieldLabel}
+      multiline={multiline}
+      fieldDescription={fieldDescription}
+      placeholder={placeholder}
+      input={input}
+      patchInput={patchInput}
+    />
+  )
 })

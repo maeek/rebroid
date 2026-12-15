@@ -3,10 +3,545 @@
     "defaultLanguage": {
       "label": "Język domyślny",
       "description": "Nowe konta otrzymują ten język. Istniejące konta zachowują swój język."
+    },
+    "title": "Zasady kont",
+    "description": "Reguły logowania, haseł i sesji dla wszystkich kont oraz ustawienia domyślne dla nowych użytkowników.",
+    "saveFailed": "Nie udało się zapisać zasad kont",
+    "restored": "Przywrócono domyślne zasady kont",
+    "restoreFailed": "Nie udało się przywrócić zasad kont",
+    "unlimited": "Bez limitu",
+    "units": {
+      "characters": "{count, plural, one {znak} few {znaki} many {znaków} other {znaku}}",
+      "attempts": "{count, plural, one {próba} few {próby} many {prób} other {próby}}",
+      "minutes": "{count, plural, one {minuta} few {minuty} many {minut} other {minuty}}",
+      "days": "{count, plural, one {dzień} few {dni} many {dni} other {dnia}}",
+      "sessions": "{count, plural, one {sesja} few {sesje} many {sesji} other {sesji}}"
+    },
+    "period": {
+      "never": "Nigdy",
+      "hours": "{count, plural, one {# godzina} few {# godziny} many {# godzin} other {# godziny}}",
+      "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "years": "{count, plural, one {# rok} few {# lata} many {# lat} other {# roku}}"
+    },
+    "afterPeriod": {
+      "never": "Nigdy",
+      "hours": "{count, plural, one {Po # godzinie} few {Po # godzinach} many {Po # godzinach} other {Po # godziny}}",
+      "days": "{count, plural, one {Po # dniu} few {Po # dniach} many {Po # dniach} other {Po # dnia}}",
+      "years": "{count, plural, one {Po # roku} few {Po # latach} many {Po # latach} other {Po # roku}}"
+    },
+    "passwords": {
+      "title": "Hasła",
+      "description": "Sprawdzane przy ustawianiu lub resetowaniu hasła. Istniejące hasła nadal działają.",
+      "minimumLength": "Minimalna długość",
+      "noMinimum": "Bez minimum"
+    },
+    "signIn": {
+      "title": "Ochrona logowania",
+      "description": "Ogranicza powtarzane nieudane logowania. Zablokowane próby są zapisywane w dzienniku audytu.",
+      "lockoutAttempts": "Blokada po nieudanych próbach",
+      "lockoutAttemptsHint": "Liczone osobno dla każdego konta i adresu sieciowego. Udane logowanie zeruje licznik.",
+      "lockoutWindow": "Okno blokady",
+      "lockoutWindowHint": "Starsze nieudane próby przestają się liczyć.",
+      "sourceAttemptLimit": "Próby z jednego adresu sieciowego",
+      "sourceAttemptLimitHint": "Nieudane logowania z jednego adresu sieciowego na wszystkich kontach, w obrębie okna."
+    },
+    "mfa": {
+      "title": "Uwierzytelnianie wieloskładnikowe",
+      "description": "Użytkownicy łączą aplikację uwierzytelniającą w swoich ustawieniach zabezpieczeń.",
+      "requireFor": "Wymagane dla",
+      "requireForHint": "Użytkownicy objęci wymogiem nie mogą wyłączyć MFA. Ci, którzy go nie mają, muszą go skonfigurować, zanim przejdą dalej.",
+      "options": {
+        "optional": "Opcjonalnie",
+        "admins": "Administratorów",
+        "everyone": "Wszystkich"
+      },
+      "gracePeriod": "Czas na konfigurację",
+      "gracePeriodHint": "Jak długo użytkownicy mogą pracować, zanim konfiguracja stanie się obowiązkowa.",
+      "atNextVisit": "Przy następnej wizycie"
+    },
+    "sessions": {
+      "title": "Sesje",
+      "description": "Użytkownicy przeglądają i kończą swoje sesje w <link>ustawieniach zabezpieczeń</link>.",
+      "lifetime": "Czas trwania sesji",
+      "lifetimeHint": "Każda wizyta przedłuża sesję do tego czasu. Dotyczy nowych logowań i następnej wizyty.",
+      "idle": "Wyloguj przy bezczynności",
+      "idleHint": "Kończy sesje, w których przez ten czas nie wczytano strony ani nie wykonano żadnej akcji.",
+      "perUser": "Sesje na użytkownika",
+      "perUserHint": "Zalogowanie się ponad limit kończy najdawniej używaną sesję tego użytkownika."
+    },
+    "signOutEveryone": {
+      "title": "Wyloguj wszystkich",
+      "dirty": "Najpierw zapisz lub odrzuć zmiany.",
+      "description": "Natychmiast kończy wszystkie sesje i otwarte podglądy, także Twoje. Tokeny API nadal działają.",
+      "action": "Wyloguj wszystkich…",
+      "failed": "Nie udało się wylogować wszystkich",
+      "confirmTitle": "Wylogować wszystkich?",
+      "confirmDescription": "Każdy użytkownik, także Ty, musi zalogować się ponownie. Otwarte podglądy zostaną zamknięte. Tokeny API nadal działają.",
+      "pending": "Wylogowywanie…"
+    },
+    "apiTokens": {
+      "title": "Tokeny API",
+      "description": "Osobiste tokeny dla skryptów i publicznego API. Kto może je tworzyć, decydują uprawnienia grup.",
+      "maxExpiry": "Najdłuższa ważność tokenu",
+      "maxExpiryHint": "Istniejące tokeny zachowują swoją datę wygaśnięcia."
+    },
+    "usersGroups": {
+      "title": "Użytkownicy i grupy",
+      "description": "Ustawienia domyślne nowych kont i to, co użytkownicy mogą zmieniać we własnym profilu.",
+      "defaultGroups": "Grupy domyślne",
+      "defaultGroupsHint": "Wybierane wstępnie przy tworzeniu użytkownika. Konta utworzone przez API bez grup trafiają do nich.",
+      "newUsersChangePassword": "Nowi użytkownicy zmieniają hasło",
+      "newUsersChangePasswordHint": "Prosi o nowe hasło przy pierwszym logowaniu. Po zresetowaniu hasła przez administratora prośba pojawia się zawsze.",
+      "disableInactive": "Wyłączaj nieaktywne konta",
+      "disableInactiveHint": "Sprawdzane co godzinę i przy logowaniu. Konta administratorów nigdy nie są wyłączane automatycznie.",
+      "editAvatar": "Użytkownicy mogą zmieniać zdjęcie profilowe"
+    },
+    "reset": {
+      "title": "Resetowanie",
+      "description": "Przywraca wszystkim wartościom na tej stronie ich wbudowane ustawienia domyślne.",
+      "restoreTitle": "Przywróć domyślne zasady kont",
+      "restoreDescription": "Odrzuca niezapisane zmiany i natychmiast przywraca te reguły dla wszystkich kont.",
+      "action": "Przywróć domyślne…",
+      "confirmTitle": "Przywrócić domyślne zasady kont?",
+      "confirmDescription": "Przywraca domyślne reguły haseł, logowania, sesji i nowych kont dla wszystkich.",
+      "confirmAction": "Przywróć domyślne",
+      "pending": "Przywracanie…"
     }
   },
   "userLanguage": {
     "createDescription": "Wstępnie wybrany według języka domyślnego w zasadach kont. Użytkownik może go zmienić w Preferencjach.",
     "editDescription": "Język, w którym ten użytkownik widzi aplikację. Może go zmienić w Preferencjach."
+  },
+  "editor": {
+    "userTabs": "Ustawienia użytkownika",
+    "groupTabs": "Ustawienia grupy",
+    "tabs": {
+      "account": "Konto",
+      "details": "Szczegóły",
+      "groups": "Grupy",
+      "permissions": "Uprawnienia",
+      "quotas": "Limity"
+    },
+    "membership": {
+      "title": "Członkostwo w grupach",
+      "description": "Gdy uprawnienia lub limity są sprzeczne, pierwszeństwo mają grupy położone niżej na liście. Grupa „Administrators” zawsze daje pełny dostęp."
+    },
+    "permissions": {
+      "userDescription": "Uprawnienia tego użytkownika wynikają z członkostwa w grupach. Zmiana członkostwa dotyczy tylko tego konta. Zmiana uprawnień grupy dotyczy wszystkich jej członków.",
+      "groupDescription": "Przyznaj lub odbierz uprawnienia członkom. „Nie ustawiono” pozostawia decyzję innym grupom; pierwszeństwo mają grupy położone niżej na liście."
+    },
+    "quotas": {
+      "description": "Limity zasobów dla aplikacji i sesji. Zmiany zostaną zastosowane po zapisaniu."
+    },
+    "loading": "Wczytywanie ustawień"
+  },
+  "createGroup": {
+    "created": "Utworzono grupę",
+    "createFailed": "Nie udało się utworzyć grupy",
+    "trigger": "Nowa grupa",
+    "title": "Utwórz grupę",
+    "description": "Ustaw uprawnienia i limity dziedziczone przez członków grupy.",
+    "progress": "Postęp tworzenia grupy",
+    "stepLabel": "{number}. {step}",
+    "steps": {
+      "details": "Szczegóły",
+      "quotas": "Limity",
+      "permissions": "Uprawnienia"
+    },
+    "name": "Nazwa",
+    "namePlaceholder": "Zespół wsparcia",
+    "descriptionLabel": "Opis",
+    "descriptionHint": "Opcjonalny opis widoczny wszędzie tam, gdzie wybiera się tę grupę.",
+    "descriptionPlaceholder": "Opisz, kto powinien należeć do tej grupy.",
+    "back": "Wstecz",
+    "next": "Dalej",
+    "creating": "Tworzenie…",
+    "submit": "Utwórz grupę"
+  },
+  "createUser": {
+    "created": "Utworzono użytkownika",
+    "createFailed": "Nie udało się utworzyć użytkownika",
+    "trigger": "Nowy użytkownik",
+    "title": "Utwórz użytkownika",
+    "description": "Utwórz konto z nazwą użytkownika i hasłem, a następnie przypisz je do grup.",
+    "username": "Nazwa użytkownika",
+    "temporaryPassword": "Hasło tymczasowe",
+    "password": "Hasło",
+    "changeRequired": "Wymagana zmiana",
+    "changeRequiredHint": "Przy pierwszym logowaniu użytkownik musi ustawić nowe hasło.",
+    "passwordHint": "Użytkownik loguje się tym hasłem. Może je później zmienić w ustawieniach zabezpieczeń.",
+    "passwordPlaceholder": "Minimum {count, plural, one {# znak} few {# znaki} many {# znaków} other {# znaku}}",
+    "hidePassword": "Ukryj hasło tymczasowe",
+    "showPassword": "Pokaż hasło tymczasowe",
+    "generatePassword": "Wygeneruj hasło",
+    "generate": "Generuj",
+    "copyPassword": "Kopiuj hasło tymczasowe",
+    "groups": "Grupy",
+    "creating": "Tworzenie…",
+    "submit": "Utwórz użytkownika",
+    "usernamePlaceholder": "admin"
+  },
+  "membership": {
+    "edit": "Edytuj członkostwo",
+    "dialogTitle": "Edytuj członkostwo w grupach",
+    "dialogDescription": "Wybierz grupy tego użytkownika. Ich kolejność możesz zmienić na karcie Grupy.",
+    "groups": "Grupy",
+    "groupsHint": "Usunięcie wszystkich grup przywraca grupę domyślną. Wybierz Zapisz użytkownika, aby zastosować zmiany członkostwa na tym koncie.",
+    "apply": "Zastosuj członkostwo",
+    "assignedCount": "{count, plural, one {# przypisana grupa} few {# przypisane grupy} many {# przypisanych grup} other {# przypisanej grupy}}. Zmiany zostaną zastosowane po zapisaniu.",
+    "search": "Szukaj przypisanych grup",
+    "gridLabel": "Przypisane grupy",
+    "emptyTitle": "Brak przypisanych grup",
+    "emptyDescription": "Użyj opcji Edytuj członkostwo, aby przypisać grupy i nadać dostęp.",
+    "grid": {
+      "moveEarlier": "Przenieś {name} wyżej",
+      "moveLater": "Przenieś {name} niżej",
+      "remove": "Usuń {name}",
+      "group": "Grupa",
+      "priority": "Priorytet",
+      "actions": "Działania na członkostwie"
+    },
+    "picker": {
+      "placeholder": "Wyszukaj i dodaj grupy",
+      "empty": "Żadna grupa nie pasuje do wyszukiwania.",
+      "selected": "Wybrano {selected} z {count, plural, one {# grupy} few {# grup} many {# grup} other {# grupy}}"
+    }
+  },
+  "groupList": {
+    "group": "Grupa",
+    "deleted": "Usunięto wybrane grupy",
+    "deleteFailed": "Nie udało się usunąć niektórych grup",
+    "label": "Lista grup",
+    "search": "Szukaj grup",
+    "deleteSelected": "Usuń zaznaczone",
+    "gridLabel": "Grupy",
+    "emptyTitle": "Nie ma jeszcze grup",
+    "emptyDescription": "Utwórz grupę, aby zarządzać wspólnymi uprawnieniami i limitami.",
+    "deleteSelectedCount": "Usuń zaznaczone ({count})",
+    "open": "Otwórz grupę",
+    "delete": "Usuń",
+    "confirm": {
+      "titleOne": "Usunąć grupę {name}?",
+      "titleMany": "Usunąć {count, plural, one {# zaznaczoną grupę} few {# zaznaczone grupy} many {# zaznaczonych grup} other {# zaznaczonej grupy}}?",
+      "description": "Członkowie stracą uprawnienia i limity odziedziczone z usuniętych grup.",
+      "action": "{count, plural, one {Usuń grupę} other {Usuń grupy}}",
+      "pending": "Usuwanie…"
+    }
+  },
+  "quotas": {
+    "unlimited": "Bez limitu",
+    "setUnlimited": "Ustaw „{label}” bez limitu",
+    "maxOpenApps": {
+      "label": "Maks. otwartych aplikacji",
+      "description": "Maksymalna liczba uruchomionych lub przygotowywanych aplikacji użytkownika.",
+      "suffix": " apl.",
+      "unit": "apl.",
+      "value": "{value, plural, one {# aplikacja} few {# aplikacje} many {# aplikacji} other {# aplikacji}}"
+    },
+    "maxSessionSeconds": {
+      "label": "Maks. limit sesji",
+      "description": "Maksymalny limit czasu bezczynności, jaki może ustawić użytkownik.",
+      "suffix": " s",
+      "unit": "s",
+      "value": "{value, plural, one {# sekunda} few {# sekundy} many {# sekund} other {# sekundy}}"
+    },
+    "maxMemoryMb": {
+      "label": "Maks. RAM",
+      "description": "Maksymalny limit pamięci na kontener.",
+      "suffix": " MB",
+      "unit": "MB",
+      "value": "{value, number} MB"
+    },
+    "maxCpuCpus": {
+      "label": "Maks. CPU",
+      "description": "Maksymalny limit CPU na kontener.",
+      "suffix": " rdz.",
+      "unit": "rdzenie",
+      "value": "{value, plural, one {# rdzeń} few {# rdzenie} many {# rdzeni} other {# rdzenia}}"
+    }
+  },
+  "permissionCategory": {
+    "integrations": "Integracje",
+    "application-lifecycle": "Cykl życia aplikacji",
+    "external-devices": "Urządzenia zewnętrzne",
+    "apk-management": "Zarządzanie plikami APK",
+    "runtime-configuration": "Konfiguracja środowiska",
+    "network-access": "Dostęp do sieci",
+    "profiles-diagnostics": "Profile i diagnostyka",
+    "viewer-files": "Podgląd i pliki",
+    "automations": "Automatyzacje"
+  },
+  "permission": {
+    "api-tokens:manage": {
+      "name": "Używanie osobistych tokenów API",
+      "description": "Wydawanie osobistych tokenów i korzystanie z publicznego API z bieżącymi uprawnieniami konta."
+    },
+    "devices:enroll-external": {
+      "name": "Rejestrowanie urządzeń zewnętrznych",
+      "description": "Wykrywanie zatwierdzonych urządzeń USB oraz rejestrowanie i weryfikowanie zewnętrznych urządzeń z Androidem dla tego konta."
+    },
+    "devices:use-external": {
+      "name": "Używanie urządzeń zewnętrznych",
+      "description": "Łączenie z własnymi urządzeniami zewnętrznymi oraz korzystanie z ich podglądu i narzędzi automatyzacji przy wymaganych uprawnieniach."
+    },
+    "applications:create": {
+      "name": "Tworzenie aplikacji",
+      "description": "Tworzenie zarządzanych kontenerów aplikacji."
+    },
+    "applications:start": {
+      "name": "Uruchamianie aplikacji",
+      "description": "Uruchamianie kontenerów aplikacji i otwieranie sesji."
+    },
+    "applications:stop": {
+      "name": "Zatrzymywanie aplikacji",
+      "description": "Zatrzymywanie własnych kontenerów aplikacji."
+    },
+    "applications:delete": {
+      "name": "Usuwanie aplikacji",
+      "description": "Usuwanie własnych aplikacji i zarządzanych przez nie zasobów."
+    },
+    "applications:update-apk": {
+      "name": "Aktualizowanie APK",
+      "description": "Zmiana pliku APK na własnym zarządzanym urządzeniu."
+    },
+    "applications:upload-apk": {
+      "name": "Przesyłanie APK",
+      "description": "Przesyłanie pakietów aplikacji na Androida na swoje konto."
+    },
+    "apks:review": {
+      "name": "Przeglądanie plików APK wszystkich kont",
+      "description": "Przeglądanie przesłanych plików APK i wyników ich inspekcji na wszystkich kontach."
+    },
+    "apks:delete": {
+      "name": "Usuwanie plików APK",
+      "description": "Usuwanie nieużywanych plików APK i ich rekordów przesłania. Wymaga uprawnienia „Przeglądanie plików APK wszystkich kont”."
+    },
+    "apks:block": {
+      "name": "Zarządzanie blokadami APK",
+      "description": "Blokowanie i odblokowywanie przesyłania oraz instalacji plików APK na całej platformie. Wymaga uprawnienia „Przeglądanie plików APK wszystkich kont”."
+    },
+    "applications:change-base-image": {
+      "name": "Zmiana obrazu bazowego",
+      "description": "Wybór innego bazowego obrazu kontenera podczas tworzenia aplikacji."
+    },
+    "applications:use-redroid-images": {
+      "name": "Używanie obrazów Redroid",
+      "description": "Uruchamianie obrazów, których nazwa zaczyna się od redroid."
+    },
+    "applications:use-custom-images": {
+      "name": "Używanie obrazów niestandardowych",
+      "description": "Uruchamianie obrazów innych niż Redroid, np. niestandardowych obrazów Androida lub obrazów narzędziowych."
+    },
+    "applications:change-resources": {
+      "name": "Zmiana zasobów",
+      "description": "Ustawianie limitów CPU i pamięci."
+    },
+    "applications:change-session-limit": {
+      "name": "Zmiana limitu sesji",
+      "description": "Zmiana limitu czasu bezczynności i ustawień długości sesji."
+    },
+    "applications:change-container-args": {
+      "name": "Zmiana argumentów kontenera",
+      "description": "Nadpisywanie argumentów polecenia kontenera. Gdy urządzenia działają w trybie uprzywilejowanym, tylko administratorzy mogą zmieniać argumenty inne niż ustawienia ekranu."
+    },
+    "applications:configure-egress": {
+      "name": "Konfigurowanie ruchu wychodzącego",
+      "description": "Edytowanie list dozwolonych adresów sieciowych dla poszczególnych aplikacji."
+    },
+    "applications:use-internet": {
+      "name": "Dostęp do internetu",
+      "description": "Zezwalanie na szerokie zakresy ruchu wychodzącego do internetu, np. 0.0.0.0/0."
+    },
+    "applications:use-egress-gateways": {
+      "name": "Używanie bram wyjściowych",
+      "description": "Kierowanie ruchu urządzeń, które możesz konfigurować, przez bramę wyjściową."
+    },
+    "applications:switch-profile": {
+      "name": "Przełączanie profili",
+      "description": "Uruchamianie aplikacji z innym trwałym lub tymczasowym profilem."
+    },
+    "applications:view-logs": {
+      "name": "Przeglądanie logów",
+      "description": "Odczytywanie logów kontenera i ADB własnych aplikacji."
+    },
+    "applications:transfer-files": {
+      "name": "Przesyłanie plików",
+      "description": "Wysyłanie i pobieranie plików w obszarze roboczym podglądu na żywo. Gdy urządzenia działają w trybie uprzywilejowanym, tylko administratorzy mogą zmieniać pliki poza pamięcią współdzieloną."
+    },
+    "applications:manage-files": {
+      "name": "Zarządzanie plikami",
+      "description": "Tworzenie folderów, zmiana nazw i trwałe usuwanie plików w pamięci działającej aplikacji. Wymaga uprawnienia „Przesyłanie plików”."
+    },
+    "applications:sync-clipboard": {
+      "name": "Synchronizacja schowka",
+      "description": "Odczyt i zapis schowka aplikacji z poziomu przeglądarki."
+    },
+    "applications:control-viewer": {
+      "name": "Sterowanie podglądem",
+      "description": "Wysyłanie poleceń nawigacji, obrotu, zasilania i głośności do własnych sesji podglądu."
+    },
+    "applications:capture-screenshot": {
+      "name": "Zrzuty ekranu",
+      "description": "Zapisywanie zrzutów ekranu z obszaru roboczego podglądu na żywo."
+    },
+    "applications:view-backend-details": {
+      "name": "Podgląd szczegółów zaplecza",
+      "description": "Wyświetlanie identyfikatorów i nazw kontenerów, nazw sieci, nazw woluminów oraz punktów końcowych ADB."
+    },
+    "automations:manage": {
+      "name": "Zarządzanie automatyzacjami",
+      "description": "Tworzenie, edytowanie, importowanie, eksportowanie i usuwanie własnych automatyzacji."
+    },
+    "automations:run": {
+      "name": "Uruchamianie przepływów pracy",
+      "description": "Uruchamianie własnych przepływów pracy na własnych kontenerach aplikacji."
+    },
+    "automations:run-adb-shell": {
+      "name": "Kroki powłoki ADB",
+      "description": "Zezwalanie na kroki automatyzacji uruchamiające polecenia powłoki Androida. Gdy urządzenia działają w trybie uprzywilejowanym, mogą z nich korzystać tylko administratorzy, ponieważ uprzywilejowana powłoka ma dostęp do hosta."
+    },
+    "automations:manage-network": {
+      "name": "Zarządzanie zasadami sieci w automatyzacjach",
+      "description": "Zezwalanie na kroki automatyzacji, które zmieniają ograniczenia sieciowe i listy dozwolonych adresów kontenerów aplikacji."
+    },
+    "automations:run-ai": {
+      "name": "Automatyzacje AI",
+      "description": "Zezwalanie na kroki automatyzacji korzystające ze skonfigurowanych dostawców AI i wywołań narzędzi."
+    }
+  },
+  "permissionEditor": {
+    "set": "Ustaw: {name}",
+    "unset": "Nie ustawiono",
+    "allow": "Przyznaj",
+    "deny": "Odmów",
+    "granted": "Przyznane",
+    "notGranted": "Nieprzyznane",
+    "fromGroup": "Z grupy {group}",
+    "noGroup": "Nie przyznaje go żadna grupa",
+    "permission": "Uprawnienie",
+    "effective": "Dostęp efektywny",
+    "setting": "Ustawienie grupy",
+    "grantedCount": "Przyznano {granted} z {count} uprawnień",
+    "search": "Szukaj uprawnień",
+    "category": "Kategoria uprawnień",
+    "allCategories": "Wszystkie kategorie",
+    "empty": "Brak pasujących uprawnień",
+    "applyOnSave": "Zmiany zostaną zastosowane po zapisaniu."
+  },
+  "userList": {
+    "updating": "Aktualizowanie…",
+    "status": {
+      "active": "Aktywne",
+      "disabled": "Wyłączone"
+    },
+    "passwordChange": "Zmiana hasła",
+    "columns": {
+      "user": "Użytkownik",
+      "groups": "Grupy",
+      "status": "Stan"
+    },
+    "search": "Szukaj użytkowników",
+    "filters": {
+      "anyStatus": "Dowolny stan",
+      "mfa": "MFA",
+      "anyMfa": "Dowolny stan MFA",
+      "mfaEnabled": "Włączone",
+      "mfaDisabled": "Wyłączone"
+    },
+    "enableSelected": "Włącz zaznaczone",
+    "disableSelected": "Wyłącz zaznaczone",
+    "deleteSelected": "Usuń zaznaczone",
+    "gridLabel": "Użytkownicy",
+    "emptyTitle": "Nie ma jeszcze użytkowników",
+    "emptyDescription": "Dodaj użytkownika, aby przyznać mu dostęp do platformy.",
+    "enableSelectedCount": "Włącz zaznaczone ({count})",
+    "disableSelectedCount": "Wyłącz zaznaczone ({count})",
+    "deleteSelectedCount": "Usuń zaznaczone ({count})",
+    "enable": "Włącz użytkownika",
+    "disable": "Wyłącz użytkownika…",
+    "delete": "Usuń"
+  },
+  "page": {
+    "section": "Użytkownicy i grupy",
+    "groups": "Grupy",
+    "groupsDescription": "Grupy określają uprawnienia i limity dziedziczone przez członków.",
+    "users": "Użytkownicy",
+    "user": "Użytkownik",
+    "group": "Grupa"
+  },
+  "groupEditor": {
+    "saveFailed": "Nie udało się zapisać grupy",
+    "description": "Domyślne uprawnienia i limity członków grupy.",
+    "saving": "Zapisywanie…",
+    "save": "Zapisz grupę",
+    "adminQuotasDescription": "Limity zasobów dla aplikacji i sesji.",
+    "adminQuotasTitle": "Limity bez ograniczeń",
+    "adminQuotas": "Administratorzy nie mają limitów. Limity zasobów grup nie ograniczają administratorów."
+  },
+  "userEditor": {
+    "saveFailed": "Nie udało się zapisać użytkownika",
+    "description": "Ustawienia konta, limity, grupy i uprawnienia.",
+    "passwordChangeRequired": "Wymagana zmiana hasła",
+    "saving": "Zapisywanie…",
+    "save": "Zapisz użytkownika",
+    "quotasDescription": "Efektywne limity wynikające z wybranych grup."
+  },
+  "users": {
+    "deleted": "Usunięto użytkownika",
+    "deleteFailed": "Nie udało się usunąć użytkownika",
+    "selectedDisabled": "Wyłączono wybranych użytkowników",
+    "selectedEnabled": "Włączono wybranych użytkowników",
+    "disabled": "Wyłączono użytkownika",
+    "enabled": "Włączono użytkownika",
+    "updateFailed": "Nie udało się zaktualizować niektórych użytkowników",
+    "selectedDeleted": "Usunięto wybranych użytkowników",
+    "selectedDeleteFailed": "Nie udało się usunąć niektórych użytkowników",
+    "listLabel": "Lista użytkowników",
+    "disableConfirm": {
+      "titleOne": "Wyłączyć użytkownika {name}?",
+      "titleMany": "Wyłączyć {count, plural, one {# użytkownika} few {# użytkowników} many {# użytkowników} other {# użytkownika}}?",
+      "description": "Wyłączenie dostępu wylogowuje użytkowników i blokuje nowe logowania. Możesz ich później ponownie włączyć.",
+      "showUsernames": "{count, plural, one {Pokaż nazwę użytkownika} other {Pokaż nazwy użytkowników}}",
+      "action": "{count, plural, one {Wyłącz użytkownika} other {Wyłącz użytkowników}}",
+      "pending": "Wyłączanie…"
+    },
+    "deleteConfirm": {
+      "titleOne": "Usunąć użytkownika {name}?",
+      "titleFallback": "Usunąć użytkownika?",
+      "descriptionOne": "Rebroid usunie konto, ale zachowa jego istniejące wdrożenia.",
+      "actionOne": "Usuń użytkownika",
+      "titleMany": "Usunąć {count, plural, one {# zaznaczonego użytkownika} few {# zaznaczonych użytkowników} many {# zaznaczonych użytkowników} other {# zaznaczonego użytkownika}}?",
+      "descriptionMany": "Rebroid usunie zaznaczone konta, ale zachowa ich istniejące wdrożenia.",
+      "actionMany": "Usuń użytkowników",
+      "pending": "Usuwanie…"
+    }
+  },
+  "notFound": {
+    "groupTitle": "Nie znaleziono grupy",
+    "groupDescription": "Grupa mogła zostać usunięta albo link jest nieaktualny.",
+    "groupBack": "Wróć do grup",
+    "userTitle": "Nie znaleziono użytkownika",
+    "userDescription": "Konto mogło zostać usunięte albo link jest nieaktualny.",
+    "userBack": "Wróć do użytkowników"
+  },
+  "identity": {
+    "title": "Tożsamość",
+    "username": "Nazwa użytkownika",
+    "displayName": "Wyświetlana nazwa",
+    "password": "Hasło",
+    "newPassword": "Nowe hasło",
+    "newPasswordHint": "Pozostaw puste, aby zachować obecne hasło. Po zresetowaniu użytkownik musi je zmienić przy następnym logowaniu.",
+    "status": "Stan konta",
+    "active": "Aktywne konto",
+    "activeHint": "Pozwól temu użytkownikowi się logować.",
+    "appearance": "Wygląd"
+  },
+  "groupDetails": {
+    "title": "Szczegóły grupy",
+    "name": "Nazwa",
+    "nameHint": "Rozpoznawalna nazwa tej grupy.",
+    "notes": "Notatki",
+    "description": "Opis",
+    "descriptionHint": "Pomóż administratorom wybrać właściwą grupę dla użytkownika."
   }
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
@@ -22,10 +23,13 @@ import { ActivitySummary } from './summary/activity-summary'
 import { ActivityEventsDataTable } from './table/activity-events-data-table'
 import { ActivityEventsPagination } from './table/activity-events-pagination'
 import { ActivityEventsActions, ActivityEventsRefresh } from './table/activity-events-toolbar'
+import { useAuditMessages } from './use-audit-messages'
 import type { ActivityEventsTableProps } from './activity-types'
 import type { AuditEvent, AuditSearchHit } from '@/shared/contracts/audit'
 
 const ActivityEventsContent = () => {
+  const t = useTranslations('settingsActivity')
+  const audit = useAuditMessages()
   const controller = useActivityController()
   const { application, filters, loading, sorting } = useActivityData()
   const { observe: observeInspectorRoom, docked: roomToDock } = useDockedActivityInspector()
@@ -38,7 +42,7 @@ const ActivityEventsContent = () => {
     try {
       controller.setSelectedEvent(await getBff<AuditEvent>(`/api/bff/search/activity?${params}`))
     } catch {
-      toast({ title: 'Activity event unavailable.', variant: 'danger' })
+      toast({ title: t('search.eventUnavailable'), variant: 'danger' })
     }
   }
   const activeFilters = controller.activeFilters.filter(
@@ -50,7 +54,7 @@ const ActivityEventsContent = () => {
       <Section
         surface='plain'
         className={cn(styles.activity, application && styles.appActivity)}
-        aria-label={application ? 'App activity' : undefined}
+        aria-label={application ? t('search.appRegion') : undefined}
         headingSpacing='default'
         contentClassName='gap-4'
       >
@@ -59,14 +63,14 @@ const ActivityEventsContent = () => {
             value: controller.localFilters.search ?? '',
             applied: filters.search ?? '',
             locallyByDefault: true,
-            placeholder: application ? 'Search activity' : 'Search audit log',
-            label: 'Search actor, action, resource, or details',
-            scopeLabel: application ? 'Device activity' : 'Audit log',
+            placeholder: application ? t('search.appPlaceholder') : t('search.auditPlaceholder'),
+            label: t('search.label'),
+            scopeLabel: application ? t('search.appScope') : t('search.auditScope'),
             items: () =>
               controller.rows.map(event => ({
                 key: String(event.id),
-                title: auditActionLabel(event.action),
-                detail: [auditActorLabel(event), auditTargetLabel(event), event.createdAt].join(' · '),
+                title: auditActionLabel(event.action, audit),
+                detail: [auditActorLabel(event, audit), auditTargetLabel(event, audit), event.createdAt].join(' · '),
                 open: () => void inspectHit(event.id)
               })),
             remoteItems: async (q, signal) => {
@@ -89,8 +93,8 @@ const ActivityEventsContent = () => {
           }}
           filter={{
             content: application ? undefined : <ActivityFilterPanel />,
-            title: 'Filter activity',
-            description: 'Narrow events by actor, type, target, outcome, or time range.',
+            title: t('filter.title'),
+            description: t('filter.description'),
             active: activeFilters.map(filter => ({
               ...filter,
               id: filter.key,

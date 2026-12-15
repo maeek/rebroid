@@ -1,0 +1,138 @@
+{
+  "page": {
+    "section": "Administracja",
+    "title": "Logi usług",
+    "description": "Dane diagnostyczne z usług Rebroid, pomocne przy rozwiązywaniu problemów. Działania użytkowników znajdziesz w <link>dzienniku audytu</link>.",
+    "saveFailed": "Nie udało się zapisać poziomów logowania",
+    "unavailableTitle": "Logi usług są niedostępne",
+    "unavailableDescription": "Nie udało się wczytać poziomów logowania z orkiestratora."
+  },
+  "services": {
+    "orchestrator": {
+      "label": "Orkiestrator",
+      "role": "Urządzenia, przepływy pracy i Docker",
+      "infoSummary": "Ostrzeżenia oraz zdarzenia uruchamiania, urządzeń, bram i czyszczenia.",
+      "debugSummary": "Informacje oraz każde żądanie API i ponowienia w tle."
+    },
+    "web": {
+      "label": "Konsola webowa",
+      "role": "Strony i logowanie",
+      "infoSummary": "Ostrzeżenia oraz konfiguracja przy pierwszym logowaniu.",
+      "debugSummary": "Informacje oraz ponowienia synchronizacji ustawień."
+    },
+    "display-sidecar": {
+      "label": "Obraz",
+      "role": "Strumieniowanie ekranu urządzeń",
+      "infoSummary": "Ostrzeżenia oraz uruchamianie i sprawdzanie urządzeń.",
+      "debugSummary": "Informacje oraz każde żądanie API i etapy łączenia każdego strumienia."
+    },
+    "external-adb": {
+      "label": "Urządzenia zewnętrzne",
+      "role": "Pośrednik ADB dla telefonów i maszyn wirtualnych",
+      "infoSummary": "Ostrzeżenia oraz uruchamianie.",
+      "debugSummary": "Informacje oraz każde żądanie API i etapy weryfikacji urządzeń."
+    },
+    "edge": {
+      "label": "Punkt wejścia HTTPS",
+      "role": "nginx; żądania tylko na poziomie Debug"
+    },
+    "ocr-sidecar": {
+      "label": "OCR",
+      "role": "Tekst z ekranu dla przepływów pracy"
+    },
+    "firewall-agent": {
+      "label": "Agent zapory",
+      "role": "Reguły ruchu wychodzącego dla urządzeń"
+    },
+    "egress-adapter": {
+      "label": "Adaptery wyjściowe",
+      "role": "Trasowanie przez bramy VPN"
+    }
+  },
+  "levels": {
+    "error": "Błędy",
+    "warn": "Ostrzeżenia",
+    "info": "Informacje",
+    "debug": "Debug"
+  },
+  "levelSummary": {
+    "error": "Tylko awarie.",
+    "warn": "Awarie i problemy, po których usługa się podniosła."
+  },
+  "levelFilters": {
+    "all": "Wszystkie poziomy",
+    "info": "Informacje i wyżej",
+    "warn": "Ostrzeżenia i błędy",
+    "error": "Tylko błędy"
+  },
+  "windows": {
+    "all": "Cały okres",
+    "last15Minutes": "Ostatnie 15 minut",
+    "lastHour": "Ostatnia godzina",
+    "last24Hours": "Ostatnie 24 godziny"
+  },
+  "levelsSection": {
+    "title": "Poziomy logowania",
+    "description": "Stosowane w ciągu 30 sekund, bez ponownego uruchamiania.",
+    "levelControl": "Poziom logowania: {service}",
+    "showEntries": "Pokaż wpisy",
+    "showServiceEntries": "Pokaż wpisy: {service}",
+    "stopped": "Zatrzymana",
+    "missing": "Nie wdrożono"
+  },
+  "deploymentSection": {
+    "title": "Ustawiane przy wdrożeniu",
+    "description": "Zmiana wymaga ponownego uruchomienia.",
+    "startLevel": "Usługi startują z poziomem: {level}",
+    "override": "Aby to zmienić, ustaw <code>REBROID_LOG_LEVEL</code>.",
+    "loading": "Wczytywanie",
+    "readOnly": ", tylko do odczytu"
+  },
+  "entries": {
+    "title": "Wpisy",
+    "description": "Od najnowszych.",
+    "views": {
+      "entries": "Wpisy",
+      "text": "Tekst"
+    },
+    "viewLabel": "Widok logów",
+    "live": "Na żywo",
+    "paused": "Wstrzymano",
+    "goLive": "Śledź na żywo",
+    "copy": "Kopiuj wpisy",
+    "download": "Pobierz wpisy",
+    "refresh": "Odśwież wpisy",
+    "list": "Wpisy logów",
+    "search": "Szukaj we wpisach",
+    "serviceFilter": "Usługa",
+    "allServices": "Wszystkie usługi",
+    "levelFilter": "Poziom",
+    "windowFilter": "Przedział czasu",
+    "tailFilter": "Liczba wierszy",
+    "lineCount": "{count, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
+    "count": "{visible} z {total} wpisów",
+    "readAt": "odczyt: {time}",
+    "truncated": " · widać {count} najnowszych; zawęź filtry, aby zobaczyć starsze",
+    "noLogs": "Brak logów do wyświetlenia.",
+    "noMatches": "Żaden wpis nie pasuje do tych filtrów.",
+    "noEntriesInWindow": "{window, select, last15Minutes {Brak wpisów z ostatnich 15 minut.} lastHour {Brak wpisów z ostatniej godziny.} last24Hours {Brak wpisów z ostatnich 24 godzin.} other {Brak wpisów.}}",
+    "clearFilters": "Wyczyść filtry",
+    "readFailed": "Nie udało się odczytać logów usług",
+    "readFailedWithEntries": "Widać wcześniej odczytane wpisy. Odśwież, aby spróbować ponownie.",
+    "readFailedRetry": "Odśwież, aby spróbować ponownie.",
+    "unreadable": "Nie udało się odczytać niektórych usług",
+    "loadFailed": "Nie udało się wczytać logów usług."
+  },
+  "entry": {
+    "time": "Czas",
+    "level": "Poziom",
+    "service": "Usługa",
+    "container": "Kontener",
+    "message": "Komunikat",
+    "fields": "Pola",
+    "copyLine": "Kopiuj wiersz",
+    "notRecorded": "Nie zapisano",
+    "notStructured": "Brak struktury",
+    "unknownService": "Nieznana"
+  }
+}

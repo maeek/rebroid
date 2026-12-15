@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { NumberSliderField } from '@/components/ui/number-slider-field'
 import { DetailFields } from '@/shared/ui/detail-fields'
@@ -11,10 +12,6 @@ type QuotaKey = keyof ResourceQuota
 
 type QuotaField = {
   key: QuotaKey
-  label: string
-  description: string
-  suffix: string
-  inputSuffix: string
   min: number
   max: number
   step?: number
@@ -24,38 +21,22 @@ type QuotaField = {
 const quotaFields: QuotaField[] = [
   {
     key: 'maxOpenApps',
-    label: 'Max Open Apps',
-    description: 'Maximum running or provisioning apps for the user.',
-    suffix: ' apps',
-    inputSuffix: 'apps',
     min: 1,
     max: 20
   },
   {
     key: 'maxSessionSeconds',
-    label: 'Max Session Limit',
-    description: 'Maximum inactivity timeout the user can request.',
-    suffix: 's',
-    inputSuffix: 'seconds',
     min: 60,
     max: 86400
   },
   {
     key: 'maxMemoryMb',
-    label: 'Max RAM',
-    description: 'Maximum per-container memory limit.',
-    suffix: ' MB',
-    inputSuffix: 'MB',
     min: 128,
     max: 65536,
     hostResource: 'ram'
   },
   {
     key: 'maxCpuCpus',
-    label: 'Max CPU',
-    description: 'Maximum per-container CPU limit.',
-    suffix: ' cores',
-    inputSuffix: 'cores',
     min: 0.1,
     max: 64,
     step: 0.1,
@@ -74,6 +55,7 @@ export const QuotaFields = ({
   resourceLimits?: ResourceLimitBounds | null
   onChange: (quotas: Partial<ResourceQuota>) => void
 }) => {
+  const t = useTranslations('settingsUsers.quotas')
   const setQuota = (key: QuotaKey, value: string) => {
     onChange({
       ...quotas,
@@ -99,13 +81,16 @@ export const QuotaFields = ({
         <FormField
           field={['quotas', field.key]}
           key={field.key}
-          label={field.label}
+          label={t(`${field.key}.label`)}
           resetAction={
             quotas[field.key] == null
               ? undefined
-              : { label: `Set ${field.label} to unlimited`, onReset: () => setQuota(field.key, '') }
+              : {
+                  label: t('setUnlimited', { label: t(`${field.key}.label`) }),
+                  onReset: () => setQuota(field.key, '')
+                }
           }
-          description={field.description}
+          description={t(`${field.key}.description`)}
           hint={
             field.hostResource ? (
               <HostResourceTotal
@@ -123,9 +108,9 @@ export const QuotaFields = ({
             min={field.min}
             max={maxForField(field)}
             step={field.step}
-            placeholder='Unlimited'
-            suffix={field.suffix}
-            inputSuffix={field.inputSuffix}
+            placeholder={t('unlimited')}
+            suffix={t(`${field.key}.suffix`)}
+            inputSuffix={t(`${field.key}.unit`)}
             allowEmpty
             onValueChange={value => setQuota(field.key, value)}
           />
@@ -135,12 +120,18 @@ export const QuotaFields = ({
   )
 }
 
-export const EffectiveQuotaFields = ({ quotas, loading }: { quotas?: ResourceQuota; loading?: boolean }) => (
-  <DetailFields
-    loading={loading}
-    fields={quotaFields.map(field => {
-      const value = quotas?.[field.key]
-      return { label: field.label, value: value == null ? 'Unlimited' : `${value} ${field.inputSuffix}` }
-    })}
-  />
-)
+export const EffectiveQuotaFields = ({ quotas, loading }: { quotas?: ResourceQuota; loading?: boolean }) => {
+  const t = useTranslations('settingsUsers.quotas')
+  return (
+    <DetailFields
+      loading={loading}
+      fields={quotaFields.map(field => {
+        const value = quotas?.[field.key]
+        return {
+          label: t(`${field.key}.label`),
+          value: value == null ? t('unlimited') : t(`${field.key}.value`, { value })
+        }
+      })}
+    />
+  )
+}

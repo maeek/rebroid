@@ -1,0 +1,123 @@
+{
+  "steps": {
+    "outcome": {
+      "notFound": "Not found",
+      "uncertain": "Uncertain",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "unsupported": "Unsupported",
+      "commandFailed": "Command failed",
+      "success": "Success"
+    },
+    "columns": {
+      "step": "Step",
+      "result": "Result",
+      "duration": "Duration"
+    },
+    "stepTitle": "{number}. {label}",
+    "identifiers": "Step identifiers",
+    "stepId": "Step ID",
+    "commandId": "Command ID",
+    "ocrEventsFor": "OCR events for {step}",
+    "ocrEvents": "OCR events",
+    "emptyTitle": "No recorded steps",
+    "emptyDescription": "Any recorded execution activity appears under Events.",
+    "gridLabel": "Workflow steps"
+  },
+  "trace": {
+    "tabsLabel": "Run details",
+    "stopping": "Stopping…",
+    "stop": "Stop run",
+    "tabs": {
+      "summary": "Summary",
+      "steps": "Steps",
+      "events": "Events"
+    },
+    "stopFailed": "Could not stop the run",
+    "failed": "Workflow run failed",
+    "viewFailedStep": "View failed step",
+    "failedStep": "Failed step {number} · {label}",
+    "fields": {
+      "runId": "Run ID",
+      "requestId": "Request ID",
+      "targetDeviceId": "Target device ID",
+      "profile": "Profile",
+      "trigger": "Trigger",
+      "created": "Created",
+      "started": "Started",
+      "finished": "Finished",
+      "duration": "Duration"
+    },
+    "profileTemporary": "Temporary",
+    "profileDefault": "Default",
+    "draftTrigger": "Draft test",
+    "trigger": "{trigger, select, manual {Manual} schedule {Scheduled} webhook {Webhook} api {API} other {{trigger}}}"
+  },
+  "page": {
+    "workflows": "Workflows",
+    "workflow": "Workflow",
+    "workflowRun": "Workflow run",
+    "section": "Automations",
+    "runHistory": "Run history",
+    "activeRuns": "Active workflow runs",
+    "allRuns": "All runs",
+    "runDetails": "Run details",
+    "startedBy": "Started by <source></source>",
+    "recordedSource": "Recorded source · {id}",
+    "loadingFields": {
+      "runId": "Run ID",
+      "targetDevice": "Target device",
+      "profile": "Profile",
+      "trigger": "Trigger",
+      "created": "Created",
+      "started": "Started",
+      "finished": "Finished",
+      "duration": "Duration"
+    },
+    "runUnavailable": "Workflow run unavailable",
+    "runUnavailableDescription": "This run could not be found in this workflow.",
+    "title": "{name} run history",
+    "deliveriesFailed": "Recent webhook deliveries could not be loaded.",
+    "deliveries": "Recent webhook deliveries ({count})",
+    "deliveryRunQueued": "Run queued · Open run",
+    "deliveryNoRun": "Request received, no run started · {status, select, queued {Run queued} target_busy {Target busy} invalid_inputs {Invalid inputs} workflow_changed {Skipped because the workflow changed} unavailable {Unavailable} other {{status}}}",
+    "reviewInputs": "Review inputs"
+  },
+  "history": {
+    "itemPlural": "runs",
+    "draftTrigger": "Draft test",
+    "trigger": "{trigger, select, manual {Manual} schedule {Schedule} webhook {Webhook} api {API} other {{trigger}}}",
+    "status": "{status, select, queued {Queued} running {Running} success {Success} failed {Failed} canceled {Canceled} other {{status}}}",
+    "stepsCompleted": "{completed} completed",
+    "stepsCompletedFailed": "{completed} completed, {failed} failed",
+    "columns": {
+      "run": "Run",
+      "source": "Source",
+      "target": "Target",
+      "steps": "Steps",
+      "duration": "Duration",
+      "status": "Status"
+    },
+    "runShort": "Run {id}",
+    "runFull": "Run {id}",
+    "externalAdb": "External ADB",
+    "profile": "{name} / {mode, select, persistent {persistent} temporary {temporary} other {{mode}}}",
+    "searchPlaceholder": "Search runs, targets, or errors",
+    "searchScope": "Run history",
+    "filters": {
+      "status": "Status",
+      "anyStatus": "Any status",
+      "source": "Source",
+      "anySource": "Any source",
+      "target": "Target",
+      "anyTarget": "Any target"
+    },
+    "refresh": "Refresh runs",
+    "emptyFilteredTitle": "No matching runs",
+    "emptyTitle": "No runs yet",
+    "emptyFilteredDescription": "Change your search or filters to find another run.",
+    "emptyDescription": "Run this workflow on a device to record its first execution.",
+    "sectionLabel": "Workflow executions",
+    "sectionDescription": "Select a run to inspect its steps and recorded events."
+  }
+}
