@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import plAudit from '@/i18n/messages/pl/audit.json'
 import {
   auditActionLabel,
   auditActorLabel,
@@ -6,7 +7,6 @@ import {
   auditValueLabel,
   auditTargetLabel
 } from '@/shared/model/audit-event-presentation'
-import plAudit from '@/i18n/messages/pl/audit.json'
 import { previewAuditEvent } from './activity-preview-data'
 
 describe('audit event presentation', () => {

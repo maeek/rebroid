@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
@@ -6,6 +7,7 @@ import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { useActivityController, useActivityData } from '../activity-context'
 
 export const ActivityRetentionDialog = () => {
+  const t = useTranslations('settingsActivity.retention')
   const controller = useActivityController()
   return (
     <Dialog
@@ -19,8 +21,8 @@ export const ActivityRetentionDialog = () => {
         showCloseButton={!controller.isSavingRetention}
       >
         <DialogHeader>
-          <DialogTitle>Activity retention</DialogTitle>
-          <DialogDescription>Choose how long audit events are kept before automatic deletion.</DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <RetentionForm />
       </DialogContent>
@@ -29,6 +31,7 @@ export const ActivityRetentionDialog = () => {
 }
 
 function RetentionForm() {
+  const t = useTranslations('settingsActivity.retention')
   const { auditRetentionDays } = useActivityData()
   const controller = useActivityController()
   const [days, setDays] = useState(String(auditRetentionDays))
@@ -42,12 +45,12 @@ function RetentionForm() {
     >
       <FormField
         modified={Number(days) !== auditRetentionDays}
-        label='Retention days'
-        description='Keep events for 1–3,650 days. The default is 30 days.'
+        label={t('label')}
+        description={t('hint', { min: 1, max: 3650, default: 30 })}
         layout='vertical'
       >
         <NumericUnitInput
-          unit='days'
+          unit={t('unit')}
           type='number'
           required
           min={1}
@@ -60,8 +63,8 @@ function RetentionForm() {
       </FormField>
       <DialogActions
         pending={controller.isSavingRetention}
-        pendingLabel='Saving…'
-        submitLabel='Save retention'
+        pendingLabel={t('saving')}
+        submitLabel={t('save')}
       />
     </form>
   )

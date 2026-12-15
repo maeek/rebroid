@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { purgeAllAuditEventsAction } from '@/server/audit/actions'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { renderWithLocale } from '@/test/i18n'
 import { ActivityEventsTable } from './activity-events-table'
 import { previewActivityProps } from './activity-preview-data'
 
@@ -212,5 +213,14 @@ describe('audit log workspace', () => {
       'href',
       '/api/activity/export?resourceType=device&resourceId=app-b&sort=createdAt%3Adesc'
     )
+  })
+
+  it('shows audit labels, counts and retention in the active language', () => {
+    renderWithLocale(<ActivityEventsTable {...previewActivityProps} />, 'pl', { wrapper: QueryClientWrapper })
+    expect(
+      screen.getByRole('row', { name: 'Szczegóły: Aktualizacja wyzwalacza, wykonawca: Alex Morgan' })
+    ).toBeVisible()
+    const summary = screen.getByLabelText('Podsumowanie aktywności')
+    expect(within(summary).getByText('30 dni')).toBeVisible()
   })
 })
