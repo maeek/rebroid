@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listActiveAccountSessions } from '@/server/persistence/account-sessions-repository'
 import { resetDatabaseForTests } from '@/server/persistence/database'
+import { completeTestAdministratorSetup, createTestSessionIdentity } from '@/test/test-administrator'
 import {
   accountSessionMaxAgeSeconds,
   checkAccountSession,
@@ -11,7 +12,6 @@ import {
   startAccountSession
 } from './account-sessions'
 import { authOptions } from './auth'
-import { completeTestAdministratorSetup, createTestSessionIdentity } from './test-administrator'
 import { userService } from './user'
 import type { AdministratorMutation } from './user-store'
 

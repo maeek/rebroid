@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
+import { removeResourceCopy } from '@/features/platform/components/runtime-remove-copy'
 import {
   volumeDeviceHref,
   volumeRemovalBlocker,
   volumeSizeSummary
 } from '@/features/platform/components/runtime-volumes-section-model'
+import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
@@ -29,8 +31,8 @@ import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
-import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
-import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
+import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
+import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import { DockerInspectView } from './inspect/docker-inspect-view'
@@ -211,9 +213,8 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
       </Button>
       <ConfirmMutationDialog
         open={open}
-        title={`Remove “${volume.name}”?`}
+        {...removeResourceCopy('volume', [volume.name])}
         description="Its data is deleted from Docker and can't be recovered, except from a backup."
-        confirmLabel='Remove volume'
         pending={removing}
         pendingLabel='Removing…'
         onConfirm={() => void remove()}
@@ -317,21 +318,7 @@ const VolumeOverview = ({ details }: { details: PlatformVolumeDetails }) => {
 
 const volumePath = (name: string) => `/runtime/volumes/${encodeURIComponent(name)}`
 
-const VolumeOverviewLoading = () => (
-  <>
-    {['Volume', 'Size', 'Mounted by'].map(title => (
-      <PlatformDetailPanel
-        key={title}
-        title={title}
-      >
-        <DetailFields
-          loading
-          fields={Array.from({ length: 4 }, (_, index) => ({ label: `Field ${index}`, value: null }))}
-        />
-      </PlatformDetailPanel>
-    ))}
-  </>
-)
+const VolumeOverviewLoading = () => <PlatformDetailPanelsLoading titles={['Volume', 'Size', 'Mounted by']} />
 
 export const RuntimeVolumePageContent = ({
   details,
@@ -349,7 +336,7 @@ export const RuntimeVolumePageContent = ({
         section={{ label: 'Docker' }}
         breadcrumbLabel={volume ? undefined : 'Volume'}
         trail={[{ label: 'Volumes', href: '/runtime/volumes' }]}
-        title={volume?.name ?? <Skeleton className='h-9 w-64 max-w-full max-sm:h-7' />}
+        title={volume?.name ?? <PageTitleSkeleton />}
         actions={volume && !loading ? <RemoveVolumeAction volume={volume} /> : undefined}
         badges={
           <>

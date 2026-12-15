@@ -28,6 +28,7 @@ import { useRuntimeRemoval } from '../hooks/use-runtime-removal'
 import { PlatformResourceScopeFilter, RuntimeInventoryEmptyState } from './platform-resource-scope-filter'
 import { RuntimeVolumeFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
+import { removeResourceCopy } from './runtime-remove-copy'
 import {
   buildVolumesGridHref,
   hasUnavailableVolumeSizes,
@@ -201,6 +202,7 @@ export const RuntimeVolumesSection = ({
   add('attachment', 'Containers', gridQuery.attachment === 'all' ? undefined : gridQuery.attachment, 'all')
   const orphans = orphanedVolumesNotice(grid.summary)
   const showingOrphans = gridQuery.deviceStatus === 'removed'
+  const removeCopy = removeResourceCopy('volume', pendingRemove?.map(volume => volume.id) ?? [])
 
   return (
     <>
@@ -461,9 +463,9 @@ export const RuntimeVolumesSection = ({
       </Section>
       <ConfirmMutationDialog
         open={Boolean(pendingRemove)}
-        title={removeDialogTitle(pendingRemove)}
+        title={removeCopy.title}
         description={removeDialogDescription(pendingRemove?.length ?? 0, keptOnRemove)}
-        confirmLabel={pendingRemove?.length === 1 ? 'Remove volume' : 'Remove volumes'}
+        confirmLabel={removeCopy.confirmLabel}
         pendingLabel='Removing…'
         pending={removeBusy}
         onOpenChange={open => {
@@ -474,9 +476,6 @@ export const RuntimeVolumesSection = ({
     </>
   )
 }
-
-const removeDialogTitle = (volumes: RemovableVolume[] | null) =>
-  volumes?.length === 1 ? `Remove “${volumes[0].id}”?` : `Remove ${volumes?.length ?? 0} volumes?`
 
 const keptVolumesNote = (kept: number) => {
   if (kept === 0) return ''

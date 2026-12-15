@@ -2,17 +2,10 @@ import { useEffect, useState } from 'react'
 import { IconCheck, IconRefresh } from '@tabler/icons-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Section } from '@/components/ui/section'
@@ -248,31 +241,20 @@ export const ProviderModelAddDialog = ({
           ) : null}
           {source !== 'download' && !openAi ? modelDetails : null}
         </fieldset>
-        <DialogFooter>
-          <Button
-            type='button'
-            variant='ghost'
-            disabled={busy}
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
-          <MutationButton
-            type='button'
-            pending={busy}
-            pendingLabel={source === 'download' ? 'Starting download…' : 'Adding model…'}
-            animate
-            disabled={
-              !modelId.trim() ||
-              duplicate ||
-              (source !== 'download' && roles.length === 0) ||
-              (source === 'available' && isLoadingRemoteModels)
-            }
-            onClick={() => void submit()}
-          >
-            {source === 'download' ? 'Download and add' : 'Add model'}
-          </MutationButton>
-        </DialogFooter>
+        <DialogActions
+          cancelVariant='ghost'
+          onCancel={() => onOpenChange(false)}
+          pending={busy}
+          pendingLabel={source === 'download' ? 'Starting download…' : 'Adding model…'}
+          disabled={
+            !modelId.trim() ||
+            duplicate ||
+            (source !== 'download' && roles.length === 0) ||
+            (source === 'available' && isLoadingRemoteModels)
+          }
+          onSubmit={() => void submit()}
+          submitLabel={source === 'download' ? 'Download and add' : 'Add model'}
+        />
       </DialogContent>
     </Dialog>
   )

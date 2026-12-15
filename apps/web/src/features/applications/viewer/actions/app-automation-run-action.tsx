@@ -3,16 +3,9 @@
 import { useRef, useState } from 'react'
 import { IconPlayerPlay, IconSchema } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
@@ -226,60 +219,57 @@ export const AppAutomationRunAction = ({
               />
             </FormField>
           </fieldset>
-          <DialogFooter>
-            <SaveWorkflowShortcut
-              disabled={running}
-              canStart={canStart}
-              canPinProfile={canPinProfile}
-              prefill={
-                selectedWorkflow && {
-                  name: selectedWorkflow.name.slice(0, 60),
-                  inputSettings: shortcutInputsFromRun(selectedWorkflow, inputs.values),
-                  automationId: selectedWorkflow.id,
-                  presentation: 'stay-here',
-                  target: {
-                    kind: 'managed',
-                    targetDeviceId: app.id,
-                    startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running',
-                    profile:
-                      canPinProfile &&
-                      (profileMode !== app.profileMode || profileName !== (app.profileName ?? 'default'))
-                        ? { binding: 'pinned', profileMode, profileName: profileName.trim() || 'default' }
-                        : { binding: 'current' }
+          <DialogActions
+            leading={
+              <>
+                <SaveWorkflowShortcut
+                  disabled={running}
+                  canStart={canStart}
+                  canPinProfile={canPinProfile}
+                  prefill={
+                    selectedWorkflow && {
+                      name: selectedWorkflow.name.slice(0, 60),
+                      inputSettings: shortcutInputsFromRun(selectedWorkflow, inputs.values),
+                      automationId: selectedWorkflow.id,
+                      presentation: 'stay-here',
+                      target: {
+                        kind: 'managed',
+                        targetDeviceId: app.id,
+                        startPolicy: startIfNeeded && canStart ? 'start-if-needed' : 'require-running',
+                        profile:
+                          canPinProfile &&
+                          (profileMode !== app.profileMode || profileName !== (app.profileName ?? 'default'))
+                            ? { binding: 'pinned', profileMode, profileName: profileName.trim() || 'default' }
+                            : { binding: 'current' }
+                      }
+                    }
                   }
-                }
-              }
-            />
-            {loadError ? (
-              <Button
-                type='button'
-                variant='ghost'
-                onClick={retry}
-                disabled={loading || running}
-              >
-                Retry
-              </Button>
-            ) : null}
-            <Button
-              ref={cancelButton}
-              type='button'
-              variant='secondary'
-              disabled={running}
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <MutationButton
-              animate
-              disabled={!selectedWorkflow}
-              pending={running}
-              pendingLabel='Queuing…'
-              onClick={() => void run()}
-            >
-              <IconPlayerPlay className='size-4' />
-              Run workflow
-            </MutationButton>
-          </DialogFooter>
+                />
+                {loadError ? (
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    onClick={retry}
+                    disabled={loading || running}
+                  >
+                    Retry
+                  </Button>
+                ) : null}
+              </>
+            }
+            cancelRef={cancelButton}
+            onCancel={() => setOpen(false)}
+            disabled={!selectedWorkflow}
+            pending={running}
+            pendingLabel='Queuing…'
+            onSubmit={() => void run()}
+            submitLabel={
+              <>
+                <IconPlayerPlay className='size-4' />
+                Run workflow
+              </>
+            }
+          />
         </DialogContent>
       </Dialog>
     </>

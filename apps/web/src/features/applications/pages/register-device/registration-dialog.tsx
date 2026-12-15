@@ -1,18 +1,10 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { TcpEndpointFields, TransportLinks, UsbCandidateFields } from './registration-fields'
@@ -126,32 +118,21 @@ export function ExternalDeviceRegistrationDialog({
             </FormField>
           </div>
           {state.error ? <Notice tone='danger'>{state.error}</Notice> : null}
-          <DialogFooter className='border-t border-surface-border pt-3'>
-            <TransportLinks
-              registration={registration}
-              canConnect={canConnect}
-              canEnrollUsb={canEnrollUsb}
-            />
-            <DialogClose asChild>
-              <Button
-                type='button'
-                variant='secondary'
-                disabled={busy}
-              >
-                Cancel
-              </Button>
-            </DialogClose>
-            {!wirelessOpen && (
-              <MutationButton
-                type='submit'
-                pending={state.pending === 'register'}
-                disabled={!registration.canSubmit}
-                pendingLabel='Registering…'
-              >
-                {inventoryLabels.enroll}
-              </MutationButton>
-            )}
-          </DialogFooter>
+          <DialogActions
+            className='border-t border-surface-border pt-3'
+            leading={
+              <TransportLinks
+                registration={registration}
+                canConnect={canConnect}
+                canEnrollUsb={canEnrollUsb}
+              />
+            }
+            cancelDisabled={busy}
+            pending={state.pending === 'register'}
+            disabled={!registration.canSubmit}
+            pendingLabel='Registering…'
+            submitLabel={wirelessOpen ? undefined : inventoryLabels.enroll}
+          />
         </form>
       </DialogContent>
     </Dialog>

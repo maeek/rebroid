@@ -1,8 +1,8 @@
 'use client'
 
+import { usePhoneViewport } from '@/hooks/use-phone-viewport'
 import { getBff } from '@/lib/http/bff'
 import { useAppendedPages } from '@/shared/ui/data-grid/use-appended-pages'
-import { usePhoneViewport } from '@/shared/ui/use-phone-viewport'
 import { buildAutomationGridHref } from './grid-query-utils'
 import type { AutomationTriggersGridQuery } from '@/shared/contracts/automation'
 

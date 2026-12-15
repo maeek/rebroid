@@ -1,6 +1,6 @@
-import { startAccountSession } from './account-sessions'
-import { userService } from './user'
-import type { AdministratorMutation } from './user-store'
+import { startAccountSession } from '@/server/auth/account-sessions'
+import { userService } from '@/server/auth/user'
+import type { AdministratorMutation } from '@/server/auth/user-store'
 
 export const createTestSessionIdentity = (user: { id: string; sessionVersion: number }) => {
   const identity = startAccountSession(user, 'Test browser')

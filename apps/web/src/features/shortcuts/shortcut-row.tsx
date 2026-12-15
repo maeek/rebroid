@@ -4,15 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
-import { MutationButton } from '@/components/ui/mutation-button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { Notice } from '@/components/ui/notice'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useValueChange } from '@/hooks/use-value-change'
@@ -307,24 +300,14 @@ export function ShortcutRow({
                   title={error}
                 />
               ) : null}
-              <DialogFooter>
-                <Button
-                  type='button'
-                  variant='outline'
-                  disabled={pending}
-                  onClick={closeReview}
-                >
-                  Cancel
-                </Button>
-                <MutationButton
-                  type='submit'
-                  pending={pending}
-                  pendingLabel='Starting…'
-                  disabled={!!missingShortcutInputs(review.workflow, review.values).length}
-                >
-                  Run workflow
-                </MutationButton>
-              </DialogFooter>
+              <DialogActions
+                cancelVariant='outline'
+                onCancel={closeReview}
+                pending={pending}
+                pendingLabel='Starting…'
+                disabled={!!missingShortcutInputs(review.workflow, review.values).length}
+                submitLabel='Run workflow'
+              />
             </form>
           </DialogContent>
         </Dialog>

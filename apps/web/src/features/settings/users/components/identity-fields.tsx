@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input'
 import { Section } from '@/components/ui/section'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import { UserAvatarInput } from '@/shared/ui/user-avatar/user-avatar-input'
+import { UserAvatarInput } from '@/features/settings/general/user-avatar-input'
 import type { GroupDraft } from '../group-edit-page-model'
 import type { UserDraft } from '../user-edit-page-model'
 

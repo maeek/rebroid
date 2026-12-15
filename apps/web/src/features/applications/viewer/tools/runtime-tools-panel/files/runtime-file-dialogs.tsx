@@ -1,20 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { useValueChange } from '@/hooks/use-value-change'
 import { runtimeFileNameError } from './downloads-tools-section-model'
 import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
@@ -95,29 +86,15 @@ const RuntimeFileNameDialog = ({
             }}
           />
         </FormField>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button
-              type='button'
-              variant='secondary'
-              className='max-sm:min-h-11'
-              disabled={pending}
-            >
-              Cancel
-            </Button>
-          </DialogClose>
-          <MutationButton
-            type='button'
-            className='max-sm:min-h-11'
-            pending={pending}
-            animate
-            pendingLabel='Saving…'
-            disabled={Boolean(nameError)}
-            onClick={() => void submit()}
-          >
-            {submitLabel}
-          </MutationButton>
-        </DialogFooter>
+        <DialogActions
+          cancelClassName='max-sm:min-h-11'
+          submitClassName='max-sm:min-h-11'
+          pending={pending}
+          pendingLabel='Saving…'
+          disabled={Boolean(nameError)}
+          onSubmit={() => void submit()}
+          submitLabel={submitLabel}
+        />
       </DialogContent>
     </Dialog>
   )

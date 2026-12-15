@@ -1,3 +1,5 @@
+import { copyText } from '@/lib/clipboard'
+
 const replies = new EventTarget()
 
 export const receiveClipboardText = (sessionId: string, text: string) => {
@@ -61,13 +63,6 @@ export async function transferClipboard(sessionId: string, signal: AbortSignal, 
 }
 
 export async function copyDeviceSelection(sessionId: string, signal: AbortSignal, prefix: string) {
-  const text = readClipboard(sessionId, 'copy', signal, prefix)
-  if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
-    // Register the browser write during the key gesture, before Android has returned its selection.
-    const content = text.then(value => new Blob([value], { type: 'text/plain' }))
-    await Promise.all([content, navigator.clipboard.write([new ClipboardItem({ 'text/plain': content })])])
-  } else {
-    const value = await text
-    await navigator.clipboard.writeText(value)
-  }
+  // Register the browser write during the key gesture, before Android has returned its selection.
+  await copyText(readClipboard(sessionId, 'copy', signal, prefix))
 }

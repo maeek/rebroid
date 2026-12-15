@@ -3,14 +3,8 @@
 import { useId, useRef, type RefObject } from 'react'
 import { IconFile, IconX } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FileDropZone } from '@/components/ui/file-drop-zone'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { apkAudienceLabels } from './catalog-audience'
@@ -149,20 +143,13 @@ export function ApkUploadDialog({
               : 'Only you can use these files from your library.'}
           </p>
         </div>
-        <DialogFooter>
-          <Button
-            variant='outline'
-            onClick={() => setDraft(null)}
-          >
-            Cancel
-          </Button>
-          <Button
-            disabled={!draft || !valid || (shared ? !canPublish : !canUpload)}
-            onClick={() => onConfirm(files, shared)}
-          >
-            {shared ? 'Upload and share' : 'Upload privately'}
-          </Button>
-        </DialogFooter>
+        <DialogActions
+          cancelVariant='outline'
+          onCancel={() => setDraft(null)}
+          disabled={!draft || !valid || (shared ? !canPublish : !canUpload)}
+          onSubmit={() => onConfirm(files, shared)}
+          submitLabel={shared ? 'Upload and share' : 'Upload privately'}
+        />
       </DialogContent>
     </Dialog>
   )

@@ -1,5 +1,5 @@
+import { recommendAiModelForAutomation } from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-model-recommendation'
 import { toast } from '@/hooks/use-toast'
-import { recommendAiModelForAutomation } from '@/shared/model/ai-model-recommendation'
 import type { ChatTurn } from './ai-agent-chat-utils'
 import type { AiAgentTarget } from './ai-agent-target'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'

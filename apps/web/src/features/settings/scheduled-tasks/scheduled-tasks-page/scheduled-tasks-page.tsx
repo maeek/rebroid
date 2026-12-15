@@ -1,7 +1,6 @@
 'use client'
 
 import { IconPlus } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { ScheduledTaskFormDialog } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-form-dialog'
 import {
@@ -9,6 +8,7 @@ import {
   useScheduledTasksControllerContext
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
 import { ScheduledTasksTable } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-table'
+import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import type { ScheduledTasksPageProps } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/types'
@@ -45,18 +45,13 @@ const ScheduledTasksPageContent = ({ loading }: { loading: boolean }) => {
             : `Docker cleanup, data retention and integrity checks. ${summaryText(tasks.length, enabledCount)}.`
         }
         actions={
-          <Button
+          // Phones share the breadcrumb row with Filters, so the action keeps only its icon there.
+          <PageHeaderActionButton
+            icon={IconPlus}
+            label='New task'
             disabled={loading}
             onClick={controller.openCreateForm}
-            // Phones share the breadcrumb row with Filters, so the action keeps only its icon there.
-            className='max-sm:size-(--page-header-control-visual-size) max-sm:p-0 max-sm:has-[>svg]:px-0'
-          >
-            <IconPlus
-              aria-hidden='true'
-              className='size-4'
-            />
-            <span className='max-sm:sr-only'>New task</span>
-          </Button>
+          />
         }
       />
       <PageContent>

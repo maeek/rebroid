@@ -8,14 +8,8 @@ import {
 } from '@rebroid/core/automation/workflow-inputs'
 import { IconPlus } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
 import { Input } from '@/components/ui/input'
@@ -331,27 +325,24 @@ function InputDialog({
               onCheckedChange={required => setDraft({ ...draft, required })}
             />
           </FormField>
-          <DialogFooter>
-            {original && (
-              <Button
-                type='button'
-                variant='danger-ghost'
-                className='me-auto'
-                disabled={Boolean(stepId)}
-                onClick={remove}
-              >
-                Remove input
-              </Button>
-            )}
-            <Button
-              type='button'
-              variant='ghost'
-              onClick={close}
-            >
-              Cancel
-            </Button>
-            <Button type='submit'>{original ? 'Apply changes' : 'Add input'}</Button>
-          </DialogFooter>
+          <DialogActions
+            leading={
+              original && (
+                <Button
+                  type='button'
+                  variant='danger-ghost'
+                  className='me-auto'
+                  disabled={Boolean(stepId)}
+                  onClick={remove}
+                >
+                  Remove input
+                </Button>
+              )
+            }
+            cancelVariant='ghost'
+            onCancel={close}
+            submitLabel={original ? 'Apply changes' : 'Add input'}
+          />
         </form>
       </DialogContent>
     </Dialog>

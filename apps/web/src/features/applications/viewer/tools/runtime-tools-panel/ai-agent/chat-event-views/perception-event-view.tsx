@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react'
 import { IconEye } from '@tabler/icons-react'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
-import { AiAssistantText, AiToolDetails } from '@/shared/ui/ai/ai-message'
+import {
+  AiAssistantText,
+  AiToolDetails
+} from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-message'
 import { ObservationEventDetails } from './observation-event-details'
 import { observationValues } from './observation-values'
 import { perceptionSummary } from './perception-event-summary'

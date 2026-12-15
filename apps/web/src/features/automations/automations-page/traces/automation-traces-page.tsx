@@ -1,10 +1,9 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { Skeleton } from '@/components/ui/skeleton'
+import { activeWorkflowRunsHref } from '@/features/automations/automations-page/traces/active-workflow-runs-href'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
-import { activeWorkflowRunsHref } from '@/shared/model/active-workflow-runs-href'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
@@ -13,6 +12,7 @@ import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-sum
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import { deliveryStatusLabels } from '../../pages/webhooks/editor-grids'
@@ -178,7 +178,7 @@ export function AutomationTracesPage({
       <PageHeader
         section={{ label: 'Automations' }}
         trail={trail}
-        title={loading ? <Skeleton className='h-9 w-64 max-w-full max-sm:h-7' /> : `${automation?.name} run history`}
+        title={loading ? <PageTitleSkeleton /> : `${automation?.name} run history`}
         actions={canRun && automation ? <RunWorkflowOnDevice workflow={automation} /> : undefined}
         breadcrumbLabel='Run history'
       />

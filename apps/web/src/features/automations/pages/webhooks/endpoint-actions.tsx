@@ -8,15 +8,14 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -124,24 +123,13 @@ export function CreateWebhookDialog({
                 title={error}
               />
             )}
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='secondary'
-                disabled={pending}
-                onClick={() => setOpen(false)}
-              >
-                Cancel
-              </Button>
-              <MutationButton
-                type='submit'
-                disabled={!name.trim() || !methods.length}
-                pending={pending}
-                pendingLabel='Creating…'
-              >
-                Create webhook
-              </MutationButton>
-            </DialogFooter>
+            <DialogActions
+              onCancel={() => setOpen(false)}
+              disabled={!name.trim() || !methods.length}
+              pending={pending}
+              pendingLabel='Creating…'
+              submitLabel='Create webhook'
+            />
           </form>
         </DialogContent>
       </Dialog>

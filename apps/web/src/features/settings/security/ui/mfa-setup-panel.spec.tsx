@@ -3,9 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import MfaSetupPage from '@/app/(auth)/account/mfa-setup/page'
 import { getServerAuthSession } from '@/server/auth/auth'
 import { getCurrentUser } from '@/server/auth/authorization'
-import { completeTestAdministratorSetup } from '@/server/auth/test-administrator'
 import { userService } from '@/server/auth/user'
 import { resetDatabaseForTests } from '@/server/persistence/database'
+import { completeTestAdministratorSetup } from '@/test/test-administrator'
 import { AccountMfaSettings } from './account-mfa-settings'
 
 vi.mock('@/server/auth/auth', () => ({ getServerAuthSession: vi.fn() }))

@@ -3,14 +3,8 @@
 import { useRef, useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { useReorderFeedback } from '@/hooks/use-reorder-feedback'
@@ -88,25 +82,16 @@ export const GroupMembershipDialog = ({
               disabled={disabled}
             />
           </FormField>
-          <DialogFooter>
-            <Button
-              type='button'
-              variant='ghost'
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type='button'
-              disabled={disabled}
-              onClick={() => {
-                onChange(selection)
-                setOpen(false)
-              }}
-            >
-              Apply membership
-            </Button>
-          </DialogFooter>
+          <DialogActions
+            cancelVariant='ghost'
+            onCancel={() => setOpen(false)}
+            disabled={disabled}
+            onSubmit={() => {
+              onChange(selection)
+              setOpen(false)
+            }}
+            submitLabel='Apply membership'
+          />
         </DialogContent>
       </Dialog>
     </>

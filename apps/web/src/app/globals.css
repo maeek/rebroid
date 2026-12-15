@@ -8,7 +8,7 @@
 @custom-variant dark (&:is(.dark *));
 @custom-variant oled (&:is(.oled *));
 /* Touch sizing follows the primary pointer, except on a wide screen with a mouse or trackpad (Samsung DeX, a
-   tablet on a keyboard dock): those get desktop sizes. Keep in step with use-coarse-pointer.ts. */
+   tablet on a keyboard dock): those get desktop sizes. Keep in step with hooks/use-coarse-pointer.ts. */
 @custom-variant touch (@media (pointer: coarse) and (not ((any-pointer: fine) and (width >= 64rem))));
 /* Hover-revealed controls: a precise hovering pointer, or a wide screen that also has one. */
 @custom-variant precise-pointer {

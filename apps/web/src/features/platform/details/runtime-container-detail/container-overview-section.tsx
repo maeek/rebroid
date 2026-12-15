@@ -3,15 +3,15 @@
 import { Fragment, useMemo, useState } from 'react'
 import { IconPlugConnectedX } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
+import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
+import { CappedCodeBlock } from '@/features/platform/details/runtime-container-detail/capped-code-block'
 import { formatDateLocale } from '@/lib/format'
 import { formatBytes } from '@/lib/format-bytes'
 import { countLabel } from '@/lib/plural'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
-import { CappedCodeBlock } from '@/shared/ui/platform/capped-code-block'
-import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
-import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
+import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { readContainerInspect, type ContainerInspect } from '../inspect/docker-inspect'
 import { InspectTabLink } from '../inspect-tab-link'
@@ -31,9 +31,6 @@ const stateText = (container: Container, inspect: ContainerInspect) => {
   if (container.state === 'created') return 'Created, never started'
   return inspect.health ? `${container.status} · ${inspect.health}` : container.status
 }
-
-const loadingFields = (count: number): DetailField[] =>
-  Array.from({ length: count }, (_, index) => ({ label: `Field ${index}`, value: null }))
 
 const ContainerPanel = ({ container, inspect }: { container: Container; inspect: ContainerInspect }) => {
   const stopped = container.state === 'exited' || container.state === 'dead'
@@ -361,17 +358,7 @@ export const ContainerOverviewContent = ({
 
 export const ContainerOverviewLoading = () => (
   <>
-    {['Container', 'Runtime', 'Network'].map(title => (
-      <PlatformDetailPanel
-        key={title}
-        title={title}
-      >
-        <DetailFields
-          loading
-          fields={loadingFields(4)}
-        />
-      </PlatformDetailPanel>
-    ))}
+    <PlatformDetailPanelsLoading titles={['Container', 'Runtime', 'Network']} />
     <PlatformLabelsSection
       labels={{}}
       loading

@@ -1,9 +1,9 @@
-import { IconArrowLeft } from '@tabler/icons-react'
 import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/ui/section'
 import { WorkflowRunSummaryPanel } from '@/shared/ui/automation/workflow-run-summary-panel'
 import { AppWorkflowRunHistory } from './app-workflow-run-history'
+import { RunHistoryBackButton } from './run-history-back-button'
 
 const noop = () => undefined
 
@@ -28,14 +28,7 @@ export function AppWorkflowsLoading() {
   const runId = useSearchParams().get('run')
   return runId ? (
     <div className='grid min-w-0 gap-3'>
-      <Button
-        variant='ghost'
-        size='sm'
-        className='justify-self-start'
-        disabled
-      >
-        <IconArrowLeft /> Run history
-      </Button>
+      <RunHistoryBackButton disabled />
       <AppWorkflowRunDetailsLoading />
     </div>
   ) : (

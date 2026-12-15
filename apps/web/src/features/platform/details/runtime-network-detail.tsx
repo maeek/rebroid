@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Skeleton } from '@/components/ui/skeleton'
+import { removeResourceCopy } from '@/features/platform/components/runtime-remove-copy'
+import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
@@ -19,8 +21,8 @@ import { platformResourceViewHref, type PlatformResourceView } from '@/shared/mo
 import { DetailFields } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
-import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
-import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
+import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
+import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { StateView } from '@/shared/ui/state-view'
 import { readNetworkInspect } from './inspect/docker-inspect'
@@ -97,9 +99,8 @@ export const RuntimeNetworkDetail = ({
 
       <ConfirmMutationDialog
         open={removeDialogOpen}
-        title={`Remove “${network.name}”?`}
+        {...removeResourceCopy('network', [network.name])}
         description='Permanently remove this network from Docker. Docker requires you to detach any containers first.'
-        confirmLabel='Remove network'
         pending={isRemoving}
         pendingLabel='Removing…'
         onConfirm={() => void removeNetwork()}
@@ -314,21 +315,7 @@ const NetworkOverview = ({
   )
 }
 
-const NetworkOverviewLoading = () => (
-  <>
-    {['Network', 'Attached containers'].map(title => (
-      <PlatformDetailPanel
-        key={title}
-        title={title}
-      >
-        <DetailFields
-          loading
-          fields={Array.from({ length: 4 }, (_, index) => ({ label: `Field ${index}`, value: null }))}
-        />
-      </PlatformDetailPanel>
-    ))}
-  </>
-)
+const NetworkOverviewLoading = () => <PlatformDetailPanelsLoading titles={['Network', 'Attached containers']} />
 
 export const RuntimeNetworkPageContent = ({
   details,
@@ -350,7 +337,7 @@ export const RuntimeNetworkPageContent = ({
         section={{ label: 'Docker' }}
         breadcrumbLabel={network ? undefined : 'Network'}
         trail={[{ label: 'Networks', href: '/runtime/networks' }]}
-        title={network?.name ?? <Skeleton className='h-9 w-64 max-w-full max-sm:h-7' />}
+        title={network?.name ?? <PageTitleSkeleton />}
         badges={
           <>
             {loading ? <Skeleton className='h-5 w-16' /> : null}

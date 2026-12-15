@@ -10,8 +10,8 @@ import {
   viewerPlayerDefinitions,
   viewerStreamingPresets
 } from '@/features/applications/viewer/settings/viewer-settings'
+import { ViewerBitrateField } from '@/features/applications/viewer/tools/runtime-tools-panel/streaming/viewer-bitrate-field'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
-import { ViewerBitrateField } from '@/shared/ui/settings/viewer-bitrate-field'
 import { ToolSection } from '../tool-section'
 import type { ViewerSettings } from '@/features/applications/viewer/settings/viewer-settings'
 

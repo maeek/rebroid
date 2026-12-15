@@ -1,10 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import { readApplicationLogs } from '@/features/applications/viewer/logs/read-application-logs'
 import { getToastErrorDescription } from '@/features/applications/viewer/utils/viewer-error-utils'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { toast } from '@/hooks/use-toast'
-import { readApplicationLogs } from '@/shared/model/applications/read-application-logs'
 import { isSourceUnavailableForApp, unavailableSourceMessage, type LogSource } from './app-logs-utils'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { ApplicationLog } from '@/shared/contracts/application'

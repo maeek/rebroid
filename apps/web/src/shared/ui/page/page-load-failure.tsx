@@ -2,25 +2,36 @@
 
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
+import type { StateArtwork } from '@/shared/ui/state-illustration'
 
 export const PageLoadFailure = ({
   title,
   description,
   requestId,
   backAction,
-  retry = true
+  retry = true,
+  scope = 'page',
+  headingLevel = 2,
+  artwork,
+  className
 }: {
   title: string
   description: string
   requestId?: string
   backAction?: StateViewAction
   retry?: boolean
+  scope?: 'page' | 'immersive'
+  headingLevel?: 1 | 2
+  artwork?: StateArtwork
+  className?: string
 }) => {
   const { isRefreshing: pending, refresh } = useRouterRefresh()
   return (
     <StateView
-      scope='page'
-      headingLevel={2}
+      scope={scope}
+      className={className}
+      headingLevel={headingLevel}
+      artwork={artwork}
       kind={retry ? 'unavailable' : 'not-found'}
       title={title}
       description={description}

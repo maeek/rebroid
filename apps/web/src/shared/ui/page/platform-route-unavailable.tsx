@@ -11,7 +11,10 @@ export const PlatformRouteUnavailable = ({
   section,
   trail,
   backAction = { label: 'Go to overview', href: '/platform' },
-  requestId
+  requestId,
+  before,
+  failureTitle = 'Unable to reach the runtime service',
+  failureDescription = 'Try again in a moment. If the service stays offline, contact your administrator.'
 }: {
   title: string
   leading?: ReactNode
@@ -20,6 +23,10 @@ export const PlatformRouteUnavailable = ({
   trail?: { label: string; href?: string }[]
   backAction?: StateViewAction | null
   requestId?: string
+  /** Rendered above the failure, inside the page content. */
+  before?: ReactNode
+  failureTitle?: string
+  failureDescription?: string
 }) => (
   <StandardPage className='gap-2'>
     <PageHeader
@@ -30,10 +37,11 @@ export const PlatformRouteUnavailable = ({
       trail={trail}
     />
     <PageContent>
+      {before}
       <PageLoadFailure
         requestId={requestId}
-        title='Unable to reach the runtime service'
-        description='Try again in a moment. If the service stays offline, contact your administrator.'
+        title={failureTitle}
+        description={failureDescription}
         backAction={backAction ?? undefined}
       />
     </PageContent>

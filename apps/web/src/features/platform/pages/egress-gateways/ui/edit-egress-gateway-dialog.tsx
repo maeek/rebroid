@@ -1,18 +1,10 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { EgressContainerPicker, useEgressCandidates } from './egress-container-picker'
 import { KeepAttachedField } from './keep-attached-field'
@@ -170,24 +162,13 @@ export const EditEgressGatewayDialog = ({
               requestId={generalError.requestId}
             />
           ) : null}
-          <DialogFooter>
-            <Button
-              type='button'
-              variant='secondary'
-              disabled={pending}
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <MutationButton
-              type='submit'
-              disabled={!trimmed || !changed}
-              pending={pending}
-              pendingLabel={moving ? 'Moving…' : 'Saving…'}
-            >
-              {moving ? 'Move gateway' : 'Save'}
-            </MutationButton>
-          </DialogFooter>
+          <DialogActions
+            onCancel={() => setOpen(false)}
+            disabled={!trimmed || !changed}
+            pending={pending}
+            pendingLabel={moving ? 'Moving…' : 'Saving…'}
+            submitLabel={moving ? 'Move gateway' : 'Save'}
+          />
         </form>
       </DialogContent>
     </Dialog>

@@ -1,6 +1,9 @@
 import { IconArrowRight, IconCircleX } from '@tabler/icons-react'
 import { Notice } from '@/components/ui/notice'
-import { AiAssistantMarkdownText, AiAssistantText } from '@/shared/ui/ai/ai-message'
+import {
+  AiAssistantMarkdownText,
+  AiAssistantText
+} from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-message'
 import { approvalRequestFromEvent } from '../ai-agent-chat-presentation'
 import { ApprovalEventView } from './approval-event-view'
 import { PerceptionDisclosure } from './perception-event-view'

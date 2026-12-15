@@ -1,18 +1,8 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useMediaQuery } from './use-media-query'
 
 export const desktopViewport = '(min-width: 64rem)'
 
-const subscribe = (onChange: () => void) => {
-  const viewport = window.matchMedia(desktopViewport)
-  viewport.addEventListener('change', onChange)
-  return () => viewport.removeEventListener('change', onChange)
-}
-
-const getSnapshot = () => window.matchMedia(desktopViewport).matches
-export const getLandingPath = () => '/devices'
-
-const getServerSnapshot = () => null
-
-export const useDesktopViewport = () => useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+/** True at the `lg` breakpoint and up; null until the client knows. */
+export const useDesktopViewport = () => useMediaQuery(desktopViewport, null)

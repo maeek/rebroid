@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { saveMfaSetup } from '@/server/persistence/mfa-setup-repository'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
+import { completeTestAdministratorSetup } from '@/test/test-administrator'
 import { encryptMfaSecret } from './mfa-crypto'
-import { completeTestAdministratorSetup } from './test-administrator'
 import { userService } from './user'
 
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({ revokeViewerSessionsForUsers: vi.fn() }))

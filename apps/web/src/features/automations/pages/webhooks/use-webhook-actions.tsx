@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from '@/hooks/use-toast'
+import { copyText } from '@/lib/clipboard'
 import { failureToastFields } from '@/lib/error-utils'
 import {
   copyWebhookLinkAction,
@@ -29,18 +30,6 @@ export type WebhookMenuAction = {
   clipboard?: boolean
 }
 
-async function writeWebhookUrl(url: Promise<string>) {
-  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-    await navigator.clipboard.writeText(await url)
-    return
-  }
-  // Start the clipboard write during the gesture while the authorized URL is still being fetched.
-  const text = url.then(value => new Blob([value], { type: 'text/plain' }))
-  // The browser can reject clipboard permission before consuming the deferred ClipboardItem.
-  void text.catch(() => undefined)
-  await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })])
-}
-
 export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEditor = false) {
   const router = useRouter()
   const [change, setChange] = useState<WebhookChange | null>(null)
@@ -52,7 +41,8 @@ export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEd
     const link = copyWebhookLinkAction(id).then(
       result => new URL(unwrapActionResult(result).deliveryPath, window.location.origin).href
     )
-    const [resolved, written] = await Promise.allSettled([link, writeWebhookUrl(link)])
+    // Start the clipboard write during the gesture while the authorized URL is still being fetched.
+    const [resolved, written] = await Promise.allSettled([link, copyText(link)])
     if (resolved.status === 'rejected') {
       toast({
         title: 'Could not copy webhook link',

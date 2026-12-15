@@ -8,8 +8,8 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
-import { getLandingPath } from '@/hooks/use-desktop-viewport'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { landingPath } from '@/lib/navigation/landing-path'
 import { beginLoginAction } from '@/server/users/actions/begin-login-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { authPageHref, requiredPasswordChangePath, safeReturnPath } from '@/shared/model/auth-return-path'
@@ -61,7 +61,7 @@ export default function LoginCard({
     navigate(
       passwordChangeRequired
         ? authPageHref(requiredPasswordChangePath, returnTo)
-        : (safeReturnPath(returnTo) ?? getLandingPath())
+        : (safeReturnPath(returnTo) ?? landingPath)
     )
   }
 

@@ -15,13 +15,17 @@ export type DetailField = {
   fullWidth?: boolean
 }
 
+/** Builds placeholder fields for a loading `DetailFields`, which shows skeletons in place of labels and values. */
+export const loadingDetailFields = (count: number): DetailField[] =>
+  Array.from({ length: count }, (_, index) => ({ label: `Field ${index}`, value: null }))
+
 type DetailFieldLayout = 'grid' | 'list' | 'columns'
 
 /**
  * One label and value of a detail list. `grid` stacks the label over the value; `list` and `columns` place them side
  * by side in the two columns of the parent `dl`, `list` as compact monospace rows and `columns` with the grid's type.
  */
-const DetailFieldRow = ({
+export const DetailFieldRow = ({
   label,
   copyValue,
   code = false,

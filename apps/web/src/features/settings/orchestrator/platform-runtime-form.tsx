@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { PlatformRuntimeFieldsSection } from '@/features/settings/orchestrator/platform-runtime-fields-section'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
@@ -122,16 +121,7 @@ export const PlatformRuntimeForm = ({
           tone='warning'
           title='Runtime defaults could not be refreshed'
           description='Your draft is kept. Settings and maintenance will be available when the runtime service responds.'
-          actions={
-            <MutationButton
-              variant='ghost'
-              pending={refreshing}
-              pendingLabel='Retrying…'
-              onClick={refresh}
-            >
-              Try again
-            </MutationButton>
-          }
+          retry={{ pending: refreshing, onRetry: refresh }}
         />
       ) : null}
       <PlatformRuntimeFieldsSection

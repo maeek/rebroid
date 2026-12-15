@@ -7,6 +7,7 @@ import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { sendBff } from '@/lib/http/bff'
 import { authPageHref } from '@/shared/model/auth-return-path'
+import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { BackupFilesGrid } from './backup-files-grid'
@@ -77,29 +78,19 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
                 if (file) void controller.uploadFile(file)
               }}
             />
-            <Button
+            <PageHeaderActionButton
               variant='outline'
+              icon={IconUpload}
+              label='Upload'
               disabled={loading || upload !== null}
               onClick={() => fileInput.current?.click()}
-              className='max-sm:size-(--page-header-control-visual-size) max-sm:p-0 max-sm:has-[>svg]:px-0'
-            >
-              <IconUpload
-                aria-hidden='true'
-                className='size-4'
-              />
-              <span className='max-sm:sr-only'>Upload</span>
-            </Button>
-            <Button
+            />
+            <PageHeaderActionButton
+              icon={IconPlus}
+              label='Create backup'
               disabled={loading || activeJob !== null}
               onClick={() => setCreateOpen(true)}
-              className='max-sm:size-(--page-header-control-visual-size) max-sm:p-0 max-sm:has-[>svg]:px-0'
-            >
-              <IconPlus
-                aria-hidden='true'
-                className='size-4'
-              />
-              <span className='max-sm:sr-only'>Create backup</span>
-            </Button>
+            />
           </>
         }
       />

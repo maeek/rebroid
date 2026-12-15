@@ -22,6 +22,7 @@ import {
   networkHasAttachedContainers
 } from './runtime-networks-section-model'
 import { createNetworkColumns } from './runtime-networks-table-parts'
+import { removeResourceCopy } from './runtime-remove-copy'
 import type {
   PlatformNetwork,
   PlatformNetworksGridResult,
@@ -69,6 +70,7 @@ export const RuntimeNetworksSection = ({
   add('dockerScope', 'Scope', gridQuery.dockerScope || undefined, undefined)
   add('trait', 'Characteristic', gridQuery.trait === 'all' ? undefined : gridQuery.trait, 'all')
   add('attachment', 'Containers', gridQuery.attachment === 'all' ? undefined : gridQuery.attachment, 'all')
+  const removeCopy = removeResourceCopy('network', pendingRemove?.map(network => network.name) ?? [])
 
   return (
     <>
@@ -182,13 +184,9 @@ export const RuntimeNetworksSection = ({
 
       <ConfirmMutationDialog
         open={Boolean(pendingRemove)}
-        title={
-          pendingRemove?.length === 1
-            ? `Remove “${pendingRemove[0]?.name}”?`
-            : `Remove ${pendingRemove?.length ?? 0} networks?`
-        }
+        title={removeCopy.title}
         description='Permanently remove these network settings from Docker. Docker requires you to detach any containers first.'
-        confirmLabel={pendingRemove?.length === 1 ? 'Remove network' : 'Remove networks'}
+        confirmLabel={removeCopy.confirmLabel}
         pendingLabel='Removing…'
         pending={busyId !== null}
         onOpenChange={open => {

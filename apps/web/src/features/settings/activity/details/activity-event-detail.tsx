@@ -5,10 +5,7 @@ import type { ReactNode } from 'react'
 import { IconChevronDown, IconChevronUp, IconX } from '@tabler/icons-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CopyButton } from '@/components/ui/copy-button'
-import { RowActions } from '@/components/ui/row-actions'
 import { SegmentedControl } from '@/components/ui/segmented-control'
-import { cn } from '@/lib/utils'
 import {
   auditActionLabel,
   auditActorLabel,
@@ -16,6 +13,7 @@ import {
   auditValueLabel
 } from '@/shared/model/audit-event-presentation'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
+import { DetailFieldRow } from '@/shared/ui/detail-fields'
 import { JsonViewer } from '@/shared/ui/json-viewer'
 import { activityEventDataFields, activityEventSummary } from './activity-event-presentation'
 import type { AuditEvent } from '@/shared/contracts/audit'
@@ -26,40 +24,6 @@ export type ActivityEventNavigation = {
   onPrevious?: () => void
   onNext?: () => void
 }
-
-const Property = ({
-  label,
-  children,
-  copyValue,
-  code = false
-}: {
-  label: string
-  children: ReactNode
-  copyValue?: string
-  code?: boolean
-}) => (
-  <div
-    data-row-actions-scope
-    className='group/detail col-span-2 grid grid-cols-subgrid items-start'
-  >
-    <dt className='flex min-h-6 min-w-0 items-center gap-1 text-xs font-medium text-foreground-muted touch:text-sm/5'>
-      <span>{label}</span>
-      {copyValue ? (
-        <RowActions>
-          <CopyButton
-            iconOnly
-            aria-label={`Copy ${label}`}
-            value={copyValue}
-            className='size-6 text-foreground-muted [&_svg]:size-3.5'
-          />
-        </RowActions>
-      ) : null}
-    </dt>
-    <dd className={cn('min-w-0 text-sm leading-6 [overflow-wrap:anywhere] touch:text-base/6', code && 'font-mono')}>
-      {children}
-    </dd>
-  </div>
-)
 
 const Muted = ({ children }: { children: ReactNode }) => <span className='text-foreground-muted'>{children}</span>
 
@@ -194,15 +158,22 @@ export const ActivityEventDetail = ({
         {actions ? <div className='flex flex-wrap gap-2'>{actions}</div> : null}
 
         <dl className='grid min-w-0 grid-cols-[minmax(6rem,max-content)_minmax(0,1fr)] gap-x-4 gap-y-2'>
-          <Property
+          <DetailFieldRow
+            layout='columns'
             label='Action'
             code
             copyValue={event.action}
           >
             {event.action}
-          </Property>
-          <Property label='Category'>{auditValueLabel(event.category)}</Property>
-          <Property
+          </DetailFieldRow>
+          <DetailFieldRow
+            layout='columns'
+            label='Category'
+          >
+            {auditValueLabel(event.category)}
+          </DetailFieldRow>
+          <DetailFieldRow
+            layout='columns'
             label='Actor'
             copyValue={event.actorUserId ?? undefined}
           >
@@ -213,34 +184,46 @@ export const ActivityEventDetail = ({
                 <span className='font-mono'>{event.actorUserId}</span>
               </Muted>
             ) : null}
-          </Property>
+          </DetailFieldRow>
           {hasTarget ? (
-            <Property label='Target'>
+            <DetailFieldRow
+              layout='columns'
+              label='Target'
+            >
               {target}
               {event.resourceType && auditValueLabel(event.resourceType).toLowerCase() !== target.toLowerCase() ? (
                 <Muted> · {auditValueLabel(event.resourceType)}</Muted>
               ) : null}
-            </Property>
+            </DetailFieldRow>
           ) : null}
           {event.resourceId ? (
-            <Property
+            <DetailFieldRow
+              layout='columns'
               label='Resource ID'
               code
               copyValue={event.resourceId}
             >
               {event.resourceId}
-            </Property>
+            </DetailFieldRow>
           ) : null}
           {event.sourceIp ? (
-            <Property
+            <DetailFieldRow
+              layout='columns'
               label='Source IP'
               code
               copyValue={event.sourceIp}
             >
               {event.sourceIp}
-            </Property>
+            </DetailFieldRow>
           ) : null}
-          {event.userAgent ? <Property label='User agent'>{event.userAgent}</Property> : null}
+          {event.userAgent ? (
+            <DetailFieldRow
+              layout='columns'
+              label='User agent'
+            >
+              {event.userAgent}
+            </DetailFieldRow>
+          ) : null}
         </dl>
 
         <RecordedData details={event.details} />

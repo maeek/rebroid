@@ -13,10 +13,10 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
@@ -25,6 +25,7 @@ import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { cn } from '@/lib/utils'
 import { addWebhookListenerAction, createWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { SecretReveal } from '@/shared/ui/secret-reveal'
 import { bindingIssue, listenerBindings, ListenerInputs } from '../../pages/webhooks/listener-inputs'
 import { ListenerTargetFields, useListenerTarget } from '../../pages/webhooks/listener-target'
 import { WebhookExpiryField, WebhookMethodField } from '../../pages/webhooks/method-field'
@@ -176,7 +177,10 @@ export function AddTriggerDialog({
                 Requests to this URL run {workflow.name}. Copy it into the sending service now: it is not shown again.
               </DialogDescription>
             </DialogHeader>
-            <CreatedUrl url={created.url} />
+            <SecretReveal
+              value={created.url}
+              className='font-mono text-sm'
+            />
             <DialogFooter>
               <CopyButton
                 value={created.url}
@@ -215,7 +219,10 @@ export function AddTriggerDialog({
                 {created ? (
                   <div className='grid gap-2'>
                     <p className='text-sm'>{created.name} was created. Copy its URL now: it is only shown once.</p>
-                    <CreatedUrl url={created.url} />
+                    <SecretReveal
+                      value={created.url}
+                      className='font-mono text-sm'
+                    />
                     <CopyButton
                       value={created.url}
                       label='Copy URL'
@@ -316,39 +323,32 @@ export function AddTriggerDialog({
                   title={error}
                 />
               )}
-              <DialogFooter>
-                {canWebhook && !created && (
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    className='sm:mr-auto'
-                    onClick={() => {
-                      setError('')
-                      setStep('choose')
-                    }}
-                    disabled={pending}
-                  >
-                    <IconArrowLeft aria-hidden />
-                    Back
-                  </Button>
-                )}
-                <Button
-                  type='button'
-                  variant='secondary'
-                  onClick={() => changeOpen(false)}
-                  disabled={pending}
-                >
-                  {created ? 'Close' : 'Cancel'}
-                </Button>
-                <MutationButton
-                  pending={pending}
-                  pendingLabel={creating ? 'Creating…' : 'Adding…'}
-                  type='submit'
-                  disabled={!ready}
-                >
-                  {creating ? 'Create webhook and add trigger' : 'Add trigger'}
-                </MutationButton>
-              </DialogFooter>
+              <DialogActions
+                leading={
+                  canWebhook &&
+                  !created && (
+                    <Button
+                      type='button'
+                      variant='ghost'
+                      className='sm:mr-auto'
+                      onClick={() => {
+                        setError('')
+                        setStep('choose')
+                      }}
+                      disabled={pending}
+                    >
+                      <IconArrowLeft aria-hidden />
+                      Back
+                    </Button>
+                  )
+                }
+                cancelLabel={created ? 'Close' : 'Cancel'}
+                onCancel={() => changeOpen(false)}
+                pending={pending}
+                pendingLabel={creating ? 'Creating…' : 'Adding…'}
+                disabled={!ready}
+                submitLabel={creating ? 'Create webhook and add trigger' : 'Add trigger'}
+              />
             </form>
           </>
         )}
@@ -387,8 +387,4 @@ function TriggerTile({
       <span className='text-sm text-foreground-muted'>{description}</span>
     </button>
   )
-}
-
-function CreatedUrl({ url }: { url: string }) {
-  return <code className='break-all select-all rounded-control bg-surface-band p-3 font-mono text-sm'>{url}</code>
 }

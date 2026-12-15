@@ -1,6 +1,6 @@
 import { assertPlatformAdmin, getCurrentUser } from '@/server/auth/authorization'
 import { runResponseRouteHandler } from '@/server/http/route-handler'
-import { getSystemStats } from '@/server/system/system-stats'
+import { getSystemStats } from '@/server/platform/system-stats'
 
 export const dynamic = 'force-dynamic'
 

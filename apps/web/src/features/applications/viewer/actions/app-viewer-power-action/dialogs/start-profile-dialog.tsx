@@ -1,9 +1,8 @@
 'use client'
 
 import { IconPlayerPlayFilled } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { MutationButton } from '@/components/ui/mutation-button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { useRuntimePowerActionContext } from '@/features/applications/viewer/actions/app-viewer-power-action/runtime-power-action-context'
 import { ApplicationProfileSelect } from '@/shared/ui/application-profile/application-profile-select'
 
@@ -49,24 +48,19 @@ export const StartProfileDialog = () => {
           onModeChange={onModeChange}
           onNameChange={onNameChange}
         />
-        <DialogFooter>
-          <Button
-            variant='secondary'
-            disabled={isRunningAction}
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
-          <MutationButton
-            disabled={!app}
-            pending={isRunningAction}
-            pendingLabel='Starting…'
-            onClick={onStart}
-          >
-            <IconPlayerPlayFilled className='size-4' />
-            Start app
-          </MutationButton>
-        </DialogFooter>
+        <DialogActions
+          onCancel={() => onOpenChange(false)}
+          disabled={!app}
+          pending={isRunningAction}
+          pendingLabel='Starting…'
+          onSubmit={onStart}
+          submitLabel={
+            <>
+              <IconPlayerPlayFilled className='size-4' />
+              Start app
+            </>
+          }
+        />
       </DialogContent>
     </Dialog>
   )

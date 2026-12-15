@@ -12,7 +12,9 @@ import {
   RuntimeImagePullNotice,
   RuntimeImagePullStatus
 } from '@/features/platform/components/runtime-image-pull-notice'
+import { removeResourceCopy } from '@/features/platform/components/runtime-remove-copy'
 import { useRuntimeImagePull } from '@/features/platform/components/use-runtime-image-pull'
+import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
@@ -27,8 +29,8 @@ import { resolvePlatformImageRuntimeMetadata } from '@/shared/model/runtime-imag
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent } from '@/shared/ui/page/page-layout'
-import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
-import { PlatformLabelsSection } from '@/shared/ui/platform/platform-labels-section'
+import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
+import { PlatformDetailPanel, PlatformDetailPanelsLoading } from '@/shared/ui/platform/platform-detail-panel'
 import { StateView } from '@/shared/ui/state-view'
 import { readImageInspect } from './inspect/docker-inspect'
 import { DockerInspectView } from './inspect/docker-inspect-view'
@@ -145,9 +147,8 @@ export const RuntimeImageDetail = ({
 
       <ConfirmMutationDialog
         open={removeDialogOpen}
-        title={`Remove “${imageDisplayName(image)}”?`}
+        {...removeResourceCopy('image', [imageDisplayName(image)])}
         description='Permanently remove this image from Docker. Images used by containers may require additional cleanup.'
-        confirmLabel='Remove image'
         pending={isRemoving}
         pendingLabel='Removing…'
         onConfirm={() => void removeImage()}
@@ -321,21 +322,7 @@ const ImageOverview = ({ details }: { details: PlatformImageDetails }) => {
   )
 }
 
-const ImageOverviewLoading = () => (
-  <>
-    {['Image', 'Used by'].map(title => (
-      <PlatformDetailPanel
-        key={title}
-        title={title}
-      >
-        <DetailFields
-          loading
-          fields={Array.from({ length: 4 }, (_, index) => ({ label: `Field ${index}`, value: null }))}
-        />
-      </PlatformDetailPanel>
-    ))}
-  </>
-)
+const ImageOverviewLoading = () => <PlatformDetailPanelsLoading titles={['Image', 'Used by']} />
 
 export const RuntimeImagePageContent = ({
   details,
@@ -360,7 +347,7 @@ export const RuntimeImagePageContent = ({
         section={{ label: 'Docker' }}
         breadcrumbLabel={image ? undefined : 'Image'}
         trail={[{ label: 'Images', href: '/runtime/images' }]}
-        title={image ? imageDisplayName(image) : <Skeleton className='h-9 w-64 max-w-full max-sm:h-7' />}
+        title={image ? imageDisplayName(image) : <PageTitleSkeleton />}
         badges={image ? <RuntimeImageBadges image={image} /> : <Skeleton className='h-5 w-24' />}
         meta={
           <span className='inline-flex flex-wrap gap-x-2'>

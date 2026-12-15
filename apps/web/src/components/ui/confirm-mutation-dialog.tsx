@@ -1,19 +1,10 @@
 'use client'
 
 import { useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { focusRingClassName } from '@/components/ui/surface'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
@@ -135,28 +126,18 @@ export const ConfirmMutationDialog = ({
           ) : null}
           {displayed.error ? <Notice tone='danger'>{displayed.error}</Notice> : null}
         </div>
-        <DialogFooter className='px-5 pt-1 pb-5 sm:px-6 sm:pb-6'>
-          <DialogClose asChild>
-            <Button
-              ref={cancelRef}
-              type='button'
-              variant='ghost'
-              disabled={pending}
-            >
-              {cancelLabel}
-            </Button>
-          </DialogClose>
-          <MutationButton
-            type='button'
-            variant={displayed.tone === 'danger' ? 'danger' : 'primary'}
-            disabled={!open || confirmDisabled || !matches}
-            pending={pending}
-            pendingLabel={pendingLabel}
-            onClick={onConfirm}
-          >
-            {displayed.confirmLabel}
-          </MutationButton>
-        </DialogFooter>
+        <DialogActions
+          className='px-5 pt-1 pb-5 sm:px-6 sm:pb-6'
+          cancelRef={cancelRef}
+          cancelVariant='ghost'
+          cancelLabel={cancelLabel}
+          submitVariant={displayed.tone === 'danger' ? 'danger' : 'primary'}
+          disabled={!open || confirmDisabled || !matches}
+          pending={pending}
+          pendingLabel={pendingLabel}
+          onSubmit={onConfirm}
+          submitLabel={displayed.confirmLabel}
+        />
       </DialogContent>
     </Dialog>
   )

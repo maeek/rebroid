@@ -13,13 +13,14 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { renameWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
+import { SecretReveal } from '@/shared/ui/secret-reveal'
 import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 export type Issued = { endpoint: WebhookEndpoint; capability: string }
 export type FinalFocus = ComponentProps<typeof DialogContent>['finalFocus']
@@ -46,7 +47,7 @@ export function WebhookUrlDialog({
           <DialogTitle>Copy webhook URL</DialogTitle>
           <DialogDescription>Save this URL in your integration. Anyone with it can send an event.</DialogDescription>
         </DialogHeader>
-        <code className='break-all select-all rounded-control bg-surface-band p-3'>{url}</code>
+        <SecretReveal value={url} />
         <DialogFooter>
           <CopyButton
             value={url}
@@ -192,24 +193,13 @@ export function RenameWebhookDialog({
               title={error}
             />
           )}
-          <DialogFooter>
-            <Button
-              type='button'
-              variant='secondary'
-              disabled={pending}
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <MutationButton
-              type='submit'
-              disabled={!name.trim() || name.trim() === endpoint.name}
-              pending={pending}
-              pendingLabel='Saving…'
-            >
-              Save name
-            </MutationButton>
-          </DialogFooter>
+          <DialogActions
+            onCancel={() => setOpen(false)}
+            disabled={!name.trim() || name.trim() === endpoint.name}
+            pending={pending}
+            pendingLabel='Saving…'
+            submitLabel='Save name'
+          />
         </form>
       </DialogContent>
     </Dialog>

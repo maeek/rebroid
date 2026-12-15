@@ -3,13 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
+import { readApplicationLogs } from '@/features/applications/viewer/logs/read-application-logs'
 import { toast } from '@/hooks/use-toast'
 import { ActionResultError } from '@/shared/actions/action-result'
-import { readApplicationLogs } from '@/shared/model/applications/read-application-logs'
 import { useApplicationLogs } from './use-application-logs'
 import type { ApplicationLog } from '@/shared/contracts/application'
 
-vi.mock('@/shared/model/applications/read-application-logs', () => ({ readApplicationLogs: vi.fn() }))
+vi.mock('@/features/applications/viewer/logs/read-application-logs', () => ({ readApplicationLogs: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast: vi.fn() }))
 const clients: QueryClient[] = []
 const createWrapper = () => {

@@ -45,12 +45,10 @@ const noop = () => undefined
 export const WorkflowEditorPreview = ({
   creating = false,
   canDraftFromPrompt = false,
-  withReferences = false,
   long = false
 }: {
   creating?: boolean
   canDraftFromPrompt?: boolean
-  withReferences?: boolean
   long?: boolean
 }) => {
   const router = useRouter()
@@ -64,17 +62,7 @@ export const WorkflowEditorPreview = ({
           steps: [
             defaultStep('android.viewerCommand', 1, 'wake'),
             { ...defaultStep('android.wait', 2, 'wait'), id: 'wait' },
-            {
-              ...defaultStep('debug.log', 3, 'log'),
-              id: 'log',
-              ...(withReferences
-                ? {
-                    withJson: JSON.stringify({
-                      message: { $ref: { source: 'stepOutput', stepId: 'wait', outputKey: 'summary' } }
-                    })
-                  }
-                : {})
-            },
+            { ...defaultStep('debug.log', 3, 'log'), id: 'log' },
             ...(long
               ? Array.from({ length: 24 }, (_, index) => defaultStep('android.wait', index + 4, `wait-${index + 4}`))
               : [])

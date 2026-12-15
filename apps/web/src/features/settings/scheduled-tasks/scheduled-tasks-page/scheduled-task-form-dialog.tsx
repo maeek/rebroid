@@ -1,19 +1,11 @@
 'use client'
 
 import { IconDeviceFloppy, IconPlus } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -184,25 +176,18 @@ export const ScheduledTaskFormDialog = () => {
                 />
               </FormField>
             ) : null}
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='secondary'
-                disabled={isSaving}
-                onClick={() => closeForm(false)}
-              >
-                Cancel
-              </Button>
-              <MutationButton
-                type='submit'
-                disabled={form.name.trim().length < 2}
-                pending={isSaving}
-                pendingLabel={isEditing ? 'Saving changes…' : 'Creating task…'}
-              >
-                {isEditing ? <IconDeviceFloppy className='size-4' /> : <IconPlus className='size-4' />}
-                {isEditing ? 'Save changes' : 'Create task'}
-              </MutationButton>
-            </DialogFooter>
+            <DialogActions
+              onCancel={() => closeForm(false)}
+              disabled={form.name.trim().length < 2}
+              pending={isSaving}
+              pendingLabel={isEditing ? 'Saving changes…' : 'Creating task…'}
+              submitLabel={
+                <>
+                  {isEditing ? <IconDeviceFloppy className='size-4' /> : <IconPlus className='size-4' />}
+                  {isEditing ? 'Save changes' : 'Create task'}
+                </>
+              }
+            />
           </form>
         </DialogContent>
       </Dialog>

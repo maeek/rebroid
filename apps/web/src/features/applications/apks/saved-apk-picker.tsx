@@ -6,13 +6,12 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { usePickerOptions } from '@/hooks/use-picker-options'
@@ -147,36 +146,28 @@ export const SavedApkPicker = ({
             </FormField>
           ) : null}
         </div>
-        <DialogFooter>
-          {loadError ? (
-            <Button
-              type='button'
-              variant='ghost'
-              onClick={retry}
-              disabled={loading || pending}
-            >
-              Retry
-            </Button>
-          ) : null}
-          <Button
-            ref={cancelButton}
-            type='button'
-            variant='ghost'
-            onClick={close}
-            disabled={pending}
-          >
-            Cancel
-          </Button>
-          <MutationButton
-            type='button'
-            pending={pending}
-            pendingLabel='Selecting…'
-            disabled={!canChoose}
-            onClick={() => void choose()}
-          >
-            Use APK
-          </MutationButton>
-        </DialogFooter>
+        <DialogActions
+          leading={
+            loadError ? (
+              <Button
+                type='button'
+                variant='ghost'
+                onClick={retry}
+                disabled={loading || pending}
+              >
+                Retry
+              </Button>
+            ) : null
+          }
+          cancelRef={cancelButton}
+          cancelVariant='ghost'
+          onCancel={close}
+          pending={pending}
+          pendingLabel='Selecting…'
+          disabled={!canChoose}
+          onSubmit={() => void choose()}
+          submitLabel='Use APK'
+        />
       </DialogContent>
     </Dialog>
   )

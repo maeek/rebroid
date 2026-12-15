@@ -1,14 +1,14 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
-import { getSystemStats } from '@/server/system/system-stats'
+import { getSystemStats } from '@/server/platform/system-stats'
 import { GET } from './route'
 
 vi.mock('@/server/auth/authorization', async () => ({
   getCurrentUser: vi.fn(),
   assertPlatformAdmin: (await import('@/server/auth/permission-errors')).assertPlatformAdmin
 }))
-vi.mock('@/server/system/system-stats', () => ({ getSystemStats: vi.fn() }))
+vi.mock('@/server/platform/system-stats', () => ({ getSystemStats: vi.fn() }))
 vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn() } }))
 
 type User = Awaited<ReturnType<typeof getCurrentUser>>

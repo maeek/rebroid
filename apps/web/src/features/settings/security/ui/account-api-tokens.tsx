@@ -16,9 +16,9 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -27,6 +27,7 @@ import { generateApiTokenAction, revokeApiTokenAction } from '@/server/users/act
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { apiTokenExpiryDays, type ApiTokenSummary, type ApiTokenScope } from '@/shared/contracts/api-token'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
+import { SecretReveal } from '@/shared/ui/secret-reveal'
 
 function GenerateTokenDialog({ scopes, onGenerated }: { scopes: ApiTokenScope[]; onGenerated: () => void }) {
   const [open, setOpen] = useState(false)
@@ -91,7 +92,7 @@ function GenerateTokenDialog({ scopes, onGenerated }: { scopes: ApiTokenScope[];
         </DialogHeader>
         {credential ? (
           <>
-            <code className='break-all select-all rounded-control bg-surface-band p-3'>{credential}</code>
+            <SecretReveal value={credential} />
             <DialogFooter>
               <CopyButton
                 value={credential}
@@ -187,24 +188,13 @@ function GenerateTokenDialog({ scopes, onGenerated }: { scopes: ApiTokenScope[];
                 title={error}
               />
             )}
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='secondary'
-                disabled={pending}
-                onClick={() => changeOpen(false)}
-              >
-                Cancel
-              </Button>
-              <MutationButton
-                type='submit'
-                disabled={!name.trim() || !selected.length}
-                pending={pending}
-                pendingLabel='Generating…'
-              >
-                Generate token
-              </MutationButton>
-            </DialogFooter>
+            <DialogActions
+              onCancel={() => changeOpen(false)}
+              disabled={!name.trim() || !selected.length}
+              pending={pending}
+              pendingLabel='Generating…'
+              submitLabel='Generate token'
+            />
           </form>
         )}
       </DialogContent>

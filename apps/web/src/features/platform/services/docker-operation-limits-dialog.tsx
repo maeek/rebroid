@@ -1,9 +1,8 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
-import { DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { dockerOperationLimitFields } from './docker-operation-limit-fields'
@@ -80,25 +79,13 @@ export const DockerOperationLimitsDialog = ({
           description={error}
         />
       ) : null}
-      <DialogFooter>
-        <Button
-          type='button'
-          variant='secondary'
-          disabled={pending}
-          onClick={onCancel}
-        >
-          Cancel
-        </Button>
-        <MutationButton
-          type='submit'
-          pending={pending}
-          animate
-          pendingLabel='Saving…'
-          disabled={!canSave}
-        >
-          Save limits
-        </MutationButton>
-      </DialogFooter>
+      <DialogActions
+        onCancel={onCancel}
+        pending={pending}
+        pendingLabel='Saving…'
+        disabled={!canSave}
+        submitLabel='Save limits'
+      />
     </form>
   </DialogContent>
 )

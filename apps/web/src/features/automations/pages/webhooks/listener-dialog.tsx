@@ -8,13 +8,12 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -207,24 +206,13 @@ export const WebhookListenerDialog = ({
               title={error}
             />
           )}
-          <DialogFooter>
-            <Button
-              type='button'
-              variant='secondary'
-              onClick={() => changeOpen(false)}
-              disabled={pending}
-            >
-              Cancel
-            </Button>
-            <MutationButton
-              pending={pending}
-              pendingLabel='Saving…'
-              type='submit'
-              disabled={!endpointId || workflow?.inputRevision === undefined || (!listener && !target.device)}
-            >
-              {listener ? 'Save bindings' : 'Add listener'}
-            </MutationButton>
-          </DialogFooter>
+          <DialogActions
+            onCancel={() => changeOpen(false)}
+            pending={pending}
+            pendingLabel='Saving…'
+            disabled={!endpointId || workflow?.inputRevision === undefined || (!listener && !target.device)}
+            submitLabel={listener ? 'Save bindings' : 'Add listener'}
+          />
         </form>
       </DialogContent>
     </Dialog>

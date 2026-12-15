@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { useValueChange } from '@/hooks/use-value-change'
 import type { ServiceContainers } from '@/shared/contracts/diagnostics'
@@ -56,16 +55,7 @@ export const ServiceContainerLinksStatus = ({
       tone='warning'
       title='Docker log links could not be loaded'
       description={containers ? 'Previously matched containers are still shown.' : undefined}
-      actions={
-        <MutationButton
-          variant='ghost'
-          pending={refreshing}
-          pendingLabel='Retrying…'
-          onClick={onRetry}
-        >
-          Try again
-        </MutationButton>
-      }
+      retry={{ pending: refreshing, onRetry }}
     />
   )
 }

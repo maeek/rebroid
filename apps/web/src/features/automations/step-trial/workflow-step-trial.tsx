@@ -10,7 +10,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { toast } from '@/hooks/use-toast'
+import { useCopyAction } from '@/hooks/use-copy-action'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationStepAction } from '@/server/orchestrator/automations/automation-run-actions'
@@ -227,14 +227,10 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
   }
 
   const selectedSteps = tried.filter(step => selectedIds.has(step.id)).reverse()
-  const copyYaml = async () => {
-    try {
-      await navigator.clipboard.writeText(triedStepsYaml(selectedSteps))
-      toast({ title: selectedSteps.length === 1 ? 'Step copied' : `${selectedSteps.length} steps copied` })
-    } catch {
-      toast({ title: 'Could not copy the steps', variant: 'danger' })
-    }
-  }
+  const copyYaml = useCopyAction({
+    success: selectedSteps.length === 1 ? 'Step copied' : `${selectedSteps.length} steps copied`,
+    failure: 'Could not copy the steps'
+  })
   const openWorkflow = () => {
     const ownerUserId = commandsQuery.data?.ownerUserId
     const sourceRunId = selectedSteps.findLast(step => step.run)?.run?.id
@@ -249,14 +245,8 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
         tone='warning'
         title='Could not load steps'
         description={getDisplayErrorMessage(commandsQuery.error)}
-      >
-        <Button
-          variant='outline'
-          onClick={() => void commandsQuery.refetch()}
-        >
-          Retry
-        </Button>
-      </Notice>
+        retry={{ onRetry: () => void commandsQuery.refetch(), label: 'Retry', variant: 'outline', placement: 'body' }}
+      />
     )
   }
 
@@ -370,7 +360,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
             <Button
               variant='secondary'
               size='sm'
-              onClick={() => void copyYaml()}
+              onClick={() => void copyYaml(triedStepsYaml(selectedSteps))}
             >
               <IconCopy />
               Copy as YAML

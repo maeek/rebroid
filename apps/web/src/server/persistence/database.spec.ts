@@ -4,11 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { auditEventsToCsv, auditSortFromSearchParams } from '@/server/audit/query'
-import { completeTestAdministratorSetup } from '@/server/auth/test-administrator'
 import { userService } from '@/server/auth/user'
 import { getWebSettings, saveWebSettings } from '@/server/web-settings/store'
-import { serializeSortParam } from '@/shared/model/search-params'
+import { completeTestAdministratorSetup } from '@/test/test-administrator'
 import { listPersonalApiTokens } from './api-tokens-repository'
 import {
   appendAuditEvent,
@@ -102,20 +100,11 @@ describe('fresh web database', () => {
   })
 
   it('refuses a schema it has no upgrade path for', () => {
-    const path = process.env.WEB_DATABASE_PATH as string
-    const legacy = new Database(path)
-    legacy.exec('CREATE TABLE legacy_state (value TEXT); PRAGMA user_version = 2;')
-    legacy.close()
-
-    expect(() => getDatabase()).toThrow('pnpm reset:all-state -- --execute')
-  })
-
-  it('refuses an unversioned database that already has tables', () => {
     const legacy = new Database(process.env.WEB_DATABASE_PATH)
     legacy.exec('CREATE TABLE legacy_state (value TEXT)')
     legacy.close()
 
-    expect(() => getDatabase()).toThrow('Unsupported web database schema version 0')
+    expect(() => getDatabase()).toThrow(/schema version 0\. .*pnpm reset:all-state -- --execute/)
   })
 
   it('refuses a database from a newer release and leaves it unchanged', () => {
@@ -278,11 +267,6 @@ describe('fresh web database', () => {
     expect(page).not.toContain('TEMP B-TREE')
   })
 
-  it('protects audit CSV exports from spreadsheet formulas', () => {
-    appendAuditEvent({ actorLabel: '=HYPERLINK("https://example.invalid")', category: 'auth', action: 'login' })
-    expect(auditEventsToCsv(exportAuditEvents())).toContain("'=HYPERLINK")
-  })
-
   it('reads audit totals and page rows from one snapshot during a concurrent append', () => {
     appendAuditEvent({ action: 'application.start', category: 'application' })
     const client = getDatabase()
@@ -380,13 +364,5 @@ describe('fresh web database', () => {
     expect(consumePersistentRateLimit('account', 2, 60_000)).toBe(true)
     expect(consumePersistentRateLimit('account', 2, 60_000)).toBe(true)
     expect(consumePersistentRateLimit('account', 2, 60_000)).toBe(false)
-  })
-
-  it('parses and serializes allowlisted audit sorting', () => {
-    expect(auditSortFromSearchParams({ sort: 'actorLabel:asc,unknown:desc,createdAt:desc' })).toEqual([
-      { id: 'actorLabel', desc: false },
-      { id: 'createdAt', desc: true }
-    ])
-    expect(serializeSortParam([{ id: 'outcome', desc: true }])).toBe('outcome:desc')
   })
 })

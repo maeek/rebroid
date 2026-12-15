@@ -1,7 +1,7 @@
 import { IconAlertTriangle, IconCheck, IconLoader2, IconTool } from '@tabler/icons-react'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
+import { AiToolDetails } from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-message'
 import { cn } from '@/lib/utils'
-import { AiToolDetails } from '@/shared/ui/ai/ai-message'
 import type { ToolTimelineItem } from '../ai-agent-chat-event-utils'
 
 type ToolEventRowValue = {

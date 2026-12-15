@@ -1,20 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Section } from '@/components/ui/section'
@@ -374,25 +365,13 @@ export const CreateBackupDialog = ({
               />
             ) : null}
           </div>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={pending}
-              >
-                Cancel
-              </Button>
-            </DialogClose>
-            <MutationButton
-              type='submit'
-              pending={pending}
-              pendingLabel='Starting…'
-              disabled={Boolean(errors.space)}
-            >
-              Create backup
-            </MutationButton>
-          </DialogFooter>
+          <DialogActions
+            cancelVariant='ghost'
+            pending={pending}
+            pendingLabel='Starting…'
+            disabled={Boolean(errors.space)}
+            submitLabel='Create backup'
+          />
         </form>
       </DialogContent>
     </Dialog>

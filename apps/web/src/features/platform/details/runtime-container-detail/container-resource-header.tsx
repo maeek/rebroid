@@ -19,6 +19,7 @@ import { ContainerStateBadge } from '@/features/platform/components/runtime-cont
 import { formatUptime } from '@/lib/format-duration'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { PageHeader } from '@/shared/ui/page/page-header'
+import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { useContainerDetailContext, useContainerDetailControllerContext } from './container-detail-context'
 import { canRestartThroughDevice, type ContainerPendingAction } from './container-detail-utils'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
@@ -188,7 +189,7 @@ export const ContainerResourceHeading = ({
       section={{ label: 'Docker' }}
       breadcrumbLabel={container ? undefined : 'Container'}
       trail={[{ label: 'Containers', href: '/runtime/containers' }]}
-      title={container?.names[0] ?? container?.shortId ?? <Skeleton className='h-9 w-64 max-w-full max-sm:h-7' />}
+      title={container?.names[0] ?? container?.shortId ?? <PageTitleSkeleton />}
       badges={
         <>
           {!container ? <Skeleton className='h-5 w-24' /> : null}

@@ -1,9 +1,6 @@
 import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { OperatorApksClient } from '@/features/applications/apks/pages/catalog/operator-client'
-import { OperatorApksLoading } from '@/features/applications/apks/pages/catalog/operator-loading'
-import { ApkLibraryPageClient } from '@/features/applications/apks/pages/library/page-client'
-import { ApkLibraryPageLoading } from '@/features/applications/apks/pages/library/page-skeleton'
 import { CreateAppPageLoading } from '@/features/applications/create/create-app-page-loading'
 import { CreateAppPreview } from '@/features/applications/create/create-app-preview'
 import { AppLoadingDisplayContext } from '@/features/applications/detail/app-loading-display-context'
@@ -20,7 +17,6 @@ import {
   ExternalDeviceAgent
 } from '@/features/applications/pages/external-devices/device-detail-tools'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
-import { AppWorkflowRunSummaryPreview } from '@/features/applications/viewer/tools/runtime-tools-panel/workflows/app-workflow-run-summary-preview'
 import {
   AutomationCreatePageSkeleton,
   AutomationEditorPageSkeleton,
@@ -46,8 +42,7 @@ import {
 import { RuntimeContainerDetailPageLoading } from '@/features/platform/components/platform-page-skeletons/platform-container-detail-page-skeleton'
 import {
   RuntimeImageDetailPageLoading,
-  RuntimeNetworkDetailPageLoading,
-  RuntimeVolumeDetailPageLoading
+  RuntimeNetworkDetailPageLoading
 } from '@/features/platform/components/platform-page-skeletons/platform-resource-detail-page-skeleton'
 import { RuntimeContainersPageClient } from '@/features/platform/components/runtime-containers-page-client'
 import {
@@ -56,7 +51,6 @@ import {
   type RuntimeVolumeDetailPreviewState,
   type RuntimeVolumesPreviewState
 } from '@/features/platform/components/runtime-volumes-preview'
-import { SkeletonContractFixture } from '@/features/platform/components/skeleton-contract-fixture'
 import { NetworkDetachPreview } from '@/features/platform/details/network-detach/network-detach-preview'
 import { EgressGatewaysPreview } from '@/features/platform/pages/egress-gateways/egress-gateways-preview'
 import { FirewallPageClient } from '@/features/platform/pages/firewall/page-client'
@@ -129,6 +123,7 @@ import {
   UsersListPreview
 } from './preview-compositions'
 import { ReorderRefreshDisclosurePreview } from './reorder-refresh-disclosure-preview'
+import { SkeletonContractFixture } from './skeleton-contract-fixture'
 import { WorkspaceSearchPreview } from './workspace-search-preview'
 
 export const dynamic = 'force-dynamic'
@@ -168,32 +163,19 @@ export default async function SkeletonContractPage({
         <InventoryPreview />
       </WorkspaceSearchPreview>
     )
-  if (editor === 'apk-library-loading' || editor === 'apk-review-loading')
-    return (
-      <ConsoleShellPreview>
-        {editor === 'apk-library-loading' ? <OperatorApksLoading /> : <ApkLibraryPageLoading />}
-      </ConsoleShellPreview>
-    )
-  if (editor === 'apk-library-empty' || editor === 'apk-library-read-only')
+  if (editor === 'apk-library-empty')
     return (
       <ConsoleShellPreview>
         <OperatorApksClient
           entries={[]}
           canCreate
-          canUpload={editor === 'apk-library-empty'}
-          canPublish={editor === 'apk-library-empty'}
+          canUpload
+          canPublish
         />
-      </ConsoleShellPreview>
-    )
-  if (editor === 'apk-review-empty')
-    return (
-      <ConsoleShellPreview>
-        <ApkLibraryPageClient initialData={{ entries: [], canBlock: true, canDelete: true }} />
       </ConsoleShellPreview>
     )
   if (editor?.startsWith('backups-')) return <BackupsPreview state={editor.slice('backups-'.length)} />
   if (editor === 'action-feedback') return <ActionFeedbackPreview />
-  if (editor === 'workflow-run-summary') return <AppWorkflowRunSummaryPreview />
   if (editor === 'resource-navigation') return <ResourceNavigationPreview />
   if (editor === 'search-menu-log') return <SearchMenuLogPreview />
   if (editor === 'reorder-refresh-disclosure') return <ReorderRefreshDisclosurePreview />
@@ -307,9 +289,6 @@ export default async function SkeletonContractPage({
   if (
     editor === 'device-inventory' ||
     editor === 'device-inventory-outage' ||
-    editor === 'device-inventory-empty-outage' ||
-    editor === 'device-inventory-partial' ||
-    editor === 'device-inventory-enroll' ||
     editor === 'device-inventory-empty' ||
     editor === 'device-inventory-empty-partial' ||
     editor === 'device-inventory-snapshot'
@@ -323,8 +302,7 @@ export default async function SkeletonContractPage({
         <InventoryPreview
           empty={editor.startsWith('device-inventory-empty')}
           outage={editor.endsWith('-outage')}
-          partial={editor === 'device-inventory-partial' || editor === 'device-inventory-empty-partial'}
-          enrollOnly={editor === 'device-inventory-enroll'}
+          partial={editor === 'device-inventory-empty-partial'}
           snapshots={editor === 'device-inventory-snapshot'}
         />
       </ConsoleShellPreview>
@@ -339,7 +317,7 @@ export default async function SkeletonContractPage({
       </ConsoleShellPreview>
     )
   if (editor === 'external-device-workspace') {
-    const device = inventoryPreviewExternal[display === 'disconnected' ? 1 : 0]
+    const device = inventoryPreviewExternal[0]
     const view = params.view === 'ai-agent' || params.view === 'connection' ? params.view : 'overview'
     return (
       <ConsoleShellPreview manifest={inventoryPreviewManifest}>
@@ -531,7 +509,6 @@ export default async function SkeletonContractPage({
       </ConsoleShellPreview>
     )
   if (editor === 'workflow-long') return <WorkflowEditorPreview long />
-  if (editor === 'workflow-references') return <WorkflowEditorPreview withReferences />
   if (editor === 'agent') return <AppResourcePreview agent />
   if (editor === 'workflow-create') return <WorkflowEditorPreview creating />
   if (editor === 'workflow-loading') return <AutomationEditorPageSkeleton />
@@ -579,7 +556,6 @@ export default async function SkeletonContractPage({
   if (editor === 'container-loading') return <RuntimeContainerDetailPageLoading />
   if (editor === 'image-loading') return <RuntimeImageDetailPageLoading />
   if (editor === 'network-loading') return <RuntimeNetworkDetailPageLoading />
-  if (editor === 'volume-loading') return <RuntimeVolumeDetailPageLoading />
   if (editor === 'activity') return <AuditLogPreview />
   if (editor === 'activity-loading') return <ActivityPageSkeleton />
   if (editor === 'display-sessions-loading') return <CastingPageLoading />

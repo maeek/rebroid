@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
@@ -57,16 +56,7 @@ const SharedNetworkContainers = ({ planState, onRetry }: { planState: PlanState;
         tone='danger'
         title='Could not list the containers that share its network'
         description={planState.message}
-        actions={
-          <Button
-            type='button'
-            variant='outline'
-            size='sm'
-            onClick={onRetry}
-          >
-            Try again
-          </Button>
-        }
+        retry={{ onRetry, variant: 'outline', size: 'sm' }}
       />
     )
   const { plan } = planState
@@ -269,16 +259,7 @@ export const AttachEgressGatewayDialog = ({
           tone='warning'
           title={`Could not check ${gateway.containerName}`}
           description={planState.message}
-          actions={
-            <Button
-              type='button'
-              variant='outline'
-              size='sm'
-              onClick={reloadPlan}
-            >
-              Try again
-            </Button>
-          }
+          retry={{ onRetry: reloadPlan, variant: 'outline', size: 'sm' }}
         />
       ) : null}
       {mode === 'rebuild' && plan?.networkProblem ? (

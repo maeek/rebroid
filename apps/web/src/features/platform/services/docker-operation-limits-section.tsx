@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { IconPencil } from '@tabler/icons-react'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { usePollingQuery } from '@/hooks/use-polling-query'
@@ -100,17 +99,7 @@ export const DockerOperationLimitsSection = ({
               tone='danger'
               title='Operation limits unavailable'
               description='Could not load the current settings.'
-              actions={
-                <MutationButton
-                  type='button'
-                  variant='ghost'
-                  pending={isValidating}
-                  pendingLabel='Retrying…'
-                  onClick={() => void mutate()}
-                >
-                  Try again
-                </MutationButton>
-              }
+              retry={{ pending: isValidating, onRetry: () => void mutate() }}
             />
           ) : (
             <DetailFields

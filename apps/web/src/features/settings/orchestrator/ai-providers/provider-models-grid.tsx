@@ -221,14 +221,7 @@ export const ProviderModelsGrid = ({
         <Notice
           tone='warning'
           title='Could not check for active downloads'
-          actions={
-            <Button
-              variant='ghost'
-              onClick={onRetryDownloadLookup}
-            >
-              Try again
-            </Button>
-          }
+          retry={{ onRetry: () => onRetryDownloadLookup?.() }}
         />
       ) : null}
       {unconfiguredDownloads.length ? (

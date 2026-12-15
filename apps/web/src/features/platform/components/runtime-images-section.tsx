@@ -19,6 +19,7 @@ import { RuntimeImageFilters } from './runtime-grid-filter-controls'
 import { createInventoryFilters } from './runtime-grid-query-utils'
 import { buildImagesGridHref, canRemoveSelectedImages, getImageRemoveDialogLabel } from './runtime-images-section-model'
 import { createImageColumns } from './runtime-images-table-parts'
+import { removeResourceCopy } from './runtime-remove-copy'
 import type { PlatformImage, PlatformImagesGridResult, PlatformImagesGridQuery } from '@/shared/contracts/platform'
 
 export const RuntimeImagesSection = ({
@@ -62,6 +63,7 @@ export const RuntimeImagesSection = ({
   add('androidVersion', 'Android', gridQuery.androidVersion || undefined, undefined)
   add('architecture', 'Architecture', gridQuery.architecture || undefined, undefined)
   add('gmsMode', 'Google services', gridQuery.gmsMode === 'all' ? undefined : gridQuery.gmsMode, 'all')
+  const removeCopy = removeResourceCopy('image', pendingRemove?.map(getImageRemoveDialogLabel) ?? [])
 
   return (
     <>
@@ -174,13 +176,9 @@ export const RuntimeImagesSection = ({
 
       <ConfirmMutationDialog
         open={Boolean(pendingRemove)}
-        title={
-          pendingRemove?.length === 1
-            ? `Remove “${getImageRemoveDialogLabel(pendingRemove[0])}”?`
-            : `Remove ${pendingRemove?.length ?? 0} images?`
-        }
+        title={removeCopy.title}
         description='Permanently remove image data from Docker. Images used by containers may require additional cleanup.'
-        confirmLabel={pendingRemove?.length === 1 ? 'Remove image' : 'Remove images'}
+        confirmLabel={removeCopy.confirmLabel}
         pendingLabel='Removing…'
         pending={busyId !== null}
         onOpenChange={open => {

@@ -1,6 +1,10 @@
 import { useId } from 'react'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
-import { AiAssistantBlock, AiAssistantText, AiUserMessage } from '@/shared/ui/ai/ai-message'
+import {
+  AiAssistantBlock,
+  AiAssistantText,
+  AiUserMessage
+} from '@/features/applications/viewer/tools/runtime-tools-panel/ai-agent/ai-message'
 import { buildTimelineItems, verifiedPerceptionItems, type EventTimelineItem } from './ai-agent-chat-event-utils'
 import { nonPlanEvents, planForTurn } from './ai-agent-chat-presentation'
 import {

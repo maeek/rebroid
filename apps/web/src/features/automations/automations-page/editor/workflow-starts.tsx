@@ -45,14 +45,8 @@ export function WorkflowStartSection({
       <Notice
         tone='warning'
         title='Could not load workflow triggers and latest run'
-      >
-        <Button
-          variant='outline'
-          onClick={() => router.refresh()}
-        >
-          Retry
-        </Button>
-      </Notice>
+        retry={{ onRetry: () => router.refresh(), label: 'Retry', variant: 'outline', placement: 'body' }}
+      />
     )
   const data = starts.data
   const option: AutomationOption = {

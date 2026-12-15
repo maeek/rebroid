@@ -104,7 +104,6 @@ interface WebrtcNegotiation {
   bootstrap: ScrcpyVideoBootstrap;
   sink: QueuedScrcpyMediaSink;
   detachBootstrap: () => void;
-  declaredLevelSupportsRequestedRate: boolean;
   audioDisabled: boolean;
   answerReady: boolean;
   connected: boolean;
@@ -170,13 +169,14 @@ export class DisplayWebrtcAttempt {
       this.failureStage = "source_codec_incompatible";
       this.assertBootstrapHasDimensions(bootstrap);
       const negotiatedProfile = this.negotiateH264Profile(sdp, bootstrap);
-      const declaredLevelSupportsRequestedRate = supportsH264PixelRate(
-        bootstrap.profileLevelId,
-        bootstrap.width!,
-        bootstrap.height!,
-        maxFps,
-      );
-      if (!declaredLevelSupportsRequestedRate) {
+      if (
+        !supportsH264PixelRate(
+          bootstrap.profileLevelId,
+          bootstrap.width!,
+          bootstrap.height!,
+          maxFps,
+        )
+      ) {
         this.logger.warn(
           `[webrtc:${sessionId}:${this.attemptId}] encoder SPS ${bootstrap.profileLevelId} declares a lower macroblock rate than ${bootstrap.width}x${bootstrap.height}@${maxFps}; continuing because scrcpy max_fps is a variable-frame-rate cap`,
         );
@@ -184,7 +184,6 @@ export class DisplayWebrtcAttempt {
       return await this.negotiate(
         bootstrap,
         detachBootstrap,
-        declaredLevelSupportsRequestedRate,
         negotiatedProfile,
       );
     } catch (error) {
@@ -220,7 +219,6 @@ export class DisplayWebrtcAttempt {
   private async negotiate(
     bootstrap: ScrcpyVideoBootstrap,
     detachBootstrap: () => void,
-    declaredLevelSupportsRequestedRate: boolean,
     negotiatedProfile: string,
   ) {
     const { signal } = this.controller;
@@ -239,7 +237,6 @@ export class DisplayWebrtcAttempt {
       bridge,
       bootstrap,
       detachBootstrap,
-      declaredLevelSupportsRequestedRate,
     );
     const answer = await this.exchangeOffer(negotiation, negotiatedProfile);
     signal.throwIfAborted();
@@ -268,7 +265,6 @@ export class DisplayWebrtcAttempt {
     bridge: WebrtcBridge,
     bootstrap: ScrcpyVideoBootstrap,
     detachBootstrap: () => void,
-    declaredLevelSupportsRequestedRate: boolean,
   ) {
     const { signal } = this.controller;
     // The sink's callbacks read the negotiation, so it is assigned just below.
@@ -276,7 +272,6 @@ export class DisplayWebrtcAttempt {
       bridge,
       bootstrap,
       detachBootstrap,
-      declaredLevelSupportsRequestedRate,
       audioDisabled: !this.options.audio,
       answerReady: false,
       connected: false,
@@ -497,12 +492,9 @@ export class DisplayWebrtcAttempt {
         consumerAttemptId: this.attemptId,
         sourceAttemptId: attachment.sourceAttemptId,
         profileLevelId: bootstrap.profileLevelId,
-        sdpFmtpLine: bootstrap.sdpFmtpLine,
         width: bootstrap.width,
         height: bootstrap.height,
         actualEncoder: bootstrap.actualEncoder,
-        declaredLevelSupportsRequestedRate:
-          negotiation.declaredLevelSupportsRequestedRate,
       });
       settleInBackground(
         "WebRTC media consumer close",

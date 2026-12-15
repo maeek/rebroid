@@ -2,7 +2,7 @@
 
 import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
-import { readApplicationRuntimeStats } from '@/shared/model/applications/read-application-runtime-stats'
+import { readApplicationRuntimeStats } from '@/features/applications/viewer/diagnostics/read-application-runtime-stats'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { LiveResourcesSection } from '@/shared/ui/platform/live-resources/live-resources-section'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'

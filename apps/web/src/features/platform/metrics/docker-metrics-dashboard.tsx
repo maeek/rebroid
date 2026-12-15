@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -66,17 +65,7 @@ export function DockerMetricsDashboard({
         description={
           data ? 'Showing the last successful snapshot.' : 'The orchestrator metrics snapshot could not be loaded.'
         }
-        actions={
-          <MutationButton
-            type='button'
-            variant='ghost'
-            pending={isValidating}
-            pendingLabel='Retrying…'
-            onClick={() => void mutate()}
-          >
-            Try again
-          </MutationButton>
-        }
+        retry={{ pending: isValidating, onRetry: () => void mutate() }}
       />
     ) : null
 

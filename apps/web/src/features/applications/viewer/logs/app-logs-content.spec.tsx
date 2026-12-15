@@ -2,10 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { previewApp } from '@/features/applications/detail/app-resource-preview-data'
-import { readApplicationLogs } from '@/shared/model/applications/read-application-logs'
+import { readApplicationLogs } from '@/features/applications/viewer/logs/read-application-logs'
 import { AppLogsContent } from './app-logs-content'
 
-vi.mock('@/shared/model/applications/read-application-logs', () => ({ readApplicationLogs: vi.fn() }))
+vi.mock('@/features/applications/viewer/logs/read-application-logs', () => ({ readApplicationLogs: vi.fn() }))
 
 it('hides manual refresh during live updates and restores it when paused', async () => {
   vi.mocked(readApplicationLogs).mockResolvedValue({

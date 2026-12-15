@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
-import { toast } from '@/hooks/use-toast'
+import { useCopyAction } from '@/hooks/use-copy-action'
 import { getBff } from '@/lib/http/bff'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
 import { startViewerInputRecording } from '@/shared/model/viewer-input-recording'
@@ -75,14 +75,10 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
     )
   }, [canRecord, deviceId])
 
-  const copyYaml = async () => {
-    try {
-      await navigator.clipboard.writeText(triedStepsYaml(steps))
-      toast({ title: steps.length === 1 ? 'Step copied' : `${steps.length} steps copied` })
-    } catch {
-      toast({ title: 'Could not copy the steps', variant: 'danger' })
-    }
-  }
+  const copyYaml = useCopyAction({
+    success: steps.length === 1 ? 'Step copied' : `${steps.length} steps copied`,
+    failure: 'Could not copy the steps'
+  })
   const openWorkflow = () => {
     const ownerUserId = owner.data?.ownerUserId
     if (!ownerUserId) return
@@ -165,7 +161,7 @@ export function WorkflowStepRecorder({ deviceId, external, ready }: WorkflowStep
               <Button
                 variant='secondary'
                 size='sm'
-                onClick={() => void copyYaml()}
+                onClick={() => void copyYaml(triedStepsYaml(steps))}
               >
                 <IconCopy />
                 Copy as YAML

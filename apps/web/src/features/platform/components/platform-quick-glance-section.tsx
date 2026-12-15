@@ -3,12 +3,12 @@
 import { useEffect, useRef } from 'react'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
+import { managedContainerStats } from '@/features/platform/system/managed-container-stats'
+import { useSystemResources } from '@/features/platform/system/use-system-resources'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatDateLocale } from '@/lib/format'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
-import { managedContainerStats } from '@/shared/model/platform/managed-container-stats'
-import { useSystemResources } from '@/shared/model/platform/use-system-resources'
 
 export const PlatformQuickGlanceSection = ({
   refreshKey = 0,

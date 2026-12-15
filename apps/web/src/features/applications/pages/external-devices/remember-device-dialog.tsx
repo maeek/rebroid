@@ -1,17 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -107,23 +99,15 @@ export function RememberDeviceDialog({
             requestId={failure.requestId}
           />
         ) : null}
-        <DialogFooter>
-          <Button
-            variant='secondary'
-            disabled={pending}
-            onClick={() => onOpenChange(false)}
-          >
-            Not now
-          </Button>
-          <MutationButton
-            pending={pending}
-            pendingLabel='Remembering…'
-            disabled={!attachmentId}
-            onClick={() => void remember()}
-          >
-            Remember device
-          </MutationButton>
-        </DialogFooter>
+        <DialogActions
+          cancelLabel='Not now'
+          onCancel={() => onOpenChange(false)}
+          pending={pending}
+          pendingLabel='Remembering…'
+          disabled={!attachmentId}
+          onSubmit={() => void remember()}
+          submitLabel='Remember device'
+        />
       </DialogContent>
     </Dialog>
   )

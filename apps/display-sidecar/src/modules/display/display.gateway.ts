@@ -22,18 +22,10 @@ import {
 import { SidecarConfigService } from "../shared/sidecar-config.service";
 import { closeReason } from "../shared/fault-isolation";
 
-interface BrowserWatermark {
-  generation: number;
-  receivedSequence?: number;
-  decodedSequence?: number;
-  presentedSequence?: number;
-}
-
 /** One viewer socket's media relay state. */
 interface ViewerStream {
   sink: QueuedScrcpyMediaSink;
   attachment: ScrcpyStreamAttachment | null;
-  watermark: BrowserWatermark | null;
 }
 
 @WebSocketGateway({
@@ -72,7 +64,6 @@ export class DisplayGateway implements OnGatewayConnection {
       const stream: ViewerStream = {
         sink: this.createSink(client, session, profile.bitrate),
         attachment: null,
-        watermark: null,
       };
       client.on("message", (data, isBinary) =>
         this.handleViewerMessage(stream, data, isBinary),
@@ -170,20 +161,6 @@ export class DisplayGateway implements OnGatewayConnection {
         );
         return;
       }
-      if (
-        message.type === "consumer-watermark" &&
-        Number.isInteger(message.generation) &&
-        this.isOptionalSequence(message.receivedSequence) &&
-        this.isOptionalSequence(message.decodedSequence) &&
-        this.isOptionalSequence(message.presentedSequence)
-      ) {
-        stream.watermark = {
-          generation: Number(message.generation),
-          receivedSequence: this.optionalSequence(message.receivedSequence),
-          decodedSequence: this.optionalSequence(message.decodedSequence),
-          presentedSequence: this.optionalSequence(message.presentedSequence),
-        };
-      }
     } catch {
       // Media sockets accept only the bounded resync control message.
     }
@@ -193,22 +170,9 @@ export class DisplayGateway implements OnGatewayConnection {
     const { sink } = stream;
     const sampleRelayMetrics = createRelayMetricsSampler();
     const queueMetricsTimer = setInterval(() => {
-      const snapshotAt = Date.now();
-      const snapshot = sink.snapshot();
-      const watermark = stream.watermark;
       sink.sendStatus({
         type: "relay-metrics",
-        metrics: {
-          ...sampleRelayMetrics(snapshot, snapshotAt),
-          browserGeneration: watermark?.generation,
-          browserReceivedSequence: watermark?.receivedSequence,
-          browserDecodedSequence: watermark?.decodedSequence,
-          browserPresentedSequence: watermark?.presentedSequence,
-          browserPresentationLagFrames: this.sequenceLag(
-            snapshot.lastVideoSequence,
-            watermark?.presentedSequence,
-          ),
-        },
+        metrics: sampleRelayMetrics(sink.snapshot(), Date.now()),
       });
     }, 1_000);
     queueMetricsTimer.unref?.();
@@ -252,28 +216,5 @@ export class DisplayGateway implements OnGatewayConnection {
         resolve();
       });
     });
-  }
-
-  private isOptionalSequence(value: unknown): boolean {
-    return (
-      value === undefined ||
-      (Number.isInteger(value) &&
-        Number(value) >= 0 &&
-        Number(value) <= 0xffffffff)
-    );
-  }
-
-  private optionalSequence(value: unknown): number | undefined {
-    return value === undefined ? undefined : Number(value) >>> 0;
-  }
-
-  private sequenceLag(
-    newest: number | undefined,
-    older: number | undefined,
-  ): number | undefined {
-    if (newest === undefined || older === undefined) {
-      return undefined;
-    }
-    return (newest - older) >>> 0;
   }
 }

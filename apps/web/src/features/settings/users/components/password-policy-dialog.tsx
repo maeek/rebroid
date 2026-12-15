@@ -2,11 +2,10 @@
 
 import { useState } from 'react'
 import { IconKey, IconDeviceFloppy } from '@tabler/icons-react'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import { savePasswordPolicyAction } from '@/server/web-settings/actions/save-password-policy-action'
@@ -102,27 +101,20 @@ export const PasswordPolicyDialog = ({
             onChange={event => setDraft(event.target.value)}
           />
         </FormField>
-        <DialogFooter className='border-t border-surface-border/55 pt-4'>
-          <Button
-            type='button'
-            variant='secondary'
-            disabled={isSaving}
-            onClick={() => setDialogOpen(false)}
-          >
-            Cancel
-          </Button>
-          <MutationButton
-            type='button'
-            pending={isSaving}
-            animate
-            pendingLabel='Saving…'
-            disabled={!canSave}
-            onClick={() => void savePasswordPolicy()}
-          >
-            <IconDeviceFloppy className='size-4' />
-            Save policy
-          </MutationButton>
-        </DialogFooter>
+        <DialogActions
+          className='border-t border-surface-border/55 pt-4'
+          onCancel={() => setDialogOpen(false)}
+          pending={isSaving}
+          pendingLabel='Saving…'
+          disabled={!canSave}
+          onSubmit={() => void savePasswordPolicy()}
+          submitLabel={
+            <>
+              <IconDeviceFloppy className='size-4' />
+              Save policy
+            </>
+          }
+        />
       </DialogContent>
     </Dialog>
   )

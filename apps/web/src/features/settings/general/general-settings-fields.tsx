@@ -5,11 +5,11 @@ import { FormField } from '@/components/ui/form-field'
 import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { appThemeOptions } from '@/components/ui/theme-toggle'
+import { AccentColorPicker } from '@/features/settings/general/accent-color-picker'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { viewerPlacementOptions } from '@/shared/model/settings/viewer-placement'
 import { useViewerPlacement } from '@/shared/model/settings/viewer-placement-context'
 import { useThemeTransition } from '@/shared/model/theme/use-theme-transition'
-import { AccentColorPicker } from '@/shared/ui/settings/accent-color-picker'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
 
 export const AppearanceSettings = ({

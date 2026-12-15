@@ -3,18 +3,10 @@
 import { useRef, useState, useTransition } from 'react'
 import { IconDots, IconHistory } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { toast } from '@/hooks/use-toast'
@@ -126,25 +118,11 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
                 requestId={saveError.requestId}
               />
             ) : null}
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button
-                  type='button'
-                  variant='secondary'
-                  disabled={saving}
-                >
-                  Cancel
-                </Button>
-              </DialogClose>
-              <MutationButton
-                type='submit'
-                pending={saving}
-                animate
-                pendingLabel='Saving…'
-              >
-                Save retention
-              </MutationButton>
-            </DialogFooter>
+            <DialogActions
+              pending={saving}
+              pendingLabel='Saving…'
+              submitLabel='Save retention'
+            />
           </form>
         ) : (
           initial && (

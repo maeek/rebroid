@@ -1,16 +1,7 @@
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { useActivityController, useActivityData } from '../activity-context'
 
@@ -67,25 +58,11 @@ function RetentionForm() {
           onChange={event => setDays(event.target.value)}
         />
       </FormField>
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button
-            type='button'
-            variant='secondary'
-            disabled={controller.isSavingRetention}
-          >
-            Cancel
-          </Button>
-        </DialogClose>
-        <MutationButton
-          type='submit'
-          pending={controller.isSavingRetention}
-          animate
-          pendingLabel='Saving…'
-        >
-          Save retention
-        </MutationButton>
-      </DialogFooter>
+      <DialogActions
+        pending={controller.isSavingRetention}
+        pendingLabel='Saving…'
+        submitLabel='Save retention'
+      />
     </form>
   )
 }

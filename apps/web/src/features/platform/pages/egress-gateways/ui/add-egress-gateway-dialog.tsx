@@ -1,18 +1,10 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { EgressContainerPicker, useEgressCandidates } from './egress-container-picker'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
@@ -129,24 +121,13 @@ export const AddEgressGatewayDialog = ({
               title={generalError}
             />
           ) : null}
-          <DialogFooter>
-            <Button
-              type='button'
-              variant='secondary'
-              disabled={pending}
-              onClick={() => onOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <MutationButton
-              type='submit'
-              disabled={!name.trim() || !containerName}
-              pending={pending}
-              pendingLabel='Adding…'
-            >
-              Add gateway
-            </MutationButton>
-          </DialogFooter>
+          <DialogActions
+            onCancel={() => onOpenChange(false)}
+            disabled={!name.trim() || !containerName}
+            pending={pending}
+            pendingLabel='Adding…'
+            submitLabel='Add gateway'
+          />
         </form>
       </DialogContent>
     </Dialog>

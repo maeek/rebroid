@@ -5,10 +5,10 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
+import { readApplicationLogs } from '@/features/applications/viewer/logs/read-application-logs'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { formatDateLocale } from '@/lib/format'
-import { readApplicationLogs } from '@/shared/model/applications/read-application-logs'
-import { DetailFields } from '@/shared/ui/detail-fields'
+import { DetailFields, loadingDetailFields } from '@/shared/ui/detail-fields'
 import { StateView } from '@/shared/ui/state-view'
 import { readStartupTimings, startupElapsed } from './startup-timings'
 import type { StartupTimings } from './startup-timings'
@@ -60,7 +60,7 @@ export const AppStartupTimings = ({
   )
 }
 
-const loadingFields = Array.from({ length: 6 }, (_, index) => ({ label: String(index), value: null }))
+const loadingFields = loadingDetailFields(6)
 
 export const AppStartupTimingsSection = ({
   timings,

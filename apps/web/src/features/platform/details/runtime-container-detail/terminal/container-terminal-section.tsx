@@ -23,13 +23,14 @@ import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useCopyAction } from '@/hooks/use-copy-action'
+import { usePhoneViewport } from '@/hooks/use-phone-viewport'
 import { toast } from '@/hooks/use-toast'
 import { formatUptime } from '@/lib/format-duration'
 import { cn } from '@/lib/utils'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { StateView } from '@/shared/ui/state-view'
-import { usePhoneViewport } from '@/shared/ui/use-phone-viewport'
 import { terminalFontSizes, useContainerTerminal, type TerminalStatus } from './use-container-terminal'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 import '@xterm/xterm/css/xterm.css'
@@ -189,6 +190,7 @@ export const ContainerTerminalContent = ({
     selection
   } = useContainerTerminal(containerId, startedAt)
   const { target: fullscreenTarget, fullscreen, toggle: toggleFullscreen } = useFullscreen()
+  const copy = useCopyAction({ success: 'Copied selection', failure: 'Could not copy the selection' })
   const pending = status === 'connecting'
   const connected = status === 'connected'
   const ended = status === 'disconnected' || status === 'error'
@@ -217,12 +219,7 @@ export const ContainerTerminalContent = ({
       toast({ title: 'Select text in the terminal first' })
       return
     }
-    try {
-      await navigator.clipboard.writeText(text)
-      toast({ title: 'Copied selection' })
-    } catch {
-      toast({ title: 'Could not copy the selection', variant: 'danger' })
-    }
+    await copy(text)
   }
 
   const open = () => {

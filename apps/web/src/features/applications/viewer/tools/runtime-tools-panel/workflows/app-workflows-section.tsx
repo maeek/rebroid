@@ -1,16 +1,15 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { IconArrowLeft } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { Button } from '@/components/ui/button'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { AppAutomationRunAction } from '@/features/applications/viewer/actions/app-automation-run-action'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
 import { useWorkflowStepTools, type WorkflowStepToolsTarget } from '@/shared/ui/automation/workflow-step-tools'
 import { AppWorkflowRunDetails } from './app-workflow-run-details'
 import { AppWorkflowRunHistory } from './app-workflow-run-history'
+import { RunHistoryBackButton } from './run-history-back-button'
 import type { ApplicationWorkflowRun } from '@/shared/contracts/application-workflow-history'
 
 type WorkflowsMode = 'runs' | 'try' | 'record'
@@ -140,16 +139,10 @@ export function AppWorkflowsSection({
       </div>
       {runId ? (
         <>
-          <Button
+          <RunHistoryBackButton
             ref={backRef}
-            variant='ghost'
-            size='sm'
-            className='justify-self-start'
             onClick={returnToHistory}
-          >
-            <IconArrowLeft />
-            Run history
-          </Button>
+          />
           <AppWorkflowRunDetails
             key={runId}
             canViewFullTrace={canViewFullTrace}

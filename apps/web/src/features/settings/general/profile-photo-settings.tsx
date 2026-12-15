@@ -5,13 +5,13 @@ import { Button } from '@/components/ui/button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
+import { UserAvatarInput } from '@/features/settings/general/user-avatar-input'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import { updateCurrentProfileAction } from '@/server/users/actions/update-current-profile-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
-import { UserAvatarInput } from '@/shared/ui/user-avatar/user-avatar-input'
 
 export const ProfilePhotoSettings = ({
   name,

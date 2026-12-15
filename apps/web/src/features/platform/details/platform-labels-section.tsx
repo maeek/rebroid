@@ -2,7 +2,7 @@
 
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
 import { DetailFields } from '@/shared/ui/detail-fields'
-import { PlatformDetailPanel } from './platform-detail-panel'
+import { PlatformDetailPanel } from '@/shared/ui/platform/platform-detail-panel'
 
 const rebroidLabelPrefix = 'com.rebroid.'
 

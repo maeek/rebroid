@@ -9,16 +9,16 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
 import { applyApplicationPowerAcknowledgement } from '@/features/applications/domain/app-mapper'
-import { useApplicationActionRunner } from '@/hooks/use-application-action-runner'
-import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
-import { unwrapActionResult } from '@/shared/actions/action-result'
 import {
   failureCodeLabel,
   failureOperationLabel,
   failureStageLabel,
   presentApplicationFailure,
   type ApplicationFailureAction
-} from '@/shared/model/failures/application-failure'
+} from '@/features/applications/model/application-failure'
+import { useApplicationActionRunner } from '@/hooks/use-application-action-runner'
+import { requestApplicationStartAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AndroidApplicationFailure } from '@/shared/contracts/application'

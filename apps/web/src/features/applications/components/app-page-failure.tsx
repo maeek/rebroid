@@ -1,8 +1,7 @@
 'use client'
 
-import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
-import { StateView } from '@/shared/ui/state-view'
+import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 
 export type AppPageFailureState = {
   kind: 'invalid-link' | 'not-found' | 'unavailable'
@@ -25,36 +24,24 @@ const failureContent = {
 }
 
 export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: AppPageFailureState }) => {
-  const { isRefreshing: pending, refresh } = useRouterRefresh()
   const { kind, requestId } = failure
   const { title, description } = failureContent[kind]
 
   return (
-    <StateView
+    <PageLoadFailure
       scope='immersive'
+      headingLevel={1}
       className='min-h-(--console-content-height)'
-      kind={kind === 'unavailable' ? 'unavailable' : 'not-found'}
+      retry={kind === 'unavailable'}
       title={title}
       description={description}
       artwork={kind === 'invalid-link' ? 'error' : undefined}
       requestId={requestId}
-      actions={[
-        ...(kind === 'unavailable'
-          ? [
-              {
-                label: 'Try again',
-                pending,
-                pendingLabel: 'Retrying…',
-                onClick: refresh
-              }
-            ]
-          : []),
-        {
-          label: `View ${inventoryLabels.managed.toLowerCase()}`,
-          href: '/devices',
-          variant: kind === 'unavailable' ? 'secondary' : 'primary'
-        }
-      ]}
+      backAction={{
+        label: `View ${inventoryLabels.managed.toLowerCase()}`,
+        href: '/devices',
+        variant: kind === 'unavailable' ? 'secondary' : 'primary'
+      }}
     />
   )
 }

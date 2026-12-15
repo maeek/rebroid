@@ -2,17 +2,10 @@
 
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
@@ -78,16 +71,14 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
                 tone='warning'
                 title='Choices unavailable'
                 description={optionsError}
-              >
-                <Button
-                  type='button'
-                  size='sm'
-                  variant='outline'
-                  onClick={editor.retryOptions}
-                >
-                  Retry
-                </Button>
-              </Notice>
+                retry={{
+                  onRetry: editor.retryOptions,
+                  label: 'Retry',
+                  variant: 'outline',
+                  size: 'sm',
+                  placement: 'body'
+                }}
+              />
             ) : null}
             {!choices && !optionsError ? (
               <span
@@ -183,35 +174,28 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
               />
             </FormField>
             {error && confirm !== 'remove' ? <Notice tone='danger'>{error}</Notice> : null}
-            <DialogFooter>
-              {shortcut ? (
-                <Button
-                  type='button'
-                  variant='danger-ghost'
-                  className='me-auto'
-                  disabled={busy}
-                  onClick={editor.askRemove}
-                >
-                  Remove
-                </Button>
-              ) : null}
-              <Button
-                type='button'
-                variant='outline'
-                disabled={busy}
-                onClick={editor.requestClose}
-              >
-                Cancel
-              </Button>
-              <MutationButton
-                type='submit'
-                pending={busy && !confirm}
-                pendingLabel='Saving…'
-                disabled={!editor.canSave}
-              >
-                Save shortcut
-              </MutationButton>
-            </DialogFooter>
+            <DialogActions
+              leading={
+                shortcut ? (
+                  <Button
+                    type='button'
+                    variant='danger-ghost'
+                    className='me-auto'
+                    disabled={busy}
+                    onClick={editor.askRemove}
+                  >
+                    Remove
+                  </Button>
+                ) : null
+              }
+              cancelVariant='outline'
+              cancelDisabled={busy}
+              onCancel={editor.requestClose}
+              pending={busy && !confirm}
+              pendingLabel='Saving…'
+              disabled={!editor.canSave}
+              submitLabel='Save shortcut'
+            />
           </form>
         </DialogContent>
       </Dialog>

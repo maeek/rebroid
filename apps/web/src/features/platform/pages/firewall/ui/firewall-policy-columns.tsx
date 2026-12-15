@@ -2,8 +2,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
+import { ApplicationReference } from '@/features/platform/components/application-reference'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
-import { ApplicationReference } from '@/shared/ui/application-reference'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import {
   firewallAccessLabel,

@@ -1,7 +1,6 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { StateView } from '@/shared/ui/state-view'
 import { SystemDetails } from './system-details'
@@ -69,16 +68,7 @@ export const SystemResourcesContent = ({
             description={
               systemUtilization ? 'Showing the last available sample.' : 'Host statistics could not be loaded.'
             }
-            actions={
-              <MutationButton
-                variant='ghost'
-                pending={isRefreshingSystem}
-                pendingLabel='Retrying…'
-                onClick={() => void refreshSystem()}
-              >
-                Try again
-              </MutationButton>
-            }
+            retry={{ pending: isRefreshingSystem, onRetry: () => void refreshSystem() }}
           />
         )}
         {resourcesError && (
@@ -90,16 +80,7 @@ export const SystemResourcesContent = ({
                 ? 'Showing the last available sample.'
                 : 'Docker storage and container counts could not be loaded from the orchestrator.'
             }
-            actions={
-              <MutationButton
-                variant='ghost'
-                pending={isRefreshingResources}
-                pendingLabel='Retrying…'
-                onClick={() => void refreshResources()}
-              >
-                Try again
-              </MutationButton>
-            }
+            retry={{ pending: isRefreshingResources, onRetry: () => void refreshResources() }}
           />
         )}
         <SystemVitals

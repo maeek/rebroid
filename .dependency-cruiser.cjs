@@ -2,8 +2,8 @@ const webFeatureDomains = [
   "applications",
   "auth",
   "automations",
+  "help",
   "platform",
-  "scheduled-tasks",
   "settings",
   "shell",
 ];

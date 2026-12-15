@@ -2,18 +2,10 @@
 
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
-} from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
+import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
@@ -142,37 +134,19 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
             <Notice
               tone='danger'
               title={error}
-              actions={
-                options ? null : (
-                  <Button
-                    type='button'
-                    variant='outline'
-                    onClick={() => void optionsQuery.refetch()}
-                  >
-                    Retry
-                  </Button>
-                )
+              retry={
+                options ? undefined : { onRetry: () => void optionsQuery.refetch(), label: 'Retry', variant: 'outline' }
               }
             />
           )}
-          <DialogFooter>
-            <Button
-              type='button'
-              variant='outline'
-              disabled={saving}
-              onClick={() => setOpen(false)}
-            >
-              Cancel
-            </Button>
-            <MutationButton
-              type='submit'
-              disabled={!target || stale}
-              pending={saving}
-              pendingLabel='Saving…'
-            >
-              Save shortcut
-            </MutationButton>
-          </DialogFooter>
+          <DialogActions
+            cancelVariant='outline'
+            onCancel={() => setOpen(false)}
+            disabled={!target || stale}
+            pending={saving}
+            pendingLabel='Saving…'
+            submitLabel='Save shortcut'
+          />
         </form>
       </DialogContent>
     </Dialog>
