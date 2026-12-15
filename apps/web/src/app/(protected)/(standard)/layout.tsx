@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { PinnedViewerProvider } from '@/features/applications/viewer/mini-player/pinned-viewer-provider'
 import { ProtectedShell } from '@/features/shell/components/protected-shell'
+import { LocaleSuggestion } from '@/features/shell/locale-suggestion/locale-suggestion'
 import { ConsoleWorkflowShortcuts } from '@/features/shortcuts/workflow-shortcuts'
 import { firstPaintBudgetMs, settleWithin } from '@/lib/async/settle-within'
 import { getCurrentUser } from '@/server/auth/authorization'
@@ -41,6 +42,12 @@ export default async function FilesLayout({ children }: { children: React.ReactN
         >
           {children}
         </ProtectedShell>
+        {/* The viewer and the forced password change live outside this layout, so the suggestion never covers them. */}
+        <LocaleSuggestion
+          userId={user.id}
+          localeSource={user.localeSource}
+          inForcedPasswordChange={user.passwordChangeRequired}
+        />
       </PinnedViewerProvider>
     </TooltipProvider>
   )

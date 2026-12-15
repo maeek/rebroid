@@ -1,5 +1,6 @@
 {
   "available": "Ta aplikacja jest dostępna po polsku.",
   "switch": "Przełącz na polski",
-  "keep": "Zostaw polski"
+  "keep": "Zostaw polski",
+  "saveFailed": "Nie udało się zapisać języka."
 }
