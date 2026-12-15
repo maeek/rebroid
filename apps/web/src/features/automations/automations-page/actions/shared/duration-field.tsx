@@ -1,4 +1,5 @@
 import { actionInputBinding } from '@rebroid/core/automation/command-registry'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { NumberField } from './action-fields'
 
@@ -21,6 +22,7 @@ export function DurationField({
   presets?: number[]
   patchInput: (patch: Record<string, unknown>) => void
 }) {
+  const t = useTranslations('automationActions.fields')
   const raw = input[field]
   const ms = typeof raw === 'number' ? raw : fallback
   const linked = actionInputBinding(raw)
@@ -39,7 +41,7 @@ export function DurationField({
       {presets && !linked ? (
         <div
           role='group'
-          aria-label={`${label} presets`}
+          aria-label={t('durationPresets', { label })}
           className='flex flex-wrap gap-1.5'
         >
           {presets.map(seconds => (
@@ -51,7 +53,7 @@ export function DurationField({
               aria-pressed={ms === seconds * 1000}
               onClick={() => patchInput({ [field]: seconds * 1000 })}
             >
-              {seconds} s
+              {t('seconds', { seconds })}
             </Button>
           ))}
         </div>

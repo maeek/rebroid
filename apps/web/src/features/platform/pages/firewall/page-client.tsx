@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { ServiceSettingsPage } from '@/features/platform/services/service-settings-page'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
@@ -25,6 +26,7 @@ export const FirewallPageClient = ({
   policyFailure?: { requestId?: string }
   loading?: boolean
 }) => {
+  const t = useTranslations('platformFirewall.policyFailure')
   const { isFeatureEnabled } = useFeatureFlags()
   const firewallEnabled = isFeatureEnabled('feature.firewall')
 
@@ -46,8 +48,8 @@ export const FirewallPageClient = ({
       {policyFailure ? (
         <Notice
           tone='warning'
-          title='Network policies unavailable'
-          description='Refresh to load the application policies.'
+          title={t('title')}
+          description={t('description')}
           requestId={policyFailure.requestId}
         />
       ) : null}

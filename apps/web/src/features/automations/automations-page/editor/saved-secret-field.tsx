@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { maxWorkflowInputValueLength } from '@rebroid/core/automation/workflow-inputs'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
@@ -22,15 +23,16 @@ export function SavedSecretField({
   change: string | null | undefined
   onChange: (value: string | null | undefined) => void
 }) {
+  const t = useTranslations('automationEditor.secret')
   const [confirm, setConfirm] = useState(false)
-  let status = inherited ? 'Uses the workflow secret' : 'No saved secret'
-  if (saved) status = 'Secret saved'
-  if (change === null) status = 'Secret will be removed'
+  let status = inherited ? t('statusInherited') : t('statusNone')
+  if (saved) status = t('statusSaved')
+  if (change === null) status = t('statusRemoving')
   return (
     <div className='grid gap-2'>
       {typeof change === 'string' ? (
         <FormField
-          label={`Replacement secret for ${label}`}
+          label={t('replacementLabel', { label })}
           error={error}
           layout='vertical'
         >
@@ -44,7 +46,7 @@ export function SavedSecretField({
         </FormField>
       ) : (
         <p className='text-sm'>
-          <strong>{label}</strong> · {status}
+          {t.rich('statusLine', { label, status, strong: chunks => <strong>{chunks}</strong> })}
         </p>
       )}
       <div className='flex flex-wrap gap-2'>
@@ -54,7 +56,7 @@ export function SavedSecretField({
             variant='secondary'
             onClick={() => onChange(undefined)}
           >
-            Undo secret change
+            {t('undo')}
           </Button>
         ) : (
           <Button
@@ -62,7 +64,7 @@ export function SavedSecretField({
             variant='secondary'
             onClick={() => onChange('')}
           >
-            {saved ? 'Replace secret' : 'Set secret'}
+            {saved ? t('replace') : t('set')}
           </Button>
         )}
         {saved && change !== null ? (
@@ -71,15 +73,15 @@ export function SavedSecretField({
             variant='ghost'
             onClick={() => setConfirm(true)}
           >
-            Remove secret
+            {t('remove')}
           </Button>
         ) : null}
       </div>
       <ConfirmMutationDialog
         open={confirm}
-        title='Remove saved secret?'
-        description={`Saving will remove the saved value for ${label}.`}
-        confirmLabel='Remove secret'
+        title={t('removeTitle')}
+        description={t('removeDescription', { label })}
+        confirmLabel={t('remove')}
         onConfirm={() => {
           onChange(null)
           setConfirm(false)

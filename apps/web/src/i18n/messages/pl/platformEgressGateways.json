@@ -1,0 +1,223 @@
+{
+  "actions": {
+    "add": "Dodaj bramę",
+    "back": "Wstecz",
+    "close": "Zamknij",
+    "completeSetup": "Dokończ konfigurację",
+    "details": "Szczegóły",
+    "done": "Gotowe",
+    "save": "Zapisz",
+    "saving": "Zapisywanie…",
+    "testing": "Testowanie…",
+    "testConnection": "Testuj połączenie",
+    "viewDetails": "Pokaż szczegóły",
+    "attachForMe": "Podłącz za mnie",
+    "rebuildGateway": "Przebuduj bramę",
+    "editGateway": "Edytuj bramę",
+    "deleteGateway": "Usuń bramę",
+    "moveGateway": "Przenieś bramę"
+  },
+  "page": {
+    "section": "Sieć",
+    "title": "Bramy wyjściowe",
+    "description": "Kieruj ruch internetowy urządzeń przez kontenery VPN, które już uruchamiasz.",
+    "loadFailureTitle": "Nie udało się wczytać bram wyjściowych",
+    "loadFailureDescription": "Spróbuj ponownie za chwilę. Jeśli usługa środowiska uruchomieniowego nadal nie działa, sprawdź stan systemu."
+  },
+  "unavailable": {
+    "title": "Bramy wyjściowe są niedostępne",
+    "fallbackReason": "Ten host nie może kierować ruchu urządzeń przez bramy wyjściowe.",
+    "routed": "Urządzenia korzystające z bramy nie mają internetu, dopóki problem nie zostanie rozwiązany.",
+    "featureOff": "Włącz tę funkcję w Zarządzaniu funkcjami, aby dodawać bramy.",
+    "hostSetup": "Bramy można dodać, gdy host spełni wymagania opisane w przewodniku.",
+    "openFeatures": "Otwórz Zarządzanie funkcjami",
+    "hostRequirements": "Wymagania hosta"
+  },
+  "setupRequired": {
+    "title": "{name} wymaga zmiany w kontenerze VPN",
+    "canAttach": "Docker nie może podłączyć sieci {network} do kontenera {container}, gdy jego tunel VPN jest aktywny. Rebroid może podłączyć ją za Ciebie albo możesz to zrobić ręcznie.",
+    "cannotAttach": "Docker nie może podłączyć sieci {network} do kontenera {container}, gdy jego tunel VPN jest aktywny. Rebroid nie może jej podłączyć, gdy bramy wyjściowe są niedostępne, więc podłącz ją ręcznie."
+  },
+  "toasts": {
+    "addedTitle": "Dodano bramę {name}",
+    "connecting": "Rebroid łączy się z kontenerem. Przetestuj bramę, gdy pokaże stan Połączono.",
+    "movedTitle": "{name} korzysta teraz z kontenera {container}",
+    "notRestartedTitle": "Nie uruchomiono ponownie kontenera {container}",
+    "notAttached": "Sieć nie została podłączona.",
+    "notAttachedKeep": "Sieć nie została podłączona, a opcja Utrzymuj podłączenie pozostaje {keepAttached, select, on {włączona} other {wyłączona}}.",
+    "testFailedTitle": "Nie udało się przetestować bramy {name}",
+    "testedTitle": "{name} ma dostęp do internetu",
+    "exitIpInCountry": "Wyjściowy adres IP {ip}, kraj: {country}.",
+    "exitIp": "Wyjściowy adres IP {ip}."
+  },
+  "bulk": {
+    "deleteTitle": "{count, plural, one {Usunąć bramę {name}?} few {Usunąć # bramy?} many {Usunąć # bram?} other {Usunąć # bramy?}}",
+    "deleteDescription": "Rebroid usuwa sieć wyjściową każdej bramy oraz router dodany do kontenera. Same kontenery nadal działają.",
+    "deleteSkipped": "{count, plural, one {# zaznaczona brama jest nadal używana przez urządzenia, więc nie zostanie usunięta.} few {# zaznaczone bramy są nadal używane przez urządzenia, więc nie zostaną usunięte.} many {# zaznaczonych bram jest nadal używanych przez urządzenia, więc nie zostaną usunięte.} other {# zaznaczonej bramy jest nadal używane przez urządzenia, więc nie zostaną usunięte.}} Najpierw ustaw te urządzenia na połączenie bezpośrednie lub inną bramę.",
+    "deleteConfirm": "{count, plural, one {Usuń bramę} other {Usuń bramy}}",
+    "deleting": "Usuwanie…",
+    "deleteList": "Bramy do usunięcia",
+    "rebuildTitle": "{count, plural, one {Przebudować bramę {name}?} few {Przebudować # bramy?} many {Przebudować # bram?} other {Przebudować # bramy?}}",
+    "rebuildDescription": "Dla każdej bramy Rebroid usuwa adapter wyjściowy, odtwarza jej sieć, jeśli ma błędne ustawienia, ponownie podłącza kontener VPN i uruchamia nowy adapter. Urządzenia korzystające z tych bram na chwilę tracą internet. Rebroid nie uruchamia tu ponownie kontenerów VPN: brama, która tego wymaga, pozostaje zaznaczona, aby można ją było przebudować osobno.",
+    "rebuildConfirm": "{count, plural, one {Przebuduj bramę} other {Przebuduj bramy}}",
+    "rebuilding": "Przebudowywanie…",
+    "rebuildList": "Bramy do przebudowania",
+    "testSkipped": "{count, plural, one {# zaznaczona brama jest zatrzymana, ma błąd lub czeka na konfigurację, więc nie zostanie przetestowana} few {# zaznaczone bramy są zatrzymane, mają błąd lub czekają na konfigurację, więc nie zostaną przetestowane} many {# zaznaczonych bram jest zatrzymanych, ma błąd lub czeka na konfigurację, więc nie zostaną przetestowane} other {# zaznaczonej bramy jest zatrzymane, ma błąd lub czeka na konfigurację, więc nie zostaną przetestowane}}",
+    "deleteSkippedTitle": "{count, plural, one {# zaznaczona brama jest nadal używana przez urządzenia, więc nie zostanie usunięta} few {# zaznaczone bramy są nadal używane przez urządzenia, więc nie zostaną usunięte} many {# zaznaczonych bram jest nadal używanych przez urządzenia, więc nie zostaną usunięte} other {# zaznaczonej bramy jest nadal używane przez urządzenia, więc nie zostaną usunięte}}",
+    "deletedTitle": "Usunięto zaznaczone bramy",
+    "deleteFailedTitle": "Nie udało się usunąć niektórych bram",
+    "rebuiltTitle": "Przebudowano zaznaczone bramy",
+    "rebuildFailedTitle": "Nie udało się przebudować niektórych bram",
+    "testedTitle": "Zaznaczone bramy mają dostęp do internetu",
+    "testFailedTitle": "Nie udało się przetestować niektórych bram",
+    "needsRestart": "{name} wymaga ponownego uruchomienia kontenera {container}. Przebuduj ją osobno, aby na to zezwolić."
+  },
+  "grid": {
+    "label": "Lista bram wyjściowych",
+    "searchPlaceholder": "Szukaj bram",
+    "notTested": "Nie testowano",
+    "rowDetails": "Szczegóły bramy {name}",
+    "testRow": "Testuj bramę {name}",
+    "columns": {
+      "gateway": "Brama",
+      "container": "Kontener",
+      "state": "Stan",
+      "details": "Szczegóły",
+      "lastExitIp": "Ostatni wyjściowy IP",
+      "devices": "Urządzenia"
+    },
+    "test": "Testuj",
+    "rebuild": "Przebuduj",
+    "delete": "Usuń",
+    "testSelected": "Testuj zaznaczone ({count})",
+    "rebuildSelected": "Przebuduj zaznaczone ({count})",
+    "deleteSelected": "Usuń zaznaczone ({count})",
+    "emptyTitle": "Brak bram wyjściowych",
+    "emptyCanAdd": "Dodaj bramę, aby kierować ruch internetowy urządzeń przez uruchomiony przez Ciebie kontener VPN.",
+    "emptyCannotAdd": "Bramy można dodać, gdy ten host będzie mógł kierować ruch urządzeń. Powyższy komunikat wyjaśnia, czego brakuje."
+  },
+  "details": {
+    "factsLabel": "Szczegóły bramy",
+    "container": "Kontener",
+    "composeService": "Usługa Compose",
+    "none": "Brak",
+    "egressNetwork": "Sieć wyjściowa",
+    "gatewayAddress": "Adres bramy",
+    "notAssigned": "Jeszcze nie przydzielono",
+    "lastExitIp": "Ostatni wyjściowy IP",
+    "notTested": "Nie testowano",
+    "devices": "Urządzenia",
+    "keepAttached": "Utrzymuj podłączenie",
+    "on": "Włączone",
+    "off": "Wyłączone",
+    "manualLabel": "Kroki ręcznej konfiguracji",
+    "manualAddNetwork": "Dodaj sieć <code>{network}</code> do usługi <code>{service}</code>. Zachowaj sieci, do których już należy.",
+    "copySnippet": "Kopiuj fragment Compose",
+    "manualRecreate": "Utwórz ją ponownie poleceniem <code>docker compose up -d {service}</code>. Kontenery współdzielące jej sieć zostaną utworzone ponownie razem z nią.",
+    "reasonAttachManually": "Docker nie może podłączyć sieci {network} do kontenera {container}, gdy jego tunel VPN jest aktywny, a Rebroid nie może jej podłączyć, gdy bramy wyjściowe są niedostępne. Podłącz ją ręcznie.",
+    "setupStep": "Docker nie może podłączyć sieci {network}, gdy tunel VPN jest aktywny. Wybierz sposób podłączenia.",
+    "manualStep": "Zadeklaruj sieć w pliku Compose, a następnie utwórz kontener ponownie.",
+    "setupRequired": "Wymagana konfiguracja",
+    "setupChoices": "Sposoby konfiguracji",
+    "attachForMeDescription": "Rebroid na chwilę zmienia trasy tunelu. Nic nie jest uruchamiane ponownie.",
+    "attachUnavailable": "Niedostępne, gdy bramy wyjściowe są niedostępne.",
+    "attachManually": "Podłącz ręcznie",
+    "attachManuallyDescription": "Dodaj sieć do pliku Compose i utwórz kontener ponownie."
+  },
+  "keepAttached": {
+    "label": "Utrzymuj podłączenie",
+    "description": "Gdy kontener {container} zostanie utworzony lub uruchomiony ponownie bez tej sieci, na przykład przez <code>docker compose up</code>, Rebroid podłączy go ponownie. Jeśli wymaga to ponownego uruchomienia, Rebroid uruchomi ponownie {container} i kontenery współdzielące jego sieć."
+  },
+  "edit": {
+    "title": "Edytuj bramę {name}",
+    "description": "Urządzenia nadal korzystają z tej bramy pod nową nazwą lub z nowym kontenerem.",
+    "name": "Nazwa",
+    "containerDescription": "Kontener VPN, przez który ta brama wysyła ruch. Wpisz nazwę, obraz lub identyfikator, aby wyszukać.",
+    "emptyHint": "Żaden inny uruchomiony kontener nie może przejąć tej bramy. Uruchom nowy kontener VPN, a następnie ponownie otwórz ten formularz.",
+    "stillDetachedTitle": "Zapisanie nie podłącza kontenera {container}",
+    "stillDetachedDescription": "Zapisanie niczego nie uruchamia ponownie. Opcja Utrzymuj podłączenie zadziała przy następnym utworzeniu lub ponownym uruchomieniu kontenera. Aby podłączyć go teraz, wybierz Podłącz za mnie.",
+    "moveTitle": "Przenieść bramę {name} do kontenera {container}?",
+    "moveDescription": "Rebroid odłącza kontener {from} i podłącza {to} z tym samym adresem. {count, plural, =0 {Żadne urządzenie nie korzysta teraz z tej bramy.} one {Jej urządzenie nie będzie miało internetu, dopóki {to} się nie połączy; nigdy nie przełącza się na połączenie bezpośrednie.} few {Jej # urządzenia nie będą miały internetu, dopóki {to} się nie połączy; nigdy nie przełączają się na połączenie bezpośrednie.} many {Jej # urządzeń nie będzie miało internetu, dopóki {to} się nie połączy; nigdy nie przełączają się na połączenie bezpośrednie.} other {Jej # urządzenia nie będą miały internetu, dopóki {to} się nie połączy; nigdy nie przełączają się na połączenie bezpośrednie.}}",
+    "moving": "Przenoszenie…"
+  },
+  "delete": {
+    "title": "Usunąć bramę {name}?",
+    "description": "Rebroid usuwa sieć wyjściową i router dodany do kontenera. Sam kontener nadal działa.",
+    "pending": "Usuwanie…",
+    "inUseTitle": "Brama {name} jest nadal używana",
+    "inUseDescription": "Ustaw te urządzenia na połączenie bezpośrednie lub inną bramę na ich karcie Sieć, a następnie usuń bramę.",
+    "devicesLabel": "Urządzenia korzystające z tej bramy"
+  },
+  "attach": {
+    "sharedLoading": "Wyszukiwanie kontenerów współdzielących jego sieć…",
+    "sharedFailed": "Nie udało się wyświetlić kontenerów współdzielących jego sieć",
+    "sharedNone": "Żaden inny kontener nie współdzieli jego sieci.",
+    "sharedRunning": "Te kontenery współdzielą sieć kontenera {container} i tracą ją podczas jego ponownego uruchamiania. Rebroid uruchomi je ponownie po nim:",
+    "sharedStopped": "Te kontenery współdzielą sieć kontenera {container}. Są zatrzymane, więc Rebroid ich nie rusza:",
+    "sharedLabel": "Kontenery współdzielące jego sieć",
+    "restarts": "Uruchamiany ponownie",
+    "leftAlone": "Zatrzymany, bez zmian",
+    "restartAndAttach": "Uruchom ponownie i podłącz",
+    "restartAndRebuild": "Uruchom ponownie i przebuduj",
+    "restartTitle": "Uruchomić ponownie {container}, aby podłączyć sieć?",
+    "restartDescription": "Rebroid zatrzymuje kontener {container}, podłącza sieć {network} i uruchamia go ponownie. Połączenie VPN na chwilę zostanie przerwane.",
+    "restarting": "Uruchamianie ponowne…",
+    "rebuildTitle": "Przebudować bramę {name}?",
+    "rebuildDescription": "Rebroid usuwa adapter wyjściowy, ponownie podłącza kontener {container} i uruchamia nowy adapter. {count, plural, =0 {Żadne urządzenie nie korzysta teraz z tej bramy.} one {Jej urządzenie na chwilę traci internet.} few {Jej # urządzenia na chwilę tracą internet.} many {Jej # urządzeń na chwilę traci internet.} other {Jej # urządzenia na chwilę tracą internet.}} Rebroid zapyta, zanim uruchomi ponownie kontener VPN.",
+    "rebuilding": "Przebudowywanie…",
+    "attachTitle": "Podłączyć kontener {container} do jego sieci wyjściowej?",
+    "attachDescription": "Rebroid na chwilę zmienia trasy tunelu kontenera {container}, aby Docker mógł podłączyć sieć {network}, a potem je przywraca. Nic nie jest uruchamiane ponownie, a VPN pozostaje połączony.",
+    "attachConfirm": "Podłącz sieć",
+    "attaching": "Podłączanie…",
+    "restartReason": "Docker nadal odmówił podłączenia sieci {network}, gdy tunel VPN kontenera {container} jest aktywny. Trasy tunelu pozostały bez zmian. Wybierz {action}, aby Rebroid mógł uruchomić ponownie {container}.",
+    "unsettledAttach": "{message} Rebroid może nadal podłączać kontener {container}. {next}",
+    "unsettledRebuild": "{message} Rebroid może nadal przebudowywać kontener {container}. {next}",
+    "unsettledChecking": "Sprawdzanie bramy…",
+    "unsettledNowShows": "Brama {name} ma teraz stan: {state}. Spróbuj ponownie tylko wtedy, gdy nadal jest to potrzebne.",
+    "restartFailedTitle": "Podłączenie bez ponownego uruchomienia nie powiodło się",
+    "checkFailedTitle": "Nie udało się sprawdzić kontenera {container}",
+    "networkRecreatedTitle": "Sieć {network} zostanie utworzona ponownie",
+    "noContainerTitle": "Brak kontenera o nazwie {container}",
+    "noContainerDescription": "Uruchom go albo edytuj tę bramę, aby wybrać inny kontener.",
+    "attachFinishingTitle": "Podłączanie może nadal trwać",
+    "rebuildFinishingTitle": "Przebudowa może nadal trwać",
+    "keepAttachedNote": "Rebroid zapisze to dopiero po podłączeniu kontenera {container}."
+  },
+  "outcome": {
+    "rebuiltTitle": "Przebudowano bramę {name}",
+    "attachedTitle": "Podłączono kontener {container}",
+    "next": "Rebroid uruchamia adapter wyjściowy; przetestuj bramę, gdy pokaże stan Połączono.",
+    "restarted": "Rebroid uruchomił ponownie kontener {container}, aby podłączyć sieć {network}.",
+    "restartedOthers": "Uruchomiono ponownie: {names}.",
+    "notRestarted": "{count, plural, one {Nie udało się uruchomić ponownie: {names}. Uruchom go samodzielnie.} other {Nie udało się uruchomić ponownie: {names}. Uruchom je samodzielnie.}}",
+    "routeSplit": "Sieć {network} jest podłączona; nic nie zostało uruchomione ponownie.",
+    "newAdapter": "Rebroid uruchomił nowy adapter wyjściowy.",
+    "alreadyAttached": "Kontener {container} był już podłączony do sieci {network}."
+  },
+  "state": {
+    "connected": {
+      "label": "Połączona",
+      "description": "Kontener VPN działa, a urządzenia na tej bramie łączą się z internetem przez niego."
+    },
+    "reconnecting": {
+      "label": "Łączenie ponowne",
+      "description": "Rebroid łączy się z kontenerem VPN. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki połączenie nie zostanie nawiązane."
+    },
+    "container-stopped": {
+      "label": "Kontener zatrzymany",
+      "description": "Kontener VPN nie działa. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki nie zostanie uruchomiony."
+    },
+    "tunnel-down": {
+      "label": "Tunel nieaktywny",
+      "description": "Kontener VPN działa, ale jego tunel jest nieaktywny. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki tunel nie wróci."
+    },
+    "setup-required": {
+      "label": "Wymagana konfiguracja",
+      "description": "Rebroid nie może podłączyć kontenera VPN, dopóki nie zmienisz konfiguracji. Do tego czasu urządzenia na tej bramie nie mają dostępu do internetu."
+    },
+    "failed": {
+      "label": "Błąd",
+      "description": "Rebroid nie mógł skonfigurować bramy i ponawia próby. Urządzenia na tej bramie nie mają dostępu do internetu, dopóki się nie połączy."
+    }
+  }
+}

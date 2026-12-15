@@ -25,7 +25,7 @@ export interface LocalBuildContextSelection {
 export const supportsDirectoryPicker = () =>
   typeof window !== 'undefined' && typeof (window as WindowWithDirectoryPicker).showDirectoryPicker === 'function'
 
-export const readDirectoryWithPicker = async (): Promise<LocalBuildContextSelection> => {
+export const readDirectoryWithPicker = async (fallbackLabel: string): Promise<LocalBuildContextSelection> => {
   const pickerWindow = window as WindowWithDirectoryPicker
   if (!pickerWindow.showDirectoryPicker) {
     throw new Error('Directory picker is not available.')
@@ -33,7 +33,7 @@ export const readDirectoryWithPicker = async (): Promise<LocalBuildContextSelect
 
   const handle = await pickerWindow.showDirectoryPicker()
   const files = await readDirectoryHandle(handle)
-  return { files, label: handle.name || 'Local folder' }
+  return { files, label: handle.name || fallbackLabel }
 }
 
 export const localBuildContextFilesFromFileList = (

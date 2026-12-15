@@ -25,7 +25,7 @@ export function AdvancedActionFields({
           className='size-4 shrink-0 text-foreground-muted'
         />
         <span>{label}</span>
-        {summary ? <span className='text-xs font-normal text-foreground-muted'>· {summary}</span> : null}
+        {summary ? <span className='text-xs font-normal text-foreground-muted'>{`· ${summary}`}</span> : null}
       </DisclosureSummary>
       <div className={disclosureContentClassName}>
         <div className='grid gap-4 pt-2 pb-1'>{children}</div>

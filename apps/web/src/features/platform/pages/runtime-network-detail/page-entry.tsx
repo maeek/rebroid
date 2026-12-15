@@ -1,7 +1,6 @@
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readPlatformResourceView } from '@/shared/model/platform/platform-resource-view'
-import { PageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { StandardPage } from '@/shared/ui/page/page-layout'
 import { RuntimeNetworkDetail } from '../../details/runtime-network-detail'
 import { RuntimeDetailUnavailable } from '../runtime-detail-unavailable'
 import { loadRuntimeNetworkDetailPageData } from './page-data.server'
@@ -32,21 +31,9 @@ export async function RuntimeNetworkDetailPageEntry({
   }
 
   return (
-    <StandardPage className='gap-2'>
-      <PageHeader
-        section={{ label: 'Docker' }}
-        trail={[{ label: 'Networks', href: '/runtime/networks' }]}
-        title='Network'
-        description='Network details could not be loaded.'
-      />
-      <PageContent>
-        <RuntimeDetailUnavailable
-          failure={result.failure}
-          resource='Network'
-          href='/runtime/networks'
-          backLabel='Back to networks'
-        />
-      </PageContent>
-    </StandardPage>
+    <RuntimeDetailUnavailable
+      failure={result.failure}
+      resource='network'
+    />
   )
 }

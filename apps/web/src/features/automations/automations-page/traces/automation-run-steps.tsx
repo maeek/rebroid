@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Disclosure, DisclosureChevron, DisclosureSummary } from '@/components/ui/disclosure'
+import { useWorkflowStepLabel } from '@/i18n/catalog'
+import { useFormatters } from '@/lib/use-formatters'
 import { workflowRunFailureMessage } from '@/shared/model/failures/workflow-failure'
-import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFields } from '@/shared/ui/detail-fields'
@@ -12,32 +14,36 @@ import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features
 
 const ocrStepCommands = new Set(['vision.observe', 'vision.locate', 'ai.run'])
 
-const stepResultBadge = ({ status, output }: AutomationStepResult) => {
+type StepsTranslator = ReturnType<typeof useTranslations<'automationRuns.steps'>>
+
+const stepResultBadge = (t: StepsTranslator, { status, output }: AutomationStepResult) => {
   if (status === 'failed') {
-    if (output?.commandOutcome === 'not_found') return <DataGridStatus tone='danger'>Not found</DataGridStatus>
-    if (output?.commandOutcome === 'uncertain') return <DataGridStatus tone='danger'>Uncertain</DataGridStatus>
-    return <DataGridStatus tone='danger'>Failed</DataGridStatus>
+    if (output?.commandOutcome === 'not_found')
+      return <DataGridStatus tone='danger'>{t('outcome.notFound')}</DataGridStatus>
+    if (output?.commandOutcome === 'uncertain')
+      return <DataGridStatus tone='danger'>{t('outcome.uncertain')}</DataGridStatus>
+    return <DataGridStatus tone='danger'>{t('outcome.failed')}</DataGridStatus>
   }
-  if (status === 'skipped') return <DataGridStatus>Skipped</DataGridStatus>
+  if (status === 'skipped') return <DataGridStatus>{t('outcome.skipped')}</DataGridStatus>
   switch (output?.commandOutcome) {
     case 'not_found':
-      return <DataGridStatus>Not found</DataGridStatus>
+      return <DataGridStatus>{t('outcome.notFound')}</DataGridStatus>
     case 'unsupported':
-      return <DataGridStatus tone='warning'>Unsupported</DataGridStatus>
+      return <DataGridStatus tone='warning'>{t('outcome.unsupported')}</DataGridStatus>
     case 'uncertain':
-      return <DataGridStatus tone='warning'>Uncertain</DataGridStatus>
+      return <DataGridStatus tone='warning'>{t('outcome.uncertain')}</DataGridStatus>
     case 'failed':
-      return <DataGridStatus tone='warning'>Command failed</DataGridStatus>
+      return <DataGridStatus tone='warning'>{t('outcome.commandFailed')}</DataGridStatus>
     default:
-      return <DataGridStatus tone='success'>Success</DataGridStatus>
+      return <DataGridStatus tone='success'>{t('outcome.success')}</DataGridStatus>
   }
 }
 
-export const elapsed = (start: string | null, end: string | null) => {
-  if (!start || !end) return '—'
+/** Milliseconds between two timestamps, or null when either is missing or they are out of order. */
+export const elapsedMs = (start: string | null, end: string | null) => {
+  if (!start || !end) return null
   const ms = Date.parse(end) - Date.parse(start)
-  if (!Number.isFinite(ms) || ms < 0) return '—'
-  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`
+  return Number.isFinite(ms) && ms >= 0 ? ms : null
 }
 
 type StepRow = { index: number; step: AutomationStepResult; identifiersOpen: boolean }
@@ -54,6 +60,9 @@ export const AutomationRunSteps = ({
   onFocusComplete: () => void
   onShowOcrEvents: (step: { stepId: string; path?: string | null }) => void
 }) => {
+  const t = useTranslations('automationRuns.steps')
+  const stepLabel = useWorkflowStepLabel()
+  const format = useFormatters()
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(() => new Set())
   const setIdentifiersOpen = useCallback((index: number, open: boolean) => {
     setExpanded(current => {
@@ -72,7 +81,7 @@ export const AutomationRunSteps = ({
     () => [
       {
         id: 'step',
-        header: 'Step',
+        header: t('columns.step'),
         size: 420,
         enableHiding: false,
         enableResizing: false,
@@ -83,9 +92,7 @@ export const AutomationRunSteps = ({
           }
         }) => (
           <>
-            <span className='font-medium'>
-              {index + 1}. {workflowRunStepLabel(step.uses)}
-            </span>
+            <span className='font-medium'>{t('stepTitle', { number: index + 1, label: stepLabel(step.uses) })}</span>
             <Disclosure
               className='mt-1 text-xs text-foreground-muted'
               open={identifiersOpen}
@@ -101,14 +108,14 @@ export const AutomationRunSteps = ({
                   direction='right'
                   className='size-3.5'
                 />
-                Step identifiers
+                {t('identifiers')}
               </DisclosureSummary>
               <DetailFields
                 compact
                 layout='list'
                 fields={[
-                  { label: 'Step ID', value: step.stepId, copyValue: step.stepId },
-                  { label: 'Command ID', value: step.uses, copyValue: step.uses }
+                  { label: t('stepId'), value: step.stepId, copyValue: step.stepId },
+                  { label: t('commandId'), value: step.uses, copyValue: step.uses }
                 ]}
               />
             </Disclosure>
@@ -119,10 +126,10 @@ export const AutomationRunSteps = ({
               <Button
                 variant='ghost'
                 size='sm'
-                aria-label={`OCR events for ${step.stepId}`}
+                aria-label={t('ocrEventsFor', { step: step.stepId })}
                 onClick={() => onShowOcrEvents({ stepId: step.stepId, path: step.path })}
               >
-                OCR events
+                {t('ocrEvents')}
               </Button>
             ) : null}
           </>
@@ -130,28 +137,31 @@ export const AutomationRunSteps = ({
       },
       {
         id: 'result',
-        header: 'Result',
+        header: t('columns.result'),
         size: 136,
         enableHiding: false,
         enableResizing: false,
         meta: { compactSlot: 'status' },
-        cell: ({ row }) => stepResultBadge(row.original.step)
+        cell: ({ row }) => stepResultBadge(t, row.original.step)
       },
       {
         id: 'duration',
-        header: 'Duration',
+        header: t('columns.duration'),
         size: 106,
         enableHiding: false,
         enableResizing: false,
-        meta: { compactSlot: 'details', label: 'Duration', showCompactLabel: true },
+        meta: { compactSlot: 'details', label: t('columns.duration'), showCompactLabel: true },
         cell: ({
           row: {
             original: { step }
           }
-        }) => elapsed(step.startedAt, step.completedAt)
+        }) => {
+          const ms = elapsedMs(step.startedAt, step.completedAt)
+          return ms === null ? '—' : format.duration(ms)
+        }
       }
     ],
-    [onShowOcrEvents, setIdentifiersOpen]
+    [format, onShowOcrEvents, setIdentifiersOpen, stepLabel, t]
   )
   if (!rows.length) {
     return (
@@ -159,8 +169,8 @@ export const AutomationRunSteps = ({
         scope='section'
         kind='empty'
         artwork='workflow'
-        title='No recorded steps'
-        description='Any recorded execution activity appears under Events.'
+        title={t('emptyTitle')}
+        description={t('emptyDescription')}
       />
     )
   }
@@ -169,7 +179,7 @@ export const AutomationRunSteps = ({
       columns={columns}
       data={rows}
       getRowId={getRowId}
-      virtualized={{ label: 'Workflow steps' }}
+      virtualized={{ label: t('gridLabel') }}
       focusRow={focusIndex === undefined ? undefined : { id: String(focusIndex), onComplete: onFocusComplete }}
     />
   )

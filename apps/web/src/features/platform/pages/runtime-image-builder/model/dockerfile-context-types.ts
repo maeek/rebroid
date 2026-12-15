@@ -2,6 +2,18 @@ import type { ContainerImageBuildContextFile } from '@/shared/contracts/platform
 
 export type DockerfileContextInstruction = 'ADD' | 'COPY'
 type DockerfileContextReferenceState = 'local' | 'ignored' | 'unsupported'
+/** Why a COPY or ADD source is not imported from the local build context. */
+export type DockerfileContextReason =
+  | 'stageCopy'
+  | 'jsonShape'
+  | 'jsonParse'
+  | 'heredoc'
+  | 'remote'
+  | 'wildcard'
+  | 'variable'
+  | 'absolute'
+  | 'traversal'
+  | 'wholeRoot'
 export type ResolvedContextReferenceStatus = 'selected' | 'uploadable' | 'missing' | 'unsupported' | 'ignored'
 
 export interface DockerfileContextReference {
@@ -12,7 +24,7 @@ export interface DockerfileContextReference {
   state: DockerfileContextReferenceState
   contextPath: string | null
   directoryHint: boolean
-  reason: string | null
+  reason: DockerfileContextReason | null
 }
 
 export interface LocalBuildContextFile {
@@ -24,7 +36,6 @@ export interface ResolvedContextReference {
   reference: DockerfileContextReference
   status: ResolvedContextReferenceStatus
   contextPath: string | null
-  message: string
   existingFileIds: string[]
   uploadFiles: LocalBuildContextFile[]
 }

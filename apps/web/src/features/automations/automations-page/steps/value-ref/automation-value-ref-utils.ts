@@ -74,7 +74,11 @@ export const defaultOperatorForType = (type: AutomationValueType): AutomationCon
 
 export const needsCompareValue = (operator: AutomationConditionOperator) => !unaryOperators.has(operator)
 
-export const conditionOperatorLabel = (operator: AutomationConditionOperator) => operatorLabels[operator]
+/** An operator's label, translated through `catalog.operator` with the shared English label as fallback. */
+export const conditionOperatorLabel = (
+  label: (kind: 'operator', id: string, fallback: string) => string,
+  operator: AutomationConditionOperator
+) => label('operator', operator, operatorLabels[operator])
 
 export const literalKind = (value: unknown): LiteralKind => {
   if (value === null || value === undefined) return 'null'

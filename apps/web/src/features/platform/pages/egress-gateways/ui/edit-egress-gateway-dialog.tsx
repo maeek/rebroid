@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -12,13 +13,6 @@ import { KeepAttachedField } from './keep-attached-field'
 import type { EgressGatewaysApi } from '../egress-gateways-api'
 import type { ActionError } from '@/shared/actions/action-result'
 import type { EgressGateway, UpdateEgressGatewayInput } from '@/shared/contracts/egress-gateways'
-
-const moveDescription = (gateway: EgressGateway, containerName: string) => {
-  const move = `Rebroid detaches ${gateway.containerName} and attaches ${containerName} with the same address.`
-  if (!gateway.deviceCount) return `${move} No device uses this gateway now.`
-  const devices = gateway.deviceCount === 1 ? 'Its device has' : `Its ${gateway.deviceCount} devices have`
-  return `${move} ${devices} no internet until ${containerName} connects; they never fall back to a direct route.`
-}
 
 /** Mounted per gateway, so the draft starts from that gateway's name and container. */
 export const EditEgressGatewayDialog = ({
@@ -35,6 +29,7 @@ export const EditEgressGatewayDialog = ({
   onSaved: (gateway: EgressGateway) => void
   onClosed: () => void
 }) => {
+  const t = useTranslations('platformEgressGateways')
   const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(true)
   const [name, setName] = useState(gateway.name)
@@ -100,8 +95,8 @@ export const EditEgressGatewayDialog = ({
         className='sm:max-w-xl'
       >
         <DialogHeader>
-          <DialogTitle>Edit {gateway.name}</DialogTitle>
-          <DialogDescription>Devices keep using this gateway under its new name or container.</DialogDescription>
+          <DialogTitle>{t('edit.title', { name: gateway.name })}</DialogTitle>
+          <DialogDescription>{t('edit.description')}</DialogDescription>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -112,7 +107,7 @@ export const EditEgressGatewayDialog = ({
         >
           <FormField
             layout='vertical'
-            label='Name'
+            label={t('edit.name')}
             required
             error={nameError}
           >
@@ -133,10 +128,10 @@ export const EditEgressGatewayDialog = ({
               value={containerName}
               current={{ name: gateway.containerName, id: gateway.containerId }}
               onValueChange={setContainerName}
-              description='The VPN container this gateway sends traffic through. Type to search by name, image or ID.'
+              description={t('edit.containerDescription')}
               error={containerError}
               disabled={pending}
-              emptyHint='No other running container can take over this gateway. Start the new VPN container, then open this form again.'
+              emptyHint={t('edit.emptyHint')}
             />
           ) : null}
           <KeepAttachedField
@@ -148,11 +143,8 @@ export const EditEgressGatewayDialog = ({
           {stillDetached ? (
             <Notice
               tone='info'
-              title={`Saving does not attach ${gateway.containerName}`}
-              description={
-                'Saving restarts nothing. Keep attached applies the next time the container is recreated or restarted. ' +
-                'To attach it now, choose Attach for me instead.'
-              }
+              title={t('edit.stillDetachedTitle', { container: gateway.containerName })}
+              description={t('edit.stillDetachedDescription')}
             />
           ) : null}
           {generalError ? (
@@ -166,18 +158,22 @@ export const EditEgressGatewayDialog = ({
             onCancel={() => setOpen(false)}
             disabled={!trimmed || !changed}
             pending={pending && !confirmingMove}
-            pendingLabel='Saving…'
-            submitLabel={moving ? 'Move gateway' : 'Save'}
+            pendingLabel={t('actions.saving')}
+            submitLabel={moving ? t('actions.moveGateway') : t('actions.save')}
           />
         </form>
         <ConfirmMutationDialog
           open={confirmingMove}
           tone='warning'
-          title={`Move ${gateway.name} to ${containerName}?`}
-          description={moveDescription(gateway, containerName)}
-          confirmLabel='Move gateway'
+          title={t('edit.moveTitle', { name: gateway.name, container: containerName })}
+          description={t('edit.moveDescription', {
+            from: gateway.containerName,
+            to: containerName,
+            count: gateway.deviceCount
+          })}
+          confirmLabel={t('actions.moveGateway')}
           pending={pending}
-          pendingLabel='Moving…'
+          pendingLabel={t('edit.moving')}
           error={confirmingMove && generalError ? generalError.message : undefined}
           onConfirm={() => void save()}
           onOpenChange={setConfirmingMove}

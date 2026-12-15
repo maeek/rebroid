@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
@@ -29,6 +30,7 @@ export const useAutomationEditorDraft = ({
   validateImmediately?: boolean
   changeEditorView: ReturnType<typeof useAutomationEditorHistory>['changeEditorView']
 }) => {
+  const t = useTranslations('automationEditor.draft')
   const failureText = useFailureText()
   const [validation, setValidation] = useState<YamlValidation | null>(null)
   const [errorFocusRequest, setErrorFocusRequest] = useState(0)
@@ -39,14 +41,13 @@ export const useAutomationEditorDraft = ({
   const yamlPending = yamlOpen && !currentValidation
   const yamlError = currentValidation?.error ?? null
   const currentYaml = yamlOpen ? yamlDraft : visualYaml
-  const visualError =
-    !yamlOpen && visualYaml === null ? 'Fix invalid step inputs before saving, exporting, or opening YAML.' : null
+  const visualError = !yamlOpen && visualYaml === null ? t('invalidSteps') : null
   const canSaveOrExport = yamlOpen ? currentValidation?.error === null : !hasBrokenReferences
   const yamlForSaveOrExport = canSaveOrExport ? currentYaml : null
 
   const openYamlEditor = () => {
     if (visualYaml === null) {
-      toast({ title: 'Could not open workflow YAML', description: 'Fix invalid step inputs first.', variant: 'danger' })
+      toast({ title: t('openYamlFailed'), description: t('openYamlFailedDescription'), variant: 'danger' })
       return
     }
     changeEditorView(snapshot => ({ ...snapshot, yamlDraft: visualYaml, yamlOpen: true }))
@@ -59,7 +60,7 @@ export const useAutomationEditorDraft = ({
       const pending = sendBff<AutomationValidation>('/api/bff/automations/validate-yaml', { yaml: draft })
         .then((result): YamlValidation => {
           if (result.valid && result.definition) return { draft, error: null, definition: result.definition }
-          return { draft, error: result.errors[0] ?? 'Automation YAML is invalid.' }
+          return { draft, error: result.errors[0] ?? t('invalidYaml') }
         })
         .catch((error): YamlValidation => ({ draft, error: failureText.message(error), retryable: true }))
         .then(result => {
@@ -73,7 +74,7 @@ export const useAutomationEditorDraft = ({
       latestCheck.current = check
       return pending
     },
-    [failureText]
+    [failureText, t]
   )
 
   const validateYamlNow = async () => {

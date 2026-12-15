@@ -70,6 +70,7 @@ export function ListenerTargetFields({
   canSwitchProfile: boolean
 }) {
   const t = useTranslations('automationPages.webhooks.target')
+  const tOptions = useTranslations('automationTriggers.options')
   const { device, managed } = target
   return (
     <>
@@ -79,7 +80,7 @@ export function ListenerTargetFields({
         required
       >
         <SingleSelectCombobox
-          options={targets.map(triggerApplicationOption)}
+          options={targets.map(triggerApplicationOption(tOptions))}
           value={target.deviceId}
           onValueChange={target.select}
           placeholder={t('choose')}

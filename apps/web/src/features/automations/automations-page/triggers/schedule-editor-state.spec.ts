@@ -7,7 +7,11 @@ import type { AutomationRun, AutomationTrigger } from '@/shared/contracts/automa
 describe('scheduleEditorReducer', () => {
   const opened = scheduleEditorReducer(initialScheduleEditorState, {
     type: 'open',
-    form: newTriggerFormState({ automation: undefined, app: undefined })
+    form: newTriggerFormState({
+      naming: { named: (workflow, target) => `${workflow} on ${target}`, untitled: 'New workflow schedule' },
+      automation: undefined,
+      app: undefined
+    })
   })
 
   it('closes an unchanged draft without asking', () => {

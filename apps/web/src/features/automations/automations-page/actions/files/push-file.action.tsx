@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { actionInputBinding } from '@rebroid/core/automation/command-registry'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { workflowInputKey } from '../../steps/value-ref/workflow-input-key'
@@ -7,6 +8,9 @@ import { TextField } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import { normalizeStringInput, stringInputValue } from '../shared/input-values'
 import type { AutomationActionDefinition } from '../automation-action-definition'
+
+/** An example value, the same in every language. */
+const destinationPathExample = '/sdcard/Download/example.txt…'
 
 export const pushFileAction: AutomationActionDefinition = {
   uses: 'android.pushFile',
@@ -17,11 +21,12 @@ export const pushFileAction: AutomationActionDefinition = {
     ...normalizeStringInput(input, 'path'),
     ...normalizeStringInput(input, 'contentBase64')
   }),
-  summary: input => stringInputValue(input, 'path') || 'path:',
+  summary: (input, t) => stringInputValue(input, 'path') || t('files.pushSummaryEmpty'),
   renderEditor: props => <PushFileFields {...props} />
 }
 
 function PushFileFields({ input, patchInput }: Parameters<AutomationActionDefinition['renderEditor']>[0]) {
+  const t = useTranslations('automationActions')
   const [file, setFile] = useState<{ name: string; size: number; content: string }>()
   const [error, setError] = useState<string>()
   const activeReader = useRef<FileReader | null>(null)
@@ -33,26 +38,26 @@ function PushFileFields({ input, patchInput }: Parameters<AutomationActionDefini
   const variable = workflowInputKey(input.contentBase64)
   const linked = actionInputBinding(input.contentBase64)
   const contents = stringInputValue(input, 'contentBase64')
-  let contentSummary = contents ? 'Embedded content' : undefined
-  if (linked) contentSummary = 'Uses step output'
-  if (variable) contentSummary = `Uses variable · ${variable}`
+  let contentSummary = contents ? t('files.embedded') : undefined
+  if (linked) contentSummary = t('files.stepOutput')
+  if (variable) contentSummary = t('files.variable', { variable })
   return (
     <div className='grid gap-3'>
       <TextField
         field='path'
-        label='Destination path'
-        placeholder='/sdcard/Download/example.txt…'
+        label={t('files.destination')}
+        placeholder={destinationPathExample}
         error={
           typeof input.path === 'string' && input.path && !input.path.startsWith('/')
-            ? 'Enter an absolute Android path beginning with /.'
+            ? t('fields.absolutePath')
             : undefined
         }
         value={stringInputValue(input, 'path')}
         onChange={value => patchInput({ path: value })}
       />
       <FormField
-        label='Choose local file'
-        description='The file contents are embedded in the workflow.'
+        label={t('files.chooseFile')}
+        description={t('files.chooseFileDescription')}
         error={error}
         layout='vertical'
       >
@@ -64,13 +69,13 @@ function PushFileFields({ input, patchInput }: Parameters<AutomationActionDefini
             event.currentTarget.value = ''
             activeReader.current?.abort()
             if (selected.size > 2_000_000) {
-              setError('Choose a file no larger than 2 MB.')
+              setError(t('files.tooLarge'))
               return
             }
             setError(undefined)
             const reader = new FileReader()
             activeReader.current = reader
-            reader.onerror = () => setError('Could not read this file. Choose it again.')
+            reader.onerror = () => setError(t('files.readFailed'))
             reader.onload = () => {
               if (typeof reader.result !== 'string') return
               const content = reader.result.slice(reader.result.indexOf(',') + 1)
@@ -83,19 +88,19 @@ function PushFileFields({ input, patchInput }: Parameters<AutomationActionDefini
       </FormField>
       {file && contents === file.content ? (
         <p className='break-words text-sm text-foreground-muted'>
-          {file.name} · {new Intl.NumberFormat().format(file.size)} bytes
+          {t('files.chosenFile', { name: file.name, size: file.size })}
         </p>
       ) : null}
       <AdvancedActionFields
-        label='Base64 or variable'
+        label={t('files.advanced')}
         open={Boolean(variable || linked)}
         summary={contentSummary}
       >
         <TextField
           multiline
           field='contentBase64'
-          label='File contents (base64)'
-          description='Use base64-encoded content from a fixed value, a variable, or an earlier step.'
+          label={t('files.contents')}
+          description={t('files.contentsDescription')}
           className='font-mono'
           value={contents}
           onChange={value => patchInput({ contentBase64: value })}

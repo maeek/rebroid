@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { DialogFooter, DialogHeader } from '@/components/ui/dialog'
@@ -15,10 +16,11 @@ import {
 } from '@/components/ui/responsive-dialog'
 import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
-import { egressGatewayStatePresentation, exitLocationLabel } from '@/shared/model/network/egress-gateway-state'
 import { DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { egressComposeSnippet } from '../egress-gateway-setup'
+import { egressStatePresentation, exitLocationText } from '../egress-gateway-text'
+import type { EgressGatewayTranslator } from '../egress-gateway-translator'
 import type { EgressGateway } from '@/shared/contracts/egress-gateways'
 
 /** Overview first; a route conflict adds the setup choice and, for the manual way, the compose change. */
@@ -52,38 +54,40 @@ const ContainerName = ({ gateway, canViewContainers }: { gateway: EgressGateway;
 }
 
 const GatewayFacts = ({ gateway, canViewContainers }: { gateway: EgressGateway; canViewContainers: boolean }) => {
-  const exit = exitLocationLabel(gateway.lastExitIp, gateway.lastExitCountry)
+  const t = useTranslations('platformEgressGateways.details')
+  const locale = useLocale()
+  const exit = exitLocationText(gateway.lastExitIp, gateway.lastExitCountry, locale)
   return (
     <dl
-      aria-label='Gateway details'
+      aria-label={t('factsLabel')}
       className='grid grid-cols-1 gap-x-6 gap-y-3 rounded-control border border-surface-border/60 p-3 sm:grid-cols-2'
     >
-      <Fact label='Container'>
+      <Fact label={t('container')}>
         <ContainerName
           gateway={gateway}
           canViewContainers={canViewContainers}
         />
       </Fact>
-      <Fact label='Compose service'>
+      <Fact label={t('composeService')}>
         {gateway.composeService ? (
           <Code>{gateway.composeService}</Code>
         ) : (
-          <span className='text-foreground-muted'>None</span>
+          <span className='text-foreground-muted'>{t('none')}</span>
         )}
       </Fact>
-      <Fact label='Egress network'>
+      <Fact label={t('egressNetwork')}>
         <Code>{gateway.egressNetworkName}</Code>
       </Fact>
-      <Fact label='Gateway address'>
+      <Fact label={t('gatewayAddress')}>
         {gateway.gatewayIp ? (
           <Code>{gateway.gatewayIp}</Code>
         ) : (
-          <span className='text-foreground-muted'>Not assigned yet</span>
+          <span className='text-foreground-muted'>{t('notAssigned')}</span>
         )}
       </Fact>
-      <Fact label='Last exit IP'>{exit ?? <span className='text-foreground-muted'>Not tested</span>}</Fact>
-      <Fact label='Devices'>{gateway.deviceCount}</Fact>
-      <Fact label='Keep attached'>{gateway.keepAttached ? 'On' : 'Off'}</Fact>
+      <Fact label={t('lastExitIp')}>{exit ?? <span className='text-foreground-muted'>{t('notTested')}</span>}</Fact>
+      <Fact label={t('devices')}>{gateway.deviceCount}</Fact>
+      <Fact label={t('keepAttached')}>{gateway.keepAttached ? t('on') : t('off')}</Fact>
     </dl>
   )
 }
@@ -138,17 +142,21 @@ const SetupChoice = ({
 
 /** The compose change that attaches the network when the VPN container is created, with a snippet to copy. */
 const ManualSetup = ({ gateway }: { gateway: EgressGateway }) => {
+  const t = useTranslations('platformEgressGateways.details')
   const snippet = egressComposeSnippet(gateway)
   const service = gateway.composeService ?? gateway.containerName
   return (
     <ol
-      aria-label='Manual setup steps'
+      aria-label={t('manualLabel')}
       className='grid list-decimal gap-3 ps-5 text-sm marker:text-foreground-muted'
     >
       <li className='grid min-w-0 gap-2'>
         <span>
-          Add network <Code>{gateway.egressNetworkName}</Code> to the <Code>{service}</Code> service. Keep the networks
-          it already has.
+          {t.rich('manualAddNetwork', {
+            network: gateway.egressNetworkName,
+            service,
+            code: chunks => <Code>{chunks}</Code>
+          })}
         </span>
         <div className='relative min-w-0'>
           <pre className='scrollbar-thin overflow-x-auto rounded-control bg-surface-band p-3 pe-12 font-mono text-xs leading-5 select-text'>
@@ -156,7 +164,7 @@ const ManualSetup = ({ gateway }: { gateway: EgressGateway }) => {
           </pre>
           <CopyButton
             value={snippet}
-            label='Copy compose snippet'
+            label={t('copySnippet')}
             iconOnly
             size='icon-sm'
             variant='ghost'
@@ -164,10 +172,7 @@ const ManualSetup = ({ gateway }: { gateway: EgressGateway }) => {
           />
         </div>
       </li>
-      <li>
-        Recreate it with <Code>docker compose up -d {service}</Code>. Containers that share its network are recreated
-        with it.
-      </li>
+      <li>{t.rich('manualRecreate', { service, code: chunks => <Code>{chunks}</Code> })}</li>
     </ol>
   )
 }
@@ -176,23 +181,16 @@ const ManualSetup = ({ gateway }: { gateway: EgressGateway }) => {
  * The state's reason in full. A route conflict's reason says to use Attach for me, so while Rebroid cannot attach,
  * it says to attach manually instead.
  */
-const reasonText = (gateway: EgressGateway, canRepair: boolean) => {
+const reasonText = (t: EgressGatewayTranslator, gateway: EgressGateway, canRepair: boolean) => {
   if (gateway.problem === 'route-conflict' && !canRepair)
-    return (
-      `Docker cannot attach network ${gateway.egressNetworkName} to ${gateway.containerName} while its VPN tunnel ` +
-      'is up, and Rebroid cannot attach it while egress gateways are unavailable. Attach it manually.'
-    )
+    return t('details.reasonAttachManually', { network: gateway.egressNetworkName, container: gateway.containerName })
   return gateway.stateReason ?? undefined
 }
 
-const stepDescription = (gateway: EgressGateway, step: EgressGatewayDetailsStep) => {
-  if (step === 'setup')
-    return (
-      `Docker cannot attach network ${gateway.egressNetworkName} while the VPN tunnel is up. ` +
-      'Choose how to attach it.'
-    )
-  if (step === 'manual') return 'Declare the network in your compose file, then recreate the container.'
-  return egressGatewayStatePresentation(gateway.state).description
+const stepDescription = (t: EgressGatewayTranslator, gateway: EgressGateway, step: EgressGatewayDetailsStep) => {
+  if (step === 'setup') return t('details.setupStep', { network: gateway.egressNetworkName })
+  if (step === 'manual') return t('details.manualStep')
+  return egressStatePresentation(t, gateway.state).description
 }
 
 /**
@@ -227,6 +225,7 @@ export const EgressGatewayDetailsDialog = ({
   onRebuild: () => void
   onClosed: () => void
 }) => {
+  const t = useTranslations('platformEgressGateways')
   const [open, setOpen] = useState(true)
   const needsSetup = gateway.problem === 'route-conflict'
   const [step, setStep] = useState<EgressGatewayDetailsStep>(needsSetup ? initialStep : 'overview')
@@ -239,7 +238,7 @@ export const EgressGatewayDetailsDialog = ({
   }
   // A gateway fixed while the dialog is open has no setup left to show.
   const shown = needsSetup ? step : 'overview'
-  const state = egressGatewayStatePresentation(gateway.state)
+  const state = egressStatePresentation(t, gateway.state)
 
   return (
     <ResponsiveDialog
@@ -267,7 +266,7 @@ export const EgressGatewayDetailsDialog = ({
                 {state.label}
               </DataGridStatus>
             </div>
-            <ResponsiveDialogDescription>{stepDescription(gateway, shown)}</ResponsiveDialogDescription>
+            <ResponsiveDialogDescription>{stepDescription(t, gateway, shown)}</ResponsiveDialogDescription>
           </DialogHeader>
 
           {shown === 'overview' ? (
@@ -275,8 +274,8 @@ export const EgressGatewayDetailsDialog = ({
               {gateway.stateReason || needsSetup ? (
                 <Notice
                   tone={noticeToneFor(state.tone)}
-                  title={needsSetup ? 'Setup required' : state.label}
-                  description={reasonText(gateway, canRepair)}
+                  title={needsSetup ? t('details.setupRequired') : state.label}
+                  description={reasonText(t, gateway, canRepair)}
                   actions={
                     needsSetup ? (
                       <Button
@@ -284,7 +283,7 @@ export const EgressGatewayDetailsDialog = ({
                         size='sm'
                         onClick={() => setStep('setup')}
                       >
-                        Complete setup
+                        {t('actions.completeSetup')}
                       </Button>
                     ) : undefined
                   }
@@ -299,22 +298,18 @@ export const EgressGatewayDetailsDialog = ({
 
           {shown === 'setup' ? (
             <section
-              aria-label='Setup choices'
+              aria-label={t('details.setupChoices')}
               className='grid gap-2'
             >
               <SetupChoice
-                title='Attach for me'
-                description={
-                  canRepair
-                    ? 'Rebroid adjusts the tunnel’s routes for a moment. Nothing restarts.'
-                    : 'Not available while egress gateways are unavailable.'
-                }
+                title={t('actions.attachForMe')}
+                description={canRepair ? t('details.attachForMeDescription') : t('details.attachUnavailable')}
                 disabled={!canRepair}
                 onSelect={() => closeThen(onAttach)}
               />
               <SetupChoice
-                title='Attach manually'
-                description='Add the network to your compose file and recreate the container.'
+                title={t('details.attachManually')}
+                description={t('details.attachManuallyDescription')}
                 onSelect={() => setStep('manual')}
               />
             </section>
@@ -330,14 +325,14 @@ export const EgressGatewayDetailsDialog = ({
                   variant='secondary'
                   onClick={() => setOpen(false)}
                 >
-                  Close
+                  {t('actions.close')}
                 </Button>
                 <Button
                   type='button'
                   variant='outline'
                   onClick={() => closeThen(onEdit)}
                 >
-                  Edit gateway
+                  {t('actions.editGateway')}
                 </Button>
                 <Button
                   type='button'
@@ -345,14 +340,14 @@ export const EgressGatewayDetailsDialog = ({
                   disabled={!canRepair}
                   onClick={() => closeThen(onRebuild)}
                 >
-                  Rebuild gateway
+                  {t('actions.rebuildGateway')}
                 </Button>
                 <Button
                   type='button'
                   disabled={!canTest || testing}
                   onClick={onTest}
                 >
-                  {testing ? 'Testing…' : 'Test connection'}
+                  {testing ? t('actions.testing') : t('actions.testConnection')}
                 </Button>
               </>
             ) : (
@@ -362,14 +357,14 @@ export const EgressGatewayDetailsDialog = ({
                   variant='secondary'
                   onClick={() => setStep(shown === 'manual' ? 'setup' : 'overview')}
                 >
-                  Back
+                  {t('actions.back')}
                 </Button>
                 {shown === 'manual' ? (
                   <Button
                     type='button'
                     onClick={() => setOpen(false)}
                   >
-                    Done
+                    {t('actions.done')}
                   </Button>
                 ) : null}
               </>

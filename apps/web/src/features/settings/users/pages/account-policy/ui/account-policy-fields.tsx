@@ -137,7 +137,6 @@ export const AccountPolicyFields = ({
         <SettingsField
           label={p('passwords.minimumLength')}
           field='passwordMinimumLength'
-          description={p('passwords.minimumLengthHint')}
         >
           {numberInput('passwordMinimumLength', 'characters', passwordMinimumLengthLimits, p('passwords.noMinimum'))}
         </SettingsField>
@@ -196,7 +195,7 @@ export const AccountPolicyFields = ({
             field='mfaGraceDays'
             description={p('mfa.gracePeriodHint')}
           >
-            {numberInput('mfaGraceDays', 'days', accountPolicyLimits.mfaGraceDays)}
+            {numberInput('mfaGraceDays', 'days', accountPolicyLimits.mfaGraceDays, p('mfa.atNextVisit'))}
           </SettingsField>
         )}
       </SettingsSection>

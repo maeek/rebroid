@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { editorSectionClassName } from '@/components/ui/surface'
 import { BuildRunPanel } from '../ui/build-run-panel'
 import { GappsBuildSteps } from './gapps-build-steps'
@@ -20,6 +21,7 @@ export const GappsBuildProgress = ({
   >
   loading?: boolean
 }) => {
+  const t = useTranslations('platformImageBuilder.run')
   const steps = controller.activeJob ? (
     <GappsBuildSteps
       key={controller.activeJob.id}
@@ -30,7 +32,7 @@ export const GappsBuildProgress = ({
   if (controller.isRunning) {
     return (
       <aside className={editorSectionClassName}>
-        <h2 className='sr-only'>Build status</h2>
+        <h2 className='sr-only'>{t('title')}</h2>
         {steps}
       </aside>
     )

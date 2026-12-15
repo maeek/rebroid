@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react'
 import { IconDots, IconHistory } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -10,12 +11,15 @@ import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { toast } from '@/hooks/use-toast'
+import { useFormatters } from '@/lib/use-formatters'
 import { saveWorkflowHistoryRetentionAction } from '@/server/orchestrator/scheduled-tasks/actions'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
 import type { ActionResult } from '@/shared/actions/action-result'
 import type { WorkflowHistoryRetention } from '@/shared/contracts/scheduled-task'
 
 export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionResult<WorkflowHistoryRetention> }) => {
+  const t = useTranslations('automationWorkflows.retention')
+  const format = useFormatters()
   const menuButton = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [days, setDays] = useState('')
@@ -33,9 +37,9 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
           return
         }
         setOpen(false)
-        toast({ title: 'Workflow history retention updated', variant: 'success' })
+        toast({ title: t('updated'), variant: 'success' })
       } catch {
-        setSaveError({ message: 'Could not save workflow history retention. Try again.' })
+        setSaveError({ message: t('saveFailed') })
       }
     })
   }
@@ -53,8 +57,8 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
             ref={menuButton}
             variant='ghost'
             size='icon-header'
-            aria-label='Workflow options'
-            title='Workflow options'
+            aria-label={t('menu')}
+            title={t('menu')}
             disabled={!initial}
           >
             <IconDots aria-hidden />
@@ -69,7 +73,7 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
             }}
           >
             <IconHistory aria-hidden />
-            Run history retention
+            {t('menuItem')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -79,10 +83,8 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
         showCloseButton={!saving}
       >
         <DialogHeader>
-          <DialogTitle>Workflow run history retention</DialogTitle>
-          <DialogDescription>
-            The built-in maintenance task removes older completed workflow runs across the platform on its schedule.
-          </DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         {initial?.ok ? (
           <form
@@ -94,12 +96,16 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
           >
             <FormField
               modified={Number(days) !== initial.data.retentionDays}
-              label='Retention days'
-              description={`Keep runs for 1–3,650 days. The default is ${defaultWorkflowHistoryRetentionDays} days.`}
+              label={t('daysLabel')}
+              description={t('daysDescription', {
+                min: format.number(1),
+                max: format.number(3650),
+                count: defaultWorkflowHistoryRetentionDays
+              })}
               layout='vertical'
             >
               <NumericUnitInput
-                unit='days'
+                unit={t('daysUnit')}
                 type='number'
                 required
                 min={1}
@@ -110,7 +116,7 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
                 onChange={event => setDays(event.target.value)}
               />
             </FormField>
-            {initial.data.enabled ? null : <Notice>Automatic cleanup is paused in Maintenance tasks.</Notice>}
+            {initial.data.enabled ? null : <Notice>{t('paused')}</Notice>}
             {saveError ? (
               <Notice
                 tone='danger'
@@ -120,8 +126,8 @@ export const WorkflowHistoryRetentionControl = ({ initial }: { initial?: ActionR
             ) : null}
             <DialogActions
               pending={saving}
-              pendingLabel='Saving…'
-              submitLabel='Save retention'
+              pendingLabel={t('saving')}
+              submitLabel={t('save')}
             />
           </form>
         ) : (

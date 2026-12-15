@@ -1,0 +1,123 @@
+{
+  "steps": {
+    "outcome": {
+      "notFound": "Nie znaleziono",
+      "uncertain": "Niepewny",
+      "failed": "Błąd",
+      "skipped": "Pominięto",
+      "unsupported": "Nieobsługiwane",
+      "commandFailed": "Polecenie nie powiodło się",
+      "success": "Sukces"
+    },
+    "columns": {
+      "step": "Krok",
+      "result": "Wynik",
+      "duration": "Czas trwania"
+    },
+    "stepTitle": "{number}. {label}",
+    "identifiers": "Identyfikatory kroku",
+    "stepId": "ID kroku",
+    "commandId": "ID polecenia",
+    "ocrEventsFor": "Zdarzenia OCR dla {step}",
+    "ocrEvents": "Zdarzenia OCR",
+    "emptyTitle": "Brak zarejestrowanych kroków",
+    "emptyDescription": "Zarejestrowana aktywność wykonania pojawia się w zakładce Zdarzenia.",
+    "gridLabel": "Kroki przepływu"
+  },
+  "trace": {
+    "tabsLabel": "Szczegóły uruchomienia",
+    "stopping": "Zatrzymywanie…",
+    "stop": "Zatrzymaj uruchomienie",
+    "tabs": {
+      "summary": "Podsumowanie",
+      "steps": "Kroki",
+      "events": "Zdarzenia"
+    },
+    "stopFailed": "Nie udało się zatrzymać uruchomienia",
+    "failed": "Uruchomienie przepływu nie powiodło się",
+    "viewFailedStep": "Pokaż nieudany krok",
+    "failedStep": "Nieudany krok {number} · {label}",
+    "fields": {
+      "runId": "ID uruchomienia",
+      "requestId": "ID żądania",
+      "targetDeviceId": "ID urządzenia docelowego",
+      "profile": "Profil",
+      "trigger": "Wyzwalacz",
+      "created": "Utworzono",
+      "started": "Rozpoczęto",
+      "finished": "Zakończono",
+      "duration": "Czas trwania"
+    },
+    "profileTemporary": "Tymczasowy",
+    "profileDefault": "Domyślny",
+    "draftTrigger": "Test szkicu",
+    "trigger": "{trigger, select, manual {Ręcznie} schedule {Z harmonogramu} webhook {Webhook} api {API} other {{trigger}}}"
+  },
+  "page": {
+    "workflows": "Przepływy",
+    "workflow": "Przepływ",
+    "workflowRun": "Uruchomienie przepływu",
+    "section": "Automatyzacje",
+    "runHistory": "Historia uruchomień",
+    "activeRuns": "Aktywne uruchomienia przepływów",
+    "allRuns": "Wszystkie uruchomienia",
+    "runDetails": "Szczegóły uruchomienia",
+    "startedBy": "Uruchomione przez <source></source>",
+    "recordedSource": "Zapisane źródło · {id}",
+    "loadingFields": {
+      "runId": "ID uruchomienia",
+      "targetDevice": "Urządzenie docelowe",
+      "profile": "Profil",
+      "trigger": "Wyzwalacz",
+      "created": "Utworzono",
+      "started": "Rozpoczęto",
+      "finished": "Zakończono",
+      "duration": "Czas trwania"
+    },
+    "runUnavailable": "Uruchomienie przepływu jest niedostępne",
+    "runUnavailableDescription": "Nie znaleziono tego uruchomienia w tym przepływie.",
+    "title": "Historia uruchomień: {name}",
+    "deliveriesFailed": "Nie udało się wczytać ostatnich dostarczeń webhooków.",
+    "deliveries": "Ostatnie dostarczenia webhooków ({count})",
+    "deliveryRunQueued": "Uruchomienie w kolejce · Otwórz uruchomienie",
+    "deliveryNoRun": "Żądanie odebrano, nie rozpoczęto uruchomienia · {status, select, queued {Uruchomienie w kolejce} target_busy {Urządzenie zajęte} invalid_inputs {Nieprawidłowe dane wejściowe} workflow_changed {Pominięto, bo przepływ się zmienił} unavailable {Niedostępne} other {{status}}}",
+    "reviewInputs": "Sprawdź dane wejściowe"
+  },
+  "history": {
+    "itemPlural": "uruchomienia",
+    "draftTrigger": "Test szkicu",
+    "trigger": "{trigger, select, manual {Ręcznie} schedule {Harmonogram} webhook {Webhook} api {API} other {{trigger}}}",
+    "status": "{status, select, queued {W kolejce} running {W toku} success {Sukces} failed {Błąd} canceled {Anulowano} other {{status}}}",
+    "stepsCompleted": "Ukończone: {completed}",
+    "stepsCompletedFailed": "Ukończone: {completed}, nieudane: {failed}",
+    "columns": {
+      "run": "Uruchomienie",
+      "source": "Źródło",
+      "target": "Urządzenie docelowe",
+      "steps": "Kroki",
+      "duration": "Czas trwania",
+      "status": "Status"
+    },
+    "runShort": "Uruchomienie {id}",
+    "runFull": "Uruchomienie {id}",
+    "externalAdb": "Zewnętrzne ADB",
+    "profile": "{name} / {mode, select, persistent {trwały} temporary {tymczasowy} other {{mode}}}",
+    "searchPlaceholder": "Szukaj uruchomień, urządzeń lub błędów",
+    "searchScope": "Historia uruchomień",
+    "filters": {
+      "status": "Status",
+      "anyStatus": "Dowolny status",
+      "source": "Źródło",
+      "anySource": "Dowolne źródło",
+      "target": "Urządzenie docelowe",
+      "anyTarget": "Dowolne urządzenie"
+    },
+    "refresh": "Odśwież uruchomienia",
+    "emptyFilteredTitle": "Brak pasujących uruchomień",
+    "emptyTitle": "Nie ma jeszcze uruchomień",
+    "emptyFilteredDescription": "Zmień wyszukiwanie lub filtry, aby znaleźć inne uruchomienie.",
+    "emptyDescription": "Uruchom ten przepływ na urządzeniu, aby zapisać jego pierwsze wykonanie.",
+    "sectionLabel": "Wykonania przepływu",
+    "sectionDescription": "Wybierz uruchomienie, aby sprawdzić jego kroki i zarejestrowane zdarzenia."
+  }
+}

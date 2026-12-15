@@ -131,10 +131,11 @@ export const preferredWorkflowAction = (commands: readonly AutomationCommand[], 
   commands.find(command => command.uses === preferred) ?? commands[0]
 
 export const defaultForm = (
-  action: string | AutomationCommand | null = 'android.viewerCommand'
+  action: string | AutomationCommand | null = 'android.viewerCommand',
+  name = 'New workflow'
 ): AutomationFormState => ({
   id: null,
-  name: 'New workflow',
+  name,
   description: '',
   tags: [],
   steps: action ? [defaultStep(action, 1, 'spec.steps[0]')] : []

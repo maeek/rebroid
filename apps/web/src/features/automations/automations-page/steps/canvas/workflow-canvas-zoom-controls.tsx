@@ -3,14 +3,16 @@
 import { type CSSProperties } from 'react'
 import { IconFocusCentered, IconZoomIn, IconZoomOut, type Icon } from '@tabler/icons-react'
 import { Panel, useReactFlow } from '@xyflow/react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 
 export const ZoomControls = ({ onFit, style }: { onFit: () => void; style?: CSSProperties }) => {
+  const t = useTranslations('automationSteps.canvas')
   const { zoomIn, zoomOut } = useReactFlow()
   const controls: [label: string, icon: Icon, run: () => void][] = [
-    ['Zoom in', IconZoomIn, () => void zoomIn({ duration: 150 })],
-    ['Zoom out', IconZoomOut, () => void zoomOut({ duration: 150 })],
-    ['Fit to view', IconFocusCentered, onFit]
+    [t('zoomIn'), IconZoomIn, () => void zoomIn({ duration: 150 })],
+    [t('zoomOut'), IconZoomOut, () => void zoomOut({ duration: 150 })],
+    [t('fitToView'), IconFocusCentered, onFit]
   ]
   return (
     <Panel

@@ -1,7 +1,11 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import { validateAutomationYamlModel } from './automation-yaml-validation'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type * as Monaco from 'monaco-editor'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'automationEditor.yaml' })
 
 const monaco = {
   MarkerSeverity: { Error: 8 },
@@ -169,7 +173,8 @@ ${steps.join('\n')}`)
       monaco,
       model: model as unknown as Monaco.editor.ITextModel,
       commands,
-      schema: {}
+      schema: {},
+      t
     })
 
     expect(readSource).toHaveBeenCalledTimes(1)
@@ -235,5 +240,6 @@ const validate = (value: string) =>
     monaco,
     model: new TextModelStub(value) as unknown as Monaco.editor.ITextModel,
     commands,
-    schema: {}
+    schema: {},
+    t
   })

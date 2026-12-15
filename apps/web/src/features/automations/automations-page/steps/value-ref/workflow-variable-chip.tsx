@@ -32,7 +32,7 @@ export const WorkflowVariableChip = forwardRef<
           aria-hidden
           className='-ml-1 text-foreground-muted'
         >
-          *
+          {'*'}
         </span>
       ) : null}
     </button>

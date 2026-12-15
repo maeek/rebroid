@@ -11,6 +11,14 @@ import type { PermissionMap } from '@/shared/permissions/permissions'
 
 const render = (ui: ReactElement | null) => renderTree(ui, { wrapper: QueryClientWrapper })
 
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl')
+  const { loadMessages } = await import('@/i18n/load-messages')
+  return {
+    getTranslations: (namespace?: string) =>
+      Promise.resolve(createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: namespace as never }))
+  }
+})
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ push: vi.fn() })

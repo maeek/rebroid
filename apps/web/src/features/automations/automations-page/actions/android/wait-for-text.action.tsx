@@ -8,11 +8,11 @@ export const waitForTextAction: AutomationActionDefinition = {
   iconKey: 'text',
   defaultInput: defaultUiTextInput,
   normalizeInput: normalizeUiTextInput,
-  summary: input => {
+  summary: (input, t) => {
     const text = stringInputValue(input, 'text')
     return text
-      ? `“${text}” · up to ${numberInputValue(input, 'timeoutMs', 10000) / 1000} s`
-      : 'Choose text to wait for'
+      ? t('uiText.waitSummary', { text, seconds: numberInputValue(input, 'timeoutMs', 10000) / 1000 })
+      : t('uiText.waitSummaryEmpty')
   },
   renderEditor: ({ input, patchInput }) => (
     <UiTextActionFields

@@ -5,12 +5,24 @@ import type { TriggerFormState } from './automation-trigger-types'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { AutomationOption, AutomationTrigger, SaveAutomationTriggerInput } from '@/shared/contracts/automation'
 
-export const defaultTriggerName = (automation: AutomationOption | undefined, app: TriggerApplication | undefined) => {
+/** The proposed name of a new schedule, in the active language. */
+export type ScheduleNaming = {
+  /** "Daily check on Pixel 9". */
+  named: (workflow: string, target: string) => string
+  /** The name before a workflow and target are chosen. */
+  untitled: string
+}
+
+export const defaultTriggerName = (
+  naming: ScheduleNaming,
+  automation: AutomationOption | undefined,
+  app: TriggerApplication | undefined
+) => {
   if (automation && app) {
-    return `${automation.name} on ${app.name}`.slice(0, 120)
+    return naming.named(automation.name, app.name).slice(0, 120)
   }
 
-  return 'New workflow schedule'
+  return naming.untitled
 }
 
 const targetStartPolicy = (
@@ -23,13 +35,15 @@ const targetStartPolicy = (
 }
 
 export const newTriggerFormState = ({
+  naming,
   automation,
   app
 }: {
+  naming: ScheduleNaming
   automation: AutomationOption | undefined
   app: TriggerApplication | undefined
 }): TriggerFormState => ({
-  name: defaultTriggerName(automation, app),
+  name: defaultTriggerName(naming, automation, app),
   description: '',
   automationId: automation?.id ?? '',
   targetDeviceId: app?.id ?? '',
@@ -74,6 +88,7 @@ export const editTriggerFormState = ({
 })
 
 export const applyTriggerTargetApplication = (
+  naming: ScheduleNaming,
   form: TriggerFormState,
   targetDeviceId: string,
   app: TriggerApplication | undefined,
@@ -82,8 +97,8 @@ export const applyTriggerTargetApplication = (
 ): TriggerFormState => ({
   ...form,
   name:
-    !form.id && workflow && form.name === defaultTriggerName(workflow, previousApp)
-      ? defaultTriggerName(workflow, app)
+    !form.id && workflow && form.name === defaultTriggerName(naming, workflow, previousApp)
+      ? defaultTriggerName(naming, workflow, app)
       : form.name,
   targetDeviceId,
   external: Boolean(app && 'transport' in app),
@@ -93,6 +108,7 @@ export const applyTriggerTargetApplication = (
 })
 
 export const applyTriggerWorkflow = (
+  naming: ScheduleNaming,
   form: TriggerFormState,
   workflow: AutomationOption | undefined,
   previousWorkflow: AutomationOption | undefined,
@@ -104,8 +120,8 @@ export const applyTriggerWorkflow = (
   configuredSecrets: [],
   secretChanges: {},
   name:
-    !form.id && app && form.name === defaultTriggerName(previousWorkflow, app)
-      ? defaultTriggerName(workflow, app)
+    !form.id && app && form.name === defaultTriggerName(naming, previousWorkflow, app)
+      ? defaultTriggerName(naming, workflow, app)
       : form.name
 })
 

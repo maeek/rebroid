@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode, type Ref } from 'react'
 import { IconAdjustmentsHorizontal, IconBraces, IconFileCode, IconHistory, IconPlayerPlay } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import {
@@ -22,14 +23,18 @@ import { AutomationStepOutcomesEditor } from '../editors/automation-step-outcome
 import { AutomationStepYamlEditor } from '../editors/automation-step-yaml-editor'
 import { StepLastRunDetails } from '../run-status/workflow-last-run'
 import { collectStepReferenceOptions } from '../shared/automation-step-reference-options'
-import { stepTitle } from '../shared/automation-step-utils'
+import { useStepText, type StepsTranslator } from '../shared/automation-step-utils'
 import { formJumpTargets } from '../tree/automation-step-tree'
 import { AutomationStepInspectorHeader } from './automation-step-inspector-header'
 import { AutomationStepOutputs } from './automation-step-outputs'
 import { StepActionsMenu, type StepMenuActions } from './step-actions-menu'
 import { useMediaQuery } from './use-media-query'
 import type { AutomationStepForm } from '../../editor/builder-utils'
-import type { StepReferenceIssues } from '../shared/automation-step-reference-issues'
+import type {
+  StepReferenceIssueField,
+  StepReferenceIssueReason,
+  StepReferenceIssues
+} from '../shared/automation-step-reference-issues'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 type InspectorTab = 'settings' | 'output' | 'last-run'
@@ -73,6 +78,8 @@ export function AutomationStepInspector({
   onDismiss: () => void
   panelRef?: Ref<HTMLElement>
 }) {
+  const t = useTranslations('automationSteps.inspector')
+  const stepText = useStepText()
   const isDesktop = useMediaQuery('(min-width: 1280px)')
   const [tab, setTab] = useState<InspectorTab>('settings')
   const command = step?.kind === 'action' ? stepProps.commandByUses.get(step.uses) : undefined
@@ -83,10 +90,10 @@ export function AutomationStepInspector({
       return (
         <CanvasPanel
           ref={panelRef}
-          label='Start settings'
-          title='Start'
+          label={t('startSettings')}
+          title={t('start')}
           icon={<StartTile />}
-          dismissLabel='Close inspector'
+          dismissLabel={t('close')}
           onDismiss={onDismiss}
           className='hidden xl:grid'
           bodyClassName='p-4'
@@ -99,8 +106,8 @@ export function AutomationStepInspector({
     return (
       <CanvasPanel
         ref={panelRef}
-        label='Step configuration'
-        title={stepTitle(step, command)}
+        label={t('stepConfiguration')}
+        title={stepText.title(step, command)}
         icon={<StepTile step={step} />}
         actions={
           <StepHeaderActions
@@ -109,7 +116,7 @@ export function AutomationStepInspector({
             {...stepProps}
           />
         }
-        dismissLabel='Close inspector'
+        dismissLabel={t('close')}
         onDismiss={onDismiss}
         className='hidden xl:grid'
       >
@@ -140,19 +147,15 @@ export function AutomationStepInspector({
       >
         {startSelected ? (
           <>
-            <ResponsiveDialogTitle className='px-4 pt-4 text-base font-medium'>Start</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription className='sr-only'>
-              How this workflow starts and the values it takes.
-            </ResponsiveDialogDescription>
+            <ResponsiveDialogTitle className='px-4 pt-4 text-base font-medium'>{t('start')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className='sr-only'>{t('startDescription')}</ResponsiveDialogDescription>
             <div className='scrollbar-thin min-h-0 overflow-y-auto px-4 pb-4'>{startContent}</div>
           </>
         ) : null}
         {!startSelected && step ? (
           <>
-            <ResponsiveDialogTitle className='sr-only'>Edit step</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription className='sr-only'>
-              Edit the selected workflow step.
-            </ResponsiveDialogDescription>
+            <ResponsiveDialogTitle className='sr-only'>{t('editStep')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className='sr-only'>{t('editStepDescription')}</ResponsiveDialogDescription>
             <div className='grid min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden'>
               <AutomationStepInspectorHeader
                 step={step}
@@ -223,6 +226,7 @@ function StepHeaderActions({
   onYamlStepKeyChange,
   onChange
 }: StepProps & { step: AutomationStepForm; yamlMode: boolean; menuOnly?: boolean }) {
+  const t = useTranslations('automationSteps.inspector')
   return (
     <>
       {menuOnly || step.kind !== 'action' ? null : (
@@ -230,8 +234,8 @@ function StepHeaderActions({
           type='button'
           variant='ghost'
           size='icon-sm'
-          aria-label={yamlMode ? 'Edit visually' : 'Edit YAML'}
-          title={yamlMode ? 'Edit visually' : 'Edit YAML'}
+          aria-label={yamlMode ? t('editVisually') : t('editYaml')}
+          title={yamlMode ? t('editVisually') : t('editYaml')}
           onClick={() => onYamlStepKeyChange(yamlMode ? null : step.clientKey)}
         >
           <IconFileCode
@@ -277,6 +281,7 @@ function InspectorTabs({
   tab: InspectorTab
   onTabChange: (tab: InspectorTab) => void
 }) {
+  const t = useTranslations('automationSteps.inspector')
   return (
     <TabsRoot
       value={tab}
@@ -284,7 +289,7 @@ function InspectorTabs({
       className='grid min-w-0 gap-4 px-4 pt-3 pb-5'
     >
       <TabsList
-        ariaLabel='Step details'
+        ariaLabel={t('tabs.label')}
         variant='resource'
         className='w-fit max-w-full'
       >
@@ -292,19 +297,19 @@ function InspectorTabs({
           value='settings'
           icon={<IconAdjustmentsHorizontal className='size-4' />}
         >
-          Settings
+          {t('tabs.settings')}
         </TabsTrigger>
         <TabsTrigger
           value='output'
           icon={<IconBraces className='size-4' />}
         >
-          Output
+          {t('tabs.output')}
         </TabsTrigger>
         <TabsTrigger
           value='last-run'
           icon={<IconHistory className='size-4' />}
         >
-          Last run
+          {t('tabs.lastRun')}
         </TabsTrigger>
       </TabsList>
       <TabsPanel value='settings'>
@@ -329,10 +334,22 @@ function InspectorTabs({
   )
 }
 
-const emptyBranchMessage = (kind: string) => {
-  if (kind === 'condition') return 'The Then branch needs at least one step.'
-  if (kind === 'repeat') return 'The repeat body needs at least one step.'
-  return 'Each case needs at least one step.'
+const emptyBranchMessage = (t: StepsTranslator, kind: string) => {
+  if (kind === 'condition') return t('inspector.emptyBranch.condition')
+  if (kind === 'repeat') return t('inspector.emptyBranch.repeat')
+  return t('inspector.emptyBranch.switch')
+}
+
+const issueFieldText = (t: StepsTranslator, field: StepReferenceIssueField) => {
+  if (field.kind === 'source') return t('inspector.issues.field.source', { key: field.key })
+  if (field.kind === 'switchValue') return t('inspector.issues.field.switchValue')
+  if (field.kind === 'ruleValue') return t('inspector.issues.field.ruleValue', { group: field.group, rule: field.rule })
+  return t('inspector.issues.field.ruleComparison', { group: field.group, rule: field.rule })
+}
+
+const issueReasonText = (t: StepsTranslator, reason: StepReferenceIssueReason) => {
+  if (reason.kind === 'wrongInputType') return t('inspector.issues.reason.wrongInputType', { type: reason.type })
+  return t(`inspector.issues.reason.${reason.kind}`)
 }
 
 function StepSettings({
@@ -345,22 +362,24 @@ function StepSettings({
   yamlStepKey,
   onChange
 }: StepProps & { step: AutomationStepForm; command?: AutomationCommand }) {
+  const stepText = useStepText()
+  const { t } = stepText
   const stepOptions = useMemo(
-    () => collectStepReferenceOptions(rootSteps, step.clientKey, commandByUses),
-    [commandByUses, rootSteps, step.clientKey]
+    () => collectStepReferenceOptions(rootSteps, step.clientKey, commandByUses, stepText.title),
+    [commandByUses, rootSteps, step.clientKey, stepText]
   )
   const jumpTargets = useMemo(
     () =>
       step.kind === 'ref'
         ? (formJumpTargets(rootSteps).get(step.clientKey) ?? []).map(target => ({
             id: target.id,
-            title: stepTitle(
+            title: stepText.title(
               target.step,
               target.step.kind === 'action' ? commandByUses.get(target.step.uses) : undefined
             )
           }))
         : undefined,
-    [commandByUses, rootSteps, step]
+    [commandByUses, rootSteps, step, stepText]
   )
   const yamlMode = step.kind === 'action' && yamlStepKey === step.clientKey
   const emptyRequiredBranch =
@@ -374,21 +393,26 @@ function StepSettings({
         <Notice
           tone='warning'
           className='mb-4'
-          title='Add a step to this block'
+          title={t('inspector.emptyBranch.title')}
         >
-          {emptyBranchMessage(step.kind)}
+          {emptyBranchMessage(t, step.kind)}
         </Notice>
       ) : null}
       {referenceIssues ? (
         <Notice
           tone='warning'
           className='mb-4'
-          title='Broken step references'
+          title={t('inspector.issues.title')}
         >
           <ul className='grid list-disc gap-1 pl-4 [overflow-wrap:anywhere]'>
-            {referenceIssues.issues.map(({ field, reference, reason }) => (
-              <li key={field}>
-                {field} uses <code>{reference}</code>, {reason}
+            {referenceIssues.issues.map(({ field, reference, reason }, index) => (
+              <li key={`${reference}:${index}`}>
+                {t.rich('inspector.issues.item', {
+                  field: issueFieldText(t, field),
+                  reference,
+                  reason: issueReasonText(t, reason),
+                  code: chunks => <code>{chunks}</code>
+                })}
               </li>
             ))}
           </ul>

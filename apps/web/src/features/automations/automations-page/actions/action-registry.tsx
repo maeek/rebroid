@@ -43,7 +43,7 @@ import { setRestrictionsAction } from './network/set-restrictions.action'
 import { SchemaActionFields } from './shared/schema-action-fields'
 import { visionLocateAction } from './vision/locate.action'
 import { visionObserveAction } from './vision/observe.action'
-import type { AutomationActionDefinition } from './automation-action-definition'
+import type { AutomationActionDefinition, AutomationActionTranslator } from './automation-action-definition'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const actionDefinitions = [
@@ -109,7 +109,7 @@ const createFallbackDefinition = (uses: string, command?: AutomationCommand): Au
     uses,
     ...fallbackAppearance(uses),
     label: command?.label ?? uses,
-    description: command?.description ?? 'This action does not have a visual editor yet.',
+    description: command?.description,
     defaultInput: () => ({ ...command?.editor.inputDefaults }),
     summary: input => {
       const entries = Object.entries(input)
@@ -158,5 +158,9 @@ export const getBackendActionInput = (
     : normalizedInput
 }
 
-export const summarizeActionInput = (uses: string, input: Record<string, unknown>, command?: AutomationCommand) =>
-  getAutomationActionDefinition(uses, command).summary(input)
+export const summarizeActionInput = (
+  t: AutomationActionTranslator,
+  uses: string,
+  input: Record<string, unknown>,
+  command?: AutomationCommand
+) => getAutomationActionDefinition(uses, command).summary(input, t)

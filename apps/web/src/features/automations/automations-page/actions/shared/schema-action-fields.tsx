@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { NoInputState, NumberField, SelectField, TextField } from './action-fields'
 import type { AutomationActionEditorProps } from '../automation-action-definition'
 
@@ -5,7 +6,8 @@ const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 
 export function SchemaActionFields({ command, input, patchInput }: AutomationActionEditorProps) {
-  if (!command) return <NoInputState message='Use Edit YAML from the step menu.' />
+  const t = useTranslations('automationActions.fields')
+  if (!command) return <NoInputState message={t('useYaml')} />
   const properties = record(command.inputSchema.properties)
   const fields = command.editor.inputFieldOrder.filter(key => Object.hasOwn(properties, key))
   if (fields.length === 0) return <NoInputState />
@@ -37,8 +39,8 @@ export function SchemaActionFields({ command, input, patchInput }: AutomationAct
               label={label}
               value={typeof value === 'boolean' ? String(value) : ''}
               options={[
-                { value: 'true', label: 'Yes' },
-                { value: 'false', label: 'No' }
+                { value: 'true', label: t('yes') },
+                { value: 'false', label: t('no') }
               ]}
               onChange={next => setValue(next === 'true')}
             />
@@ -69,7 +71,7 @@ export function SchemaActionFields({ command, input, patchInput }: AutomationAct
         return (
           <NoInputState
             key={key}
-            message={`Edit ${label} in YAML.`}
+            message={t('editInYaml', { label })}
           />
         )
       })}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFailureText, type FailureText } from '@/hooks/use-failure-text'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getBff } from '@/lib/http/bff'
@@ -17,9 +18,8 @@ const serviceLogFollowIntervalMs = 5_000
 
 type ServiceLogsFailure = { message: string; requestId?: string }
 
-const readFailure = (failureText: FailureText, error: unknown): ServiceLogsFailure => {
-  if (!(error instanceof ActionResultError))
-    return { message: failureText.message(error, 'Could not load service logs.') }
+const readFailure = (failureText: FailureText, fallback: string, error: unknown): ServiceLogsFailure => {
+  if (!(error instanceof ActionResultError)) return { message: failureText.message(error, fallback) }
   const { title, detail } = failureText.describe(error)
   return { message: [title, detail].filter(Boolean).join(' '), requestId: error.failure.requestId }
 }
@@ -37,6 +37,8 @@ const queryKey = ({ tail, since, nonce }: LogQuery) => `${tail}|${since}|${nonce
 /** Reads the service logs on mount, on Refresh, when the range changes and every few seconds while live. */
 export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) => {
   const failureText = useFailureText()
+  const t = useTranslations('platformLogging.entries')
+  const loadFailed = t('loadFailed')
   const [query, setQuery] = useState<LogQuery>({ tail: defaultContainerLogTail, since: 60 * 60, nonce: 0 })
   const [logs, setLogs] = useState<ServiceLogs>()
   const [settled, setSettled] = useState<{ key: string; failure?: ServiceLogsFailure }>()
@@ -55,11 +57,11 @@ export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) =
       },
       (error: unknown) => {
         if (controller.signal.aborted) return
-        setSettled({ key: queryKey(query), failure: readFailure(failureText, error) })
+        setSettled({ key: queryKey(query), failure: readFailure(failureText, loadFailed, error) })
       }
     )
     return () => controller.abort()
-  }, [enabled, failureText, query])
+  }, [enabled, failureText, loadFailed, query])
 
   const refresh = () => setQuery(current => ({ ...current, nonce: current.nonce + 1 }))
 

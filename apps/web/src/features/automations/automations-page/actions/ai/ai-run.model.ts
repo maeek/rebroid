@@ -1,4 +1,5 @@
 import { isDefaultAiCapability, isSelectableAiCapability } from '@rebroid/core/automation/ai-run'
+import type { AutomationActionTranslator } from '../automation-action-definition'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
 const defaultPrompt = 'Inspect the screen and complete the requested task.'
@@ -20,7 +21,7 @@ export const numberValue = (input: Record<string, unknown>, key: string, fallbac
 export const stringArrayValue = (input: Record<string, unknown>, key: string) =>
   Array.isArray(input[key]) ? input[key].filter((item): item is string => typeof item === 'string') : []
 
-export const summarizeAiRunInput = (input: Record<string, unknown>) => {
+export const summarizeAiRunInput = (input: Record<string, unknown>, t: AutomationActionTranslator) => {
   const prompt = stringValue(input, 'prompt').trim()
   const provider = stringValue(input, 'providerId')
   const model = stringValue(input, 'modelId')
@@ -28,12 +29,19 @@ export const summarizeAiRunInput = (input: Record<string, unknown>) => {
   const visionModel = stringValue(input, 'visionModelId')
   const maxActions = numberValue(input, 'maxActions', defaultMaxActions)
   const timeoutSeconds = Math.round(numberValue(input, 'timeoutMs', defaultTimeoutMs) / 1000)
-  const preview = prompt.length > 72 ? `${prompt.slice(0, 72)}...` : prompt || 'No prompt'
+  const preview = prompt.length > 72 ? `${prompt.slice(0, 72)}...` : prompt || t('aiRun.noPrompt')
+  const fallback = t('aiRun.default')
   const vision =
     visionProvider || visionModel
-      ? ` · vision ${visionProvider || 'default'}${visionModel ? `/${visionModel}` : ''}`
+      ? t('aiRun.summaryVision', { model: `${visionProvider || fallback}${visionModel ? `/${visionModel}` : ''}` })
       : ''
-  return `${preview} · device control ${provider || 'default'}${model ? `/${model}` : ''}${vision} · ${timeoutSeconds}s · ${maxActions} actions`
+  return t('aiRun.summary', {
+    prompt: preview,
+    model: `${provider || fallback}${model ? `/${model}` : ''}`,
+    vision,
+    seconds: timeoutSeconds,
+    actions: maxActions
+  })
 }
 
 export const selectableAiRunCommands = (commands: AutomationCommand[]) =>

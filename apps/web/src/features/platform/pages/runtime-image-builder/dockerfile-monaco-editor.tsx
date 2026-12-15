@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Skeleton } from '@/components/ui/skeleton'
 import { controlSurfaceClassName } from '@/components/ui/surface'
@@ -32,6 +33,8 @@ export const DockerfileMonacoEditor = ({
   onChange: (value: string) => void
 }) => {
   const editorId = useId()
+  const label = useTranslations('platformImageBuilder.dockerfile')('title')
+  const labelRef = useRef(label)
   const { resolvedTheme } = useTheme()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null)
@@ -95,7 +98,7 @@ export const DockerfileMonacoEditor = ({
           fontSize: dockerfileMetrics.fontSize,
           lineHeight: dockerfileMetrics.lineHeight,
           padding: { top: dockerfileMetrics.paddingTop, bottom: 16 },
-          ariaLabel: 'Dockerfile',
+          ariaLabel: labelRef.current,
           readOnly: disabledRef.current,
           tabSize: 2,
           wordWrap: 'on',
@@ -143,7 +146,7 @@ export const DockerfileMonacoEditor = ({
   return (
     <CodeEditorSurface
       value={value}
-      label='Dockerfile'
+      label={label}
       status={status}
       hostRef={containerRef}
       onChange={onChange}

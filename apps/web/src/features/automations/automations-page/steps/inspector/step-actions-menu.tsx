@@ -9,6 +9,7 @@ import {
   IconDotsVertical,
   IconTrash
 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
@@ -40,6 +41,7 @@ type ReplaceAction = {
 const itemClassName = 'gap-2 px-3 py-2'
 
 export function StepActionsMenu({ actions, replace }: { actions?: StepMenuActions; replace?: ReplaceAction }) {
+  const t = useTranslations('automationSteps.stepMenu')
   const [replaceOpen, setReplaceOpen] = useState(false)
   const searchId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -62,7 +64,7 @@ export function StepActionsMenu({ actions, replace }: { actions?: StepMenuAction
             type='button'
             variant='ghost'
             size='icon-md'
-            aria-label='More step actions'
+            aria-label={t('more')}
           >
             <IconDotsVertical
               aria-hidden
@@ -85,7 +87,7 @@ export function StepActionsMenu({ actions, replace }: { actions?: StepMenuAction
                   aria-hidden
                   className='size-4'
                 />
-                Move step up
+                {t('moveUp')}
               </DropdownMenuItem>
               <DropdownMenuItem
                 className={itemClassName}
@@ -96,7 +98,7 @@ export function StepActionsMenu({ actions, replace }: { actions?: StepMenuAction
                   aria-hidden
                   className='size-4'
                 />
-                Move step down
+                {t('moveDown')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -107,7 +109,7 @@ export function StepActionsMenu({ actions, replace }: { actions?: StepMenuAction
                   aria-hidden
                   className='size-4'
                 />
-                Duplicate
+                {t('duplicate')}
               </DropdownMenuItem>
             </>
           ) : null}
@@ -122,7 +124,7 @@ export function StepActionsMenu({ actions, replace }: { actions?: StepMenuAction
                 aria-hidden
                 className='size-4'
               />
-              Replace block
+              {t('replace')}
             </DropdownMenuItem>
           ) : null}
           {actions ? (
@@ -136,7 +138,7 @@ export function StepActionsMenu({ actions, replace }: { actions?: StepMenuAction
                   aria-hidden
                   className='size-4'
                 />
-                Delete step
+                {t('delete')}
               </DropdownMenuItem>
             </>
           ) : null}
@@ -152,13 +154,13 @@ export function StepActionsMenu({ actions, replace }: { actions?: StepMenuAction
             initialFocus={() => document.getElementById(searchId)}
             finalFocus={triggerRef}
           >
-            <DialogTitle>Replace block</DialogTitle>
-            <DialogDescription>The replacement starts with its default settings.</DialogDescription>
+            <DialogTitle>{t('replace')}</DialogTitle>
+            <DialogDescription>{t('replaceDescription')}</DialogDescription>
             <div className='grid min-w-0 gap-2'>
               <AutomationActionPicker
                 inline
                 id={searchId}
-                aria-label='Search actions'
+                aria-label={t('searchActions')}
                 commands={replace.commands}
                 value={replace.value}
                 onChange={uses => {

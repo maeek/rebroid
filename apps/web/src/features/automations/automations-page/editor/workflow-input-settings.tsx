@@ -7,6 +7,7 @@ import {
   workflowInputKeyPattern
 } from '@rebroid/core/automation/workflow-inputs'
 import { IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -64,6 +65,7 @@ export function WorkflowInputsProvider({
 }
 
 export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }) {
+  const t = useTranslations('automationEditor.inputs')
   const state = useContext(InputsContext)
   const loading = useContext(FormLoadingContext)
   const [editing, setEditing] = useState<{ input?: WorkflowInputDeclaration; stepId?: string } | null>(null)
@@ -89,7 +91,7 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
   return (
     <Section
       surface='plain'
-      title='Workflow inputs'
+      title={t('title')}
       headingSpacing='compact'
       titleClassName='items-center'
       className='mb-8'
@@ -106,21 +108,18 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
           }}
         >
           <IconPlus aria-hidden />
-          Add input
+          {t('add')}
         </Button>
       }
     >
       {!state?.inputs.length ? (
         <div className='relative'>
-          <p className={loading ? 'invisible text-sm' : 'text-sm text-foreground-muted'}>
-            Add a value that can change between runs. Steps can then use it in place of a fixed value.
-          </p>
+          <p className={loading ? 'invisible text-sm' : 'text-sm text-foreground-muted'}>{t('empty')}</p>
           {loading && <Skeleton className='absolute inset-y-0 w-3/4' />}
         </div>
       ) : (
         <ul className='flex min-w-0 flex-wrap gap-1.5'>
           {state.inputs.map(input => {
-            const details = `${input.type === 'secret' ? 'Secret' : 'Text'}${input.required ? ', required' : ''}`
             return (
               <li
                 key={input.key}
@@ -130,8 +129,8 @@ export function WorkflowInputSettings({ steps }: { steps: AutomationStepForm[] }
                   name={input.key}
                   secret={input.type === 'secret'}
                   required={input.required}
-                  aria-label={`Edit input ${input.key}`}
-                  title={`${details} input. Select to edit.`}
+                  aria-label={t('editLabel', { key: input.key })}
+                  title={t('chipTitle', { type: input.type, required: String(Boolean(input.required)) })}
                   onClick={event => edit(input, event.currentTarget)}
                 />
               </li>
@@ -174,6 +173,7 @@ function InputDialog({
   groupEditorChanges?: (edit: () => void) => void
   returnFocus: () => HTMLElement | null
 }) {
+  const t = useTranslations('automationEditor.inputs')
   const [draft, setDraft] = useState<WorkflowInputDeclaration>(original ?? { key: '', type: 'text' })
   const [secretChange, setSecretChange] = useState(original ? changes[original.key] : undefined)
   const [submitted, setSubmitted] = useState(false)
@@ -184,13 +184,13 @@ function InputDialog({
   const key = draft.key.trim()
   let keyError: string | undefined
   if (!workflowInputKeyPattern.test(key)) {
-    keyError = 'Start with a letter and use only letters, numbers or underscores.'
+    keyError = t('keyPattern')
   } else if (Object.hasOwn(Object.prototype, key)) {
-    keyError = 'This key is reserved. Choose another name.'
+    keyError = t('keyReserved')
   } else if (!original && inputs.length >= maxWorkflowInputs) {
-    keyError = `A workflow can have up to ${maxWorkflowInputs} inputs.`
+    keyError = t('keyLimit', { count: maxWorkflowInputs })
   } else if (inputs.some(input => input.key === key && input.key !== original?.key)) {
-    keyError = 'This key is already in use.'
+    keyError = t('keyTaken')
   }
   const emptySecret = draft.type === 'secret' && secretChange === ''
   const close = () => setOpen(false)
@@ -219,12 +219,7 @@ function InputDialog({
     close()
   }
   const keyHint =
-    [
-      saved && 'Removing this input also deletes its saved secret when you save the workflow.',
-      stepId && `Step “${stepId}” uses this input. Remove its bindings before changing or removing the input.`
-    ]
-      .filter(Boolean)
-      .join(' ') || 'Used by steps, API callers and triggers.'
+    [saved && t('keyHintSaved'), stepId && t('keyHintUsed', { step: stepId })].filter(Boolean).join(' ') || t('keyHint')
   return (
     <Dialog
       open={open}
@@ -241,8 +236,8 @@ function InputDialog({
         showCloseButton={false}
       >
         <DialogHeader>
-          <DialogTitle>{original ? 'Edit workflow input' : 'Add workflow input'}</DialogTitle>
-          <DialogDescription>Changes take effect when you save the workflow.</DialogDescription>
+          <DialogTitle>{original ? t('editTitle') : t('addTitle')}</DialogTitle>
+          <DialogDescription>{t('dialogDescription')}</DialogDescription>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -253,7 +248,7 @@ function InputDialog({
           }}
         >
           <FormField
-            label='Input key'
+            label={t('keyLabel')}
             layout='vertical'
             hint={keyHint}
             error={submitted ? keyError : undefined}
@@ -263,7 +258,7 @@ function InputDialog({
               readOnly={locked}
               value={draft.key}
               required
-              placeholder='releaseName'
+              placeholder={t('keyPlaceholder')}
               maxLength={64}
               autoComplete='off'
               spellCheck={false}
@@ -271,8 +266,8 @@ function InputDialog({
             />
           </FormField>
           <FormField
-            label='Input type'
-            hint={!allowSecret ? 'This step field accepts text inputs.' : undefined}
+            label={t('typeLabel')}
+            hint={!allowSecret ? t('textOnly') : undefined}
             layout='vertical'
             contentClassName='items-stretch'
           >
@@ -285,20 +280,20 @@ function InputDialog({
               }}
             >
               <SelectTrigger
-                aria-label='Input type'
+                aria-label={t('typeLabel')}
                 className='w-full'
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='text'>Text</SelectItem>
-                <SelectItem value='secret'>Secret</SelectItem>
+                <SelectItem value='text'>{t('typeText')}</SelectItem>
+                <SelectItem value='secret'>{t('typeSecret')}</SelectItem>
               </SelectContent>
             </Select>
           </FormField>
           {draft.type === 'text' ? (
             <FormField
-              label='Default value'
+              label={t('defaultValue')}
               layout='vertical'
             >
               <Input
@@ -309,15 +304,15 @@ function InputDialog({
             </FormField>
           ) : (
             <SavedSecretField
-              label={key || 'Input'}
+              label={key || t('secretFallbackLabel')}
               saved={saved}
               change={secretChange}
               onChange={setSecretChange}
-              error={submitted && emptySecret ? 'Enter a secret or undo the change.' : undefined}
+              error={submitted && emptySecret ? t('secretEmpty') : undefined}
             />
           )}
           <FormField
-            label='Required at run time'
+            label={t('required')}
             layout='horizontal'
           >
             <Switch
@@ -335,13 +330,13 @@ function InputDialog({
                   disabled={Boolean(stepId)}
                   onClick={remove}
                 >
-                  Remove input
+                  {t('remove')}
                 </Button>
               )
             }
             cancelVariant='ghost'
             onCancel={close}
-            submitLabel={original ? 'Apply changes' : 'Add input'}
+            submitLabel={original ? t('apply') : t('add')}
           />
         </form>
       </DialogContent>

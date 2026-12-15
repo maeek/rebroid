@@ -1,3 +1,5 @@
+import { renderHook } from '@testing-library/react'
+import { useTranslations } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { buildYaml, definitionToForm } from '../../editor/builder-utils'
@@ -62,15 +64,18 @@ spec:
 
   it('summarizes planner, vision, timeout, and action limits', () => {
     expect(
-      summarizeAiRunInput({
-        prompt: 'Inspect the current display',
-        providerId: 'planner-provider',
-        modelId: 'planner-model',
-        visionProviderId: 'vision-provider',
-        visionModelId: 'vision-model',
-        maxActions: 7,
-        timeoutMs: 45000
-      })
+      summarizeAiRunInput(
+        {
+          prompt: 'Inspect the current display',
+          providerId: 'planner-provider',
+          modelId: 'planner-model',
+          visionProviderId: 'vision-provider',
+          visionModelId: 'vision-model',
+          maxActions: 7,
+          timeoutMs: 45000
+        },
+        renderHook(() => useTranslations('automationActions')).result.current
+      )
     ).toBe(
       'Inspect the current display · device control planner-provider/planner-model · vision vision-provider/vision-model · 45s · 7 actions'
     )

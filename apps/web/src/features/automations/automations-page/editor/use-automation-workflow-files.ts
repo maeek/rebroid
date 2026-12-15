@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, type RefObject } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { sendBff } from '@/lib/http/bff'
@@ -33,6 +34,7 @@ export const useAutomationWorkflowFiles = ({
   setBusy: (busy: boolean) => void
   yamlOpen: boolean
 }) => {
+  const t = useTranslations('automationEditor.files')
   const failureText = useFailureText()
   const importWorkflow = useCallback(() => {
     importInputRef.current?.click()
@@ -46,7 +48,7 @@ export const useAutomationWorkflowFiles = ({
         const yaml = await file.text()
         const validation = await sendBff<AutomationValidation>('/api/bff/automations/validate-yaml', { yaml })
         if (!validation.valid || !validation.definition) {
-          throw new Error(validation.errors[0] ?? 'Workflow YAML is invalid.')
+          throw new Error(validation.errors[0] ?? t('invalidYaml'))
         }
 
         const nextForm = definitionToForm(validation.definition, workflowId)
@@ -56,10 +58,10 @@ export const useAutomationWorkflowFiles = ({
           yamlDraft: validation.yaml ?? yaml
         }))
         resetSelectionForSteps(nextForm.steps)
-        toast({ title: 'Workflow imported' })
+        toast({ title: t('imported') })
       } catch (error) {
         toast({
-          title: 'Could not import workflow',
+          title: t('importFailed'),
           ...failureText.toastFields(error),
           variant: 'danger'
         })
@@ -68,7 +70,7 @@ export const useAutomationWorkflowFiles = ({
         if (importInputRef.current) importInputRef.current.value = ''
       }
     },
-    [failureText, commitEditorChange, workflowId, importInputRef, resetSelectionForSteps, setBusy, yamlOpen]
+    [t, failureText, commitEditorChange, workflowId, importInputRef, resetSelectionForSteps, setBusy, yamlOpen]
   )
 
   return {

@@ -1,0 +1,144 @@
+{
+  "filters": {
+    "tag": "Tag",
+    "allTags": "All tags",
+    "target": "Target",
+    "targetDevice": "Target device",
+    "allTargets": "All targets",
+    "searchTargets": "Search targets",
+    "state": "State",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "status": "Status",
+    "lastResult": "Last result",
+    "anyResult": "Any result",
+    "lastResultValue": "{value, select, never_run {Never run} running {Running} success {Success} failed {Failed} other {{value}}}",
+    "lastRun": "Last run",
+    "anyRun": "Any run",
+    "lastRunValue": "{value, select, never {Never run} 7d {Last 7 days} 30d {Last 30 days} 90d {Last 90 days} other {{value}}}"
+  },
+  "section": "Automations",
+  "unavailable": {
+    "description": "Automation data is temporarily unavailable.",
+    "failureTitle": "Automation service unavailable",
+    "failureDescription": "The page could not load automation data from the orchestrator."
+  },
+  "triggerTypes": {
+    "label": "Trigger type",
+    "schedules": "Schedules",
+    "webhooks": "Incoming webhooks"
+  },
+  "tags": {
+    "label": "Tags",
+    "addPlaceholder": "Add tag and press Enter",
+    "settingsTitle": "Tag settings",
+    "closeSettings": "Close tag settings",
+    "name": "Name",
+    "color": "Color",
+    "colorPicker": "Tag color",
+    "colorHex": "Tag color hex value",
+    "colorInvalid": "Use a #RRGGBB hex value.",
+    "remove": "Remove tag"
+  },
+  "runResult": {
+    "status": "{status, select, never_run {Never run} success {Success} running {Running} other {Failed}}",
+    "openHistory": "Open run history",
+    "viewFailure": "View failure",
+    "openRun": "Open run"
+  },
+  "inventory": {
+    "managed": "Virtual devices",
+    "external": "External devices",
+    "create": "Create virtual device"
+  },
+  "targetField": {
+    "loadFailed": "Could not load devices",
+    "retry": "Retry",
+    "loading": "Loading devices…"
+  },
+  "runOnDevice": {
+    "button": "Run on device…",
+    "title": "Run on device",
+    "description": "Choose where to run “{name}”. You can review its inputs before starting.",
+    "targetLabel": "Target device",
+    "targetPlaceholder": "Choose a target",
+    "unavailable": "This workflow is no longer available to run.",
+    "noDevicesTitle": "No devices available",
+    "noDevicesDescription": "You need a target you own before starting this workflow.",
+    "review": "Review run"
+  },
+  "testRun": {
+    "testDraft": "Test draft",
+    "runOnDevice": "Run on device",
+    "run": "Run",
+    "runFailed": "Could not run workflow",
+    "staleInputs": "Workflow inputs changed. Review the current fields and enter the values again.",
+    "runFailedFallback": "Check run history before starting the workflow again.",
+    "draftTitle": "Test draft on a device",
+    "title": "Run on a device",
+    "draftDescription": "Runs your current changes once. The saved workflow does not change.",
+    "description": "Runs “{name}” and keeps you in the editor.",
+    "blockedTitle": "Fix the workflow first",
+    "blockedDescription": "The draft has errors, so it cannot run yet.",
+    "deviceLabel": "Device",
+    "devicePlaceholder": "Choose a device",
+    "noDevicesTitle": "No devices available",
+    "noDevicesDescription": "You need a device you own before testing this workflow.",
+    "startIfStopped": "Start the device if it is stopped"
+  },
+  "list": {
+    "title": "Workflows",
+    "description": "Create reusable workflows and review their latest execution.",
+    "newWorkflow": "New workflow",
+    "searchPlaceholder": "Search workflows",
+    "searchDetail": "Workflow",
+    "refresh": "Refresh workflows",
+    "delete": "Delete",
+    "itemSingular": "workflow",
+    "itemPlural": "workflows",
+    "deleted": "{count, plural, one {Workflow deleted} other {Selected workflows deleted}}",
+    "deleteFailed": "Some workflows could not be deleted",
+    "columns": {
+      "workflow": "Workflow",
+      "scheduledTargets": "Scheduled targets",
+      "steps": "Steps",
+      "runStatus": "Run status",
+      "lastRun": "Last run"
+    },
+    "noneScheduled": "None scheduled",
+    "stepCount": "{count, plural, one {# step} other {# steps}}",
+    "emptyTitle": "No workflows yet",
+    "emptyDescription": "Create a workflow to reuse a sequence of device actions.",
+    "deleteSelected": "Delete selected ({count})",
+    "runOnDevice": "Run on device…",
+    "runHistory": "Run history",
+    "runOnDeviceFor": "Run {name} on device…",
+    "runHistoryFor": "Run history for {name}",
+    "deleteTitle": "Delete {name}?",
+    "deleteTitleFallback": "Delete workflow?",
+    "deleteDescription": "Rebroid deletes the workflow and its schedules and keeps past runs.",
+    "deleteConfirm": "Delete workflow",
+    "deleting": "Deleting…",
+    "bulkDeleteTitle": "{count, plural, one {Delete # selected workflow?} other {Delete # selected workflows?}}",
+    "bulkDeleteDescription": "Rebroid deletes the selected workflows and their schedules and keeps past runs.",
+    "bulkDeleteConfirm": "Delete workflows"
+  },
+  "retention": {
+    "updated": "Workflow history retention updated",
+    "saveFailed": "Could not save workflow history retention. Try again.",
+    "menu": "Workflow options",
+    "menuItem": "Run history retention",
+    "title": "Workflow run history retention",
+    "description": "The built-in maintenance task removes older completed workflow runs across the platform on its schedule.",
+    "daysLabel": "Retention days",
+    "daysDescription": "Keep runs for {min}–{max} days. The default is {count, plural, one {# day} other {# days}}.",
+    "daysUnit": "days",
+    "paused": "Automatic cleanup is paused in Maintenance tasks.",
+    "saving": "Saving…",
+    "save": "Save retention"
+  },
+  "skeleton": {
+    "newWorkflow": "New workflow",
+    "workflow": "Workflow"
+  }
+}

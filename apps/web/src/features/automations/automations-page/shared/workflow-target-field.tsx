@@ -2,12 +2,12 @@
 
 import type { ReactNode } from 'react'
 import { useQuery, type QueryKey, type UseQueryResult } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import type { ShortcutDeviceOption, ShortcutOptions } from '@/shared/contracts/workflow-shortcut'
 
@@ -45,18 +45,24 @@ export function WorkflowTargetField({
   unavailable?: ReactNode
   empty: ReactNode
 }) {
+  const t = useTranslations('automationWorkflows')
   const failureText = useFailureText()
   const targets = options.data?.targets ?? []
   if (options.error)
     return (
       <Notice
         tone='warning'
-        title='Could not load devices'
+        title={t('targetField.loadFailed')}
         description={failureText.message(options.error)}
-        retry={{ onRetry: () => void options.refetch(), label: 'Retry', variant: 'outline', placement: 'body' }}
+        retry={{
+          onRetry: () => void options.refetch(),
+          label: t('targetField.retry'),
+          variant: 'outline',
+          placement: 'body'
+        }}
       />
     )
-  if (options.isPending) return <p role='status'>Loading devices…</p>
+  if (options.isPending) return <p role='status'>{t('targetField.loading')}</p>
   if (unavailable) return unavailable
   if (!targets.length) return empty
   return (
@@ -74,7 +80,7 @@ export function WorkflowTargetField({
           Artwork: item.kind === 'external' ? ExternalDeviceArtwork : undefined,
           label: item.name,
           description: item.description ?? item.id,
-          group: item.kind === 'managed' ? inventoryLabels.managed : inventoryLabels.external
+          group: item.kind === 'managed' ? t('inventory.managed') : t('inventory.external')
         }))}
       />
     </FormField>

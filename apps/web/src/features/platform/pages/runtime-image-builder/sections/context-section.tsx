@@ -1,5 +1,6 @@
 import type { ChangeEvent, RefObject } from 'react'
 import { IconFiles, IconFolderOpen, IconTrash, IconUpload } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { FileUploadField } from '@/components/ui/file-upload-field'
@@ -64,7 +65,28 @@ type ContextSectionProps = {
   singleUpload: SingleContextUploadControls
 }
 
+type ContextTranslator = ReturnType<typeof useTranslations<'platformImageBuilder.context'>>
+
+const referenceStatusLabel = (t: ContextTranslator, reference: ResolvedContextReference) => {
+  if (reference.status === 'uploadable')
+    return reference.uploadFiles.length > 0 ? t('status.uploadsOnBuild') : t('status.readyToInclude')
+  return t(`status.${reference.status}`)
+}
+
+const referenceDetail = (t: ContextTranslator, reference: ResolvedContextReference) => {
+  const { reason } = reference.reference
+  if (reference.status === 'ignored') return reason ? t(`reasons.${reason}`) : t('detail.ignored')
+  if (reference.status === 'unsupported') return reason ? t(`reasons.${reason}`) : t('detail.unsupported')
+  if (reference.status === 'missing') return t('detail.missing')
+  if (reference.status === 'selected') return t('detail.selected', { count: reference.existingFileIds.length })
+  const uploaded = reference.existingFileIds.length
+  const local = reference.uploadFiles.length
+  if (uploaded > 0 && local > 0) return t('detail.both', { uploaded, local })
+  return uploaded > 0 ? t('detail.uploaded', { count: uploaded }) : t('detail.local', { count: local })
+}
+
 const LocalContextPicker = ({ local, busy }: { local: LocalContextControls; busy: boolean }) => {
+  const t = useTranslations('platformImageBuilder.context')
   const { fileInputRef, folderInputRef, files: localContextFiles, label: localContextLabel } = local
   const { connecting: isConnectingContext, onConnectFolder, onFileInputChange, onFolderInputChange } = local
   return (
@@ -91,12 +113,12 @@ const LocalContextPicker = ({ local, busy }: { local: LocalContextControls; busy
           type='button'
           variant='secondary'
           pending={isConnectingContext}
-          pendingLabel='Opening folder…'
+          pendingLabel={t('openingFolder')}
           disabled={busy}
           onClick={onConnectFolder}
         >
           <IconFolderOpen className='size-4' />
-          Choose folder
+          {t('chooseFolder')}
         </MutationButton>
         <Button
           type='button'
@@ -105,12 +127,15 @@ const LocalContextPicker = ({ local, busy }: { local: LocalContextControls; busy
           onClick={() => fileInputRef.current?.click()}
         >
           <IconFiles className='size-4' />
-          Choose files
+          {t('chooseFiles')}
         </Button>
       </div>
       <p className='min-w-0 break-words text-xs leading-5 text-foreground-muted'>
-        {localContextFiles.length} local files{localContextLabel ? ` · ${localContextLabel}` : ''}. Matching files are
-        prepared automatically when you build.
+        {t('localFilesNote', {
+          files: localContextLabel
+            ? t('localFilesFrom', { count: localContextFiles.length, label: localContextLabel })
+            : t('localFiles', { count: localContextFiles.length })
+        })}
       </p>
     </>
   )
@@ -127,20 +152,18 @@ const DetectedContextSources = ({
   loading: boolean
   isUploading: boolean
 }) => {
+  const t = useTranslations('platformImageBuilder.context')
   const { references: resolvedContextReferences, uploadableCount: detectedUploadableCount } = detected
   const { uploadLabel: detectedContextUploadLabel, uploading: isUploadingDetectedContext } = detected
   return (
     <>
       {resolvedContextReferences.length > 0 ? (
         <ul
-          aria-label='Dockerfile context sources'
+          aria-label={t('sources')}
           className='grid max-h-72 gap-4 overflow-y-auto transform-gpu'
         >
           {resolvedContextReferences.map(reference => {
-            let label: string = reference.status
-            if (reference.status === 'selected') label = 'Ready'
-            if (reference.status === 'uploadable')
-              label = reference.uploadFiles.length > 0 ? 'Uploads on build' : 'Ready to include'
+            const label = referenceStatusLabel(t, reference)
             return (
               <li
                 key={reference.reference.id}
@@ -162,7 +185,11 @@ const DetectedContextSources = ({
                       </Badge>
                     </div>
                     <p className='text-xs leading-5 text-foreground-muted [overflow-wrap:anywhere]'>
-                      {reference.reference.instruction} line {reference.reference.lineNumber} · {reference.message}
+                      {t('sourceLine', {
+                        instruction: reference.reference.instruction,
+                        line: reference.reference.lineNumber,
+                        detail: referenceDetail(t, reference)
+                      })}
                     </p>
                   </>
                 )}
@@ -171,7 +198,7 @@ const DetectedContextSources = ({
           })}
         </ul>
       ) : (
-        <p className='text-sm text-foreground-muted'>No local COPY or ADD sources detected.</p>
+        <p className='text-sm text-foreground-muted'>{t('noSources')}</p>
       )}
       {detectedUploadableCount > 0 ? (
         <MutationButton
@@ -179,7 +206,7 @@ const DetectedContextSources = ({
           variant='secondary'
           disabled={disabled || loading || isUploading}
           pending={isUploadingDetectedContext}
-          pendingLabel='Uploading matching files…'
+          pendingLabel={t('uploadingMatching')}
           onClick={detected.onUpload}
         >
           <IconUpload className='size-4' />
@@ -191,6 +218,7 @@ const DetectedContextSources = ({
 }
 
 const UploadedContextFiles = ({ uploaded, busy }: { uploaded: UploadedContextControls; busy: boolean }) => {
+  const t = useTranslations('platformImageBuilder.context')
   const {
     files: availableContextFiles,
     selectedIds: selectedContextFileIds,
@@ -201,8 +229,8 @@ const UploadedContextFiles = ({ uploaded, busy }: { uploaded: UploadedContextCon
     <>
       <FormField
         controlId='builder-uploaded-context'
-        label='Uploaded files'
-        description='Select files already uploaded to the build context.'
+        label={t('uploadedFiles')}
+        description={t('uploadedFilesDescription')}
         layout='vertical'
       >
         <MultiSelectCombobox
@@ -213,7 +241,7 @@ const UploadedContextFiles = ({ uploaded, busy }: { uploaded: UploadedContextCon
             description: file.originalName
           }))}
           value={[...selectedContextFileIds]}
-          placeholder='Search uploaded files'
+          placeholder={t('searchUploaded')}
           onValueChange={ids => {
             const next = new Set(ids)
             availableContextFiles.forEach(file => {
@@ -236,9 +264,9 @@ const UploadedContextFiles = ({ uploaded, busy }: { uploaded: UploadedContextCon
                 variant='ghost'
                 size='icon-sm'
                 pending={removingContextFileId === file.id}
-                pendingLabel={<span className='sr-only'>Deleting…</span>}
+                pendingLabel={<span className='sr-only'>{t('deleting')}</span>}
                 disabled={busy || removingContextFileId !== null}
-                aria-label={`Delete uploaded ${file.contextPath}`}
+                aria-label={t('deleteUploaded', { path: file.contextPath })}
                 onClick={() => uploaded.onRemove(file.id)}
               >
                 <IconTrash className='size-4' />
@@ -264,19 +292,20 @@ const SingleContextUpload = ({
   loading: boolean
   isUploadingDetectedContext: boolean
 }) => {
+  const t = useTranslations('platformImageBuilder.context')
   const { file: uploadFile, path: uploadPath, progress: uploadProgress, uploading: isUploading } = upload
   return (
     <Section
       surface='plain'
-      title='Upload a single file'
-      description='Use a specific path instead of matching a local folder.'
+      title={t('singleTitle')}
+      description={t('singleDescription')}
       collapsible
     >
       <div className='grid gap-4'>
         <FormField
           controlId='builder-upload-path'
-          label='Path in build context'
-          description='Relative path used by COPY or ADD, for example apks/GmsCore.apk.'
+          label={t('path')}
+          description={t('pathDescription')}
           layout='vertical'
         >
           <Input
@@ -287,14 +316,14 @@ const SingleContextUpload = ({
         </FormField>
         <FormField
           controlId='builder-upload-file'
-          label='File'
+          label={t('file')}
           layout='vertical'
         >
           <FileUploadField
-            aria-label='Build context file'
+            aria-label={t('fileInput')}
             disabled={busy}
             pending={isUploading}
-            filenameLabel={uploadFile?.name ?? 'No file selected'}
+            filenameLabel={uploadFile?.name ?? t('noFile')}
             onChange={event => {
               upload.onFileChange(event.target.files?.[0] ?? null)
               event.currentTarget.value = ''
@@ -306,11 +335,11 @@ const SingleContextUpload = ({
           variant='secondary'
           disabled={disabled || loading || !uploadFile || !uploadPath.trim() || isUploadingDetectedContext}
           pending={isUploading}
-          pendingLabel={uploadProgress === null ? 'Uploading…' : `Uploading ${uploadProgress}%`}
+          pendingLabel={uploadProgress === null ? t('uploading') : t('uploadingPercent', { progress: uploadProgress })}
           onClick={upload.onUpload}
         >
           <IconUpload className='size-4' />
-          Upload file
+          {t('upload')}
         </MutationButton>
       </div>
     </Section>
@@ -325,12 +354,13 @@ export const ContextSection = ({
   disabled = false,
   loading = false
 }: ContextSectionProps) => {
+  const t = useTranslations('platformImageBuilder.context')
   const busy = disabled || loading || singleUpload.uploading || detected.uploading
   return (
     <PlatformResourceSection
       surface='plain'
-      title='Build context'
-      description='Files available to Dockerfile COPY and ADD instructions.'
+      title={t('title')}
+      description={t('description')}
       contentClassName='gap-6'
     >
       <LocalContextPicker

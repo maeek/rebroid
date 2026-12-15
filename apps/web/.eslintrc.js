@@ -15,6 +15,7 @@ const translatedFolders = [
   'src/features/platform/metrics',
   'src/features/platform/services',
   'src/features/platform/system',
+  'src/features/automations/automations-page',
   'src/features/settings/activity',
   'src/features/settings/users',
   'src/features/settings/security',
@@ -24,7 +25,8 @@ const translatedFolders = [
   'src/features/settings/casting',
   'src/features/settings/backups',
   'src/features/settings/general',
-  'src/features/settings/scheduled-tasks'
+  'src/features/settings/scheduled-tasks',
+  'src/features/platform/pages'
 ]
 
 const hardCodedCopyRules = {

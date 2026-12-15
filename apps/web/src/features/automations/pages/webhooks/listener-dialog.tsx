@@ -58,6 +58,7 @@ export const WebhookListenerDialog = ({
   const t = useTranslations('automationPages.webhooks.listener')
   const issueText = useBindingIssueText()
   const failureText = useFailureText()
+  const tOptions = useTranslations('automationTriggers.options')
   const router = useRouter()
   const [open, setOpen] = useState(openInitially)
   const [editing, setEditing] = useState<WebhookListener | undefined>(openInitially ? listener : undefined)
@@ -171,7 +172,7 @@ export const WebhookListenerDialog = ({
                   required
                 >
                   <SingleSelectCombobox
-                    options={workflows.map(triggerWorkflowOption)}
+                    options={workflows.map(triggerWorkflowOption(tOptions))}
                     value={workflow?.id ?? ''}
                     onValueChange={id => {
                       setWorkflow(workflows.find(item => item.id === id))

@@ -17,7 +17,7 @@ describe('workflow step reference issues', () => {
     expect(collectStepReferenceIssues(steps).size).toBe(0)
 
     expect(collectStepReferenceIssues([consumer, producer]).get(consumer.clientKey)?.issues).toMatchObject([
-      { field: 'Source for message', reference: 'producer.summary' }
+      { field: { kind: 'source', key: 'message' }, reference: 'producer.summary' }
     ])
     expect(collectStepReferenceIssues([producer, consumer]).size).toBe(0)
   })
@@ -71,7 +71,7 @@ describe('workflow step reference issues', () => {
       'missing-value.summary',
       'missing-comparison.summary'
     ])
-    expect(issues.get(choose.clientKey)?.issues.map(issue => issue.field)).toEqual(['Switch value'])
+    expect(issues.get(choose.clientKey)?.issues.map(issue => issue.field)).toEqual([{ kind: 'switchValue' }])
     expect(issues.get(repeat.clientKey)?.issues).toEqual(issues.get(condition.clientKey)?.issues)
     expect(issues.has(count.clientKey)).toBe(false)
     expect(issues.get(unary.clientKey)?.issues.map(issue => issue.reference)).toEqual(['missing-value.summary'])
@@ -111,7 +111,7 @@ describe('workflow step reference issues', () => {
     else {
       expect(issues.get(consumer.clientKey)).toMatchObject({
         ancestors: [branch.clientKey],
-        issues: [{ field: `Source for ${field}` }]
+        issues: [{ field: { kind: 'source', key: field } }]
       })
     }
   })

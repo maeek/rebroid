@@ -5,7 +5,7 @@ export const assertFileExistsAction = createTextAction({
   category: 'Assertions',
   iconKey: 'file-check',
   field: 'path',
-  fieldLabel: 'Android file path',
-  fieldDescription: 'Fails the step if the file is missing.',
+  fieldLabel: 'fields.androidFilePath',
+  fieldDescription: 'assertions.fileDescription',
   placeholder: '/sdcard/Download/example.txt…'
 })
