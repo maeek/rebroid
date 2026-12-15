@@ -1,7 +1,7 @@
 import type { DockerEgressAdapterPort } from '../../docker/contracts/docker-egress-adapter.port';
 import type { DockerPlatformContainersPort } from '../../docker/contracts/docker-platform-containers.port';
 import type { PlatformContainer } from '../../docker/docker.types';
-import { ServiceLogsService } from './service-logs.service';
+import { mergeNewest, ServiceLogsService } from './service-logs.service';
 
 const container = (id: string, service: string): PlatformContainer =>
   ({
@@ -35,21 +35,18 @@ describe('ServiceLogsService', () => {
           container('own', 'rebroid'),
           container('display', 'display-sidecar'),
         ]),
-      getPlatformContainerLogs: jest.fn((id: string) =>
-        Promise.resolve({
-          source: 'container',
-          collectedAt: '',
-          entries:
-            id === 'own'
-              ? [
-                  line('2026-12-01T00:00:01Z', 'a'),
-                  line('2026-12-01T00:00:03Z', 'c'),
-                ]
-              : [
-                  line('2026-12-01T00:00:02Z', 'b'),
-                  line('2026-12-01T00:00:04Z', 'd'),
-                ],
-        }),
+      getServiceContainerLogEntries: jest.fn((id: string) =>
+        Promise.resolve(
+          id === 'own'
+            ? [
+                line('2026-12-01T00:00:01Z', 'a'),
+                line('2026-12-01T00:00:03Z', 'c'),
+              ]
+            : [
+                line('2026-12-01T00:00:02Z', 'b'),
+                line('2026-12-01T00:00:04Z', 'd'),
+              ],
+        ),
       ),
     } as unknown as DockerPlatformContainersPort;
 
@@ -58,7 +55,7 @@ describe('ServiceLogsService', () => {
       60,
     );
 
-    expect(containers.getPlatformContainerLogs).toHaveBeenCalledWith(
+    expect(containers.getServiceContainerLogEntries).toHaveBeenCalledWith(
       'own',
       3,
       60,
@@ -83,14 +80,10 @@ describe('ServiceLogsService', () => {
           container('own', 'rebroid'),
           container('ocr', 'ocr-sidecar'),
         ]),
-      getPlatformContainerLogs: jest.fn((id: string) =>
+      getServiceContainerLogEntries: jest.fn((id: string) =>
         id === 'ocr'
           ? Promise.reject(new Error('secret upstream detail'))
-          : Promise.resolve({
-              source: 'container',
-              collectedAt: '',
-              entries: [line('2026-12-01T00:00:01Z', 'ok')],
-            }),
+          : Promise.resolve([line('2026-12-01T00:00:01Z', 'ok')]),
       ),
     } as unknown as DockerPlatformContainersPort;
 
@@ -106,5 +99,21 @@ describe('ServiceLogsService', () => {
       available: false,
     });
     expect(JSON.stringify(result)).not.toContain('secret upstream detail');
+  });
+
+  it('keeps source order for lines written at the same time', () => {
+    const at = '2026-12-01T00:00:01.000000000Z';
+    expect(
+      mergeNewest(
+        [
+          {
+            source: { containerId: 'a' },
+            entries: [line(at, '1'), line(at, '2')],
+          },
+          { source: { containerId: 'b' }, entries: [line(at, '3')] },
+        ],
+        10,
+      ).map(({ text }) => text),
+    ).toEqual(['1', '2', '3']);
   });
 });

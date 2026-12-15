@@ -1,20 +1,20 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useFailureText, type FailureText } from '@/hooks/use-failure-text'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
-import {
-  defaultContainerLogTail,
-  type ContainerLogTail,
-  type ContainerLogWindow
-} from '@/shared/model/platform/container-log-tail'
+import { defaultServiceLogTail } from '@/shared/model/platform/service-log-tail'
+import { logEntryViewCache, toLogEntryViews, type LogEntryView, type LogEntryViewCache } from './log-services'
 import type { ServiceLogs } from '@/shared/contracts/service-logs'
+import type { ContainerLogWindow } from '@/shared/model/platform/container-log-tail'
 
 /** How often Live reads the logs again. Each read is a Docker log read per service container. */
 const serviceLogFollowIntervalMs = 5_000
+
+const noEntries: LogEntryView[] = []
 
 type ServiceLogsFailure = { message: string; requestId?: string }
 
@@ -24,13 +24,13 @@ const readFailure = (failureText: FailureText, fallback: string, error: unknown)
   return { message: [title, detail].filter(Boolean).join(' '), requestId: error.failure.requestId }
 }
 
-const serviceLogsUrl = (tail: ContainerLogTail, since: ContainerLogWindow) => {
+const serviceLogsUrl = (tail: number, since: ContainerLogWindow) => {
   const query = new URLSearchParams({ tail: String(tail) })
   if (since !== null) query.set('sinceSeconds', String(since))
   return `/api/bff/platform/logging/entries?${query.toString()}`
 }
 
-type LogQuery = { tail: ContainerLogTail; since: ContainerLogWindow; nonce: number }
+type LogQuery = { tail: number; since: ContainerLogWindow; nonce: number }
 
 const queryKey = ({ tail, since, nonce }: LogQuery) => `${tail}|${since}|${nonce}`
 
@@ -39,8 +39,10 @@ export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) =
   const failureText = useFailureText()
   const t = useTranslations('platformLogging.entries')
   const loadFailed = t('loadFailed')
-  const [query, setQuery] = useState<LogQuery>({ tail: defaultContainerLogTail, since: 60 * 60, nonce: 0 })
-  const [logs, setLogs] = useState<ServiceLogs>()
+  const [query, setQuery] = useState<LogQuery>({ tail: defaultServiceLogTail, since: 60 * 60, nonce: 0 })
+  const [read, setRead] = useState<{ logs: ServiceLogs; entries: LogEntryView[] }>()
+  // The previous read's entries, so a live update parses only the lines it has not seen.
+  const entryCache = useRef<LogEntryViewCache | undefined>(undefined)
   const [settled, setSettled] = useState<{ key: string; failure?: ServiceLogsFailure }>()
   const [live, setLive] = useState(false)
   const key = queryKey(query)
@@ -52,8 +54,13 @@ export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) =
     getBff<ServiceLogs>(serviceLogsUrl(query.tail, query.since), controller.signal).then(
       result => {
         if (controller.signal.aborted) return
-        setLogs(result)
-        setSettled({ key: queryKey(query) })
+        const entries = toLogEntryViews(result, entryCache.current)
+        entryCache.current = logEntryViewCache(entries)
+        // A large read renders in the background so the page keeps responding meanwhile.
+        startTransition(() => {
+          setRead({ logs: result, entries })
+          setSettled({ key: queryKey(query) })
+        })
       },
       (error: unknown) => {
         if (controller.signal.aborted) return
@@ -73,15 +80,18 @@ export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) =
     }
   })
 
+  const logs = read?.logs
   return {
     logs,
+    /** The entries newest first, each read as a structured record where it is one. */
+    entries: read?.entries ?? noEntries,
     failure: settled?.key === key ? settled.failure : undefined,
     pending,
     loading: pending && !logs,
     live,
     setLive,
     tail: query.tail,
-    setTail: (tail: ContainerLogTail) => setQuery(current => ({ ...current, tail })),
+    setTail: (tail: number) => setQuery(current => ({ ...current, tail })),
     since: query.since,
     setSince: (since: ContainerLogWindow) => setQuery(current => ({ ...current, since })),
     refresh

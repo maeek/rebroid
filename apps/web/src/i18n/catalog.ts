@@ -8,9 +8,9 @@ import { automationActionGroupKeys, workflowRunStepLabel } from '@/shared/model/
  */
 export type CatalogKind = 'action' | 'actionDescription' | 'actionGroup' | 'operator'
 
-export type CatalogTranslator = ReturnType<typeof useTranslations<'catalog'>>
+type CatalogTranslator = ReturnType<typeof useTranslations<'catalog'>>
 
-export const catalogLabel = (t: CatalogTranslator, kind: CatalogKind, id: string, fallback: string): string => {
+const catalogLabel = (t: CatalogTranslator, kind: CatalogKind, id: string, fallback: string): string => {
   if (!id || id.split('.').some(part => !part)) return fallback
   const key = `${kind}.${id}` as Parameters<CatalogTranslator['has']>[0]
   if (!t.has(key) || typeof t.raw(key) !== 'string') return fallback

@@ -36,17 +36,21 @@ describe('infrastructure service availability', () => {
     )
     expect(within(screen.getByRole('banner')).getByRole('status')).toHaveTextContent('Healthy')
     expect(screen.queryByText('Orchestrator API is responding.')).toBeNull()
-    const connection = screen.getByRole('region', { name: 'Connection' })
-    await within(connection).findByRole('link', { name: 'View logs' })
-    const links = within(connection).getAllByRole('link')
-    expect(links.map(link => link.textContent)).toEqual([
-      'rebroid-orchestrator',
-      'Docker diagnostics and limits',
-      'Android defaults',
-      'View logs'
-    ])
-    expect(links[0]).toHaveAttribute('href', '/runtime/containers/orchestrator-id')
-    expect(links[3]).toHaveAttribute('href', '/runtime/containers/orchestrator-id?view=logs')
+    const service = screen.getByRole('region', { name: 'Service' })
+    await within(service).findByRole('link', { name: 'View logs' })
+    expect(within(service).getByRole('link', { name: 'rebroid-orchestrator' })).toHaveAttribute(
+      'href',
+      '/runtime/containers/orchestrator-id'
+    )
+    expect(within(service).getByRole('link', { name: 'View logs' })).toHaveAttribute(
+      'href',
+      '/runtime/containers/orchestrator-id?view=logs'
+    )
+    expect(
+      within(screen.getByRole('region', { name: 'Related settings' }))
+        .getAllByRole('link')
+        .map(link => link.getAttribute('href'))
+    ).toEqual(['/runtime/docker', '/platform/runtime'])
   })
 
   it('shows one warning without mounting dependent requests and recovers after refresh', () => {

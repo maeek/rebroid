@@ -255,7 +255,6 @@
       "title": "Startup timings",
       "description": "Startup phases on a shared time axis, from container start to the first frame. Overlapping bars ran in parallel.",
       "refresh": "Refresh timings",
-      "refreshing": "Refreshing…",
       "unavailable": "Startup timings unavailable",
       "unavailableDescription": "Refresh to try reading lifecycle events again.",
       "empty": "No startup events recorded",

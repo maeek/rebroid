@@ -1,10 +1,17 @@
-import { parseLogRecord, type LogSeverity } from '@/shared/ui/logs/structured-log-line'
+import {
+  parseLogRecord,
+  toStructuredLogLine,
+  type LogRecord,
+  type LogSeverity,
+  type StructuredLogLine
+} from '@/shared/ui/logs/structured-log-line'
 import type {
   ServiceLogComponent,
   ServiceLogEntry,
   ServiceLogs,
   ServiceLogSource
 } from '@/shared/contracts/service-logs'
+import type { LogsConsoleLine } from '@/shared/ui/logs/log-lines'
 import type { AdjustableLogService, LogLevel } from '@rebroid/core/logging/log-level'
 
 export type LogService = AdjustableLogService | 'edge' | 'ocr-sidecar' | 'firewall-agent' | 'egress-adapter'
@@ -74,20 +81,45 @@ export type LogEntryView = {
   stream: ServiceLogEntry['stream']
   structured: boolean
   raw: string
+  /** The line read as a structured record, for the text view. */
+  record: LogRecord | undefined
 }
 
-/** The entries newest first, each read as a structured record where it is one. */
-export const toLogEntryViews = (logs: ServiceLogs): LogEntryView[] => {
+/** Entries from the previous read by id, so a refresh reads only the lines it has not seen. */
+export type LogEntryViewCache = ReadonlyMap<string, LogEntryView>
+
+const sameSource = (left: ServiceLogSource | undefined, right: ServiceLogSource | undefined) =>
+  left === right ||
+  (left !== undefined &&
+    right !== undefined &&
+    left.containerName === right.containerName &&
+    left.state === right.state &&
+    left.available === right.available &&
+    left.component === right.component)
+
+/**
+ * The entries newest first, each read as a structured record where it is one. Entries already in
+ * `previous` are kept as they are, so live updates parse only new lines.
+ */
+export const toLogEntryViews = (logs: ServiceLogs, previous?: LogEntryViewCache): LogEntryView[] => {
   const sources = new Map(logs.sources.map(source => [source.containerId, source]))
   const seen = new Map<string, number>()
-  const views = logs.entries.map(entry => {
+  const views = new Array<LogEntryView>(logs.entries.length)
+  for (let index = 0; index < logs.entries.length; index += 1) {
+    const entry = logs.entries[index]
     const source = sources.get(entry.containerId)
-    const record = parseLogRecord(entry.text)
     const base = `${entry.containerId}|${entry.timestamp ?? ''}|${entry.text.length}`
     const occurrence = seen.get(base) ?? 0
     seen.set(base, occurrence + 1)
-    return {
-      id: `${base}|${occurrence}`,
+    const id = `${base}|${occurrence}`
+    const cached = previous?.get(id)
+    if (cached && cached.raw === entry.text && cached.stream === entry.stream && sameSource(cached.source, source)) {
+      views[logs.entries.length - 1 - index] = cached
+      continue
+    }
+    const record = parseLogRecord(entry.text)
+    views[logs.entries.length - 1 - index] = {
+      id,
       source,
       service: source ? serviceFor(source.component, record?.service) : null,
       severity: record?.severity ?? null,
@@ -96,10 +128,38 @@ export const toLogEntryViews = (logs: ServiceLogs): LogEntryView[] => {
       fields: record?.fields ?? {},
       stream: entry.stream,
       structured: Boolean(record),
-      raw: entry.text
-    } satisfies LogEntryView
-  })
-  return views.reverse()
+      raw: entry.text,
+      record
+    }
+  }
+  return views
+}
+
+export const logEntryViewCache = (views: readonly LogEntryView[]): LogEntryViewCache =>
+  new Map(views.map(view => [view.id, view]))
+
+const consoleRecords = new WeakMap<LogEntryView, StructuredLogLine | null>()
+
+/** The entry as a text view line, its structured record reused rather than read again. */
+export const toConsoleLine = (entry: LogEntryView): LogsConsoleLine => {
+  let record = consoleRecords.get(entry)
+  if (record === undefined) {
+    record = entry.record ? toStructuredLogLine(entry.record) : null
+    consoleRecords.set(entry, record)
+  }
+  return { text: entry.raw, stream: entry.stream ?? undefined, timestamp: entry.time, record }
+}
+
+const searchTexts = new WeakMap<LogEntryView, string>()
+
+/** What a search looks in, lower-cased once per entry. */
+const searchText = (entry: LogEntryView) => {
+  let text = searchTexts.get(entry)
+  if (text === undefined) {
+    text = `${entry.raw}\n${entry.source?.containerName ?? ''}`.toLocaleLowerCase()
+    searchTexts.set(entry, text)
+  }
+  return text
 }
 
 export type LogLevelFilter = 'all' | 'info' | 'warn' | 'error'
@@ -119,9 +179,6 @@ export const filterLogEntries = (entries: readonly LogEntryView[], { service, le
     if (level !== 'all' && (entry.severity === null || severityRank[entry.severity] < levelFilterRank[level]))
       return false
     if (!needle) return true
-    return (
-      entry.raw.toLocaleLowerCase().includes(needle) ||
-      Boolean(entry.source?.containerName.toLocaleLowerCase().includes(needle))
-    )
+    return searchText(entry).includes(needle)
   })
 }

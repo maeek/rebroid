@@ -37,8 +37,8 @@ import type shellMessages from '@/i18n/messages/en/shell.json'
 import type { FeatureFlagKey } from '@/shared/contracts/feature-flags'
 import type { ShellUser } from '@/shared/contracts/shell-user'
 
-export type NavigationPageKey = keyof (typeof shellMessages)['navigation']['pages']
-export type NavigationGroupKey = keyof (typeof shellMessages)['navigation']['groups']
+type NavigationPageKey = keyof (typeof shellMessages)['navigation']['pages']
+type NavigationGroupKey = keyof (typeof shellMessages)['navigation']['groups']
 /** Names a navigation page or group in the active language: `shell.navigation.pages.*` or `shell.navigation.groups.*`. */
 export type NavigationLabels = {
   page: (key: NavigationPageKey) => string

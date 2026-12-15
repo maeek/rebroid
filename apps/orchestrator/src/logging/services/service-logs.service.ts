@@ -8,13 +8,56 @@ import {
   DOCKER_PLATFORM_CONTAINERS,
   type DockerPlatformContainersPort,
 } from '../../docker/contracts/docker-platform-containers.port';
+import type { ContainerLogEntry } from '../../docker/docker.types';
 import {
   maxServiceLogTail,
+  type ServiceLogEntryDto,
   type ServiceLogsDto,
 } from '../dto/service-logs.dto';
 import { resolveServiceLogSources } from '../utils/service-log-sources';
 
 const defaultServiceLogTail = 500;
+
+type SourceRead = {
+  source: { containerId: string };
+  entries: readonly ContainerLogEntry[];
+};
+
+/**
+ * The newest `limit` lines across the sources, oldest first. Each source is already in time order,
+ * so this walks them back from their newest line instead of sorting every line read. Lines with
+ * the same time keep the order of their sources.
+ */
+export const mergeNewest = (
+  reads: readonly SourceRead[],
+  limit: number,
+): ServiceLogEntryDto[] => {
+  const cursors = reads.map((read) => read.entries.length - 1);
+  const merged: ServiceLogEntryDto[] = [];
+  while (merged.length < limit) {
+    let pick = -1;
+    let newest = '';
+    for (let index = reads.length - 1; index >= 0; index -= 1) {
+      const cursor = cursors[index];
+      if (cursor < 0) continue;
+      const timestamp = reads[index].entries[cursor].timestamp ?? '';
+      if (pick === -1 || timestamp > newest) {
+        pick = index;
+        newest = timestamp;
+      }
+    }
+    if (pick === -1) break;
+    const entry = reads[pick].entries[cursors[pick]];
+    cursors[pick] -= 1;
+    merged.push({
+      containerId: reads[pick].source.containerId,
+      stream: entry.stream,
+      timestamp: entry.timestamp,
+      text: entry.text,
+    });
+  }
+  return merged.reverse();
+};
 
 const SERVICE_LOG_HOSTNAME = Symbol('SERVICE_LOG_HOSTNAME');
 
@@ -53,12 +96,12 @@ export class ServiceLogsService {
     const reads = await Promise.all(
       sources.map(async (source) => {
         try {
-          const log = await this.containers.getPlatformContainerLogs(
+          const entries = await this.containers.getServiceContainerLogEntries(
             source.containerId,
             lines,
             sinceSeconds,
           );
-          return { source, available: true, entries: log.entries };
+          return { source, available: true, entries };
         } catch (error) {
           this.logger.warn('Could not read a service container log.', {
             container: source.containerName,
@@ -68,29 +111,13 @@ export class ServiceLogsService {
         }
       }),
     );
-    const entries = reads
-      .flatMap(({ source, entries }) =>
-        entries.map((entry) => ({
-          containerId: source.containerId,
-          stream: entry.stream,
-          timestamp: entry.timestamp,
-          text: entry.text,
-        })),
-      )
-      .map((entry, order) => ({ entry, order }))
-      .sort(
-        (a, b) =>
-          (a.entry.timestamp ?? '').localeCompare(b.entry.timestamp ?? '') ||
-          a.order - b.order,
-      )
-      .map(({ entry }) => entry);
     return {
       collectedAt: new Date().toISOString(),
       sources: reads.map(({ source, available }) => ({
         ...source,
         available,
       })),
-      entries: entries.slice(-lines),
+      entries: mergeNewest(reads, lines),
     };
   }
 

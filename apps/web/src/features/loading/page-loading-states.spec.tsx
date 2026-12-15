@@ -99,7 +99,7 @@ describe('feature-owned page loading states', () => {
         expect(screen.getByRole('region', { name: 'Docker activity' })).toBeVisible()
         expect(screen.getByRole('button', { name: 'Edit limits' })).toBeDisabled()
       } else {
-        expect(screen.getByRole('heading', { name: 'Connection' })).toBeVisible()
+        expect(screen.getByRole('heading', { name: 'Service' })).toBeVisible()
       }
       expect(screen.queryByRole('searchbox', { name: 'Search services' })).toBeNull()
       expect(fetch).not.toHaveBeenCalled()

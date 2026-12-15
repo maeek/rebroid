@@ -97,6 +97,7 @@
     "providerDescription": "Zarządzaj modelami dostawcy i ustawieniami połączenia.",
     "addProvider": "Dodaj dostawcę",
     "suggestions": {
+      "sectionTitle": "Wsparcie",
       "label": "Podpowiedzi kontekstowe",
       "description": "Generuj podpowiedzi poleceń w sesjach aplikacji. Zmiany zapisują się od razu.",
       "saveFailed": "Nie udało się zapisać ustawień AI"
@@ -164,11 +165,7 @@
     },
     "editor": {
       "available": "Dostępny dla automatyzacji",
-      "disabled": "Wyłączony dla automatyzacji",
-      "navigation": "Nawigacja dostawcy AI",
-      "models": "Modele",
-      "connection": "Połączenie",
-      "unsaved": "Niezapisane zmiany"
+      "disabled": "Wyłączony dla automatyzacji"
     },
     "connection": {
       "title": "Połączenie",
@@ -200,7 +197,15 @@
       "flavor": "Rodzaj serwera",
       "flavors": {
         "auto": "Wykryj automatycznie"
-      }
+      },
+      "change": "Zmień",
+      "done": "Gotowe",
+      "apiKeySet": "Klucz API zapisany",
+      "changeAdvanced": "Zmień zaawansowane ustawienia połączenia",
+      "hideAdvanced": "Ukryj zaawansowane ustawienia połączenia",
+      "endpoint": "Punkt końcowy",
+      "changeEndpoint": "Zmień punkt końcowy",
+      "hideEndpoint": "Ukryj punkt końcowy"
     },
     "dialog": {
       "title": "Dodaj dostawcę AI",
@@ -271,19 +276,14 @@
       "title": "Dodaj model",
       "descriptionOpenAi": "Wybierz model ze swojego projektu OpenAI. Dodanie zapisuje się od razu.",
       "description": "Zarejestruj model u tego dostawcy. Dodanie zapisuje się od razu.",
-      "source": "Źródło modelu",
       "sources": {
-        "available": "Dostępny u dostawcy",
         "manual": "Wpisz identyfikator modelu",
         "download": "Pobierz przez Ollama"
       },
       "available": "Dostępny model",
-      "availableDescription": "Szukaj modeli zgłoszonych przez zapisane połączenie z dostawcą. Skonfigurowane modele są pomijane.",
       "loadingAvailable": "Wczytywanie dostępnych modeli…",
-      "searchAvailable": "Szukaj dostępnych modeli",
       "refresh": "Odśwież dostępne modele",
-      "noneFound": "Nie znaleziono nieskonfigurowanych modeli. Zamiast tego wpisz dokładny identyfikator modelu.",
-      "noneFoundOllama": "Nie znaleziono nieskonfigurowanych modeli. Zamiast tego wpisz dokładny identyfikator modelu lub pobierz model.",
+      "noneFound": "Nie znaleziono nieskonfigurowanych modeli.",
       "modelId": "Identyfikator modelu",
       "duplicate": "Ten model jest już skonfigurowany.",
       "modelIdDownload": "Dokładna nazwa i tag modelu Ollama. Pobieranie odbywa się w tle.",
@@ -293,12 +293,18 @@
       "displayNameDescription": "Opcjonalna nazwa widoczna przy wyborze modelu.",
       "displayNameOptional": "Nazwa wyświetlana (opcjonalnie)",
       "downloadNotice": "Ollama doda ten model do planowania i sterowania urządzeniem. Postęp pobierania pojawi się na liście modeli.",
-      "options": "Opcje modelu",
-      "optionsDescription": "Domyślnie dostępny do planowania i sterowania urządzeniem.",
       "startingDownload": "Rozpoczynanie pobierania…",
       "adding": "Dodawanie modelu…",
       "downloadAndAdd": "Pobierz i dodaj",
-      "submit": "Dodaj model"
+      "submit": "Dodaj model",
+      "chooseDescription": "Wybierz model zgłaszany przez dostawcę. Nazwę i zastosowania ustawisz w następnym kroku.",
+      "search": "Szukaj modeli",
+      "listFailed": "Nie udało się pobrać listy dostępnych modeli",
+      "noMatches": "Żaden model nie pasuje do wyszukiwania.",
+      "notListed": "Brak na liście?",
+      "vision": "Obraz",
+      "continue": "Dalej",
+      "back": "Wstecz"
     },
     "download": {
       "queued": "W kolejce",

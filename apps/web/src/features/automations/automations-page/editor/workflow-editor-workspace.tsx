@@ -4,12 +4,12 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { IconArrowBackUp, IconArrowForwardUp } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { SegmentedControl } from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
 import { EditableTitle } from '@/shared/ui/page/editable-title'
 import { PageBreadcrumbs } from '@/shared/ui/page/page-breadcrumbs'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { WorkspaceSearchSlot } from '@/shared/ui/workspace-search/header-slot'
-import { canvasFloatingPanelClassName } from '../steps/canvas/canvas-panel'
 import { handleEditorHistoryShortcut, type useAutomationEditorHistory } from './use-automation-editor-history'
 import styles from './workflow-editor-workspace.module.css'
 
@@ -35,9 +35,8 @@ export const WorkflowEditorWorkspace = ({
   onRename?: (name: string) => void
   onToggleYaml: () => void
 }) => {
-  // The visual editor is a full-bleed canvas on xl: the toolbar floats over it as panels.
+  // On xl the toolbar floats as panels in both modes, so switching between the canvas and YAML moves nothing.
   const t = useTranslations('automationEditor.workspace')
-  const floating = !yamlOpen
   const workspaceRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLElement>(null)
 
@@ -81,8 +80,7 @@ export const WorkflowEditorWorkspace = ({
         data-workflow-toolbar=''
         className={cn(
           'sticky top-(--workflow-toolbar-top) z-30 flex min-w-0 flex-col gap-x-4 gap-y-2 bg-background px-(--page-inline-gutter) pt-(--page-header-top-inset) pb-3 lg:flex-row lg:flex-wrap lg:items-start',
-          floating &&
-            'xl:pointer-events-none xl:fixed xl:inset-x-0 xl:top-0 xl:items-center xl:gap-2 xl:bg-transparent xl:pt-2 xl:pr-2 xl:pb-0 xl:pl-[calc(var(--shell-sidebar-offset)+0.5rem)]',
+          'xl:pointer-events-none xl:fixed xl:inset-x-0 xl:top-0 xl:items-center xl:gap-2 xl:bg-transparent xl:pt-2 xl:pr-2 xl:pb-0 xl:pl-[calc(var(--shell-sidebar-offset)+0.5rem)]',
           styles.toolbar
         )}
       >
@@ -90,11 +88,8 @@ export const WorkflowEditorWorkspace = ({
           data-workflow-title=''
           className={cn(
             'min-w-0 lg:flex-[1_1_16rem]',
-            floating &&
-              cn(
-                'xl:pointer-events-auto xl:flex xl:h-11 xl:max-w-[36rem] xl:flex-none xl:items-center xl:px-4',
-                canvasFloatingPanelClassName
-              )
+            // The same band as the toolbar buttons beside it.
+            'xl:pointer-events-auto xl:flex xl:h-11 xl:max-w-[36rem] xl:flex-none xl:items-center xl:rounded-full xl:bg-surface-band xl:px-4'
           )}
         >
           <PageBreadcrumbs
@@ -124,8 +119,10 @@ export const WorkflowEditorWorkspace = ({
           aria-label={t('history')}
           className={cn(
             'flex items-center',
-            floating &&
-              cn('max-lg:hidden xl:pointer-events-auto xl:h-11 xl:gap-0.5 xl:px-1', canvasFloatingPanelClassName),
+            // Phones in the visual editor have undo and redo in the bottom bar.
+            !yamlOpen && 'max-lg:hidden',
+            // The same band as every other toolbar button group, not a panel.
+            'xl:pointer-events-auto xl:h-11 xl:gap-0.5 xl:rounded-full xl:bg-surface-band xl:p-0.5',
             styles.historyControls
           )}
         >
@@ -135,7 +132,7 @@ export const WorkflowEditorWorkspace = ({
             variant='ghost'
             aria-label={t('undo')}
             title={t('undoShortcut')}
-            className='max-lg:size-11'
+            className={historyButtonClassName}
             disabled={disabled || !history?.canUndo}
             onClick={history?.undo}
           >
@@ -147,7 +144,7 @@ export const WorkflowEditorWorkspace = ({
             variant='ghost'
             aria-label={t('redo')}
             title={t('redoShortcut')}
-            className='max-lg:size-11'
+            className={historyButtonClassName}
             disabled={disabled || !history?.canRedo}
             onClick={history?.redo}
           >
@@ -156,21 +153,15 @@ export const WorkflowEditorWorkspace = ({
         </div>
         {runAction ? (
           // Its own grid item on small screens, where the toolbar places it; a pill beside history over the canvas.
-          <div className={cn('contents', floating && cn('xl:pointer-events-auto xl:flex', styles.floatingRun))}>
-            {runAction}
-          </div>
+          <div className={cn('contents xl:pointer-events-auto xl:flex', styles.floatingRun)}>{runAction}</div>
         ) : null}
 
         <div
           className={cn(
             'flex min-h-(--page-header-control-size) min-w-0 items-center justify-between gap-2 lg:gap-3',
-            // Every control here carries its own background, so over the canvas the group needs none; the pills take
-            // the panel colour to stand off the canvas.
-            floating &&
-              cn(
-                'xl:pointer-events-auto xl:ml-auto xl:h-11 xl:[&_[data-toolbar-pill]]:bg-surface-navigation',
-                styles.floatingControls
-              ),
+            // Every control here carries its own background, so over the canvas the group needs none.
+            'xl:pointer-events-auto xl:ml-auto xl:h-11',
+            styles.floatingControls,
             styles.controls
           )}
         >
@@ -184,13 +175,13 @@ export const WorkflowEditorWorkspace = ({
           <div className={cn('flex items-center gap-2', styles.controls)}>{actions}</div>
         </div>
         {/* Over the canvas the search button would be one more floating panel; ⌘K still opens search. */}
-        <WorkspaceSearchSlot className={cn('hidden shrink-0 lg:block', floating && 'xl:hidden')} />
+        <WorkspaceSearchSlot className='hidden shrink-0 lg:block xl:hidden' />
       </header>
       <PageContent
         className={cn(
           'pt-(--workflow-workspace-gap)',
           // The canvas fills the rest of the screen, so the page adds no padding of its own around it.
-          yamlOpen ? 'min-h-0 pb-(--workflow-workspace-gap)' : 'pt-0 pb-0'
+          yamlOpen ? cn('min-h-0 pb-(--workflow-workspace-gap)', styles.yamlContent) : 'pt-0 pb-0'
         )}
       >
         <fieldset
@@ -206,7 +197,9 @@ export const WorkflowEditorWorkspace = ({
   )
 }
 
-/** Two toggle buttons over a pill that slides to the active mode. */
+const historyButtonClassName = 'rounded-full max-lg:size-11 xl:size-10'
+
+/** Visual or YAML, with the app's segmented control at the height of the other toolbar controls. */
 function EditorModeControl({
   yamlOpen,
   disabled,
@@ -217,40 +210,20 @@ function EditorModeControl({
   onToggleYaml: () => void
 }) {
   const t = useTranslations('automationEditor.workspace')
-  const option =
-    'relative z-10 h-[calc(var(--page-header-control-visual-size)-0.25rem)] rounded-full px-3 whitespace-nowrap text-sm font-medium transition-colors duration-150 ease-out disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+  const mode = yamlOpen ? 'yaml' : 'visual'
   return (
-    <div
-      role='group'
+    <SegmentedControl
       aria-label={t('mode')}
-      data-toolbar-pill=''
-      className='relative hidden grid-cols-2 rounded-full bg-surface-band p-0.5 lg:grid'
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-control-hover shadow-control oled:bg-surface-floating-control transition-transform duration-200 ease-out motion-reduce:transition-none',
-          yamlOpen && 'translate-x-full'
-        )}
-      />
-      <button
-        type='button'
-        aria-pressed={!yamlOpen}
-        disabled={disabled}
-        className={cn(option, yamlOpen ? 'text-foreground-muted hover:text-foreground' : 'text-foreground')}
-        onClick={yamlOpen ? onToggleYaml : undefined}
-      >
-        {t('visualMode')}
-      </button>
-      <button
-        type='button'
-        aria-pressed={yamlOpen}
-        disabled={disabled}
-        className={cn(option, yamlOpen ? 'text-foreground' : 'text-foreground-muted hover:text-foreground')}
-        onClick={yamlOpen ? undefined : onToggleYaml}
-      >
-        {t('yamlMode')}
-      </button>
-    </div>
+      value={mode}
+      disabled={disabled}
+      options={[
+        { value: 'visual', label: t('visualMode') },
+        { value: 'yaml', label: t('yamlMode') }
+      ]}
+      onValueChange={next => {
+        if (next !== mode) onToggleYaml()
+      }}
+      className='hidden h-(--page-header-control-visual-size) flex-nowrap rounded-full lg:inline-flex'
+    />
   )
 }

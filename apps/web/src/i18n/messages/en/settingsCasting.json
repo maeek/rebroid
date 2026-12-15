@@ -8,13 +8,16 @@
     "sessionsUnknownDescription": "Refresh Display service to check which viewers are still connected."
   },
   "service": {
-    "title": "Managed display connection",
+    "title": "Service",
     "description": "Managed by your deployment configuration.",
     "restart": "Restart display service",
+    "restartShort": "Restart",
     "restarting": "Restarting…",
     "create": "Create display service",
+    "createShort": "Create",
     "creating": "Creating…",
     "start": "Start display service",
+    "startShort": "Start",
     "starting": "Starting…",
     "confirmTitle": "{action}?",
     "impactUnknown": "The active viewer count is unavailable. Restarting disconnects any connected viewers.",
@@ -30,7 +33,7 @@
     "details": {
       "autoStart": "Auto start",
       "containerId": "Container ID",
-      "containerName": "Container name",
+      "containerName": "Container",
       "error": "Error",
       "exitCode": "Exit code",
       "finishedAt": "Finished at",
@@ -108,16 +111,25 @@
       "unknown": "Unknown"
     },
     "broker": {
+      "sectionTitle": "Service",
       "title": "External device broker",
       "description": "Handles device verification and viewer sessions for phones and Android VMs.",
-      "devicesLink": "Devices",
       "status": "Broker status",
       "usbEnrollment": "USB enrollment",
-      "serviceName": "external device broker"
+      "serviceName": "external device broker",
+      "container": "Container"
     },
     "sessionsUnavailableTitle": "Viewer sessions unavailable",
     "sessionsUnavailableDescription": "Refresh to retry reading sessions from the broker.",
-    "sessionsEmptyDescription": "Open a verified external device in the viewer to start a session."
+    "sessionsEmptyDescription": "Open a verified external device in the viewer to start a session.",
+    "related": {
+      "title": "Related settings",
+      "description": "Pages for the devices and viewers this broker serves.",
+      "devices": "Devices",
+      "devicesDescription": "Phones and Android VMs, including those connected through the broker.",
+      "viewerDefaults": "Viewer defaults",
+      "viewerDefaultsDescription": "Stream quality and controls for new viewer sessions."
+    }
   },
   "allowlist": {
     "title": "TCP allowlist",

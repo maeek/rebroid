@@ -343,6 +343,10 @@
   gap: 0.5rem;
 }
 
+.gridSectionHeader:has(.gridSectionActions:empty) {
+  grid-template-columns: minmax(max-content, 1fr) auto;
+}
+
 .gridSectionFilters,
 .gridSectionActions {
   display: flex;

@@ -1,4 +1,5 @@
 import type {
+  ContainerLogEntry,
   ContainerResourceUsage,
   PlatformContainer,
   PlatformContainerDetails,
@@ -26,6 +27,15 @@ export interface DockerPlatformContainersPort {
     tail?: number,
     sinceSeconds?: number,
   ): Promise<PlatformContainerLog>;
+  /**
+   * Up to `tail` of a service container's newest lines for the service log browser. A long tail
+   * returns the newest lines that fit the read budget rather than failing.
+   */
+  getServiceContainerLogEntries(
+    containerId: string,
+    tail: number,
+    sinceSeconds?: number,
+  ): Promise<ContainerLogEntry[]>;
   getPlatformContainerStats(
     containerId: string,
   ): Promise<ContainerResourceUsage>;

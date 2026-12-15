@@ -4,15 +4,14 @@ import { useState } from 'react'
 import { externalDeviceTrustDurations, type ExternalDeviceTrustDuration } from '@rebroid/core/android/android-device'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { FormField } from '@/components/ui/form-field'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { updateExternalDeviceTrustPolicyAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { ActionResultError } from '@/shared/actions/action-result'
+import { SettingsBlock, SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { RememberedDevicesGrid } from './remembered-devices-grid'
 import type { ExternalDevice, ExternalDeviceTrustPolicy } from '@/shared/contracts/external-device'
 
@@ -70,16 +69,13 @@ export const RememberedDevicesSection = ({
 
   return (
     <>
-      <Section
-        surface='panel'
+      <SettingsSection
         title={t('title')}
         description={t('description')}
-        contentClassName='gap-4'
       >
         {policy ? (
           <>
-            <FormField
-              layout='horizontal'
+            <SettingsField
               label={t('allowLabel')}
               description={t('allowDescription')}
             >
@@ -93,9 +89,8 @@ export const RememberedDevicesSection = ({
                   else setConfirmingOff(true)
                 }}
               />
-            </FormField>
-            <FormField
-              layout='horizontal'
+            </SettingsField>
+            <SettingsField
               label={t('durationLabel')}
               description={t('durationDescription')}
             >
@@ -127,36 +122,40 @@ export const RememberedDevicesSection = ({
                   <SelectItem value={noExpiry}>{t('untilForgotten')}</SelectItem>
                 </SelectContent>
               </Select>
-            </FormField>
+            </SettingsField>
             {error && !confirmingOff ? (
-              <Notice
-                tone='danger'
-                live='assertive'
-                title={t('notSaved')}
-                description={error}
-              />
+              <SettingsBlock>
+                <Notice
+                  tone='danger'
+                  live='assertive'
+                  title={t('notSaved')}
+                  description={error}
+                />
+              </SettingsBlock>
             ) : null}
           </>
         ) : (
-          <Skeleton className='h-20 w-full rounded-control' />
+          <SettingsBlock>
+            <Skeleton className='h-20 w-full rounded-control' />
+          </SettingsBlock>
         )}
-        <ConfirmMutationDialog
-          title={t('turnOffTitle')}
-          description={t('turnOffDescription')}
-          confirmLabel={t('turnOff')}
-          pendingLabel={t('turningOff')}
-          pending={pending === 'enabled'}
-          open={confirmingOff}
-          error={error}
-          onOpenChange={open => {
-            setConfirmingOff(open)
-            if (!open) setError('')
-          }}
-          onConfirm={() => {
-            if (policy) void save({ ...policy, enabled: false }, 'enabled')
-          }}
-        />
-      </Section>
+      </SettingsSection>
+      <ConfirmMutationDialog
+        title={t('turnOffTitle')}
+        description={t('turnOffDescription')}
+        confirmLabel={t('turnOff')}
+        pendingLabel={t('turningOff')}
+        pending={pending === 'enabled'}
+        open={confirmingOff}
+        error={error}
+        onOpenChange={open => {
+          setConfirmingOff(open)
+          if (!open) setError('')
+        }}
+        onConfirm={() => {
+          if (policy) void save({ ...policy, enabled: false }, 'enabled')
+        }}
+      />
       <RememberedDevicesGrid
         // Turning the policy off forgets every remembered device.
         devices={policy?.enabled === false && devices ? noDevices : devices}

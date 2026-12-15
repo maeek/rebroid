@@ -1,20 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
-import { FormField } from '@/components/ui/form-field'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Switch } from '@/components/ui/switch'
-import { DiscardChangesButton } from '@/shared/ui/actions/discard-changes-button'
+import { SettingsField } from '@/shared/ui/settings/settings-layout'
+import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { AiProvidersPageLayout } from './ai-providers-page-layout'
 import { ProviderDialog } from './provider-dialog'
 import { ProviderConnectionSection } from './provider-edit-form-sections'
 import { ProviderEditorLayout } from './provider-editor-layout'
 import {
   createProviderDraft,
+  countProviderChanges,
   createProviderModelRows,
   emptyModel,
   emptyProvider,
@@ -44,7 +43,7 @@ const remoteModels = [
 ]
 const noop = () => undefined
 
-export const AiProvidersPreview = ({ view }: { view: 'list' | 'models' | 'connection' }) => {
+export const AiProvidersPreview = ({ view }: { view: 'list' | 'provider' }) => {
   const t = useTranslations('settingsOrchestrator')
   const [provider, setProvider] = useState(initialProvider)
   const [savedProvider, setSavedProvider] = useState(initialProvider)
@@ -73,17 +72,16 @@ export const AiProvidersPreview = ({ view }: { view: 'list' | 'models' | 'connec
             />
           }
           suggestions={
-            <FormField
+            <SettingsField
               controlId='preview-context'
               label={t('ai.suggestions.label')}
               description={t('ai.suggestions.description')}
-              layout='vertical'
             >
               <Switch
                 checked={suggestions}
                 onCheckedChange={setSuggestions}
               />
-            </FormField>
+            </SettingsField>
           }
         />
         <ProviderDialog
@@ -102,76 +100,56 @@ export const AiProvidersPreview = ({ view }: { view: 'list' | 'models' | 'connec
     >
       <ProviderEditorLayout
         provider={provider}
-        view={view}
         health={<ProviderHealthBanner provider={provider} />}
-        actions={
-          <>
-            <DiscardChangesButton
-              disabled={!dirty}
-              onClick={() => setProvider(savedProvider)}
-            />
-            <MutationButton
-              disabled={!dirty}
-              pendingLabel={t('saving')}
-              success={false}
-              onClick={() => setSavedProvider(provider)}
-            >
-              <IconDeviceFloppy className='size-4' />
-              {t('save')}
-            </MutationButton>
-          </>
-        }
       >
-        {view === 'connection' ? (
-          <ProviderConnectionSection
-            provider={provider}
-            onChange={patch => setProvider(current => ({ ...current, ...patch }))}
-          />
-        ) : (
-          <>
-            <ProviderModelDefaults
-              models={provider.models}
-              savedModels={savedProvider.models}
-              onChange={(index, role) =>
-                updateModels(
-                  provider.models.map((model, current) => ({
-                    ...model,
-                    defaultFor:
-                      current === index ? [...model.defaultFor, role] : model.defaultFor.filter(item => item !== role)
-                  }))
-                )
-              }
-            />
-            <ProviderModelsGrid
-              initialProvider={savedProvider}
-              modelRows={createProviderModelRows(provider.models)}
-              onAddModel={(id, label, roles) => {
-                updateModels([
-                  ...provider.models,
-                  { ...emptyModel(), id, label: label || id, roles: roles ?? ['controller', 'planner'] }
-                ])
-                return true
-              }}
-              onBulkRemoveModels={indexes =>
-                updateModels(provider.models.filter((_, index) => !indexes.includes(index)))
-              }
-              onBulkUpdateModels={(indexes, patch) =>
-                updateModels(
-                  provider.models.map((model, index) => (indexes.includes(index) ? { ...model, ...patch } : model))
-                )
-              }
-              onDownloadModel={() => Promise.resolve()}
-              onRemoveModel={index => updateModels(provider.models.filter((_, current) => current !== index))}
-              onUpdateModel={(index, patch) => updateModels(updateProviderModelAt(provider.models, index, patch))}
-              isDownloadingModel={false}
-              isLoadingRemoteModels={false}
-              modelDownloads={{}}
-              remoteModels={remoteModels}
-              remoteModelsError={null}
-              onLoadRemoteModels={noop}
-            />
-          </>
-        )}
+        <ProviderConnectionSection
+          provider={provider}
+          onChange={patch => setProvider(current => ({ ...current, ...patch }))}
+        />
+        <ProviderModelDefaults
+          models={provider.models}
+          savedModels={savedProvider.models}
+          onChange={(index, role) =>
+            updateModels(
+              provider.models.map((model, current) => ({
+                ...model,
+                defaultFor:
+                  current === index ? [...model.defaultFor, role] : model.defaultFor.filter(item => item !== role)
+              }))
+            )
+          }
+        />
+        <ProviderModelsGrid
+          initialProvider={savedProvider}
+          modelRows={createProviderModelRows(provider.models)}
+          onAddModel={(id, label, roles) => {
+            updateModels([
+              ...provider.models,
+              { ...emptyModel(), id, label: label || id, roles: roles ?? ['controller', 'planner'] }
+            ])
+            return true
+          }}
+          onBulkRemoveModels={indexes => updateModels(provider.models.filter((_, index) => !indexes.includes(index)))}
+          onBulkUpdateModels={(indexes, patch) =>
+            updateModels(
+              provider.models.map((model, index) => (indexes.includes(index) ? { ...model, ...patch } : model))
+            )
+          }
+          onDownloadModel={() => Promise.resolve()}
+          onRemoveModel={index => updateModels(provider.models.filter((_, current) => current !== index))}
+          onUpdateModel={(index, patch) => updateModels(updateProviderModelAt(provider.models, index, patch))}
+          isDownloadingModel={false}
+          isLoadingRemoteModels={false}
+          modelDownloads={{}}
+          remoteModels={remoteModels}
+          remoteModelsError={null}
+          onLoadRemoteModels={noop}
+        />
+        <UnsavedChangesBar
+          changeCount={dirty ? Math.max(countProviderChanges(provider, savedProvider), 1) : 0}
+          onSave={() => setSavedProvider(provider)}
+          onDiscard={() => setProvider(savedProvider)}
+        />
       </ProviderEditorLayout>
     </FieldChangesProvider>
   )

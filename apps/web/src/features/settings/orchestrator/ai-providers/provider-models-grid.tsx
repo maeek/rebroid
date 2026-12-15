@@ -7,7 +7,6 @@ import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { fieldValuesEqual } from '@/components/ui/field-changes'
 import { DraftFieldLabel } from '@/components/ui/modified-indicator'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { Switch } from '@/components/ui/switch'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -15,7 +14,8 @@ import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ProviderHealthBadge } from './provider-health-badge'
-import { ProviderModelAddDialog, ProviderModelDownloadStatus } from './provider-model-download'
+import { ProviderModelAddDialog } from './provider-model-add-dialog'
+import { ProviderModelDownloadStatus } from './provider-model-download'
 import { ProviderModelSettingsDialog } from './provider-model-settings-dialog'
 import { modelPurposeText } from './provider-model-usage'
 import { findProviderModelSettingsRow, selectedProviderModelIndexes } from './provider-models-grid-model'
@@ -202,23 +202,8 @@ export const ProviderModelsGrid = ({
     download => !modelRows.some(model => model.id === download.modelId)
   )
 
-  const section = (
-    <Section
-      surface='plain'
-      title={t('models.title')}
-      description={t('models.description')}
-      contentClassName='gap-4'
-      actions={
-        <Button
-          type='button'
-          variant='secondary'
-          disabled={disabled || hasUnsavedChanges || loading}
-          onClick={() => setAddOpen(true)}
-        >
-          <IconPlus className='size-4' /> {t('models.add')}
-        </Button>
-      }
-    >
+  const statusMessages = (
+    <>
       {hasUnsavedChanges ? <p className='text-sm text-foreground-muted'>{t('models.saveFirst')}</p> : null}
       {downloadLookup === 'loading' ? (
         <p
@@ -251,7 +236,26 @@ export const ProviderModelsGrid = ({
           ))}
         </ul>
       ) : null}
+    </>
+  )
+  const hasStatusMessages =
+    hasUnsavedChanges || downloadLookup === 'loading' || downloadLookup === 'failed' || unconfiguredDownloads.length > 0
+
+  const section = (
+    <>
       <DataGridWorkspace
+        sectionTitle={t('models.title')}
+        notice={hasStatusMessages ? <div className='grid gap-3'>{statusMessages}</div> : undefined}
+        actions={
+          <Button
+            type='button'
+            variant='secondary'
+            disabled={disabled || hasUnsavedChanges || loading}
+            onClick={() => setAddOpen(true)}
+          >
+            <IconPlus className='size-4' /> {t('models.add')}
+          </Button>
+        }
         search={{
           value: searchDraft,
           applied: search,
@@ -390,7 +394,7 @@ export const ProviderModelsGrid = ({
         onAddExisting={onAddModel}
         onDownload={onDownloadModel}
       />
-    </Section>
+    </>
   )
 
   return <EditorFormContext.Provider value={false}>{section}</EditorFormContext.Provider>

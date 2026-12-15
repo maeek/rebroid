@@ -81,7 +81,7 @@ test('keeps header controls at their server-rendered height through hydration', 
 test('keeps the mobile device action reachable with search inside Shortcuts', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The mobile device view uses bottom navigation')
   await page.goto('/skeleton-contract-test?editor=workspace-search-device')
-  const device = page.getByRole('button', { name: 'Device' })
+  const device = page.getByRole('button', { name: 'Device', exact: true })
   await expect(page.getByRole('button', { name: 'Search workspace', exact: true })).toBeHidden()
   const header = page.getByRole('group', { name: 'App workspace view' })
   await expect(header.getByRole('button', { name: 'Device', exact: true })).toHaveCount(0)

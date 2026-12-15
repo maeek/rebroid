@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   IconAdjustments,
   IconDeviceFloppy,
@@ -34,6 +34,7 @@ import {
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
 import { compactPageActionClassName } from '@/shared/ui/page/page-header'
 
@@ -82,6 +83,9 @@ export const AutomationEditorActions = ({
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const pendingMenuAction = useRef<(() => void) | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
+  // Wide screens show Import and Export in the toolbar; when Details is all the menu would hold, it is a button instead.
+  const wideViewport = useMediaQuery(wideToolbarViewport, null)
+  const detailsOnly = isDesktop === true && wideViewport === true && !onSchedule && !onRunHistory && !canDelete
 
   return (
     <>
@@ -129,6 +133,157 @@ export const AutomationEditorActions = ({
           </IconAction>
         </div>
       </div>
+      {detailsOnly ? (
+        <div
+          data-toolbar-pill=''
+          className={cn(actionPillClassName, 'flex')}
+        >
+          <IconAction
+            ref={menuTriggerRef}
+            label={t('details')}
+            disabled={busy || yamlOpen}
+            onClick={() => setDetailsOpen(true)}
+          >
+            <IconAdjustments className='size-4' />
+          </IconAction>
+        </div>
+      ) : (
+        <DropdownMenu
+          onOpenChangeComplete={open => {
+            if (open) return
+            const action = pendingMenuAction.current
+            pendingMenuAction.current = null
+            action?.()
+          }}
+        >
+          <DropdownMenuTrigger asChild>
+            <Button
+              ref={menuTriggerRef}
+              type='button'
+              data-workflow-more=''
+              data-toolbar-pill=''
+              variant='secondary'
+              size='icon-md'
+              className='max-lg:size-11'
+              disabled={busy}
+              aria-label={t('more')}
+            >
+              <IconSettings
+                aria-hidden
+                className='size-4'
+              />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align='end'
+            className='scrollbar-thin max-h-(--available-height) min-w-44 overflow-y-auto transform-gpu overscroll-contain p-2'
+          >
+            {isDesktop === false ? (
+              <>
+                <DropdownMenuRadioGroup
+                  aria-label={t('mode')}
+                  value={editorMode}
+                  onValueChange={value => {
+                    pendingMenuAction.current = () => {
+                      menuTriggerRef.current?.focus({ preventScroll: true })
+                      if (value !== editorMode) onToggleYaml()
+                    }
+                  }}
+                >
+                  <DropdownMenuRadioItem
+                    className='gap-2 px-3 py-2'
+                    value='visual'
+                  >
+                    {t('visualMode')}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem
+                    className='gap-2 px-3 py-2'
+                    value='yaml'
+                  >
+                    {t('yamlMode')}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+                {canDraftFromPrompt && !quickActionsOnPhone ? (
+                  <DropdownMenuItem
+                    disabled={busy}
+                    className='gap-2 px-3 py-2'
+                    onSelect={() => {
+                      pendingMenuAction.current = onDraftFromPrompt
+                    }}
+                  >
+                    <GradientSparklesIcon className='size-4' />
+                    {t('draftWithAi')}
+                  </DropdownMenuItem>
+                ) : null}
+              </>
+            ) : null}
+            <DropdownMenuItem
+              disabled={busy || yamlOpen}
+              className='gap-2 px-3 py-2'
+              onSelect={() => {
+                pendingMenuAction.current = () => setDetailsOpen(true)
+              }}
+            >
+              <IconAdjustments className='size-4' />
+              {t('details')}
+            </DropdownMenuItem>
+            {onSchedule && (
+              <DropdownMenuItem
+                onSelect={() => {
+                  pendingMenuAction.current = onSchedule
+                }}
+              >
+                {t('schedule')}
+              </DropdownMenuItem>
+            )}
+            {onRunHistory ? (
+              <DropdownMenuItem
+                className='gap-2 px-3 py-2'
+                onSelect={() => {
+                  pendingMenuAction.current = onRunHistory
+                }}
+              >
+                <IconHistory className='size-4' />
+                {t('runHistory')}
+              </DropdownMenuItem>
+            ) : null}
+            {/* Wide screens show Import and Export in the toolbar. */}
+            <DropdownMenuSeparator className={cn('2xl:hidden', quickActionsOnPhone && 'max-lg:hidden')} />
+            <DropdownMenuItem
+              disabled={busy}
+              className={menuIoClassName}
+              onSelect={onImport}
+            >
+              <IconUpload className='size-4' />
+              {t('import')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={busy || !canSaveOrExport}
+              className={menuIoClassName}
+              onSelect={onExport}
+            >
+              <IconDownload className='size-4' />
+              {t('export')}
+            </DropdownMenuItem>
+            {canDelete ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  disabled={busy}
+                  className='gap-2 px-3 py-2 text-danger'
+                  onSelect={() => {
+                    pendingMenuAction.current = onDelete
+                  }}
+                >
+                  <IconTrash className='size-4' />
+                  {t('delete')}
+                </DropdownMenuItem>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
       <MutationButton
         data-workflow-save=''
         className={cn('max-lg:h-11', compactPageActionClassName)}
@@ -144,141 +299,6 @@ export const AutomationEditorActions = ({
         />
         {t('save')}
       </MutationButton>
-      <DropdownMenu
-        onOpenChangeComplete={open => {
-          if (open) return
-          const action = pendingMenuAction.current
-          pendingMenuAction.current = null
-          action?.()
-        }}
-      >
-        <DropdownMenuTrigger asChild>
-          <Button
-            ref={menuTriggerRef}
-            type='button'
-            data-workflow-more=''
-            data-toolbar-pill=''
-            variant='secondary'
-            size='icon-md'
-            className='max-lg:size-11'
-            disabled={busy}
-            aria-label={t('more')}
-          >
-            <IconSettings
-              aria-hidden
-              className='size-4'
-            />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align='end'
-          className='scrollbar-thin max-h-(--available-height) min-w-44 overflow-y-auto transform-gpu overscroll-contain p-2'
-        >
-          {isDesktop === false ? (
-            <>
-              <DropdownMenuRadioGroup
-                aria-label={t('mode')}
-                value={editorMode}
-                onValueChange={value => {
-                  pendingMenuAction.current = () => {
-                    menuTriggerRef.current?.focus({ preventScroll: true })
-                    if (value !== editorMode) onToggleYaml()
-                  }
-                }}
-              >
-                <DropdownMenuRadioItem
-                  className='gap-2 px-3 py-2'
-                  value='visual'
-                >
-                  {t('visualMode')}
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem
-                  className='gap-2 px-3 py-2'
-                  value='yaml'
-                >
-                  {t('yamlMode')}
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-              <DropdownMenuSeparator />
-              {canDraftFromPrompt && !quickActionsOnPhone ? (
-                <DropdownMenuItem
-                  disabled={busy}
-                  className='gap-2 px-3 py-2'
-                  onSelect={() => {
-                    pendingMenuAction.current = onDraftFromPrompt
-                  }}
-                >
-                  <GradientSparklesIcon className='size-4' />
-                  {t('draftWithAi')}
-                </DropdownMenuItem>
-              ) : null}
-            </>
-          ) : null}
-          <DropdownMenuItem
-            disabled={busy || yamlOpen}
-            className='gap-2 px-3 py-2'
-            onSelect={() => {
-              pendingMenuAction.current = () => setDetailsOpen(true)
-            }}
-          >
-            <IconAdjustments className='size-4' />
-            {t('details')}
-          </DropdownMenuItem>
-          {onSchedule && (
-            <DropdownMenuItem
-              onSelect={() => {
-                pendingMenuAction.current = onSchedule
-              }}
-            >
-              {t('schedule')}
-            </DropdownMenuItem>
-          )}
-          {onRunHistory ? (
-            <DropdownMenuItem
-              className='gap-2 px-3 py-2'
-              onSelect={() => {
-                pendingMenuAction.current = onRunHistory
-              }}
-            >
-              <IconHistory className='size-4' />
-              {t('runHistory')}
-            </DropdownMenuItem>
-          ) : null}
-          {/* Wide screens show Import and Export in the toolbar. */}
-          <DropdownMenuSeparator className={cn('2xl:hidden', quickActionsOnPhone && 'max-lg:hidden')} />
-          <DropdownMenuItem
-            disabled={busy}
-            className={menuIoClassName}
-            onSelect={onImport}
-          >
-            <IconUpload className='size-4' />
-            {t('import')}
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={busy || !canSaveOrExport}
-            className={menuIoClassName}
-            onSelect={onExport}
-          >
-            <IconDownload className='size-4' />
-            {t('export')}
-          </DropdownMenuItem>
-          {canDelete ? (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                disabled={busy}
-                className='gap-2 px-3 py-2 text-danger'
-                onSelect={() => {
-                  pendingMenuAction.current = onDelete
-                }}
-              >
-                <IconTrash className='size-4' />
-                {t('delete')}
-              </DropdownMenuItem>
-            </>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
       {details ? (
         <Dialog
           open={detailsOpen && !busy && !yamlOpen}
@@ -313,15 +333,20 @@ export const AutomationEditorActions = ({
 }
 
 /** The rounded band behind toolbar icon buttons, the same height as the editor mode switch. */
+/** Where Import and Export leave the menu for the toolbar: the `2xl` breakpoint. */
+const wideToolbarViewport = '(min-width: 96rem)'
+
 const actionPillClassName = 'gap-0.5 rounded-full bg-surface-band p-0.5'
 
 /** An icon-only toolbar button in an action pill, whose name shows in a tooltip. */
 function IconAction({
+  ref,
   label,
   disabled,
   onClick,
   children
 }: {
+  ref?: Ref<HTMLButtonElement>
   label: string
   disabled?: boolean
   onClick: () => void
@@ -331,6 +356,7 @@ function IconAction({
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
+          ref={ref}
           type='button'
           variant='ghost'
           size='icon-md'

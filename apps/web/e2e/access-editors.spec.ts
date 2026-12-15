@@ -139,9 +139,11 @@ test('profile photo supports native upload, inline errors, and removal', async (
   await page
     .getByLabel('Profile photo', { exact: true })
     .setInputFiles({ name: 'invalid.png', mimeType: 'image/png', buffer: Buffer.from('not an image') })
-  await expect(page.getByRole('alert').filter({ hasText: 'Could not load icon image' })).toBeVisible()
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Could not prepare the photo. Try another image.' })
+  ).toBeVisible()
   await expect(image).toBeVisible()
   await page.getByRole('button', { name: 'Remove photo', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Choose photo', exact: true })).toBeVisible()
-  await expect(page.getByText('Could not load icon image.', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Could not prepare the photo. Try another image.', { exact: true })).toHaveCount(0)
 })

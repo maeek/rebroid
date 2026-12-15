@@ -5,7 +5,7 @@ import {
 } from '@rebroid/core/android/redroid-runtime'
 import { z } from 'zod'
 
-export const renderDeviceError = 'Enter a DRM render device such as /dev/dri/renderD128.'
+const renderDeviceError = 'Enter a DRM render device such as /dev/dri/renderD128.'
 
 export const androidRenderingSettingsSchema = z
   .strictObject({

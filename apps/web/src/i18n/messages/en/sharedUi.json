@@ -53,10 +53,6 @@
     "retry": "Try again",
     "retrying": "Retrying…"
   },
-  "discardChanges": {
-    "label": "Discard changes",
-    "visible": "Discard<wide> changes</wide>"
-  },
   "refresh": {
     "action": "Refresh",
     "updated": "Updated"

@@ -271,6 +271,7 @@ export default async function SkeletonContractPage({
       <ConsoleShellPreview
         manifest={inventoryPreviewManifest}
         canEnrollExternalDevices
+        enableQueries
         shortcuts={await previewShortcuts(editor === 'apps-shortcuts-empty', large)}
       >
         <InventoryPreview />
@@ -684,8 +685,8 @@ export default async function SkeletonContractPage({
       />
     )
   if (editor === 'ai-list') return <AiProvidersPreview view='list' />
-  if (editor === 'ai-models') return <AiProvidersPreview view='models' />
-  if (editor === 'ai-connection') return <AiProvidersPreview view='connection' />
+  if (editor === 'ai-models') return <AiProvidersPreview view='provider' />
+  if (editor === 'ai-connection') return <AiProvidersPreview view='provider' />
   if (editor === 'ai-list-loading') return <AiProvidersPageSkeleton />
   if (editor === 'ai-models-loading') return <AiProviderEditPageSkeleton />
   if (editor === 'users-list') return <UsersListPreview />

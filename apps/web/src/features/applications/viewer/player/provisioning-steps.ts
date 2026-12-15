@@ -4,7 +4,7 @@ import type { AndroidApplicationLifecycleStage } from '@/shared/contracts/applic
 type ProvisioningStepState = 'done' | 'current' | 'pending'
 
 /** The viewer names a step as `viewer.player.steps.<id>.label` and, while current, `.active`. */
-export type ProvisioningStepId = 'image' | 'resources' | 'container' | 'boot' | 'apk'
+type ProvisioningStepId = 'image' | 'resources' | 'container' | 'boot' | 'apk'
 
 export type ProvisioningStep = { id: ProvisioningStepId; state: ProvisioningStepState }
 

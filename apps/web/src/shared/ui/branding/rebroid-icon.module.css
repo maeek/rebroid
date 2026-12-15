@@ -1,0 +1,12 @@
+.icon {
+  --mark-light: color-mix(in oklab, currentColor 82%, white);
+  --mark-base: color-mix(in oklab, currentColor 86%, black);
+  --mark-cursor: hsl(var(--primary));
+}
+
+:global(.dark) .icon,
+:global(.oled) .icon {
+  --mark-light: color-mix(in oklab, currentColor 62%, white);
+  --mark-base: color-mix(in oklab, currentColor 86%, black);
+  --mark-cursor: color-mix(in oklab, hsl(var(--primary)) 48%, white);
+}

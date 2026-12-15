@@ -5,9 +5,6 @@ import { IconX, type Icon } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
-/** Panels over the full-bleed canvas look exactly like the app sidebar: its surface and radius, no border or shadow. */
-export const canvasFloatingPanelClassName = 'xl:rounded-panel xl:bg-surface-navigation'
-
 /** Height left under the floating toolbar, with the shell's 0.5rem inset below. */
 export const canvasPanelMaxHeightClassName = 'max-h-[calc(100dvh-var(--workflow-toolbar-height)-1rem)]'
 

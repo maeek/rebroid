@@ -3,16 +3,16 @@
 import { useCallback, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { useRefreshResult } from '@/hooks/use-refresh-action'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { readExternalBrokerAvailabilityAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { DetailFields } from '@/shared/ui/detail-fields'
+import { RelatedSettingsSection } from '@/shared/ui/platform/related-settings-section'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
-import { ResourceLink } from '@/shared/ui/resource-link'
+import { ServiceSummarySection } from '@/shared/ui/platform/service-summary-section'
+import { SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { CastingSessionsSection } from '../../casting-sessions-section'
 import { useCastingSidecarController } from '../../use-casting-sidecar-controller'
 import { AllowedEndpointsSection } from './allowed-endpoints-section'
@@ -102,48 +102,50 @@ export const ExternalAdbPageClient = ({
         />
       }
     >
-      <Section
-        surface='panel'
-        title={t('broker.title')}
-        description={t('broker.description')}
-        actions={
-          !loading && controller.health.ok ? (
-            <ResourceLink
-              href='/devices'
-              className='text-xs'
-            >
-              {t('broker.devicesLink')}
-            </ResourceLink>
-          ) : undefined
-        }
-      >
-        <DetailFields
+      <SettingsSections>
+        <ServiceSummarySection
+          title={t('broker.sectionTitle')}
+          description={t('broker.description')}
           loading={loading}
-          fields={[
+          facts={[
+            ...(container && !refreshingPage ? [serviceContainerField(container, t('broker.container'))] : []),
             { label: t('broker.status'), value: brokerLabel },
-            { label: t('broker.usbEnrollment'), value: typeof usb === 'string' ? usb : t('usb.unknown') },
-            ...(container && !refreshingPage ? [serviceContainerField(container)] : [])
+            { label: t('broker.usbEnrollment'), value: typeof usb === 'string' ? usb : t('usb.unknown') }
+          ]}
+          headerActions={
+            loading || !container || refreshingPage ? undefined : (
+              <ServiceConnectionLinks
+                containerId={container.id}
+                serviceName={t('broker.serviceName')}
+                showContainerLink={false}
+              />
+            )
+          }
+        />
+        <RelatedSettingsSection
+          title={t('related.title')}
+          description={t('related.description')}
+          pages={[
+            { href: '/devices', label: t('related.devices'), description: t('related.devicesDescription') },
+            {
+              href: '/platform/console',
+              label: t('related.viewerDefaults'),
+              description: t('related.viewerDefaultsDescription')
+            }
           ]}
         />
-        {container && !refreshingPage && (
-          <ServiceConnectionLinks
-            containerId={container.id}
-            serviceName={t('broker.serviceName')}
-            showContainerLink={false}
-          />
-        )}
-      </Section>
-      <AllowedEndpointsSection
-        key={policy?.revision}
-        initialPolicy={policy}
-      />
-      <RememberedDevicesSection
-        key={trustPolicy ? 'loaded' : 'loading'}
-        initialPolicy={trustPolicy}
-        devices={rememberedDevices}
-        owners={owners}
-        loading={loading}
-      />
+        <AllowedEndpointsSection
+          key={policy?.revision}
+          initialPolicy={policy}
+        />
+        <RememberedDevicesSection
+          key={trustPolicy ? 'loaded' : 'loading'}
+          initialPolicy={trustPolicy}
+          devices={rememberedDevices}
+          owners={owners}
+          loading={loading}
+        />
+      </SettingsSections>
       {!loading && sessions === null && !controller.sessions.length ? (
         <Notice
           tone='warning'

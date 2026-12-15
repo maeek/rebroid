@@ -54,7 +54,7 @@ const summarizeCondition = (text: StepText, expression: AutomationConditionExpre
   return t('summary.moreRules', { condition, count: rules.length - 1 })
 }
 
-export const stepSummary = (text: StepText, step: AutomationStepForm) => {
+const stepSummary = (text: StepText, step: AutomationStepForm) => {
   const { t, tActions } = text
   if (step.kind === 'condition') return summarizeCondition(text, step.condition, 'if')
   if (step.kind === 'switch') return t('summary.match', { value: compareLabel(text, step.value) })

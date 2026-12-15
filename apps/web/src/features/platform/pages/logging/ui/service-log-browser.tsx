@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react'
 import { IconDownload } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -12,12 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFormatters } from '@/lib/use-formatters'
-import {
-  containerLogTailOptions,
-  containerLogWindowOptions,
-  readContainerLogTail,
-  readContainerLogWindow
-} from '@/shared/model/platform/container-log-tail'
+import { containerLogWindowOptions, readContainerLogWindow } from '@/shared/model/platform/container-log-tail'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { downloadText, LogsConsole, LogsToggleButton } from '@/shared/ui/logs/logs-console'
 import { SearchField } from '@/shared/ui/search-field'
@@ -25,18 +20,16 @@ import {
   filterLogEntries,
   logLevelFilters,
   logServices,
-  toLogEntryViews,
+  toConsoleLine,
   type LogEntryFilters,
   type LogLevelFilter,
   type LogEntryView,
   type LogService
 } from '../model/log-services'
-import { ServiceLogEntryRow } from './service-log-entry'
+import { LineLimitField } from './line-limit-field'
+import { ServiceLogEntryList } from './service-log-entry-list'
 import { logWindowKey, useLogLabels } from './use-log-labels'
 import type { ServiceLogsController } from '../model/use-service-logs'
-
-/** The most rows drawn at once; narrowing the filters reaches the rest. */
-const maxRenderedLogEntries = 500
 
 type LogView = 'entries' | 'text'
 
@@ -107,35 +100,43 @@ export const ServiceLogBrowser = ({
   onFiltersChange: (filters: LogEntryFilters) => void
   disabled?: boolean
 }) => {
-  const { logs, failure, pending, loading, live, setLive, tail, setTail, since, setSince, refresh } = controller
+  const { logs, entries, failure, pending, loading, live, setLive, tail, setTail, since, setSince, refresh } =
+    controller
   const t = useTranslations('platformLogging')
   const labels = useLogLabels()
   const formatters = useFormatters()
   const logViewOptions = logViews.map(value => ({ value, label: t(`entries.views.${value}`) }))
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [view, setView] = useState<LogView>('entries')
-  const entries = useMemo(() => (logs ? toLogEntryViews(logs) : []), [logs])
-  const visible = useMemo(() => filterLogEntries(entries, filters), [entries, filters])
-  const rendered = visible.slice(0, maxRenderedLogEntries)
+  // Typing in the search stays responsive while a long log is filtered behind it.
+  const appliedFilters = useDeferredValue(filters)
+  const visible = useMemo(() => filterLogEntries(entries, appliedFilters), [entries, appliedFilters])
+  const listRef = useRef<HTMLDivElement>(null)
   const reference = useMemo(() => new Date(logs?.collectedAt ?? 0), [logs?.collectedAt])
   const unreadable = logs?.sources.filter(source => !source.available) ?? []
   const filtered = filters.service !== 'all' || filters.level !== 'all' || filters.search.trim() !== ''
   const visibleText = useMemo(
     () =>
-      chronological(visible)
-        .map(entry => entry.raw)
-        .join('\n'),
-    [visible]
+      view === 'entries'
+        ? chronological(visible)
+            .map(entry => entry.raw)
+            .join('\n')
+        : '',
+    [view, visible]
   )
   // The text view searches on its own, so only the service and level narrow its lines.
-  const textLines = useMemo(
+  const { service: textService, level: textLevel } = appliedFilters
+  const textLog = useMemo(
     () =>
-      chronological(filterLogEntries(entries, { ...filters, search: '' })).map(entry => ({
-        text: entry.raw,
-        stream: entry.stream ?? undefined,
-        timestamp: entry.time
-      })),
-    [entries, filters]
+      view === 'text' && logs
+        ? {
+            collectedAt: logs.collectedAt,
+            entries: chronological(
+              filterLogEntries(entries, { service: textService, level: textLevel, search: '' })
+            ).map(toConsoleLine)
+          }
+        : undefined,
+    [view, logs, entries, textService, textLevel]
   )
 
   const toggle = (id: string) =>
@@ -181,20 +182,18 @@ export const ServiceLogBrowser = ({
     )
   else if (logs)
     body = (
-      <ul aria-label={t('entries.list')}>
-        {rendered.map(entry => (
-          <ServiceLogEntryRow
-            key={entry.id}
-            entry={entry}
-            expanded={expanded.has(entry.id)}
-            reference={reference}
-            onToggle={toggle}
-          />
-        ))}
-      </ul>
+      <ServiceLogEntryList
+        label={t('entries.list')}
+        entries={visible}
+        scrollRef={listRef}
+        resetKey={`${appliedFilters.service}|${appliedFilters.level}|${appliedFilters.search}`}
+        expanded={expanded}
+        reference={reference}
+        onToggle={toggle}
+      />
     )
 
-  const filterSelects = (selectClassName?: string) => (
+  const filterSelects = (selectClassName?: string, lineLimitClassName = 'h-9 w-36 max-sm:flex-1') => (
     <>
       <FilterSelect
         className={selectClassName}
@@ -245,22 +244,12 @@ export const ServiceLogBrowser = ({
           </SelectItem>
         ))}
       </FilterSelect>
-      <FilterSelect
-        className={selectClassName}
-        label={t('entries.tailFilter')}
-        value={String(tail)}
-        display={t('entries.lineCount', { count: tail })}
-        onChange={value => setTail(readContainerLogTail(Number(value)))}
-      >
-        {containerLogTailOptions.map(option => (
-          <SelectItem
-            key={option}
-            value={String(option)}
-          >
-            {t('entries.lineCount', { count: option })}
-          </SelectItem>
-        ))}
-      </FilterSelect>
+      <LineLimitField
+        className={lineLimitClassName}
+        value={tail}
+        disabled={disabled}
+        onChange={setTail}
+      />
     </>
   )
 
@@ -356,13 +345,14 @@ export const ServiceLogBrowser = ({
       {view === 'text' ? (
         <LogsConsole
           loading={loading}
-          log={logs ? { collectedAt: logs.collectedAt, entries: textLines } : undefined}
+          log={textLog}
           emptyMessage={logs && logs.sources.length === 0 ? t('entries.noLogs') : t('entries.noMatches')}
-          filters={filterSelects('h-8 w-fit min-w-32')}
+          filters={filterSelects('h-8 w-fit min-w-32', 'h-8 w-32')}
           output={{
             downloadName: downloadName(logs?.collectedAt),
             follow: live,
-            className: 'h-[max(20rem,calc(100dvh-16rem))]'
+            // Hugs a short log and scrolls inside once it reaches the bottom of the screen.
+            className: 'max-h-[max(20rem,calc(100dvh-16rem))]'
           }}
           statusBar={{ live, status: live ? t('entries.live') : t('entries.paused') }}
         />
@@ -380,17 +370,13 @@ export const ServiceLogBrowser = ({
             {filterSelects()}
           </div>
           <div
+            ref={listRef}
             aria-busy={pending || undefined}
             className='max-h-[max(20rem,calc(100dvh-14rem))] min-w-0 overflow-y-auto overscroll-contain'
           >
             {body}
           </div>
-          <p className='border-t border-surface-border/45 px-4 py-2 text-xs text-foreground-muted'>
-            {status}
-            {visible.length > rendered.length
-              ? t('entries.truncated', { count: formatters.number(maxRenderedLogEntries) })
-              : null}
-          </p>
+          <p className='border-t border-surface-border/45 px-4 py-2 text-xs text-foreground-muted'>{status}</p>
         </div>
       )}
     </section>

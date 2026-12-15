@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
-import { Section } from '@/components/ui/section'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 
 export const AiProvidersPageLayout = ({
   actions,
@@ -18,10 +18,7 @@ export const AiProvidersPageLayout = ({
 }) => {
   const t = useTranslations('settingsOrchestrator')
   return (
-    <StandardPage
-      gridToolbar
-      className='gap-2'
-    >
+    <StandardPage className='gap-2'>
       <PageHeader
         section={{ label: t('section'), href: '/admin' }}
         title={t('ai.title')}
@@ -31,8 +28,10 @@ export const AiProvidersPageLayout = ({
         breadcrumbRefresh={breadcrumbRefresh}
       />
       <PageContent>
-        <Section surface='panel'>{suggestions}</Section>
-        {providers}
+        <SettingsSections>
+          <SettingsSection title={t('ai.suggestions.sectionTitle')}>{suggestions}</SettingsSection>
+          {providers}
+        </SettingsSections>
       </PageContent>
     </StandardPage>
   )

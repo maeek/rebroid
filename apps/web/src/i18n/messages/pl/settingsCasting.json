@@ -8,13 +8,16 @@
     "sessionsUnknownDescription": "Odśwież usługę wyświetlania, aby sprawdzić, którzy widzowie są nadal połączeni."
   },
   "service": {
-    "title": "Zarządzane połączenie wyświetlania",
+    "title": "Usługa",
     "description": "Zarządzane przez konfigurację wdrożenia.",
     "restart": "Uruchom ponownie usługę wyświetlania",
+    "restartShort": "Uruchom ponownie",
     "restarting": "Ponowne uruchamianie…",
     "create": "Utwórz usługę wyświetlania",
+    "createShort": "Utwórz",
     "creating": "Tworzenie…",
     "start": "Uruchom usługę wyświetlania",
+    "startShort": "Uruchom",
     "starting": "Uruchamianie…",
     "confirmTitle": "{action}?",
     "impactUnknown": "Liczba aktywnych widzów jest niedostępna. Ponowne uruchomienie rozłączy wszystkich połączonych widzów.",
@@ -30,7 +33,7 @@
     "details": {
       "autoStart": "Automatyczne uruchamianie",
       "containerId": "Identyfikator kontenera",
-      "containerName": "Nazwa kontenera",
+      "containerName": "Kontener",
       "error": "Błąd",
       "exitCode": "Kod wyjścia",
       "finishedAt": "Zakończono",
@@ -108,16 +111,25 @@
       "unknown": "Nieznany"
     },
     "broker": {
+      "sectionTitle": "Usługa",
       "title": "Broker urządzeń zewnętrznych",
       "description": "Obsługuje weryfikację urządzeń i sesje podglądu dla telefonów i maszyn wirtualnych z Androidem.",
-      "devicesLink": "Urządzenia",
       "status": "Stan brokera",
       "usbEnrollment": "Rejestracja przez USB",
-      "serviceName": "broker urządzeń zewnętrznych"
+      "serviceName": "broker urządzeń zewnętrznych",
+      "container": "Kontener"
     },
     "sessionsUnavailableTitle": "Sesje podglądu są niedostępne",
     "sessionsUnavailableDescription": "Odśwież, aby ponownie odczytać sesje z brokera.",
-    "sessionsEmptyDescription": "Otwórz zweryfikowane urządzenie zewnętrzne w podglądzie, aby rozpocząć sesję."
+    "sessionsEmptyDescription": "Otwórz zweryfikowane urządzenie zewnętrzne w podglądzie, aby rozpocząć sesję.",
+    "related": {
+      "title": "Powiązane ustawienia",
+      "description": "Strony urządzeń i podglądów obsługiwanych przez brokera.",
+      "devices": "Urządzenia",
+      "devicesDescription": "Telefony i maszyny wirtualne Androida, w tym połączone przez brokera.",
+      "viewerDefaults": "Domyślne ustawienia podglądu",
+      "viewerDefaultsDescription": "Jakość strumienia i sterowanie dla nowych sesji podglądu."
+    }
   },
   "allowlist": {
     "title": "Lista dozwolonych adresów TCP",

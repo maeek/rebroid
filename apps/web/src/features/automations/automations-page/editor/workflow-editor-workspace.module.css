@@ -97,11 +97,29 @@
   }
 }
 
+/* The toolbar floats over the page here too, so the YAML editor starts under it, where the canvas panels do. */
+@media (width >= 80rem) {
+  .yamlWorkspace {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .yamlContent {
+    padding: var(--workflow-toolbar-height) 0.5rem 0.5rem;
+  }
+
+  /*
+   * The toolbar hides its search button here, so the shell would add its own search row above the workspace and push
+   * the editor down. ⌘K still opens search.
+   */
+  :has(+ .workspace) {
+    display: none;
+  }
+}
+
 @media (width >= 80rem) {
   .floatingRun [data-workflow-run-on-device] {
     height: 2.75rem;
     border-radius: 9999px;
     padding-inline: 1rem;
-    background: var(--color-surface-navigation);
   }
 }

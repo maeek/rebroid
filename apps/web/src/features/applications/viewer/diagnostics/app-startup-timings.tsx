@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { readApplicationLogs } from '@/features/applications/viewer/logs/read-application-logs'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { cn } from '@/lib/utils'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { StateView } from '@/shared/ui/state-view'
 import { layoutStartupTimeline } from './startup-timeline'
 import { formatStartupShare, formatStartupTick, readStartupTimings, startupElapsed } from './startup-timings'
@@ -53,15 +53,12 @@ export const AppStartupTimings = ({
       loading={isLoading}
       error={Boolean(error)}
       action={
-        <MutationButton
-          variant='ghost'
-          size='sm'
-          pending={isValidating}
-          pendingLabel={t('refreshing')}
-          onClick={() => void mutate()}
-        >
-          {t('refresh')}
-        </MutationButton>
+        <PlatformPageRefreshButton
+          label={t('refresh')}
+          isRefreshing={isValidating}
+          refreshResult={{ version: data, succeeded: !error }}
+          onRefresh={() => void mutate()}
+        />
       }
     />
   )

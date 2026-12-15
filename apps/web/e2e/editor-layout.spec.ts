@@ -85,7 +85,7 @@ test('console defaults use settings rows and preserve loading geometry', async (
     const ready = await settingsSectionBoxes(page)
     expect(ready.map(withoutHeight)).toEqual(loading.map(withoutHeight))
     const refresh = page.getByRole('spinbutton', { name: 'List refresh interval' })
-    await expect(refresh).toHaveAccessibleDescription('Shorter intervals add load on the orchestrator.')
+    await expect(refresh).toHaveAccessibleDescription('Shorter intervals add load on the orchestrator. seconds')
     await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0)
     const bitrate = page.getByRole('spinbutton', { name: 'Bitrate' })
     const savedBitrate = await bitrate.inputValue()
@@ -202,7 +202,6 @@ test('phone editors reserve the top-right primary action while loading', async (
   for (const [editor, label] of [
     ['user', 'Save User'],
     ['group', 'Save Group'],
-    ['ai-connection', 'Save'],
     ['builder-gapps', 'Build image'],
     ['builder-custom', 'Build image']
   ]) {
@@ -210,8 +209,7 @@ test('phone editors reserve the top-right primary action while loading', async (
       await page.setViewportSize({ width, height: 900 })
       const boxes = []
       for (const loading of [false, true]) {
-        const query = editor === 'ai-connection' ? '&view=connection' : ''
-        await page.goto(`/skeleton-contract-test?editor=${editor}${loading ? '-loading' : ''}${query}`)
+        await page.goto(`/skeleton-contract-test?editor=${editor}${loading ? '-loading' : ''}`)
         const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
         await expect(breadcrumb.locator('[aria-current="page"]')).toBeVisible()
         const heading = page.getByRole('heading', { level: 1 })
@@ -288,7 +286,6 @@ test('create editor groups fields in settings sections and keeps loading geometr
     await expect(preview).toHaveAttribute('data-device-orientation', 'portrait')
     const environment = page.getByRole('region', { name: 'Android environment', exact: true })
     await expect(environment.getByRole('radio', { name: 'Phone', exact: true })).toBeChecked()
-    await expect(environment.getByRole('radio', { name: 'Approved only', exact: true })).toBeChecked()
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
         document.documentElement.className = value
@@ -299,6 +296,9 @@ test('create editor groups fields in settings sections and keeps loading geometr
         animations: 'disabled'
       })
     }
+    // Networking folds away until changed, so its choice is read once the collapsed layout has been measured.
+    await environment.getByRole('button', { name: 'Change networking' }).click()
+    await expect(environment.getByRole('radio', { name: 'Approved destinations only', exact: true })).toBeChecked()
     await page.goto('/skeleton-contract-test?editor=app-loading')
     await expect(page.getByRole('region', { name: 'Device', exact: true })).toBeVisible()
     expect(await createFormGeometry(page)).toEqual(ready)
@@ -411,13 +411,15 @@ test('display and network choices keep readable summaries and drafts', async ({ 
   await environment.getByRole('spinbutton', { name: 'Height', exact: true }).fill('2160')
   await expect(environment.getByText(/3000 × 2160 px/)).toBeVisible()
   await expect(preview).toHaveAttribute('data-device-orientation', 'landscape')
-  await environment.getByRole('button', { name: 'Add IPv4 destinations' }).click()
-  const destinations = environment.getByRole('textbox', { name: 'Additional IPv4 destinations' })
+  await environment.getByRole('button', { name: 'Change networking' }).click()
+  const destinations = environment.getByRole('textbox', { name: 'Add IPv4 destination' })
   await destinations.fill('203.0.113.10')
+  await environment.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(environment.getByText('203.0.113.10/32', { exact: true })).toBeVisible()
   await environment.getByRole('radio', { name: 'Unrestricted', exact: true }).click()
   await expect(destinations).toHaveCount(0)
-  await environment.getByRole('radio', { name: 'Approved only', exact: true }).click()
-  await expect(environment.getByRole('textbox', { name: 'Additional IPv4 destinations' })).toHaveValue('203.0.113.10')
+  await environment.getByRole('radio', { name: 'Approved destinations only', exact: true }).click()
+  await expect(environment.getByText('203.0.113.10/32', { exact: true })).toBeVisible()
 })
 
 for (const editor of ['user', 'group']) {

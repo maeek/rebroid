@@ -3,11 +3,12 @@ import { IconRestore } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Section } from '@/components/ui/section'
-import { DetailFields } from '@/shared/ui/detail-fields'
+import { Skeleton } from '@/components/ui/skeleton'
 import { OverflowText } from '@/shared/ui/overflow-text'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
+import { ServiceSummarySection } from '@/shared/ui/platform/service-summary-section'
+import { SettingsItem } from '@/shared/ui/settings/settings-layout'
 import { castingDetailKeys, formatHealthDetail, type CastingDetailKey } from './casting-sidecar-utils'
 import type { ServiceHealth } from '@/shared/contracts/diagnostics'
 
@@ -37,12 +38,15 @@ export const CastingSidecarServiceSection = ({
   const unavailable = missing && details.autoStart === false
   const stopped = !health.ok && (details.containerStatus === 'exited' || details.containerStatus === 'created')
   let label = t('restart')
+  let shortLabel = t('restartShort')
   let pendingLabel = t('restarting')
   if (missing) {
     label = t('create')
+    shortLabel = t('createShort')
     pendingLabel = t('creating')
   } else if (stopped) {
     label = t('start')
+    shortLabel = t('startShort')
     pendingLabel = t('starting')
   }
   let impact = t('impactUnknown')
@@ -63,7 +67,7 @@ export const CastingSidecarServiceSection = ({
   const diagnosticKeys = castingDetailKeys.filter(key => !connectionKeys.includes(key) && key in details)
   const fields = [...connectionKeys, ...diagnosticKeys].map(key => {
     if (key === 'containerName' && containerId && containerName) {
-      return serviceContainerField({ id: containerId, name: containerName })
+      return serviceContainerField({ id: containerId, name: containerName }, t('details.containerName'))
     }
 
     const value = details[key]
@@ -81,40 +85,43 @@ export const CastingSidecarServiceSection = ({
   })
 
   return (
-    <Section
-      surface='panel'
-      title={t('title')}
-      description={t('description')}
-      contentClassName='gap-6'
-    >
-      <DetailFields
-        fields={fields}
+    <>
+      <ServiceSummarySection
+        title={t('title')}
+        description={t('description')}
+        facts={fields}
         loading={loading}
-      />
-      <div className='grid justify-items-start gap-3'>
-        {!loading && <p className='text-sm text-foreground-muted'>{impact}</p>}
-        <MutationButton
-          ref={triggerRef}
-          type='button'
-          variant='outline'
-          pending={busy === 'restart'}
-          pendingLabel={pendingLabel}
-          disabled={loading || unavailable || (busy !== null && busy !== 'restart')}
-          onClick={() => {
-            if (activeSessionCount === 0) void restart()
-            else setConfirming(true)
-          }}
+        headerActions={
+          loading ? undefined : (
+            <ServiceConnectionLinks
+              containerId={containerId}
+              showContainerLink={!containerName}
+            />
+          )
+        }
+      >
+        <SettingsItem
+          title={label}
+          description={loading ? <Skeleton className='h-3 w-56' /> : impact}
         >
-          <IconRestore className='size-4' />
-          {label}
-        </MutationButton>
-        {!loading ? (
-          <ServiceConnectionLinks
-            containerId={containerId}
-            showContainerLink={!containerName}
-          />
-        ) : null}
-      </div>
+          <MutationButton
+            ref={triggerRef}
+            type='button'
+            variant='outline'
+            aria-label={busy === 'restart' ? pendingLabel : label}
+            pending={busy === 'restart'}
+            pendingLabel={pendingLabel}
+            disabled={loading || unavailable || (busy !== null && busy !== 'restart')}
+            onClick={() => {
+              if (activeSessionCount === 0) void restart()
+              else setConfirming(true)
+            }}
+          >
+            <IconRestore className='size-4' />
+            {shortLabel}
+          </MutationButton>
+        </SettingsItem>
+      </ServiceSummarySection>
       <ConfirmMutationDialog
         open={confirming}
         onOpenChange={setConfirming}
@@ -128,6 +135,6 @@ export const CastingSidecarServiceSection = ({
         pendingLabel={pendingLabel}
         onConfirm={() => void restart()}
       />
-    </Section>
+    </>
   )
 }

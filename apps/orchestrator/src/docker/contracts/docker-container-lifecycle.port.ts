@@ -24,6 +24,11 @@ export interface DockerContainerLifecyclePort {
     containerId: string,
     options: { tail: number; maxBytes: number; since?: number },
   ): Promise<ContainerLogEntry[]>;
+  /** Up to `tail` lines, keeping the newest that fit in `maxBytes` instead of failing. */
+  getNewestContainerLogEntries(
+    containerId: string,
+    options: { tail: number; maxBytes: number; since?: number },
+  ): Promise<ContainerLogEntry[]>;
   startContainer(
     containerId: string,
     options?: DockerOperationOptions,

@@ -3,14 +3,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
 import { useFormatters } from '@/lib/use-formatters'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
-import { DetailFields } from '@/shared/ui/detail-fields'
+import { ServiceSummarySection } from '@/shared/ui/platform/service-summary-section'
+import { SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { MetricsChart } from './docker-metrics-chart'
 import { metricsDurationOptions } from './docker-metrics-format'
 import { LoadGauge, TotalsStrip } from './docker-metrics-gauges'
@@ -188,36 +188,32 @@ export const DockerMetricsContent = ({
         data={data}
         loading={loading}
       />
-      <div className='grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2'>
-        <Section
-          surface='panel'
+      <SettingsSections className='mt-4'>
+        <ServiceSummarySection
           title={t('connection.title')}
           description={t('connection.description')}
-        >
-          <DetailFields
-            loading={loading}
-            fields={[
-              { label: t('connection.transport'), value: data?.transport },
-              {
-                label: t('connection.requestTimeout'),
-                value: data ? formatters.duration(data.limits.remoteRequestTimeoutMs, metricsDurationOptions) : null
-              },
-              ...(loading || data?.transport === 'local-socket'
-                ? [
-                    {
-                      label: t('connection.socketPath'),
-                      value: data?.socketPath,
-                      code: true,
-                      fullWidth: true,
-                      copyValue: data?.socketPath ?? undefined
-                    }
-                  ]
-                : [])
-            ]}
-          />
-        </Section>
+          loading={loading}
+          facts={[
+            { label: t('connection.transport'), value: data?.transport },
+            {
+              label: t('connection.requestTimeout'),
+              value: data ? formatters.duration(data.limits.remoteRequestTimeoutMs, metricsDurationOptions) : null
+            },
+            ...(loading || data?.transport === 'local-socket'
+              ? [
+                  {
+                    label: t('connection.socketPath'),
+                    value: data?.socketPath,
+                    code: true,
+                    fullWidth: true,
+                    copyValue: data?.socketPath ?? undefined
+                  }
+                ]
+              : [])
+          ]}
+        />
         {limits}
-      </div>
+      </SettingsSections>
     </section>
   )
 }

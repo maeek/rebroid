@@ -64,7 +64,7 @@ const flatten = (entry: Record<string, unknown>, prefix = ''): string[] =>
   })
 
 /** A Pino-shaped JSON line with its own fields kept apart from the ones every line has. */
-type LogRecord = Omit<StructuredLogLine, 'fields'> & {
+export type LogRecord = Omit<StructuredLogLine, 'fields'> & {
   /** Every field except level, time, message, service and process noise, as written. */
   fields: Record<string, unknown>
 }
@@ -101,8 +101,14 @@ export const parseLogRecord = (text: string): LogRecord | undefined => {
 /** A structured line for the console, its fields flattened to `key=value` pairs. */
 export const parseStructuredLogLine = (text: string): StructuredLogLine | undefined => {
   const record = parseLogRecord(text)
-  return record && { ...record, fields: flatten(record.fields).join(' ') }
+  return record && toStructuredLogLine(record)
 }
+
+/** A record already read with `parseLogRecord`, its fields flattened for the console. */
+export const toStructuredLogLine = (record: LogRecord): StructuredLogLine => ({
+  ...record,
+  fields: flatten(record.fields).join(' ')
+})
 
 /** The fields as `key=value` pairs, nested objects flattened to dotted keys. */
 export const formatLogFields = (fields: Record<string, unknown>) => flatten(fields).join(' ')

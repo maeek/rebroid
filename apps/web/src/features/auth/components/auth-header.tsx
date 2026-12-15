@@ -22,11 +22,11 @@ export const AuthHeader = ({ originalLogo }: { originalLogo?: boolean }) => {
       >
         {originalLogo ? (
           <Image
-            src='/rebroid-icon.svg'
+            src='/rebroid-mark.svg'
             alt=''
             width={24}
             height={24}
-            className='size-6 shrink-0'
+            className='size-6 shrink-0 brightness-65 saturate-150 dark:filter-none oled:filter-none'
             unoptimized
           />
         ) : (

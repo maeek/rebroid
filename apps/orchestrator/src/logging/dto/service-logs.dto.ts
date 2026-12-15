@@ -6,7 +6,7 @@ import {
   type ServiceLogComponent,
 } from '../utils/service-log-sources';
 
-export const maxServiceLogTail = 1_000;
+export const maxServiceLogTail = 10_000;
 const maxServiceLogWindowSeconds = 30 * 24 * 60 * 60;
 
 export class ServiceLogSourceDto {

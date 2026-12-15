@@ -97,6 +97,7 @@
     "providerDescription": "Manage provider models and connection settings.",
     "addProvider": "Add provider",
     "suggestions": {
+      "sectionTitle": "Assistance",
       "label": "Context suggestions",
       "description": "Generate prompt suggestions in app sessions. Changes save immediately.",
       "saveFailed": "Could not save AI settings"
@@ -164,11 +165,7 @@
     },
     "editor": {
       "available": "Available for automation",
-      "disabled": "Disabled for automation",
-      "navigation": "AI provider navigation",
-      "models": "Models",
-      "connection": "Connection",
-      "unsaved": "Unsaved changes"
+      "disabled": "Disabled for automation"
     },
     "connection": {
       "title": "Connection",
@@ -200,7 +197,15 @@
       "flavor": "Server flavor",
       "flavors": {
         "auto": "Auto-detect"
-      }
+      },
+      "change": "Change",
+      "done": "Done",
+      "apiKeySet": "API key saved",
+      "changeAdvanced": "Change advanced connection settings",
+      "hideAdvanced": "Hide advanced connection settings",
+      "endpoint": "Endpoint",
+      "changeEndpoint": "Change endpoint",
+      "hideEndpoint": "Hide endpoint"
     },
     "dialog": {
       "title": "Add AI provider",
@@ -271,19 +276,14 @@
       "title": "Add model",
       "descriptionOpenAi": "Choose a model from your OpenAI project. Adding saves immediately.",
       "description": "Register a model with this provider. Adding saves immediately.",
-      "source": "Model source",
       "sources": {
-        "available": "Available on provider",
         "manual": "Enter model ID",
         "download": "Download with Ollama"
       },
       "available": "Available model",
-      "availableDescription": "Search models reported by the saved provider connection. Configured models are excluded.",
       "loadingAvailable": "Loading available models…",
-      "searchAvailable": "Search available models",
       "refresh": "Refresh available models",
-      "noneFound": "No unconfigured models found. Enter an exact model ID instead.",
-      "noneFoundOllama": "No unconfigured models found. Enter an exact model ID or download a model instead.",
+      "noneFound": "No unconfigured models found.",
       "modelId": "Model ID",
       "duplicate": "This model is already configured.",
       "modelIdDownload": "Exact Ollama model name and tag. The download runs in the background.",
@@ -293,12 +293,18 @@
       "displayNameDescription": "Optional name shown in model pickers.",
       "displayNameOptional": "Display name (optional)",
       "downloadNotice": "Ollama adds this model for planning and device control. Download progress appears in the model list.",
-      "options": "Model options",
-      "optionsDescription": "Available for planning and device control by default.",
       "startingDownload": "Starting download…",
       "adding": "Adding model…",
       "downloadAndAdd": "Download and add",
-      "submit": "Add model"
+      "submit": "Add model",
+      "chooseDescription": "Pick a model the provider reports. You can set its name and purposes next.",
+      "search": "Search models",
+      "listFailed": "Could not list available models",
+      "noMatches": "No models match the search.",
+      "notListed": "Not listed?",
+      "vision": "Vision",
+      "continue": "Continue",
+      "back": "Back"
     },
     "download": {
       "queued": "Queued",

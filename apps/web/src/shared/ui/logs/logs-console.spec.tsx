@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { LogsConsole } from './logs-console'
 
 describe('LogsConsole', () => {
@@ -101,10 +101,10 @@ describe('LogsConsole', () => {
     render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     fireEvent.click(screen.getByRole('button', { name: 'Fail' }))
-    expect(screen.queryByRole('button', { name: 'Updated' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Refresh' })).not.toHaveAttribute('data-feedback')
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
     fireEvent.click(screen.getByRole('button', { name: 'Complete' }))
-    expect(screen.getByRole('button', { name: 'Updated' })).toHaveAttribute('data-feedback', 'success')
+    expect(screen.getByRole('button', { name: 'Refresh' })).toHaveAttribute('data-feedback', 'success')
   })
 
   it('preserves refresh controls and keeps following output opt-in', () => {
@@ -216,5 +216,28 @@ describe('LogsConsole', () => {
     expect(createObjectURL).toHaveBeenCalledOnce()
     expect(click.mock.contexts[0]).toHaveProperty('download', 'runtime-logs.txt')
     click.mockRestore()
+  })
+
+  it('draws only the lines in view of a long log and still finds every match', async () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(420)
+    const row = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(21)
+    onTestFinished(() => {
+      height.mockRestore()
+      row.mockRestore()
+    })
+    render(
+      <LogsConsole
+        emptyMessage='No logs'
+        log={{
+          collectedAt: '2026-12-15',
+          output: Array.from({ length: 5_000 }, (_, index) => `line ${index}`).join('\n')
+        }}
+      />
+    )
+    const output = screen.getByLabelText('Log output')
+    expect(within(output).getAllByText(/^line \d+$/).length).toBeLessThan(100)
+    expect(screen.getByText('5,000 lines')).toBeVisible()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search logs' }), { target: { value: 'line 4999' } })
+    expect(await screen.findByText('1 of 1')).toBeVisible()
   })
 })

@@ -255,7 +255,6 @@
       "title": "Czasy uruchamiania",
       "description": "Etapy uruchamiania na wspólnej osi czasu, od startu kontenera do pierwszej klatki. Nakładające się paski przebiegały równolegle.",
       "refresh": "Odśwież czasy",
-      "refreshing": "Odświeżanie…",
       "unavailable": "Czasy uruchamiania są niedostępne",
       "unavailableDescription": "Odśwież, aby ponownie spróbować odczytać zdarzenia cyklu życia.",
       "empty": "Nie zarejestrowano zdarzeń uruchamiania",

@@ -1,5 +1,6 @@
 import { runRouteHandler } from '@/server/http/route-handler'
 import { readServiceLogs } from '@/server/platform/service-logs'
+import { defaultServiceLogTail } from '@/shared/model/platform/service-log-tail'
 
 const readInteger = (value: string | null) => (value === null || value === '' ? null : Number(value))
 
@@ -9,7 +10,10 @@ export const GET = (request: Request) =>
     async () => {
       const query = new URL(request.url).searchParams
       return readServiceLogs(
-        { tail: readInteger(query.get('tail')) ?? 500, sinceSeconds: readInteger(query.get('sinceSeconds')) },
+        {
+          tail: readInteger(query.get('tail')) ?? defaultServiceLogTail,
+          sinceSeconds: readInteger(query.get('sinceSeconds'))
+        },
         request.signal
       )
     },

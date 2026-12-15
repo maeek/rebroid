@@ -11,7 +11,6 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { MutationButton } from '@/components/ui/mutation-button'
-import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import {
@@ -21,6 +20,7 @@ import {
 import { ActionResultError } from '@/shared/actions/action-result'
 import { IpRangeBulkEditDialog } from '@/shared/ui/network/ip-range-bulk-edit-dialog'
 import { IpRangeAddField, IpRangeList, IpRangeListItem } from '@/shared/ui/network/ip-range-list'
+import { SettingsBlock, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { StateView } from '@/shared/ui/state-view'
 import type { ExternalTcpPolicy } from '@/shared/contracts/external-device'
 
@@ -108,9 +108,7 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
 
   return (
     <>
-      <Section
-        surface='panel'
-        aria-label={t('title')}
+      <SettingsSection
         title={
           <span
             id='allowed-endpoints'
@@ -134,77 +132,78 @@ export const AllowedEndpointsSection = ({ initialPolicy }: { initialPolicy?: Ext
             </Button>
           ) : undefined
         }
-        contentClassName='gap-4'
       >
-        {policy ? (
-          <IpRangeAddField
-            label={t('rangeLabel')}
-            placeholder='10.20.0.0/24'
-            description={
-              <>
-                {t('rangeHint')}
-                {fromDeployment ? ` ${deploymentListNote}` : null}
-              </>
-            }
-            inputRef={input}
-            value={entry}
-            error={fieldError || undefined}
-            readOnly={pending === 'add'}
-            onValueChange={value => {
-              setEntry(value)
-              setFieldError('')
-            }}
-            onAdd={allowNetwork}
-            action={
-              <MutationButton
-                type='button'
-                pending={pending === 'add'}
-                pendingLabel={t('allowing')}
-                disabled={Boolean(pending)}
-                onClick={allowNetwork}
-              >
-                <IconPlus aria-hidden />
-                {t('allow')}
-              </MutationButton>
-            }
-          />
-        ) : (
-          <div className='flex gap-2'>
-            <Skeleton className='h-9 flex-1 rounded-control' />
-            <Skeleton className='h-9 w-36 rounded-full' />
-          </div>
-        )}
-        {policy ? null : <Skeleton className='h-12 w-full rounded-control' />}
-        {policy?.endpoints.length ? (
-          <IpRangeList label={t('title')}>
-            {policy.endpoints.map(endpoint => (
-              <IpRangeListItem
-                key={endpoint}
-                cidr={endpoint}
-                disabled={Boolean(pending)}
-                onRemove={trigger => {
-                  removeTrigger.current = trigger
-                  setRemoveError('')
-                  setRemoving(endpoint)
-                }}
-              />
-            ))}
-          </IpRangeList>
-        ) : null}
-        {policy && !policy.endpoints.length ? (
-          <StateView
-            kind='empty'
-            title={t('emptyTitle')}
-            description={t('emptyDescription')}
-          />
-        ) : null}
-        <p
-          role='status'
-          className='sr-only'
-        >
-          {feedback}
-        </p>
-      </Section>
+        <SettingsBlock className='grid gap-4'>
+          {policy ? (
+            <IpRangeAddField
+              label={t('rangeLabel')}
+              placeholder='10.20.0.0/24'
+              description={
+                <>
+                  {t('rangeHint')}
+                  {fromDeployment ? ` ${deploymentListNote}` : null}
+                </>
+              }
+              inputRef={input}
+              value={entry}
+              error={fieldError || undefined}
+              readOnly={pending === 'add'}
+              onValueChange={value => {
+                setEntry(value)
+                setFieldError('')
+              }}
+              onAdd={allowNetwork}
+              action={
+                <MutationButton
+                  type='button'
+                  pending={pending === 'add'}
+                  pendingLabel={t('allowing')}
+                  disabled={Boolean(pending)}
+                  onClick={allowNetwork}
+                >
+                  <IconPlus aria-hidden />
+                  {t('allow')}
+                </MutationButton>
+              }
+            />
+          ) : (
+            <div className='flex gap-2'>
+              <Skeleton className='h-9 flex-1 rounded-control' />
+              <Skeleton className='h-9 w-36 rounded-full' />
+            </div>
+          )}
+          {policy ? null : <Skeleton className='h-12 w-full rounded-control' />}
+          {policy?.endpoints.length ? (
+            <IpRangeList label={t('title')}>
+              {policy.endpoints.map(endpoint => (
+                <IpRangeListItem
+                  key={endpoint}
+                  cidr={endpoint}
+                  disabled={Boolean(pending)}
+                  onRemove={trigger => {
+                    removeTrigger.current = trigger
+                    setRemoveError('')
+                    setRemoving(endpoint)
+                  }}
+                />
+              ))}
+            </IpRangeList>
+          ) : null}
+          {policy && !policy.endpoints.length ? (
+            <StateView
+              kind='empty'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
+            />
+          ) : null}
+          <p
+            role='status'
+            className='sr-only'
+          >
+            {feedback}
+          </p>
+        </SettingsBlock>
+      </SettingsSection>
       <ConfirmMutationDialog
         title={t('removeTitle')}
         description={t.rich('removeDescription', {

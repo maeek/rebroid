@@ -23,7 +23,7 @@ const run = {
   stepResults: []
 }
 
-test('app run history refresh stays beside filters while the request is pending', async ({ page }) => {
+test('app run history refresh keeps its place in the page header while the request is pending', async ({ page }) => {
   const history = '**/api/bff/devices/preview-app/workflow-runs?*'
   let holdRefresh: Promise<void> | undefined
   await page.route(history, async route => {
@@ -41,9 +41,11 @@ test('app run history refresh stays beside filters while the request is pending'
     await expect(refresh).toBeEnabled()
     const filterBox = (await filters.boundingBox())!
     const refreshBox = (await refresh.boundingBox())!
-    expect(refreshBox).toMatchObject({ width: 36, height: 36 })
-    expect(refreshBox.x).toBeGreaterThanOrEqual(filterBox.x + filterBox.width)
-    expect(refreshBox.y + refreshBox.height / 2).toBeCloseTo(filterBox.y + filterBox.height / 2)
+    expect(refreshBox.width).toBe(36)
+    expect(refreshBox.height).toBeGreaterThanOrEqual(36)
+    // Refresh now lives in the page header actions, above the filter row.
+    expect(refreshBox.y + refreshBox.height).toBeLessThanOrEqual(filterBox.y)
+    expect(refreshBox.x + refreshBox.width).toBeLessThanOrEqual(width)
     await expect(refresh).toHaveText('')
 
     const request = Promise.withResolvers<void>()
@@ -121,7 +123,7 @@ test('app run history survives reload and opens summary and events beside the sa
   const failure = page.getByRole('region', { name: 'Check inventory', exact: true }).getByRole('alert')
   await expect(failure).toContainText('Workflow authorization service is unreachable')
   await expect(failure).toContainText('then run the workflow again')
-  await expect(page.getByRole('region', { name: 'Run summary' })).toContainText(run.failureRequestId)
+  await expect(page.getByRole('tabpanel', { name: 'Summary' })).toContainText(run.failureRequestId)
   await expect(page.getByRole('link', { name: 'Open full trace' })).toHaveAttribute(
     'href',
     `/automations/workflow-1/traces?run=${id}`

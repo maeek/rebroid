@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { accentColorPresets } from '@/shared/model/theme/accent-color'
+import { accentColorPresets, defaultAccentColor } from '@/shared/model/theme/accent-color'
 
 export const dynamic = 'force-static'
 export const dynamicParams = false
@@ -14,15 +14,15 @@ export const GET = async (_request: Request, { params }: { params: Promise<{ acc
 
   const [hue] = preset.swatch.split(' ')
   const colors = [
-    `--icon-light: hsl(${hue} 85% 69%)`,
+    `--icon-light: hsl(${hue} 86% 74%)`,
     `--icon-accent: hsl(${preset.swatch})`,
-    `--icon-shade: hsl(${hue} 78% 46%)`,
-    '--icon-glint: #fff',
-    '--icon-ink: #111827'
+    `--icon-cursor: hsl(${hue} 91% 80%)`,
+    `--icon-ink: hsl(${hue} 29% 7%)`
   ].join('; ')
 
   const svg = await readFile(join(process.cwd(), 'public', 'rebroid-icon.svg'), 'utf8')
-  return new Response(svg.replace('<svg ', `<svg style="${colors}" `), {
+  const icon = accent === defaultAccentColor ? svg : svg.replace('<svg ', `<svg style="${colors}" `)
+  return new Response(icon, {
     headers: { 'Content-Type': 'image/svg+xml' }
   })
 }

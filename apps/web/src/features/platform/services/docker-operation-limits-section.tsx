@@ -6,14 +6,14 @@ import { useTranslations } from 'next-intl'
 import { Dialog, DialogTrigger } from '@/components/ui/dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { toast } from '@/hooks/use-toast'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { dockerOperationLimitsSchema, type DockerOperationLimits } from '@/shared/contracts/docker-operation-limits'
 import { SettingsActionButton } from '@/shared/ui/actions/settings-action-button'
-import { DetailFields } from '@/shared/ui/detail-fields'
+import { ServiceSummarySection } from '@/shared/ui/platform/service-summary-section'
+import { SettingsBlock } from '@/shared/ui/settings/settings-layout'
 import { dockerOperationLimitFields, formatOperationLimitDuration } from './docker-operation-limit-fields'
 import { DockerOperationLimitsDialog, type OperationLimitsDraft } from './docker-operation-limits-dialog'
 
@@ -84,11 +84,10 @@ export const DockerOperationLimitsSection = ({
         open={open}
         onOpenChange={setDialogOpen}
       >
-        <Section
-          surface='panel'
+        <ServiceSummarySection
           title={t('title')}
           description={t('description')}
-          actions={
+          headerActions={
             <DialogTrigger asChild>
               <SettingsActionButton
                 label={t('edit')}
@@ -97,29 +96,32 @@ export const DockerOperationLimitsSection = ({
               />
             </DialogTrigger>
           }
+          loading={loading || isLoading}
+          facts={
+            !loading && error && !data
+              ? []
+              : dockerOperationLimitFields.map(field => {
+                  let value: string | null = null
+                  if (data) {
+                    const quantity = data[field.key]
+                    if (field.kind === 'duration') value = formatOperationLimitDuration(quantity, t)
+                    else value = t(`fields.${field.key}.count`, { count: quantity })
+                  }
+                  return { label: t(`fields.${field.key}.label`), value }
+                })
+          }
         >
           {!loading && error && !data ? (
-            <Notice
-              tone='danger'
-              title={t('unavailableTitle')}
-              description={t('unavailableDescription')}
-              retry={{ pending: isValidating, onRetry: () => void mutate() }}
-            />
-          ) : (
-            <DetailFields
-              loading={loading || isLoading}
-              fields={dockerOperationLimitFields.map(field => {
-                let value: string | null = null
-                if (data) {
-                  const quantity = data[field.key]
-                  if (field.kind === 'duration') value = formatOperationLimitDuration(quantity, t)
-                  else value = t(`fields.${field.key}.count`, { count: quantity })
-                }
-                return { label: t(`fields.${field.key}.label`), value }
-              })}
-            />
-          )}
-        </Section>
+            <SettingsBlock>
+              <Notice
+                tone='danger'
+                title={t('unavailableTitle')}
+                description={t('unavailableDescription')}
+                retry={{ pending: isValidating, onRetry: () => void mutate() }}
+              />
+            </SettingsBlock>
+          ) : null}
+        </ServiceSummarySection>
         {draft ? (
           <DockerOperationLimitsDialog
             draft={draft}

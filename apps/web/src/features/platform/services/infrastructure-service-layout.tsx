@@ -1,10 +1,11 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { Section } from '@/components/ui/section'
-import { DetailFields } from '@/shared/ui/detail-fields'
+import { RelatedSettingsSection } from '@/shared/ui/platform/related-settings-section'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
 import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
+import { ServiceSummarySection } from '@/shared/ui/platform/service-summary-section'
+import { SettingsSections } from '@/shared/ui/settings/settings-layout'
 import type { ServiceContainer } from '@/shared/contracts/diagnostics'
 
 export const InfrastructureServiceLayout = ({
@@ -31,9 +32,17 @@ export const InfrastructureServiceLayout = ({
   loading?: boolean
 }) => {
   const t = useTranslations('platformServices')
-  const orchestratorRelatedLinks = [
-    { href: '/runtime/docker', label: t('orchestrator.relatedDocker') },
-    { href: '/platform/runtime', label: t('orchestrator.relatedAndroid') }
+  const relatedPages = [
+    {
+      href: '/runtime/docker',
+      label: t('orchestrator.relatedDocker'),
+      description: t('orchestrator.relatedDockerDescription')
+    },
+    {
+      href: '/platform/runtime',
+      label: t('orchestrator.relatedAndroid'),
+      description: t('orchestrator.relatedAndroidDescription')
+    }
   ]
   return (
     <ServiceDetailLayout
@@ -51,26 +60,31 @@ export const InfrastructureServiceLayout = ({
       {serviceId === 'docker' ? (
         (diagnostics ?? limits)
       ) : (
-        <Section
-          surface='panel'
-          title={t('connection.title')}
-          description={t('orchestrator.connectionDescription')}
-          contentClassName='gap-6'
-        >
-          <DetailFields
+        <SettingsSections>
+          <ServiceSummarySection
+            title={t('service.title')}
+            description={t('service.description')}
             loading={loading}
-            fields={[
-              { label: t('orchestrator.apiUrl'), value: apiUrl, code: true, copyValue: apiUrl, fullWidth: !container },
-              ...(container ? [serviceContainerField(container)] : [])
+            facts={[
+              ...(container ? [serviceContainerField(container, t('service.container'))] : []),
+              { label: t('orchestrator.apiUrl'), value: apiUrl, code: true, copyValue: apiUrl }
             ]}
+            headerActions={
+              loading || !container ? undefined : (
+                <ServiceConnectionLinks
+                  containerId={container.id}
+                  showContainerLink={false}
+                />
+              )
+            }
+            notice={connectionStatus}
           />
-          <ServiceConnectionLinks
-            containerId={loading ? undefined : container?.id}
-            showContainerLink={false}
-            relatedLinks={orchestratorRelatedLinks}
+          <RelatedSettingsSection
+            title={t('orchestrator.relatedTitle')}
+            description={t('orchestrator.relatedDescription')}
+            pages={relatedPages}
           />
-          {connectionStatus}
-        </Section>
+        </SettingsSections>
       )}
     </ServiceDetailLayout>
   )

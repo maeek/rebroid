@@ -13,7 +13,7 @@ import type { useTranslations } from 'next-intl'
  */
 
 /** Translates the drawing's captions; `platformDetails.topology`. */
-export type TopologyTranslator = ReturnType<typeof useTranslations<'platformDetails.topology'>>
+type TopologyTranslator = ReturnType<typeof useTranslations<'platformDetails.topology'>>
 
 type TopologySide = 'left' | 'right' | 'top' | 'bottom'
 

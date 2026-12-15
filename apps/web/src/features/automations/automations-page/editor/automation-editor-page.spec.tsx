@@ -160,12 +160,13 @@ it.each([
   expect(screen.getByText(/Fix invalid step inputs before saving/)).toBeVisible()
   expect(saveButton()).toBeDisabled()
   fireEvent.click(saveButton())
-  fireEvent.click(screen.getByRole('button', { name: 'YAML' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'YAML' }))
   expect(screen.queryByRole('textbox', { name: 'Workflow YAML' })).toBeNull()
 
-  openActions()
-  expect(exportItem()).toHaveAttribute('aria-disabled', 'true')
-  fireEvent.click(exportItem())
+  // Wide screens show Export in the toolbar; a new workflow has no menu there, only the Details button.
+  const exportButton = screen.getByRole('button', { name: 'Export workflow' })
+  expect(exportButton).toBeDisabled()
+  fireEvent.click(exportButton)
   expect(saveAutomationAction).not.toHaveBeenCalled()
   expect(createObjectURL).not.toHaveBeenCalled()
 })
@@ -211,7 +212,7 @@ it('ignores older YAML validation and exports the current text after its own che
   const editedDefinition = { ...definition, metadata: { name: 'Edited workflow' } }
   renderEditor(savedWorkflow)
 
-  fireEvent.click(screen.getByRole('button', { name: 'YAML' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'YAML' }))
   await act(async () => vi.advanceTimersByTimeAsync(450))
   fireEvent.change(screen.getByRole('textbox', { name: 'Workflow YAML' }), { target: { value: editedYaml } })
   await act(async () => vi.advanceTimersByTimeAsync(450))
@@ -254,7 +255,7 @@ it('saves the exact YAML on the first click without waiting for the background c
   vi.mocked(saveAutomationAction).mockReturnValueOnce(request.promise)
   renderEditor(savedWorkflow)
 
-  fireEvent.click(screen.getByRole('button', { name: 'YAML' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'YAML' }))
   const editor = screen.getByRole('textbox', { name: 'Workflow YAML' })
   fireEvent.change(editor, { target: { value: editedYaml } })
   fireEvent.click(saveButton())
@@ -272,7 +273,7 @@ it('keeps rejected YAML and puts the validation error beside the editor', async 
     actionError({ message: 'Editor error', code: 'validation', fieldErrors: { yaml: ['Invalid workflow root'] } })
   )
   renderEditor(savedWorkflow)
-  fireEvent.click(screen.getByRole('button', { name: 'YAML' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'YAML' }))
   const editor = screen.getByRole('textbox', { name: 'Workflow YAML' })
   fireEvent.change(editor, { target: { value: '[' } })
   fireEvent.click(saveButton())
@@ -299,7 +300,7 @@ it('omits a pending secret replacement when its declaration is removed in YAML',
   fireEvent.click(screen.getByRole('button', { name: 'Replace secret' }))
   fireEvent.change(screen.getByLabelText('Replacement secret for pin'), { target: { value: 'sample-replacement' } })
   fireEvent.click(screen.getByRole('button', { name: 'Apply changes' }))
-  fireEvent.click(screen.getByRole('button', { name: 'YAML' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'YAML' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'Workflow YAML' }), { target: { value: savedYaml } })
   fireEvent.click(saveButton())
   const confirmation = within(await screen.findByRole('dialog', { name: 'Remove saved secrets?' }))

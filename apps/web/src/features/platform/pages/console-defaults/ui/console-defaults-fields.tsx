@@ -1,5 +1,6 @@
 'use client'
 
+import type { ComponentProps, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,17 @@ const presetBitrate = (preset: ViewerStreamingPreset) => viewerStreamingPresetBi
 const roundToHalf = (value: number) => Math.round(value * 2) / 2
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
+/** Keeps the field's injected id and descriptions on the input while the preset action sits beside it. */
+const BitrateInput = ({
+  presetAction,
+  ...props
+}: ComponentProps<typeof InlineUnitInput> & { presetAction: ReactNode }) => (
+  <div className='flex items-center gap-3'>
+    {presetAction}
+    <InlineUnitInput {...props} />
+  </div>
+)
 
 export const ConsoleDefaultsFields = ({
   settings,
@@ -85,24 +97,11 @@ export const ConsoleDefaultsFields = ({
               ? t('bitrate.custom', { bitrate: format.number(recommendedBitrate) })
               : t('bitrate.fromPreset')
           }
-          labelAction={
-            customBitrate && !loading ? (
-              <Button
-                type='button'
-                variant='link'
-                size='sm'
-                className='h-auto p-0 text-xs'
-                onClick={() => onSettingsChange({ defaultViewerBitrateMbps: recommendedBitrate })}
-              >
-                {t('bitrate.usePreset')}
-              </Button>
-            ) : undefined
-          }
         >
           {loading ? (
             <Skeleton className='touch-control h-9 w-44' />
           ) : (
-            <InlineUnitInput
+            <BitrateInput
               unit={t('bitrate.unit')}
               min={1}
               max={32}
@@ -116,6 +115,19 @@ export const ConsoleDefaultsFields = ({
                 onSettingsChange({
                   defaultViewerBitrateMbps: clamp(roundToHalf(settings.defaultViewerBitrateMbps), 1, 32)
                 })
+              }
+              presetAction={
+                customBitrate ? (
+                  <Button
+                    type='button'
+                    variant='link'
+                    size='sm'
+                    className='h-auto p-0 text-xs'
+                    onClick={() => onSettingsChange({ defaultViewerBitrateMbps: recommendedBitrate })}
+                  >
+                    {t('bitrate.usePreset')}
+                  </Button>
+                ) : null
               }
             />
           )}

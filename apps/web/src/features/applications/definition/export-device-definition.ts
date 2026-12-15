@@ -30,7 +30,7 @@ const fetchDefinition = async (t: DeviceDefinitionTranslator, deviceId: string) 
 }
 
 /** Downloads a device's definition file, or explains in a toast why it could not. */
-export const exportDeviceDefinition = async (
+const exportDeviceDefinition = async (
   { t, failureText }: { t: DeviceDefinitionTranslator; failureText: FailureText },
   deviceId: string
 ) => {

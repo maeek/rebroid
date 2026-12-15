@@ -7,17 +7,14 @@ import { getAiProviderDetailPageData } from './page-data.server'
 
 type AiProviderDetailPageEntryProps = {
   params: Promise<{ providerId: string }>
-  searchParams?: Promise<{ view?: string }>
 }
 
-export default async function AiProviderDetailPageEntry({ params, searchParams }: AiProviderDetailPageEntryProps) {
+export default async function AiProviderDetailPageEntry({ params }: AiProviderDetailPageEntryProps) {
   const { providerId } = await params
-  const query = await searchParams
-  const view = query?.view === 'connection' ? 'connection' : 'models'
   const t = await getTranslations('settingsOrchestrator')
   return (
     <OrchestratorPageBoundary
-      load={health => getAiProviderDetailPageData(providerId, health, view)}
+      load={health => getAiProviderDetailPageData(providerId, health)}
       fallback={requestId => (
         <PlatformRouteUnavailable
           requestId={requestId}
@@ -35,7 +32,6 @@ export default async function AiProviderDetailPageEntry({ params, searchParams }
             key={provider.id}
             initialProvider={provider}
             containerId={containerId}
-            view={view}
           />
         )
       }}

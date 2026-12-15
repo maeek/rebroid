@@ -5,7 +5,7 @@ const pairs = [
   ['app', 'app-loading', 'fields'],
   ['users-list', 'users-list-loading', 'grid'],
   ['triggers', 'triggers-loading', 'grid'],
-  ['ai-connection', 'ai-connection-loading&view=connection', 'fields']
+  ['ai-connection', 'ai-connection-loading', 'fields']
 ] as const
 
 const geometry = (page: Page, selector: string) =>
@@ -32,10 +32,8 @@ for (const [ready, loading, kind] of pairs) {
       expect(after.length).toBe(before.length)
       for (let index = 0; index < before.length; index++) {
         for (const axis of ['x', 'y', 'width', 'height'] as const) {
-          expect(
-            Math.abs(before[index][axis] - after[index][axis]),
-            `${width}px ${ready} field ${index} ${axis}`
-          ).toBeLessThanOrEqual(1)
+          const drift = after[index][axis] - before[index][axis]
+          expect(Math.abs(drift), `${width}px ${ready} field ${index} ${axis}`).toBeLessThanOrEqual(1)
         }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
@@ -136,7 +134,7 @@ test('platform subpage loaders retain their own destination and chrome', async (
     ['services-all-loading', 'System health', 'Connection'],
     ['features-loading', 'Feature management', 'OCR perception'],
     ['ai-list-loading', 'AI', 'Providers'],
-    ['display-sessions-loading', 'Display service', 'Managed display connection'],
+    ['display-sessions-loading', 'Display service', 'Service'],
     ['resources-loading', 'System health', 'Docker storage']
   ] as const
   const errors: string[] = []
@@ -217,7 +215,8 @@ test('nested Services loaders show their own sections and remain inert', async (
         await expect(page.getByRole('button', { name: 'Edit limits' })).toBeDisabled()
         await expect(page.getByRole('region', { name: 'Docker activity' })).toBeVisible()
       } else {
-        await expect(page.getByRole('heading', { name: 'Connection' })).toBeVisible()
+        await expect(page.getByRole('heading', { name: 'Service', exact: true })).toBeVisible()
+        await expect(page.getByRole('heading', { name: 'Related settings', exact: true })).toBeVisible()
       }
       for (const theme of ['light', 'dark', 'oled']) {
         await page.evaluate(value => {

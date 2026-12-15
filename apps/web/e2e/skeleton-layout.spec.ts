@@ -133,7 +133,7 @@ test('row selection floats its actions at the bottom without moving the grid', a
     const before = await table.boundingBox()
     await checkbox.click()
     await expect(page.getByRole('button', { name: 'Stop selected' })).toBeVisible()
-    const bar = (await grid.getByRole('group', { name: 'Selection actions' }).boundingBox())!
+    const bar = (await page.getByRole('group', { name: 'Selection actions' }).boundingBox())!
     expect(bar.y + bar.height).toBeLessThanOrEqual(1000)
     expect(bar.y).toBeGreaterThan(500)
     expect(bar.x).toBeGreaterThanOrEqual(0)

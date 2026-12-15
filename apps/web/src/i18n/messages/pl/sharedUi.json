@@ -53,10 +53,6 @@
     "retry": "Spróbuj ponownie",
     "retrying": "Ponawianie…"
   },
-  "discardChanges": {
-    "label": "Odrzuć zmiany",
-    "visible": "Odrzuć<wide> zmiany</wide>"
-  },
   "refresh": {
     "action": "Odśwież",
     "updated": "Zaktualizowano"

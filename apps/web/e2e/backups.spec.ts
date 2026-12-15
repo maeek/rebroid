@@ -158,7 +158,7 @@ test('a failed estimate explains itself instead of blocking the dialog', async (
   await capture(page, 'estimate-failed')
 })
 
-test('a running backup shows its progress in its row, then becomes the new file', async ({ page }) => {
+test('a running backup shows its progress in its row, then becomes the new file', async ({ page, isMobile }) => {
   let polls = 0
   const job = (done: boolean) => {
     const now = Date.now()
@@ -205,10 +205,17 @@ test('a running backup shows its progress in its row, then becomes the new file'
   await expect(created.getByText('New')).toBeVisible({ timeout: 10_000 })
   await expect(page.getByRole('row', { name: /Creating backup/ })).toHaveCount(0)
   await expect(page.getByText('Backup created')).toHaveCount(0)
-  await expect(created.getByRole('link', { name: `Download ${fileName}` })).toHaveAttribute(
-    'href',
-    `/backups/transfer/files/${fileName}`
-  )
+  if (!isMobile) {
+    await expect(created.getByRole('link', { name: `Download ${fileName}` })).toHaveAttribute(
+      'href',
+      `/backups/transfer/files/${fileName}`
+    )
+  } else {
+    // The compact layout hides the quick download link, so the download lives in the row actions.
+    await created.getByRole('button', { name: 'Open row actions' }).click()
+    await expect(rowAction(page, 'Download')).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
   await capture(page, 'completed')
 })
 
@@ -261,7 +268,11 @@ for (const state of ['empty', 'failed', 'restored']) {
   test(`the ${state} state says what to do next`, async ({ page }) => {
     await openBackups(page, state)
     if (state === 'empty') await expect(page.getByText('No backups yet')).toBeVisible()
-    if (state === 'failed') await expect(page.getByText('Backup failed')).toBeVisible()
+    if (state === 'failed') {
+      // The failed job shows as a grid row and as a notice with its own dismiss button.
+      await expect(page.getByRole('table').getByText('Backup failed')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Dismiss', exact: true })).toBeVisible()
+    }
     if (state === 'restored') await expect(page.getByText('Backup restored with warnings')).toBeVisible()
     await capture(page, state)
   })

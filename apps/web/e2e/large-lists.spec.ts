@@ -139,7 +139,7 @@ test('virtualizes workflow steps and events without losing failure navigation or
   expect(await steps.getByRole('row').count()).toBeLessThan(32)
 
   await page.getByRole('tab', { name: 'Events' }).click()
-  await expect(page.getByRole('status').filter({ hasText: '1000 recorded events' })).toBeAttached()
+  await expect(page.getByRole('status').filter({ hasText: '1,000 recorded events' })).toBeAttached()
   const events = page.getByRole('region', { name: 'Workflow events scroll area', exact: true })
   const first = events.getByText('Recorded event 1', { exact: true })
   await first.click()

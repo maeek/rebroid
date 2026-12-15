@@ -4,7 +4,6 @@ import type { useTranslations } from 'next-intl'
 
 export type Snapshot = DockerMetricsSnapshot
 export type Operation = Snapshot['operations'][number]
-export type Outcome = Snapshot['events'][number]['outcome']
 export type MetricsTranslator = ReturnType<typeof useTranslations<'platformMetrics'>>
 
 export const outcomeTones = { error: 'danger', timeout: 'warning', slow: 'neutral' } as const

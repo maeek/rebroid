@@ -4,7 +4,7 @@ import { isActionResult, unwrapActionResult } from '@/shared/actions/action-resu
 import type { ApplicationRuntimeFileUpload } from '@/shared/contracts/application'
 
 /** Client-side failure texts; the defaults are English, and the upload queue passes the active language. */
-export type UploadDownloadFileMessages = {
+type UploadDownloadFileMessages = {
   failed: string
   invalidResponse: string
   timedOut: string

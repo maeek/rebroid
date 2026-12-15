@@ -41,7 +41,7 @@ test('a removed-device filter lists only their volumes and offers the way back',
   await expect(grid(page).getByText('Removed device')).toHaveCount(2)
   await expect(grid(page).getByRole('link', { name: 'Pixel 8 test' })).toHaveCount(0)
   const notice = page.getByRole('status').filter({ hasText: '2 volumes belong to removed devices' })
-  await expect(notice).toContainText('docker volume rm')
+  await expect(notice).toContainText('choose Remove selected')
   await expect(notice.getByRole('link', { name: 'Android defaults' })).toHaveAttribute('href', '/platform/runtime')
   await expect(notice.getByRole('button', { name: 'Show all volumes' })).toBeVisible()
 })

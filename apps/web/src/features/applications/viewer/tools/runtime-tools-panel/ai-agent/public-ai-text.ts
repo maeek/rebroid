@@ -18,7 +18,7 @@ const publicPlanLabelIds = new Map<string, PublicPlanLabelId>([
 
 /** The heading for a plan label that the assistant wrote in English, in the active language. */
 export type PublicPlanLabel = (id: PublicPlanLabelId) => string
-export type PublicPlanLabelId =
+type PublicPlanLabelId =
   | 'currentScreen'
   | 'goal'
   | 'nextMove'

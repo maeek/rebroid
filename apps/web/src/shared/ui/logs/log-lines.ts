@@ -4,7 +4,13 @@ import { parseStructuredLogLine, type LogSeverity, type StructuredLogLine } from
 export type LogStream = 'stdout' | 'stderr'
 
 /** A line that arrives with its stream and the time the source recorded it. */
-export type LogsConsoleLine = { text: string; stream?: LogStream; timestamp?: string | null }
+export type LogsConsoleLine = {
+  text: string
+  stream?: LogStream
+  timestamp?: string | null
+  /** The line already read as a structured record, or null when it is not one; read here when absent. */
+  record?: StructuredLogLine | null
+}
 
 export type ConsoleLine = {
   /** Position in the full log, kept when filters hide other lines. */
@@ -36,7 +42,13 @@ const maxSourceWidth = 16
 const severityWidth = 5
 
 /** A line as read, with its ANSI styles when it came from raw output. */
-type ReadLine = { text: string; segments?: LogSegment[]; stream?: LogStream; timestamp: string | null }
+type ReadLine = {
+  text: string
+  segments?: LogSegment[]
+  stream?: LogStream
+  timestamp: string | null
+  record?: StructuredLogLine | null
+}
 
 /** A structured line as `source LEVEL message fields`, each part padded so the columns line up. */
 const structuredLine = (
@@ -67,7 +79,12 @@ const structuredLine = (
 
 const readLines = (log?: { output?: string; entries?: LogsConsoleLine[] }): ReadLine[] => {
   if (log?.entries) {
-    return log.entries.map(entry => ({ text: entry.text, stream: entry.stream, timestamp: entry.timestamp ?? null }))
+    return log.entries.map(entry => ({
+      text: entry.text,
+      stream: entry.stream,
+      timestamp: entry.timestamp ?? null,
+      record: entry.record
+    }))
   }
   return parseLogOutput(log?.output ?? '').lines.map(segments => ({
     text: plainText(segments),
@@ -79,7 +96,9 @@ const readLines = (log?: { output?: string; entries?: LogsConsoleLine[] }): Read
 /** Lines with their stream and time; Pino-shaped JSON lines are shown as `source LEVEL message fields`. */
 export const toConsoleLines = (log?: { output?: string; entries?: LogsConsoleLine[] }): ConsoleLine[] => {
   const lines = readLines(log)
-  const records = lines.map(line => parseStructuredLogLine(line.text))
+  const records = lines.map(line =>
+    line.record === undefined ? parseStructuredLogLine(line.text) : (line.record ?? undefined)
+  )
   const sourceWidth = Math.min(
     maxSourceWidth,
     records.reduce((width, record) => Math.max(width, record?.service?.length ?? 0), 0)

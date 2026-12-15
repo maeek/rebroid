@@ -140,7 +140,7 @@ export const Section = ({
             data-testid='section-heading'
             data-heading-spacing={headingSpacing}
             className={cn(
-              'flex items-start justify-between gap-4',
+              'flex flex-wrap items-start justify-between gap-x-4 gap-y-3',
               {
                 'pb-0': headingSpacing === 'none',
                 'pb-2': headingSpacing === 'compact',
@@ -149,14 +149,14 @@ export const Section = ({
               titleClassName
             )}
           >
-            <div className='grid min-w-0 gap-1'>
+            <div className='grid min-w-0 flex-1 basis-48 gap-1'>
               {title ? <Heading className={headingClassName}>{title}</Heading> : null}
               <Visible when={description}>
                 <p className='text-sm text-foreground-muted'>{description}</p>
               </Visible>
             </div>
             <Visible when={actions}>
-              <div className='flex shrink-0 items-center gap-2'>{actions}</div>
+              <div className='flex max-w-full shrink-0 flex-wrap items-center gap-2'>{actions}</div>
             </Visible>
           </div>
         )}

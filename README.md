@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/web/public/rebroid-icon-192.png" width="88" alt="Rebroid logo">
+<img src="apps/web/public/rebroid-icon.svg" width="88" alt="Rebroid logo">
 
 # Rebroid
 

@@ -41,63 +41,38 @@ describe('provider editor persistence', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('keeps the connection draft across provider tabs and discards it only after confirmation', async () => {
-    window.history.replaceState(null, '', '/platform/ai/local?view=connection')
-    try {
-      const queryClient = new QueryClient()
-      const editor = (view: 'models' | 'connection') => (
-        <QueryClientProvider client={queryClient}>
-          <OrchestratorAiProviderEditPageClient
-            initialProvider={provider}
-            view={view}
-          />
-        </QueryClientProvider>
-      )
-      const { rerender } = render(editor('connection'))
-      fireEvent.change(screen.getByLabelText('Base URL'), { target: { value: 'http://draft:11434' } })
+  it('keeps the connection draft until leaving is confirmed', async () => {
+    const queryClient = new QueryClient()
+    render(
+      <QueryClientProvider client={queryClient}>
+        <OrchestratorAiProviderEditPageClient initialProvider={provider} />
+      </QueryClientProvider>
+    )
+    expect(screen.queryByLabelText('Base URL')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Change endpoint' }))
+    fireEvent.change(screen.getByLabelText('Base URL'), { target: { value: 'http://draft:11434' } })
+    expect(screen.getByRole('region', { name: 'Unsaved changes' })).toBeInTheDocument()
 
-      const modelsLink = screen.getByRole('link', { name: 'Models' })
-      let tabNavigationAllowed = false
-      modelsLink.addEventListener(
-        'click',
-        event => {
-          tabNavigationAllowed = !event.defaultPrevented
-          event.preventDefault()
-        },
-        { once: true }
-      )
-      fireEvent.click(modelsLink)
-      expect(tabNavigationAllowed).toBe(true)
-      expect(screen.queryByRole('dialog', { name: 'Leave without saving?' })).toBeNull()
-      rerender(editor('models'))
-      rerender(editor('connection'))
-      expect(screen.getByLabelText('Base URL')).toHaveValue('http://draft:11434')
+    const leave = () => fireEvent.click(screen.getByRole('link', { name: 'AI' }))
+    leave()
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByLabelText('Base URL')).toHaveValue('http://draft:11434')
+    expect(mocks.push).not.toHaveBeenCalled()
 
-      const leave = () => fireEvent.click(screen.getByRole('link', { name: 'AI' }))
-      leave()
-      fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }))
-      expect(screen.getByLabelText('Base URL')).toHaveValue('http://draft:11434')
-      expect(mocks.push).not.toHaveBeenCalled()
-
-      leave()
-      fireEvent.click(await screen.findByRole('button', { name: 'Leave page' }))
-      expect(mocks.push).toHaveBeenCalledExactlyOnceWith('/platform/ai')
-      expect(screen.getByLabelText('Base URL')).toHaveValue(provider.baseUrl)
-    } finally {
-      window.history.replaceState(null, '', '/')
-    }
+    leave()
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave page' }))
+    expect(mocks.push).toHaveBeenCalledExactlyOnceWith('/platform/ai')
+    expect(screen.getByLabelText('Base URL')).toHaveValue(provider.baseUrl)
   })
 
   it('marks individual connection edits, keeps them after failure, and clears them after saving or discarding', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
       <QueryClientProvider client={queryClient}>
-        <OrchestratorAiProviderEditPageClient
-          initialProvider={provider}
-          view='connection'
-        />
+        <OrchestratorAiProviderEditPageClient initialProvider={provider} />
       </QueryClientProvider>
     )
+    fireEvent.click(screen.getByRole('button', { name: 'Change endpoint' }))
     const url = screen.getByLabelText('Base URL')
     const key = screen.getByLabelText('API key')
     const enabled = screen.getByRole('switch', { name: 'Available for automation' })
@@ -112,18 +87,18 @@ describe('provider editor persistence', () => {
     expect(key).toHaveAccessibleDescription(/Unsaved change/)
     expect(enabled).toHaveAccessibleDescription(/Unsaved change/)
     mocks.save.mockRejectedValueOnce(new Error('Unavailable'))
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger' })))
     expect(key).toHaveAccessibleDescription(/Unsaved change/)
     mocks.save.mockImplementation((_id: string, input: AutomationAiProvider) =>
       Promise.resolve({ ...input, apiKey: '********' })
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(key).not.toHaveAccessibleDescription(/Unsaved change/))
     expect(key).toHaveValue('********')
     expect(enabled).not.toHaveAccessibleDescription(/Unsaved change/)
     fireEvent.change(url, { target: { value: 'http://draft:1234' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(url).toHaveValue(provider.baseUrl)
     expect(url).not.toHaveAccessibleDescription(/Unsaved change/)
   })

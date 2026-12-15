@@ -36,4 +36,31 @@ describe('useFollowOutput', () => {
     expect(output.scrollTop).toBe(1000)
     expect(output.scrollTo).toHaveBeenLastCalledWith({ top: 1200, behavior: 'instant' })
   })
+
+  it('keeps following when late measurement grows the content without the reader scrolling up', () => {
+    const output = document.createElement('pre')
+    let scrollHeight = 1000
+    Object.defineProperty(output, 'scrollHeight', { configurable: true, get: () => scrollHeight })
+    Object.defineProperty(output, 'clientHeight', { configurable: true, value: 200 })
+    output.scrollTo = vi.fn((options?: ScrollToOptions | number) => {
+      if (typeof options === 'object') output.scrollTop = Math.min(options.top ?? 0, scrollHeight - 200)
+    })
+    const { result, rerender } = renderHook(({ text }) => useFollowOutput<HTMLPreElement>(text), {
+      initialProps: { text: 'first' }
+    })
+    result.current.outputRef.current = output
+    rerender({ text: 'second' })
+    expect(output.scrollTop).toBe(800)
+    scrollHeight = 1500
+    output.scrollTop = 900
+    act(() => result.current.onScroll())
+    expect(result.current.isAtBottom).toBe(false)
+    act(() => result.current.keepFollowing())
+    expect(output.scrollTop).toBe(1300)
+    output.scrollTop = 400
+    act(() => result.current.onScroll())
+    scrollHeight = 1800
+    act(() => result.current.keepFollowing())
+    expect(output.scrollTop).toBe(400)
+  })
 })

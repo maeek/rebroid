@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { renderWithLocale } from '@/test/i18n'
 import { LoggingPageClient } from './page-client'
@@ -74,7 +74,10 @@ describe('Service logs page', () => {
     expect(screen.getByRole('radiogroup', { name: 'Poziom logowania: Konsola webowa' })).toBeVisible()
     expect(screen.getByText('Usługi startują z poziomem: Ostrzeżenia')).toBeVisible()
     expect(screen.getByText('Ostrzeżenia oraz konfiguracja przy pierwszym logowaniu.')).toBeVisible()
-    expect(screen.getByRole('combobox', { name: 'Liczba wierszy' })).toHaveTextContent('500 wierszy')
+    expect(screen.getByRole('spinbutton', { name: /^Liczba wierszy do odczytu, maksymalnie 10\s000$/ })).toHaveValue(
+      500
+    )
+    expect(screen.getByText('wierszy')).toBeInTheDocument()
     expect(await screen.findByText(/2 z 2 wpisów/)).toBeVisible()
   })
 
@@ -124,6 +127,51 @@ describe('Service logs page', () => {
     const list = screen.getByRole('list', { name: 'Log entries' })
     expect(within(list).getAllByRole('button')).toHaveLength(1)
     expect(within(list).getByRole('button')).toHaveTextContent('scrcpy exited')
+  })
+
+  it('reads the typed line count once it is applied, within the read limit', async () => {
+    render(<LoggingPageClient initialSettings={settings} />)
+    await screen.findByRole('list', { name: 'Log entries' })
+    const lines = screen.getByRole('spinbutton', { name: 'Lines to read, up to 10,000' })
+    fireEvent.change(lines, { target: { value: '2500' } })
+    expect(getBff).not.toHaveBeenLastCalledWith(expect.stringContaining('tail=2500'), expect.anything())
+    fireEvent.keyDown(lines, { key: 'Enter' })
+    await waitFor(() =>
+      expect(getBff).toHaveBeenLastCalledWith(expect.stringContaining('tail=2500'), expect.anything())
+    )
+
+    fireEvent.change(lines, { target: { value: '50000' } })
+    fireEvent.blur(lines)
+    expect(lines).toHaveValue(10_000)
+    await waitFor(() =>
+      expect(getBff).toHaveBeenLastCalledWith(expect.stringContaining('tail=10000'), expect.anything())
+    )
+  })
+
+  it('draws only the rows in view of a long log', async () => {
+    // jsdom lays nothing out: give the list a viewport and each row a height.
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600)
+    const rect = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(33)
+    onTestFinished(() => {
+      height.mockRestore()
+      rect.mockRestore()
+    })
+    vi.mocked(getBff).mockResolvedValue({
+      ...logs,
+      entries: Array.from({ length: 2_000 }, (_, index) => ({
+        containerId: 'app',
+        stream: 'stdout' as const,
+        timestamp: new Date(Date.UTC(2026, 11, 15, 0, 0, index)).toISOString(),
+        text: `{"level":30,"service":"orchestrator","msg":"line ${index}"}`
+      }))
+    })
+    render(<LoggingPageClient initialSettings={settings} />)
+    const list = await screen.findByRole('list', { name: 'Log entries' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.length).toBeLessThan(100)
+    expect(rows[0]).toHaveTextContent('line 1999')
+    expect(rows[0]).toHaveAttribute('aria-setsize', '2000')
+    expect(await screen.findByText(/2,000 of 2,000 entries/)).toBeVisible()
   })
 
   it('shows the same lines as text, oldest first, ready to copy or download', async () => {

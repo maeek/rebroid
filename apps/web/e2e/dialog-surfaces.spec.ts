@@ -15,7 +15,7 @@ const expectActionsSideBySide = async (first: Locator, second: Locator) => {
     .toBe(true)
 }
 
-test('model picker has no blank empty-state row and dialogs separate controls from their surface', async ({ page }) => {
+test('model picker lists models on a raised surface and keeps the dialog actions side by side', async ({ page }) => {
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 1100 })
     await page.goto('/skeleton-contract-test?editor=ai-models')
@@ -23,43 +23,28 @@ test('model picker has no blank empty-state row and dialogs separate controls fr
     for (const theme of ['light', 'dark', 'oled']) {
       await models.getByRole('button', { name: 'Add model', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: 'Add model', exact: true })
-      const input = dialog.getByRole('combobox', { name: 'Available model', exact: true })
+      const search = dialog.getByRole('searchbox', { name: 'Search models', exact: true })
       const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })
-      await expectActionsSideBySide(cancel, dialog.getByRole('button', { name: 'Add model', exact: true }))
+      await expectActionsSideBySide(cancel, dialog.getByRole('button', { name: 'Continue', exact: true }))
       await page.evaluate(value => {
         document.documentElement.className = value
       }, theme)
       await expect
         .poll(() =>
-          input.evaluate(node => {
+          search.evaluate(node => {
             const color = (element: Element) => Number(getComputedStyle(element).backgroundColor.match(/\d+/g)![0])
             return color(node) - color(node.closest('[role="dialog"]')!)
           })
         )
         .toBeGreaterThanOrEqual(12)
-      await input.fill('Another')
-      const list = page.getByRole('listbox')
-      const popup = list.locator('..')
-      await expect
-        .poll(() =>
-          popup.evaluate(node => {
-            const first = node.querySelector('[role="option"]')
-            return first ? first.getBoundingClientRect().top - node.getBoundingClientRect().top : Infinity
-          })
-        )
-        .toBeLessThanOrEqual(6)
-      const liveRegion = popup.getByRole('status')
-      expect((await liveRegion.boundingBox())!.height).toBe(0)
-      await expect(liveRegion).toHaveAttribute('aria-live', 'polite')
+      await search.fill('does-not-exist')
+      await expect(dialog.getByText('No models match the search.')).toBeVisible()
+      await search.fill('Another')
+      await dialog.getByRole('radio', { name: /Another model/ }).click()
       await page.screenshot({
         path: `/tmp/rebroid-dialog-model-${width}-${theme}-${test.info().project.name}.png`,
         animations: 'disabled'
       })
-      await input.fill('does-not-exist')
-      await expect(liveRegion).toHaveText('No options found.')
-      expect((await liveRegion.boundingBox())!.height).toBeGreaterThan(0)
-      await input.fill('Another')
-      await page.getByRole('option', { name: /Another model/ }).click()
       await cancel.click()
     }
   }

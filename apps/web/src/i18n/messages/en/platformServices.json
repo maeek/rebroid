@@ -33,10 +33,13 @@
     "title": "Orchestrator",
     "description": "Application lifecycle and platform API.",
     "summary": "Platform API",
-    "connectionDescription": "Managed by your deployment configuration.",
     "apiUrl": "API URL",
     "relatedDocker": "Docker diagnostics and limits",
-    "relatedAndroid": "Android defaults"
+    "relatedAndroid": "Android defaults",
+    "relatedTitle": "Related settings",
+    "relatedDescription": "Pages that configure what the orchestrator runs.",
+    "relatedDockerDescription": "Docker calls, timings and concurrency limits.",
+    "relatedAndroidDescription": "Runtime image, rendering and uploads for new devices."
   },
   "docker": {
     "title": "Docker",
@@ -81,8 +84,14 @@
     "failedTitle": "Docker log links could not be loaded",
     "previousShown": "Previously matched containers are still shown."
   },
+  "service": {
+    "title": "Service",
+    "description": "Managed by your deployment configuration.",
+    "container": "Container"
+  },
   "connection": {
     "title": "Connection",
+    "description": "How Rebroid reaches the service.",
     "endpoint": "Endpoint",
     "endpointDescription": {
       "ocr": "Base HTTP URL for the OCR sidecar.",
@@ -93,8 +102,8 @@
     "timeoutError": "Enter a whole number from {min, number} to {max, number} ms."
   },
   "ocr": {
-    "title": "Settings",
-    "description": "Control image preprocessing and text recognition.",
+    "title": "Text recognition",
+    "description": "Image preprocessing and recognition limits.",
     "maxImageDimension": "Max image size",
     "maxImageDimensionDescription": "Largest image dimension after resizing.",
     "maxImageDimensionError": "Enter a whole number from {min, number} to {max, number} px.",

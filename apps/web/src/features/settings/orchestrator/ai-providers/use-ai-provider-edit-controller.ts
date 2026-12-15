@@ -15,6 +15,7 @@ import {
   listAutomationAiProviderRemoteModelsAction,
   updateAutomationAiProviderAction
 } from '@/server/orchestrator/settings/actions'
+import { unwrapActionResult } from '@/shared/actions/action-result'
 import { isModelDownloadActive } from '@/shared/model/ai-model-download'
 import {
   createProviderModelRows,
@@ -235,7 +236,7 @@ export const useAiProviderEditController = (initialProvider: AutomationAiProvide
     setIsLoadingRemoteModels(true)
     setRemoteModelsError(null)
     try {
-      setRemoteModels(await listAutomationAiProviderRemoteModelsAction(initialProvider.id))
+      setRemoteModels(unwrapActionResult(await listAutomationAiProviderRemoteModelsAction(initialProvider.id)))
     } catch (error) {
       setRemoteModels([])
       setRemoteModelsError(failureText.message(error, t('listFailed')))

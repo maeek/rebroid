@@ -41,7 +41,7 @@
       "egressGateways": "Bramy wychodzące",
       "featureManagement": "Zarządzanie funkcjami",
       "aiProviders": "Dostawcy AI",
-      "ocrConfiguration": "Konfiguracja OCR",
+      "ocrConfiguration": "Rozpoznawanie OCR",
       "users": "Użytkownicy",
       "groups": "Grupy",
       "accountPolicy": "Zasady kont",

@@ -45,5 +45,3 @@ export function useInventoryText() {
     }
   }, [t, appStatus, externalState])
 }
-
-export type InventoryText = ReturnType<typeof useInventoryText>

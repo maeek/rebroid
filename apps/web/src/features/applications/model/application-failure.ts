@@ -10,7 +10,7 @@ import type {
 } from '@/shared/contracts/application'
 
 /** Recovery the console can offer next to a failure, most useful first. */
-export type ApplicationFailureAction = 'start' | 'edit_runtime' | 'edit_resources' | 'open_configuration'
+type ApplicationFailureAction = 'start' | 'edit_runtime' | 'edit_resources' | 'open_configuration'
 
 export type ApplicationFailurePresentation = {
   title: string
@@ -25,7 +25,7 @@ type FailureContext = {
 
 export type ApplicationFailureTranslator = ReturnType<typeof useTranslations<'applications.model.failure'>>
 
-export const failureOperationLabel = (t: ApplicationFailureTranslator, operation: ApplicationFailureOperation) =>
+const failureOperationLabel = (t: ApplicationFailureTranslator, operation: ApplicationFailureOperation) =>
   t(`operation.${operation}`)
 
 const labelledStages = ['ready', 'stopping', 'stopped', 'removing', 'removed', 'error'] as const
@@ -40,7 +40,7 @@ export const failureStageLabel = (
   appStatusLabel: typeof getAppStatusLabel = getAppStatusLabel
 ) => (isLabelledStage(stage) ? t(`stage.${stage}`) : appStatusLabel('provisioning', stage))
 
-export const failureCodeLabel = (t: ApplicationFailureTranslator, code: ApplicationFailureCode) => t(`code.${code}`)
+const failureCodeLabel = (t: ApplicationFailureTranslator, code: ApplicationFailureCode) => t(`code.${code}`)
 
 /** The usual recovery for an operation that can be repeated as is. */
 const retryActions = (failure: AndroidApplicationFailure): ApplicationFailureAction[] => {

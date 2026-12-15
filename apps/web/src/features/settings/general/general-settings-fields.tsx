@@ -89,7 +89,7 @@ const ThemeField = ({ accentColor, loading }: { accentColor: AccentColor; loadin
     >
       {({ labelId, descriptionId }) =>
         loading ? (
-          <PreviewOptionCardPlaceholders count={appThemeOptions.length} />
+          <PreviewOptionCardPlaceholders titles={appThemeOptions.map(({ value }) => tUi(`theme.${value}`))} />
         ) : (
           <RadioGroup
             aria-labelledby={labelId}
@@ -138,7 +138,9 @@ export const ViewerSettings = ({ loading = false }: { loading?: boolean }) => {
         {({ labelId, descriptionId }) => (
           <>
             {loading ? (
-              <PreviewOptionCardPlaceholders count={viewerPlacementOptions.length} />
+              <PreviewOptionCardPlaceholders
+                titles={viewerPlacementOptions.map(({ value }) => t(`appearance.viewerPlacement.options.${value}`))}
+              />
             ) : (
               <RadioGroup
                 aria-labelledby={labelId}

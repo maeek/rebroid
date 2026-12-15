@@ -132,8 +132,6 @@ test('phone settings show the title once with Save in the breadcrumb row', async
       ['features', 'Feature management'],
       ['activity', 'Audit log'],
       ['console-defaults', 'Viewer defaults'],
-      ['ai-connection', 'Local model server', 'Save'],
-      ['ai-models-loading&view=connection', 'AI provider', 'Save'],
       ['group', 'Operators', 'Save Group'],
       ['group-loading', 'Group', 'Save Group']
     ]) {
@@ -268,10 +266,6 @@ test('the trail expands with the available toolbar space and preserves the curre
 
 test('breadcrumbs end at the resource on tabbed pages', async ({ page }) => {
   const variants = [
-    ['ai-models', 'Local model server', 'AI', 'AI provider navigation', 'Models'],
-    ['ai-connection', 'Local model server', 'AI', 'AI provider navigation', 'Connection'],
-    ['ai-models-loading', 'AI provider', 'AI', 'AI provider navigation', 'Models'],
-    ['ai-models-loading&view=connection', 'AI provider', 'AI', 'AI provider navigation', 'Connection'],
     ['builder-gapps-idle', 'Image builder', 'Images', 'Image builder', 'Google Play builder'],
     ['builder-custom-idle', 'Image builder', 'Images', 'Image builder', 'Custom builder']
   ]
@@ -428,7 +422,7 @@ test('list headers share the breadcrumb row on phones and wrap actions together'
   for (const [editor, title, actionLabel, settingsLabel] of [
     ['workflows', 'Workflows', 'New workflow', 'Workflow options'],
     ['triggers', 'Schedules', 'New schedule'],
-    ['users-list', 'Users', 'New user', 'Password policy'],
+    ['users-list', 'Users', 'New user'],
     ['groups-list', 'Groups', 'New group'],
     ['scheduler', 'Maintenance tasks', 'New task'],
     ['services', 'System health', 'Refresh']
@@ -483,17 +477,15 @@ test('list headers share the breadcrumb row on phones and wrap actions together'
 })
 
 test('settings actions switch between a mobile cog and a desktop label', async ({ page }) => {
-  for (const [editor, label, dialogName] of [
-    ['users-list', 'Password policy', 'Password policy'],
-    ['service-route-loading&service=docker', 'Edit limits']
-  ]) {
+  for (const [editor, label, dialogName] of [['service-route-loading&service=docker', 'Edit limits']]) {
     await page.setViewportSize({ width: 390, height: 900 })
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
     const action = page.getByRole('button', { name: label, exact: true })
     const text = action.getByText(label, { exact: true })
     const cog = action.locator('.tabler-icon-settings')
     await expect(cog).toBeVisible()
-    await expect(text).toBeHidden()
+    // On phones the label is screen-reader-only: clipped to a 1px box.
+    await expect(text).toHaveCSS('width', '1px')
     await expect(action).toHaveCSS('width', '36px')
     await expect(action).toHaveCSS('height', '36px')
     if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches))

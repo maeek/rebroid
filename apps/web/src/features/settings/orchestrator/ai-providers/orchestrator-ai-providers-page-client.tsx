@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
-import { FormField } from '@/components/ui/form-field'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
@@ -23,6 +22,7 @@ import { saveAiUiSettings } from '@/shared/model/settings/use-orchestrator-ui-se
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { SettingsField } from '@/shared/ui/settings/settings-layout'
 import { AiProvidersPageLayout } from './ai-providers-page-layout'
 import { ProviderDialog } from './provider-dialog'
 import { createProviderDraft, normalizeProviderForm, type ProviderFormState } from './provider-form-model'
@@ -206,11 +206,10 @@ export const OrchestratorAiProvidersPageClient = ({
           />
         }
         suggestions={
-          <FormField
+          <SettingsField
             controlId='ai-context-suggestions'
             label={t('suggestions.label')}
             description={t('suggestions.description')}
-            layout='vertical'
           >
             <MutationSwitch
               checked={settings.aiContextualSuggestionsEnabled}
@@ -218,7 +217,7 @@ export const OrchestratorAiProvidersPageClient = ({
               success={suggestionsFeedback.savedId === 'suggestions'}
               onCheckedChange={value => void updateContextualSuggestions(value)}
             />
-          </FormField>
+          </SettingsField>
         }
       />
 

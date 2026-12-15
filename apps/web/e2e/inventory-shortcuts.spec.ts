@@ -106,7 +106,7 @@ test('the workflow editor keeps the shortcuts sidebar out of its full-screen can
     const box = (await canvas.boundingBox())!
     expect(Math.round(box.x + box.width)).toBe(width)
     await expect(
-      page.locator('[data-workflow-toolbar]').getByRole('button', { name: 'YAML', exact: true })
+      page.locator('[data-workflow-toolbar]').getByRole('radio', { name: 'YAML', exact: true })
     ).toBeInViewport({ ratio: 1 })
   }
 })

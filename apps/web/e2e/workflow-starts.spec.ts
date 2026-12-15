@@ -7,13 +7,14 @@ const openStart = (page: Page) =>
   page
     .getByRole('region', { name: 'Workflow canvas' })
     .getByRole('button', { name: 'Edit how the workflow starts and its inputs' })
-    .click()
+    // The floating toolbar can cover the node's centre on a short desktop window, so press its free lower right.
+    .click({ position: { x: 240, y: 60 } })
 
 test('manages a schedule and one webhook connection from the named workflow', async ({ page }, testInfo) => {
   await page.goto('/skeleton-contract-test?editor=workflow-starts')
   const starts = page.getByRole('region', { name: 'When it runs' })
   if ((page.viewportSize()?.width ?? Infinity) < 640) {
-    const runNow = page.getByRole('button', { name: 'Run now', exact: true })
+    const runNow = page.getByRole('button', { name: 'Run on device', exact: true })
     await expect(runNow).toBeVisible()
     const run = (await runNow.boundingBox())!
     const more = (await page.getByRole('button', { name: 'More workflow actions' }).boundingBox())!
@@ -37,9 +38,9 @@ test('manages a schedule and one webhook connection from the named workflow', as
   await expect(page.getByRole('dialog', { name: 'Edit listener bindings' })).toContainText('Lab B')
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await starts.getByRole('button', { name: 'Remove from this workflow' }).click()
-  await expect(page.getByRole('dialog', { name: 'Remove from this workflow' })).toContainText('Daily inventory check')
+  await expect(page.getByRole('dialog', { name: 'Remove listener?' })).toContainText('Daily inventory check')
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Remove from this workflow' })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Remove listener?' })).toHaveCount(0)
   await starts.getByRole('button', { name: 'Add trigger' }).click()
   const chooser = page.getByRole('dialog', { name: 'Add trigger' })
   await chooser.getByRole('button', { name: /^Schedule/ }).click()
@@ -48,7 +49,7 @@ test('manages a schedule and one webhook connection from the named workflow', as
     page.getByRole('dialog', { name: 'New schedule' }).getByRole('combobox', { name: /Workflow/ })
   ).toHaveCount(0)
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Remove from this workflow' })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Remove listener?' })).toHaveCount(0)
   await starts.getByRole('button', { name: 'Add trigger' }).click()
   await chooser.getByRole('button', { name: /^Incoming webhook/ }).click()
   // The same dialog continues with the webhook form; nothing stacks on top of it.

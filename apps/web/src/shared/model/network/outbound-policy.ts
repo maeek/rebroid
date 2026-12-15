@@ -1,8 +1,8 @@
 import type { AndroidApplication } from '@/shared/contracts/application'
 
-export const approvedDestinationsLabel = 'Approved destinations only'
-export const internetOnlyLabel = 'Internet only'
-export const unrestrictedAccessLabel = 'Unrestricted'
+const approvedDestinationsLabel = 'Approved destinations only'
+const internetOnlyLabel = 'Internet only'
+const unrestrictedAccessLabel = 'Unrestricted'
 
 /** The three access choices a device's network settings offer, derived from the stored policy flags. */
 export type OutboundAccessMode = 'approved' | 'internet' | 'unrestricted'

@@ -48,8 +48,8 @@ describe('platform destination loading states', () => {
     ['features', FeaturesPageLoading, 'Feature management', 'OCR perception', 'AdministrationFeature management'],
     ['connections', PlatformServicesPageSkeleton, 'System health', 'Connection', 'AdministrationSystem health'],
     ['providers', AiProvidersPageSkeleton, 'AI', 'Providers', 'AdministrationAI'],
-    ['casting', CastingPageLoading, 'Display service', 'Managed display connection', 'AdministrationDisplay service'],
-    ['ocr', OcrPageLoading, 'OCR perception', 'Settings', 'AdministrationOCR perception']
+    ['casting', CastingPageLoading, 'Display service', 'Service', 'AdministrationDisplay service'],
+    ['ocr', OcrPageLoading, 'OCR perception', 'Text recognition', 'AdministrationOCR perception']
   ] as const)('renders the %s page chrome', (_, Component, title, content, breadcrumb) => {
     renderLoading(<Component />)
 
@@ -71,19 +71,11 @@ describe('platform destination loading states', () => {
     expect(screen.queryByRole('searchbox', { name: 'Search services' })).toBeNull()
   })
 
-  it.each(['models', 'connection'] as const)(
-    'selects the provider %s loader without showing the provider list',
-    view => {
-      renderLoading(<AiProviderEditPageSkeleton />, `view=${view}`)
+  it('shows the provider connection, defaults and models loader without the provider list', () => {
+    renderLoading(<AiProviderEditPageSkeleton />)
 
-      expect(screen.getByRole('navigation', { name: 'AI provider navigation' })).toBeVisible()
-      if (view === 'connection') {
-        expect(screen.getByText('Base URL')).toBeVisible()
-        expect(screen.queryByRole('table')).toBeNull()
-      } else {
-        expect(screen.getByRole('heading', { name: 'Models' })).toBeVisible()
-      }
-      expect(screen.queryByRole('searchbox', { name: 'Search AI providers' })).toBeNull()
-    }
-  )
+    expect(screen.getByRole('region', { name: 'Connection' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Models' })).toBeVisible()
+    expect(screen.queryByRole('searchbox', { name: 'Search AI providers' })).toBeNull()
+  })
 })

@@ -292,13 +292,14 @@ test('the app workflow summary leads with the failed action and keeps the ID in 
   const back = page.getByRole('button', { name: 'Run history' })
   const section = page.getByRole('heading', { name: 'Daily inventory check' })
   await expect(back).toBeVisible()
+  await expect(section).toBeVisible()
   expect((await back.boundingBox())!.x).toBeGreaterThanOrEqual((await section.boundingBox())!.x)
-  await expect(page.getByRole('heading', { name: 'Daily inventory check' })).toBeVisible()
-  await expect(page.getByText('Failed step 1 · Launch app')).toBeVisible()
+  await expect(page.getByText('Failed at step 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('Launch app failed', { exact: true })).toBeVisible()
   await expect(page.getByText('Android boot timed out.')).toBeVisible()
-  const summary = page.getByRole('region', { name: 'Run summary' })
-  await expect(summary.getByText('launch', { exact: true })).toBeVisible()
-  await expect(summary.getByRole('button', { name: 'Copy Failed step ID' })).toBeAttached()
+  const steps = page.getByRole('list', { name: 'Steps' })
+  await expect(steps.getByText('· launch', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy run ID' })).toBeAttached()
   await back.click()
   const status = page.getByText('Completed', { exact: true })
   await expect(status).toBeVisible()
@@ -355,7 +356,8 @@ test('app activity reuses the audit grid with scoped export and event inspection
   await expect(page.getByRole('button', { name: 'Activity actions' })).toHaveCount(0)
   await row.click({ button: 'right' })
   await rowAction(page, 'Details').click()
-  const details = page.getByRole('complementary', { name: 'Event details' })
+  // The device pane leaves too little width to dock the inspector, so the details open as a dialog.
+  const details = page.getByRole('dialog')
   await expect(details.getByRole('heading', { name: 'Start application' })).toBeVisible()
   await expect(details.getByRole('region', { name: 'Recorded data' })).toContainText('Android boot timed out')
   await details.getByRole('button', { name: 'Close event details' }).click()
@@ -367,9 +369,10 @@ test('app activity reuses the audit grid with scoped export and event inspection
 test('diagnostics groups readable details before the logs', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=app-resource&view=diagnostics')
-  const details = page.getByRole('region', { name: 'Details', exact: true })
-  await expect(details.getByRole('heading', { name: 'Container', exact: true })).toBeVisible()
-  await expect(details.getByRole('heading', { name: 'Failure', exact: true })).toHaveCount(0)
+  const details = page.getByRole('region', { name: 'Device', exact: true })
+  await expect(page.getByRole('region', { name: 'Container', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Network', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Failure', exact: true })).toHaveCount(0)
   const copyAppId = details.getByRole('button', { name: 'Copy App ID' })
   await expect(copyAppId).toBeVisible()
   await copyAppId.focus()
@@ -378,7 +381,8 @@ test('diagnostics groups readable details before the logs', async ({ page }) => 
   const copyBox = await copyAppId.boundingBox()
   expect(copyBox!.x - (label!.x + label!.width)).toBeLessThanOrEqual(8)
   const logs = page.getByRole('heading', { name: 'Application logs' })
-  expect((await logs.boundingBox())!.y).toBeGreaterThan((await details.boundingBox())!.y)
+  const network = page.getByRole('region', { name: 'Network', exact: true })
+  expect((await logs.boundingBox())!.y).toBeGreaterThan((await network.boundingBox())!.y)
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
@@ -573,7 +577,7 @@ test('services keep navigation actions readable and unclipped', async ({ page })
     const connection = page.getByRole('region', { name: 'Connection' })
     await expect(connection.getByLabel('Endpoint', { exact: true })).toBeVisible()
     await expect(connection.getByLabel('Timeout', { exact: true })).toBeVisible()
-    const settings = page.getByRole('region', { name: 'Settings' })
+    const settings = page.getByRole('region', { name: 'Text recognition' })
     await expect(settings.getByLabel('Max image size', { exact: true })).toBeVisible()
     await expect(settings.getByLabel('Min confidence', { exact: true })).toBeVisible()
     await expect(settings.getByLabel('Language', { exact: true })).toBeVisible()
@@ -593,7 +597,13 @@ test('grid hover and selection keep the same rounded row shape', async ({ page }
     await page.goto(`/skeleton-contract-test?editor=${editor}`)
     // Category headings group some grids; the hover shape belongs to the data rows.
     const row = page.locator('tbody tr:has(> td)').first()
-    await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '1px')
+    if (editor === 'scheduler') {
+      // A sticky header's cells draw the separator line, so it also shows under the pinned header.
+      await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '0px')
+      await expect(page.locator('thead th').first()).not.toHaveCSS('box-shadow', 'none')
+    } else {
+      await expect(page.locator('thead tr')).toHaveCSS('border-bottom-width', '1px')
+    }
     await expect(row).toHaveCSS('border-bottom-width', '0px')
     const before = await row.boundingBox()
     for (const theme of ['light', 'dark', 'oled']) {
@@ -751,7 +761,7 @@ test('Casting shows connection details and links to the Docker Logs tab', async 
     )
 
     const status = page.locator('header').filter({ has: heading }).getByRole('status')
-    const connection = page.getByRole('region', { name: 'Connection' })
+    const connection = page.getByRole('region', { name: 'Service', exact: true })
     const sessions = page.getByRole('region', { name: 'Sessions' })
     await expect(status).toHaveText('Healthy')
     await expect(page.getByText('Display sidecar API is responding.')).toHaveCount(0)
@@ -763,7 +773,8 @@ test('Casting shows connection details and links to the Docker Logs tab', async 
     await expect(logs).toHaveAttribute('href', '/runtime/containers/preview-display-container?view=logs')
     await expect(logs).not.toHaveAttribute('data-slot', 'button')
     await expect(restart).toBeVisible()
-    expect((await logs.boundingBox())!.y).toBeGreaterThan((await restart.boundingBox())!.y)
+    // The links sit in the service section header, above the restart action.
+    expect((await logs.boundingBox())!.y).toBeLessThan((await restart.boundingBox())!.y)
     await expect(connection.getByText('Not published')).toBeVisible()
     await expect(sessions.getByRole('table')).toBeVisible()
     const headingBox = (await heading.boundingBox())!
@@ -789,7 +800,9 @@ test('Casting lets operators cancel recovery when the active viewer count is una
 
 test('Casting truncates long published ports and shows the full value in a tooltip', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=display-published-ports')
-  const trigger = page.getByRole('region', { name: 'Connection' }).getByRole('button', { name: /^40000, 40001/ })
+  const trigger = page
+    .getByRole('region', { name: 'Service', exact: true })
+    .getByRole('button', { name: /^40000, 40001/ })
   await expect(trigger).toHaveCSS('text-overflow', 'ellipsis')
   expect(await trigger.evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true)
 
@@ -807,45 +820,39 @@ test('Service detail pages show linked container names and footer logs', async (
   for (const width of [320, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=service-orchestrator')
-    const connection = page.getByRole('region', { name: 'Connection' })
-    const diagnostics = connection.getByRole('link', { name: 'Docker diagnostics and limits' })
-    const logs = connection.getByRole('link', { name: 'View logs' })
-    await expect(connection.getByRole('link', { name: 'rebroid-orchestrator' })).toHaveAttribute(
+    const service = page.getByRole('region', { name: 'Service', exact: true })
+    const related = page.getByRole('region', { name: 'Related settings' })
+    await expect(service.getByRole('link', { name: 'rebroid-orchestrator' })).toHaveAttribute(
       'href',
       '/runtime/containers/preview-orchestrator-container'
     )
-    await expect(logs).toHaveAttribute('href', '/runtime/containers/preview-orchestrator-container?view=logs')
-    await expect(connection.getByText('·', { exact: true })).toHaveCount(2)
-    const diagnosticsBox = (await diagnostics.boundingBox())!
-    const logsBox = (await logs.boundingBox())!
-    if (width === 320) expect(logsBox.y).toBeGreaterThan(diagnosticsBox.y)
-    else expect(logsBox.y).toBe(diagnosticsBox.y)
+    await expect(service.getByRole('link', { name: 'View logs' })).toHaveAttribute(
+      'href',
+      '/runtime/containers/preview-orchestrator-container?view=logs'
+    )
+    await expect(related.getByRole('link', { name: /^Docker diagnostics and limits/ })).toHaveAttribute(
+      'href',
+      '/runtime/docker'
+    )
+    await expect(related.getByRole('link', { name: /^Android defaults/ })).toHaveAttribute('href', '/platform/runtime')
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
 
-    const serviceConnectionGaps = []
-    for (const [service, title, name] of [
+    for (const [name, title, containerName] of [
       ['ocr', 'OCR perception', 'rebroid-ocr-sidecar'],
       ['firewall', 'Firewall', 'rebroid-firewall-agent']
     ]) {
-      await page.goto(`/skeleton-contract-test?editor=service-${service}`)
+      await page.goto(`/skeleton-contract-test?editor=service-${name}`)
       await expect(page.getByRole('navigation', { name: 'breadcrumb' }).locator('[aria-current="page"]')).toHaveText(
         title
       )
-      const container = connection.getByRole('link', { name, exact: true })
-      const href = `/runtime/containers/preview-${service}-container`
-      await expect(container).toHaveAttribute('href', href)
-      await expect(logs).toHaveAttribute('href', `${href}?view=logs`)
-      const timeout = await connection.getByRole('spinbutton', { name: 'Timeout' }).boundingBox()
-      const metadata = await container.locator('xpath=ancestor::dl').boundingBox()
-      const footer = await logs.locator('..').boundingBox()
-      const fieldsGap = metadata!.y - (timeout!.y + timeout!.height)
-      const footerGap = footer!.y - (metadata!.y + metadata!.height)
-      expect(fieldsGap).toBeGreaterThanOrEqual(24)
-      expect(footerGap).toBeCloseTo(fieldsGap, 0)
-      serviceConnectionGaps.push([fieldsGap, footerGap])
+      const summary = page.getByRole('region', { name: 'Service', exact: true })
+      const connection = page.getByRole('region', { name: 'Connection' })
+      const href = `/runtime/containers/preview-${name}-container`
+      await expect(summary.getByRole('link', { name: containerName, exact: true })).toHaveAttribute('href', href)
+      await expect(summary.getByRole('link', { name: 'View logs' })).toHaveAttribute('href', `${href}?view=logs`)
+      expect((await connection.boundingBox())!.y).toBeGreaterThan((await summary.boundingBox())!.y)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     }
-    expect(serviceConnectionGaps[0]).toEqual(serviceConnectionGaps[1])
   }
 })
 

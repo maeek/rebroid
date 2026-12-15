@@ -1,14 +1,14 @@
-import { Fragment } from 'react'
 import { useTranslations } from 'next-intl'
-import { FormField } from '@/components/ui/form-field'
-import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Input } from '@/components/ui/input'
 import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
-import { Section } from '@/components/ui/section'
+import { Skeleton } from '@/components/ui/skeleton'
+import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import type { OcrServiceUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 
 // A language code, the same in every UI language.
 const languageCodeExample = 'en'
+
+const FieldSkeleton = () => <Skeleton className='touch-control h-9 w-44' />
 
 export const OcrServiceFields = ({
   settings,
@@ -24,64 +24,76 @@ export const OcrServiceFields = ({
   onChange: (patch: Partial<OcrServiceUiSettings>) => void
 }) => {
   const t = useTranslations('platformServices.ocr')
-  const FieldsBoundary = loading ? FormLoadingBoundary : Fragment
   return (
-    <Section
-      surface='panel'
+    <SettingsSection
       title={t('title')}
       description={t('description')}
     >
-      <FieldsBoundary>
-        <div className='grid gap-x-form-column gap-y-4 md:grid-cols-2 xl:grid-cols-3'>
-          <FormField
-            layout='vertical'
-            label={t('maxImageDimension')}
-            field='maxImageDimension'
-            description={t('maxImageDimensionDescription')}
-            error={errors?.maxImageDimension && t('maxImageDimensionError', { min: 320, max: 4096 })}
-          >
-            <InlineUnitInput
-              unit='px'
-              min={320}
-              max={4096}
-              disabled={disabled}
-              value={Number.isNaN(settings.maxImageDimension) ? '' : settings.maxImageDimension}
-              onChange={event => onChange({ maxImageDimension: event.target.valueAsNumber })}
-            />
-          </FormField>
-          <FormField
-            layout='vertical'
-            label={t('minConfidence')}
-            field='minConfidence'
-            description={t('minConfidenceDescription')}
-            error={errors?.minConfidence && t('minConfidenceError')}
-          >
-            <InlineUnitInput
-              unit='/ 1'
-              min={0}
-              max={1}
-              step='any'
-              disabled={disabled}
-              value={Number.isNaN(settings.minConfidence) ? '' : settings.minConfidence}
-              onChange={event => onChange({ minConfidence: event.target.valueAsNumber })}
-            />
-          </FormField>
-          <FormField
-            layout='vertical'
-            label={t('language')}
-            field='language'
-            description={t('languageDescription')}
-            error={errors?.language && t('languageError', { max: 16 })}
-          >
-            <Input
-              disabled={disabled}
-              value={settings.language}
-              placeholder={languageCodeExample}
-              onChange={event => onChange({ language: event.target.value })}
-            />
-          </FormField>
-        </div>
-      </FieldsBoundary>
-    </Section>
+      <SettingsField
+        label={t('maxImageDimension')}
+        field='maxImageDimension'
+        controlId='ocr-max-image-dimension'
+        description={t('maxImageDimensionDescription')}
+        error={errors?.maxImageDimension && t('maxImageDimensionError', { min: 320, max: 4096 })}
+      >
+        {loading ? (
+          <FieldSkeleton />
+        ) : (
+          <InlineUnitInput
+            id='ocr-max-image-dimension'
+            unit='px'
+            min={320}
+            max={4096}
+            disabled={disabled}
+            value={Number.isNaN(settings.maxImageDimension) ? '' : settings.maxImageDimension}
+            onChange={event => onChange({ maxImageDimension: event.target.valueAsNumber })}
+          />
+        )}
+      </SettingsField>
+      <SettingsField
+        label={t('minConfidence')}
+        field='minConfidence'
+        controlId='ocr-min-confidence'
+        description={t('minConfidenceDescription')}
+        error={errors?.minConfidence && t('minConfidenceError')}
+      >
+        {loading ? (
+          <FieldSkeleton />
+        ) : (
+          <InlineUnitInput
+            id='ocr-min-confidence'
+            unit='/ 1'
+            min={0}
+            max={1}
+            step='any'
+            disabled={disabled}
+            value={Number.isNaN(settings.minConfidence) ? '' : settings.minConfidence}
+            onChange={event => onChange({ minConfidence: event.target.valueAsNumber })}
+          />
+        )}
+      </SettingsField>
+      <SettingsField
+        label={t('language')}
+        field='language'
+        controlId='ocr-language'
+        description={t('languageDescription')}
+        error={errors?.language && t('languageError', { max: 16 })}
+      >
+        {loading ? (
+          <FieldSkeleton />
+        ) : (
+          <Input
+            id='ocr-language'
+            className='w-44'
+            disabled={disabled}
+            value={settings.language}
+            placeholder={languageCodeExample}
+            autoComplete='off'
+            spellCheck={false}
+            onChange={event => onChange({ language: event.target.value })}
+          />
+        )}
+      </SettingsField>
+    </SettingsSection>
   )
 }

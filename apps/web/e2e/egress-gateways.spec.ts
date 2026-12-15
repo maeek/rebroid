@@ -6,8 +6,9 @@ const gatewayRow = (page: Page, name: string) =>
 
 const openRowActions = async (page: Page, gateway: string) => {
   const row = gatewayRow(page, gateway)
-  // A mouse reveals row actions on hover; touch screens always show them.
-  await row.hover()
+  // A mouse reveals row actions on hover; touch screens always show them, and hovering a row hidden behind the
+  // bottom navigation never settles there.
+  if (!test.info().project.use.hasTouch) await row.hover()
   await row.getByRole('button', { name: 'Open row actions' }).click()
 }
 

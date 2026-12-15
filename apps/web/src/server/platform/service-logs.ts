@@ -4,6 +4,7 @@ import { requireAdmin } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { request } from '@/server/orchestrator/request'
 import { contractObject } from '@/server/orchestrator/response-schema'
+import { maxServiceLogTail } from '@/shared/model/platform/service-log-tail'
 import type { ServiceLogEntry, ServiceLogs, ServiceLogSource } from '@/shared/contracts/service-logs'
 
 const sourceSchema = contractObject<ServiceLogSource>()({
@@ -28,7 +29,7 @@ const serviceLogsSchema = contractObject<ServiceLogs>()({
 })
 
 const serviceLogsQuery = z.object({
-  tail: z.int().min(1).max(1000),
+  tail: z.int().min(1).max(maxServiceLogTail),
   sinceSeconds: z
     .int()
     .min(1)

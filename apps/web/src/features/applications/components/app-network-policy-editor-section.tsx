@@ -194,7 +194,7 @@ export const AppNetworkPolicyEditorFields = ({
       </SettingsBlock>
       {mode && mode !== 'unrestricted' && !loading ? (
         <SettingsBlock className='grid gap-4'>
-          <div className='flex min-w-0 items-center justify-between gap-3'>
+          <div className='flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1'>
             <h3 className='text-sm font-medium touch:text-base'>
               {mode === 'internet' ? t('allowedLocal') : t('allowed')}
             </h3>

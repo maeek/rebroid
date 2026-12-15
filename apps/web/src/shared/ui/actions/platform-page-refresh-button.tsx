@@ -20,7 +20,8 @@ export const PlatformPageRefreshButton = ({
   className,
   variant = 'secondary',
   showLabel = false,
-  pendingLabel
+  pendingLabel,
+  size = 'icon-md'
 }: {
   isRefreshing?: boolean
   onRefresh: () => void
@@ -33,6 +34,8 @@ export const PlatformPageRefreshButton = ({
   showLabel?: boolean
   /** The labelled button's text while refreshing. */
   pendingLabel?: ReactNode
+  /** The icon button's size, to match neighbouring icon buttons. */
+  size?: 'icon-sm' | 'icon-md'
 }) => {
   const t = useTranslations('sharedUi.refresh')
   const label = labelProp ?? t('action')
@@ -72,7 +75,7 @@ export const PlatformPageRefreshButton = ({
           <Button
             type='button'
             variant={variant}
-            size='icon-md'
+            size={size}
             className={cn(actionMotion.control, className)}
             data-feedback={state === 'confirmed' ? 'success' : undefined}
             aria-label={label}

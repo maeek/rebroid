@@ -5,6 +5,7 @@ import {
 } from '../../../common/errors/request-rejected.error';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import {
+  ContainerLogEntry,
   PlatformContainer,
   PlatformContainerDetails,
   PlatformContainerLog,
@@ -23,6 +24,9 @@ import type {
 const maxPlatformLogLines = 1_000;
 const maxPlatformLogBytes = 2 * 1024 * 1024;
 const fallbackPlatformLogLines = 20;
+/** The service log browser reads more lines; each container's read keeps the newest that fit. */
+const maxServiceContainerLogLines = 10_000;
+const maxServiceContainerLogBytes = 8 * 1024 * 1024;
 
 @Injectable()
 export class DockerPlatformContainersService implements DockerPlatformContainersPort {
@@ -145,6 +149,20 @@ export class DockerPlatformContainersService implements DockerPlatformContainers
       collectedAt: new Date().toISOString(),
       entries,
     };
+  }
+
+  getServiceContainerLogEntries(
+    containerId: string,
+    tail: number,
+    sinceSeconds?: number,
+  ): Promise<ContainerLogEntry[]> {
+    return this.lifecycle.getNewestContainerLogEntries(containerId, {
+      tail: Math.min(tail, maxServiceContainerLogLines),
+      maxBytes: maxServiceContainerLogBytes,
+      ...(sinceSeconds === undefined
+        ? {}
+        : { since: Math.floor(Date.now() / 1000) - sinceSeconds }),
+    });
   }
 
   getPlatformContainerStats(containerId: string) {

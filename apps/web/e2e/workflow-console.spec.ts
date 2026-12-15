@@ -168,8 +168,11 @@ test('long workflows draw only the steps on screen and keep the editor in place'
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0)
   // Scrolling pans the drawing, and the steps that come on screen are drawn. Touch emulation sends no wheel events.
   if (!isMobile) {
+    // The step library and the inspector float over the canvas, so wheel over the strip of canvas between them.
+    const library = (await page.getByRole('region', { name: 'Step library' }).boundingBox())!
+    const inspector = (await page.getByRole('region', { name: 'Step configuration' }).boundingBox())!
     const box = (await canvas.boundingBox())!
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.move((library.x + library.width + inspector.x) / 2, box.y + box.height / 2)
     for (let index = 0; index < 10 && !(await last.count()); index++) await page.mouse.wheel(0, 600)
     await expect(last).toBeAttached()
     await expect(first).toHaveCount(0)
@@ -177,9 +180,14 @@ test('long workflows draw only the steps on screen and keep the editor in place'
   }
 
   const visibleActions = ['Save', 'More workflow actions']
-  if (!isMobile) visibleActions.push('Undo', 'Redo', 'Visual editor', 'YAML')
+  if (!isMobile) visibleActions.push('Undo', 'Redo')
   for (const name of visibleActions) {
     await expect(toolbar.getByRole('button', { name, exact: true })).toBeInViewport()
+  }
+  if (!isMobile) {
+    for (const name of ['Visual editor', 'YAML']) {
+      await expect(toolbar.getByRole('radio', { name, exact: true })).toBeInViewport()
+    }
   }
 })
 
@@ -200,8 +208,11 @@ test('the canvas fills the workspace and the inspector floats over it at its con
     expect(canvasBox.y + canvasBox.height).toBe(height)
     const inspectorBox = (await inspector.boundingBox())!
     expect(inspectorBox.x + inspectorBox.width).toBeLessThanOrEqual(1440)
-    // A short form gets a short panel instead of an empty, viewport-tall box.
-    expect(inspectorBox.y + inspectorBox.height).toBeLessThan(height - 120)
+    // The form with its Outcomes section needs about 690px: a tall window gets a panel that ends at its content
+    // instead of an empty, viewport-tall box, and a short one caps it inside the shell's inset.
+    const bottom = inspectorBox.y + inspectorBox.height
+    if (height === 1000) expect(bottom).toBeLessThan(height - 120)
+    else expect(bottom).toBeLessThanOrEqual(height - 8)
   }
 })
 
@@ -283,7 +294,7 @@ test('workflow YAML fills the desktop workspace and validates edits in Monaco', 
   page.on('pageerror', error => recordError(error.message))
   page.on('console', message => recordError(message.text()))
   await page.goto('/skeleton-contract-test?editor=workflow')
-  await page.getByRole('button', { name: 'YAML', exact: true }).click()
+  await page.getByRole('radio', { name: 'YAML', exact: true }).click()
   const section = page.getByRole('region', { name: 'Workflow YAML' })
   const editor = section.getByLabel('Automation YAML editor', { exact: true })
   await expect(editor.locator('.monaco-editor')).toBeVisible()
@@ -407,13 +418,13 @@ test('run history uses breadcrumbs and keeps filter chips compact and aligned', 
     await filters.click()
     const dialog = page.getByRole('dialog', { name: 'Filters' })
     await dialog.getByRole('combobox', { name: 'Status', exact: true }).click()
-    await page.getByRole('option', { name: 'queued' }).click()
+    await page.getByRole('option', { name: 'Queued' }).click()
     await dialog.getByRole('button', { name: 'Done' }).click()
     const summary = page.getByRole('group', { name: 'Active filters' })
     const chip = summary.getByRole('button', { name: 'Remove Status filter' })
-    await expect(chip).toHaveAccessibleDescription('queued')
+    await expect(chip).toHaveAccessibleDescription('Queued')
     const target = (await chip.boundingBox())!
-    const badge = summary.getByText('queued', { exact: true }).locator('..')
+    const badge = summary.getByText('Queued', { exact: true }).locator('..')
     const surface = (await badge.boundingBox())!
     // Chips share the grid panel's outer edge; the table sits inside the panel's padding.
     const panel = (await page.locator('[data-slot="data-grid-panel"]').boundingBox())!
@@ -468,8 +479,8 @@ test('step actions preserve selection, ordering and keyboard catalog choice', as
     await actions.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(steps).toHaveCount(3)
   }
-  await page.getByRole('button', { name: 'YAML', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'YAML', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('radio', { name: 'YAML', exact: true }).click()
+  await expect(page.getByRole('radio', { name: 'YAML', exact: true })).toHaveAttribute('aria-checked', 'true')
 })
 
 test('phones move, duplicate and delete a step from its sheet', async ({ page, isMobile }, testInfo) => {
@@ -645,7 +656,10 @@ test('new workflow loader shares the current ready layout', async ({ page }) => 
       const toolbar = page.getByRole('button', { name: 'Save', exact: true })
       await expect(toolbar).toBeVisible()
       if (editor === 'workflow-create-loading') await expect(toolbar).toBeDisabled()
-      await expect(page.getByRole('button', { name: 'More workflow actions' })).toBeVisible()
+      // A new workflow's menu holds only Details, so from 1536px it is a button of its own beside Import and Export.
+      await expect(
+        page.getByRole('button', { name: width >= 1536 ? 'Workflow details' : 'More workflow actions' })
+      ).toBeVisible()
       const canvas = workflowCanvas(page)
       await expect(canvas).toBeVisible()
       boxes.push({ toolbar: (await toolbar.boundingBox())!, canvas: (await canvas.boundingBox())! })

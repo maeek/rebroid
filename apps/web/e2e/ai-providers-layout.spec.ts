@@ -44,23 +44,13 @@ for (const width of [390, 768, 1440, 2048]) {
         await expect(page.getByRole('button', { name: 'Add provider', exact: true })).toBeFocused()
       }
       if (view === 'models') {
-        await expect(page.getByRole('region', { name: 'Models', exact: true })).toHaveAttribute('data-surface', 'plain')
-        await expect(
-          page.getByRole('navigation', { name: 'AI provider navigation' }).getByRole('link', { name: 'Connection' })
-        ).toHaveAttribute('href', '/platform/ai/local-models?view=connection')
+        await expect(page.getByRole('region', { name: 'Models', exact: true })).toBeVisible()
         await page.getByRole('button', { name: 'Add model', exact: true }).click()
         const dialog = page.getByRole('dialog')
-        const available = dialog.getByRole('combobox', { name: 'Available model' })
-        const widths = await dialog.evaluate(node => {
-          const source = node.querySelector('#provider-model-source')!.getBoundingClientRect()
-          const picker = node.querySelector('#provider-model-available')!.getBoundingClientRect()
-          return { leftDifference: picker.x - source.x, widthDifference: picker.width - source.width }
-        })
-        expect(widths.leftDifference).toBe(0)
-        expect(widths.widthDifference).toBe(0)
-        await available.fill('Another')
-        await page.getByRole('option', { name: /Another model/ }).click()
-        await expect(available).toHaveValue('Another model')
+        await dialog.getByRole('searchbox', { name: 'Search models' }).fill('Another')
+        await dialog.getByRole('radio', { name: /Another model/ }).click()
+        await dialog.getByRole('button', { name: 'Continue', exact: true }).click()
+        await expect(dialog.getByLabel('Display name')).toHaveValue('Another model')
         await page.screenshot({
           path: `/tmp/rebroid-ai-add-model-${width}-${test.info().project.name}.png`,
           animations: 'disabled'
@@ -88,14 +78,14 @@ for (const width of [390, 768, 1440, 2048]) {
         ).toBeFocused()
       }
       if (view === 'connection') {
-        const field = page
-          .locator('[data-editor-field]')
-          .filter({ has: page.getByRole('textbox', { name: 'Base URL', exact: true }) })
-        const label = await field.locator('label').boundingBox()
-        const input = await field.getByRole('textbox').boundingBox()
-        expect(input!.y - (label!.y + label!.height)).toBeGreaterThanOrEqual(8)
-        await page.getByRole('button', { name: 'Advanced connection settings' }).click()
-        await expect(page.getByRole('combobox', { name: 'Transport protocol' })).toBeVisible()
+        const connection = page.getByRole('region', { name: 'Connection', exact: true })
+        await expect(connection.getByRole('textbox', { name: 'Base URL', exact: true })).toHaveCount(0)
+        await connection.getByRole('button', { name: 'Change endpoint' }).click()
+        await expect(connection.getByRole('textbox', { name: 'Base URL', exact: true })).toBeVisible()
+        await connection.getByRole('button', { name: 'Change advanced connection settings' }).click()
+        await expect(connection.getByRole('combobox', { name: 'Transport protocol' })).toBeVisible()
+        const models = page.getByRole('region', { name: 'Models', exact: true })
+        expect((await models.boundingBox())!.y).toBeGreaterThan((await connection.boundingBox())!.y)
       }
     }
     expect(errors).toEqual([])
@@ -107,7 +97,7 @@ test('provider loading views reuse the ready grid columns', async ({ page }) => 
   for (const view of ['list', 'models']) {
     await page.goto(`/skeleton-contract-test?editor=ai-${view}-loading`)
     if (view === 'models') {
-      await expect(page.getByRole('region', { name: 'Models', exact: true })).toHaveAttribute('data-surface', 'plain')
+      await expect(page.getByRole('region', { name: 'Models', exact: true })).toBeVisible()
     }
     // Column layout settles after the grid measures its container.
     const grid = page.getByRole('table')

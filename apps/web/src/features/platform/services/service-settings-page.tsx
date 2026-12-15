@@ -14,8 +14,12 @@ import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { saveOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
+import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
+import { serviceContainerField } from '@/shared/ui/platform/service-container-field'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
+import { ServiceSummarySection } from '@/shared/ui/platform/service-summary-section'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { OcrServiceFields } from './ocr-service-fields'
@@ -67,6 +71,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
       : 0
   const settings = draft ?? defaultOrchestratorUiSettings.services[serviceId]
   const parsed = settingsSchemas[serviceId].safeParse(draft && { ...draft, endpoint: draft.endpoint?.trim() || null })
+  const serviceContainer = settings.endpoint === initialSettings?.endpoint ? container : undefined
   const errors = parsed.success || disabled ? undefined : z.flattenError(parsed.error).fieldErrors
 
   useEffect(() => {
@@ -139,11 +144,23 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
         }
       >
         {loading || draft ? (
-          <>
+          <SettingsSections>
+            {!loading && serviceContainer ? (
+              <ServiceSummarySection
+                title={t('service.title')}
+                description={t('service.description')}
+                facts={[serviceContainerField(serviceContainer, t('service.container'))]}
+                headerActions={
+                  <ServiceConnectionLinks
+                    containerId={serviceContainer.id}
+                    showContainerLink={false}
+                  />
+                }
+              />
+            ) : null}
             <ServiceConnectionSection
               serviceId={serviceId}
               settings={settings}
-              container={settings.endpoint === initialSettings?.endpoint ? container : undefined}
               disabled={disabled}
               loading={loading}
               errors={errors}
@@ -158,7 +175,7 @@ export const ServiceSettingsPage = <Id extends ServiceId>({
                 onChange={changeSettings}
               />
             ) : null}
-          </>
+          </SettingsSections>
         ) : null}
         {children}
         <UnsavedChangesBar

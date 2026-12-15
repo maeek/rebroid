@@ -316,7 +316,8 @@ test('Docker service edits real limits, retains failed drafts, and leaves connec
   await expect(reads).toHaveValue('8')
   await reads.fill('12')
   await page.getByRole('button', { name: 'Save limits', exact: true }).click()
-  await expect(page.getByText('Docker unavailable.', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Could not save Docker limits', { exact: true })).toBeVisible()
+  await expect(dialog.getByText(/Docker unavailable\./)).toBeVisible()
   await expect(reads).toHaveValue('12')
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 800 })

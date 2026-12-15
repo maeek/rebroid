@@ -280,7 +280,7 @@ export const DataGridWorkspace = ({
           ref={anchorRef}
           className={styles.gridSectionHeader}
         >
-          <h2 className='font-medium touch:text-lg/6'>{sectionTitle}</h2>
+          <h2 className='px-1 text-sm font-medium touch:text-base'>{sectionTitle}</h2>
           <div className={styles.gridSectionFilters}>
             {filterTrigger}
             {filterSummary}

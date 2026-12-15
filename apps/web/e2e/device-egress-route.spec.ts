@@ -22,7 +22,7 @@ test('a device moves to an egress gateway and back from its Network tab', async 
   await section.getByRole('radio', { name: /Through an egress gateway/ }).click()
   await chooseGateway(page, 'Netherlands')
   await expect(page.getByRole('menuitemradio')).toHaveCount(0)
-  await expect(section).toContainText('was')
+  await expect(section).toContainText('Gateway (unsaved change)')
   await expect(section).toContainText('Open connections drop when you switch')
   await page.screenshot({ path: testInfo.outputPath('internet-route-draft.png'), fullPage: true })
 
@@ -52,7 +52,7 @@ test('a device whose gateway is down says it has no internet', async ({ page }, 
   await networkTab(page, 'unreachable')
   const notice = page.getByText('No internet through Sweden VPN')
   await expect(notice).toBeVisible()
-  await expect(page.getByText(/its tunnel is down/i)).toBeVisible()
+  await expect(page.getByRole('paragraph').filter({ hasText: /its tunnel is down/i })).toBeVisible()
   await expect(routeSection(page).getByText('Sweden VPN', { exact: true })).toBeVisible()
   await expect(routeSection(page)).toContainText('Tunnel down')
   await page.screenshot({ path: testInfo.outputPath('internet-route-unreachable.png'), fullPage: true })
@@ -77,15 +77,19 @@ test('the Overview names the gateway and links to the Network tab', async ({ pag
 
 test('a new device can start on an egress gateway', async ({ page }) => {
   await page.goto('/skeleton-contract-test?editor=app')
-  const field = page.getByRole('combobox', { name: /Internet route/ })
-  await field.scrollIntoViewIfNeeded()
-  await expect(field).toContainText('Direct')
-  await field.click()
-  await expect(page.getByRole('option', { name: /Netherlands/ })).toContainText('Tunnel down')
-  await page.getByRole('option', { name: /Sweden VPN/ }).click()
-  await expect(field).toContainText('Sweden VPN')
+  const networking = page.getByRole('button', { name: 'Change networking' })
+  await networking.scrollIntoViewIfNeeded()
+  await networking.click()
+  const route = page.getByRole('radiogroup', { name: 'Internet route' })
+  await expect(route.getByRole('radio', { name: /Direct/ })).toBeChecked()
+  await route.getByRole('radio', { name: /Through an egress gateway/ }).click()
+  const gateway = page.getByRole('button', { name: /^(Change|Choose) gateway$/ })
+  await gateway.click()
+  await expect(page.getByRole('menuitemradio', { name: /Netherlands/ })).toContainText('Tunnel down')
+  await page.getByRole('menuitemradio', { name: /Sweden VPN/ }).click()
+  await expect(page.getByText('Sweden VPN', { exact: true }).first()).toBeVisible()
   // The summary folds away on small screens, so only its presence is checked.
-  await expect(page.getByText(/Approved traffic only · Through Sweden VPN/)).toBeAttached()
+  await expect(page.getByText(/Approved destinations only · Route: Sweden VPN/)).toBeAttached()
 })
 
 test('the device grid marks routed devices with a key that names the gateway', async ({ page }, testInfo) => {

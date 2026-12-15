@@ -40,7 +40,9 @@ export const DataGridTableHeader = <TData extends RowData>({
       role={settingsLayout ? 'rowgroup' : undefined}
       className={cn(
         '[&_tr]:border-b [&_tr]:border-surface-border/50',
-        sticky && 'sticky top-0 z-[2] bg-surface-editor'
+        // Firefox paints collapsed row borders beneath a sticky header's background, so the cells draw the line.
+        sticky &&
+          'sticky top-0 z-[2] bg-surface-editor [&_tr]:border-b-0 [&_th]:shadow-[inset_0_-1px_0_color-mix(in_oklab,var(--color-surface-border)_50%,transparent)]'
       )}
     >
       {table.getHeaderGroups().map((headerGroup, index) => (

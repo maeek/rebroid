@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { IconChevronRight } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useFormatter, useLocale, useTranslations } from 'next-intl'
@@ -110,11 +110,19 @@ const LogEntryDetails = ({ entry, id }: { entry: LogEntryView; id: string }) => 
 }
 
 export const ServiceLogEntryRow = ({
+  ref,
+  index,
+  total,
   entry,
   expanded,
   reference,
   onToggle
 }: {
+  /** Measures the row for the list's virtual scrolling. */
+  ref?: Ref<HTMLLIElement>
+  /** Position in the whole filtered list, since only rows in view are drawn. */
+  index: number
+  total: number
   entry: LogEntryView
   expanded: boolean
   /** The day times are shown relative to: earlier days add their date. */
@@ -126,7 +134,13 @@ export const ServiceLogEntryRow = ({
   const detailsId = `log-entry-${entry.id.replace(/[^a-z0-9_-]/gi, '_')}`
   const fields = formatLogFields(entry.fields)
   return (
-    <li className='min-w-0 border-b border-surface-border/30 last:border-b-0'>
+    <li
+      ref={ref}
+      data-index={index}
+      aria-posinset={index + 1}
+      aria-setsize={total}
+      className={cn('min-w-0 border-b border-surface-border/30', index === total - 1 && 'border-b-0')}
+    >
       <button
         type='button'
         aria-expanded={expanded}

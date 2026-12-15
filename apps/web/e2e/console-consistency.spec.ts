@@ -618,12 +618,6 @@ test('a saved sidebar preference is visible before hydration', async ({ page, ba
 
 test('console anchor offsets account for the preview inset', async ({ page }) => {
   for (const { editor, anchors, mobileOffset, desktopOffset } of [
-    {
-      editor: 'general',
-      anchors: ['appearance', 'profile'],
-      mobileOffset: 80,
-      desktopOffset: 24
-    },
     { editor: 'services-all', anchors: ['firewall'], mobileOffset: 96, desktopOffset: 40 },
     { editor: 'features', anchors: ['feature.ocr'], mobileOffset: 96, desktopOffset: 40 }
   ]) {

@@ -13,7 +13,7 @@ type ExternalState = ExternalDevice['connection']['state']
  * Labels an app state by its stable id (`applications.state.app.<id>`). A state without a translation shows the
  * label the server sent, so a new state is never blank.
  */
-export function useAppStatusKeyLabel() {
+function useAppStatusKeyLabel() {
   const t = useTranslations('applications.state.app')
   return useCallback(
     (statusKey: string | null | undefined, fallback: string) => {

@@ -52,7 +52,7 @@ test('previews workflow YAML immediately and swaps in Monaco', async ({ page, is
       await page.getByRole('button', { name: 'More workflow actions' }).click()
       await page.getByRole('menuitemradio', { name: 'YAML', exact: true }).click()
     } else {
-      await page.getByRole('button', { name: 'YAML', exact: true }).click()
+      await page.getByRole('radio', { name: 'YAML', exact: true }).click()
     }
     const surface = page.getByLabel('Automation YAML editor', { exact: true })
     await expect(surface.getByRole('status')).toHaveText('Loading editor…')

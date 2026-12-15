@@ -1,8 +1,7 @@
 import { useTranslations } from 'next-intl'
-import { FormField } from '@/components/ui/form-field'
-import { Section } from '@/components/ui/section'
 import { Switch } from '@/components/ui/switch'
 import { ServiceConnectionLinks } from '@/shared/ui/platform/service-connection-links'
+import { SettingsField } from '@/shared/ui/settings/settings-layout'
 import { ProviderBillingIssueNotice } from './provider-billing-issue'
 import { ProviderConnectionFields } from './provider-connection-fields'
 import type { ProviderFormState } from './provider-form-model'
@@ -23,36 +22,35 @@ export const ProviderConnectionSection = ({
 }) => {
   const t = useTranslations('settingsOrchestrator.ai.connection')
   return (
-    <Section
-      surface='plain'
-      title={t('title')}
-      description={t('description')}
+    <fieldset
+      disabled={disabled}
+      className='grid min-w-0 gap-8'
     >
-      {billingIssue ? <ProviderBillingIssueNotice issue={billingIssue} /> : null}
-      <fieldset
-        disabled={disabled}
-        className='grid min-w-0 gap-6'
-      >
-        <FormField
-          controlId='provider-edit-enabled'
-          label={t('enabled')}
-          field='enabled'
-          description={t('enabledDescription')}
-          layout='vertical'
-        >
-          <Switch
-            checked={provider.enabled}
-            disabled={disabled}
-            onCheckedChange={enabled => onChange({ enabled })}
-          />
-        </FormField>
-        <ProviderConnectionFields
-          provider={provider}
-          mode='edit'
-          onChange={onChange}
-        />
-      </fieldset>
-      <ServiceConnectionLinks containerId={containerId} />
-    </Section>
+      <ProviderConnectionFields
+        provider={provider}
+        mode='edit'
+        layout='settings'
+        onChange={onChange}
+        settingsSection={{
+          description: t('description'),
+          actions: containerId ? <ServiceConnectionLinks containerId={containerId} /> : undefined,
+          notice: billingIssue ? <ProviderBillingIssueNotice issue={billingIssue} /> : undefined,
+          leadingRows: (
+            <SettingsField
+              controlId='provider-edit-enabled'
+              label={t('enabled')}
+              field='enabled'
+              description={t('enabledDescription')}
+            >
+              <Switch
+                checked={provider.enabled}
+                disabled={disabled}
+                onCheckedChange={enabled => onChange({ enabled })}
+              />
+            </SettingsField>
+          )
+        }}
+      />
+    </fieldset>
   )
 }

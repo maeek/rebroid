@@ -1,4 +1,4 @@
-export const appResourceLabels = {
+const appResourceLabels = {
   overview: 'Overview',
   configuration: 'Configuration',
   network: 'Network',

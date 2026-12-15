@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { IconArrowDown, IconChevronDown, IconChevronUp, IconDownload, IconSearch } from '@tabler/icons-react'
+import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -154,6 +155,11 @@ const SourceFilter = ({
   )
 }
 
+/** Logs longer than this draw only the lines in view; shorter ones stay whole for the browser's own find. */
+const virtualizeFromLines = 300
+/** One unwrapped line: 1.3125rem. */
+const estimatedLineHeight = 21
+
 const lineGrid = (lineNumbers: boolean, timestamps: boolean) => {
   if (lineNumbers && timestamps) return 'grid-cols-[3.25rem_auto_minmax(0,1fr)]'
   if (lineNumbers) return 'grid-cols-[3.25rem_minmax(0,1fr)]'
@@ -217,6 +223,8 @@ export const LogsConsole = ({
   output?: LogsConsoleOutput
   statusBar?: LogsConsoleStatusBar
 }) => {
+  // The line virtualizer changes its answers without changing identity, so this renders without memoization.
+  'use no memo'
   const t = useTranslations('sharedUi.logs')
   const locale = useLocale()
   const format = useFormatters()
@@ -263,15 +271,37 @@ export const LogsConsole = ({
   const visibleText = useMemo(() => visible.map(line => lineToText(line, timestamps)).join('\n'), [visible, timestamps])
   const collectedAt = useMemo(() => new Date(log?.collectedAt ?? 0), [log?.collectedAt])
 
-  const { outputRef, onScroll, isAtBottom, scrollToLatest } = useFollowOutput<HTMLPreElement>(visibleText, followOutput)
+  const { outputRef, onScroll, isAtBottom, scrollToLatest, keepFollowing } = useFollowOutput<HTMLPreElement>(
+    visible,
+    followOutput
+  )
+  const virtualized = !loading && visible.length > virtualizeFromLines
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer<HTMLPreElement, HTMLSpanElement>({
+    count: visible.length,
+    enabled: virtualized,
+    estimateSize: () => estimatedLineHeight,
+    getItemKey: index => visible[index]?.number ?? index,
+    getScrollElement: () => outputRef.current,
+    initialRect: { width: 0, height: 480 },
+    overscan: 20,
+    useFlushSync: false
+  })
+  // Measured lines change the virtual height after the first scroll to the end, so follow it again.
+  const virtualHeight = virtualized ? virtualizer.getTotalSize() : 0
+  useEffect(() => {
+    if (virtualHeight) keepFollowing()
+  }, [virtualHeight, keepFollowing])
   const [query, setQuery] = useState('')
   const search = useDeferredValue(query.trim())
   const segments = useMemo(() => visible.map(line => line.segments), [visible])
   const matches = useMemo(() => findLogMatches(segments, search), [segments, search])
   const [selected, setSelected] = useState(0)
   const current = matches.length ? Math.min(selected, matches.length - 1) : -1
+  const currentLine = current >= 0 ? matches[current].line : -1
   const currentMark = useRef<HTMLElement | null>(null)
   const [jump, setJump] = useState(0)
+  const handledJump = useRef(0)
 
   const matchesByLine = useMemo(() => {
     const byLine = new Map<number, (LogMatch & { index: number })[]>()
@@ -279,14 +309,21 @@ export const LogsConsole = ({
     return byLine
   }, [matches])
 
-  // Bring the selected match into view inside the output only, never by scrolling the page.
+  // Bring the selected match into view inside the output only, never by scrolling the page. A live
+  // update that moves the match does not scroll; only choosing a match does.
   useEffect(() => {
+    if (jump === handledJump.current || currentLine < 0) return
+    handledJump.current = jump
+    if (virtualized) {
+      virtualizer.scrollToIndex(currentLine, { align: 'center' })
+      return
+    }
     const mark = currentMark.current
     const container = outputRef.current
-    if (!mark || !container || jump === 0) return
+    if (!mark || !container) return
     const top = mark.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop
     container.scrollTop = Math.max(0, top - container.clientHeight / 2)
-  }, [jump, outputRef])
+  }, [currentLine, jump, outputRef, virtualized, virtualizer])
 
   const step = (direction: 1 | -1) => {
     if (!matches.length) return
@@ -322,6 +359,72 @@ export const LogsConsole = ({
   if (endDetail === undefined && log?.collectedAt && showCollectedAt) {
     const collected = formatCollectedAt ? formatCollectedAt(log.collectedAt) : format.dateTime(log.collectedAt)
     endDetail = collectedAtPrefix ? `${collectedAtPrefix} ${collected}` : t('collectedAt', { time: collected })
+  }
+
+  const renderLine = (line: ConsoleLine, index: number, item?: VirtualItem) => {
+    const lineMatches = matchesByLine.get(index) ?? []
+    const pieces = highlightLine(
+      line.segments,
+      lineMatches.map(match => ({ start: match.start, end: match.end, current: match.index === current }))
+    )
+    const stderr = line.stream === 'stderr'
+    const failed = line.severity === 'error' || line.severity === 'fatal'
+    return (
+      <span
+        key={line.number}
+        ref={item ? virtualizer.measureElement : undefined}
+        data-index={item?.index}
+        data-stream={line.stream}
+        data-severity={line.severity}
+        data-line={lineNumbers ? line.number : undefined}
+        className={cn(
+          'grid min-h-[1.3125rem] gap-x-3 px-4',
+          // Numbers come from an attribute so they stay out of copied text and the accessible name.
+          lineNumbers &&
+            'before:text-right before:text-terminal-subtle before:tabular-nums before:select-none before:content-[attr(data-line)]',
+          lineGrid(lineNumbers, timestamps),
+          wrap ? 'w-full' : 'w-max min-w-full',
+          (stderr || failed) && 'bg-terminal-danger-row'
+        )}
+      >
+        {timestamps ? (
+          <span
+            title={line.timestamp ?? undefined}
+            className='text-terminal-muted/80 tabular-nums select-none'
+          >
+            {line.timestamp ? formatLogTime(line.timestamp, collectedAt, locale) : ''}
+          </span>
+        ) : null}
+        <span className={cn('min-w-0', stderr && 'text-terminal-danger')}>
+          {pieces.map((piece, pieceIndex) => {
+            if (piece.match) {
+              return (
+                <mark
+                  key={pieceIndex}
+                  ref={piece.match === 'current' ? element => void (currentMark.current = element) : undefined}
+                  data-current={piece.match === 'current' || undefined}
+                  style={piece.style}
+                  className='rounded-[3px] bg-terminal-match px-px text-terminal-match-foreground data-current:bg-terminal-match-current data-current:text-terminal-match-current-foreground'
+                >
+                  {piece.content}
+                </mark>
+              )
+            }
+            if (piece.style) {
+              return (
+                <span
+                  key={pieceIndex}
+                  style={piece.style}
+                >
+                  {piece.content}
+                </span>
+              )
+            }
+            return piece.content
+          })}
+        </span>
+      </span>
+    )
   }
 
   return (
@@ -449,11 +552,11 @@ export const LogsConsole = ({
         </IconToolButton>
         {onRefresh ? (
           <PlatformPageRefreshButton
-            showLabel
+            label={t('refresh')}
+            size='icon-sm'
             variant='outline'
             disabled={loading || refreshDisabled}
             isRefreshing={isRefreshing}
-            pendingLabel={t('refresh')}
             refreshResult={refreshResult}
             onRefresh={onRefresh}
           />
@@ -466,7 +569,7 @@ export const LogsConsole = ({
           aria-label={outputLabel}
           tabIndex={loading ? undefined : 0}
           className={cn(
-            'min-h-0 flex-1 overflow-auto py-2.5 font-mono text-code outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
+            'min-h-0 flex-auto overflow-auto py-2.5 font-mono text-code outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset',
             outputClassName,
             wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'
           )}
@@ -483,73 +586,20 @@ export const LogsConsole = ({
               />
             </span>
           ) : null}
-          {!loading && hasText
-            ? visible.map((line, index) => {
-                const lineMatches = matchesByLine.get(index) ?? []
-                const pieces = highlightLine(
-                  line.segments,
-                  lineMatches.map(match => ({ start: match.start, end: match.end, current: match.index === current }))
-                )
-                const stderr = line.stream === 'stderr'
-                const failed = line.severity === 'error' || line.severity === 'fatal'
-                return (
-                  <span
-                    key={line.number}
-                    data-stream={line.stream}
-                    data-severity={line.severity}
-                    data-line={lineNumbers ? line.number : undefined}
-                    className={cn(
-                      'grid min-h-[1.3125rem] gap-x-3 px-4',
-                      // Numbers come from an attribute so they stay out of copied text and the accessible name.
-                      lineNumbers &&
-                        'before:text-right before:text-terminal-subtle before:tabular-nums before:select-none before:content-[attr(data-line)]',
-                      lineGrid(lineNumbers, timestamps),
-                      wrap ? 'w-full' : 'w-max min-w-full',
-                      (stderr || failed) && 'bg-terminal-danger-row'
-                    )}
-                  >
-                    {timestamps ? (
-                      <span
-                        title={line.timestamp ?? undefined}
-                        className='text-terminal-muted/80 tabular-nums select-none'
-                      >
-                        {line.timestamp ? formatLogTime(line.timestamp, collectedAt, locale) : ''}
-                      </span>
-                    ) : null}
-                    <span className={cn('min-w-0', stderr && 'text-terminal-danger')}>
-                      {pieces.map((piece, pieceIndex) => {
-                        if (piece.match) {
-                          return (
-                            <mark
-                              key={pieceIndex}
-                              ref={
-                                piece.match === 'current' ? element => void (currentMark.current = element) : undefined
-                              }
-                              data-current={piece.match === 'current' || undefined}
-                              style={piece.style}
-                              className='rounded-[3px] bg-terminal-match px-px text-terminal-match-foreground data-current:bg-terminal-match-current data-current:text-terminal-match-current-foreground'
-                            >
-                              {piece.content}
-                            </mark>
-                          )
-                        }
-                        if (piece.style) {
-                          return (
-                            <span
-                              key={pieceIndex}
-                              style={piece.style}
-                            >
-                              {piece.content}
-                            </span>
-                          )
-                        }
-                        return piece.content
-                      })}
-                    </span>
-                  </span>
-                )
-              })
-            : null}
+          {!loading && hasText && virtualized ? (
+            <span
+              className='relative block'
+              style={{ height: virtualizer.getTotalSize() }}
+            >
+              <span
+                className={cn('absolute top-0 left-0 block', wrap ? 'w-full' : 'w-max min-w-full')}
+                style={{ transform: `translateY(${virtualizer.getVirtualItems()[0]?.start ?? 0}px)` }}
+              >
+                {virtualizer.getVirtualItems().map(item => renderLine(visible[item.index], item.index, item))}
+              </span>
+            </span>
+          ) : null}
+          {!loading && hasText && !virtualized ? visible.map((line, index) => renderLine(line, index)) : null}
           {!loading && !hasText ? (
             <span className='block px-4 py-1 whitespace-normal text-terminal-muted'>
               {lines.length ? t('allHidden') : emptyMessage}

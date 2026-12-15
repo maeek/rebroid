@@ -24,7 +24,7 @@ it('reads the requested range for an administrator', async () => {
 })
 
 it('refuses other users and ranges outside the limits before calling the orchestrator', async () => {
-  await expect(readServiceLogs({ tail: 5000, sinceSeconds: null })).rejects.toThrow('Choose a line count')
+  await expect(readServiceLogs({ tail: 10_001, sinceSeconds: null })).rejects.toThrow('Choose a line count')
   await expect(readServiceLogs({ tail: Number.NaN, sinceSeconds: null })).rejects.toThrow('Choose a line count')
   vi.mocked(requireAdmin).mockRejectedValue(new Error('Forbidden'))
   await expect(readServiceLogs({ tail: 100, sinceSeconds: null })).rejects.toThrow('Forbidden')

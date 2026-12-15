@@ -41,7 +41,7 @@
       "egressGateways": "Egress gateways",
       "featureManagement": "Feature management",
       "aiProviders": "AI providers",
-      "ocrConfiguration": "OCR configuration",
+      "ocrConfiguration": "OCR perception",
       "users": "Users",
       "groups": "Groups",
       "accountPolicy": "Account policy",

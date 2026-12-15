@@ -141,11 +141,13 @@ export const checkAutomationAiProviderHealthAction = async (
   return orchestratorSettingsClient.checkAiProviderHealth(providerId, modelId, role)
 }
 
-export const listAutomationAiProviderRemoteModelsAction = async (requestedProviderId: string) => {
-  const { providerId } = parseActionInput(providerTarget, { providerId: requestedProviderId })
-  await requireAdmin()
-  return orchestratorSettingsClient.listAiProviderRemoteModels(providerId)
-}
+/** Returns a result: a thrown error loses its message in production builds and shows as a React error code. */
+export const listAutomationAiProviderRemoteModelsAction = async (requestedProviderId: string) =>
+  runSafeAction(async () => {
+    const { providerId } = parseActionInput(providerTarget, { providerId: requestedProviderId })
+    await requireAdmin()
+    return orchestratorSettingsClient.listAiProviderRemoteModels(providerId)
+  })
 
 export const createAutomationAiProviderModelAction = async (
   requestedProviderId: string,

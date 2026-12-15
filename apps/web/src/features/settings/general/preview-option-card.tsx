@@ -7,7 +7,8 @@ import { focusRingClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 
 /** Lays out preview cards so theme and viewer cards share one column width. */
-export const previewOptionGridClassName = 'grid gap-2 grid-cols-2 @min-[48rem]/settings-panel:grid-cols-4'
+export const previewOptionGridClassName =
+  'grid gap-2 grid-cols-[repeat(2,minmax(0,15rem))] @min-[48rem]/settings-panel:grid-cols-[repeat(4,minmax(0,15rem))]'
 
 /**
  * One choice in a radio group, drawn as a picture of the result with its name underneath.
@@ -56,17 +57,27 @@ export const PreviewOptionCard = <Value extends string>({
   </Radio.Root>
 )
 
-/** Stands in for `count` cards while the page loads. */
-export const PreviewOptionCardPlaceholders = ({ count }: { count: number }) => (
+/**
+ * Stands in for cards while the page loads. Each placeholder keeps the card's frame and carries its title
+ * invisibly, so it wraps and hides the icon exactly as the loaded card does.
+ */
+export const PreviewOptionCardPlaceholders = ({ titles }: { titles: readonly string[] }) => (
   <div
     aria-hidden='true'
     className={previewOptionGridClassName}
   >
-    {Array.from({ length: count }, (_, index) => (
+    {titles.map(title => (
       <Skeleton
-        key={index}
-        className='h-41 rounded-control'
-      />
+        key={title}
+        className='grid min-w-0 content-start gap-1 border border-transparent p-1.5'
+      >
+        <span className='block h-26' />
+        <span className='invisible flex min-h-9 min-w-0 items-center gap-3 px-1.5 pt-1.5 pb-1'>
+          <span className='size-8 shrink-0 @max-[34rem]/settings-panel:hidden' />
+          <span className='min-w-0 flex-1 text-sm leading-5 font-medium break-words touch:text-base/6'>{title}</span>
+          <span className='size-4 shrink-0' />
+        </span>
+      </Skeleton>
     ))}
   </div>
 )

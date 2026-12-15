@@ -3,7 +3,6 @@ import { IconPencil, IconTrash } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
-import { Section } from '@/components/ui/section'
 import { useAiModelLabels } from '@/shared/ui/ai/use-ai-model-labels'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -136,117 +135,111 @@ export const ProvidersGrid = ({
   }))
 
   return (
-    <Section
-      surface='plain'
-      title={t('title')}
-      description={t('description')}
-      contentClassName='gap-4'
+    <DataGridWorkspace
+      sectionTitle={t('title')}
+      search={{
+        value: searchDraft,
+        applied: search,
+        scope: 'aiProviders',
+        placeholder: t('search'),
+        items: searchItems,
+        onChange: setSearchDraft,
+        onSubmit: setSearch
+      }}
+      selection={{
+        count: selectedIds.size,
+        actions: (
+          <>
+            <Button
+              type='button'
+              variant='ghost'
+              disabled={busyId === 'bulk'}
+              onClick={onEnableSelected}
+            >
+              {t('enableSelected')}
+            </Button>
+            <Button
+              type='button'
+              variant='ghost'
+              disabled={busyId === 'bulk'}
+              onClick={onDisableSelected}
+            >
+              {t('disableSelected')}
+            </Button>
+            <Button
+              type='button'
+              variant='danger-ghost'
+              disabled={busyId === 'bulk'}
+              onClick={onDeleteSelected}
+            >
+              {t('deleteSelected')}
+            </Button>
+          </>
+        )
+      }}
+      disabled={loading}
     >
-      <DataGridWorkspace
-        search={{
-          value: searchDraft,
-          applied: search,
-          scope: 'aiProviders',
-          placeholder: t('search'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
-        }}
-        selection={{
-          count: selectedIds.size,
-          actions: (
+      <DataGrid
+        columns={columns}
+        data={visibleProviders}
+        virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search }}
+        getRowId={provider => provider.id}
+        selection={{ selectedIds, onSelectedIdsChange }}
+        minWidth='58rem'
+        loading={loading ? { rowCount: 5 } : false}
+        emptyState={
+          <DataGridEmptyState
+            artwork='models'
+            artworkSize='page'
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
+          />
+        }
+        rowContextMenu={row => {
+          const provider = row.original
+          const hasBulkSelection = selectedIds.has(provider.id) && selectedIds.size > 1
+          return (
             <>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={busyId === 'bulk'}
-                onClick={onEnableSelected}
+              {hasBulkSelection ? (
+                <>
+                  <ContextMenuItem
+                    disabled={busyId === 'bulk'}
+                    onSelect={onEnableSelected}
+                  >
+                    {t('enableSelectedCount', { count: selectedIds.size })}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    disabled={busyId === 'bulk'}
+                    onSelect={onDisableSelected}
+                  >
+                    {t('disableSelectedCount', { count: selectedIds.size })}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    className='text-danger focus:text-danger'
+                    disabled={busyId === 'bulk'}
+                    onSelect={onDeleteSelected}
+                  >
+                    <IconTrash className='size-4' />
+                    {t('deleteSelectedCount', { count: selectedIds.size })}
+                  </ContextMenuItem>
+                </>
+              ) : null}
+              <ContextMenuItem onSelect={() => onEdit(provider)}>
+                <IconPencil className='size-4' />
+                {t('edit')}
+              </ContextMenuItem>
+              <ContextMenuItem
+                className='text-danger focus:text-danger'
+                disabled={busyId === provider.id}
+                onSelect={() => onDelete(provider)}
               >
-                {t('enableSelected')}
-              </Button>
-              <Button
-                type='button'
-                variant='ghost'
-                disabled={busyId === 'bulk'}
-                onClick={onDisableSelected}
-              >
-                {t('disableSelected')}
-              </Button>
-              <Button
-                type='button'
-                variant='danger-ghost'
-                disabled={busyId === 'bulk'}
-                onClick={onDeleteSelected}
-              >
-                {t('deleteSelected')}
-              </Button>
+                <IconTrash className='size-4' />
+                {t('delete')}
+              </ContextMenuItem>
             </>
           )
         }}
-        disabled={loading}
-      >
-        <DataGrid
-          columns={columns}
-          data={visibleProviders}
-          virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search }}
-          getRowId={provider => provider.id}
-          selection={{ selectedIds, onSelectedIdsChange }}
-          minWidth='58rem'
-          loading={loading ? { rowCount: 5 } : false}
-          emptyState={
-            <DataGridEmptyState
-              artwork='models'
-              artworkSize='page'
-              title={t('emptyTitle')}
-              description={t('emptyDescription')}
-            />
-          }
-          rowContextMenu={row => {
-            const provider = row.original
-            const hasBulkSelection = selectedIds.has(provider.id) && selectedIds.size > 1
-            return (
-              <>
-                {hasBulkSelection ? (
-                  <>
-                    <ContextMenuItem
-                      disabled={busyId === 'bulk'}
-                      onSelect={onEnableSelected}
-                    >
-                      {t('enableSelectedCount', { count: selectedIds.size })}
-                    </ContextMenuItem>
-                    <ContextMenuItem
-                      disabled={busyId === 'bulk'}
-                      onSelect={onDisableSelected}
-                    >
-                      {t('disableSelectedCount', { count: selectedIds.size })}
-                    </ContextMenuItem>
-                    <ContextMenuItem
-                      className='text-danger focus:text-danger'
-                      disabled={busyId === 'bulk'}
-                      onSelect={onDeleteSelected}
-                    >
-                      <IconTrash className='size-4' />
-                      {t('deleteSelectedCount', { count: selectedIds.size })}
-                    </ContextMenuItem>
-                  </>
-                ) : null}
-                <ContextMenuItem onSelect={() => onEdit(provider)}>
-                  <IconPencil className='size-4' />
-                  {t('edit')}
-                </ContextMenuItem>
-                <ContextMenuItem
-                  className='text-danger focus:text-danger'
-                  disabled={busyId === provider.id}
-                  onSelect={() => onDelete(provider)}
-                >
-                  <IconTrash className='size-4' />
-                  {t('delete')}
-                </ContextMenuItem>
-              </>
-            )
-          }}
-        />
-      </DataGridWorkspace>
-    </Section>
+      />
+    </DataGridWorkspace>
   )
 }

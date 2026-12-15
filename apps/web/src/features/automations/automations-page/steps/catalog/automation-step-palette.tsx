@@ -82,7 +82,7 @@ const presentationRank = (uses: string) => {
  * Every step people can add, grouped in the catalog's order. Within a group the common steps come first: the blocks
  * lead Flow control, and actions follow the presentation table's order.
  */
-export const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPaletteText) => {
+const stepPaletteGroups = (commands: readonly AutomationCommand[], text: StepPaletteText) => {
   const { label } = text
   const items: StepPaletteItem[] = [
     ...blockOptions(text).map(option => ({

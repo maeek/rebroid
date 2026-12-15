@@ -49,6 +49,20 @@ export const EgressRouteDownNotice = ({
 }
 
 /**
+ * A saved gateway stays listed while the options load or if they could not be read, and shows this device's route
+ * state, which can differ from the gateway's own state when the tunnel is down.
+ */
+const listedGateways = <Option extends { id: string; name: string; state: string }>(
+  options: readonly Option[],
+  route: { gatewayId: string; gatewayName: string; state: Option['state'] } | null | undefined
+): Option[] => {
+  if (!route) return [...options]
+  if (!options.some(option => option.id === route.gatewayId))
+    return [{ id: route.gatewayId, name: route.gatewayName, state: route.state } as Option, ...options]
+  return options.map(option => (option.id === route.gatewayId ? { ...option, state: route.state } : option))
+}
+
+/**
  * The Internet route of a device: Direct, or through one of the egress gateways. `value` is the chosen gateway id,
  * null for Direct, or an empty string while "Through an egress gateway" waits for a choice.
  */
@@ -126,11 +140,7 @@ export const EgressRouteFields = ({
 
   const mode: RouteMode = value === null ? 'direct' : 'gateway'
   const options = gateways.options
-  // A saved gateway stays listed while the options load or if they could not be read.
-  const listed =
-    route && !options.some(option => option.id === route.gatewayId)
-      ? [{ id: route.gatewayId, name: route.gatewayName, state: route.state }, ...options]
-      : options
+  const listed = listedGateways(options, route)
 
   const chooseMode = (next: RouteMode) => {
     if (next === 'direct') return onChange(null)

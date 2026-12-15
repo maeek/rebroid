@@ -26,7 +26,7 @@ test('signed-out branding and form follow the console design across themes', asy
   const header = page.getByRole('banner')
   const logo = header.getByRole('link', { name: 'Rebroid', exact: true }).locator('img')
   await expect(logo).toBeVisible()
-  await expect(logo).toHaveAttribute('src', '/rebroid-icon.svg')
+  await expect(logo).toHaveAttribute('src', '/rebroid-mark.svg')
   await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
   await expect(page.locator('head link[rel="icon"]')).toHaveAttribute('href', '/rebroid-icon.svg')
 
@@ -36,7 +36,7 @@ test('signed-out branding and form follow the console design across themes', asy
     await header.getByRole('button', { name: 'Choose theme' }).click()
     await page.getByRole('menuitemradio', { name: theme, exact: true }).click()
     await expect(page.locator('html')).toHaveClass(new RegExp(theme.toLowerCase()))
-    await expect(logo).toHaveAttribute('src', '/rebroid-icon.svg')
+    await expect(logo).toHaveAttribute('src', '/rebroid-mark.svg')
     const editorBackground = await panel.evaluate(element => {
       const probe = document.createElement('span')
       probe.style.backgroundColor = 'hsl(var(--surface-editor))'

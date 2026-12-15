@@ -109,7 +109,7 @@ export type CanvasLabels = {
   jumps: (count: number) => string
 }
 
-export const englishCanvasLabels: CanvasLabels = {
+const englishCanvasLabels: CanvasLabels = {
   then: 'Then',
   otherwise: 'Otherwise',
   eachTime: 'Each time',

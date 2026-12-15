@@ -1,3 +1,4 @@
+import { fieldValuesEqual } from '@/components/ui/field-changes'
 import type { AutomationAiProvider, AutomationAiProviderModel } from '@/shared/contracts/ai-provider'
 
 export type AutomationAiProviderModelRole = AutomationAiProviderModel['roles'][number]
@@ -133,3 +134,18 @@ export const setDefaultProviderModelAt = (
         ? Array.from(new Set([...model.defaultFor, role])).filter(item => model.roles.includes(item))
         : model.defaultFor.filter(item => item !== role)
   }))
+
+/** Counts changed connection fields and added, removed or edited models, for the unsaved changes bar. */
+export const countProviderChanges = (draft: ProviderFormState, saved: ProviderFormState) => {
+  const current = normalizeProviderForm(draft)
+  const baseline = normalizeProviderForm(saved)
+  const fields = (Object.keys(current) as (keyof AutomationAiProvider)[]).filter(
+    key => key !== 'models' && !fieldValuesEqual(current[key], baseline[key])
+  ).length
+  const savedModels = new Map(baseline.models.map(model => [model.id, model]))
+  const draftIds = new Set(current.models.map(model => model.id))
+  const models =
+    current.models.filter(model => !fieldValuesEqual(model, savedModels.get(model.id))).length +
+    baseline.models.filter(model => !draftIds.has(model.id)).length
+  return fields + models
+}

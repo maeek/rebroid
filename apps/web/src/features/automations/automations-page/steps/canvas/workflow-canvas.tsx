@@ -189,10 +189,21 @@ export function WorkflowCanvas({
     (duration = 200) => {
       const measured = getInsets?.() ?? null
       setInsets(measured)
+      const instance = flow.current
+      if (!instance) return
       // Steps off screen are never drawn, so never measured: fit by their declared sizes, or only the drawn ones count.
-      void flow.current?.fitView({ duration, maxZoom: 1, padding: fitPadding(measured), includeHiddenNodes: true })
+      void instance
+        .fitView({ duration, maxZoom: 1, padding: fitPadding(measured), includeHiddenNodes: true })
+        .then(() => {
+          // A drawing too tall to fit is centred at the smallest zoom: show its start below the toolbar instead.
+          const drawingTop = Math.min(...layout.nodes.map(node => node.y))
+          if (!Number.isFinite(drawingTop)) return
+          const { x, y, zoom } = instance.getViewport()
+          const offset = (measured?.top ?? edgeGap) - (drawingTop * zoom + y)
+          if (offset > 0) void instance.setViewport({ x, y: y + offset, zoom }, { duration: duration && 150 })
+        })
     },
-    [getInsets]
+    [getInsets, layout]
   )
   const relayout = useCallback(() => {
     const measured = getInsets?.() ?? null

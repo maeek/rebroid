@@ -33,10 +33,13 @@
     "title": "Orkiestrator",
     "description": "Cykl życia aplikacji i API platformy.",
     "summary": "API platformy",
-    "connectionDescription": "Zarządzane przez konfigurację wdrożenia.",
     "apiUrl": "Adres URL API",
     "relatedDocker": "Diagnostyka i limity Dockera",
-    "relatedAndroid": "Domyślne ustawienia Androida"
+    "relatedAndroid": "Domyślne ustawienia Androida",
+    "relatedTitle": "Powiązane ustawienia",
+    "relatedDescription": "Strony konfigurujące to, co uruchamia orkiestrator.",
+    "relatedDockerDescription": "Wywołania Dockera, czasy i limity współbieżności.",
+    "relatedAndroidDescription": "Obraz środowiska, renderowanie i przesyłanie dla nowych urządzeń."
   },
   "docker": {
     "title": "Docker",
@@ -81,8 +84,14 @@
     "failedTitle": "Nie udało się wczytać linków do logów Dockera",
     "previousShown": "Nadal wyświetlane są wcześniej dopasowane kontenery."
   },
+  "service": {
+    "title": "Usługa",
+    "description": "Zarządzane przez konfigurację wdrożenia.",
+    "container": "Kontener"
+  },
   "connection": {
     "title": "Połączenie",
+    "description": "Jak Rebroid łączy się z usługą.",
     "endpoint": "Punkt końcowy",
     "endpointDescription": {
       "ocr": "Bazowy adres URL HTTP usługi pomocniczej OCR.",
@@ -93,8 +102,8 @@
     "timeoutError": "Wpisz liczbę całkowitą od {min, number} do {max, number} ms."
   },
   "ocr": {
-    "title": "Ustawienia",
-    "description": "Steruj wstępnym przetwarzaniem obrazu i rozpoznawaniem tekstu.",
+    "title": "Rozpoznawanie tekstu",
+    "description": "Wstępne przetwarzanie obrazu i limity rozpoznawania.",
     "maxImageDimension": "Maks. rozmiar obrazu",
     "maxImageDimensionDescription": "Największy wymiar obrazu po przeskalowaniu.",
     "maxImageDimensionError": "Wpisz liczbę całkowitą od {min, number} do {max, number} px.",
