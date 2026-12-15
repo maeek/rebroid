@@ -131,8 +131,6 @@ it('uses the same two table headers during loading and renders compact empty sta
   const { rerender } = render(<WebhookEditorPageSkeleton />)
   const listeners = screen.getByRole('region', { name: 'Listeners' })
   const deliveries = screen.getByRole('region', { name: 'Recent deliveries' })
-  expect(listeners).toHaveAttribute('data-surface', 'plain')
-  expect(deliveries).toHaveAttribute('data-surface', 'plain')
   expect(within(listeners).getByRole('columnheader', { name: /Input mappings/ })).toBeVisible()
   expect(within(deliveries).getByRole('columnheader', { name: /Delivery ID/ })).toBeVisible()
   expect(screen.queryByText('No deliveries yet')).toBeNull()

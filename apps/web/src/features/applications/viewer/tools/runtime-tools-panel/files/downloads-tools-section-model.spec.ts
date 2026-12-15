@@ -4,7 +4,6 @@ import {
   runtimeFileCanPreview,
   runtimeFileEntryDetail,
   runtimeFileNameError,
-  runtimeFilesRootPath,
   runtimeItemLabel,
   runtimePathForPartIndex,
   runtimePathParts
@@ -23,7 +22,6 @@ const runtimeFile = (override: Partial<ApplicationRuntimeFile>): ApplicationRunt
 
 describe('downloads tools section model', () => {
   it('builds runtime path breadcrumbs', () => {
-    expect(runtimeFilesRootPath).toBe('/data')
     expect(runtimePathParts('/data/downloads/screens')).toEqual(['data', 'downloads', 'screens'])
     expect(runtimePathForPartIndex(['data', 'downloads', 'screens'], 1)).toBe('/data/downloads')
   })

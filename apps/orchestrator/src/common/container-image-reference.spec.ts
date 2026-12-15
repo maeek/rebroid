@@ -8,6 +8,9 @@ describe('resolveContainerImage', () => {
     expect(
       resolveContainerImage('example.com/org/app', 'registry.internal'),
     ).toBe('example.com/org/app');
+    expect(
+      resolveContainerImage(' localhost/redroid:1 ', 'registry.internal'),
+    ).toBe('localhost/redroid:1');
   });
 
   it('prepends registry for relative images', () => {
@@ -19,17 +22,5 @@ describe('resolveContainerImage', () => {
   it('normalizes registry prefixes and leaves names untouched when no registry configured', () => {
     expect(resolveContainerImage(' app-image:1 ', null)).toBe('app-image:1');
     expect(resolveContainerImage('app-image:1', '  ')).toBe('app-image:1');
-  });
-
-  it('does not prepend to images already containing a registry host', () => {
-    expect(
-      resolveContainerImage(
-        ' ghcr.io/redroid/redroid:14 ',
-        'registry.internal',
-      ),
-    ).toBe('ghcr.io/redroid/redroid:14');
-    expect(
-      resolveContainerImage(' localhost/redroid:1 ', 'registry.internal'),
-    ).toBe('localhost/redroid:1');
   });
 });

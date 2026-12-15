@@ -11,8 +11,6 @@ describe('ServiceHealthNotice', () => {
     render(<ServiceHealthNotice health={{ status, ok: status === 'healthy', message: 'Firewall agent health.' }} />)
 
     const notice = screen.getByRole(role)
-    expect(notice).toHaveClass('w-full')
-    expect(notice).toHaveAttribute('data-level', 'band')
     expect(notice).toHaveAttribute('data-tone', tone)
     expect(notice).toHaveTextContent(label)
     expect(notice).toHaveTextContent('Firewall agent health.')

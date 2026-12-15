@@ -13,7 +13,7 @@ const phaseLabels: Record<BackupJobPhase, string> = {
   done: 'Done'
 }
 
-export const backupPhaseLabel = (phase: BackupJobPhase) => phaseLabels[phase]
+const backupPhaseLabel = (phase: BackupJobPhase) => phaseLabels[phase]
 
 export const isActiveBackupJob = (job: BackupJob) => job.status === 'queued' || job.status === 'running'
 

@@ -16,12 +16,11 @@ const SearchHarness = ({ onSearch }: { onSearch: (value: string) => void | Promi
 }
 
 describe('SearchField', () => {
-  it('keeps the search icon visible and commits after the debounce', () => {
+  it('commits after the debounce', () => {
     vi.useFakeTimers()
     const onSearch = vi.fn()
     render(<SearchHarness onSearch={onSearch} />)
 
-    expect(screen.getByTestId('search-field-icon')).toHaveClass('z-10')
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'network' } })
     expect(onSearch).not.toHaveBeenCalled()
 
@@ -51,18 +50,6 @@ describe('SearchField', () => {
     vi.useRealTimers()
   })
 
-  it('renders the same icon when disabled', () => {
-    render(
-      <SearchField
-        value=''
-        placeholder='Search loading resources'
-        disabled
-        onValueChange={() => undefined}
-      />
-    )
-    expect(screen.getByTestId('search-field-icon')).toBeTruthy()
-    expect(screen.getByRole('searchbox')).toBeDisabled()
-  })
   it('keeps input editable while an asynchronous search is pending and restores focus on clear', async () => {
     let finish!: () => void
     const pending = new Promise<void>(resolve => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deviceModelLabel, deviceProfileFields, deviceSoftwareLabel } from './device-profile'
+import { deviceModelLabel, deviceProfileFields } from './device-profile'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
 
 const connection = (overrides: Partial<ExternalDevice['connection']> = {}): ExternalDevice['connection'] => ({
@@ -17,11 +17,6 @@ describe('device profile', () => {
     expect(deviceModelLabel({ manufacturer: 'Google', model: 'Google Pixel 9' })).toBe('Google Pixel 9')
     expect(deviceModelLabel({ manufacturer: 'Xiaomi', model: '' })).toBe('Xiaomi')
     expect(deviceModelLabel({ manufacturer: '', model: '' })).toBe('Not reported')
-  })
-
-  it('adds One UI to the Android version on Samsung phones', () => {
-    expect(deviceSoftwareLabel({ androidRelease: '17', sdk: '37', oneUi: '90000' })).toBe('17 (API 37) · One UI 9.0')
-    expect(deviceSoftwareLabel({ androidRelease: '16', sdk: '36' })).toBe('16 (API 36)')
   })
 
   it('keeps the same rows before the first connection', () => {

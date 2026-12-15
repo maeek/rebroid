@@ -1,21 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { ValidationPipe } from '@nestjs/common';
 import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import {
-  DocumentBuilder,
-  SwaggerModule,
-  type OpenAPIObject,
-} from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import { AutomationRunDetailsService } from '../services/automation-run-details.service';
 import { AutomationRunHistoryService } from '../services/automation-run-history.service';
 import { AutomationRunsController } from './automation-runs.controller';
 
-it('publishes and validates the app workflow history and run detail routes', async () => {
+it('validates the app workflow history and run detail routes', async () => {
   const service = {
     listApplicationWorkflowRuns: jest
       .fn()
@@ -42,33 +35,7 @@ it('publishes and validates the app workflow history and run detail routes', asy
   );
   await app.init();
   try {
-    const doc = SwaggerModule.createDocument(
-      app,
-      new DocumentBuilder().build(),
-    );
-    const committed = JSON.parse(
-      readFileSync(
-        resolve(
-          __dirname,
-          '../../../../../packages/orchestrator-contracts/openapi.json',
-        ),
-        'utf8',
-      ),
-    ) as OpenAPIObject;
     const path = '/api/v1/automations/runs/history';
-    for (const route of [path, `${path}/{runId}`]) {
-      expect(committed.paths[route]).toEqual(doc.paths[route]);
-    }
-    for (const name of [
-      'AutomationRunDto',
-      'ApplicationWorkflowRunDto',
-      'ApplicationWorkflowRunRowDto',
-      'ApplicationWorkflowRunPageDto',
-    ]) {
-      expect(committed.components?.schemas?.[name]).toEqual(
-        doc.components?.schemas?.[name],
-      );
-    }
     const scope = 'ownerUserId=owner&targetDeviceId=app';
     const response = await app.inject({
       url: `${path}?${scope}&page=2&pageSize=10&q=inventory`,

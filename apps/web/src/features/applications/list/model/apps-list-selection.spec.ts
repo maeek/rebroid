@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import {
   deriveAppsListSelection,
   fulfilledBulkDeleteAppIds,
@@ -20,12 +19,6 @@ const app = (id: string, overrides: Partial<AppGalleryItem> = {}): AppGalleryIte
   }) as unknown as AppGalleryItem
 
 describe('apps list selection model', () => {
-  it('retains only selected ids still present in visible apps', () => {
-    const selectedIds = retainVisibleSelectedIds([app('app-1'), app('app-3')], new Set(['app-1', 'app-2', 'app-3']))
-
-    expect([...selectedIds]).toEqual(['app-1', 'app-3'])
-  })
-
   it('derives bulk action targets from ownership and app status', () => {
     const apps = [
       app('running-owned', { running: true, status: 'running' }),

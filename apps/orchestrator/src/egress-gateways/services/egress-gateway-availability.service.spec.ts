@@ -10,7 +10,11 @@ describe('EgressGatewayAvailabilityService', () => {
   const setup = ({
     enabled = ['feature.firewall', 'feature.egress-gateways'],
     bridge = { available: true, reason: null },
-    health = async () => ({ ok: true, adapter: 'iptables' }),
+    health = async () => ({
+      ok: true,
+      adapter: 'iptables',
+      egressRouting: { supported: true, reason: null },
+    }),
   }: {
     enabled?: string[];
     bridge?: { available: boolean; reason: string | null };
@@ -80,18 +84,6 @@ describe('EgressGatewayAvailabilityService', () => {
       available: false,
       reason: 'Docker isolates networks with nftables.',
     });
-  });
-
-  it('reads an agent without the egress routing field by its adapter', async () => {
-    await expect(setup().availability()).resolves.toEqual({
-      available: true,
-      reason: null,
-    });
-    await expect(
-      setup({
-        health: async () => ({ ok: true, adapter: 'nftables' }),
-      }).availability(),
-    ).resolves.toMatchObject({ available: false });
   });
 
   describe('caching', () => {

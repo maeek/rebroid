@@ -4,7 +4,7 @@ import type { ApplicationRuntimeFile } from '@/shared/contracts/application'
 export type RuntimeFileSort = 'modified' | 'name' | 'size'
 export type RuntimeFileSortDirection = 'asc' | 'desc'
 
-export const runtimeFilesRootPath = '/data'
+const runtimeFilesRootPath = '/data'
 export const runtimeInternalStoragePath = '/data/media/0'
 export const runtimeDownloadsPath = `${runtimeInternalStoragePath}/Download`
 

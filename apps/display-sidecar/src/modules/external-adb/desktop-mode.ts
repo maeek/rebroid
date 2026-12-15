@@ -140,12 +140,6 @@ export function parseDeviceProfile(
   };
 }
 
-export function parseDesktopMode(
-  output: string,
-): ExternalDesktopMode | undefined {
-  return reportDesktopMode(output)?.desktopMode ?? undefined;
-}
-
 /** One log line that explains why a device did or did not offer a desktop. */
 export function describeDesktopMode(output: string) {
   const report = reportDesktopMode(output);

@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildImagesGridHref,
-  canRemoveSelectedImages,
   formatImageContainerCount,
   getImageRemoveDialogLabel,
   getImageSecondaryLabel
@@ -22,20 +20,6 @@ const image = (overrides: Partial<PlatformImage> = {}): PlatformImage =>
   }) as PlatformImage
 
 describe('orchestrator images section model', () => {
-  it('builds compact image grid hrefs', () => {
-    expect(
-      buildImagesGridHref({
-        gridQuery: { q: 'redroid', ownership: 'managed', sort: 'createdAt:desc' },
-        patch: { q: 'base' }
-      })
-    ).toBe('/runtime/images?q=base&sort=createdAt%3Adesc')
-  })
-
-  it('allows bulk image removal only when at least one image is selected', () => {
-    expect(canRemoveSelectedImages([])).toBe(false)
-    expect(canRemoveSelectedImages([image()])).toBe(true)
-  })
-
   it('chooses the image secondary label from extra tags, digest, then short id', () => {
     expect(getImageSecondaryLabel(image({ repoTags: ['redroid:latest', 'redroid:13'] }))).toBe('redroid:13')
     expect(getImageSecondaryLabel(image({ repoTags: ['redroid:latest'], repoDigests: ['digest'] }))).toBe('digest')

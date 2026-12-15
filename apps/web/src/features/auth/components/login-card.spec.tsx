@@ -78,11 +78,7 @@ describe('login card', () => {
     })
   })
 
-  it.each([
-    [false, '/devices'],
-    [true, '/devices']
-  ] as const)('opens Devices after login (desktop: %s)', async (desktop, destination) => {
-    vi.stubGlobal('matchMedia', () => ({ matches: desktop }))
+  it('opens Devices after login', async () => {
     vi.mocked(beginLoginAction).mockResolvedValue(successfulAction(false))
     const navigate = vi.fn()
     render(<LoginCard navigate={navigate} />)
@@ -99,7 +95,7 @@ describe('login card', () => {
         redirect: false
       })
     )
-    expect(navigate).toHaveBeenCalledWith(destination)
+    expect(navigate).toHaveBeenCalledWith('/devices')
   })
 
   it('performs a full navigation directly to forced password change after login', async () => {

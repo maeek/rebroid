@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildPlatformGridHref,
-  compactPlatformGridParams,
   createInventoryFilters,
   summarizePlatformBulkRemoveResults
 } from './runtime-grid-query-utils'
@@ -35,10 +34,6 @@ describe('orchestrator grid query utils', () => {
         }
       }
     }
-  })
-
-  it('omits the default managed ownership', () => {
-    expect(compactPlatformGridParams({ ownership: 'managed', q: 'redroid' }).toString()).toBe('q=redroid')
   })
 
   it('builds platform grid hrefs from current query and patch values', () => {

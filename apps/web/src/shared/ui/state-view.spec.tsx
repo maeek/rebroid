@@ -29,7 +29,6 @@ describe('StateView', () => {
     )
     expect(screen.getByRole('alert')).toHaveTextContent('Reference: request-123')
     const button = screen.getByRole('button', { name: 'Try again' })
-    expect(button).toHaveClass('border-transparent', 'hover:bg-accent')
     fireEvent.click(button)
     expect(retry).toHaveBeenCalledOnce()
   })

@@ -110,7 +110,6 @@ describe('AuthFlowBackdrop', () => {
     const canvas = screen.getByTestId('auth-flow-canvas')
 
     expect(canvas).toHaveAttribute('data-webgl-fallback', 'true')
-    expect(canvas.className).toContain('hidden')
   })
 
   it('renders one stable frame for reduced motion and resizes with a capped pixel ratio', () => {

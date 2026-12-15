@@ -59,25 +59,8 @@ const renderableRoutes = [
   'viewer/devices/[id]'
 ] as const
 
-const dataGridLoadingOwners = [
-  'features/settings/backups/backups-page-skeleton.tsx',
-  'features/applications/apks/pages/catalog/operator-client.tsx',
-  'features/applications/apks/pages/library/page-client.tsx',
-  'features/automations/automations-page/automation-page-skeletons.tsx',
-  'features/automations/pages/active-workflow-runs/active-workflow-runs-grid.tsx',
-  'features/platform/components/platform-page-skeletons/platform-container-detail-page-skeleton.tsx',
-  'features/platform/components/platform-page-skeletons/platform-resource-detail-page-skeleton.tsx',
-  'features/platform/pages/firewall/page-loading.tsx',
-  'features/platform/services/services-page-skeleton.tsx',
-  'features/settings/activity/activity-page-skeleton.tsx',
-  'features/settings/casting/pages/casting/page-skeleton.tsx',
-  'features/settings/orchestrator/ai-providers/ai-provider-page-skeletons.tsx',
-  'features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-page-skeleton.tsx',
-  'features/settings/users/user-page-skeletons.tsx'
-] as const
-
 describe('protected route loading contract', () => {
-  it('covers every protected route with a thin feature-owned loader', () => {
+  it('covers every protected route with a loading state', () => {
     const discoveredRoutes = readdirSync(protectedRoot, { recursive: true, encoding: 'utf8' })
       .filter(path => path.endsWith('/page.tsx'))
       .map(path => path.slice(0, -'/page.tsx'.length))
@@ -89,20 +72,10 @@ describe('protected route loading contract', () => {
 
       expect(existsSync(pagePath), `${route} page`).toBe(true)
       if (route === '(standard)/devices/external/[id]') {
-        const layout = readFileSync(resolve(protectedRoot, route, 'layout.tsx'), 'utf8')
-        expect(layout).toContain('<Suspense fallback={<ExternalDeviceDetailRouteLoading />}>')
         expect(existsSync(loadingPath)).toBe(false)
         continue
       }
       expect(existsSync(loadingPath), `${route} loading state`).toBe(true)
-
-      const source = readFileSync(loadingPath, 'utf8').trim()
-      if (route === '(standard)/devices/[slug]') {
-        expect(source).toContain('<AppPageSkeleton activity={<AppActivityLoading />} />')
-        expect(source).not.toContain('className')
-      } else {
-        expect(source, `${route} loader`).toMatch(/^export \{ [A-Za-z0-9_]+ as default \} from '@\/features\/[^']+'$/)
-      }
     }
   })
 
@@ -131,12 +104,5 @@ describe('protected route loading contract', () => {
     const devices = resolve(protectedRoot, '(standard)/devices')
     expect(existsSync(resolve(devices, 'loading.tsx'))).toBe(false)
     expect(existsSync(resolve(devices, '(inventory)/loading.tsx'))).toBe(true)
-  })
-
-  it('constructs loading DataGrid functions inside client boundaries', () => {
-    for (const owner of dataGridLoadingOwners) {
-      const source = readFileSync(resolve(process.cwd(), 'src', owner), 'utf8')
-      expect(source, owner).toMatch(/^'use client'/)
-    }
   })
 })

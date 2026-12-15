@@ -1,23 +1,14 @@
 import { BadRequestException } from '@nestjs/common';
-import { nextCronRun, normalizeCronExpression } from './cron-schedule';
+import { normalizeCronExpression } from './cron-schedule';
 
 describe('cron schedule helpers', () => {
-  it.each([
-    ['0 3 * * *', '0 3 * * *'],
-    ['  */15 * * * *  ', '*/15 * * * *'],
-    ['0 0 1 1 *', '0 0 1 1 *'],
-  ])('normalizes valid cron expressions', (input, expected) => {
-    expect(normalizeCronExpression(input)).toBe(expected);
+  it('trims a valid cron expression', () => {
+    expect(normalizeCronExpression('  */15 * * * *  ')).toBe('*/15 * * * *');
   });
 
-  it.each(['', 'not cron', '61 * * * *'])(
-    'rejects invalid cron expressions',
-    (input) => {
-      expect(() => normalizeCronExpression(input)).toThrow(BadRequestException);
-    },
-  );
-
-  it('returns the next run as a Date', () => {
-    expect(nextCronRun('0 3 * * *')).toBeInstanceOf(Date);
+  it('rejects an invalid cron expression as a bad request', () => {
+    expect(() => normalizeCronExpression('61 * * * *')).toThrow(
+      BadRequestException,
+    );
   });
 });

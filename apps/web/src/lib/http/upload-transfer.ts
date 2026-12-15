@@ -28,7 +28,7 @@ export const createUploadRateMeter = () => {
   }
 }
 
-export const formatTransferRate = (bytesPerSecond: number) =>
+const formatTransferRate = (bytesPerSecond: number) =>
   bytesPerSecond >= mebibyte
     ? `${(bytesPerSecond / mebibyte).toFixed(1)} MB/s`
     : `${Math.round(bytesPerSecond / 1024)} KB/s`

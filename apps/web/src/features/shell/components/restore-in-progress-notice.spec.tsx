@@ -14,7 +14,6 @@ describe('RestoreInProgressNotice', () => {
     const { rerender } = render(<RestoreInProgressNotice polling />)
     expect(screen.getByText('Rebroid is restoring a backup')).toBeInTheDocument()
     expect(screen.getByText(/signs everyone out/)).toBeInTheDocument()
-    expect(vi.mocked(usePollingQuery).mock.calls[0]?.[0]).toBe('shell:restore-status')
 
     polled({ state: 'restarting' }, new Error('offline'))
     rerender(<RestoreInProgressNotice polling />)

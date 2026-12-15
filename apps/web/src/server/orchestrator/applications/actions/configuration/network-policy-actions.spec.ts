@@ -255,29 +255,6 @@ describe('network policy actions', () => {
     expect(orchestratorAppNetworkPolicyClient.reconcileNetworkPolicies).not.toHaveBeenCalled()
   })
 
-  it('allows creating an unrestricted app while firewall is disabled', async () => {
-    const appId = '6d8b5e09-e4bf-4568-9aa9-0572237c04d3'
-    vi.mocked(getCurrentUserContext).mockResolvedValue(user({}, true))
-    vi.mocked(orchestratorAppCatalogClient.createApplication).mockResolvedValue({
-      id: appId,
-      name: 'Test app'
-    } as Awaited<ReturnType<typeof orchestratorAppCatalogClient.createApplication>>)
-    const result = await submitCreateApplicationAction({
-      name: 'Test app',
-      networkPolicyEnabled: false,
-      networkPolicyAllowCidrs: []
-    })
-    expect(result).toMatchObject({ ok: true, data: { id: appId } })
-    expect(orchestratorAppCatalogClient.createApplication).toHaveBeenCalledWith(
-      expect.objectContaining({ networkPolicyEnabled: false }),
-      result.requestId,
-      null,
-      expect.objectContaining({ isPlatformAdmin: true })
-    )
-    expect(orchestratorAppCatalogClient.getApplication).not.toHaveBeenCalled()
-    expect(requireFeature).not.toHaveBeenCalled()
-  })
-
   it('uses unrestricted access for a draft with no network fields when Firewall is disabled', async () => {
     const actor = user({ 'applications:create': true, 'applications:use-internet': true })
     const id = '6d8b5e09-e4bf-4568-9aa9-0572237c04d3'

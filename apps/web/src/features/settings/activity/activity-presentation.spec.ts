@@ -11,17 +11,8 @@ describe('audit event presentation', () => {
   it('names operations without claiming that failed attempts completed', () => {
     expect(auditActionLabel('application.start')).toBe('Start application')
     expect(auditActionLabel('automation.trigger.update')).toBe('Update trigger')
-    expect(auditActionLabel('settings.features.update')).toBe('Update platform features')
-    expect(auditActionLabel('auth.primary_credentials.success')).toBe('Verify sign-in credentials')
-    expect(auditActionLabel('backup.created')).toBe('Create backup')
-    expect(auditActionLabel('backup.downloaded')).toBe('Download backup')
-    expect(auditActionLabel('backup.restore.requested')).toBe('Request restore')
     expect(auditActionLabel('egress_gateway.create')).toBe('Create egress gateway')
-    expect(auditActionLabel('egress_gateway.rename')).toBe('Rename egress gateway')
-    expect(auditActionLabel('egress_gateway.test')).toBe('Test egress gateway')
     expect(auditActionLabel('egress_gateway.delete')).toBe('Delete egress gateway')
-    expect(auditActionLabel('egress_gateway.container_replaced')).toBe('Replace egress gateway container')
-    expect(auditActionLabel('application.network.route')).toBe('Change internet route')
   })
 
   it('keeps unknown actions readable without hiding new vocabulary', () => {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { defaultSchedule } from '@/shared/model/automation-schedule'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import { buildAutomationGridHref } from '../shared/grid-query-utils'
 import {
   applyTriggerTargetApplication,
@@ -189,13 +188,6 @@ describe('automation triggers page model', () => {
     expect(triggerFormSavePayload({ ...form, description: '  Updated notes  ' }).description).toBe('Updated notes')
     expect(triggerFormSavePayload({ ...form, description: '  ' }).description).toBeNull()
     expect(newTriggerFormState({ automation, app: app() }).description).toBe('')
-  })
-
-  it('derives visible trigger selection state', () => {
-    const triggers = [trigger('a'), trigger('b'), trigger('c')]
-    const selectedIds = new Set(['a', 'missing', 'c'])
-
-    expect([...retainVisibleSelectedIds(triggers, selectedIds)]).toEqual(['a', 'c'])
   })
 
   it('builds compact trigger grid hrefs', () => {

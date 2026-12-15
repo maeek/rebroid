@@ -314,18 +314,10 @@ it('lists owner summaries, fetches one detail, and retains the last accepted del
         { ...summary, lastTriggeredAt: new Date(latest).toISOString() },
       ];
       expect(await repo.listSummaries('owner')).toEqual(expected);
-      await db.query(
-        'UPDATE workflow_webhooks SET sealedCapability=NULL WHERE id=?',
-        [endpoint.id],
-      );
-      await expect(repo.copyUrl('owner', endpoint.id)).rejects.toThrow(
-        'Rotate',
-      );
       expect(await repo.get('owner', endpoint.id)).toMatchObject({
         allowedMethods: ['POST'],
         expiresAt: null,
       });
-      expect(await repo.listSummaries('owner')).toEqual(expected);
       clock.mockReturnValue(latest + 86400001);
       await service.deliver(other.capability, '');
       expect(await repo.deliveries('owner', endpoint.id)).toEqual([]);
@@ -337,7 +329,7 @@ it('lists owner summaries, fetches one detail, and retains the last accepted del
   }
 });
 
-it('recovers only the owner’s current encrypted URL and keeps legacy URLs working until rotation', async () => {
+it('recovers only the owner’s current encrypted URL and retires the old URL on rotation', async () => {
   const { db, repo, endpoint, capability, service } = await fixture();
   try {
     expect(await repo.copyUrl('owner', endpoint.id)).toEqual({ capability });
@@ -363,11 +355,6 @@ it('recovers only the owner’s current encrypted URL and keeps legacy URLs work
         await repo.listSummaries('owner'),
       ]),
     ).not.toContain(capability);
-    await db.query(
-      'UPDATE workflow_webhooks SET sealedCapability=NULL WHERE id=?',
-      [endpoint.id],
-    );
-    await expect(repo.copyUrl('owner', endpoint.id)).rejects.toThrow('Rotate');
     await service.deliver(capability, '');
     const rotated = await repo.rotate('owner', endpoint.id);
     expect(rotated.capability).not.toEqual(capability);
@@ -390,7 +377,7 @@ it('recovers only the owner’s current encrypted URL and keeps legacy URLs work
   }
 });
 
-it('provisions on demand for a legacy URL, preserves missing or invalid keyrings protecting encrypted rows and keeps loaded keys', async () => {
+it('provisions on demand, preserves missing or invalid keyrings protecting encrypted rows and keeps loaded keys', async () => {
   const { db, repo, endpoint } = await fixture();
   const temp = await mkdtemp(join(tmpdir(), 'rebroid-webhook-keyring-'));
   const keyfile = join(temp, 'workflow-secrets', 'input-keys');

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { classifyStreamActivity, counterDelta, createStreamHealthTracker } from './stream-health'
-import { createStreamHistory } from './stream-history'
 import type { ViewerStreamMetricsV4 } from '@rebroid/core/android/viewer-stream'
 
 const quiet = { droppedFrames: 0, recoveries: 0 }
@@ -120,16 +119,5 @@ describe('createStreamHealthTracker', () => {
       track(metrics({ collectedAt: 2_000, transport: 'websocket', roundTripTimeMs: 56, relayQueueDepthMs: 4 }))
         ?.latencyMs
     ).toBe(4)
-  })
-})
-
-describe('createStreamHistory', () => {
-  it('keeps at most its capacity of classified samples', () => {
-    const history = createStreamHistory(3)
-    for (let second = 1; second <= 10; second += 1) {
-      history.record(metrics({ collectedAt: second * 1_000, presentedFps: second }))
-    }
-    expect(history.points.size).toBe(3)
-    expect(history.points.toArray().map(point => point.presentedFps)).toEqual([8, 9, 10])
   })
 })

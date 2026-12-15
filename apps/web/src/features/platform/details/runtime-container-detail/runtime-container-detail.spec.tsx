@@ -137,7 +137,7 @@ describe('container resource details', () => {
     )
   })
 
-  it('caps a long container command until it is expanded', () => {
+  it('offers to copy the container command and counts its arguments', () => {
     page()
     expect(screen.getByRole('button', { name: 'Copy Container command' })).toBeVisible()
     expect(screen.getByText('Container command')).toHaveTextContent('0 arguments')

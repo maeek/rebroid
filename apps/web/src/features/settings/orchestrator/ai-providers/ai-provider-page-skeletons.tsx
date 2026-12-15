@@ -65,7 +65,7 @@ const ProviderRouteSkeleton = () => (
   <ProviderEditorSkeleton view={useSearchParams().get('view') === 'connection' ? 'connection' : 'models'} />
 )
 
-export const ProviderEditorSkeleton = ({ view }: { view: ProviderEditorView }) => (
+const ProviderEditorSkeleton = ({ view }: { view: ProviderEditorView }) => (
   <ProviderEditorLayout
     provider={{ ...emptyProvider(), label: 'AI provider' }}
     view={view}

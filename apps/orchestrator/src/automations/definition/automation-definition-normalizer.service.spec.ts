@@ -213,21 +213,13 @@ describe('AutomationDefinitionNormalizerService', () => {
       );
     });
 
-    it('explains how to upgrade v1 definitions', () => {
-      const { service } = createService();
-      expect(() =>
-        service.normalize({
-          ...definition([logStep('a')]),
-          apiVersion: 'rebroid.io/automation/v1',
-        }),
-      ).toThrow('Upgrade this workflow to rebroid.io/automation/v2');
-    });
-
     it('rejects unknown api versions and kinds', () => {
       const { service } = createService();
-      expect(() =>
-        service.normalize({ ...definition([logStep('a')]), apiVersion: 'x' }),
-      ).toThrow('apiVersion must be rebroid.io/automation/v2.');
+      for (const apiVersion of ['x', 'rebroid.io/automation/v1']) {
+        expect(() =>
+          service.normalize({ ...definition([logStep('a')]), apiVersion }),
+        ).toThrow('apiVersion must be rebroid.io/automation/v2.');
+      }
       expect(() =>
         service.normalize({ ...definition([logStep('a')]), kind: 'Other' }),
       ).toThrow('kind must be AndroidAutomation.');

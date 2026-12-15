@@ -1,7 +1,6 @@
 import type { AndroidApplication } from '../../android-application.entity';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
 import { AndroidApplicationStatus } from '../../contracts/android-application-status';
-import type { EgressRoutedDevicesSource } from '../../../egress-gateways/contracts/egress-gateways.port';
 import { AndroidAppsEgressRouteService } from './android-apps-egress-route.service';
 
 type StoredDevice = Pick<
@@ -65,7 +64,6 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
   let reapplier: ((gatewayId: string) => Promise<void>) | undefined;
   const unregister = jest.fn();
   const unregisterDevices = jest.fn();
-  let routedDevices: EgressRoutedDevicesSource | undefined;
   const gateways = {
     describeGateways: jest.fn(
       async (ids: readonly string[]) =>
@@ -82,10 +80,7 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
       reapplier = callback;
       return unregister;
     }),
-    registerRoutedDevices: jest.fn((source: EgressRoutedDevicesSource) => {
-      routedDevices = source;
-      return unregisterDevices;
-    }),
+    registerRoutedDevices: jest.fn(() => unregisterDevices),
   };
   const repository = {
     findRunningIdsByEgressGateway: jest.fn(async (gatewayId: string) =>
@@ -97,9 +92,6 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
         )
         .map(({ id }) => id),
     ),
-    listEgressRouted: jest.fn(async () => [{ id: 'app', name: 'Banking' }]),
-    countEgressRouted: jest.fn(async () => new Map([['gateway-nl', 1]])),
-    findDeviceNames: jest.fn(async () => [{ id: 'app', name: 'Banking' }]),
   };
   const service = new AndroidAppsEgressRouteService(
     gate,
@@ -127,8 +119,6 @@ const setup = (initial: Partial<StoredDevice> = {}) => {
     reapply: (gatewayId: string) => reapplier!(gatewayId),
     unregister,
     unregisterDevices,
-    routedDevices: () => routedDevices!,
-    repository,
     stable,
     savedWithStableFlags,
   };
@@ -312,21 +302,6 @@ describe('AndroidAppsEgressRouteService', () => {
     expect(network.reconcileNetworkPolicies).toHaveBeenCalledTimes(1);
     // The devices record the outcome of the snapshot afterwards.
     expect(runtimeNetwork.reconcilePolicy).toHaveBeenCalledTimes(4);
-  });
-
-  it('tells the gateway module which devices are routed', async () => {
-    const { routedDevices, repository } = setup();
-
-    await expect(routedDevices().listRouted('gateway-nl')).resolves.toEqual([
-      { id: 'app', name: 'Banking' },
-    ]);
-    expect(repository.listEgressRouted).toHaveBeenCalledWith('gateway-nl');
-    await expect(routedDevices().countRouted()).resolves.toEqual(
-      new Map([['gateway-nl', 1]]),
-    );
-    await expect(routedDevices().findDevices(['app'])).resolves.toEqual([
-      { id: 'app', name: 'Banking' },
-    ]);
   });
 
   it('stops listening to the gateway module when it shuts down', () => {

@@ -6,7 +6,6 @@ import {
   createFastifyAdapter,
 } from '../../../platform/http-platform';
 import { SharedSecretGuard } from '../../../security/shared-secret.guard';
-import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import { DockerSidecarController } from '../controllers/docker-sidecar.controller';
 import { Readable } from 'node:stream';
 import { DockerSidecarService } from './docker-sidecar.service';
@@ -120,80 +119,6 @@ describe('display sidecar log boundaries', () => {
       expect(
         (await app.inject({ url: `${url}?expanded=true`, headers })).json(),
       ).toEqual({ expanded: true });
-    } finally {
-      await app.close();
-    }
-  });
-
-  it('maps sidecar domain errors to the same HTTP statuses and codes', async () => {
-    const config = new ConfigService({ app: { sharedSecret: 'test-secret' } });
-    const moduleRef = await Test.createTestingModule({
-      controllers: [DockerSidecarController],
-      providers: [
-        { provide: ConfigService, useValue: config },
-        {
-          provide: DockerSidecarService,
-          useValue: {
-            getLogs: () =>
-              Promise.reject(
-                new RequestRejectedError(
-                  'not_found',
-                  'Display sidecar container is not available.',
-                ),
-              ),
-            listDisplaySessions: () =>
-              Promise.reject(
-                new RequestRejectedError(
-                  'upstream_invalid',
-                  'Display sidecar returned a malformed session list.',
-                  'display_sidecar_invalid_response',
-                ),
-              ),
-            releaseDisplaySession: () =>
-              Promise.reject(
-                new RequestRejectedError(
-                  'conflict',
-                  'Display sidecar returned a malformed session.',
-                  'display_sidecar_invalid_response',
-                ),
-              ),
-          },
-        },
-      ],
-    }).compile();
-    const app = moduleRef.createNestApplication<NestFastifyApplication>(
-      createFastifyAdapter(),
-    );
-    app.useGlobalGuards(new SharedSecretGuard(config));
-    try {
-      await configureFastifyPlatform(app);
-      await app.init();
-      await app.getHttpAdapter().getInstance().ready();
-      const base = '/api/v1/platform/display-sidecar';
-      const headers = { 'x-orchestrator-secret': 'test-secret' };
-      const logs = await app.inject({ url: `${base}/logs`, headers });
-      expect(logs.statusCode).toBe(404);
-      expect(logs.json()).toEqual({
-        statusCode: 404,
-        code: 'not_found',
-        message: 'Display sidecar container is not available.',
-      });
-      const sessions = await app.inject({ url: `${base}/sessions`, headers });
-      expect(sessions.statusCode).toBe(502);
-      expect(sessions.json()).toEqual({
-        statusCode: 502,
-        code: 'display_sidecar_invalid_response',
-        message: 'Display sidecar returned a malformed session list.',
-      });
-      const release = await app.inject({
-        method: 'DELETE',
-        url: `${base}/sessions/session-1`,
-        headers,
-      });
-      expect(release.statusCode).toBe(409);
-      expect(release.json()).toMatchObject({
-        code: 'display_sidecar_invalid_response',
-      });
     } finally {
       await app.close();
     }

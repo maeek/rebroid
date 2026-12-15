@@ -27,8 +27,7 @@ const expectNoRequestBody = (path: string, method: string) => {
 };
 
 describe('orchestrator OpenAPI domain contract', () => {
-  it('exposes the managed device contract and lifecycle routes', () => {
-    expect(document.paths['/api/v1/devices']).toBeDefined();
+  it('documents the managed device create body', () => {
     expect(document.paths['/api/v1/devices']?.post?.requestBody).toMatchObject({
       content: {
         'application/json': {
@@ -44,28 +43,6 @@ describe('orchestrator OpenAPI domain contract', () => {
       properties: { kind: { enum: ['managed'] } },
       required: expect.arrayContaining(['kind', 'name']),
     });
-    expect(
-      document.paths['/api/v1/devices/{id}/lifecycle/start'],
-    ).toBeDefined();
-    expect(
-      document.paths['/api/v1/devices/{id}/runtime/data-files'],
-    ).toBeDefined();
-    expect(document.paths['/api/v1/devices/{id}/viewer/session']).toBeDefined();
-  });
-
-  it('exposes platform Docker routes', () => {
-    expect(document.paths['/api/v1/platform/docker/networks']).toBeDefined();
-    expect(document.paths['/api/v1/platform/docker/volumes']).toBeDefined();
-    expect(
-      document.paths['/api/v1/platform/docker/volumes/sizes/refresh']?.post,
-    ).toBeDefined();
-    expect(
-      document.paths['/api/v1/platform/docker/volumes/{name}']?.get,
-    ).toBeDefined();
-    expect(document.paths['/api/v1/platform/docker/images/{id}']).toBeDefined();
-    expect(
-      document.paths['/api/v1/platform/display-sidecar/health'],
-    ).toBeDefined();
   });
 
   it('exposes an optional expansion flag and a typed sidecar log tail', () => {

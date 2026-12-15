@@ -43,14 +43,14 @@ const getStepIndicatorClassName = (currentStep: number, itemStep: number) => {
   return 'h-1 rounded-full bg-surface-band'
 }
 
-export const createInitialGroupDraft = (): CreateGroupDraft => ({
+const createInitialGroupDraft = (): CreateGroupDraft => ({
   name: '',
   description: '',
   permissions: { ...defaultUserPermissions },
   quotas: { ...defaultUserQuota }
 })
 
-export const buildCreateGroupInput = (draft: CreateGroupDraft): CreateUserGroupInput => ({
+const buildCreateGroupInput = (draft: CreateGroupDraft): CreateUserGroupInput => ({
   name: draft.name,
   description: draft.description,
   permissions: draft.permissions,

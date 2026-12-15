@@ -1,10 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  applyAccentColorPreference,
-  readDocumentAccentColorPreference,
-  useAccentColorPreference
-} from './use-accent-color'
+import { readDocumentAccentColorPreference, useAccentColorPreference } from './use-accent-color'
 import type { AccentColor } from './accent-color'
 
 describe('accent color preference', () => {
@@ -20,20 +16,6 @@ describe('accent color preference', () => {
     document.documentElement.dataset.accent = 'neon'
 
     expect(readDocumentAccentColorPreference()).toBe('green')
-  })
-
-  it('applies non-default accent colors to the document element', () => {
-    applyAccentColorPreference('purple')
-
-    expect(document.documentElement.getAttribute('data-accent')).toBe('purple')
-  })
-
-  it('removes the document accent for the default green preset', () => {
-    document.documentElement.dataset.accent = 'red'
-
-    applyAccentColorPreference('green')
-
-    expect(document.documentElement.getAttribute('data-accent')).toBeNull()
   })
 
   it('applies selected accent colors and clears the document attribute for green', () => {

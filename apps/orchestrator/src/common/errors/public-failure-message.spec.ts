@@ -6,11 +6,7 @@ import {
 import { ProviderRequestAbort } from '../../ai-provider/ai-provider-http';
 import { OperationDeadlineExceededError } from '../operation-deadline';
 import { errorBody } from './error-body';
-import {
-  genericFailureMessage,
-  publicFailure,
-  publicFailureMessage,
-} from './public-failure-message';
+import { publicFailure } from './public-failure-message';
 
 class DomainFailure extends Error {}
 class LibraryFailure extends Error {}
@@ -43,12 +39,6 @@ describe('publicFailure', () => {
     expect(failure.redacted).toBe(true);
     expect(failure.message).not.toMatch(
       /upstream|sk-123|org-9|driver|disk|secret|raw/,
-    );
-  });
-
-  it('uses the generic message for unknown failures', () => {
-    expect(publicFailureMessage({ reason: 'upstream' })).toBe(
-      genericFailureMessage,
     );
   });
 

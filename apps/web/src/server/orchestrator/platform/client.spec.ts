@@ -24,31 +24,27 @@ describe('orchestrator platform client', () => {
     global.fetch = fetchMock
   })
 
-  it('removes networks with a bodyless platform DELETE request', async () => {
-    await orchestratorPlatformClient.removePlatformNetwork('network-1')
+  it.each([
+    [
+      'networks',
+      () => orchestratorPlatformClient.removePlatformNetwork('network-1'),
+      '/api/v1/platform/docker/networks/network-1'
+    ],
+    [
+      'images',
+      () => orchestratorPlatformClient.removePlatformImage('redroid/redroid:latest', true),
+      '/api/v1/platform/docker/images/redroid%2Fredroid%3Alatest?force=true'
+    ],
+    [
+      'containers',
+      () => orchestratorPlatformClient.removePlatformContainer('container-1', false),
+      '/api/v1/platform/docker/containers/container-1?force=false'
+    ]
+  ] as const)('removes %s with a bodyless platform DELETE request', async (_kind, remove, path) => {
+    await remove()
 
     const [url, init] = lastFetch()
-    expect(urlString(url)).toContain('/api/v1/platform/docker/networks/network-1')
-    expect(init.method).toBe('DELETE')
-    expect(init.body).toBeUndefined()
-    expect(init.headers).not.toHaveProperty('content-type')
-  })
-
-  it('removes images with a bodyless platform DELETE request', async () => {
-    await orchestratorPlatformClient.removePlatformImage('redroid/redroid:latest', true)
-
-    const [url, init] = lastFetch()
-    expect(urlString(url)).toContain('/api/v1/platform/docker/images/redroid%2Fredroid%3Alatest?force=true')
-    expect(init.method).toBe('DELETE')
-    expect(init.body).toBeUndefined()
-    expect(init.headers).not.toHaveProperty('content-type')
-  })
-
-  it('removes containers with a bodyless platform DELETE request', async () => {
-    await orchestratorPlatformClient.removePlatformContainer('container-1', false)
-
-    const [url, init] = lastFetch()
-    expect(urlString(url)).toContain('/api/v1/platform/docker/containers/container-1?force=false')
+    expect(urlString(url)).toContain(path)
     expect(init.method).toBe('DELETE')
     expect(init.body).toBeUndefined()
     expect(init.headers).not.toHaveProperty('content-type')

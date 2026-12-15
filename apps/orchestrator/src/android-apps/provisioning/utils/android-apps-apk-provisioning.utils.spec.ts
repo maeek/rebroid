@@ -1,7 +1,6 @@
 import { shellQuote } from '../../../common/shell-quote';
 import { spawnSync } from 'node:child_process';
 import {
-  buildLaunchPackageCommand,
   buildPmInstallCommand,
   resolveInstalledPackageName,
 } from './android-apps-apk-provisioning.utils';
@@ -40,15 +39,6 @@ describe('android APK provisioning utils', () => {
     expect(result.stderr).toContain('staged file failed with exit code 23');
     expect(result.stdout).toContain('streamed install succeeded');
     expect(result.status).toBe(0);
-  });
-
-  it('builds the launch command for a package name', () => {
-    expect(buildLaunchPackageCommand('com.example.app')).toBe(
-      [
-        "package_name='com.example.app'",
-        'monkey -p "$package_name" -c android.intent.category.LAUNCHER 1',
-      ].join('\n'),
-    );
   });
 
   it('prefers an existing package name when Android reports it installed', () => {

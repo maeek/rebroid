@@ -130,17 +130,7 @@ describe('ai agent chat session model', () => {
     expect(latestEventSequence(150, entries)).toBe(150)
   })
 
-  it('creates prompt turns with the requested queue state', () => {
-    expect(createPromptTurn({ id: 'turn', prompt: 'Go', status: 'starting' })).toMatchObject({
-      id: 'turn',
-      status: 'starting'
-    })
-    expect(createPromptTurn({ id: 'turn', prompt: 'Go', status: 'queued' })).toMatchObject({
-      id: 'turn',
-      status: 'queued'
-    })
-    expect(
-      createPromptTurn({ id: 'turn', prompt: 'Go', status: 'starting', rawShellPolicy: 'allowlisted' })
-    ).toMatchObject({ rawShellPolicy: 'allowlisted' })
+  it('denies raw shell access to a new prompt turn by default', () => {
+    expect(createPromptTurn({ id: 'turn', prompt: 'Go', status: 'starting' }).rawShellPolicy).toBe('deny')
   })
 })

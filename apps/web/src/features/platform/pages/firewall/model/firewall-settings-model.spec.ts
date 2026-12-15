@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { retainVisibleSelectedIds } from '@/shared/model/visible-selection'
 import {
   firewallAllowlistDisplay,
   firewallPolicyEnforcement,
@@ -81,11 +80,10 @@ describe('firewall settings model', () => {
     expect(sortFirewallApplications(applications, []).map(item => item.id)).toEqual(['b', 'a'])
   })
 
-  it('retains and derives visible selection', () => {
+  it('resolves the selected applications that are still visible', () => {
     const applications = [app('a'), app('c')]
     const selectedIds = new Set(['a', 'b', 'c'])
 
-    expect([...retainVisibleSelectedIds(applications, selectedIds)]).toEqual(['a', 'c'])
     expect(selectedFirewallApplicationsFromIds(applications, selectedIds)).toEqual(applications)
   })
 

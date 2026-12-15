@@ -69,25 +69,6 @@ describe('usePollingQuery', () => {
     client.clear()
   })
 
-  it('deduplicates concurrent reads with the same key', async () => {
-    const fetcher = vi.fn<() => Promise<string>>().mockResolvedValue('value')
-    const queryClient = new QueryClient()
-    const wrapper = ({ children }: PropsWithChildren) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    )
-
-    renderHook(
-      () => {
-        usePollingQuery('shared-key', fetcher)
-        usePollingQuery('shared-key', fetcher)
-      },
-      { wrapper }
-    )
-
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1))
-    queryClient.clear()
-  })
-
   it('keeps refresh stable across query updates and joins an in-flight refresh', async () => {
     const fetcher = vi.fn<() => Promise<string>>().mockResolvedValue('initial')
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })

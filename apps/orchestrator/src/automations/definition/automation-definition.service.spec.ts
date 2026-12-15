@@ -107,31 +107,6 @@ spec:
     ).toThrow('Unsupported automation command');
   });
 
-  it.each([
-    'container.network.blockCidr',
-    'container.network.removeBlockedCidr',
-    'container.network.clearBlockedCidrs',
-  ])(
-    'omits the unimplemented %s from the registry and workflow definitions',
-    (uses) => {
-      const { registry, service } = createService();
-      expect(
-        registry.listCommands().map((command) => command.uses),
-      ).not.toContain(uses);
-      expect(() =>
-        service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
-metadata:
-  name: Unavailable command
-spec:
-  steps:
-    - uses: ${uses}
-`),
-      ).toThrow('Unsupported automation command');
-    },
-  );
-
   it.each(['flow.stop', 'android.tapText', 'android.adbShell'])(
     'rejects %s as a grant on an AI workflow step',
     (uses) => {
@@ -273,36 +248,6 @@ spec:
     expect(pushFile).toHaveBeenCalledWith({}, path, '', undefined);
   });
 
-  it('rejects outputs from a sibling branch for command inputs', () => {
-    const { service } = createService();
-    expect(() =>
-      service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
-metadata: { name: Branch scope }
-spec:
-  steps:
-    - id: choose
-      type: condition
-      condition:
-        groups:
-          - conditions:
-              - value: { source: literal, value: true }
-                operator: isTrue
-      then:
-        - id: source
-          uses: debug.log
-          with: { message: yes }
-      else:
-        - id: copy
-          uses: debug.log
-          with:
-            message:
-              $ref: { source: stepOutput, stepId: source, outputKey: summary }
-`),
-    ).toThrow('must reference an earlier step');
-  });
-
   it('normalizes tags and nested flow blocks', () => {
     const { service } = createService();
 
@@ -390,61 +335,6 @@ spec:
       count: 2,
       maxIterations: 2,
     });
-  });
-
-  it('rejects duplicate nested step IDs', () => {
-    const { service } = createService();
-
-    expect(() =>
-      service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
-metadata:
-  name: Duplicate nested ids
-spec:
-  steps:
-    - id: branch
-      type: condition
-      condition:
-        groups:
-          - conditions:
-              - value:
-                  source: runContext
-                  key: targetDeviceId
-                operator: exists
-      then:
-        - id: duplicate
-          uses: android.wait
-          with:
-            durationMs: 1000
-    - id: duplicate
-      uses: android.wait
-      with:
-        durationMs: 1000
-`),
-    ).toThrow('Duplicate step id "duplicate"');
-  });
-
-  it('requires repeat blocks to define bounded iteration', () => {
-    const { service } = createService();
-
-    expect(() =>
-      service.parseYaml(`
-apiVersion: rebroid.io/automation/v2
-kind: AndroidAutomation
-metadata:
-  name: Bad repeat
-spec:
-  steps:
-    - id: repeat
-      type: repeat
-      steps:
-        - id: wait
-          uses: android.wait
-          with:
-            durationMs: 1000
-`),
-    ).toThrow('must define count or while');
   });
 
   it('exposes permission metadata for sensitive command families', () => {

@@ -18,17 +18,6 @@ describe('android automation command schemas', () => {
     });
   });
 
-  it('rejects flat swipe coordinates', () => {
-    expect(() =>
-      swipeNormalizedSchema.parse({
-        startX: 0.5,
-        startY: 0.9,
-        endX: 0.5,
-        endY: 0.2,
-      }),
-    ).toThrow();
-  });
-
   it('keeps file step paths inside user storage', () => {
     expect(fileSchema.parse({ path: '/sdcard/Download/a.txt' })).toEqual({
       path: '/sdcard/Download/a.txt',

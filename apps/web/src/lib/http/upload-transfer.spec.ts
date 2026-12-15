@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createUploadRateMeter, formatTransferRate, uploadTransferDetails } from './upload-transfer'
+import { createUploadRateMeter, uploadTransferDetails } from './upload-transfer'
 
 const mb = 1024 * 1024
 
@@ -54,8 +54,4 @@ describe('uploadTransferDetails', () => {
   it('returns nothing without a transfer', () => {
     expect(uploadTransferDetails(null)).toEqual([])
   })
-})
-
-it('formats slow rates in kilobytes', () => {
-  expect(formatTransferRate(300 * 1024)).toBe('300 KB/s')
 })

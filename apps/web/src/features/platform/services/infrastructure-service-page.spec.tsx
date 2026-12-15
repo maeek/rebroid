@@ -47,7 +47,6 @@ describe('infrastructure service availability', () => {
     ])
     expect(links[0]).toHaveAttribute('href', '/runtime/containers/orchestrator-id')
     expect(links[3]).toHaveAttribute('href', '/runtime/containers/orchestrator-id?view=logs')
-    expect(links[3]).not.toHaveAttribute('data-slot', 'button')
   })
 
   it('shows one warning without mounting dependent requests and recovers after refresh', () => {

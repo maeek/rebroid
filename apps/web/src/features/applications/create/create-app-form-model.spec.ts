@@ -22,14 +22,6 @@ const values = (overrides: Partial<CreateAppFormValues> = {}): CreateAppFormValu
 })
 
 describe('create app form model', () => {
-  it('builds initial values from UI settings', () => {
-    expect(getInitialCreateAppFormValues(settings)).toMatchObject({
-      containerImage: 'redroid/redroid:13.0.0',
-      inactivityTimeoutSeconds: '120',
-      networkPolicyEnabled: true
-    })
-  })
-
   it('infers application names from APK metadata or filenames', () => {
     expect(appNameFromApk('ignored.apk', { displayName: '  Calendar  ' })).toBe('Calendar')
     expect(appNameFromApk('my_app-release.apk')).toBe('my app release')

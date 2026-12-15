@@ -6,7 +6,6 @@ import { DockerEngineConfigService } from '../../../config/docker-engine-config.
 import { MetricsService } from '../../../metrics/metrics.service';
 import {
   DockerConnectionFactory,
-  dockerConnectionOptions,
   type DockerConnection,
 } from './docker-connection.factory';
 import { DockerErrorClassifier } from './docker-error-classifier.service';
@@ -19,8 +18,6 @@ import type {
   DockerMutationOptions,
   DockerOperationOptions,
 } from '../../contracts/docker-operation-options';
-
-export { dockerConnectionOptions };
 
 @Injectable()
 export class DockerEngineService implements DockerEnginePort {

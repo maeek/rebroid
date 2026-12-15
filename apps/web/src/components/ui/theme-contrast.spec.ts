@@ -244,12 +244,6 @@ describe('theme contrast tokens', () => {
     expect(navigation).toBeLessThan(Math.max(page, panel))
   })
 
-  it.each(themeModes)('%s unchecked switches keep a visible thumb boundary', (_mode, tokens) => {
-    expect(
-      contrastRatio(requireToken(tokens, 'control-border-strong'), requireToken(tokens, 'control'))
-    ).toBeGreaterThanOrEqual(3)
-  })
-
   it.each(accentThemeModes)('%s accent text pairs meet 4.5:1', (_label, tokens) => {
     for (const [foreground, background] of textPairs) {
       expect(

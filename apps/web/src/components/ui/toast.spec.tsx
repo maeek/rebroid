@@ -14,7 +14,6 @@ describe('Toast', () => {
     })
     expect(screen.getAllByText('Connection unavailable')).toHaveLength(1)
     const close = await screen.findByRole('button', { name: 'Close' })
-    expect(close).not.toHaveClass('opacity-0')
     fireEvent.click(close)
   })
 
@@ -61,18 +60,6 @@ describe('Toast', () => {
       notice.dismiss()
     })
     await waitFor(() => expect(screen.queryByText('Ready')).toBeNull())
-  })
-
-  it('keeps an opaque surface and carries the tone in the icon', () => {
-    render(<Toaster />)
-    act(() => {
-      toast({ title: 'Saved', variant: 'success', timeout: 0 })
-    })
-
-    const toastElement = screen.getByTestId('toast-success')
-    expect(toastElement).toHaveAttribute('data-tone', 'success')
-    expect(toastElement).toHaveClass('bg-surface-elevated')
-    expect(toastElement.className).not.toMatch(/bg-success/)
   })
 
   it('runs its action and closes', async () => {

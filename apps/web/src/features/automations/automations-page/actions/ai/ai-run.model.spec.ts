@@ -2,12 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { parse } from 'yaml'
 import { buildYaml, definitionToForm } from '../../editor/builder-utils'
 import { parseStepInput } from '../../steps/shared/automation-step-utils'
-import {
-  defaultAiRunCapabilities,
-  defaultAiRunInput,
-  selectableAiRunCommands,
-  summarizeAiRunInput
-} from './ai-run.model'
+import { defaultAiRunCapabilities, selectableAiRunCommands, summarizeAiRunInput } from './ai-run.model'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 import type { AutomationDefinition } from '@rebroid/core/automation/definition'
 
@@ -27,14 +22,6 @@ const command = (uses: string): AutomationCommand => ({
 })
 
 describe('ai run action model', () => {
-  it('provides stable defaults for a new step', () => {
-    expect(defaultAiRunInput()).toEqual({
-      prompt: 'Inspect the screen and complete the requested task.',
-      maxActions: 20,
-      timeoutMs: 120000
-    })
-  })
-
   it('preserves the complete AI input through a visual prompt edit and YAML serialization', () => {
     const definition = parse(`
 apiVersion: rebroid.io/automation/v2

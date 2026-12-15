@@ -94,7 +94,10 @@ function requestAgent(
       },
     };
     server.emit("request", request, response);
-    request.end(body === undefined ? undefined : JSON.stringify(body));
+    // A Buffer is sent as it is, so a test can send a body that is not JSON.
+    request.end(
+      body === undefined || Buffer.isBuffer(body) ? body : JSON.stringify(body),
+    );
   });
 }
 
@@ -224,6 +227,15 @@ test("invalid policy data and internal failures retain distinct responses", asyn
       policies: [null],
       startedAt: 1,
     }),
+    400,
+  );
+  assert.equal(
+    await requestPolicy(
+      server,
+      "PUT",
+      "/v1/reconcile",
+      Buffer.from("not-json"),
+    ),
     400,
   );
   assert.equal(
@@ -993,54 +1005,6 @@ test("server rejects unauthorized and oversized policy requests", async () => {
       body: JSON.stringify({ padding: "x".repeat(129 * 1024) }),
     });
     assert.equal(oversized.status, 413);
-  } finally {
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
-
-test("server reports invalid bodies and adapter failures distinctly", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "rebroid-firewall-server-"));
-  const failingAdapter: FirewallAdapter = {
-    ...adapter,
-    reconcile(policies) {
-      if (policies.size) throw new Error("iptables failed");
-    },
-  };
-  const server = startTestServer(
-    new FirewallPolicyStore(join(directory, "policies.json")),
-    failingAdapter,
-  );
-  try {
-    await new Promise<void>((resolve) =>
-      server.listen(0, "127.0.0.1", resolve),
-    );
-    const { port } = server.address() as AddressInfo;
-    const invalid = await fetch(`http://127.0.0.1:${port}/v1/reconcile`, {
-      method: "PUT",
-      headers: { [firewallAgentSecretHeader]: "secret" },
-      body: "not-json",
-    });
-    assert.equal(invalid.status, 400);
-
-    const failed = await fetch(`http://127.0.0.1:${port}/v1/policies/app-1`, {
-      method: "PUT",
-      headers: {
-        "content-type": "application/json",
-        [firewallAgentSecretHeader]: "secret",
-      },
-      body: JSON.stringify({
-        applicationId: "app-1",
-        containerId: "container-1",
-        containerIp: "10.0.0.2",
-        enabled: true,
-        allowCidrs: ["10.0.0.0/8"],
-        generation: 1,
-      }),
-    });
-    assert.equal(failed.status, 500);
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),

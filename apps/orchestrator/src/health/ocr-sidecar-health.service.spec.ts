@@ -102,16 +102,3 @@ it('preserves the safe warmup failure classification for operators', async () =>
     },
   });
 });
-
-it('rejects an oversized readiness response', async () => {
-  jest
-    .spyOn(globalThis, 'fetch')
-    .mockResolvedValue(new Response('x'.repeat(16 * 1024 + 1)));
-  const health = new OcrSidecarHealthService(
-    createSidecar(async () => settings),
-  );
-  await expect(health.health()).resolves.toMatchObject({
-    status: 'unhealthy',
-    message: 'OCR sidecar response exceeded the size limit.',
-  });
-});

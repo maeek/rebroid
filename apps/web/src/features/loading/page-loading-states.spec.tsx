@@ -16,7 +16,6 @@ import {
 import { DockerOverviewLoading } from '@/features/platform/pages/docker-overview/page-loading'
 import { OrchestratorServiceSkeleton } from '@/features/platform/services/infrastructure-service-skeleton'
 import { ActivityPageSkeleton } from '@/features/settings/activity/activity-page-skeleton'
-import { ProviderEditorSkeleton } from '@/features/settings/orchestrator/ai-providers/ai-provider-page-skeletons'
 import { GroupsPageSkeleton, UsersPageSkeleton } from '@/features/settings/users/user-page-skeletons'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
@@ -84,14 +83,6 @@ describe('feature-owned page loading states', () => {
     expect(screen.getByRole('heading', { name: panel })).toBeVisible()
     expect(screen.queryByText(/No local containers|No networks attached|Live resources/)).toBeNull()
     expect(screen.getByRole('button', { name: action })).toBeDisabled()
-  })
-
-  it('shows provider connection fields rather than the model grid for the connection view', () => {
-    renderLoading(<ProviderEditorSkeleton view='connection' />)
-    expect(screen.getByText('Base URL')).toBeVisible()
-    expect(screen.getByText('API key')).toBeVisible()
-    expect(screen.queryByRole('table')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Check AI provider health' })).toBeDisabled()
   })
 
   it.each(['docker', 'orchestrator'] as const)(

@@ -150,13 +150,14 @@ describe('application action URL selectors', () => {
     expect(JSON.stringify(result)).not.toContain('private sidecar command')
   })
 
-  it('rejects a network policy update with a fragment in the application ID', async () => {
-    const input = { inactivityTimeoutSeconds: -1 } as UpdateNetworkPolicyInput
-
-    await expect(updateNetworkPolicyAction(`${appId}#`, input)).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'not_found' }
-    })
+  it.each([
+    [
+      'a network policy update',
+      () => updateNetworkPolicyAction(`${appId}#`, { inactivityTimeoutSeconds: -1 } as UpdateNetworkPolicyInput)
+    ],
+    ['runtime file deletion', () => deleteApplicationRuntimeFileAction(`${appId}#`, '/data/example.txt')]
+  ] as const)('rejects %s with a fragment in the application ID', async (_action, run) => {
+    await expect(run()).resolves.toMatchObject({ ok: false, error: { code: 'not_found' } })
     expect(fetchUpstream).not.toHaveBeenCalled()
   })
 
@@ -168,14 +169,6 @@ describe('application action URL selectors', () => {
       error: { code: 'validation' }
     })
     expect(fetchUpstream.mock.calls.every(([, init]) => init?.method !== 'PATCH')).toBe(true)
-  })
-
-  it('rejects runtime file deletion with a fragment in the application ID', async () => {
-    await expect(deleteApplicationRuntimeFileAction(`${appId}#`, '/data/example.txt')).resolves.toMatchObject({
-      ok: false,
-      error: { code: 'not_found' }
-    })
-    expect(fetchUpstream).not.toHaveBeenCalled()
   })
 
   it('keeps a saved profile name containing URL punctuation in one path segment', async () => {

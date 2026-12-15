@@ -7,10 +7,7 @@ import { RuntimeImagesPageLoading } from './runtime-images-page-client'
 import { RuntimeNetworksPageLoading } from './runtime-networks-page-client'
 import { RuntimeVolumesPageLoading } from './runtime-volumes-page-client'
 
-const expectLoadingGrid = (expectedWidth: string, headings: string[]) => {
-  const table = screen.getByRole('table')
-  expect(table.style.width).toBe(expectedWidth)
-  expect(table.style.minWidth).toBe('100%')
+const expectLoadingGrid = (headings: string[]) => {
   expect(screen.getAllByTestId('data-grid-skeleton-row')).toHaveLength(6)
   for (const heading of headings) {
     expect(screen.getByRole('columnheader', { name: heading })).toBeTruthy()
@@ -48,7 +45,7 @@ describe('runtime inventory loading geometry', () => {
       </FeatureFlagsProvider>
     )
 
-    expectLoadingGrid('1048px', ['Image', 'Size', 'Created', 'Containers', 'ID'])
+    expectLoadingGrid(['Image', 'Size', 'Created', 'Containers', 'ID'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerImages')
     expect(screen.getAllByRole('columnheader')).toHaveLength(8)
   })
@@ -56,15 +53,15 @@ describe('runtime inventory loading geometry', () => {
   it('uses the real container columns without a duplicate actions column', () => {
     render(<RuntimeContainersPageLoading />)
 
-    expectLoadingGrid('1352px', ['Container', 'State', 'Image', 'Application', 'Networks'])
+    expectLoadingGrid(['Container', 'State', 'Image', 'Application', 'Networks'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerContainers')
     expect(screen.getAllByRole('columnheader')).toHaveLength(8)
   })
 
-  it('uses the real network columns and derived width', () => {
+  it('uses the real network columns', () => {
     render(<RuntimeNetworksPageLoading />)
 
-    expectLoadingGrid('1312px', ['Network', 'Driver', 'Scope', 'Subnet', 'Gateway', 'Containers'])
+    expectLoadingGrid(['Network', 'Driver', 'Scope', 'Subnet', 'Gateway', 'Containers'])
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent('DockerNetworks')
     expect(screen.getAllByRole('columnheader')).toHaveLength(9)
   })

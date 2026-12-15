@@ -14,7 +14,6 @@ import {
 } from '@/features/settings/orchestrator/ai-providers/ai-provider-page-skeletons'
 import { PlatformRuntimePageSkeleton } from '@/features/settings/orchestrator/platform-runtime-page-skeleton'
 import { ScheduledTasksPageSkeleton } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-page-skeleton'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 
 const navigation = vi.hoisted(() => ({ search: '' }))
@@ -51,15 +50,12 @@ describe('platform destination loading states', () => {
     ['providers', AiProvidersPageSkeleton, 'AI', 'Providers', 'AdministrationAI'],
     ['casting', CastingPageLoading, 'Display service', 'Managed display connection', 'AdministrationDisplay service'],
     ['ocr', OcrPageLoading, 'OCR perception', 'Settings', 'AdministrationOCR perception']
-  ] as const)('renders the %s page chrome instead of overview content', (_, Component, title, content, breadcrumb) => {
+  ] as const)('renders the %s page chrome', (_, Component, title, content, breadcrumb) => {
     renderLoading(<Component />)
 
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeVisible()
     expect(screen.getByText(content, { exact: true })).toBeVisible()
     expect(screen.getByRole('navigation', { name: 'breadcrumb' })).toHaveTextContent(breadcrumb)
-    expect(screen.queryByText('Recently opened')).toBeNull()
-    expect(screen.queryByText(`${inventoryLabels.managed} needing attention`)).toBeNull()
-    expect(screen.queryByRole('heading', { name: 'Capacity' })).toBeNull()
   })
 
   it.each([

@@ -42,7 +42,7 @@ beforeEach(() => {
 
 it('keeps actionable destinations on Overview when the operator cannot run workflows', async () => {
   setAccess({ 'applications:create': true, 'devices:enroll-external': true })
-  render(await PersonalShortcuts({ scope: 'all' }))
+  render(await PersonalShortcuts())
   render(<OverviewAddDeviceButton action={await loadOverviewAddDevice()} />)
   expect(screen.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/devices/new')
   expect(screen.getByRole('button', { name: 'New shortcut' })).toBeEnabled()
@@ -56,7 +56,7 @@ it.each([
   'limits setup links to permitted, enabled actions when workflows are disabled ($external)',
   async ({ permissions, external }) => {
     setAccess(permissions, false, external)
-    render(await PersonalShortcuts({ scope: 'all' }))
+    render(await PersonalShortcuts())
     render(<OverviewAddDeviceButton action={await loadOverviewAddDevice()} />)
     expect(screen.queryByRole('link', { name: /device/i })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'New shortcut' })).toBeEnabled()
@@ -64,17 +64,14 @@ it.each([
   }
 )
 
-it.each(['managed', 'external'] as const)(
-  'shows shortcut setup only when the %s inventory has a target',
-  async scope => {
-    setAccess({ 'devices:use-external': true }, false)
-    vi.mocked(readDeviceShortcutOptions).mockResolvedValueOnce([])
-    render(await PersonalShortcuts({ scope }))
-    expect(screen.queryByRole('button', { name: 'New shortcut' })).not.toBeInTheDocument()
-    render(await PersonalShortcuts({ scope }))
-    expect(screen.getByRole('button', { name: 'New shortcut' })).toBeEnabled()
-  }
-)
+it('shows shortcut setup only when the inventory has a target', async () => {
+  setAccess({ 'devices:use-external': true }, false)
+  vi.mocked(readDeviceShortcutOptions).mockResolvedValueOnce([])
+  render(await PersonalShortcuts())
+  expect(screen.queryByRole('button', { name: 'New shortcut' })).not.toBeInTheDocument()
+  render(await PersonalShortcuts())
+  expect(screen.getByRole('button', { name: 'New shortcut' })).toBeEnabled()
+})
 
 it('shows existing shortcuts even without looking up options for a new one', async () => {
   vi.mocked(readShortcuts).mockResolvedValue([
@@ -97,7 +94,7 @@ it('shows existing shortcuts even without looking up options for a new one', asy
       updatedAt: ''
     }
   ])
-  render(await PersonalShortcuts({ scope: 'all' }))
+  render(await PersonalShortcuts())
   expect(screen.getByRole('button', { name: /^Run Open inventory/ })).toBeVisible()
   expect(readDeviceShortcutOptions).not.toHaveBeenCalled()
 })

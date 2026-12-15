@@ -9,19 +9,10 @@ const capability = 'a'.repeat(43);
 
 const createController = () => {
   const repo = {
-    list: jest.fn().mockResolvedValue([]),
-    listSummaries: jest.fn().mockResolvedValue([]),
-    get: jest.fn().mockResolvedValue({ id: endpointId }),
     create: jest.fn().mockResolvedValue({ capability }),
-    copyUrl: jest.fn().mockResolvedValue({ capability }),
     rename: jest.fn().mockResolvedValue({ id: endpointId }),
     updateSettings: jest.fn().mockResolvedValue({ id: endpointId }),
     setEnabled: jest.fn().mockResolvedValue({ id: endpointId }),
-    remove: jest.fn().mockResolvedValue({ id: endpointId }),
-    rotate: jest.fn().mockResolvedValue({ capability }),
-    removeListener: jest.fn().mockResolvedValue({ id: endpointId }),
-    workflowDeliveries: jest.fn().mockResolvedValue([]),
-    deliveries: jest.fn().mockResolvedValue([]),
   };
   const service = {
     addListener: jest.fn().mockResolvedValue({ id: endpointId }),
@@ -46,37 +37,6 @@ const listener = {
 };
 
 describe('WorkflowWebhooksController', () => {
-  describe('owner-scoped routes', () => {
-    it.each([
-      ['list', [], [owner.ownerUserId]],
-      ['listSummaries', [], [owner.ownerUserId]],
-      ['get', [endpointId], [owner.ownerUserId, endpointId]],
-      ['remove', [endpointId], [owner.ownerUserId, endpointId]],
-      ['copyUrl', [endpointId], [owner.ownerUserId, endpointId]],
-      ['rotate', [endpointId], [owner.ownerUserId, endpointId]],
-      ['deliveries', [endpointId], [owner.ownerUserId, endpointId]],
-      ['workflowDeliveries', ['workflow-1'], [owner.ownerUserId, 'workflow-1']],
-      [
-        'removeListener',
-        [endpointId, listenerId],
-        [owner.ownerUserId, endpointId, listenerId],
-      ],
-    ] as const)(
-      '%s delegates to the repository for the current owner',
-      async (route, args, expected) => {
-        const { repo, controller } = createController();
-        const handler = controller[route] as (
-          ...input: unknown[]
-        ) => Promise<unknown>;
-
-        const result = await handler.call(controller, owner, ...args);
-
-        expect(repo[route]).toHaveBeenCalledWith(...expected);
-        expect(result).toEqual(await repo[route].mock.results[0]?.value);
-      },
-    );
-  });
-
   describe('endpoint changes', () => {
     it('creates an endpoint with a trimmed name and its settings', async () => {
       const { repo, controller } = createController();
@@ -260,20 +220,6 @@ describe('WorkflowWebhooksController', () => {
         'delivery-key-1',
         'request-1',
         'PUT',
-      );
-    });
-
-    it('leaves the optional method and idempotency key undefined', async () => {
-      const { service, controller } = createController();
-
-      await controller.deliver({ capability, raw: '' }, request);
-
-      expect(service.deliver).toHaveBeenCalledWith(
-        capability,
-        '',
-        undefined,
-        'request-1',
-        undefined,
       );
     });
 

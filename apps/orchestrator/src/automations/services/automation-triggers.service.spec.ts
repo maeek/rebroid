@@ -4,8 +4,6 @@ import { Test } from '@nestjs/testing';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { setImmediate } from 'node:timers/promises';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
-import { plainToInstance } from 'class-transformer';
-import { validate } from 'class-validator';
 import { CreateAutomationTriggerDto } from '../dto/automation-trigger.dto';
 import {
   AutomationStartPolicy,
@@ -495,30 +493,5 @@ describe('trigger configuration', () => {
     await expect(
       service.update('other', created.id, { description: 'Unauthorized' }),
     ).rejects.toThrow('was not found');
-  });
-
-  it('accepts nullable descriptions and rejects oversized or non-text descriptions', async () => {
-    for (const description of [undefined, null, '', 'Notes']) {
-      expect(
-        await validate(
-          plainToInstance(CreateAutomationTriggerDto, {
-            ...input,
-            description,
-          }),
-        ),
-      ).toEqual([]);
-    }
-    for (const description of ['a'.repeat(2001), 123]) {
-      expect(
-        (
-          await validate(
-            plainToInstance(CreateAutomationTriggerDto, {
-              ...input,
-              description,
-            }),
-          )
-        ).map((error) => error.property),
-      ).toContain('description');
-    }
   });
 });

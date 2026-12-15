@@ -1,11 +1,10 @@
-import { ConflictException, ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
-import { errorBody } from '../../common/errors/error-body';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import {
   FeatureDisabledException,
@@ -166,28 +165,6 @@ describe('EgressGatewaysController', () => {
         })
       ).statusCode,
     ).toBe(204);
-  });
-
-  it('answers a refused delete with the devices that use the gateway', async () => {
-    gateways.delete.mockRejectedValue(
-      new ConflictException(
-        errorBody('egress_gateway_in_use', 'In use.', {
-          statusCode: 409,
-          details: { devices: [{ id: 'a', name: 'Shopping' }] },
-        }),
-      ),
-    );
-
-    const response = await server.inject({
-      method: 'DELETE',
-      url: '/egress-gateways/gateway-1',
-    });
-
-    expect(response.statusCode).toBe(409);
-    expect(response.json()).toMatchObject({
-      code: 'egress_gateway_in_use',
-      details: { devices: [{ id: 'a', name: 'Shopping' }] },
-    });
   });
 
   it('renames or moves, lists candidates and tests a gateway', async () => {

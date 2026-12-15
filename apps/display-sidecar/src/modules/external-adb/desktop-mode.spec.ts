@@ -3,7 +3,6 @@ import { test } from "node:test";
 import {
   describeDesktopMode,
   desktopModeProbeCommand,
-  parseDesktopMode,
   parseDeviceProfile,
   parseDisplayCapabilities,
   reportDesktopMode,
@@ -49,14 +48,15 @@ test("the probe asks for every reported property", () => {
 });
 
 test("Samsung phones on Android 16 or later with DeX installed offer DeX", () => {
-  assert.equal(parseDesktopMode(probe()), "samsung-dex");
+  const desktopMode = (output: string) =>
+    reportDesktopMode(output)?.desktopMode;
   assert.equal(
-    parseDesktopMode(
+    desktopMode(
       probe({ manufacturer: "Samsung", sdk: "37" }).replaceAll("\n", "\r\n"),
     ),
     "samsung-dex",
   );
-  assert.equal(parseDesktopMode(probe({ oneUi: "" })), "samsung-dex");
+  assert.equal(desktopMode(probe({ oneUi: "" })), "samsung-dex");
   assert.deepEqual(reportDesktopMode(probe()), {
     manufacturer: "samsung",
     model: "SM-S931B",
@@ -93,17 +93,17 @@ test("other phones and older Android releases explain why DeX is missing", () =>
   );
   assert.equal(reason(probe({ dex: "" })), null);
   assert.equal(reason(probe({ sdk: "37", oneUi: "90000", dex: "" })), null);
-  assert.equal(parseDesktopMode(probe({ sdk: "" })), undefined);
+  assert.equal(reportDesktopMode(probe({ sdk: "" }))?.desktopMode, null);
 });
 
 test("incomplete probe output does not offer DeX", () => {
   assert.equal(reportDesktopMode(""), undefined);
   assert.equal(
-    parseDesktopMode(probe().replace("REBROID_DESKTOP_PROBE_END", "")),
+    reportDesktopMode(probe().replace("REBROID_DESKTOP_PROBE_END", "")),
     undefined,
   );
   assert.equal(
-    parseDesktopMode(
+    reportDesktopMode(
       "REBROID_DESKTOP_PROBE\nmanufacturer=samsung\nREBROID_DESKTOP_PROBE_END",
     ),
     undefined,

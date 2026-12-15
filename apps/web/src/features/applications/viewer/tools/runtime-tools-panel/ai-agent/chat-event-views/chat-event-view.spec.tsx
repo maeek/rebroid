@@ -21,20 +21,6 @@ const event = (
 })
 
 describe('ChatEventView', () => {
-  it('renders a safe reasoning summary from generation metadata', () => {
-    render(
-      <ChatEventView
-        event={event('ai.model.completed', 'Controller turn completed.', {
-          reasoningPresent: true,
-          usage: { completionTokens: 20 }
-        })}
-      />
-    )
-
-    expect(screen.getByText('Reasoned about the next step')).not.toBeNull()
-    expect(screen.getByText(/20 output tokens/)).not.toBeNull()
-  })
-
   it('offers one-run approval for allowlisted escalation requests', () => {
     const onApproveEscalation = vi.fn()
     render(
@@ -50,12 +36,6 @@ describe('ChatEventView', () => {
 
     expect(onApproveEscalation).toHaveBeenCalledWith('getprop')
     expect(screen.getByText('Approval queued as a follow-up.')).not.toBeNull()
-  })
-
-  it('renders orientation and action decisions as compact status text', () => {
-    render(<ChatEventView event={event('ai.action.decided', 'Next action: open Settings.')} />)
-
-    expect(screen.getByText('Next action: open Settings.')).not.toBeNull()
   })
 
   it('collapses perception details by default', () => {

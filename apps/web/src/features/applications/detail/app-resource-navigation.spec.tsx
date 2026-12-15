@@ -64,9 +64,6 @@ describe('app resource navigation', () => {
       '/devices/app-1?view=configuration'
     )
     expect(screen.getByRole('link', { name: 'Network' })).toHaveAttribute('href', '/devices/app-1?view=network')
-    expect(screen.queryByRole('link', { name: 'Workspace' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Streaming' })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Clipboard' })).toBeNull()
   })
   it('does not offer runtime tools or private logs on a foreign app', () => {
     render(

@@ -121,6 +121,7 @@ describe('display viewer stream metrics messages', () => {
     for (const field of optionalViewerStreamMetricFields) {
       expect(isDisplayViewerStreamMetrics({ ...message, [field]: Infinity })).toBe(false)
     }
+    expect(isDisplayViewerStreamMetrics({ ...message, fps: 60 })).toBe(false)
     expect(isDisplayViewerStreamMetrics({ ...message, consumerAttemptId: 4 })).toBe(false)
     expect(isDisplayViewerStreamMetrics({ ...message, frameAcknowledgement: 'unknown' })).toBe(false)
     expect(isDisplayViewerStreamMetrics({ ...message, frameAcknowledgement: 'toString' })).toBe(false)
@@ -139,29 +140,6 @@ describe('display viewer stream metrics messages', () => {
       isDisplayViewerStreamMetrics({
         ...message,
         displaySizePresentation: { ...displaySizePresentation, current: { width: 0, height: 1 } }
-      })
-    ).toBe(false)
-  })
-
-  it('rejects the removed ambiguous fps metric', () => {
-    expect(
-      isDisplayViewerStreamMetrics({
-        type: viewerMessageType.streamMetrics,
-        version: 4,
-        transport: 'websocket',
-        fps: 60,
-        collectedAt: Date.now()
-      })
-    ).toBe(false)
-  })
-
-  it('rejects the retired unversioned metrics contract', () => {
-    expect(
-      isDisplayViewerStreamMetrics({
-        type: 'rebroid-viewer-stream-metrics',
-        transport: 'websocket',
-        presentedFps: 60,
-        collectedAt: Date.now()
       })
     ).toBe(false)
   })

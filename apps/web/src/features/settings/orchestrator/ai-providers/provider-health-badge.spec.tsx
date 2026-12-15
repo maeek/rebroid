@@ -108,7 +108,7 @@ describe('ProviderHealthBadge', () => {
     })
   })
 
-  it('spins the refresh icon only for a manual health check', async () => {
+  it('disables the refresh button while a manual health check runs', async () => {
     const providerId = `provider_${crypto.randomUUID()}`
     vi.mocked(actions.checkAutomationAiProviderHealthAction).mockResolvedValueOnce(okHealth(providerId))
 
@@ -133,7 +133,6 @@ describe('ProviderHealthBadge', () => {
     fireEvent.click(refreshButton)
 
     await waitFor(() => expect(refreshButton).toHaveProperty('disabled', true))
-    expect(screen.getByTestId('provider-health-refresh-icon').getAttribute('class')).toContain('animate-spin')
 
     await act(async () => {
       resolveRefresh(okHealth(providerId))

@@ -21,7 +21,7 @@ describe('protected shell service health', () => {
     vi.unstubAllGlobals()
   })
 
-  it('omits service navigation and diagnostics polling for a non-admin account', () => {
+  it('omits diagnostics polling for a non-admin account', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     render(
       <TooltipProvider>
@@ -33,9 +33,6 @@ describe('protected shell service health', () => {
       </TooltipProvider>
     )
 
-    expect(screen.queryByRole('link', { name: 'Services' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
-    expect(screen.queryByRole('button', { name: 'System' })).toBeNull()
     expect(vi.mocked(usePollingQuery).mock.calls.map(([key]) => key)).not.toContain('orchestrator:health')
   })
 

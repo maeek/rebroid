@@ -27,7 +27,7 @@ const firewallAgentResponseSchema = z
     status: z.string().optional(),
     adapter: z.string().nullable().optional(),
     message: z.string().optional(),
-    /** Whether the agent can route devices through egress gateways; older agents omit it. */
+    /** Whether the agent can route devices through egress gateways; a missing value means it cannot. */
     egressRouting: z
       .object({
         supported: z.boolean(),

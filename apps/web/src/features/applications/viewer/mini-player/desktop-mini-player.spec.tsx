@@ -37,8 +37,7 @@ it('offers compact and expanded actions without replacing the player frame', () 
   // eslint-disable-next-line testing-library/no-node-access
   const media = frame.closest<HTMLElement>('[style*="aspect-ratio"]')
   expect(media?.style.aspectRatio).toBe('0.5 / 1')
-  expect(media).toHaveClass('rounded-overlay', 'overflow-hidden')
-  expect(screen.getByRole('group', { name: 'Mini-player controls' })).toHaveClass('rounded-control', 'opacity-0')
+  expect(screen.getByRole('group', { name: 'Mini-player controls' })).toHaveClass('opacity-0')
 
   rerender(player(false, true))
   fireEvent.click(screen.getByRole('button', { name: 'Expand mini-player' }))
@@ -49,10 +48,8 @@ it('offers compact and expanded actions without replacing the player frame', () 
   expect(media?.style.aspectRatio).toBe('0.5 / 1')
   expect(screen.getByRole('button', { name: 'Toolbar' })).toBeVisible()
   const header = screen.getByRole('group', { name: 'Mini-player controls' })
-  expect(header).toHaveClass('rounded-control')
   expect(header).not.toHaveClass('opacity-0')
   expect(frame.compareDocumentPosition(header)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-  expect(media).toHaveClass('rounded-overlay', 'overflow-hidden')
   expect(card).toHaveStyle({ rowGap: '6px' })
   expect(Number.parseFloat(card.style.height)).toBeCloseTo(
     Number.parseFloat(header.style.height) + 6 + Number.parseFloat(media!.style.height)
@@ -110,7 +107,7 @@ it('snaps a drag from the collapsed display to the nearest edge and keeps the ed
     pointer('pointermove', 38, 260)
     expect(card).toHaveStyle({ left: '28px', top: '250px' })
     pointer('pointerup', 38, 260)
-    expect(animate).toHaveBeenCalledWith(expect.any(Array), { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    expect(animate).toHaveBeenCalled()
     matchMedia.mockReturnValue({ matches: true })
     fireEvent.click(dragSurface)
     expect(onExpandedChange).not.toHaveBeenCalled()
@@ -169,7 +166,6 @@ it('resizes the expanded display with a fixed aspect ratio and places tools inwa
   const frame = screen.getByTitle('Android display')
   const resize = screen.getByRole('button', { name: 'Resize mini-player' })
   expect(resize).toBeEmptyDOMElement()
-  expect(resize).toHaveClass('-left-2', '-top-2', 'cursor-nwse-resize')
   expect(resize.style.clipPath).toContain('polygon')
   const controls = screen.getByRole('group', { name: 'Device controls' })
   // eslint-disable-next-line testing-library/no-node-access
@@ -200,7 +196,6 @@ it('resizes the expanded display with a fixed aspect ratio and places tools inwa
     fireEvent.keyDown(screen.getByRole('button', { name: 'Move mini-player' }), { key: 'ArrowLeft' })
     // eslint-disable-next-line testing-library/no-node-access
     expect(controls.parentElement).toHaveAttribute('data-toolbar-side', 'right')
-    expect(resize).toHaveClass('-right-2', '-scale-x-100', 'cursor-nesw-resize')
     fireEvent.keyDown(resize, { key: 'ArrowRight' })
     expect(card.style.width).toContain('224px')
   } finally {

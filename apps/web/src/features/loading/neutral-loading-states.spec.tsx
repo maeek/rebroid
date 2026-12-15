@@ -62,7 +62,6 @@ describe('neutral loading content', () => {
         Connection
       </ServiceDetailLayout>
     )
-    expect(view).toContain('bg-control/60')
     expect(view).not.toMatch(/data-tone="(success|danger|warning|info)"/)
     expect(view).not.toContain('Ready')
     expect(view).not.toContain('Healthy')

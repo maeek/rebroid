@@ -4,7 +4,6 @@ import {
   backupContentsSummary,
   backupJobProgress,
   backupJobProgressText,
-  backupPhaseLabel,
   recentBackupOutcome
 } from './backup-presentation'
 import type { BackupJob, BackupOptions } from '@/shared/contracts/backups'
@@ -87,11 +86,6 @@ describe('backup presentation', () => {
     expect(backupJobProgress(job({ bytesWritten: 2000, estimatedBytes: 1000 }))).toBe(99)
     expect(backupJobProgress(job({ bytesWritten: 10, estimatedBytes: null }))).toBeNull()
     expect(backupJobProgress(job({ status: 'queued', phase: 'awaiting_web_snapshot' }))).toBeNull()
-  })
-
-  it('names each phase in words', () => {
-    expect(backupPhaseLabel('awaiting_web_snapshot')).toBe('Copying the web database')
-    expect(backupPhaseLabel('volumes')).toBe('Copying device data')
   })
 
   it('finds the active job and a recently finished one to report', () => {

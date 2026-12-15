@@ -15,7 +15,7 @@ export function deviceModelLabel({ manufacturer, model }: Pick<Profile, 'manufac
 }
 
 /** "17 (API 37) · One UI 9.0" on Samsung phones, "16 (API 36)" elsewhere. */
-export function deviceSoftwareLabel(profile: Pick<Profile, 'androidRelease' | 'sdk' | 'oneUi'>) {
+function deviceSoftwareLabel(profile: Pick<Profile, 'androidRelease' | 'sdk' | 'oneUi'>) {
   const android = androidVersionLabel(profile)
   return profile.oneUi ? `${android} · One UI ${oneUiVersionLabel(profile.oneUi)}` : android
 }

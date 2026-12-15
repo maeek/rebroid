@@ -1,59 +1,5 @@
 import { volumeExclusions } from './volume-exclusions';
 
-const alwaysExcluded = [
-  './data/*/cache',
-  './data/*/code_cache',
-  './user/*/*/cache',
-  './user/*/*/code_cache',
-  './user_de/*/*/cache',
-  './user_de/*/*/code_cache',
-  './dalvik-cache',
-  './tombstones',
-  './anr',
-  './system/dropbox',
-];
-
-// Every name in media/<user>/ except Android, and every name in
-// media/<user>/Android/ except data, media and obb.
-const userFiles = [
-  './media/[0-9]*/[!A]*',
-  './media/[0-9]*/A',
-  './media/[0-9]*/A[!n]*',
-  './media/[0-9]*/An',
-  './media/[0-9]*/An[!d]*',
-  './media/[0-9]*/And',
-  './media/[0-9]*/And[!r]*',
-  './media/[0-9]*/Andr',
-  './media/[0-9]*/Andr[!o]*',
-  './media/[0-9]*/Andro',
-  './media/[0-9]*/Andro[!i]*',
-  './media/[0-9]*/Androi',
-  './media/[0-9]*/Androi[!d]*',
-  './media/[0-9]*/Android?*',
-  './media/[0-9]*/Android/[!dmo]*',
-  './media/[0-9]*/Android/d',
-  './media/[0-9]*/Android/d[!a]*',
-  './media/[0-9]*/Android/da',
-  './media/[0-9]*/Android/da[!t]*',
-  './media/[0-9]*/Android/dat',
-  './media/[0-9]*/Android/dat[!a]*',
-  './media/[0-9]*/Android/data?*',
-  './media/[0-9]*/Android/m',
-  './media/[0-9]*/Android/m[!e]*',
-  './media/[0-9]*/Android/me',
-  './media/[0-9]*/Android/me[!d]*',
-  './media/[0-9]*/Android/med',
-  './media/[0-9]*/Android/med[!i]*',
-  './media/[0-9]*/Android/medi',
-  './media/[0-9]*/Android/medi[!a]*',
-  './media/[0-9]*/Android/media?*',
-  './media/[0-9]*/Android/o',
-  './media/[0-9]*/Android/o[!b]*',
-  './media/[0-9]*/Android/ob',
-  './media/[0-9]*/Android/ob[!b]*',
-  './media/[0-9]*/Android/obb?*',
-];
-
 /**
  * Mirrors GNU tar run with `--anchored --no-wildcards-match-slash --wildcards`
  * over `tar -C <volume> .`: a member is skipped when it or one of its parent
@@ -86,17 +32,6 @@ function globToRegExp(pattern: string) {
 }
 
 describe('volumeExclusions', () => {
-  it('excludes caches and crash data from every backup', () => {
-    expect(volumeExclusions({ skipUserFiles: false })).toEqual(alwaysExcluded);
-  });
-
-  it('also excludes user files when asked, keeping app data under Android', () => {
-    expect(volumeExclusions({ skipUserFiles: true })).toEqual([
-      ...alwaysExcluded,
-      ...userFiles,
-    ]);
-  });
-
   it.each([
     './data/com.example.game/cache',
     './data/com.example.game/code_cache/startup.prof',

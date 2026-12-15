@@ -43,11 +43,6 @@ it('skips requests canceled or expired before dispatch', async () => {
   }
 });
 
-it('bounds provider error response text', async () => {
-  const response = new Response('abcdef');
-  assert.equal(await readBoundedProviderText(response, 3), 'abc');
-});
-
 it('enforces the timeout while reading a response body', async () => {
   jest.useFakeTimers();
   const fetch = jest

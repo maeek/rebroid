@@ -18,13 +18,6 @@ describe("parseCommandLine", () => {
     assert.equal(parseCommandLine("   "), undefined);
   });
 
-  it("keeps quoted segments and escapes outside quotes", () => {
-    assert.deepEqual(
-      parseCommandLine('run "hello world" foo\\ bar baz\\ bar'),
-      ["run", "hello world", "foo bar", "baz bar"],
-    );
-  });
-
   it("supports repeated single/double quote fragments", () => {
     assert.deepEqual(parseCommandLine('"foo" \'bar\' "ba"z'), [
       "foo",

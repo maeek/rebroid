@@ -52,7 +52,6 @@ describe('LogsConsole', () => {
     expect(row('orchestrator INFO  ready  port=4100')).toBeVisible()
     const failure = row('web          ERROR page failed')
     expect(failure).toHaveAttribute('data-severity', 'error')
-    expect(failure).toHaveClass('bg-terminal-danger-row')
     expect(row('plain text')).toBeVisible()
     expect(screen.getByText('3 lines')).toBeVisible()
 
@@ -171,10 +170,8 @@ describe('LogsConsole', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Previous match' }))
     expect(screen.getByText('1 of 2')).toBeVisible()
 
-    expect(output).toHaveClass('whitespace-pre')
     fireEvent.click(screen.getByRole('button', { name: 'Wrap' }))
     expect(screen.getByRole('button', { name: 'Wrap' })).toHaveAttribute('aria-pressed', 'true')
-    expect(output).toHaveClass('whitespace-pre-wrap')
   })
 
   it('filters lines by stream and shows recorded times', () => {

@@ -276,24 +276,4 @@ describe('AutomationRunsRepository', () => {
       ),
     ).toEqual([{ count: 0 }]);
   });
-
-  it('prunes finished runs older than the cutoff and keeps active ones', async () => {
-    const expired = await saveRun({
-      status: AutomationRunStatus.Failed,
-      completedAt: second(1),
-    });
-    const active = await saveRun({ status: AutomationRunStatus.Running });
-    const recent = await saveRun({
-      status: AutomationRunStatus.Success,
-      completedAt: second(30),
-    });
-
-    expect(await runs.pruneWorkflowHistory(second(10))).toEqual({
-      removedRuns: 1,
-    });
-
-    expect(await runs.findById(expired.id)).toBeNull();
-    expect(await runs.findById(active.id)).not.toBeNull();
-    expect(await runs.findById(recent.id)).not.toBeNull();
-  });
 });

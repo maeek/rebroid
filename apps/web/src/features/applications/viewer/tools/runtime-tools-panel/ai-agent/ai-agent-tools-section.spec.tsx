@@ -221,20 +221,6 @@ describe('AiAgentToolsSection', () => {
     expect(screen.queryByText(/Waiting for the agent|Starting the task/)).toBeNull()
   })
 
-  it('uses the transcript as the desktop scroll area', () => {
-    vi.mocked(useAiAgentChatSession).mockReturnValue(chatSession())
-
-    render(<AiAgentToolsSection app={app} />)
-
-    const transcript = screen.getByLabelText('AI agent transcript')
-    const section = screen.getByTestId('ai-agent-tools-section')
-
-    expect(transcript.className).toContain('flex-1')
-    expect(transcript.className).toContain('overflow-y-auto')
-    expect(section.className).toContain('h-full')
-    expect(section.className).toContain('overflow-hidden')
-  })
-
   it('does not submit a stopped device draft using Enter', () => {
     const submit = vi.fn()
     vi.mocked(useAiAgentChatSession).mockReturnValue(chatSession({ canSubmit: true, submit }))
@@ -327,7 +313,6 @@ describe('AiAgentToolsSection', () => {
     )
 
     expect(await screen.findByText('Dynamic chip')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Dynamic chip' }).className).toContain('font-normal')
     expect(generatePromptSuggestions.mock.calls[0]?.[0]).toMatchObject({
       targetDeviceId: app.id,
       providerId: 'planner-provider',

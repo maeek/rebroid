@@ -30,28 +30,4 @@ describe('AndroidAppsRuntimeAccessService admission', () => {
     expect(dataFiles.uploadFile).not.toHaveBeenCalled();
     expect(downloadFiles.uploadDownloadFile).not.toHaveBeenCalled();
   });
-
-  it('passes an admitted upload through to the data volume', async () => {
-    const uploaded = { path: '/sdcard/a.txt' };
-    const dataFiles = { uploadFile: jest.fn(async () => uploaded) };
-    const runtime = new AndroidAppsRuntimeAccessService(
-      dataFiles as never,
-      {} as never,
-      {} as never,
-      {} as never,
-      new InstanceAdmissionService(),
-    );
-    const request = {} as MultipartUploadRequest;
-
-    await expect(
-      runtime.uploadFile('app-1', request, '/sdcard', true),
-    ).resolves.toBe(uploaded);
-    expect(dataFiles.uploadFile).toHaveBeenCalledWith(
-      'app-1',
-      request,
-      '/sdcard',
-      true,
-      undefined,
-    );
-  });
 });

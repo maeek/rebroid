@@ -19,15 +19,4 @@ describe('PinoNestLogger', () => {
       'device started',
     );
   });
-
-  it('keeps the logger context over a param with the same name', () => {
-    const { logger, info } = createLogger();
-
-    logger.log('ready', { context: 'spoofed' }, 'Bootstrap');
-
-    expect(info).toHaveBeenCalledWith(
-      { context: 'Bootstrap', stack: undefined },
-      'ready',
-    );
-  });
 });

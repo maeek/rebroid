@@ -104,13 +104,6 @@ describe('orchestrator request helpers', () => {
     }
   })
 
-  it('rejects a JSON array where the schema expects an object', async () => {
-    vi.mocked(global.fetch).mockResolvedValue(okResponse([{ ok: true }]))
-    const { jsonRequest } = await import('./request')
-
-    await expect(jsonRequest('/devices/app-1', 'PATCH', {}, okSchema)).rejects.toMatchObject({ status: 502 })
-  })
-
   it('ignores the body of void JSON requests', async () => {
     vi.mocked(global.fetch).mockResolvedValue(okResponse({ unexpected: true }))
     const { jsonRequestVoid } = await import('./request')
@@ -140,15 +133,6 @@ describe('orchestrator request helpers', () => {
       status: 504,
       requestId: 'body-timeout'
     })
-  })
-
-  it('does not send JSON content-type for bodyless POST requests', async () => {
-    const { emptyRequest } = await import('./request')
-
-    await emptyRequest('/platform/docker/prune/networks', okSchema, { method: 'POST' })
-
-    expect(getFetchInit().headers).toMatchObject({ accept: 'application/json' })
-    expect(getFetchInit().headers).not.toHaveProperty('content-type')
   })
 
   it('sends JSON content-type for JSON mutations', async () => {

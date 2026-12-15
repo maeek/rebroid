@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  buildContainersGridHref,
   canStartPlatformContainer,
   selectVisibleOrphanedContainerIds,
   shouldStopContainerInBulkAction
@@ -26,15 +25,6 @@ const container = (overrides: Partial<PlatformContainer> = {}): PlatformContaine
   }) as PlatformContainer
 
 describe('orchestrator containers section model', () => {
-  it('builds compact container grid hrefs', () => {
-    expect(
-      buildContainersGridHref({
-        gridQuery: { q: 'app', ownership: 'managed', sort: 'name:asc' },
-        patch: { ownership: 'all' }
-      })
-    ).toBe('/runtime/containers?q=app&ownership=all&sort=name%3Aasc')
-  })
-
   it('stops only running containers during stop bulk actions', () => {
     expect(shouldStopContainerInBulkAction(container({ state: 'running' }))).toBe(true)
     expect(shouldStopContainerInBulkAction(container({ state: 'exited' }))).toBe(false)

@@ -4,7 +4,6 @@ import {
   outcomeAllowsEvidence,
 } from './automation-ai-action-policy';
 import {
-  commandAllowedForRun,
   routeCapabilities,
   validatedEscalationCommand,
 } from './automation-ai-capability-policy';
@@ -40,43 +39,6 @@ describe('automation AI execution policy', () => {
     expect(() =>
       assertTargetSession(target, { ...app, containerId: 'container-2' }),
     ).toThrow('a fresh observation is required');
-  });
-
-  it('routes only explicitly permitted typed capabilities', () => {
-    const commands = [
-      {
-        uses: 'android.listPackages',
-        label: 'List packages',
-        description: 'List installed packages',
-        inputSchema: { type: 'object' },
-      },
-      {
-        uses: 'android.adbShell',
-        label: 'Shell',
-        description: 'Run ADB shell',
-        inputSchema: { type: 'object' },
-      },
-      {
-        uses: 'android.getClipboard',
-        label: 'Clipboard',
-        description: 'Read clipboard',
-        inputSchema: { type: 'object' },
-      },
-    ] as never;
-
-    expect(
-      routeCapabilities({
-        commands,
-        goal: 'List installed packages',
-        input: { capabilities: ['android.listPackages', 'android.adbShell'] },
-      }).map((command) => command.uses),
-    ).toEqual(['android.listPackages']);
-    expect(
-      commandAllowedForRun(
-        { capabilities: ['android.listPackages'] },
-        'android.getClipboard',
-      ),
-    ).toBe(false);
   });
 
   it.each(['Open Żappka', 'Otwórz Żappkę'])(

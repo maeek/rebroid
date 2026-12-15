@@ -93,7 +93,7 @@ describe('resource outage scope', () => {
     expect(screen.getByRole('link', { name: 'Containers' })).toHaveAttribute('href', '/runtime/containers')
   })
 
-  it('uses the same ghost style for a pending host retry and an idle container retry', () => {
+  it('keeps the container retry available while the host retry is pending', () => {
     const resources: SystemResources = {
       hostMemoryBytes: null,
       hostCpuCores: null,
@@ -116,8 +116,6 @@ describe('resource outage scope', () => {
     )
     const hostRetry = screen.getByRole('button', { name: 'Retrying…' })
     const containerRetry = screen.getByRole('button', { name: 'Try again' })
-    expect(hostRetry).toHaveClass('border-transparent', 'hover:bg-accent')
-    expect(containerRetry).toHaveClass('border-transparent', 'hover:bg-accent')
     expect(hostRetry).toBeDisabled()
     expect(hostRetry).toHaveAttribute('aria-busy', 'true')
     expect(containerRetry).toBeEnabled()

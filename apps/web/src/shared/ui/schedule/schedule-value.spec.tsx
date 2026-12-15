@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
+import { ScheduleValue } from './schedule-value'
 
 describe('ScheduleValue', () => {
   it.each([

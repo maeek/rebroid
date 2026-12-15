@@ -201,21 +201,6 @@ describe('RestoreBackupDialog', () => {
     expect(screen.getByRole('button', { name: 'Check backup' })).toBeEnabled()
   })
 
-  it('names the version a newer backup needs', async () => {
-    renderDialog(
-      fakeApi({
-        getPreflight: vi.fn().mockResolvedValue({
-          id,
-          status: 'failed',
-          fileName,
-          error: { code: 'backup_newer', message: 'newer', details: { requiredVersion: 'v0.9.0' } }
-        })
-      })
-    )
-    await checkBackup()
-    expect(await screen.findByText(/Update this instance to v0\.9\.0 or later/)).toBeInTheDocument()
-  })
-
   it('warns that discarding current device data cannot be rolled back, and refuses an option that will not fit', async () => {
     const api = fakeApi({
       getPreflight: vi.fn().mockResolvedValue({

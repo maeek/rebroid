@@ -134,6 +134,32 @@ test("printable keys encode as length-prefixed UTF-8 text", () => {
   );
 });
 
+test("the resolved character is sent as text whatever its key code or Alt, and keyup sends nothing", () => {
+  for (const [key, code, altKey] of [
+    ["~", "Backquote", false],
+    ["!", "Digit1", false],
+    ["z", "KeyY", false],
+    ...Array.from(
+      "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ🙂",
+      (key) => [key, "KeyA", true] as const,
+    ),
+  ] as const) {
+    const event = { eventType: "keydown", key, code, altKey } as const;
+    const text = Buffer.from(key);
+    assert.deepEqual(hex(codec.keyboardEventPayloads(event)), [
+      wire(
+        "01",
+        text.length.toString(16).padStart(8, "0"),
+        text.toString("hex"),
+      ),
+    ]);
+    assert.equal(
+      codec.keyboardEventPayloads({ ...event, eventType: "keyup" }),
+      null,
+    );
+  }
+});
+
 test("clipboard writes carry a zero sequence, the paste flag and UTF-8 text", () => {
   assert.deepEqual(hex(codec.clipboardPayload("ok", true)), [
     wire("09", "0000000000000000", "01", "00000002", "6f6b"),

@@ -279,16 +279,12 @@ export class WorkflowWebhooksRepository {
 
   async copyUrl(owner: string, id: string) {
     const [row] = await this.db.query<
-      Array<{ digest: string; sealedCapability: string | null }>
+      Array<{ digest: string; sealedCapability: string }>
     >(
       'SELECT digest,sealedCapability FROM workflow_webhooks WHERE id=? AND ownerUserId=?',
       [id, owner],
     );
     if (!row) throw new NotFoundException('Webhook not found.');
-    if (row.sealedCapability === null)
-      throw new ConflictException(
-        'Rotate this older webhook URL before copying it.',
-      );
     return {
       capability: await openCapability(
         this.db.manager,

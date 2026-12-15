@@ -1,18 +1,10 @@
 import {
   imageDimensions,
-  imageMimeType,
   launcherIconDataUrl,
   normalizeApkDisplayName,
 } from './apk-image.utils';
 
 describe('apk image utilities', () => {
-  it('detects supported image mime types by extension', () => {
-    expect(imageMimeType('icon.png')).toBe('image/png');
-    expect(imageMimeType('icon.webp')).toBe('image/webp');
-    expect(imageMimeType('icon.jpeg')).toBe('image/jpeg');
-    expect(imageMimeType('icon.svg')).toBeNull();
-  });
-
   it('reads PNG dimensions from the image header', () => {
     const png = Buffer.from(
       '89504e470d0a1a0a0000000d494844520000003000000060',

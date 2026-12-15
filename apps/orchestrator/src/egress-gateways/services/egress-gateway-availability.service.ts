@@ -93,19 +93,11 @@ export class EgressGatewayAvailabilityService {
     }
     if (health.ok === false)
       return unavailable('The firewall agent is not ready.');
-    if (health.egressRouting) {
-      return health.egressRouting.supported
-        ? { available: true, reason: null }
-        : unavailable(
-            health.egressRouting.reason ??
-              'The firewall agent cannot route through egress gateways on this host.',
-          );
-    }
-    // Agents without the field predate the nftables check; only iptables is known to route.
-    return health.adapter === 'nftables'
-      ? unavailable(
-          'The firewall agent cannot route through egress gateways on this host.',
-        )
-      : { available: true, reason: null };
+    return health.egressRouting?.supported
+      ? { available: true, reason: null }
+      : unavailable(
+          health.egressRouting?.reason ??
+            'The firewall agent cannot route through egress gateways on this host.',
+        );
   }
 }

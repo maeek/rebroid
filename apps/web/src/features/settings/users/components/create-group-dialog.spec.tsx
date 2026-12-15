@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaultUserPermissions, defaultUserQuota } from '@/shared/permissions/permissions'
-import { buildCreateGroupInput, CreateGroupDialog, createInitialGroupDraft } from './create-group-dialog'
+import { CreateGroupDialog } from './create-group-dialog'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
 const mocks = vi.hoisted(() => ({
@@ -44,15 +44,6 @@ describe('CreateGroupDialog', () => {
   beforeEach(() => {
     mocks.createUserGroupAction.mockReset()
     mocks.toast.mockReset()
-  })
-
-  it('starts from the standard group permission and quota defaults', () => {
-    expect(buildCreateGroupInput(createInitialGroupDraft())).toEqual({
-      name: '',
-      description: '',
-      quotas: defaultUserQuota,
-      permissions: defaultUserPermissions
-    })
   })
 
   it('preserves drafts across steps, submits once, shows pending feedback, and resets after success', async () => {

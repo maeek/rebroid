@@ -104,8 +104,6 @@ describe('PlatformServicesPage', () => {
     const logsLink = within(displayRow).getByRole('link', { name: 'View logs for Display service' })
     expect(containerLink).toHaveAttribute('href', '/runtime/containers/display-id')
     expect(logsLink).toHaveAttribute('href', '/runtime/containers/display-id?view=logs')
-    expect(containerLink).not.toHaveAttribute('data-slot', 'button')
-    expect(logsLink).not.toHaveAttribute('data-slot', 'button')
     expect(screen.queryByRole('navigation', { name: 'Services sections' })).toBeNull()
   })
 

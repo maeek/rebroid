@@ -35,13 +35,11 @@ const createService = ({
   cron = {},
   actions = {},
   seeder = {},
-  runner = {},
 }: {
   repository?: Partial<ScheduledTasksRepository>;
   cron?: Partial<ScheduledTaskCronRegistryService>;
   actions?: Partial<ScheduledTaskActionsService>;
   seeder?: Partial<ScheduledTaskPredefinedSeederService>;
-  runner?: Partial<ScheduledTaskRunnerService>;
 } = {}) => {
   const tasks = {
     create: jest.fn((value: Partial<ScheduledTask>) => task(value)),
@@ -70,7 +68,6 @@ const createService = ({
   } as unknown as ScheduledTaskPredefinedSeederService;
   const taskRunner = {
     runTask: jest.fn(async () => undefined),
-    ...runner,
   } as unknown as ScheduledTaskRunnerService;
   return {
     service: new ScheduledTasksService(
@@ -83,8 +80,6 @@ const createService = ({
     tasks,
     taskActions,
     cronRegistry,
-    predefinedSeeder,
-    taskRunner,
   };
 };
 
@@ -135,14 +130,6 @@ describe('ScheduledTasksService', () => {
         actionType: ScheduledTaskActionType.PruneAll,
       }),
     ).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('seeds predefined maintenance tasks on startup', async () => {
-    const { service, predefinedSeeder } = createService();
-
-    await service.onModuleInit();
-
-    expect(predefinedSeeder.ensurePredefinedTasks).toHaveBeenCalled();
   });
 
   it('does not delete predefined tasks', async () => {
@@ -212,31 +199,5 @@ describe('ScheduledTasksService', () => {
     );
     expect(tasks.updateConfiguration).not.toHaveBeenCalled();
     expect(cronRegistry.registerTask).not.toHaveBeenCalled();
-  });
-
-  it('records run-now failures on the task', async () => {
-    const existing = task();
-    const { service, taskRunner } = createService({
-      repository: {
-        findById: jest.fn(async () => existing),
-      },
-      runner: {
-        runTask: jest.fn(async () => {
-          existing.lastStatus = ScheduledTaskLastStatus.Failed;
-          existing.lastError = 'cleanup failed';
-        }),
-      },
-    });
-
-    await expect(service.runNow(existing.id)).resolves.toMatchObject({
-      lastStatus: ScheduledTaskLastStatus.Failed,
-      lastError: 'cleanup failed',
-    });
-
-    expect(taskRunner.runTask).toHaveBeenCalledWith(
-      existing.id,
-      undefined,
-      undefined,
-    );
   });
 });

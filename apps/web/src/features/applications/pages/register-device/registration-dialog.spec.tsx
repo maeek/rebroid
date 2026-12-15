@@ -83,7 +83,6 @@ describe('external device registration', () => {
       />
     )
     expect(screen.getByRole('textbox', { name: /IP address/ })).toBeVisible()
-    expect(screen.queryByRole('radio', { name: 'USB' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Find USB devices' })).not.toBeInTheDocument()
   })
 

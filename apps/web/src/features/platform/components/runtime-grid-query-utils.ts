@@ -20,7 +20,7 @@ type PlatformBulkRemoveToast = {
   variant?: 'danger'
 }
 
-export const compactPlatformGridParams = (values: Record<string, string | number | undefined>) => {
+const compactPlatformGridParams = (values: Record<string, string | number | undefined>) => {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(values)) {
     const text = String(value ?? '').trim()

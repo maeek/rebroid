@@ -205,7 +205,7 @@ it('keeps an empty read-only library distinct from a failed refresh', async () =
   expect(await screen.findByRole('heading', { name: 'No APKs yet' })).toBeVisible()
 })
 
-it.each([false, true])('places catalog controls in the title header before upload actions (loading %s)', loading => {
+it.each([false, true])('keeps Filters in the header and search in its dialog (loading %s)', loading => {
   render(
     <OperatorApksClient
       entries={[]}
@@ -215,14 +215,7 @@ it.each([false, true])('places catalog controls in the title header before uploa
     />
   )
   const header = screen.getByRole('banner')
-  const controls = within(header)
-  const refresh = controls.getByRole('button', { name: 'Refresh APK library' })
-  const filters = controls.getByRole('button', { name: 'Filters' })
-  expect(controls.queryByRole('searchbox')).toBeNull()
-  expect(
-    refresh.compareDocumentPosition(controls.getByRole('button', { name: 'Upload APK' })) &
-      Node.DOCUMENT_POSITION_FOLLOWING
-  ).toBeTruthy()
+  const filters = within(header).getByRole('button', { name: 'Filters' })
   expect(filters).toHaveProperty('disabled', loading)
   if (!loading) {
     fireEvent.click(filters)

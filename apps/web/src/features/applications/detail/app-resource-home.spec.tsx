@@ -152,7 +152,6 @@ describe('AppResourceHome', () => {
     expect(screen.queryByText('Diagnostic log content')).toBeNull()
     expect(screen.queryByText('Startup timings')).toBeNull()
     expect(screen.queryByText('Resource usage')).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Workspace' })).toBeNull()
     expect(screen.getByText('Diagnostics unavailable')).toBeTruthy()
   })
 })

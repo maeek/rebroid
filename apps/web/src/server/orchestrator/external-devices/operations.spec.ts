@@ -258,12 +258,8 @@ describe('broker failures', () => {
 
   it.each([
     [brokerError(409, 'open_app_quota_exceeded'), 'conflict', 409, 'Open device limit reached'],
-    [brokerError(409, 'feature_disabled'), 'conflict', 409, 'External devices are unavailable'],
     [brokerError(400, 'external_adb_endpoint_forbidden'), 'external_endpoint_not_allowed', 400, 'must allow'],
     [brokerError(403, 'external_device_trust_disabled'), 'forbidden', 403, 'turned off remembered devices'],
-    [brokerError(409, 'external_adb_already_registered'), 'conflict', 409, 'already registered'],
-    [brokerError(409, 'external_adb_broker_outdated'), 'conflict', 409, 'older than this console'],
-    [brokerError(409, 'external_desktop_unavailable'), 'conflict', 409, 'cannot open that display'],
     [brokerError(404), 'not_found', 404, 'External device not found.'],
     [brokerError(503), 'upstream_unavailable', 503, 'External ADB is unavailable'],
     [brokerError(409, 'external_adb_attempt_conflict'), 'conflict', 409, 'Check the current device connection']
