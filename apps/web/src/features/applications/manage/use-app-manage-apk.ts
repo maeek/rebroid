@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { uploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import type { UploadTransfer } from '@/lib/http/upload-transfer'
 import type { UploadedApk } from '@/shared/contracts/application'
 
@@ -14,6 +14,7 @@ export const useAppManageApk = ({
   canReplace: boolean
   canUpload: boolean
 }) => {
+  const failureText = useFailureText()
   const [selected, setSelected] = useState<UploadedApk | null>(null)
   const [pendingName, setPendingName] = useState<string | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
@@ -41,7 +42,7 @@ export const useAppManageApk = ({
       })
       if (uploaded) setSelected(uploaded)
     } catch (cause) {
-      setError(getDisplayErrorMessage(cause, 'Could not upload the APK.'))
+      setError(failureText.message(cause, 'Could not upload the APK.'))
     } finally {
       setPendingName(null)
       setProgress(null)

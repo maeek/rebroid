@@ -19,7 +19,12 @@ const updateGroup = (
 ) =>
   mutateAdministratorUsersFile(administrator, file => {
     const group = file.groups.find(item => item.id === id)
-    if (!group) throw new PublicActionError('Group not found.', { code: 'not_found', status: 404 })
+    if (!group)
+      throw new PublicActionError('Group not found.', {
+        messageKey: 'errors.accounts.groupNotFound',
+        code: 'not_found',
+        status: 404
+      })
     const previousPermissions = group.permissions
     if (id !== administratorsGroupId) {
       Object.assign(group, validateGroupPolicy(input.permissions ?? group.permissions, input.quotas ?? group.quotas))
@@ -37,10 +42,19 @@ const updateGroup = (
 /** Removes one group from `file`. Every refusal is thrown before the group is removed. */
 const deleteGroupIn = (file: UsersFile, id: string) => {
   if (isBuiltInGroup(id)) {
-    throw new PublicActionError('Built-in groups cannot be deleted.', { code: 'conflict', status: 409 })
+    throw new PublicActionError('Built-in groups cannot be deleted.', {
+      messageKey: 'errors.accounts.builtInGroup',
+      code: 'conflict',
+      status: 409
+    })
   }
   const group = file.groups.find(item => item.id === id)
-  if (!group) throw new PublicActionError('Group not found.', { code: 'not_found', status: 404 })
+  if (!group)
+    throw new PublicActionError('Group not found.', {
+      messageKey: 'errors.accounts.groupNotFound',
+      code: 'not_found',
+      status: 404
+    })
   file.groups = file.groups.filter(item => item.id !== id)
   const affectedOwners: string[] = []
   for (const user of file.users) {
@@ -70,7 +84,12 @@ const createGroup = async (
 ) => {
   const { value } = await mutateAdministratorUsersFile(administrator, file => {
     const name = input.name.trim()
-    if (!name) throw new PublicActionError('Group name is required.', { code: 'validation', status: 422 })
+    if (!name)
+      throw new PublicActionError('Group name is required.', {
+        messageKey: 'errors.accounts.groupNameRequired',
+        code: 'validation',
+        status: 422
+      })
     const now = nowIso()
     const group: UserGroup = {
       id: randomUUID(),

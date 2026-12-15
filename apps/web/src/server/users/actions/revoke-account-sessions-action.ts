@@ -17,7 +17,11 @@ export const revokeAccountSessionsAction = async (input: z.input<typeof inputSch
     async () => {
       const parsed = inputSchema.safeParse(input)
       if (!parsed.success) {
-        throw new PublicActionError('Invalid session selection.', { code: 'validation', status: 400 })
+        throw new PublicActionError('Invalid session selection.', {
+          messageKey: 'errors.auth.invalidSessionSelection',
+          code: 'validation',
+          status: 400
+        })
       }
       const { userId, sessionId } = parsed.data
       const actor = userId ? await requireAdmin() : await getCurrentUser()

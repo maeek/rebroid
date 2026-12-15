@@ -18,7 +18,7 @@ import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Section } from '@/components/ui/section'
 import { Switch } from '@/components/ui/switch'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import { countLabel } from '@/lib/plural'
 import {
@@ -249,6 +249,7 @@ export const RestoreBackupDialog = ({
   onOpenChange: (open: boolean) => void
   onRestoreStarted: () => void
 }) => {
+  const failureText = useFailureText()
   const [step, setStep] = useState<Step>({ kind: 'passphrase' })
   const [passphrase, setPassphrase] = useState('')
   const [keepCurrentDeviceData, setKeepCurrentDeviceData] = useState(true)
@@ -296,7 +297,7 @@ export const RestoreBackupDialog = ({
         setStep(result.retryPassphrase ? { kind: 'passphrase', failure: result } : { kind: 'failed', failure: result })
       } catch (error) {
         if (controller.signal.aborted) return
-        const description = getDisplayErrorMessage(error, 'The backup check stopped answering.')
+        const description = failureText.message(error, 'The backup check stopped answering.')
         setStep({ kind: 'failed', failure: { title: 'Could not check the backup', description } })
       }
     }
@@ -305,7 +306,7 @@ export const RestoreBackupDialog = ({
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [api, preflightId, pollIntervalMs])
+  }, [failureText, api, preflightId, pollIntervalMs])
 
   const passphraseFailure = step.kind === 'passphrase' ? step.failure : undefined
   // A backup without a passphrase asks for none, unless the check says otherwise.
@@ -321,7 +322,7 @@ export const RestoreBackupDialog = ({
       const preflight = await api.startPreflight({ fileName, passphrase: asksPassphrase ? passphrase : '' })
       setStep({ kind: 'checking', preflightId: preflight.id })
     } catch (error) {
-      setFailure(getDisplayErrorMessage(error, 'Could not check the backup.'))
+      setFailure(failureText.message(error, 'Could not check the backup.'))
     } finally {
       setPending(false)
     }
@@ -344,7 +345,7 @@ export const RestoreBackupDialog = ({
       await api.requestRestore({ preflightId: step.preflightId, keepCurrentDeviceData, password, confirmation })
       onRestoreStarted()
     } catch (error) {
-      setFailure(getDisplayErrorMessage(error, 'Could not start the restore.'))
+      setFailure(failureText.message(error, 'Could not start the restore.'))
       setPending(false)
     }
   }

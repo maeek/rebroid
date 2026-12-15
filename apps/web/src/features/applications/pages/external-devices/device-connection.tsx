@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
 import { Notice } from '@/components/ui/notice'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { sendBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
@@ -69,6 +69,7 @@ export function ExternalDeviceConnection({
   onChange: (device: ExternalDevice) => void
   onForget: () => void
 }) {
+  const failureText = useFailureText()
   const queryClient = useQueryClient()
   const [newEndpoint, setNewEndpoint] = useState<string>()
   const [delivery, setDelivery] = useState<'sent' | 'unconfirmed'>()
@@ -179,7 +180,7 @@ export function ExternalDeviceConnection({
       let message =
         cause instanceof ActionResultError
           ? cause.failure.message
-          : getDisplayErrorMessage(cause, 'Try again when the device service is available.')
+          : failureText.message(cause, 'Try again when the device service is available.')
       const uncertainDelivery = operation === 'send-code' && (conflict || !(cause instanceof ActionResultError))
       if (phoneCode && conflict) {
         message = 'Verification did not complete. Check the six digits in the Shell notification and try again.'

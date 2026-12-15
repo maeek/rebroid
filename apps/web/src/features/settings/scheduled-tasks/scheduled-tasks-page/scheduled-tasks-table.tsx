@@ -8,6 +8,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { useScheduledTasksControllerContext } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-context'
 import { sortTasks } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-table-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridFilterSelect, dataGridFilterChips } from '@/shared/ui/data-grid/data-grid-filter-select'
@@ -26,6 +27,7 @@ import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 import type { SortingState } from '@tanstack/react-table'
 
 export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) => {
+  const failureText = useFailureText()
   const { actionByType, busyTaskId, deleteTask, openEditForm, runNow, tasks, toggleEnabled } =
     useScheduledTasksControllerContext()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
@@ -100,7 +102,7 @@ export const ScheduledTasksTable = ({ loading = false }: { loading?: boolean }) 
         }
         onSettled?.(results.length)
       }
-      deselect(reportBulkResults(targets, results, { successTitle, failureTitle }))
+      deselect(reportBulkResults(failureText, targets, results, { successTitle, failureTitle }))
     } finally {
       bulkInFlight.current = false
       setBulkPending(false)

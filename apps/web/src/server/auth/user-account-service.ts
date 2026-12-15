@@ -26,12 +26,20 @@ const createUser = async (
   const { value } = await mutateAdministratorUsersFile(administrator, async (file, requireAdminManagement) => {
     const normalizedUsername = username.trim()
     if (!normalizedUsername) {
-      throw new PublicActionError('Username is required.', { code: 'validation', status: 422 })
+      throw new PublicActionError('Username is required.', {
+        messageKey: 'errors.accounts.usernameRequired',
+        code: 'validation',
+        status: 422
+      })
     }
     await assertPasswordMeetsPolicy(password)
     validateAvatarDataUrl(input.avatarDataUrl)
     if (input.accentColor !== undefined && !isAccentColor(input.accentColor)) {
-      throw new PublicActionError('Unsupported accent color.', { code: 'validation', status: 422 })
+      throw new PublicActionError('Unsupported accent color.', {
+        messageKey: 'errors.accounts.unsupportedAccentColor',
+        code: 'validation',
+        status: 422
+      })
     }
     assertSupportedLocale(input.locale)
     if (
@@ -39,7 +47,11 @@ const createUser = async (
         user => user.username.toLocaleLowerCase('en-US') === normalizedUsername.toLocaleLowerCase('en-US')
       )
     ) {
-      throw new PublicActionError('Username already exists.', { code: 'conflict', status: 409 })
+      throw new PublicActionError('Username already exists.', {
+        messageKey: 'errors.accounts.usernameTaken',
+        code: 'conflict',
+        status: 409
+      })
     }
 
     const policy = readAccountPolicy()
@@ -88,20 +100,33 @@ const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEdi
   // Validate everything before the first change so a refused update leaves the account untouched.
   const username = input.username?.trim()
   if (username !== undefined) {
-    if (!username) throw new PublicActionError('Username is required.', { code: 'validation', status: 422 })
+    if (!username)
+      throw new PublicActionError('Username is required.', {
+        messageKey: 'errors.accounts.usernameRequired',
+        code: 'validation',
+        status: 422
+      })
     if (
       file.users.some(
         item => item.id !== user.id && item.username.toLocaleLowerCase('en-US') === username.toLocaleLowerCase('en-US')
       )
     ) {
-      throw new PublicActionError('Username already exists.', { code: 'conflict', status: 409 })
+      throw new PublicActionError('Username already exists.', {
+        messageKey: 'errors.accounts.usernameTaken',
+        code: 'conflict',
+        status: 409
+      })
     }
   }
   const password = input.password?.trim() ? input.password : undefined
   if (password !== undefined) await assertPasswordMeetsPolicy(password)
   if (input.avatarDataUrl !== undefined) validateAvatarDataUrl(input.avatarDataUrl)
   if (input.accentColor !== undefined && !isAccentColor(input.accentColor)) {
-    throw new PublicActionError('Unsupported accent color.', { code: 'validation', status: 422 })
+    throw new PublicActionError('Unsupported accent color.', {
+      messageKey: 'errors.accounts.unsupportedAccentColor',
+      code: 'validation',
+      status: 422
+    })
   }
   assertSupportedLocale(input.locale)
   const passwordHash = password === undefined ? undefined : await hashPassword(password)
@@ -128,7 +153,12 @@ const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEdi
 
 const findUser = (file: UsersFile, id: string) => {
   const user = file.users.find(item => item.id === id)
-  if (!user) throw new PublicActionError('User not found.', { code: 'not_found', status: 404 })
+  if (!user)
+    throw new PublicActionError('User not found.', {
+      messageKey: 'errors.accounts.userNotFound',
+      code: 'not_found',
+      status: 404
+    })
   return user
 }
 
@@ -201,7 +231,11 @@ export const userAccountService = {
     { avatarDataUrl, accentColor, locale }: Pick<UserEditorInput, 'avatarDataUrl' | 'accentColor' | 'locale'>
   ) => {
     if (avatarDataUrl !== undefined && !readAccountPolicy().usersEditAvatar) {
-      throw new PublicActionError('Your administrator manages profile photos.', { code: 'forbidden', status: 403 })
+      throw new PublicActionError('Your administrator manages profile photos.', {
+        messageKey: 'errors.accounts.avatarManagedByAdmin',
+        code: 'forbidden',
+        status: 403
+      })
     }
     return mutateUsersFile(async file => {
       const user = findUser(file, id)

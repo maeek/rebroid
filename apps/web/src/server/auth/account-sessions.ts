@@ -48,7 +48,11 @@ export const isCurrentAccountSession = (account: AccountSessionState, identity: 
 export const revokeAccountSessions = (actor: AccountSessionIdentity, userId: string, sessionId: string | null) => {
   const count = revokeActiveAccountSessions(actor, userId, sessionId)
   if (count === null) {
-    throw new PublicActionError('Your access changed. Sign in again and retry.', { code: 'forbidden', status: 403 })
+    throw new PublicActionError('Your access changed. Sign in again and retry.', {
+      messageKey: 'errors.auth.accessChanged',
+      code: 'forbidden',
+      status: 403
+    })
   }
   return count
 }

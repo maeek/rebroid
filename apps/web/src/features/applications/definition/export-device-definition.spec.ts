@@ -1,4 +1,6 @@
+import { renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { exportDeviceDefinition } from './export-device-definition'
 
@@ -36,11 +38,11 @@ it('downloads the file under its server name and says so', async () => {
       )
     )
   )
-  await exportDeviceDefinition(deviceId)
+  await exportDeviceDefinition(renderHook(() => useFailureText()).result.current, deviceId)
 
   // Firefox only starts a download from a link in the document, and an immediately revoked URL can cancel it.
   expect(clicked).toEqual([{ download: 'Signal.rebroid.yaml', href: 'blob:definition', connected: true }])
-  expect(document.querySelector('a[download]')).toBeNull()
+  expect(screen.queryByRole('link', { hidden: true })).toBeNull()
   expect(URL.revokeObjectURL).not.toHaveBeenCalled()
   vi.runAllTimers()
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:definition')
@@ -61,7 +63,7 @@ it('explains a refused export without downloading anything', async () => {
       )
     )
   )
-  await exportDeviceDefinition(deviceId)
+  await exportDeviceDefinition(renderHook(() => useFailureText()).result.current, deviceId)
   expect(clicked).toEqual([])
   expect(toast).toHaveBeenCalledWith(
     expect.objectContaining({ title: 'Could not export the device', variant: 'danger' })

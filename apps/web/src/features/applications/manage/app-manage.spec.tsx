@@ -147,7 +147,9 @@ it('keeps a failed icon change for retry without resubmitting saved settings', a
   expect(await screen.findByRole('button', { name: 'Undo icon change' })).toBeVisible()
 
   fireEvent.click(saveButton())
-  expect(await screen.findByText('Other settings were saved. Could not save the icon.')).toBeVisible()
+  expect(
+    await screen.findByText('Other settings were saved. Something went wrong. Could not save the icon.')
+  ).toBeVisible()
   expect(screen.getByRole('button', { name: 'Undo icon change' })).toBeVisible()
   fireEvent.click(saveButton())
   expect(await screen.findByText('Changes saved')).toBeVisible()
@@ -266,7 +268,9 @@ it.each(['running', 'stopped'] as const)(
     expect(updateApkAction).not.toHaveBeenCalled()
     fireEvent.click(saveButton())
     await waitFor(() => expect(updateApkAction).toHaveBeenCalledExactlyOnceWith(previewApp.id, selected.id))
-    expect(await screen.findByText('The selected APK is blocked.')).toBeVisible()
+    expect(
+      await screen.findByText('It changed or is in use. Refresh and try again. The selected APK is blocked.')
+    ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Undo' })).toBeVisible()
   }
 )

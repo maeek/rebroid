@@ -16,9 +16,9 @@ import {
 } from '@/features/platform/components/runtime-volumes-section-model'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { failureToastFields } from '@/lib/error-utils'
 import { formatDateLocale } from '@/lib/format'
 import { countLabel } from '@/lib/plural'
 import {
@@ -59,6 +59,7 @@ export const readVolumeInspect = (inspect: unknown) => {
 
 /** Starts a measurement of this volume and refreshes the page until it finishes. */
 const useVolumeMeasurement = (volume: PlatformVolume) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [requesting, setRequesting] = useState(false)
   const [requested, setRequested] = useState(false)
@@ -84,7 +85,7 @@ const useVolumeMeasurement = (volume: PlatformVolume) => {
       }
       setRequested(true)
     } catch (error) {
-      toast({ title: 'Could not measure the size', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not measure the size', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setRequesting(false)
     }
@@ -170,6 +171,7 @@ const VolumeSizePanel = ({ volume }: { volume: PlatformVolume }) => {
 
 /** Removes the volume after confirmation, or says why it can't be removed. */
 const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [removing, setRemoving] = useState(false)
@@ -181,7 +183,7 @@ const RemoveVolumeAction = ({ volume }: { volume: PlatformVolume }) => {
     try {
       unwrapActionResult(await removePlatformVolumeAction(volume.name))
     } catch (error) {
-      toast({ title: 'Could not remove volume', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not remove volume', ...failureText.toastFields(error), variant: 'danger' })
       setRemoving(false)
       return
     }

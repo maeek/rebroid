@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { MutationSwitch } from '@/components/ui/mutation-switch'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
-import { failureToastFields, getDisplayErrorMessage } from '@/lib/error-utils'
 import {
   checkAutomationAiProviderCandidateHealthAction,
   createAutomationAiProviderAction,
@@ -37,6 +37,7 @@ export const OrchestratorAiProvidersPageClient = ({
   initialProviders: AutomationAiProvider[]
   initialSettings: OrchestratorUiSettings
 }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [providers, setProviders] = useState(initialProviders)
   const {
@@ -97,7 +98,7 @@ export const OrchestratorAiProvidersPageClient = ({
       toast({ title: 'AI provider created', variant: 'success' })
       router.push(`/platform/ai/${encodeURIComponent(saved.id)}`)
     } catch (error) {
-      setCreationError(getDisplayErrorMessage(error))
+      setCreationError(failureText.message(error))
     } finally {
       setIsSaving(false)
     }
@@ -110,6 +111,7 @@ export const OrchestratorAiProvidersPageClient = ({
     setBusyId('bulk')
     try {
       const { results, succeededIds } = await runBulkAction(
+        failureText,
         selected,
         provider => updateAutomationAiProviderAction(provider.id, { enabled }),
         {
@@ -133,6 +135,7 @@ export const OrchestratorAiProvidersPageClient = ({
     try {
       const single = pendingDeleteProviders.length === 1
       const { succeededIds: deletedIds } = await runBulkAction(
+        failureText,
         pendingDeleteProviders,
         provider => deleteAutomationAiProviderAction(provider.id),
         {
@@ -159,7 +162,7 @@ export const OrchestratorAiProvidersPageClient = ({
     } catch (error) {
       toast({
         title: 'Could not save AI settings',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     }

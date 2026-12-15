@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { failureToastFields } from '@/lib/error-utils'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { saveOrchestratorUiSettings } from '@/shared/model/settings/use-orchestrator-ui-settings'
 import { terminalBuildStatuses } from '../model/context-selection'
@@ -12,6 +12,7 @@ const isLive = (job: ContainerImageBuildJob | null) => job !== null && !terminal
 const buildPath = (jobId: string) => `/api/bff/platform/image-builds/${encodeURIComponent(jobId)}`
 
 export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) => {
+  const failureText = useFailureText()
   const [activeJob, setActiveJob] = useState(initialJob)
   const currentJob = useRef(initialJob)
   const pending = useRef(false)
@@ -50,7 +51,7 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
       setActiveJob(job)
       toast({ title: successTitle, variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not start build', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not start build', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       pending.current = false
       setMutation(null)
@@ -68,7 +69,7 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
         toast({ title: 'Build cancelled', variant: 'success' })
       }
     } catch (error) {
-      toast({ title: 'Could not cancel build', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not cancel build', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       pending.current = false
       setMutation(null)
@@ -84,7 +85,7 @@ export const useActiveImageBuild = (initialJob: ContainerImageBuildJob | null) =
     } catch (error) {
       toast({
         title: 'Could not update default image',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

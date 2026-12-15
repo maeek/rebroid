@@ -1,8 +1,8 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { cn } from '@/lib/utils'
 
 const focusStyle = 'rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -18,6 +18,7 @@ export function EditableTitle({
   maxLength?: number
   onRename?: (name: string) => void | Promise<void>
 }) {
+  const failureText = useFailureText()
   const [draft, setDraft] = useState<string | null>(null)
   const saving = useRef(false)
   const [pending, setPending] = useState(false)
@@ -35,7 +36,7 @@ export function EditableTitle({
         const result = onRename?.(name)
         if (result) await result
       } catch (failure) {
-        toast({ title: 'Could not save name', ...failureToastFields(failure), variant: 'danger' })
+        toast({ title: 'Could not save name', ...failureText.toastFields(failure), variant: 'danger' })
         return
       } finally {
         saving.current = false

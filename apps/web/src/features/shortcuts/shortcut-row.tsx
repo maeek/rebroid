@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Notice } from '@/components/ui/notice'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useValueChange } from '@/hooks/use-value-change'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { runShortcutAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
@@ -86,6 +86,7 @@ export function ShortcutRow({
   ownerId: string
   onStale?: () => void
 }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const storageKey = JSON.stringify(['workflow-shortcut', ownerId, shortcut.id, shortcut.revision])
   const hydrated = useHydrated()
@@ -193,7 +194,7 @@ export function ShortcutRow({
     try {
       const result = await runShortcutAction(shortcut.id, shortcut.revision, request.key, reviewed)
       if (!result.ok) {
-        setError(getDisplayErrorMessage(new ActionResultError(result.error)))
+        setError(failureText.message(new ActionResultError(result.error)))
         if (result.error.fieldErrors?.attachmentId) {
           setNeedsConnection(true)
           setReview(undefined)

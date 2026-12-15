@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { signIn } from 'next-auth/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { beginLoginAction } from '@/server/users/actions/begin-login-action'
+import { actionError } from '@/shared/actions/action-result'
+import { renderWithLocale } from '@/test/i18n'
 import LoginCard from './login-card'
 
 vi.mock('next-auth/react', () => ({ signIn: vi.fn() }))
@@ -23,6 +25,30 @@ describe('login card', () => {
 
     expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument()
+  })
+
+  it('explains a refused sign-in in the active language', async () => {
+    vi.mocked(beginLoginAction).mockResolvedValue(
+      actionError(
+        {
+          code: 'unauthenticated',
+          message: 'The username or password is incorrect.',
+          messageKey: 'errors.auth.invalidCredentials'
+        },
+        'request-9'
+      )
+    )
+    renderWithLocale(<LoginCard />, 'pl')
+
+    fireEvent.change(screen.getByLabelText(/Username/), { target: { value: 'admin' } })
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'wrong-password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(
+      await screen.findByText(
+        'Nie zalogowano. Nazwa użytkownika lub hasło są nieprawidłowe. Identyfikator żądania: request-9'
+      )
+    ).toBeVisible()
   })
 
   it('moves to the MFA screen only after valid credentials for an MFA-enabled account', async () => {

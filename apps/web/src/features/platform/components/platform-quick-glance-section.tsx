@@ -5,7 +5,7 @@ import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { managedContainerStats } from '@/features/platform/system/managed-container-stats'
 import { useSystemResources } from '@/features/platform/system/use-system-resources'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { formatDateLocale } from '@/lib/format'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
@@ -17,9 +17,10 @@ export const PlatformQuickGlanceSection = ({
   refreshKey?: number
   onRefreshComplete?: (succeeded: boolean) => void
 }) => {
+  const failureText = useFailureText()
   const { data: resources, error: caughtError, mutate: refresh } = useSystemResources()
   const lastRefreshKey = useRef(0)
-  const error = caughtError ? getDisplayErrorMessage(caughtError, 'Could not load orchestrator resources.') : null
+  const error = caughtError ? failureText.message(caughtError, 'Could not load orchestrator resources.') : null
 
   useEffect(() => {
     if (refreshKey > 0 && refreshKey !== lastRefreshKey.current) {

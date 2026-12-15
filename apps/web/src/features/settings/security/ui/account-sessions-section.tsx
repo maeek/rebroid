@@ -9,8 +9,8 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { EditorFormContext } from '@/components/ui/editor-form-context'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { revokeAccountSessionsAction } from '@/server/users/actions/revoke-account-sessions-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -91,6 +91,7 @@ export const AccountSessionsSection = ({
   userId?: string | null
   loading?: boolean
 }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [target, setTarget] = useState<SignOutTarget | null>(null)
   const [searchDraft, setSearchDraft] = useState('')
@@ -133,6 +134,7 @@ export const AccountSessionsSection = ({
     setPending(true)
     try {
       const { succeededIds } = await runBulkAction(
+        failureText,
         targets,
         session => revokeAccountSessionsAction({ userId: userId ?? undefined, sessionId: session.id }),
         { successTitle: `${targets.length} sessions signed out`, failureTitle: 'Some sessions could not be signed out' }
@@ -161,7 +163,7 @@ export const AccountSessionsSection = ({
       if (count)
         toast({ title: count === 1 ? 'Session signed out' : `${count} sessions signed out`, variant: 'success' })
     } catch (failure) {
-      setError(getDisplayErrorMessage(failure))
+      setError(failureText.message(failure))
     } finally {
       setPending(false)
     }

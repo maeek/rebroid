@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { type ActionResult } from '@/shared/actions/action-result'
 import { exitCountryName } from '@/shared/model/network/egress-gateway-state'
@@ -42,6 +43,7 @@ export const useEgressGatewayBulkActions = ({
   onRebuilt: (gateway: EgressGateway) => void
   onTested: (gateway: EgressGateway, test: EgressGatewayExitIpTest) => void
 }) => {
+  const failureText = useFailureText()
   const [active, setActive] = useState<{ kind: EgressGatewayBulkPending; ids: ReadonlySet<string> } | null>(null)
   const [singleTestIds, setSingleTestIds] = useState(noIds)
   const [confirmation, setConfirmation] = useState<EgressGatewayBulkConfirmation | null>(null)
@@ -73,7 +75,7 @@ export const useEgressGatewayBulkActions = ({
     activeRef.current = ids
     setActive({ kind, ids })
     try {
-      const { succeededIds } = await runBulkAction(gateways, perform, titles)
+      const { succeededIds } = await runBulkAction(failureText, gateways, perform, titles)
       deselect(succeededIds)
       return succeededIds
     } finally {

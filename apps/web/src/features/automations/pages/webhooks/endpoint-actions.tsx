@@ -18,7 +18,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { createWebhookAction, removeWebhookListenerAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { WebhookExpiryField, WebhookMethodField } from './method-field'
@@ -35,6 +35,7 @@ export function CreateWebhookDialog({
   disabled?: boolean
   onCreated?: (endpoint: WebhookEndpoint) => void
 }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
@@ -51,7 +52,7 @@ export function CreateWebhookDialog({
       setIssued(result)
       setOpen(false)
     } catch (failure) {
-      setError(getDisplayErrorMessage(failure))
+      setError(failureText.message(failure))
     } finally {
       setPending(false)
     }

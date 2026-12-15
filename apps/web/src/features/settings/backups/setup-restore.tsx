@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Surface } from '@/components/ui/surface'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { setupRestoreApi } from './model/restore-api'
 import { uploadBackupFile } from './model/upload-backup-file'
 import { RestoreBackupDialog } from './restore-backup-dialog'
@@ -17,6 +17,7 @@ import { RestoringScreen } from './restoring-screen'
  * made on another host, checks it and restores it instead of setting the instance up from scratch.
  */
 export const SetupRestore = () => {
+  const failureText = useFailureText()
   const fileInput = useRef<HTMLInputElement>(null)
   const uploadAbort = useRef<AbortController | null>(null)
   const [upload, setUpload] = useState<{ fileName: string; percent: number } | null>(null)
@@ -42,7 +43,7 @@ export const SetupRestore = () => {
       setDialogOpen(true)
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
-        setUploadError(getDisplayErrorMessage(error, 'Could not upload the backup.'))
+        setUploadError(failureText.message(error, 'Could not upload the backup.'))
     } finally {
       uploadAbort.current = null
       setUpload(null)

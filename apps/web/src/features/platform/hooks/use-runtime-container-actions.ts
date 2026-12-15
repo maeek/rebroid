@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import {
   removePlatformContainerAction,
   startPlatformContainerAction,
@@ -52,6 +52,7 @@ export const useRuntimeContainerActions = ({
   deselectItems: (ids: ReadonlySet<string>) => void
   refresh: () => void
 }) => {
+  const failureText = useFailureText()
   const [pendingAction, setPendingAction] = useState<PendingContainerAction>(null)
   const [pendingBulkAction, setPendingBulkAction] = useState<ContainerBulkActionType | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -73,7 +74,7 @@ export const useRuntimeContainerActions = ({
     } catch (caughtError) {
       toast({
         title: pendingAction.type === 'stop' ? 'Could not stop container' : 'Could not remove container',
-        ...failureToastFields(caughtError),
+        ...failureText.toastFields(caughtError),
         variant: 'danger'
       })
     } finally {
@@ -91,7 +92,7 @@ export const useRuntimeContainerActions = ({
       toast({ title: 'Container started', variant: 'success' })
       refresh()
     } catch (caughtError) {
-      toast({ title: 'Could not start container', ...failureToastFields(caughtError), variant: 'danger' })
+      toast({ title: 'Could not start container', ...failureText.toastFields(caughtError), variant: 'danger' })
     } finally {
       setBusyId(null)
     }
@@ -107,6 +108,7 @@ export const useRuntimeContainerActions = ({
     try {
       const { perform } = bulkContainerActions[type]
       const { succeededIds } = await runBulkAction(
+        failureText,
         targets,
         container => perform(container.id),
         bulkContainerTitles[type]

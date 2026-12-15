@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import {
@@ -12,7 +13,7 @@ import {
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { runBulkAction } from '@/shared/ui/data-grid/run-bulk-action'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
-import { downloadDataUrl, runtimeActionErrorToast } from '../runtime-tools-panel.utils'
+import { downloadDataUrl } from '../runtime-tools-panel.utils'
 import {
   filterAndSortRuntimeFiles,
   runtimeDownloadsPath,
@@ -29,6 +30,7 @@ const runtimeFilesUrl = (appId: string, path: string) => {
 }
 
 export const useRuntimeFileBrowser = (appId: string, scope: string) => {
+  const failureText = useFailureText()
   const queryClient = useQueryClient()
   const [currentPath, setCurrentPath] = useState(runtimeDownloadsPath)
   const [searchQuery, setSearchQuery] = useState('')
@@ -106,11 +108,11 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
         })
         return true
       } catch (error) {
-        runtimeActionErrorToast('Could not create folder', error)
+        failureText.toast('Could not create folder', error)
         return false
       }
     },
-    [appId, currentPath, updateParentCache]
+    [failureText, appId, currentPath, updateParentCache]
   )
 
   const renameFile = useCallback(
@@ -127,11 +129,11 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
         toast({ title: 'Item renamed', description: `${entry.name} is now ${renamed.name}.` })
         return renamed
       } catch (error) {
-        runtimeActionErrorToast('Could not rename item', error)
+        failureText.toast('Could not rename item', error)
         return null
       }
     },
-    [appId, scope, currentPath, queryClient, updateParentCache]
+    [failureText, appId, scope, currentPath, queryClient, updateParentCache]
   )
 
   const deleteFile = useCallback(
@@ -150,11 +152,11 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
         })
         return true
       } catch (error) {
-        runtimeActionErrorToast('Could not delete item', error)
+        failureText.toast('Could not delete item', error)
         return false
       }
     },
-    [appId, scope, currentPath, queryClient, updateParentCache]
+    [failureText, appId, scope, currentPath, queryClient, updateParentCache]
   )
 
   /** Deletes each entry with its own request, reports one summary and keeps the entries that failed selected. */
@@ -163,6 +165,7 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
       const folder = currentPath
       const items = entries.map(entry => ({ id: entry.path, entry }))
       const { succeededIds } = await runBulkAction(
+        failureText,
         items,
         ({ entry }) => deleteApplicationRuntimeFileAction(appId, entry.path),
         {
@@ -176,7 +179,7 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
       void queryClient.invalidateQueries({ queryKey: ['runtime-files', scope] })
       return succeededIds
     },
-    [appId, scope, currentPath, deselect, queryClient, updateParentCache]
+    [failureText, appId, scope, currentPath, deselect, queryClient, updateParentCache]
   )
 
   const downloadFile = useCallback(
@@ -194,13 +197,13 @@ export const useRuntimeFileBrowser = (appId: string, scope: string) => {
         )
         downloadDataUrl(download.dataUrl, download.name)
       } catch (error) {
-        runtimeActionErrorToast('Could not download file', error)
+        failureText.toast('Could not download file', error)
       } finally {
         inFlight.delete(key)
         setPendingDownloads(new Map(inFlight))
       }
     },
-    [appId]
+    [failureText, appId]
   )
   const isDownloading = useCallback((path: string) => pendingDownloads.has(path), [pendingDownloads])
 

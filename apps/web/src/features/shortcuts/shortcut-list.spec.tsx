@@ -117,7 +117,7 @@ it('confirms the selected revisions and keeps the selection available after a re
   expect(deleteShortcutsAction).not.toHaveBeenCalled()
   const confirm = within(dialog).getByRole('button', { name: 'Remove shortcuts' })
   fireEvent.click(confirm)
-  expect(await within(dialog).findByText('Could not remove shortcuts.')).toBeVisible()
+  expect(await within(dialog).findByText('Something went wrong. Could not remove shortcuts.')).toBeVisible()
   fireEvent.click(confirm)
   expect(await screen.findByRole('button', { name: /^Run Check order/ })).toBeVisible()
   expect(deleteShortcutsAction).toHaveBeenLastCalledWith(
@@ -156,7 +156,7 @@ it('preserves an edit on a failed save and submits the owned revision with the s
   fireEvent.change(name, { target: { value: 'My shop card' } })
   fireEvent.click(within(dialog).getByRole('switch', { name: 'Open viewer after success' }))
   fireEvent.click(save)
-  expect(await within(dialog).findByText('Workflow service unavailable.')).toBeVisible()
+  expect(await within(dialog).findByText('Something went wrong. Workflow service unavailable.')).toBeVisible()
   expect(name).toHaveValue('My shop card')
   expect(saveShortcutAction).toHaveBeenCalledWith(
     { name: saved.name, target: first.target, automationId: 'workflow', presentation: 'stay-here' },
@@ -326,11 +326,11 @@ it('shows a failed server read and replaces it with a retried page', async () =>
       initial={actionError({ message: 'Shortcuts are unavailable.' })}
     />
   )
-  expect(screen.getByText('Shortcuts are unavailable.')).toBeInTheDocument()
+  expect(screen.getByText('Something went wrong. Shortcuts are unavailable.')).toBeInTheDocument()
   expect(getBff).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
   expect(await screen.findByRole('button', { name: /^Run Show shop card/ })).toBeVisible()
   expect(getBff).toHaveBeenCalledExactlyOnceWith('/api/bff/shortcuts?scope=managed&limit=3', expect.any(AbortSignal))
-  expect(screen.queryByText('Shortcuts are unavailable.')).not.toBeInTheDocument()
+  expect(screen.queryByText(/Shortcuts are unavailable\./)).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Show more' })).toBeEnabled()
 })

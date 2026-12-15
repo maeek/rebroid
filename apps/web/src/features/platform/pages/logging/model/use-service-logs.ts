@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useFailureText, type FailureText } from '@/hooks/use-failure-text'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { getBff } from '@/lib/http/bff'
 import { ActionResultError } from '@/shared/actions/action-result'
 import {
@@ -17,10 +17,12 @@ const serviceLogFollowIntervalMs = 5_000
 
 type ServiceLogsFailure = { message: string; requestId?: string }
 
-const readFailure = (error: unknown): ServiceLogsFailure =>
-  error instanceof ActionResultError
-    ? { message: error.failure.message, requestId: error.failure.requestId }
-    : { message: getDisplayErrorMessage(error, 'Could not load service logs.') }
+const readFailure = (failureText: FailureText, error: unknown): ServiceLogsFailure => {
+  if (!(error instanceof ActionResultError))
+    return { message: failureText.message(error, 'Could not load service logs.') }
+  const { title, detail } = failureText.describe(error)
+  return { message: [title, detail].filter(Boolean).join(' '), requestId: error.failure.requestId }
+}
 
 const serviceLogsUrl = (tail: ContainerLogTail, since: ContainerLogWindow) => {
   const query = new URLSearchParams({ tail: String(tail) })
@@ -34,6 +36,7 @@ const queryKey = ({ tail, since, nonce }: LogQuery) => `${tail}|${since}|${nonce
 
 /** Reads the service logs on mount, on Refresh, when the range changes and every few seconds while live. */
 export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) => {
+  const failureText = useFailureText()
   const [query, setQuery] = useState<LogQuery>({ tail: defaultContainerLogTail, since: 60 * 60, nonce: 0 })
   const [logs, setLogs] = useState<ServiceLogs>()
   const [settled, setSettled] = useState<{ key: string; failure?: ServiceLogsFailure }>()
@@ -52,11 +55,11 @@ export const useServiceLogs = ({ enabled = true }: { enabled?: boolean } = {}) =
       },
       (error: unknown) => {
         if (controller.signal.aborted) return
-        setSettled({ key: queryKey(query), failure: readFailure(error) })
+        setSettled({ key: queryKey(query), failure: readFailure(failureText, error) })
       }
     )
     return () => controller.abort()
-  }, [enabled, query])
+  }, [enabled, failureText, query])
 
   const refresh = () => setQuery(current => ({ ...current, nonce: current.nonce + 1 }))
 

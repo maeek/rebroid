@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { setLoginLocaleAction } from '@/server/users/actions/locale-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { LanguageSelect } from '@/shared/ui/language/language-select'
@@ -16,6 +16,7 @@ export const LoginLanguagePicker = () => {
   const pageLocale = useLocale()
   const tCommon = useTranslations('common')
   const t = useTranslations('auth')
+  const failureText = useFailureText()
   const [pending, setPending] = useState<Locale | null>(null)
 
   const changeLocale = async (locale: Locale) => {
@@ -25,7 +26,7 @@ export const LoginLanguagePicker = () => {
       unwrapActionResult(await setLoginLocaleAction(locale))
       router.refresh()
     } catch (error) {
-      toast({ title: t('languagePicker.saveFailed'), ...failureToastFields(error), variant: 'danger' })
+      toast({ title: t('languagePicker.saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setPending(null)
     }

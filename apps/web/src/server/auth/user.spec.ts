@@ -52,9 +52,11 @@ describe('userService.changeOwnPassword', () => {
   it('rejects a short replacement password', async () => {
     const user = await createUser({ username: 'user', password: 'original-password' })
 
-    await expect(userService.changeOwnPassword(user.id, 'original-password', 'short')).rejects.toThrow(
-      'Password must be at least 8 characters.'
-    )
+    await expect(userService.changeOwnPassword(user.id, 'original-password', 'short')).rejects.toMatchObject({
+      message: 'Password must be at least 8 characters.',
+      messageKey: 'errors.password.tooShort',
+      messageValues: { minimum: 8 }
+    })
   })
 
   it('persists a zero minimum and accepts short credentials while requiring a password', async () => {

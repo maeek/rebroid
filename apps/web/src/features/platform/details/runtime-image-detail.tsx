@@ -17,8 +17,8 @@ import { removeResourceCopy } from '@/features/platform/components/runtime-remov
 import { useRuntimeImagePull } from '@/features/platform/components/use-runtime-image-pull'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { RelatedContainersGrid } from '@/features/platform/details/related-containers-grid'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { formatDateLocale } from '@/lib/format'
 import { formatBytes } from '@/lib/format-bytes'
 import { countLabel } from '@/lib/plural'
@@ -93,6 +93,7 @@ export const RuntimeImageDetail = ({
   details: PlatformImageDetails
   view?: PlatformResourceView
 }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
   const [isRemoving, setIsRemoving] = useState(false)
@@ -120,7 +121,7 @@ export const RuntimeImageDetail = ({
     } catch (error) {
       toast({
         title: 'Could not remove image',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

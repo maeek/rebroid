@@ -820,7 +820,7 @@ describe('EgressGatewaysPageClient bulk actions', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Some gateways could not be deleted',
-        description: '1 succeeded, 1 failed. Germany is busy.',
+        description: '1 succeeded, 1 failed. It changed or is in use. Refresh and try again. Germany is busy.',
         variant: 'danger'
       })
     )

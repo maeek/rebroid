@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Surface } from '@/components/ui/surface'
 import { uploadApkWithProgress } from '@/features/applications/apks/upload'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import { uploadTransferDetails, type UploadTransfer } from '@/lib/http/upload-transfer'
 
@@ -19,6 +19,7 @@ type UploadItem = {
 }
 
 export const useLibraryUploads = (refresh: () => Promise<void>) => {
+  const failureText = useFailureText()
   const [items, setItems] = useState<UploadItem[]>([])
   const [shared, setShared] = useState(false)
   const [pending, setPending] = useState(false)
@@ -64,7 +65,7 @@ export const useLibraryUploads = (refresh: () => Promise<void>) => {
           update(index, {
             status: 'failed',
             transfer: undefined,
-            error: getDisplayErrorMessage(error, 'APK upload failed.')
+            error: failureText.message(error, 'APK upload failed.')
           })
         }
       }

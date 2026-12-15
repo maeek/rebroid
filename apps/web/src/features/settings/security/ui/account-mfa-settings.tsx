@@ -7,8 +7,8 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Section } from '@/components/ui/section'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { disableMfaAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 
@@ -22,6 +22,7 @@ export const AccountMfaSettings = ({
   required?: boolean
   loading?: boolean
 }) => {
+  const failureText = useFailureText()
   const [mfaPassword, setMfaPassword] = useState('')
   const [mfaCode, setMfaCode] = useState('')
   const [isUpdatingMfa, setIsUpdatingMfa] = useState(false)
@@ -37,7 +38,7 @@ export const AccountMfaSettings = ({
       })
       await signOut({ callbackUrl: '/login', redirect: true })
     } catch (error) {
-      toast({ title: 'Could not disable MFA', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not disable MFA', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsUpdatingMfa(false)
     }

@@ -1,7 +1,8 @@
 import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
+import type { FailureText } from '@/hooks/use-failure-text'
 import type { ActionResult } from '@/shared/actions/action-result'
 
-type BulkTitles = Parameters<typeof reportBulkResults>[2]
+type BulkTitles = Parameters<typeof reportBulkResults>[3]
 type ItemResult<Value> = ActionResult<Value> | PromiseRejectedResult
 
 /**
@@ -9,6 +10,7 @@ type ItemResult<Value> = ActionResult<Value> | PromiseRejectedResult
  * outcome. A failure of the whole request counts against every item.
  */
 export const runAccountBulkAction = async <Item extends { id: string }, Value>(
+  failureText: FailureText,
   items: readonly Item[],
   perform: (ids: string[]) => Promise<ActionResult<ActionResult<Value>[]>>,
   titles: BulkTitles
@@ -24,5 +26,5 @@ export const runAccountBulkAction = async <Item extends { id: string }, Value>(
   results.forEach((result, index) => {
     if ('ok' in result && result.ok) values.set(items[index].id, result.data)
   })
-  return { values, succeededIds: reportBulkResults(items, results, titles) }
+  return { values, succeededIds: reportBulkResults(failureText, items, results, titles) }
 }

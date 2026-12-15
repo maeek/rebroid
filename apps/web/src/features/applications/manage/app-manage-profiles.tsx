@@ -13,7 +13,7 @@ import { AppPageFailure } from '@/features/applications/components/app-page-fail
 import { useApplicationViewerContext } from '@/features/applications/detail/application-viewer-context'
 import { useRemoveApplicationProfile } from '@/features/applications/manage/use-remove-application-profile'
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent } from '@/shared/ui/page/page-layout'
@@ -22,6 +22,7 @@ import { VirtualCardGrid } from '@/shared/ui/virtual-card-grid'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 
 export const AppManageProfiles = () => {
+  const failureText = useFailureText()
   const { app, permissions } = useApplicationViewerContext()
   const removeProfile = useRemoveApplicationProfile()
   const [deleteError, setDeleteError] = useState<string | null>(null)
@@ -46,7 +47,7 @@ export const AppManageProfiles = () => {
       await removeProfile(profileToDelete)
       setProfileToDelete(null)
     } catch (error) {
-      setDeleteError(getDisplayErrorMessage(error))
+      setDeleteError(failureText.message(error))
     } finally {
       setDeleting(false)
     }

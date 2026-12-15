@@ -6,8 +6,8 @@ import {
   actionDialogCopy,
   type ContainerPendingAction
 } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import {
   requestApplicationStartAction,
   requestApplicationStopAction
@@ -22,6 +22,7 @@ import { waitForApplicationStop } from '@/shared/model/applications/wait-for-app
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 
 export const useContainerDetailController = (container: PlatformContainerSummary['container']) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [pendingAction, setPendingAction] = useState<ContainerPendingAction | null>(null)
   const [isActing, setIsActing] = useState(false)
@@ -63,7 +64,7 @@ export const useContainerDetailController = (container: PlatformContainerSummary
     } catch (error) {
       toast({
         title: actionDialogCopy[pendingAction].errorTitle,
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -79,7 +80,7 @@ export const useContainerDetailController = (container: PlatformContainerSummary
       toast({ title: 'Container started' })
       router.refresh()
     } catch (error) {
-      toast({ title: 'Could not start container', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not start container', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsActing(false)
     }

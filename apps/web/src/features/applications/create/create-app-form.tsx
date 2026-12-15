@@ -16,9 +16,9 @@ import { useEgressGatewayOptions } from '@/features/applications/components/egre
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
 import { DefinitionFileButton } from '@/features/applications/definition/definition-file-button'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
-import { failureToastFields } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { submitCreateApplicationAction } from '@/server/orchestrator/applications/actions/configuration/create-update-actions'
 import { isActionResult } from '@/shared/actions/action-result'
@@ -135,6 +135,7 @@ const CreateAppFormContent = ({
   definitionImport: ReturnType<typeof useDeviceDefinitionImport>
   onDiscard: () => void
 }) => {
+  const failureText = useFailureText()
   const topLoader = useTopLoader()
   const createFormId = useId()
   const settings = useOrchestratorUiSettings(initialSettings)
@@ -384,7 +385,7 @@ const CreateAppFormContent = ({
           error => {
             toast({
               title: 'Could not save the app icon',
-              ...failureToastFields(error, 'You can add an icon from the app’s Configuration page.'),
+              ...failureText.toastFields(error, 'You can add an icon from the app’s Configuration page.'),
               variant: 'danger'
             })
           }

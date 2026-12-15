@@ -37,6 +37,7 @@ const savePolicy = async (input: AccountPolicy, action: 'update' | 'reset'): Pro
   const unknownGroup = policy.defaultGroupIds.find(id => !groups.some(group => group.id === id))
   if (unknownGroup) {
     throw new PublicActionError('A default group no longer exists. Reload and try again.', {
+      messageKey: 'errors.accounts.defaultGroupMissing',
       code: 'validation',
       status: 422
     })

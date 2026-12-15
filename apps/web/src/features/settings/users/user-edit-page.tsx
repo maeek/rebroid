@@ -7,9 +7,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { getHslColorFromCharCode, getHslColorFromCharCodeForeground } from '@/lib/hsl-from-text'
 import { updateUserAction } from '@/server/users/actions/update-user-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -36,6 +36,7 @@ export const UserEditPage = ({
   groups: UserGroup[]
   children?: ReactNode
 }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState(() => toUserDraft(user))
   const [savedDraft, setSavedDraft] = useState(() => toUserDraft(user))
@@ -70,7 +71,7 @@ export const UserEditPage = ({
     } catch (error) {
       toast({
         title: 'Could not save user',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

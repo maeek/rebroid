@@ -1,9 +1,9 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
-import { failureToastFields } from '@/lib/error-utils'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { activeBackupJob, isActiveBackupJob } from '@/shared/model/backups/backup-presentation'
 import { reportBulkResults } from '@/shared/ui/data-grid/run-bulk-action'
@@ -22,6 +22,7 @@ const mergeJob = (jobs: BackupJob[], next: BackupJob) =>
   jobs.some(job => job.id === next.id) ? jobs.map(job => (job.id === next.id ? next : job)) : [next, ...jobs]
 
 export const useBackupsController = (initial: BackupsOverview) => {
+  const failureText = useFailureText()
   const [files, setFiles] = useState(initial.files)
   const [jobs, setJobs] = useState(initial.jobs)
   const [restoreResult, setRestoreResult] = useState(initial.restoreResult)
@@ -81,7 +82,7 @@ export const useBackupsController = (initial: BackupsOverview) => {
       setJobs(current => mergeJob(current, next))
       toast({ title: 'Backup cancelled', variant: 'success' })
     } catch (error) {
-      toast({ title: 'Could not cancel the backup', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not cancel the backup', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setCancelling(false)
     }
@@ -100,6 +101,7 @@ export const useBackupsController = (initial: BackupsOverview) => {
   const deleteFiles = async (selected: BackupFile[]) => {
     const results = await Promise.allSettled(selected.map(removeFile))
     const deleted = reportBulkResults(
+      failureText,
       selected.map(file => ({ id: file.fileName })),
       results,
       { successTitle: 'Selected backups deleted', failureTitle: 'Some backups could not be deleted' }
@@ -126,7 +128,7 @@ export const useBackupsController = (initial: BackupsOverview) => {
       })
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
-        toast({ title: 'Could not upload the backup', ...failureToastFields(error), variant: 'danger' })
+        toast({ title: 'Could not upload the backup', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       uploadAbort.current = null
       setUpload(null)
@@ -141,7 +143,7 @@ export const useBackupsController = (initial: BackupsOverview) => {
     try {
       setRestoreResult(await sendBff<RestoreResult | null>('/api/bff/backups/restore/result/dismiss', {}))
     } catch (error) {
-      toast({ title: 'Could not dismiss the restore result', ...failureToastFields(error), variant: 'danger' })
+      toast({ title: 'Could not dismiss the restore result', ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setDismissingRestoreResult(false)
     }

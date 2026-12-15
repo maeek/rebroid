@@ -8,7 +8,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { OperationProgress } from '@/components/ui/operation-progress'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { backupDownloadHref, type BackupFile, type BackupJob } from '@/shared/contracts/backups'
@@ -301,6 +301,7 @@ export const BackupFilesGrid = ({
   onDeleteMany: (files: BackupFile[]) => Promise<Set<string>>
   onRestore: (file: BackupFile) => void
 }) => {
+  const failureText = useFailureText()
   const [pendingDelete, setPendingDelete] = useState<BackupFile[] | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string>()
@@ -326,7 +327,7 @@ export const BackupFilesGrid = ({
       }
       setPendingDelete(null)
     } catch (error) {
-      setDeleteError(getDisplayErrorMessage(error, 'Could not delete the backup.'))
+      setDeleteError(failureText.message(error, 'Could not delete the backup.'))
     } finally {
       setDeleting(false)
     }

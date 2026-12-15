@@ -8,8 +8,8 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Notice } from '@/components/ui/notice'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { deleteShortcutsAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
@@ -50,6 +50,7 @@ export function ShortcutList({
   canStart: boolean
   canPinProfile: boolean
 }) {
+  const failureText = useFailureText()
   const { version, limit, items, error, denied, loading, expanded, fullyLoaded, setExpanded, reload, updateItems } =
     useShortcutListItems({ scope, ownerId, initial })
   const { selectedIds, setSelectedIds, clearSelection } = useRowSelection(items)
@@ -102,7 +103,7 @@ export function ShortcutList({
     try {
       const result = await deleteShortcutsAction(removal.map(({ id, revision }) => ({ id, revision })))
       if (!result.ok) {
-        setRemoveError(getDisplayErrorMessage(new ActionResultError(result.error)))
+        setRemoveError(failureText.message(new ActionResultError(result.error)))
         if (result.error.code === 'conflict') {
           setRemoveStale(true)
           reload(expanded)
@@ -114,7 +115,7 @@ export function ShortcutList({
       clearSelection()
       setRemoval(null)
     } catch (cause) {
-      setRemoveError(getDisplayErrorMessage(cause, 'Could not remove shortcuts. Try again.'))
+      setRemoveError(failureText.message(cause, 'Could not remove shortcuts. Try again.'))
     } finally {
       setRemoving(false)
     }

@@ -1,8 +1,8 @@
 'use client'
 
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { readBffFailure } from '@/lib/http/bff'
+import type { FailureText } from '@/hooks/use-failure-text'
 
 const revokeDelayMs = 60_000
 
@@ -28,7 +28,7 @@ const fetchDefinition = async (deviceId: string) => {
 }
 
 /** Downloads a device's definition file, or explains in a toast why it could not. */
-export const exportDeviceDefinition = async (deviceId: string) => {
+export const exportDeviceDefinition = async (failureText: FailureText, deviceId: string) => {
   try {
     const { blob, fileName } = await fetchDefinition(deviceId)
     const url = URL.createObjectURL(blob)
@@ -43,6 +43,6 @@ export const exportDeviceDefinition = async (deviceId: string) => {
     setTimeout(() => URL.revokeObjectURL(url), revokeDelayMs)
     toast({ title: 'Definition exported', description: `Your browser saves it as ${fileName}.`, variant: 'success' })
   } catch (error) {
-    toast({ title: 'Could not export the device', ...failureToastFields(error), variant: 'danger' })
+    toast({ title: 'Could not export the device', ...failureText.toastFields(error), variant: 'danger' })
   }
 }

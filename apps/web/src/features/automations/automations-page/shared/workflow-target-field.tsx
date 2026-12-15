@@ -5,7 +5,7 @@ import { useQuery, type QueryKey, type UseQueryResult } from '@tanstack/react-qu
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
@@ -45,13 +45,14 @@ export function WorkflowTargetField({
   unavailable?: ReactNode
   empty: ReactNode
 }) {
+  const failureText = useFailureText()
   const targets = options.data?.targets ?? []
   if (options.error)
     return (
       <Notice
         tone='warning'
         title='Could not load devices'
-        description={getDisplayErrorMessage(options.error)}
+        description={failureText.message(options.error)}
         retry={{ onRetry: () => void options.refetch(), label: 'Retry', variant: 'outline', placement: 'body' }}
       />
     )

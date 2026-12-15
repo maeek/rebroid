@@ -3,9 +3,9 @@
 import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
-import { failureToastFields } from '@/lib/error-utils'
 import { updateCurrentLocaleAction } from '@/server/users/actions/locale-actions'
 import { updateCurrentAccentColorAction } from '@/server/users/actions/update-current-accent-color-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -28,6 +28,7 @@ type PersonalSettings = {
 const useLanguagePreference = (savedLocale: Locale) => {
   const router = useRouter()
   const t = useTranslations('settingsGeneral')
+  const failureText = useFailureText()
   const [locale, setLocale] = useState(savedLocale)
   const [saving, setSaving] = useState(false)
   useValueChange([savedLocale], () => setLocale(savedLocale))
@@ -42,7 +43,7 @@ const useLanguagePreference = (savedLocale: Locale) => {
       router.refresh()
     } catch (error) {
       setLocale(previousLocale)
-      toast({ title: t('language.saveFailed'), ...failureToastFields(error), variant: 'danger' })
+      toast({ title: t('language.saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setSaving(false)
     }
@@ -52,6 +53,7 @@ const useLanguagePreference = (savedLocale: Locale) => {
 }
 
 export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const saveAccentColor = useCallback(async (nextAccentColor: AccentColor) => {
     unwrapActionResult(await updateCurrentAccentColorAction(nextAccentColor))
@@ -62,7 +64,7 @@ export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
     onSaveError: error =>
       toast({
         title: 'Could not save accent color',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
   })
