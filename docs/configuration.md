@@ -175,6 +175,10 @@ How Rebroid calls `ocr-sidecar`. `OCR_LANGUAGE` and `OCR_MAX_IMAGE_DIMENSION` ar
 | `OCR_MAX_ENCODED_BYTES`       | `33554432` | `1024` to `67108864` | Largest uploaded image accepted, in bytes.            |
 | `OCR_MAX_DECODED_BYTES`       | `25165824` | `1024` to `50331648` | Largest decoded image accepted, in bytes.             |
 
+## Default language
+
+The default language is an instance setting, not a variable. An administrator sets it in the console under **Administration → Account policy → Default language**. It applies to new accounts and to signed-out pages such as the sign-in page. Existing accounts keep their own language, and a reset of the account policy keeps the stored default.
+
 ## Generated secrets
 
 Do not set these yourself. On first start the orchestrator generates the shared service secret and, when `external-adb` is installed, the broker secret in the `shared-secrets` volume, plus the workflow keyring in `orchestrator-keys`. Web generates its session secret and MFA key in `web-data`. Back these volumes up together. To rotate keys, see [Workflow secret keys](operations.md#workflow-secret-keys) and [External ADB key rotation](operations.md#external-adb-key-rotation).

@@ -146,3 +146,11 @@ Administrators can open a shell in a running Android container under **Administr
 - **Account → Security** changes your password, sets up MFA and recovery codes, and signs out other sessions.
 - **Administration → Users & groups** manages accounts. Permissions are granted through groups; a user's **Permissions** tab shows which group grants each one.
 - **Administration → Review and audit → Audit log** records sign-ins and administrative actions.
+
+## Language
+
+Rebroid is available in English and Polish.
+
+- **Account → Language** switches the language for your account. The same choice is under **Account → Preferences → Language**.
+- On the sign-in page, the language picker changes the language for that browser before you sign in.
+- The first time you open Rebroid in a browser set to another supported language, it offers to switch. Choosing to keep the current language ends the offer for your account.
