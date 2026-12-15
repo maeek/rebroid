@@ -26,6 +26,7 @@ describe('preferences and console settings scope', () => {
       avatarDataUrl: null,
       accentColor: 'blue',
       locale: 'pl',
+      localeSource: 'user',
       mfaEnabled: true,
       effectivePermissions: {},
       isPlatformAdmin
@@ -38,7 +39,14 @@ describe('preferences and console settings scope', () => {
     })
     vi.mocked(listActiveAccountSessions).mockReturnValue([])
     expect(await getPreferencesGeneralPageData()).toEqual({
-      user: { name: 'Operator', avatarDataUrl: null, accentColor: 'blue', locale: 'pl', canEditAvatar: true }
+      user: {
+        name: 'Operator',
+        avatarDataUrl: null,
+        accentColor: 'blue',
+        locale: 'pl',
+        localeSource: 'user',
+        canEditAvatar: true
+      }
     })
     expect(await getPreferencesSecurityPageData()).toEqual({
       mfaEnabled: true,

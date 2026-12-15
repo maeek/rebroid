@@ -4,15 +4,18 @@ import { actionError, actionOk } from '@/shared/actions/action-result'
 import { NavigationAccount } from './account'
 import { navigationPopupPositions } from './popup-position'
 
-const mocks = vi.hoisted(() => ({ refresh: vi.fn(), saveLocale: vi.fn(), toast: vi.fn() }))
+const mocks = vi.hoisted(() => ({ refresh: vi.fn(), saveLocale: vi.fn(), keepLocale: vi.fn(), toast: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }))
-vi.mock('@/server/users/actions/locale-actions', () => ({ updateCurrentLocaleAction: mocks.saveLocale }))
+vi.mock('@/server/users/actions/locale-actions', () => ({
+  updateCurrentLocaleAction: mocks.saveLocale,
+  keepCurrentLocaleAction: mocks.keepLocale
+}))
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))
 
-const renderAccount = () =>
+const renderAccount = (localeSource: 'default' | 'user' = 'user') =>
   render(
     <NavigationAccount
-      initialUser={{ name: 'Ada', avatarDataUrl: null, isPlatformAdmin: false }}
+      initialUser={{ name: 'Ada', avatarDataUrl: null, isPlatformAdmin: false, localeSource }}
       popupPosition={navigationPopupPositions.sidebar}
     />
   )
@@ -37,6 +40,29 @@ describe('account menu language', () => {
     expect(screen.getByRole('menuitemradio', { name: 'Polski' })).toHaveAttribute('aria-checked', 'true')
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce())
     expect(mocks.toast).not.toHaveBeenCalled()
+  })
+
+  it('marks the current language as the choice when none was picked yet', async () => {
+    mocks.keepLocale.mockResolvedValue(actionOk({}))
+    renderAccount('default')
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }))
+    openLanguageMenu()
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }))
+
+    expect(mocks.keepLocale).toHaveBeenCalledOnce()
+    expect(mocks.saveLocale).not.toHaveBeenCalled()
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce())
+  })
+
+  it('ignores the current language once the user has chosen it', () => {
+    renderAccount('user')
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }))
+    openLanguageMenu()
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'English' }))
+
+    expect(mocks.keepLocale).not.toHaveBeenCalled()
+    expect(mocks.saveLocale).not.toHaveBeenCalled()
+    expect(mocks.refresh).not.toHaveBeenCalled()
   })
 
   it('returns to the saved language and explains when saving fails', async () => {

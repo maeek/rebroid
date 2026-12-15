@@ -75,7 +75,7 @@ export const MobileAccount = ({
   const tCommon = useTranslations('common')
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
-  const language = useAccountLanguage()
+  const language = useAccountLanguage(user.localeSource)
 
   return (
     <section

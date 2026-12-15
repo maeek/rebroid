@@ -5,19 +5,23 @@ import { renderWithLocale } from '@/test/i18n'
 import { GeneralSettingsForm } from './general-settings-form'
 import type { Locale } from '@/i18n/locales'
 
-const mocks = vi.hoisted(() => ({ refresh: vi.fn(), saveLocale: vi.fn(), toast: vi.fn() }))
+const mocks = vi.hoisted(() => ({ refresh: vi.fn(), saveLocale: vi.fn(), keepLocale: vi.fn(), toast: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh, push: vi.fn() }) }))
-vi.mock('@/server/users/actions/locale-actions', () => ({ updateCurrentLocaleAction: mocks.saveLocale }))
+vi.mock('@/server/users/actions/locale-actions', () => ({
+  updateCurrentLocaleAction: mocks.saveLocale,
+  keepCurrentLocaleAction: mocks.keepLocale
+}))
 vi.mock('@/server/users/actions/update-current-accent-color-action', () => ({
   updateCurrentAccentColorAction: vi.fn()
 }))
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))
 
-const user = (locale: Locale) => ({
+const user = (locale: Locale, localeSource: 'default' | 'user' = 'user') => ({
   name: 'Ada',
   avatarDataUrl: null,
   accentColor: 'blue' as const,
   locale,
+  localeSource,
   canEditAvatar: true
 })
 
@@ -57,6 +61,26 @@ describe('language preference', () => {
     )
     expect(screen.getByRole('combobox', { name: 'Language' })).toHaveTextContent('English')
     expect(mocks.refresh).not.toHaveBeenCalled()
+  })
+
+  it('keeps the current language as the choice when no language was picked yet', async () => {
+    mocks.keepLocale.mockResolvedValue(actionOk({}))
+    render(<GeneralSettingsForm user={user('en', 'default')} />)
+
+    chooseLanguage('Language', 'English')
+
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce())
+    expect(mocks.keepLocale).toHaveBeenCalledOnce()
+    expect(mocks.saveLocale).not.toHaveBeenCalled()
+  })
+
+  it('leaves an already chosen language alone when it is picked again', () => {
+    render(<GeneralSettingsForm user={user('en', 'user')} />)
+
+    chooseLanguage('Language', 'English')
+
+    expect(mocks.keepLocale).not.toHaveBeenCalled()
+    expect(mocks.saveLocale).not.toHaveBeenCalled()
   })
 
   it('names each language in its own language whatever the interface language', () => {

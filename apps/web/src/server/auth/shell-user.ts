@@ -9,6 +9,7 @@ export const toShellUser = (user: PublicUser): ShellUser => ({
   name: user.name,
   avatarDataUrl: user.avatarDataUrl,
   isPlatformAdmin: user.isPlatformAdmin,
+  localeSource: user.localeSource,
   canCreateApp: hasPermission(user.effectivePermissions, 'applications:create'),
   canManageWorkflows: hasPermission(user.effectivePermissions, 'automations:manage'),
   canUseExternalDevices: hasPermission(user.effectivePermissions, 'devices:use-external'),

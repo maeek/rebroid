@@ -65,7 +65,7 @@ export const NavigationAccount = ({
   const tCommon = useTranslations('common')
   const { theme } = useTheme()
   const setTheme = useThemeTransition()
-  const language = useAccountLanguage()
+  const language = useAccountLanguage(initialUser.localeSource)
   const selectedTheme = accountThemeOptions.find(option => option.value === (theme ?? 'dark'))
   const [submenu, setSubmenu] = useState<Submenu | null>(null)
   const accountTrigger = useRef<HTMLButtonElement>(null)

@@ -6,14 +6,14 @@ import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
-import { updateCurrentLocaleAction } from '@/server/users/actions/locale-actions'
+import { keepCurrentLocaleAction, updateCurrentLocaleAction } from '@/server/users/actions/locale-actions'
 import { updateCurrentAccentColorAction } from '@/server/users/actions/update-current-accent-color-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useAccentColorPreference } from '@/shared/model/theme/use-accent-color'
 import { AppearanceSettings } from './general-settings-fields'
 import { GeneralSettingsLayout } from './general-settings-layout'
 import { ProfilePhotoSettings } from './profile-photo-settings'
-import type { Locale } from '@/i18n/locales'
+import type { Locale, LocaleSource } from '@/i18n/locales'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
 
 type PersonalSettings = {
@@ -21,11 +21,12 @@ type PersonalSettings = {
   avatarDataUrl: string | null
   accentColor: AccentColor
   locale: Locale
+  localeSource: LocaleSource
   canEditAvatar: boolean
 }
 
 /** Saves the language as soon as it is chosen, then refreshes so the whole page renders in it. */
-const useLanguagePreference = (savedLocale: Locale) => {
+const useLanguagePreference = (savedLocale: Locale, localeSource: LocaleSource) => {
   const router = useRouter()
   const t = useTranslations('settingsGeneral')
   const failureText = useFailureText()
@@ -34,12 +35,14 @@ const useLanguagePreference = (savedLocale: Locale) => {
   useValueChange([savedLocale], () => setLocale(savedLocale))
 
   const changeLocale = async (nextLocale: Locale) => {
-    if (saving || nextLocale === locale) return
+    const sameLocale = nextLocale === locale
+    // Keeping the current language still settles the browser suggestion until the user has chosen one.
+    if (saving || (sameLocale && localeSource === 'user')) return
     const previousLocale = locale
     setLocale(nextLocale)
     setSaving(true)
     try {
-      unwrapActionResult(await updateCurrentLocaleAction(nextLocale))
+      unwrapActionResult(sameLocale ? await keepCurrentLocaleAction() : await updateCurrentLocaleAction(nextLocale))
       router.refresh()
     } catch (error) {
       setLocale(previousLocale)
@@ -69,7 +72,7 @@ export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
         variant: 'danger'
       })
   })
-  const language = useLanguagePreference(user.locale)
+  const language = useLanguagePreference(user.locale, user.localeSource)
 
   return (
     <GeneralSettingsContent
@@ -94,7 +97,7 @@ export const GeneralSettingsContent = ({
   onAvatarSaved,
   loading = false
 }: {
-  user: Omit<PersonalSettings, 'accentColor' | 'locale'>
+  user: Omit<PersonalSettings, 'accentColor' | 'locale' | 'localeSource'>
   accentColor: AccentColor
   onAccentColorChange: (accentColor: AccentColor) => void
   locale: Locale

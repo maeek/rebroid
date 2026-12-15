@@ -33,7 +33,14 @@ export const GeneralSettingsPreview = ({ loading = false }: { loading?: boolean 
     <PreferencesGeneralPageSkeleton />
   ) : (
     <GeneralSettingsForm
-      user={{ name: 'Preview operator', avatarDataUrl: null, accentColor: 'blue', locale: 'en', canEditAvatar: true }}
+      user={{
+        name: 'Preview operator',
+        avatarDataUrl: null,
+        accentColor: 'blue',
+        locale: 'en',
+        localeSource: 'default',
+        canEditAvatar: true
+      }}
     />
   )
 
