@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -87,21 +88,24 @@ const GroupBadges = ({ user, names }: { user: UserListEntry; names: GroupNames }
   />
 )
 
-const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => (
-  <div
-    aria-busy={busy}
-    className={`flex flex-wrap items-center gap-2 ${styles.settingsStack}`}
-  >
-    {busy ? (
-      <DataGridStatus pulse>Updating…</DataGridStatus>
-    ) : (
-      <DataGridStatus tone={user.disabled ? 'neutral' : 'success'}>
-        {user.disabled ? 'Disabled' : 'Active'}
-      </DataGridStatus>
-    )}
-    {user.passwordChangeRequired ? <Badge variant='warning'>Password change</Badge> : null}
-  </div>
-)
+const UserStatus = ({ user, busy }: { user: UserListEntry; busy: boolean }) => {
+  const t = useTranslations('settingsUsers.userList')
+  return (
+    <div
+      aria-busy={busy}
+      className={`flex flex-wrap items-center gap-2 ${styles.settingsStack}`}
+    >
+      {busy ? (
+        <DataGridStatus pulse>{t('updating')}</DataGridStatus>
+      ) : (
+        <DataGridStatus tone={user.disabled ? 'neutral' : 'success'}>
+          {user.disabled ? t('status.disabled') : t('status.active')}
+        </DataGridStatus>
+      )}
+      {user.passwordChangeRequired ? <Badge variant='warning'>{t('passwordChange')}</Badge> : null}
+    </div>
+  )
+}
 
 export const UsersGrid = ({
   users,
@@ -126,6 +130,7 @@ export const UsersGrid = ({
   onDelete: (user: UserListEntry) => void
   onDeleteSelected: (users: UserListEntry[]) => void
 }) => {
+  const t = useTranslations('settingsUsers.userList')
   const [sorting, setSorting] = useState<SortingState>(defaultSorting)
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -155,18 +160,18 @@ export const UsersGrid = ({
       {
         id: 'name',
         accessorFn: user => user.name,
-        header: 'User',
+        header: t('columns.user'),
         size: 320,
         enableHiding: false,
-        meta: { compactSlot: 'title', label: 'User', skeleton: { kind: 'stacked' } },
+        meta: { compactSlot: 'title', label: t('columns.user'), skeleton: { kind: 'stacked' } },
         cell: ({ row }) => <UserIdentity user={row.original} />
       },
       {
         id: 'groups',
         accessorFn: user => membershipLabel(user, names),
-        header: 'Groups',
+        header: t('columns.groups'),
         size: 288,
-        meta: { compactSlot: 'details', label: 'Groups', skeleton: { kind: 'text', width: 'w-36' } },
+        meta: { compactSlot: 'details', label: t('columns.groups'), skeleton: { kind: 'text', width: 'w-36' } },
         cell: ({ row }) => (
           <GroupBadges
             user={row.original}
@@ -177,9 +182,9 @@ export const UsersGrid = ({
       {
         id: 'status',
         accessorFn: user => user.disabled,
-        header: 'Status',
+        header: t('columns.status'),
         size: 220,
-        meta: { compactSlot: 'status', label: 'Status', skeleton: { kind: 'badge' } },
+        meta: { compactSlot: 'status', label: t('columns.status'), skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <UserStatus
             user={row.original}
@@ -188,7 +193,7 @@ export const UsersGrid = ({
         )
       }
     ],
-    [busyUserId, names]
+    [busyUserId, names, t]
   )
 
   return (
@@ -197,7 +202,7 @@ export const UsersGrid = ({
         search={{
           value: searchDraft,
           applied: search,
-          placeholder: 'Search users',
+          placeholder: t('search'),
           items: searchItems,
           onChange: setSearchDraft,
           onSubmit: setSearch
@@ -206,30 +211,30 @@ export const UsersGrid = ({
           content: (
             <>
               <DataGridFilterSelect
-                label='Status'
+                label={t('columns.status')}
                 value={statusFilter}
                 onChange={setStatusFilter}
-                allLabel='Any status'
+                allLabel={t('filters.anyStatus')}
                 options={[
-                  { value: 'active', label: 'Active' },
-                  { value: 'disabled', label: 'Disabled' }
+                  { value: 'active', label: t('status.active') },
+                  { value: 'disabled', label: t('status.disabled') }
                 ]}
               />
               <DataGridFilterSelect
-                label='MFA'
+                label={t('filters.mfa')}
                 value={mfaFilter}
                 onChange={setMfaFilter}
-                allLabel='Any MFA state'
+                allLabel={t('filters.anyMfa')}
                 options={[
-                  { value: 'enabled', label: 'Enabled' },
-                  { value: 'disabled', label: 'Disabled' }
+                  { value: 'enabled', label: t('filters.mfaEnabled') },
+                  { value: 'disabled', label: t('filters.mfaDisabled') }
                 ]}
               />
             </>
           ),
           active: dataGridFilterChips([
-            { id: 'status', label: 'Status', value: statusFilter, onClear: () => setStatusFilter('all') },
-            { id: 'mfa', label: 'MFA', value: mfaFilter, onClear: () => setMfaFilter('all') }
+            { id: 'status', label: t('columns.status'), value: statusFilter, onClear: () => setStatusFilter('all') },
+            { id: 'mfa', label: t('filters.mfa'), value: mfaFilter, onClear: () => setMfaFilter('all') }
           ]),
           onReset: () => {
             setStatusFilter('all')
@@ -246,7 +251,7 @@ export const UsersGrid = ({
                 disabled={busyUserId !== null || !selectedUsers.some(user => user.disabled)}
                 onClick={() => onEnable(selectedUsers)}
               >
-                Enable selected
+                {t('enableSelected')}
               </Button>
               <Button
                 type='button'
@@ -254,7 +259,7 @@ export const UsersGrid = ({
                 disabled={busyUserId !== null || !selectedUsers.some(user => !user.disabled)}
                 onClick={() => onDisable(selectedUsers)}
               >
-                Disable selected
+                {t('disableSelected')}
               </Button>
               <Button
                 type='button'
@@ -263,7 +268,7 @@ export const UsersGrid = ({
                 onClick={() => onDeleteSelected(selectedUsers)}
               >
                 <IconTrash className='size-4' />
-                Delete selected
+                {t('deleteSelected')}
               </Button>
             </>
           )
@@ -274,7 +279,11 @@ export const UsersGrid = ({
           loading={loading}
           columns={columns}
           data={sortedUsers}
-          virtualized={{ fillPage: true, label: 'Users', resetKey: JSON.stringify([search, statusFilter, mfaFilter]) }}
+          virtualized={{
+            fillPage: true,
+            label: t('gridLabel'),
+            resetKey: JSON.stringify([search, statusFilter, mfaFilter])
+          }}
           getRowId={user => user.id}
           sorting={sorting}
           onSortingChange={setSorting}
@@ -288,8 +297,8 @@ export const UsersGrid = ({
             <DataGridEmptyState
               artwork='accounts'
               artworkSize='page'
-              title='No users yet'
-              description='Add a user to grant access to the platform.'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
             />
           }
           rowContextMenu={row => {
@@ -302,13 +311,13 @@ export const UsersGrid = ({
                       disabled={busyUserId !== null || !selectedUsers.some(user => user.disabled)}
                       onSelect={() => onEnable(selectedUsers)}
                     >
-                      Enable selected ({selectedUsers.length})
+                      {t('enableSelectedCount', { count: selectedUsers.length })}
                     </ContextMenuItem>
                     <ContextMenuItem
                       disabled={busyUserId !== null || !selectedUsers.some(user => !user.disabled)}
                       onSelect={() => onDisable(selectedUsers)}
                     >
-                      Disable selected ({selectedUsers.length})
+                      {t('disableSelectedCount', { count: selectedUsers.length })}
                     </ContextMenuItem>
                     <ContextMenuItem
                       className='text-danger focus:text-danger'
@@ -316,7 +325,7 @@ export const UsersGrid = ({
                       onSelect={() => onDeleteSelected(selectedUsers)}
                     >
                       <IconTrash className='size-4' />
-                      Delete selected ({selectedUsers.length})
+                      {t('deleteSelectedCount', { count: selectedUsers.length })}
                     </ContextMenuItem>
                   </>
                 ) : null}
@@ -327,7 +336,7 @@ export const UsersGrid = ({
                     else onDisable([row.original])
                   }}
                 >
-                  {row.original.disabled ? 'Enable user' : 'Disable user…'}
+                  {row.original.disabled ? t('enable') : t('disable')}
                 </ContextMenuItem>
                 <ContextMenuItem
                   className='text-danger focus:text-danger'
@@ -335,7 +344,7 @@ export const UsersGrid = ({
                   onSelect={() => onDelete(row.original)}
                 >
                   <IconTrash className='size-4' />
-                  Delete
+                  {t('delete')}
                 </ContextMenuItem>
               </>
             )
