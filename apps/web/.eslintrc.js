@@ -11,7 +11,9 @@ const translatedFolders = [
   'src/app',
   'src/features/help',
   'src/features/shortcuts',
-  'src/hooks'
+  'src/hooks',
+  'src/features/automations/pages',
+  'src/features/automations/step-trial'
 ]
 
 const hardCodedCopyRules = {

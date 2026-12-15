@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -19,19 +20,24 @@ import { CreateWebhookDialog } from './endpoint-actions'
 import { useWebhookActions } from './use-webhook-actions'
 import { useWebhookBulkActions } from './use-webhook-bulk-actions'
 import { webhookHref } from './webhook-href'
-import { useWebhookStatusTime, webhookStatus } from './webhook-status'
+import { useWebhookStateLabel, useWebhookStatusTime, webhookState, type WebhookState } from './webhook-status'
 import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import styles from '@/shared/ui/data-grid/data-grid-table.module.css'
 
-const webhookColumns = (now: number): DataGridColumnDef<WebhookEndpointSummary>[] => [
+type ColumnText = {
+  t: ReturnType<typeof useTranslations<'automationPages.webhooks'>>
+  stateLabel: (state: WebhookState) => string
+}
+
+const webhookColumns = (now: number, { t, stateLabel }: ColumnText): DataGridColumnDef<WebhookEndpointSummary>[] => [
   {
     accessorKey: 'name',
-    header: 'Webhook',
+    header: t('columns.webhook'),
     size: 280,
     enableHiding: false,
     meta: {
-      label: 'Webhook',
+      label: t('columns.webhook'),
       compactSlot: 'title',
       skeleton: { kind: 'text', width: 'w-3/4' }
     },
@@ -48,20 +54,20 @@ const webhookColumns = (now: number): DataGridColumnDef<WebhookEndpointSummary>[
   },
   {
     accessorKey: 'enabled',
-    header: 'Status',
+    header: t('columns.status'),
     size: 120,
-    meta: { label: 'Status', compactSlot: 'status', skeleton: { kind: 'badge' } },
+    meta: { label: t('columns.status'), compactSlot: 'status', skeleton: { kind: 'badge' } },
     cell: ({ row: { original } }) => {
-      const status = webhookStatus(original, now)
-      return <DataGridStatus tone={status === 'Enabled' ? 'success' : 'neutral'}>{status}</DataGridStatus>
+      const state = webhookState(original, now)
+      return <DataGridStatus tone={state === 'enabled' ? 'success' : 'neutral'}>{stateLabel(state)}</DataGridStatus>
     }
   },
   {
     accessorKey: 'listenerCount',
-    header: 'Listeners',
+    header: t('columns.listeners'),
     size: 100,
     meta: {
-      label: 'Listeners',
+      label: t('columns.listeners'),
       compactSlot: 'details',
       showCompactLabel: true,
       skeleton: { kind: 'text', width: 'w-8' }
@@ -70,14 +76,19 @@ const webhookColumns = (now: number): DataGridColumnDef<WebhookEndpointSummary>[
   },
   {
     accessorKey: 'lastTriggeredAt',
-    header: 'Last triggered',
+    header: t('columns.lastTriggered'),
     size: 180,
-    meta: { label: 'Last triggered', compactSlot: 'details', showCompactLabel: true, skeleton: { kind: 'text' } },
+    meta: {
+      label: t('columns.lastTriggered'),
+      compactSlot: 'details',
+      showCompactLabel: true,
+      skeleton: { kind: 'text' }
+    },
     cell: ({ row: { original } }) =>
       original.lastTriggeredAt ? (
         <DataGridTime value={original.lastTriggeredAt} />
       ) : (
-        <span className='text-xs text-foreground-muted'>No recorded delivery</span>
+        <span className='text-xs text-foreground-muted'>{t('columns.noDelivery')}</span>
       )
   }
 ]
@@ -91,9 +102,12 @@ export function WebhooksPage({
   enabled: boolean
   loading?: boolean
 }) {
+  const t = useTranslations('automationPages')
+  const tw = useTranslations('automationPages.webhooks')
+  const stateLabel = useWebhookStateLabel()
   const router = useRouter()
   const now = useWebhookStatusTime(endpoints)
-  const columns = useMemo(() => webhookColumns(now), [now])
+  const columns = useMemo(() => webhookColumns(now, { t: tw, stateLabel }), [now, tw, stateLabel])
   const grid = useRef<HTMLDivElement>(null)
   const menuTrigger = useRef<HTMLElement | null>(null)
   const { actionsFor, dialogs } = useWebhookActions(enabled, () =>
@@ -112,9 +126,9 @@ export function WebhooksPage({
       endpoint =>
         endpoint.name.toLowerCase().includes(query) ||
         endpoint.id.toLowerCase().includes(query) ||
-        webhookStatus(endpoint, now).toLowerCase().includes(query)
+        stateLabel(webhookState(endpoint, now)).toLowerCase().includes(query)
     )
-  }, [endpoints, now, query])
+  }, [endpoints, now, query, stateLabel])
   const bulk = useWebhookBulkActions(visible, enabled)
   const bulkDisabled = loading || bulk.pending !== null
 
@@ -124,9 +138,9 @@ export function WebhooksPage({
       renderPage={(toolbar, content) => (
         <StandardPage gridToolbar>
           <CompactPageHeader
-            section={{ label: 'Automations' }}
-            title='Webhooks'
-            description='Receive an event and start the workflows subscribed to it.'
+            section={{ label: t('sections.automations') }}
+            title={t('routes.webhooks')}
+            description={tw('list.description')}
             breadcrumbTools={toolbar}
             actions={
               <>
@@ -146,12 +160,12 @@ export function WebhooksPage({
         value: search,
         applied: appliedSearch,
         scope: 'webhooks',
-        placeholder: 'Search webhooks',
+        placeholder: tw('list.search'),
         items: () =>
           endpoints.map(endpoint => ({
             key: endpoint.id,
             title: endpoint.name,
-            detail: webhookStatus(endpoint, now),
+            detail: stateLabel(webhookState(endpoint, now)),
             keywords: endpoint.id,
             href: webhookHref(endpoint.id)
           })),
@@ -167,20 +181,20 @@ export function WebhooksPage({
               variant='ghost'
               disabled={bulkDisabled || !bulk.canEnable}
               pending={bulk.pending === 'enable'}
-              pendingLabel='Enabling…'
+              pendingLabel={tw('bulk.enabling')}
               onClick={bulk.enableSelected}
             >
-              Enable
+              {tw('bulk.enable')}
             </MutationButton>
             <MutationButton
               size='sm'
               variant='ghost'
               disabled={bulkDisabled || !bulk.canDisable}
               pending={bulk.pending === 'disable'}
-              pendingLabel='Disabling…'
+              pendingLabel={tw('bulk.disabling')}
               onClick={bulk.requestDisableSelected}
             >
-              Disable
+              {tw('bulk.disable')}
             </MutationButton>
             <Button
               size='sm'
@@ -189,7 +203,7 @@ export function WebhooksPage({
               onClick={bulk.requestDeleteSelected}
             >
               <IconTrash className='size-4' />
-              Delete
+              {tw('bulk.delete')}
             </Button>
           </>
         )
@@ -197,7 +211,7 @@ export function WebhooksPage({
       disabled={loading}
       refresh={
         <WorkflowListRefresh
-          label='Refresh webhooks'
+          label={tw('list.refresh')}
           version={endpoints}
           disabled={loading}
         />
@@ -208,10 +222,8 @@ export function WebhooksPage({
           artwork='workflow'
           artworkSize='page'
           headingLevel={2}
-          title='No webhooks yet'
-          description={
-            enabled ? 'Connect an external event to the workflows it should start.' : 'Workflows are disabled.'
-          }
+          title={tw('list.emptyTitle')}
+          description={enabled ? tw('list.emptyDescription') : tw('list.workflowsDisabled')}
         />
       ) : (
         <div
@@ -226,7 +238,7 @@ export function WebhooksPage({
             data={visible}
             getRowId={endpoint => endpoint.id}
             rowActivation={{
-              getLabel: endpoint => `Open ${endpoint.name}`,
+              getLabel: endpoint => tw('list.open', { name: endpoint.name }),
               onActivate: endpoint => router.push(webhookHref(endpoint.id))
             }}
             selection={{
@@ -242,13 +254,13 @@ export function WebhooksPage({
                       disabled={bulkDisabled || !bulk.canEnable}
                       onSelect={bulk.enableSelected}
                     >
-                      Enable selected ({bulk.selected.length})
+                      {tw('bulk.enableSelected', { count: bulk.selected.length })}
                     </ContextMenuItem>
                     <ContextMenuItem
                       disabled={bulkDisabled || !bulk.canDisable}
                       onSelect={bulk.requestDisableSelected}
                     >
-                      Disable selected ({bulk.selected.length})
+                      {tw('bulk.disableSelected', { count: bulk.selected.length })}
                     </ContextMenuItem>
                     <ContextMenuItem
                       disabled={bulkDisabled}
@@ -256,14 +268,16 @@ export function WebhooksPage({
                       onSelect={bulk.requestDeleteSelected}
                     >
                       <IconTrash className='size-4' />
-                      Delete selected ({bulk.selected.length})
+                      {tw('bulk.deleteSelected', { count: bulk.selected.length })}
                     </ContextMenuItem>
                   </>
                 ) : null}
-                <ContextMenuItem onSelect={() => router.push(webhookHref(original.id))}>Open editor</ContextMenuItem>
+                <ContextMenuItem onSelect={() => router.push(webhookHref(original.id))}>
+                  {tw('list.openEditor')}
+                </ContextMenuItem>
                 {actionsFor(original).map(action => (
                   <ContextMenuItem
-                    key={action.label}
+                    key={action.id}
                     disabled={action.disabled || bulkDisabled}
                     variant={action.danger ? 'danger' : 'default'}
                     onSelect={action.select}
@@ -273,7 +287,7 @@ export function WebhooksPage({
                 ))}
               </>
             )}
-            virtualized={{ fillPage: true, label: 'Webhooks', resetKey: query }}
+            virtualized={{ fillPage: true, label: t('routes.webhooks'), resetKey: query }}
             minWidth='42rem'
             loading={loading}
           />

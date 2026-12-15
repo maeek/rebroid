@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
@@ -23,30 +24,31 @@ export const ActiveWorkflowRunsGrid = ({
   targets: Record<string, string>
   loading: boolean
 }) => {
+  const t = useTranslations('automationPages.activeRuns')
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
   const columns = useMemo<DataGridColumnDef<ActiveWorkflowRun>[]>(
     () => [
       {
         id: 'workflow',
-        header: 'Workflow run',
+        header: t('columns.workflow'),
         size: 260,
         enableHiding: false,
-        meta: { label: 'Workflow run', compactSlot: 'title', skeleton: { kind: 'stacked' } },
+        meta: { label: t('columns.workflow'), compactSlot: 'title', skeleton: { kind: 'stacked' } },
         cell: ({ row: { original: run } }) => (
           <div className={`grid justify-items-start gap-1 ${styles.settingsStack}`}>
             <ResourceLink href={workflowTraceHref(run.automationId, run.id)}>
-              {run.workflowName ?? 'View run'}
+              {run.workflowName ?? t('viewRun')}
             </ResourceLink>
-            <span className='text-xs text-foreground-muted'>Run {run.id.slice(0, 8)}</span>
+            <span className='text-xs text-foreground-muted'>{t('runId', { id: run.id.slice(0, 8) })}</span>
           </div>
         )
       },
       {
         id: 'target',
-        header: 'Target device',
+        header: t('columns.target'),
         size: 200,
-        meta: { label: 'Target device', compactSlot: 'details', skeleton: { kind: 'text' } },
+        meta: { label: t('columns.target'), compactSlot: 'details', skeleton: { kind: 'text' } },
         cell: ({ row: { original: run } }) => (
           <ResourceLink
             href={
@@ -55,15 +57,15 @@ export const ActiveWorkflowRunsGrid = ({
                 : appResourceHref(run.targetDeviceId)
             }
           >
-            {targets[run.targetDeviceId] ?? 'Open device'}
+            {targets[run.targetDeviceId] ?? t('openDevice')}
           </ResourceLink>
         )
       },
       {
         id: 'status',
-        header: 'Status',
+        header: t('columns.status'),
         size: 136,
-        meta: { label: 'Status', compactSlot: 'status', skeleton: { kind: 'badge' } },
+        meta: { label: t('columns.status'), compactSlot: 'status', skeleton: { kind: 'badge' } },
         cell: ({ row }) => (
           <AutomationRunStatusBadge
             appearance='dot'
@@ -74,13 +76,13 @@ export const ActiveWorkflowRunsGrid = ({
       },
       {
         id: 'createdAt',
-        header: 'Queued at',
+        header: t('columns.queuedAt'),
         size: 176,
-        meta: { label: 'Queued at', compactSlot: 'details', skeleton: { kind: 'text' } },
+        meta: { label: t('columns.queuedAt'), compactSlot: 'details', skeleton: { kind: 'text' } },
         cell: ({ row }) => <DataGridTime value={row.original.createdAt} />
       }
     ],
-    [targets]
+    [targets, t]
   )
   const query = appliedSearch.trim().toLowerCase()
   const matches = runs.filter(run =>
@@ -95,12 +97,15 @@ export const ActiveWorkflowRunsGrid = ({
         value: search,
         applied: appliedSearch,
         scope: 'activeRuns',
-        placeholder: 'Search active runs',
+        placeholder: t('search'),
         items: () =>
           runs.map(run => ({
             key: run.id,
-            title: run.workflowName ?? 'Run ' + run.id,
-            detail: [targets[run.targetDeviceId] ?? run.targetDeviceId, run.status].join(' · '),
+            title: run.workflowName ?? t('runId', { id: run.id }),
+            detail: t('searchDetail', {
+              target: targets[run.targetDeviceId] ?? run.targetDeviceId,
+              status: run.status
+            }),
             keywords: run.id,
             href: workflowTraceHref(run.automationId, run.id)
           })),
@@ -112,7 +117,7 @@ export const ActiveWorkflowRunsGrid = ({
       <DataGrid
         columns={columns}
         data={matches}
-        virtualized={{ fillPage: true, label: 'Active workflow runs', resetKey: query }}
+        virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: query }}
         getRowId={run => run.id}
         minWidth='44rem'
         loading={loading}
@@ -120,8 +125,8 @@ export const ActiveWorkflowRunsGrid = ({
           <DataGridEmptyState
             artwork='workflow'
             artworkSize='page'
-            title='No active workflow runs'
-            description='Queued and running workflows appear here.'
+            title={t('emptyTitle')}
+            description={t('emptyDescription')}
           />
         }
       />

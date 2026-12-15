@@ -1,0 +1,306 @@
+{
+  "sections": {
+    "automations": "Automations",
+    "workflows": "Workflows"
+  },
+  "routes": {
+    "workflows": "Workflows",
+    "newWorkflow": "New workflow",
+    "workflow": "Workflow",
+    "schedules": "Schedules",
+    "webhooks": "Webhooks",
+    "webhook": "Webhook"
+  },
+  "activeRuns": {
+    "title": "Active workflow runs",
+    "description": "Queued and running executions across your workflows.",
+    "columns": {
+      "workflow": "Workflow run",
+      "target": "Target device",
+      "status": "Status",
+      "queuedAt": "Queued at"
+    },
+    "viewRun": "View run",
+    "runId": "Run {id}",
+    "openDevice": "Open device",
+    "search": "Search active runs",
+    "searchDetail": "{target} · {status, select, queued {Queued} running {Running} other {{status}}}",
+    "gridLabel": "Active workflow runs",
+    "emptyTitle": "No active workflow runs",
+    "emptyDescription": "Queued and running workflows appear here."
+  },
+  "allRuns": {
+    "title": "All runs",
+    "description": "Review workflow executions.",
+    "emptyTitle": "No runs yet",
+    "emptyDescription": "Workflow runs appear here when they start. Open a run to see its steps and outcome.",
+    "viewWorkflows": "View workflows",
+    "newWorkflow": "New workflow"
+  },
+  "traces": {
+    "runDetails": "Run details",
+    "runHistory": "Run history",
+    "description": "Inspect workflow execution history."
+  },
+  "webhooks": {
+    "state": {
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "expired": "Expired"
+    },
+    "deliveryStatus": {
+      "queued": "Run queued",
+      "target_busy": "Target busy",
+      "invalid_inputs": "Invalid inputs",
+      "workflow_changed": "Skipped because the workflow changed",
+      "unavailable": "Unavailable"
+    },
+    "saving": "Saving…",
+    "list": {
+      "description": "Receive an event and start the workflows subscribed to it.",
+      "search": "Search webhooks",
+      "refresh": "Refresh webhooks",
+      "emptyTitle": "No webhooks yet",
+      "emptyDescription": "Connect an external event to the workflows it should start.",
+      "workflowsDisabled": "Workflows are disabled.",
+      "open": "Open {name}",
+      "openEditor": "Open editor"
+    },
+    "columns": {
+      "webhook": "Webhook",
+      "status": "Status",
+      "listeners": "Listeners",
+      "lastTriggered": "Last triggered",
+      "noDelivery": "No recorded delivery"
+    },
+    "bulk": {
+      "enable": "Enable",
+      "enabling": "Enabling…",
+      "disable": "Disable",
+      "disabling": "Disabling…",
+      "delete": "Delete",
+      "deleting": "Deleting…",
+      "enableSelected": "Enable selected ({count})",
+      "disableSelected": "Disable selected ({count})",
+      "deleteSelected": "Delete selected ({count})",
+      "enabled": "Selected webhooks enabled",
+      "disabled": "Selected webhooks disabled",
+      "deleted": "Selected webhooks deleted",
+      "updateFailed": "Some webhooks could not be updated",
+      "deleteFailed": "Some webhooks could not be deleted",
+      "disableTitle": "{count, plural, one {Disable # webhook?} other {Disable # webhooks?}}",
+      "disableConfirm": "{count, plural, one {Disable # webhook} other {Disable # webhooks}}",
+      "disableDescription": "The selected webhooks will stop accepting deliveries for all listeners.",
+      "deleteTitle": "{count, plural, one {Delete # webhook?} other {Delete # webhooks?}}",
+      "deleteConfirm": "{count, plural, one {Delete # webhook} other {Delete # webhooks}}",
+      "deleteDescription": "Delete the selected webhooks and their listeners and revoke their URLs."
+    },
+    "actions": {
+      "copyLink": "Copy link",
+      "copied": "Webhook link copied",
+      "copyFailed": "Could not copy webhook link",
+      "rename": "Rename webhook",
+      "rotate": "Rotate URL",
+      "rotateTitle": "Rotate URL?",
+      "rotateDescription": "Senders using the old URL for “{name}” will need its replacement.",
+      "enable": "Enable webhook",
+      "enableTitle": "Enable webhook?",
+      "enableDescription": "“{name}” will accept deliveries again.",
+      "disable": "Disable webhook",
+      "disableTitle": "Disable webhook?",
+      "disableDescription": "“{name}” will stop accepting deliveries for all listeners.",
+      "delete": "Delete webhook",
+      "deleteTitle": "Delete webhook?",
+      "deleteDescription": "Delete “{name}” and its listeners and revoke its URL.",
+      "affectedWorkflows": "Affected workflows: {workflows}."
+    },
+    "create": {
+      "action": "Create webhook",
+      "newAction": "Create new webhook",
+      "title": "Create webhook",
+      "description": "Give the event source a name. You can add workflows as listeners after creation.",
+      "descriptionInline": "Name the endpoint to get a URL for your sender.",
+      "name": "Name",
+      "creating": "Creating…",
+      "continue": "Continue setup"
+    },
+    "rename": {
+      "title": "Rename webhook",
+      "description": "Choose a new name for “{name}”.",
+      "save": "Save name"
+    },
+    "urlDialog": {
+      "title": "Copy webhook URL",
+      "description": "Save this URL in your integration. Anyone with it can send an event.",
+      "copy": "Copy URL",
+      "done": "Done"
+    },
+    "endpoint": {
+      "url": "Webhook URL",
+      "maskedUrl": "Masked webhook URL",
+      "actions": "Webhook actions"
+    },
+    "removeListener": {
+      "action": "Remove listener",
+      "title": "Remove listener?",
+      "description": "Future deliveries will no longer start this listener for “{name}”."
+    },
+    "settings": {
+      "title": "Webhook details",
+      "saving": "Saving…",
+      "save": "Save changes",
+      "appliesTo": "These settings apply to {workflows}."
+    },
+    "fields": {
+      "methods": "Allowed HTTP methods",
+      "getWarning": "Opening or previewing this link can start its workflows.",
+      "methodRequired": "Choose at least one method.",
+      "expiresAt": "Expires at",
+      "expiresAtHint": "Local time. Leave blank for no expiration.",
+      "clearExpiration": "Clear expiration",
+      "futureExpiration": "Choose a future expiration."
+    },
+    "editor": {
+      "back": "Back to webhooks",
+      "name": "Webhook name",
+      "listeners": "Listeners",
+      "recentDeliveries": "Recent deliveries",
+      "refreshDeliveries": "Refresh deliveries"
+    },
+    "review": {
+      "listenerRemoved": "Listener removed",
+      "workflowsDisabled": "Workflows are disabled",
+      "runPermission": "Run workflows permission required to review",
+      "unavailable": "Workflow or target unavailable",
+      "devicePermission": "Device permissions required to review"
+    },
+    "listeners": {
+      "workflow": "Workflow",
+      "target": "Target device",
+      "mappings": "Input mappings",
+      "noMappings": "None",
+      "actions": "Actions",
+      "gridLabel": "Webhook listeners",
+      "emptyTitle": "No listeners yet",
+      "emptyDescription": "Listeners connect this endpoint to workflows and target devices."
+    },
+    "deliveries": {
+      "received": "Received",
+      "id": "Delivery ID",
+      "outcomes": "Listener outcomes",
+      "openRun": "Open run",
+      "noListeners": "No active listeners",
+      "gridLabel": "Webhook deliveries",
+      "emptyTitle": "No deliveries yet",
+      "emptyDescription": "Incoming events and their listener outcomes appear here."
+    },
+    "listener": {
+      "add": "Add listener",
+      "addDescription": "Choose what runs when this endpoint receives an event.",
+      "editTitle": "Edit listener bindings",
+      "editDescription": "Review the inputs for {workflow} on {device}. Save bindings for future deliveries.",
+      "editBindings": "Edit bindings",
+      "reviewInputs": "Review inputs",
+      "reviewBindings": "Review bindings",
+      "workflow": "Workflow",
+      "chooseWorkflow": "Choose a workflow",
+      "summary": "When {endpoint} receives a request, run {workflow} on {device}.",
+      "saving": "Saving…",
+      "save": "Save bindings",
+      "pointerIssue": "Fix the request body pointer for “{key}”.",
+      "requiredIssue": "Choose a source for required input “{key}”."
+    },
+    "bindings": {
+      "legend": "Input bindings",
+      "source": "{key} source",
+      "required": "Required input",
+      "optional": "Optional input",
+      "workflowDefault": "Workflow default",
+      "unbound": "Unbound",
+      "requestBody": "Request body",
+      "savedSecret": "Saved secret",
+      "savedText": "Saved text",
+      "pointer": "{key} JSON Pointer",
+      "pointerHint": "An empty pointer selects the whole JSON body.",
+      "pointerFormat": "Start the pointer with “/”, for example {example}.",
+      "secretSaved": "Secret saved",
+      "replaceSecret": "Replace secret",
+      "removeSecret": "Remove secret",
+      "keepSecret": "Keep saved secret",
+      "secretValue": "{key} secret",
+      "textValue": "{key} text",
+      "removeTitle": "Remove saved secret?",
+      "removeDescription": "Saving this listener will remove its saved value for {key}.",
+      "removing": "Removing…"
+    },
+    "target": {
+      "device": "Target device",
+      "choose": "Choose a device",
+      "externalHint": "This device needs a verified connection when the delivery arrives, unless you let workflows connect it.",
+      "start": "Start app if needed",
+      "profile": "Choose a profile"
+    }
+  },
+  "stepTrial": {
+    "title": "Try a step",
+    "description": "Runs one step on this device now. Nothing is saved, and it does not appear in run history.",
+    "columns": {
+      "step": "Step",
+      "status": "Status",
+      "result": "Result",
+      "time": "Time"
+    },
+    "status": "{status, select, notStarted {Not started} running {Running} canceled {Canceled} passed {Passed} failed {Failed} other {{status}}}",
+    "otherGroup": "Other",
+    "loading": "Loading steps…",
+    "choose": "Choose a step",
+    "loadFailed": "Could not load steps",
+    "retry": "Retry",
+    "connectTitle": "Connect the device to try steps",
+    "connectDescription": "Steps run over the verified connection. Open the device viewer to connect it.",
+    "startTitle": "Start the device to try steps",
+    "startDescription": "Steps run on the device as it is now, without starting it or changing its profile.",
+    "run": "Run step",
+    "running": "Running…",
+    "pick": "Pick on screen",
+    "picking": "Click the live screen…",
+    "tried": "Tried steps",
+    "clear": "Clear",
+    "selectIdle": "Select the steps that worked to keep them",
+    "copyYaml": "Copy as YAML",
+    "openWorkflow": "Open as new workflow",
+    "copied": "{count, plural, one {Step copied} other {# steps copied}}",
+    "copyFailed": "Could not copy the steps",
+    "workflowName": "Tried steps"
+  },
+  "recorder": {
+    "title": "Record steps",
+    "description": "Use the live screen as usual. Taps, swipes, typed text and device buttons become workflow steps.",
+    "connectTitle": "Connect the device to record steps",
+    "startTitle": "Start the device to record steps",
+    "notReadyDescription": "Recording follows what you do on the live screen.",
+    "typedTitle": "Typed text is saved as you type it",
+    "typedDescription": "Don’t type passwords or other secrets while recording. Add them to the workflow as secret inputs instead.",
+    "keepPauses": "Add a wait step for pauses longer than {duration}",
+    "start": "Start recording",
+    "continue": "Continue recording",
+    "stop": "Stop recording",
+    "recording": "{count, plural, one {Recording · # step} other {Recording · # steps}}",
+    "recorded": "Recorded steps",
+    "selectIdle": "Select steps to remove them",
+    "remove": "Remove",
+    "longPress": "Long press",
+    "workflowName": "Recorded steps",
+    "columns": {
+      "order": "Order",
+      "step": "Step",
+      "detail": "Detail"
+    },
+    "summary": {
+      "point": "{x} across, {y} down",
+      "press": "{point} · {duration}",
+      "swipe": "{start} to {end}",
+      "text": "\"{text}\""
+    }
+  }
+}

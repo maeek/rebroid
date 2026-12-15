@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFormatter, useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { copyText } from '@/lib/clipboard'
@@ -23,6 +24,8 @@ import type { WebhookEndpoint } from '@/shared/contracts/webhooks'
 
 type ActionTarget = Pick<WebhookEndpoint, 'id' | 'name' | 'enabled' | 'affectedWorkflows'>
 export type WebhookMenuAction = {
+  /** Stable across languages, for React keys. */
+  id: string
   label: string
   select: () => void
   disabled?: boolean
@@ -31,6 +34,8 @@ export type WebhookMenuAction = {
 }
 
 export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEditor = false) {
+  const t = useTranslations('automationPages.webhooks')
+  const format = useFormatter()
   const failureText = useFailureText()
   const router = useRouter()
   const [change, setChange] = useState<WebhookChange | null>(null)
@@ -46,52 +51,64 @@ export function useWebhookActions(enabled: boolean, finalFocus: FinalFocus, inEd
     const [resolved, written] = await Promise.allSettled([link, copyText(link)])
     if (resolved.status === 'rejected') {
       toast({
-        title: 'Could not copy webhook link',
+        title: t('actions.copyFailed'),
         ...failureText.toastFields(resolved.reason),
         variant: 'danger'
       })
     } else if (written.status === 'rejected') {
       setUrl(resolved.value)
     } else {
-      toast({ title: 'Webhook link copied', variant: 'success' })
+      toast({ title: t('actions.copied'), variant: 'success' })
     }
   }
 
   function actionsFor(endpoint: ActionTarget): WebhookMenuAction[] {
     const scope = endpoint.affectedWorkflows?.length
-      ? ` Affected workflows: ${endpoint.affectedWorkflows.join(', ')}.`
+      ? t('actions.affectedWorkflows', { workflows: format.list(endpoint.affectedWorkflows) })
       : ''
-    const confirm = (action: WebhookChange): WebhookMenuAction => ({
+    const confirm = (id: string, action: WebhookChange): WebhookMenuAction => ({
       ...action,
-      select: () => setChange({ ...action, description: action.description + scope })
+      id,
+      select: () => setChange({ ...action, description: [action.description, scope].filter(Boolean).join(' ') })
     })
     return [
-      { label: 'Copy link', disabled: !enabled, clipboard: true, select: () => void copy(endpoint.id) },
-      ...(!inEditor ? [{ label: 'Rename webhook', disabled: !enabled, select: () => setRename(endpoint) }] : []),
-      confirm({
-        label: 'Rotate URL',
+      {
+        id: 'copy',
+        label: t('actions.copyLink'),
         disabled: !enabled,
-        description: `Senders using the old URL for “${endpoint.name}” will need its replacement.`,
+        clipboard: true,
+        select: () => void copy(endpoint.id)
+      },
+      ...(!inEditor
+        ? [{ id: 'rename', label: t('actions.rename'), disabled: !enabled, select: () => setRename(endpoint) }]
+        : []),
+      confirm('rotate', {
+        label: t('actions.rotate'),
+        title: t('actions.rotateTitle'),
+        disabled: !enabled,
+        description: t('actions.rotateDescription', { name: endpoint.name }),
         confirm: async () => {
           const issued = unwrapActionResult(await rotateWebhookAction(endpoint.id))
           rotatedUrl.current = new URL('/hooks/' + encodeURIComponent(issued.capability), window.location.origin).href
         }
       }),
-      confirm({
-        label: endpoint.enabled ? 'Disable webhook' : 'Enable webhook',
+      confirm('toggle', {
+        label: endpoint.enabled ? t('actions.disable') : t('actions.enable'),
+        title: endpoint.enabled ? t('actions.disableTitle') : t('actions.enableTitle'),
         disabled: !enabled && !endpoint.enabled,
         description: endpoint.enabled
-          ? `“${endpoint.name}” will stop accepting deliveries for all listeners.`
-          : `“${endpoint.name}” will accept deliveries again.`,
+          ? t('actions.disableDescription', { name: endpoint.name })
+          : t('actions.enableDescription', { name: endpoint.name }),
         confirm: async () => {
           unwrapActionResult(await setWebhookEnabledAction(endpoint.id, !endpoint.enabled))
           router.refresh()
         }
       }),
-      confirm({
-        label: 'Delete webhook',
+      confirm('delete', {
+        label: t('actions.delete'),
+        title: t('actions.deleteTitle'),
         danger: true,
-        description: `Delete “${endpoint.name}” and its listeners and revoke its URL.`,
+        description: t('actions.deleteDescription', { name: endpoint.name }),
         confirm: async () => {
           unwrapActionResult(await deleteWebhookAction(endpoint.id))
           if (inEditor) router.replace('/automations/webhooks')
