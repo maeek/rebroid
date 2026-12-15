@@ -61,9 +61,9 @@ describe('workflow run outcome', () => {
   it('formats step times precisely where they are short', () => {
     expect([formatElapsed(50), formatElapsed(800), formatElapsed(10_400), formatElapsed(75_000)]).toEqual([
       '50 ms',
-      '0.8 s',
+      '800 ms',
       '10 s',
-      '1 m 15 s'
+      '1 min'
     ])
   })
 })

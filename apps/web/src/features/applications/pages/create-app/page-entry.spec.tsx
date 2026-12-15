@@ -4,6 +4,14 @@ import { CreateAppPageEntry } from './page-entry'
 
 const { getCurrentUserContext } = vi.hoisted(() => ({ getCurrentUserContext: vi.fn() }))
 
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl')
+  const { loadMessages } = await import('@/i18n/load-messages')
+  return {
+    getTranslations: (namespace?: string) =>
+      Promise.resolve(createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: namespace as never }))
+  }
+})
 vi.mock('next/navigation', () => ({
   redirect: (path: string) => {
     throw new Error(`Redirect to ${path}`)

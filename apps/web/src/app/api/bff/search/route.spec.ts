@@ -10,6 +10,14 @@ const mocks = vi.hoisted(() => ({
   apks: vi.fn(),
   workflows: vi.fn()
 }))
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl')
+  const { loadMessages } = await import('@/i18n/load-messages')
+  return {
+    getTranslations: (namespace?: string) =>
+      Promise.resolve(createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: namespace as never }))
+  }
+})
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: mocks.user }))
 vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: mocks.features }))
 vi.mock('@/server/orchestrator/applications/application-gallery-query', () => ({

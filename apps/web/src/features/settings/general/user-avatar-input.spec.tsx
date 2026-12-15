@@ -51,7 +51,9 @@ describe('UserAvatarInput', () => {
     expect(screen.getByRole('button', { name: 'Preparing…' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Remove photo' })).toBeDisabled()
     reject(new Error('Could not load image'))
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Could not load image'))
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not prepare the photo. Try another image.')
+    )
     expect(screen.getByTestId('avatar')).toHaveTextContent('base64,original')
     expect(screen.getByRole('button', { name: 'Choose photo' })).toHaveAttribute('aria-invalid', 'true')
     expect(mocks.pending).toHaveBeenLastCalledWith(false)

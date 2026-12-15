@@ -13,6 +13,14 @@ const sources = vi.hoisted(() => ({
   networks: vi.fn()
 }))
 
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await import('next-intl')
+  const { loadMessages } = await import('@/i18n/load-messages')
+  return {
+    getTranslations: (namespace?: string) =>
+      Promise.resolve(createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: namespace as never }))
+  }
+})
 vi.mock('@/server/http/route-handler', () => ({ runRouteHandler: (fn: () => Promise<unknown>) => fn() }))
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: sources.account }))
 vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: sources.manifest }))

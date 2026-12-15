@@ -58,6 +58,6 @@ describe('ChatEventView', () => {
 
     expect(screen.getByTestId('perception-disclosure').hasAttribute('open')).toBe(false)
     expect(screen.getByText('Inspected screen')).not.toBeNull()
-    expect(screen.getByText(/UI failed .* OCR failed .* vision: home/)).not.toBeNull()
+    expect(screen.getByText('UI failed · OCR failed · Vision: home')).not.toBeNull()
   })
 })

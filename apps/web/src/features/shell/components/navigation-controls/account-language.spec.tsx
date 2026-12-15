@@ -18,7 +18,6 @@ const renderAccount = () =>
   )
 
 const openLanguageMenu = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Account' }))
   fireEvent.click(screen.getByRole('menuitem', { name: /Language/ }))
 }
 
@@ -29,6 +28,7 @@ describe('account menu language', () => {
     mocks.saveLocale.mockResolvedValue(actionOk({}))
     renderAccount()
 
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }))
     expect(screen.getByRole('menuitem', { name: /Language/ })).toHaveTextContent('English')
     openLanguageMenu()
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Polski' }))
@@ -42,7 +42,7 @@ describe('account menu language', () => {
   it('returns to the saved language and explains when saving fails', async () => {
     mocks.saveLocale.mockResolvedValue(actionError({ message: 'Database is locked.' }))
     renderAccount()
-
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }))
     openLanguageMenu()
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Polski' }))
 
