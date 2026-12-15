@@ -7,7 +7,7 @@ import type { NewUserPolicy } from '@/shared/model/settings/account-policy'
 
 export const getUsersListPageData = async () => {
   await requireAdmin()
-  const [directory, { passwordMinimumLength }] = await Promise.all([readUsersFile(), getWebSettings()])
+  const [directory, { passwordMinimumLength, defaultLocale }] = await Promise.all([readUsersFile(), getWebSettings()])
   const groups = directory.groups.map(({ id, name, description }) => ({ id, name, description }))
   const knownGroups = new Set(groups.map(group => group.id))
   const users = directory.users.map((user): UserListEntry => ({
@@ -24,7 +24,8 @@ export const getUsersListPageData = async () => {
   const newUserPolicy: NewUserPolicy = {
     passwordMinimumLength,
     defaultGroupIds: policy.defaultGroupIds.filter(id => knownGroups.has(id)),
-    passwordChangeRequired: policy.newUsersChangePassword
+    passwordChangeRequired: policy.newUsersChangePassword,
+    defaultLocale
   }
   return { users, groups, newUserPolicy }
 }

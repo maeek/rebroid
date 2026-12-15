@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
 import { uploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { optimizeIconFile } from '@/shared/model/media/icon-metadata'
 import type { UploadTransfer } from '@/lib/http/upload-transfer'
 import type { UploadedApk } from '@/shared/contracts/application'
@@ -23,6 +23,7 @@ export function useCreateAppMediaDraft({
   clearApkFieldError: () => void
   onApkApplied: (apk: UploadedApk) => void
 }) {
+  const failureText = useFailureText()
   const [uploadedApk, setUploadedApk] = useState<UploadedApk | null>(initialUploadedApk ?? null)
   const [pendingApkName, setPendingApkName] = useState<string | null>(null)
   const [apkUploadProgress, setApkUploadProgress] = useState<number | null>(null)
@@ -87,7 +88,7 @@ export function useCreateAppMediaDraft({
     try {
       setManualIconPreview(await optimizeIconFile(file))
     } catch (error) {
-      setIconError(getDisplayErrorMessage(error, 'Choose a different image.'))
+      setIconError(failureText.message(error, 'Choose a different image.'))
     } finally {
       setIsPreparingIcon(false)
     }

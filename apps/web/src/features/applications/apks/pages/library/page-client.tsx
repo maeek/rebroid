@@ -4,8 +4,8 @@ import { useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useRefreshAction } from '@/hooks/use-refresh-action'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
@@ -56,6 +56,7 @@ export const ApkLibraryPageClient = ({
   initialData: ApkLibraryData
   loading?: boolean
 }) => {
+  const failureText = useFailureText()
   const params = useSearchParams()
   const query = params.get('q') ?? ''
   const status = readLibraryFilter(params.get('status'), statusFilters, 'all')
@@ -98,7 +99,7 @@ export const ApkLibraryPageClient = ({
       setData(next)
       setReadError(undefined)
     } catch (error) {
-      setReadError(getDisplayErrorMessage(error, 'Could not refresh the APK review.'))
+      setReadError(failureText.message(error, 'Could not refresh the APK review.'))
     }
   })
 
@@ -168,7 +169,7 @@ export const ApkLibraryPageClient = ({
       await refresh()
       setAction(null)
     } catch (error) {
-      setActionError(getDisplayErrorMessage(error, 'The APK operation failed.'))
+      setActionError(failureText.message(error, 'The APK operation failed.'))
     } finally {
       mutationLock.current = false
       setWorking(false)

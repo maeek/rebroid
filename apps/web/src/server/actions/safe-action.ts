@@ -47,13 +47,29 @@ const operationErrorCode = (error: unknown): OperationErrorCode => {
   return 'internal'
 }
 
-const safeMessageForActionError = (error: unknown, fallbackMessage: string) => {
-  if (error instanceof PublicActionError) return error.message
-  if (error instanceof OrchestratorRequestError) {
-    if (isUnreachable(error)) return unreachableOrchestratorMessage
-    return orchestratorErrorMessage(error.details?.code, error.message) ?? fallbackMessage
+type SafeMessage = Pick<ActionError, 'message' | 'messageKey' | 'messageValues'>
+
+const fallback = (fallbackMessage: string): SafeMessage =>
+  fallbackMessage === defaultActionFailureMessage
+    ? { message: fallbackMessage, messageKey: 'errors.action.failed' }
+    : { message: fallbackMessage }
+
+/** The English message, plus the key of its translation when the web app wrote it. Orchestrator text has none. */
+const safeMessageForActionError = (error: unknown, fallbackMessage: string): SafeMessage => {
+  if (error instanceof PublicActionError) {
+    return {
+      message: error.message,
+      ...(error.messageKey && { messageKey: error.messageKey }),
+      ...(error.messageValues && { messageValues: error.messageValues })
+    }
   }
-  return fallbackMessage
+  if (error instanceof OrchestratorRequestError) {
+    if (isUnreachable(error))
+      return { message: unreachableOrchestratorMessage, messageKey: 'errors.action.orchestratorUnreachable' }
+    const message = orchestratorErrorMessage(error.details?.code, error.message)
+    return message === null ? fallback(fallbackMessage) : { message }
+  }
+  return fallback(fallbackMessage)
 }
 
 export const toActionError = (
@@ -63,7 +79,7 @@ export const toActionError = (
 ): ActionError => {
   const status = errorStatus(error)
   return {
-    message: safeMessageForActionError(error, fallbackMessage),
+    ...safeMessageForActionError(error, fallbackMessage),
     code: operationErrorCode(error),
     requestId,
     ...(status ? { status } : {}),

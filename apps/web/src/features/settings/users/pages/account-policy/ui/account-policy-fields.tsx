@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
 import { SegmentedControl, SegmentedControlPlaceholder } from '@/components/ui/segmented-control'
@@ -8,6 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { accountPolicyLimits, type AccountPolicy } from '@/shared/model/settings/account-policy'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
+import { LanguageSelect } from '@/shared/ui/language/language-select'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { GroupMembershipPicker } from '../../../components/group-membership-picker'
@@ -53,6 +55,7 @@ export const AccountPolicyFields = ({
   dirty?: boolean
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsUsers')
   /** `zeroLabel` shows instead of 0 for settings where 0 lifts the limit. */
   const numberInput = (key: NumberKey, unit: string, limits: Limits, zeroLabel?: string) => {
     if (loading) return <Skeleton className={controlSkeletonClassName} />
@@ -262,6 +265,21 @@ export const AccountPolicyFields = ({
         title='Users and groups'
         description='Defaults for new accounts and what people can change on their own profile.'
       >
+        <SettingsField
+          label={t('accountPolicy.defaultLanguage.label')}
+          field='defaultLocale'
+          description={t('accountPolicy.defaultLanguage.description')}
+        >
+          {loading ? (
+            <Skeleton className={controlSkeletonClassName} />
+          ) : (
+            <LanguageSelect
+              value={policy.defaultLocale}
+              onValueChange={defaultLocale => onPolicyChange({ defaultLocale })}
+              className={controlWidthClassName}
+            />
+          )}
+        </SettingsField>
         <SettingsField
           label='Default groups'
           field='defaultGroupIds'

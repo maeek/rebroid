@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from 'react'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { PlatformRuntimeFieldsSection } from '@/features/settings/orchestrator/platform-runtime-fields-section'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { androidRenderingSettingsSchema } from '@/shared/contracts/android-rendering-settings'
 import {
   resetOrchestratorUiSettings,
@@ -50,6 +50,7 @@ export const PlatformRuntimeForm = ({
   appliedRenderingSettings: (RenderingSettings | null)[] | null
   unavailable?: boolean
 }) => {
+  const failureText = useFailureText()
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
   const [form, setForm] = useState({ settings: initialSettings, savedSettings: initialSettings })
   const { settings, savedSettings } = form
@@ -87,7 +88,7 @@ export const PlatformRuntimeForm = ({
     } catch (error) {
       toast({
         title: 'Could not save settings',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -106,7 +107,7 @@ export const PlatformRuntimeForm = ({
     } catch (error) {
       toast({
         title: 'Could not restore defaults',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

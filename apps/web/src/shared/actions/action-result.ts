@@ -1,3 +1,5 @@
+import type { MessageKey, MessageValues } from '@/i18n/message-key'
+
 export type OperationErrorCode =
   | 'external_endpoint_not_allowed'
   | 'validation'
@@ -12,7 +14,11 @@ export type OperationErrorCode =
   | 'internal'
 
 export interface ActionError {
+  /** English text. The client shows it as received unless `messageKey` names a translation. */
   message: string
+  /** The web app's own wording for `message`, translated on the client when present. */
+  messageKey?: MessageKey
+  messageValues?: MessageValues
   code: OperationErrorCode
   requestId: string
   status?: number

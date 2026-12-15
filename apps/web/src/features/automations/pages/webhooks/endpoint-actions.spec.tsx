@@ -86,7 +86,9 @@ it('offers manual copying when clipboard access fails and reports an unavailable
   fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
   fireEvent.click(copy)
   await waitFor(() =>
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Rotate its URL once.' }))
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Something went wrong.', detail: 'Rotate its URL once.' })
+    )
   )
 })
 it('keeps listener removal accessible from the compact trigger', async () => {

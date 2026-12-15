@@ -14,13 +14,21 @@ import { nowIso } from './user-model'
 import { mutateUsersFile, readUsersFile } from './user-store'
 
 const invalidCredentials = () =>
-  new PublicActionError('Current password or authentication code is incorrect.', { code: 'validation', status: 422 })
+  new PublicActionError('Current password or authentication code is incorrect.', {
+    messageKey: 'errors.mfa.credentialsIncorrect',
+    code: 'validation',
+    status: 422
+  })
 
 const beginMfaSetup = async (userId: string, currentPassword: string) => {
   const user = (await readUsersFile()).users.find(item => item.id === userId)
   if (!user || !(await verifyPassword(currentPassword, user.passwordHash))) throw invalidCredentials()
   if (user.mfaSecretEncrypted) {
-    throw new PublicActionError('Multi-factor authentication is already enabled.', { code: 'conflict', status: 409 })
+    throw new PublicActionError('Multi-factor authentication is already enabled.', {
+      messageKey: 'errors.mfa.alreadyEnabled',
+      code: 'conflict',
+      status: 409
+    })
   }
 
   const secret = createMfaSecret()
@@ -34,6 +42,7 @@ const confirmMfaSetup = async (userId: string, code: string) => {
   const encryptedSecret = getMfaSetup(userId)
   if (!encryptedSecret || !verifyTotp(decryptMfaSecret(encryptedSecret), code)) {
     throw new PublicActionError('Authentication code is incorrect or setup expired.', {
+      messageKey: 'errors.mfa.codeIncorrectOrExpired',
       code: 'validation',
       status: 422
     })

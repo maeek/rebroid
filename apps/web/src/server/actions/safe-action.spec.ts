@@ -67,6 +67,47 @@ describe('safe server actions', () => {
     })
   })
 
+  it('carries the message key of a web-authored failure so the client can translate it', async () => {
+    const { runSafeAction } = await import('./safe-action')
+
+    await expect(
+      runSafeAction(() => {
+        throw new PublicActionError('Password must be at least 12 characters.', {
+          code: 'validation',
+          status: 422,
+          messageKey: 'errors.password.tooShort',
+          messageValues: { minimum: 12 }
+        })
+      })
+    ).resolves.toEqual({
+      ok: false,
+      requestId: 'request-1',
+      error: {
+        code: 'validation',
+        message: 'Password must be at least 12 characters.',
+        messageKey: 'errors.password.tooShort',
+        messageValues: { minimum: 12 },
+        requestId: 'request-1',
+        status: 422
+      }
+    })
+  })
+
+  it('gives its own generic messages a message key and leaves orchestrator messages untranslated', async () => {
+    const { toActionError } = await import('./safe-action')
+
+    expect(toActionError(new Error('secret'), 'r')).toMatchObject({ messageKey: 'errors.action.failed' })
+    expect(
+      toActionError(new OrchestratorRequestError('fetch failed', 502, 'r', { transport: true }), 'r')
+    ).toMatchObject({ messageKey: 'errors.action.orchestratorUnreachable' })
+
+    const busy = new OrchestratorRequestError('Wait for the current start to finish.', 409, 'r', {
+      code: 'application_busy'
+    })
+    expect(toActionError(busy, 'r')).not.toHaveProperty('messageKey')
+    expect(toActionError(new Error('secret'), 'r', 'Could not start app.')).not.toHaveProperty('messageKey')
+  })
+
   it('shows authored orchestrator messages by code and hides the rest', async () => {
     const { toActionError } = await import('./safe-action')
     const busy = new OrchestratorRequestError('Wait for the current start to finish, then try again.', 409, 'r', {
@@ -125,6 +166,7 @@ describe('safe server actions', () => {
       error: {
         code: 'conflict',
         message: 'The action failed. Try again or check the server logs.',
+        messageKey: 'errors.action.failed',
         requestId: 'request-1',
         status: 409
       }

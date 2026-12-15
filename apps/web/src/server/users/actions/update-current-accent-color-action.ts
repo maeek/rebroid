@@ -11,7 +11,11 @@ export const updateCurrentAccentColorAction = async (accentColor: AccentColor) =
   runSafeAction(
     async () => {
       if (!isAccentColor(accentColor)) {
-        throw new PublicActionError('Unsupported accent color.', { code: 'validation', status: 422 })
+        throw new PublicActionError('Unsupported accent color.', {
+          messageKey: 'errors.accounts.unsupportedAccentColor',
+          code: 'validation',
+          status: 422
+        })
       }
 
       const user = await getCurrentUser()

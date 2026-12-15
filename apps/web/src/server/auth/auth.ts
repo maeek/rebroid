@@ -3,9 +3,11 @@ import { getServerSession, type NextAuthOptions, type Session } from 'next-auth'
 import { encode, type JWT } from 'next-auth/jwt'
 import Credentials from 'next-auth/providers/credentials'
 import { z } from 'zod'
+import { isSupportedLocale } from '@/i18n/locales'
 import { recordAuditEvent } from '@/server/audit/events'
 import { clientAddressFromHeaders } from '@/server/http/client-address'
 import { deleteAccountSession, extendAccountSession } from '@/server/persistence/account-sessions-repository'
+import { writeLocaleCookie } from '@/server/preferences/locale-cookie'
 import { isAccentColor } from '@/shared/model/theme/accent-color'
 import {
   accountSessionCookieMaxAgeSeconds,
@@ -43,7 +45,9 @@ const resolveSession = async (session: Session, token: JWT): Promise<Session> =>
     authEpoch: identity.authEpoch,
     passwordChangeRequired: active.passwordChangeRequired,
     image: currentUser.avatarDataUrl,
-    accentColor: currentUser.accentColor
+    accentColor: currentUser.accentColor,
+    locale: currentUser.locale,
+    localeSource: currentUser.localeSource
   }
   return session
 }
@@ -130,6 +134,13 @@ const serverAuthOptions: NextAuthOptions = {
 
 export const authOptions: NextAuthOptions = {
   ...serverAuthOptions,
+  events: {
+    ...serverAuthOptions.events,
+    async signIn({ user }) {
+      // The login page and other pre-auth screens use the account's language from now on in this browser.
+      if (isSupportedLocale(user.locale)) await writeLocaleCookie(user.locale)
+    }
+  },
   jwt: {
     async encode(params) {
       const encoded = await encode(params)

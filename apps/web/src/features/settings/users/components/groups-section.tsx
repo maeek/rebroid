@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteUserGroupsAction } from '@/server/users/actions/bulk-account-actions'
 import { isBuiltInGroup } from '@/shared/permissions/effective-access'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
@@ -29,6 +30,7 @@ export const GroupsSection = ({
   groups: UserGroup[]
   onGroupsDeleted: (groupIds: Set<string>) => void
 }) => {
+  const failureText = useFailureText()
   const [isSaving, setIsSaving] = useState(false)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
   const [searchDraft, setSearchDraft] = useState('')
@@ -73,7 +75,7 @@ export const GroupsSection = ({
     if (targets.length === 0) return
     setIsSaving(true)
     try {
-      const { succeededIds: deletedIds } = await runAccountBulkAction(targets, deleteUserGroupsAction, {
+      const { succeededIds: deletedIds } = await runAccountBulkAction(failureText, targets, deleteUserGroupsAction, {
         successTitle: 'Selected groups deleted',
         failureTitle: 'Some groups could not be deleted'
       })

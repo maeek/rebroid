@@ -14,6 +14,7 @@ export const assertAdministratorForMutation = (file: UsersFile, identity: Accoun
     !isCurrentAccountSession(actor, identity)
   ) {
     throw new PublicActionError('Administrator access changed. Sign in again and retry.', {
+      messageKey: 'errors.auth.adminAccessChanged',
       code: 'forbidden',
       status: 403
     })
@@ -32,6 +33,7 @@ export const assertCanChangeAdministrator = (
   )
   if (!hasOtherAdmin) {
     throw new PublicActionError('At least one enabled account must belong to Administrators.', {
+      messageKey: 'errors.accounts.lastAdministrator',
       code: 'conflict',
       status: 409
     })

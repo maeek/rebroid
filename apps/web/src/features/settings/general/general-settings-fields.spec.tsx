@@ -9,11 +9,14 @@ describe('Personal appearance settings', () => {
       <AppearanceSettings
         accentColor='blue'
         onAccentColorChange={onChange}
+        locale='en'
+        onLocaleChange={onChange}
         loading
       />
     )
     expect(screen.getByRole('combobox', { name: 'Theme' })).toBeDisabled()
     expect(screen.getByRole('combobox', { name: 'Viewer layout' })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Language' })).toBeDisabled()
     expect(screen.queryByRole('radio')).toBeNull()
     expect(onChange).not.toHaveBeenCalled()
   })

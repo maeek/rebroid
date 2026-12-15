@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useRefreshAction } from '@/hooks/use-refresh-action'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { formatBytes } from '@/lib/format-bytes'
 import { getBff } from '@/lib/http/bff'
 import { afterClosingBackEntry } from '@/lib/navigation/back-layers'
@@ -52,6 +52,7 @@ export function OperatorApksClient({
   canPublish?: boolean
   loading?: boolean
 }) {
+  const failureText = useFailureText()
   const [rows, setRows] = useState(entries)
   const [search, setSearch] = useState('')
   const [scope, setScope] = useState<keyof typeof scopes>('all')
@@ -69,7 +70,7 @@ export function OperatorApksClient({
       setRows(await getBff<ApkChoice[]>('/api/bff/apks'))
       setError(undefined)
     } catch (cause) {
-      setError(getDisplayErrorMessage(cause, 'Could not refresh the APK library.'))
+      setError(failureText.message(cause, 'Could not refresh the APK library.'))
     }
   })
   const uploads = useLibraryUploads(refresh)

@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import {
   createImageBuildRecipeAction,
   removeImageBuildContextFileAction,
@@ -48,6 +48,7 @@ export const useRuntimeImageBuilderController = ({
   initialJob: ContainerImageBuildJob | null
   recipes: ContainerImageBuildRecipe[]
 }) => {
+  const failureText = useFailureText()
   const folderInputRef = useRef<HTMLInputElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [values, setValues] = useState<BuilderValues>(defaultBuilderValues)
@@ -150,7 +151,7 @@ export const useRuntimeImageBuilderController = ({
     } catch (error) {
       toast({
         title: 'Could not upload context file',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -182,7 +183,7 @@ export const useRuntimeImageBuilderController = ({
       if (name !== 'AbortError') {
         toast({
           title: 'Could not connect folder',
-          ...failureToastFields(error),
+          ...failureText.toastFields(error),
           variant: 'danger'
         })
       }
@@ -239,7 +240,7 @@ export const useRuntimeImageBuilderController = ({
     } catch (error) {
       toast({
         title: 'Could not upload detected context',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     }
@@ -259,7 +260,7 @@ export const useRuntimeImageBuilderController = ({
     } catch (error) {
       toast({
         title: 'Could not remove context file',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -283,7 +284,7 @@ export const useRuntimeImageBuilderController = ({
     } catch (error) {
       toast({
         title: 'Could not save recipe',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

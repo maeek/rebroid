@@ -11,7 +11,7 @@ import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { Section } from '@/components/ui/section'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import {
   backupCreateFormErrors,
@@ -28,6 +28,7 @@ const estimateDelayMs = 300
 
 /** Re-estimates whenever the options change, dropping answers for options that changed since. */
 const useBackupEstimate = (open: boolean, options: BackupOptions, load: LoadBackupEstimate) => {
+  const failureText = useFailureText()
   const key = JSON.stringify(options)
   const [state, setState] = useState<{ key: string; estimate: BackupEstimate | null; error: string | null }>({
     key: '',
@@ -47,7 +48,7 @@ const useBackupEstimate = (open: boolean, options: BackupOptions, load: LoadBack
             setState(current => ({
               key,
               estimate: current.estimate,
-              error: getDisplayErrorMessage(error, 'Could not estimate the backup size.')
+              error: failureText.message(error, 'Could not estimate the backup size.')
             }))
         }
       )
@@ -56,7 +57,7 @@ const useBackupEstimate = (open: boolean, options: BackupOptions, load: LoadBack
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [open, key, load])
+  }, [failureText, open, key, load])
   return {
     // Devices and free space barely change between options, so the last answer stays on screen while loading.
     estimate: state.estimate,
@@ -111,6 +112,7 @@ export const CreateBackupDialog = ({
   loadEstimate: LoadBackupEstimate
   onCreate: (input: CreateBackupInput) => Promise<void>
 }) => {
+  const failureText = useFailureText()
   const [form, setForm] = useState<BackupCreateForm>(defaultBackupCreateForm)
   const [submitted, setSubmitted] = useState(false)
   const [pending, setPending] = useState(false)
@@ -140,7 +142,7 @@ export const CreateBackupDialog = ({
       setPending(false)
       close(false)
     } catch (error) {
-      setFailure(getDisplayErrorMessage(error, 'Could not start the backup.'))
+      setFailure(failureText.message(error, 'Could not start the backup.'))
       setPending(false)
     }
   }

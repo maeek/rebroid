@@ -2,7 +2,7 @@
 
 import { useReducer, useRef, useState, type FormEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
 import { deleteShortcutAction, saveShortcutAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
@@ -34,6 +34,7 @@ type Options = {
 
 /** Form state, option lookup and save/remove flow of the workflow shortcut editor. */
 export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, onRemove }: Options) {
+  const failureText = useFailureText()
   const [draft, dispatch] = useReducer(shortcutDraftReducer, shortcut ?? prefill, initialShortcutDraft)
   const optionsQuery = useQuery({
     queryKey: ['shortcut-options', 'workflow', scope],
@@ -46,7 +47,7 @@ export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, o
   const options = optionsQuery.data
   const optionsError =
     optionsQuery.isError && !optionsQuery.isFetching
-      ? getDisplayErrorMessage(optionsQuery.error, 'Could not load workflow and target choices.')
+      ? failureText.message(optionsQuery.error, 'Could not load workflow and target choices.')
       : ''
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -72,7 +73,7 @@ export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, o
       const result = await run()
       if (!result.ok) {
         if (result.error.code === 'conflict') onStale?.()
-        setError(getDisplayErrorMessage(new ActionResultError(result.error)))
+        setError(failureText.message(new ActionResultError(result.error)))
         return
       }
       onDone(result.data)

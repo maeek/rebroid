@@ -4,6 +4,7 @@ import { FailureDetails } from '@/components/ui/failure-details'
 import {
   Toast,
   ToastAction,
+  ToastActions,
   ToastBody,
   ToastClose,
   ToastContent,
@@ -11,6 +12,7 @@ import {
   ToastDescription,
   ToastIcon,
   ToastProvider,
+  ToastSecondaryAction,
   ToastTitle,
   ToastViewport
 } from '@/components/ui/toast'
@@ -39,6 +41,7 @@ function ToastList() {
       {toasts.map((currentToast, index) => {
         const { id, title, description, actionProps } = currentToast
         const variant = currentToast.data?.variant ?? 'neutral'
+        const secondaryActionProps = currentToast.data?.secondaryActionProps
 
         return (
           <Toast
@@ -54,14 +57,26 @@ function ToastList() {
                   <ToastTitle>{title}</ToastTitle>
                 </Visible>
                 <Visible when={description}>
-                  <ToastDescription>{description}</ToastDescription>
+                  <ToastDescription>
+                    {description}
+                    <Visible when={currentToast.data?.detail}>
+                      <span className='block [overflow-wrap:anywhere]'>{currentToast.data?.detail}</span>
+                    </Visible>
+                  </ToastDescription>
                 </Visible>
                 <FailureDetails
                   requestId={currentToast.data?.requestId}
                   code={currentToast.data?.errorCode}
                 />
-                <Visible when={actionProps}>
-                  <ToastAction />
+                <Visible when={actionProps || secondaryActionProps}>
+                  <ToastActions>
+                    <Visible when={actionProps}>
+                      <ToastAction />
+                    </Visible>
+                    <Visible when={secondaryActionProps}>
+                      <ToastSecondaryAction {...secondaryActionProps} />
+                    </Visible>
+                  </ToastActions>
                 </Visible>
               </ToastBody>
               <ToastClose />

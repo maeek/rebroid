@@ -1,3 +1,4 @@
+import { sourceLocale } from '@/i18n/locales'
 import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-minimum-length'
 import { isViewerStreamingPreset, type ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
 import type { ScrcpyTransport } from '@/shared/contracts/application'
@@ -134,7 +135,8 @@ export const defaultWebSettingsResponse: WebSettingsResponse = {
   defaultViewerSoundEnabled: defaultOrchestratorUiSettings.defaultViewerSoundEnabled,
   aiContextualSuggestionsEnabled: defaultOrchestratorUiSettings.aiContextualSuggestionsEnabled,
   auditRetentionDays: defaultOrchestratorUiSettings.auditRetentionDays,
-  passwordMinimumLength: defaultOrchestratorUiSettings.passwordMinimumLength
+  passwordMinimumLength: defaultOrchestratorUiSettings.passwordMinimumLength,
+  defaultLocale: sourceLocale
 }
 
 export const defaultRuntimeSettingsResponse: OrchestratorSettingsResponse = {

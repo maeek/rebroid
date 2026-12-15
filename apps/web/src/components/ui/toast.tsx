@@ -123,21 +123,36 @@ const ToastClose = React.forwardRef<
 })
 ToastClose.displayName = 'ToastClose'
 
+const toastActionClassName =
+  'touch-control -mx-1.5 mt-1 inline-flex h-7 w-fit items-center rounded-control px-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10 motion-reduce:transition-none'
+
 const ToastAction = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Action>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Action>
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Action
     ref={ref}
-    className={cn(
-      'touch-control -mx-1.5 mt-1 inline-flex h-7 w-fit items-center rounded-control px-1.5 text-sm font-medium text-primary transition-colors hover:bg-primary/10 motion-reduce:transition-none',
-      focusRingClassName,
-      className
-    )}
+    className={cn(toastActionClassName, focusRingClassName, className)}
     {...props}
   />
 ))
 ToastAction.displayName = 'ToastAction'
+
+/** A second choice beside the toast's action, styled the same. */
+const ToastSecondaryAction = ({ className, ...props }: React.ComponentProps<'button'>) => (
+  <button
+    type='button'
+    className={cn(toastActionClassName, focusRingClassName, className)}
+    {...props}
+  />
+)
+
+const ToastActions = ({ className, ...props }: React.ComponentProps<'div'>) => (
+  <div
+    className={cn('flex flex-wrap gap-x-4', className)}
+    {...props}
+  />
+)
 
 const ToastTitle = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Title>,
@@ -188,6 +203,8 @@ export {
   ToastTitle,
   ToastDescription,
   ToastAction,
+  ToastActions,
+  ToastSecondaryAction,
   ToastClose,
   ToastCount
 }

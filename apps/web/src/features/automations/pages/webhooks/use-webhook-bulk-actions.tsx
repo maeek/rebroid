@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
 import { setWebhookEnabledAction, deleteWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { type ActionResult } from '@/shared/actions/action-result'
@@ -25,6 +26,7 @@ const affectedWorkflowsText = (endpoints: readonly WebhookEndpointSummary[]) => 
  * per action. A row hidden by search leaves the selection, so a bulk action never reaches a row the user cannot see.
  */
 export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], enabled: boolean) {
+  const failureText = useFailureText()
   const router = useRouter()
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
   const [pending, setPending] = useState<WebhookBulkPending | null>(null)
@@ -50,7 +52,7 @@ export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], e
     pendingRef.current = true
     setPending(kind)
     try {
-      const { succeededIds } = await runBulkAction(targets, action, titles)
+      const { succeededIds } = await runBulkAction(failureText, targets, action, titles)
       // Keep only the webhooks that failed selected; the rest already have the requested state.
       const failed = new Set(targets.filter(endpoint => !succeededIds.has(endpoint.id)).map(endpoint => endpoint.id))
       deselect(new Set(selected.map(endpoint => endpoint.id).filter(id => !failed.has(id))))

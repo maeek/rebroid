@@ -13,7 +13,7 @@
   "failure": {
     "summary": "Szczegóły błędu",
     "code": "Kod: {code}",
-    "reference": "Identyfikator zgłoszenia: {reference}"
+    "reference": "Identyfikator żądania: {reference}"
   },
   "file": {
     "dropFeedback": "Upuszczanie plików",

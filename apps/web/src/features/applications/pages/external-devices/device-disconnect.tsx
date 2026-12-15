@@ -4,14 +4,15 @@ import { createContext, useContext, useRef, useTransition, type ReactNode } from
 import { IconPlugConnectedX } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { sendBff } from '@/lib/http/bff'
 import { externalDeviceBffPath } from '@/shared/contracts/external-device'
 
 const DisconnectContext = createContext<{ pending: boolean; disconnect: () => void } | null>(null)
 
 export function DeviceDisconnectProvider({ deviceId, children }: { deviceId?: string; children: ReactNode }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const running = useRef(false)
@@ -25,7 +26,7 @@ export function DeviceDisconnectProvider({ deviceId, children }: { deviceId?: st
       } catch (error) {
         toast({
           title: 'Could not disconnect the device',
-          ...failureToastFields(error, 'Check the connection and try again.'),
+          ...failureText.toastFields(error, 'Check the connection and try again.'),
           variant: 'danger'
         })
       } finally {

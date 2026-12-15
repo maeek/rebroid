@@ -19,7 +19,11 @@ const accountUnavailable = async (
   path: '/login' | typeof requiredPasswordChangePath | typeof mfaSetupPath
 ): Promise<never> => {
   if (response === 'api') {
-    throw new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
+    throw new PublicActionError('Sign in to continue.', {
+      messageKey: 'errors.auth.signInRequired',
+      code: 'unauthenticated',
+      status: 401
+    })
   }
   // Finishing MFA setup signs the account out, so the setup page never returns anywhere.
   if (path === mfaSetupPath) redirect(mfaSetupPath)

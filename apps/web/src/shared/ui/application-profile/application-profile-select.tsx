@@ -9,7 +9,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Visible } from '@/components/ui/visible'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import type { ApplicationProfileMode } from '@/shared/contracts/application'
 import type { SavedApplicationProfile } from '@/shared/model/application-profile/profile-history'
@@ -52,6 +52,7 @@ export const ApplicationProfileSelect = ({
   onDeleteProfile
 }: ApplicationProfileSelectProps) => {
   const t = useTranslations('sharedUi.applicationProfile')
+  const failureText = useFailureText()
   const nameId = useId()
   const [editNewProfileName, setEditNewProfileName] = useState(false)
   const [profileToDelete, setProfileToDelete] = useState<string | null>(null)
@@ -113,7 +114,7 @@ export const ApplicationProfileSelect = ({
       await onDeleteProfile(profileToDelete)
       setProfileToDelete(null)
     } catch (error) {
-      setDeleteError(getDisplayErrorMessage(error))
+      setDeleteError(failureText.message(error))
     } finally {
       setDeleting(false)
     }

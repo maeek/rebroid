@@ -4,8 +4,8 @@ import { useMemo, useRef, useState, useTransition } from 'react'
 import { IconShieldCheck } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import {
   applyNetworkPolicyAction,
   reconcileNetworkPoliciesAction
@@ -57,6 +57,7 @@ export const FirewallSettings = ({
   initialApplications: FirewallPolicyApplication[]
   loading?: boolean
 }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [refreshing, startRefresh] = useTransition()
   const mutationPending = useRef(false)
@@ -169,7 +170,7 @@ export const FirewallSettings = ({
     } catch (error) {
       toast({
         title: 'Could not sync firewall rules',
-        ...failureToastFields(error, 'Check the firewall service and try again.'),
+        ...failureText.toastFields(error, 'Check the firewall service and try again.'),
         variant: 'danger'
       })
     } finally {

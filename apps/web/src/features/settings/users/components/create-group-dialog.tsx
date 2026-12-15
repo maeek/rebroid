@@ -16,8 +16,8 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Textarea } from '@/components/ui/textarea'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { createUserGroupAction } from '@/server/users/actions/create-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
@@ -64,6 +64,7 @@ export const CreateGroupDialog = ({
   onCreated: (group: UserGroup) => void
   disabled?: boolean
 }) => {
+  const failureText = useFailureText()
   const { open, setOpen } = useCreateDialog(disabled)
   const [step, setStep] = useState(0)
   const [draft, setDraft] = useState<CreateGroupDraft>(createInitialGroupDraft)
@@ -90,7 +91,7 @@ export const CreateGroupDialog = ({
     } catch (error) {
       toast({
         title: 'Could not create group',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

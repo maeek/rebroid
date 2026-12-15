@@ -24,8 +24,13 @@ import { toPublicUser } from './user-model'
 import type { AccountSessionIdentity } from './session-identity'
 
 const invalidCredential = () =>
-  new PublicActionError('A valid API token is required.', { code: 'unauthenticated', status: 401 })
-const forbidden = () => forbiddenError('This account or token cannot perform the requested operation.')
+  new PublicActionError('A valid API token is required.', {
+    messageKey: 'errors.auth.apiTokenRequired',
+    code: 'unauthenticated',
+    status: 401
+  })
+const forbidden = () =>
+  forbiddenError('This account or token cannot perform the requested operation.', 'errors.auth.operationNotAllowed')
 const tokenDigest = (token: string) => createHash('sha256').update(token).digest('hex')
 
 const currentTokenOwner = (ownerId: string) => {
@@ -51,11 +56,20 @@ const createTokenSchema = z.strictObject({
 export const issueApiToken = (identity: AccountSessionIdentity, input: CreateApiTokenInput) => {
   const parsed = createTokenSchema.safeParse(input)
   if (!parsed.success)
-    throw new PublicActionError('Choose a token name, scopes, and expiration.', { code: 'validation', status: 422 })
+    throw new PublicActionError('Choose a token name, scopes, and expiration.', {
+      messageKey: 'errors.apiTokens.invalidInput',
+      code: 'validation',
+      status: 422
+    })
   const { name, scopes, expiryDays } = parsed.data
   const maxExpiryDays = readAccountPolicy().apiTokenMaxExpiryDays
   if (expiryDays > maxExpiryDays) {
-    throw new PublicActionError(`Tokens can last at most ${maxExpiryDays} days.`, { code: 'validation', status: 422 })
+    throw new PublicActionError(`Tokens can last at most ${maxExpiryDays} days.`, {
+      messageKey: 'errors.apiTokens.expiryTooLong',
+      messageValues: { days: maxExpiryDays },
+      code: 'validation',
+      status: 422
+    })
   }
   const createdAt = Date.now()
   const credential = 'rba_' + randomBytes(32).toString('base64url')
@@ -78,7 +92,11 @@ export const issueApiToken = (identity: AccountSessionIdentity, input: CreateApi
 
 export const revokeApiToken = (identity: AccountSessionIdentity, tokenId: string) => {
   if (!z.uuid().safeParse(tokenId).success)
-    throw new PublicActionError('Invalid token ID.', { code: 'validation', status: 422 })
+    throw new PublicActionError('Invalid token ID.', {
+      messageKey: 'errors.apiTokens.invalidId',
+      code: 'validation',
+      status: 422
+    })
   return deletePersonalApiToken(identity.userId, tokenId, () => assertSession(identity))
 }
 

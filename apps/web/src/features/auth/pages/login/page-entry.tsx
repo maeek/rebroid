@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { AuthBackdrop } from '@/features/auth/components/auth-backdrop'
 import { AuthPage } from '@/features/auth/components/auth-page'
 import LoginCard from '@/features/auth/components/login-card'
+import { LoginLanguagePicker } from '@/features/auth/components/login-language-picker'
 import { safeReturnPath } from '@/shared/model/auth-return-path'
 import { firstSearchParamValue } from '@/shared/model/search-params'
 
@@ -17,6 +18,7 @@ export default async function LoginPageEntry({
       <AuthBackdrop />
       <AuthPage
         originalLogo
+        footer={<LoginLanguagePicker />}
         intro={
           <div className='min-w-0 lg:pt-10'>
             <div>

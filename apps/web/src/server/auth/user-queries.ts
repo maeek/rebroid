@@ -90,6 +90,8 @@ export const authenticate = async (username: string, password: string, mfaCode?:
     email: null,
     image: user.avatarDataUrl,
     accentColor: user.accentColor,
+    locale: user.locale,
+    localeSource: user.localeSource,
     passwordChangeRequired: user.passwordChangeRequired,
     sessionVersion: user.sessionVersion
   }

@@ -5,6 +5,7 @@ import {
   writeUsersFileToDatabase
 } from '@/server/persistence/users-repository'
 import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
+import { getWebSettings } from '@/server/web-settings/store'
 import { defaultAccentColor } from '@/shared/model/theme/accent-color'
 import { administratorsGroupId } from '@/shared/permissions/effective-access'
 import { reauthorizeApiToken } from './api-tokens'
@@ -34,6 +35,8 @@ const defaultAdminUser = async (): Promise<StoredUser> => {
     sessionVersion: 1,
     avatarDataUrl: null,
     accentColor: defaultAccentColor,
+    locale: (await getWebSettings()).defaultLocale,
+    localeSource: 'default',
     passwordHash: await hashPassword(initialPassword),
     mfaSecretEncrypted: null,
     mfaRecoveryCodeHashes: [],
@@ -76,7 +79,11 @@ const enqueueUsersMutation = <Result>(mutation: (file: UsersFile, base: UsersFil
   )
   return pending.catch((error: unknown) => {
     if (!(error instanceof UsersDirectoryConflictError)) throw error
-    throw new PublicActionError('Accounts changed at the same time. Try again.', { code: 'conflict', status: 409 })
+    throw new PublicActionError('Accounts changed at the same time. Try again.', {
+      messageKey: 'errors.accounts.concurrentChange',
+      code: 'conflict',
+      status: 409
+    })
   })
 }
 

@@ -6,8 +6,8 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { updateWebhookSettingsAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { EndpointActions } from './endpoint-actions'
@@ -15,6 +15,7 @@ import { WebhookExpiryField, WebhookMethodField } from './method-field'
 import type { WebhookEndpoint, WebhookSettings } from '@/shared/contracts/webhooks'
 
 export function DeliverySettings({ endpoint, disabled = false }: { endpoint?: WebhookEndpoint; disabled?: boolean }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState<Partial<WebhookSettings>>({})
   const [pending, setPending] = useState(false)
@@ -43,7 +44,7 @@ export function DeliverySettings({ endpoint, disabled = false }: { endpoint?: We
       confirmSaved(signature)
       router.refresh()
     } catch (failure) {
-      setError(getDisplayErrorMessage(failure))
+      setError(failureText.message(failure))
     } finally {
       setPending(false)
     }

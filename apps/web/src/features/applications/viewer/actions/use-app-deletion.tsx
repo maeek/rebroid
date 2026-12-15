@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { requestApplicationDeletionAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
@@ -19,6 +19,7 @@ export type AppDeletionTrigger = { disabled: boolean; label: string; onSelect: (
  * control that asks for it; the dialog stays mounted when the trigger lives in a menu that closes.
  */
 export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: OrchestratorUiSettings) => {
+  const failureText = useFailureText()
   const [open, setOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const router = useRouter()
@@ -43,7 +44,7 @@ export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: 
     } catch (error) {
       toast({
         title: isProvisioning ? 'Could not cancel app provisioning' : 'Could not delete app',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
       setIsDeleting(false)

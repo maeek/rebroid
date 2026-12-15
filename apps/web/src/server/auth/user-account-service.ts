@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import 'server-only'
+import { isSupportedLocale } from '@/i18n/locales'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { readAccountPolicy } from '@/server/persistence/account-policy-repository'
+import { getWebSettings } from '@/server/web-settings/store'
 import { defaultAccentColor, isAccentColor } from '@/shared/model/theme/accent-color'
 import { administratorsGroupId } from '@/shared/permissions/effective-access'
 import { hashPassword } from './password-hashing'
@@ -24,19 +26,32 @@ const createUser = async (
   const { value } = await mutateAdministratorUsersFile(administrator, async (file, requireAdminManagement) => {
     const normalizedUsername = username.trim()
     if (!normalizedUsername) {
-      throw new PublicActionError('Username is required.', { code: 'validation', status: 422 })
+      throw new PublicActionError('Username is required.', {
+        messageKey: 'errors.accounts.usernameRequired',
+        code: 'validation',
+        status: 422
+      })
     }
     await assertPasswordMeetsPolicy(password)
     validateAvatarDataUrl(input.avatarDataUrl)
     if (input.accentColor !== undefined && !isAccentColor(input.accentColor)) {
-      throw new PublicActionError('Unsupported accent color.', { code: 'validation', status: 422 })
+      throw new PublicActionError('Unsupported accent color.', {
+        messageKey: 'errors.accounts.unsupportedAccentColor',
+        code: 'validation',
+        status: 422
+      })
     }
+    assertSupportedLocale(input.locale)
     if (
       file.users.some(
         user => user.username.toLocaleLowerCase('en-US') === normalizedUsername.toLocaleLowerCase('en-US')
       )
     ) {
-      throw new PublicActionError('Username already exists.', { code: 'conflict', status: 409 })
+      throw new PublicActionError('Username already exists.', {
+        messageKey: 'errors.accounts.usernameTaken',
+        code: 'conflict',
+        status: 409
+      })
     }
 
     const policy = readAccountPolicy()
@@ -57,6 +72,9 @@ const createUser = async (
       sessionVersion: 1,
       avatarDataUrl: input.avatarDataUrl ?? null,
       accentColor: input.accentColor ?? defaultAccentColor,
+      // An explicit choice by the creator is still a default from the new user's point of view.
+      locale: input.locale ?? (await getWebSettings()).defaultLocale,
+      localeSource: 'default',
       passwordHash: await hashPassword(password),
       mfaSecretEncrypted: null,
       mfaRecoveryCodeHashes: [],
@@ -69,27 +87,48 @@ const createUser = async (
   return value
 }
 
+const assertSupportedLocale = (locale: unknown) => {
+  if (locale !== undefined && !isSupportedLocale(locale)) {
+    throw new PublicActionError('Unsupported language.', { code: 'validation', status: 422 })
+  }
+}
+
+/** An administrator's change keeps the language source, so the user can still get the browser suggestion. */
 const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEditorInput, groupIds = user.groupIds) => {
   assertCanChangeAdministrator(file, user, { groupIds, disabled: input.disabled ?? user.disabled })
 
   // Validate everything before the first change so a refused update leaves the account untouched.
   const username = input.username?.trim()
   if (username !== undefined) {
-    if (!username) throw new PublicActionError('Username is required.', { code: 'validation', status: 422 })
+    if (!username)
+      throw new PublicActionError('Username is required.', {
+        messageKey: 'errors.accounts.usernameRequired',
+        code: 'validation',
+        status: 422
+      })
     if (
       file.users.some(
         item => item.id !== user.id && item.username.toLocaleLowerCase('en-US') === username.toLocaleLowerCase('en-US')
       )
     ) {
-      throw new PublicActionError('Username already exists.', { code: 'conflict', status: 409 })
+      throw new PublicActionError('Username already exists.', {
+        messageKey: 'errors.accounts.usernameTaken',
+        code: 'conflict',
+        status: 409
+      })
     }
   }
   const password = input.password?.trim() ? input.password : undefined
   if (password !== undefined) await assertPasswordMeetsPolicy(password)
   if (input.avatarDataUrl !== undefined) validateAvatarDataUrl(input.avatarDataUrl)
   if (input.accentColor !== undefined && !isAccentColor(input.accentColor)) {
-    throw new PublicActionError('Unsupported accent color.', { code: 'validation', status: 422 })
+    throw new PublicActionError('Unsupported accent color.', {
+      messageKey: 'errors.accounts.unsupportedAccentColor',
+      code: 'validation',
+      status: 422
+    })
   }
+  assertSupportedLocale(input.locale)
   const passwordHash = password === undefined ? undefined : await hashPassword(password)
 
   if (username !== undefined) user.username = username
@@ -106,6 +145,7 @@ const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEdi
   }
   if (input.avatarDataUrl !== undefined) user.avatarDataUrl = input.avatarDataUrl
   if (input.accentColor !== undefined) user.accentColor = input.accentColor
+  if (input.locale !== undefined) user.locale = input.locale
 
   user.updatedAt = nowIso()
   return toPublicUser(file, user)
@@ -113,7 +153,12 @@ const applyUserUpdate = async (file: UsersFile, user: StoredUser, input: UserEdi
 
 const findUser = (file: UsersFile, id: string) => {
   const user = file.users.find(item => item.id === id)
-  if (!user) throw new PublicActionError('User not found.', { code: 'not_found', status: 404 })
+  if (!user)
+    throw new PublicActionError('User not found.', {
+      messageKey: 'errors.accounts.userNotFound',
+      code: 'not_found',
+      status: 404
+    })
   return user
 }
 
@@ -183,11 +228,32 @@ export const userAccountService = {
   updateUser,
   updateOwnProfile: async (
     id: string,
-    { avatarDataUrl, accentColor }: Pick<UserEditorInput, 'avatarDataUrl' | 'accentColor'>
+    { avatarDataUrl, accentColor, locale }: Pick<UserEditorInput, 'avatarDataUrl' | 'accentColor' | 'locale'>
   ) => {
     if (avatarDataUrl !== undefined && !readAccountPolicy().usersEditAvatar) {
-      throw new PublicActionError('Your administrator manages profile photos.', { code: 'forbidden', status: 403 })
+      throw new PublicActionError('Your administrator manages profile photos.', {
+        messageKey: 'errors.accounts.avatarManagedByAdmin',
+        code: 'forbidden',
+        status: 403
+      })
     }
-    return mutateUsersFile(file => applyUserUpdate(file, findUser(file, id), { avatarDataUrl, accentColor }))
-  }
+    return mutateUsersFile(async file => {
+      const user = findUser(file, id)
+      const updated = await applyUserUpdate(file, user, { avatarDataUrl, accentColor, locale })
+      if (locale === undefined) return updated
+      // A language the user picks is their own choice, so the browser suggestion stops.
+      user.localeSource = 'user'
+      return toPublicUser(file, user)
+    })
+  },
+  /** Answers the browser suggestion with "keep": the current language becomes the user's own choice. */
+  keepCurrentLocale: (id: string) =>
+    mutateUsersFile(file => {
+      const user = findUser(file, id)
+      if (user.localeSource !== 'user') {
+        user.localeSource = 'user'
+        user.updatedAt = nowIso()
+      }
+      return toPublicUser(file, user)
+    })
 }

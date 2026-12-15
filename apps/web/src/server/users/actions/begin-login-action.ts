@@ -15,7 +15,11 @@ const inputSchema = z.object({
 })
 
 const invalidCredentials = () =>
-  new PublicActionError('The username or password is incorrect.', { code: 'unauthenticated', status: 401 })
+  new PublicActionError('The username or password is incorrect.', {
+    messageKey: 'errors.auth.invalidCredentials',
+    code: 'unauthenticated',
+    status: 401
+  })
 
 export const beginLoginAction = async (input: { username: string; password: string }) =>
   runSafeAction(

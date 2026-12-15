@@ -11,6 +11,7 @@ import { ThemeProvider } from 'next-themes'
 import NextTopLoader from 'nextjs-toploader'
 import { Toaster } from '@/components/ui/toaster'
 import { TimeZoneCookie } from '@/i18n/time-zone-cookie'
+import { ZodErrorMap } from '@/i18n/zod-error-map'
 import { getServerAuthSession } from '@/server/auth/auth'
 import { defaultDocumentTitle } from '@/shared/model/document-title'
 import { isViewerPlacement, viewerPlacementCookie } from '@/shared/model/settings/viewer-placement'
@@ -117,6 +118,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div id='modal-root' />
             <NextIntlClientProvider>
               <TimeZoneCookie />
+              <ZodErrorMap />
               <Providers>
                 <ViewerPlacementProvider
                   initialPlacement={isViewerPlacement(viewerPlacement) ? viewerPlacement : undefined}

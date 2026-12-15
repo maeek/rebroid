@@ -6,9 +6,9 @@ import {
   normalizePayload,
   taskToForm
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/schedule-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import {
   createScheduledTaskAction,
   deleteScheduledTaskAction,
@@ -22,6 +22,7 @@ import type { FormState, ScheduledTasksPageProps } from '@/features/settings/sch
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 
 export const useScheduledTasksController = ({ initialActions, initialTasks }: ScheduledTasksPageProps) => {
+  const failureText = useFailureText()
   const firstActionType = initialActions[0]?.type ?? 'clean_orphaned_apk_files'
   const [tasks, setTasks] = useState(initialTasks)
   const [form, setForm] = useState<FormState>(() => defaultForm(firstActionType))
@@ -103,7 +104,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     } catch (error) {
       toast({
         title: 'Could not save scheduled task',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -121,7 +122,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
       if (quiet) throw error
       toast({
         title: 'Could not update scheduled task',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -148,7 +149,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
       if (quiet) throw error
       toast({
         title: 'Could not run scheduled task',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {
@@ -171,7 +172,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
       if (quiet) throw error
       toast({
         title: 'Could not delete scheduled task',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

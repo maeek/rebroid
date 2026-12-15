@@ -2,8 +2,8 @@
 
 import { useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import {
   createAutomationTriggerAction,
   updateAutomationTriggerAction
@@ -44,6 +44,7 @@ export function useScheduleEditor({
   /** Shared with the row and bulk actions so only one schedule mutation runs at a time. */
   mutationPendingRef: RefObject<boolean>
 }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const { automations, targetApps, automationById, targetById } = lookups
   const [state, dispatch] = useReducer(scheduleEditorReducer, initialScheduleEditorState)
@@ -131,7 +132,7 @@ export function useScheduleEditor({
     } catch (error) {
       toast({
         title: 'Could not save schedule',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

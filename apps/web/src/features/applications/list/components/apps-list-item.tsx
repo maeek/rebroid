@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { exportDeviceDefinition } from '@/features/applications/definition/export-device-definition'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import { isAppInProgress } from '@/shared/model/applications/app-gallery-status'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
@@ -40,6 +41,7 @@ export const AppsListItem = ({
   canDelete: boolean
   canViewSnapshot?: boolean
 }) => {
+  const failureText = useFailureText()
   const { isManaging, isBulkWorking, openPendingAppAction, selectedIds, startApp, startManaging, toggleSelected } =
     useAppsListContext()
   const busy = isAppInProgress(app.status, app.lifecycleStage) || isBulkWorking
@@ -111,7 +113,7 @@ export const AppsListItem = ({
           ) : null}
           <DropdownMenuItem
             className='gap-2'
-            onSelect={() => void exportDeviceDefinition(app.id)}
+            onSelect={() => void exportDeviceDefinition(failureText, app.id)}
           >
             <IconFileExport className='size-4' />
             Export definition

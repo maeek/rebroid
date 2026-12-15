@@ -16,7 +16,7 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import {
   addWebhookListenerAction,
   updateWebhookListenerAction
@@ -54,6 +54,7 @@ export const WebhookListenerDialog = ({
   canStart: boolean
   canSwitchProfile: boolean
 }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [open, setOpen] = useState(openInitially)
   const [editing, setEditing] = useState<WebhookListener | undefined>(openInitially ? listener : undefined)
@@ -107,7 +108,7 @@ export const WebhookListenerDialog = ({
       setOpen(false)
       router.refresh()
     } catch (failure) {
-      setError(getDisplayErrorMessage(failure))
+      setError(failureText.message(failure))
     } finally {
       setPending(false)
     }

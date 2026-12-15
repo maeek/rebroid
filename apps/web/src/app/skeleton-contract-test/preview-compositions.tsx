@@ -19,7 +19,12 @@ export const UsersListPreview = () => (
   <UsersSettings
     initialUsers={previewUsers}
     initialGroups={[]}
-    newUserPolicy={{ passwordMinimumLength: 8, defaultGroupIds: ['users'], passwordChangeRequired: true }}
+    newUserPolicy={{
+      passwordMinimumLength: 8,
+      defaultGroupIds: ['users'],
+      passwordChangeRequired: true,
+      defaultLocale: 'en'
+    }}
   />
 )
 
@@ -28,7 +33,7 @@ export const GeneralSettingsPreview = ({ loading = false }: { loading?: boolean 
     <PreferencesGeneralPageSkeleton />
   ) : (
     <GeneralSettingsForm
-      user={{ name: 'Preview operator', avatarDataUrl: null, accentColor: 'blue', canEditAvatar: true }}
+      user={{ name: 'Preview operator', avatarDataUrl: null, accentColor: 'blue', locale: 'en', canEditAvatar: true }}
     />
   )
 

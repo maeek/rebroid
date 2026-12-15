@@ -21,7 +21,12 @@ const renderUsers = (users = previewUsers) =>
     <UsersSettings
       initialUsers={users}
       initialGroups={[]}
-      newUserPolicy={{ passwordMinimumLength: 8, defaultGroupIds: ['users'], passwordChangeRequired: true }}
+      newUserPolicy={{
+        passwordMinimumLength: 8,
+        defaultGroupIds: ['users'],
+        passwordChangeRequired: true,
+        defaultLocale: 'en'
+      }}
     />
   )
 const openActions = (name: string) => {
@@ -55,7 +60,12 @@ it('sorts ordered group labels, falls back to missing IDs and keeps user-ID ties
     <UsersSettings
       initialUsers={users}
       initialGroups={[group('left', 'Alpha'), group('right', right)]}
-      newUserPolicy={{ passwordMinimumLength: 8, defaultGroupIds: ['users'], passwordChangeRequired: true }}
+      newUserPolicy={{
+        passwordMinimumLength: 8,
+        defaultGroupIds: ['users'],
+        passwordChangeRequired: true,
+        defaultLocale: 'en'
+      }}
     />
   )
   const order = () =>
@@ -126,7 +136,10 @@ describe('Users account access actions', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable user' }))
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        expect.objectContaining({ variant: 'danger', description: 'Cannot remove or disable the last active admin.' })
+        expect.objectContaining({
+          variant: 'danger',
+          description: 'It changed or is in use. Refresh and try again. Cannot remove or disable the last active admin.'
+        })
       )
     )
     expect(dialog).toBeVisible()
@@ -185,7 +198,10 @@ describe('Users account access actions', () => {
     expect(setUsersDisabledAction).toHaveBeenNthCalledWith(1, ['operator', 'reviewer'], true)
     expect(setUsersDisabledAction).toHaveBeenLastCalledWith(['reviewer'], true)
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ variant: 'danger', description: '1 succeeded, 1 failed. Account is protected.' })
+      expect.objectContaining({
+        variant: 'danger',
+        description: '1 succeeded, 1 failed. It changed or is in use. Refresh and try again. Account is protected.'
+      })
     )
   })
 
@@ -218,7 +234,10 @@ describe('Users account access actions', () => {
     expect(deleteUsersAction).toHaveBeenCalledExactlyOnceWith(['operator', 'reviewer'])
     expect(screen.getByRole('row', { name: /Grace Hopper/ })).toBeVisible()
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ variant: 'danger', description: '1 succeeded, 1 failed. Account is protected.' })
+      expect.objectContaining({
+        variant: 'danger',
+        description: '1 succeeded, 1 failed. It changed or is in use. Refresh and try again. Account is protected.'
+      })
     )
   })
 })

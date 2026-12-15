@@ -8,7 +8,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
 import { saveDeviceShortcutAction } from '@/server/shortcuts/actions'
 import { ActionResultError } from '@/shared/actions/action-result'
@@ -25,6 +25,7 @@ type Props = {
 }
 
 export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onSave, onStale }: Props) {
+  const failureText = useFailureText()
   const [open, setOpen] = useState(true)
   const optionsQuery = useQuery({
     queryKey: ['shortcut-options', 'device', scope],
@@ -45,7 +46,7 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
   const [stale, setStale] = useState(false)
   const loadError =
     optionsQuery.isError && !optionsQuery.isFetching
-      ? getDisplayErrorMessage(optionsQuery.error, 'Could not load devices.')
+      ? failureText.message(optionsQuery.error, 'Could not load devices.')
       : ''
   const error = saveError || loadError
   const target = options?.find(item => item.kind + ':' + item.id === value)
@@ -69,7 +70,7 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
       onSave(result.data)
       setOpen(false)
     } catch (cause) {
-      setError(getDisplayErrorMessage(cause, 'Could not save this shortcut.'))
+      setError(failureText.message(cause, 'Could not save this shortcut.'))
     } finally {
       setSaving(false)
     }

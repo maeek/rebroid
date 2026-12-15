@@ -11,7 +11,7 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { useCopyAction } from '@/hooks/use-copy-action'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
 import { runAutomationStepAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { storePendingAutomationDraft } from '@/shared/model/automation-draft/pending-automation-draft'
@@ -132,6 +132,7 @@ const triedStepColumns: DataGridColumnDef<TriedStep>[] = [
 
 /** Tries one workflow step at a time on the device, and turns the steps that worked into a workflow. */
 export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: WorkflowStepToolsTarget) {
+  const failureText = useFailureText()
   const router = useRouter()
   const commandsQuery = useQuery({
     queryKey: ['workflow-step-commands', external],
@@ -208,7 +209,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
       const finished = await waitForStepRun(run, next => updateStep(id, { run: next }))
       updateStep(id, { run: finished })
     } catch (error) {
-      updateStep(id, { error: getDisplayErrorMessage(error) })
+      updateStep(id, { error: failureText.message(error) })
     } finally {
       pending.current = false
       setRunning(false)
@@ -244,7 +245,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
       <Notice
         tone='warning'
         title='Could not load steps'
-        description={getDisplayErrorMessage(commandsQuery.error)}
+        description={failureText.message(commandsQuery.error)}
         retry={{ onRetry: () => void commandsQuery.refetch(), label: 'Retry', variant: 'outline', placement: 'body' }}
       />
     )

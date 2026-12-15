@@ -54,7 +54,12 @@ export const UsersPageSkeleton = () => (
   <UsersSettings
     initialUsers={[]}
     initialGroups={[]}
-    newUserPolicy={{ passwordMinimumLength: 12, defaultGroupIds: ['users'], passwordChangeRequired: true }}
+    newUserPolicy={{
+      passwordMinimumLength: 12,
+      defaultGroupIds: ['users'],
+      passwordChangeRequired: true,
+      defaultLocale: 'en'
+    }}
     loading
   />
 )

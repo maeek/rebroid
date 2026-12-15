@@ -21,7 +21,7 @@ import { Notice } from '@/components/ui/notice'
 import { RadioGroup, RadioOption } from '@/components/ui/radio-group'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { focusRingClassName } from '@/components/ui/surface'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
 import { addWebhookListenerAction, createWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
@@ -70,6 +70,7 @@ export function AddTriggerDialog({
   dirty: boolean
   onAdded: () => void
 }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const sourceId = useId()
   const target = useListenerTarget(targets)
@@ -129,7 +130,7 @@ export function AddTriggerDialog({
         onOpenChange(false)
       }
     } catch (failure) {
-      setError(getDisplayErrorMessage(failure))
+      setError(failureText.message(failure))
     } finally {
       setPending(false)
     }

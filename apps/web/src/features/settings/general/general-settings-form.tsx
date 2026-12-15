@@ -1,25 +1,59 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
+import { useValueChange } from '@/hooks/use-value-change'
+import { updateCurrentLocaleAction } from '@/server/users/actions/locale-actions'
 import { updateCurrentAccentColorAction } from '@/server/users/actions/update-current-accent-color-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useAccentColorPreference } from '@/shared/model/theme/use-accent-color'
 import { AppearanceSettings } from './general-settings-fields'
 import { GeneralSettingsLayout } from './general-settings-layout'
 import { ProfilePhotoSettings } from './profile-photo-settings'
+import type { Locale } from '@/i18n/locales'
 import type { AccentColor } from '@/shared/model/theme/accent-color'
 
 type PersonalSettings = {
   name: string
   avatarDataUrl: string | null
   accentColor: AccentColor
+  locale: Locale
   canEditAvatar: boolean
 }
 
+/** Saves the language as soon as it is chosen, then refreshes so the whole page renders in it. */
+const useLanguagePreference = (savedLocale: Locale) => {
+  const router = useRouter()
+  const t = useTranslations('settingsGeneral')
+  const failureText = useFailureText()
+  const [locale, setLocale] = useState(savedLocale)
+  const [saving, setSaving] = useState(false)
+  useValueChange([savedLocale], () => setLocale(savedLocale))
+
+  const changeLocale = async (nextLocale: Locale) => {
+    if (saving || nextLocale === locale) return
+    const previousLocale = locale
+    setLocale(nextLocale)
+    setSaving(true)
+    try {
+      unwrapActionResult(await updateCurrentLocaleAction(nextLocale))
+      router.refresh()
+    } catch (error) {
+      setLocale(previousLocale)
+      toast({ title: t('language.saveFailed'), ...failureText.toastFields(error), variant: 'danger' })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return { locale, saving, changeLocale }
+}
+
 export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const saveAccentColor = useCallback(async (nextAccentColor: AccentColor) => {
     unwrapActionResult(await updateCurrentAccentColorAction(nextAccentColor))
@@ -30,16 +64,20 @@ export const GeneralSettingsForm = ({ user }: { user: PersonalSettings }) => {
     onSaveError: error =>
       toast({
         title: 'Could not save accent color',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
   })
+  const language = useLanguagePreference(user.locale)
 
   return (
     <GeneralSettingsContent
       user={user}
       accentColor={accentColor}
       onAccentColorChange={setAccentColor}
+      locale={language.locale}
+      onLocaleChange={nextLocale => void language.changeLocale(nextLocale)}
+      localeSaving={language.saving}
       onAvatarSaved={() => router.refresh()}
     />
   )
@@ -49,12 +87,18 @@ export const GeneralSettingsContent = ({
   user,
   accentColor,
   onAccentColorChange,
+  locale,
+  onLocaleChange,
+  localeSaving = false,
   onAvatarSaved,
   loading = false
 }: {
-  user: Omit<PersonalSettings, 'accentColor'>
+  user: Omit<PersonalSettings, 'accentColor' | 'locale'>
   accentColor: AccentColor
   onAccentColorChange: (accentColor: AccentColor) => void
+  locale: Locale
+  onLocaleChange: (locale: Locale) => void
+  localeSaving?: boolean
   onAvatarSaved: () => void
   loading?: boolean
 }) => (
@@ -62,6 +106,9 @@ export const GeneralSettingsContent = ({
     <AppearanceSettings
       accentColor={accentColor}
       onAccentColorChange={onAccentColorChange}
+      locale={locale}
+      onLocaleChange={onLocaleChange}
+      localeSaving={localeSaving}
       loading={loading}
     />
     <div

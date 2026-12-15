@@ -17,7 +17,12 @@ it('generates a masked temporary password that meets the policy and submits the 
     <CreateUserDialog
       groups={[{ id: defaultUserGroupId, name: 'Users', description: '' }]}
       onCreated={onCreated}
-      policy={{ passwordMinimumLength: 128, defaultGroupIds: [defaultUserGroupId], passwordChangeRequired: true }}
+      policy={{
+        passwordMinimumLength: 128,
+        defaultGroupIds: [defaultUserGroupId],
+        passwordChangeRequired: true,
+        defaultLocale: 'en'
+      }}
     />
   )
 
@@ -50,7 +55,41 @@ it('generates a masked temporary password that meets the policy and submits the 
   expect(createUserAction).toHaveBeenCalledExactlyOnceWith({
     username: user.username,
     password: latestPassword,
-    groupIds: [defaultUserGroupId]
+    groupIds: [defaultUserGroupId],
+    locale: 'en'
   })
   await waitFor(() => expect(onCreated).toHaveBeenCalledWith(user))
+})
+
+it('starts a new account in the instance default language unless the administrator picks another', async () => {
+  const user = previewUsers[0]
+  vi.mocked(createUserAction).mockResolvedValue(actionOk(user))
+  render(
+    <CreateUserDialog
+      groups={[{ id: defaultUserGroupId, name: 'Users', description: '' }]}
+      onCreated={vi.fn()}
+      policy={{
+        passwordMinimumLength: 1,
+        defaultGroupIds: [defaultUserGroupId],
+        passwordChangeRequired: true,
+        defaultLocale: 'pl'
+      }}
+    />
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: 'New user' }))
+  const language = screen.getByRole('combobox', { name: 'Language' })
+  expect(language).toHaveTextContent('Polski')
+  fireEvent.click(language)
+  const english = screen.getByRole('option', { name: 'English' })
+  fireEvent.pointerDown(english, { pointerType: 'mouse' })
+  fireEvent.click(english)
+  fireEvent.change(screen.getByRole('textbox', { name: /Username/ }), { target: { value: 'jan' } })
+  fireEvent.change(screen.getByLabelText(/Temporary Password/), { target: { value: 'secret' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Create User' }))
+
+  expect(createUserAction).toHaveBeenLastCalledWith(expect.objectContaining({ username: 'jan', locale: 'en' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  fireEvent.click(screen.getByRole('button', { name: 'New user' }))
+  expect(screen.getByRole('combobox', { name: 'Language' })).toHaveTextContent('Polski')
 })

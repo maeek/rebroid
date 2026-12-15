@@ -11,6 +11,7 @@ const webMigrations: readonly WebMigration[] = [
   {
     // Account policy and per-account activity. Existing accounts count as active from the upgrade, so turning on
     // inactive-account disabling never disables an account that the upgrade could not see being used.
+    // Existing accounts start in English, marked as the instance default so the browser suggestion can still apply.
     version: 10,
     up: db => {
       db.exec(`
@@ -23,6 +24,9 @@ const webMigrations: readonly WebMigration[] = [
           user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           last_active_at INTEGER NOT NULL
         );
+        ALTER TABLE users ADD COLUMN locale TEXT NOT NULL DEFAULT 'en';
+        ALTER TABLE users ADD COLUMN locale_source TEXT NOT NULL DEFAULT 'default'
+          CHECK (locale_source IN ('default', 'user'));
       `)
       db.prepare('INSERT INTO account_activity (user_id, last_active_at) SELECT id, ? FROM users').run(Date.now())
     }

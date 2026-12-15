@@ -9,6 +9,7 @@ import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Dialog } from '@/components/ui/dialog'
 import { RowActionButton } from '@/components/ui/row-actions'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { deleteAutomationAction } from '@/server/orchestrator/automations/automation-management-actions'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref } from '@/shared/model/applications/external-device-links'
@@ -69,6 +70,7 @@ export function AutomationsTable({
   automationsPage: AutomationsGridPage
   gridQuery: AutomationsGridQuery
 }) {
+  const failureText = useFailureText()
   const router = useRouter()
   const pages = useAutomationGridPages({
     endpoint: '/api/bff/automations/workflows',
@@ -101,10 +103,15 @@ export function AutomationsTable({
     if (deleting.current) return
     deleting.current = true
     setBusy(true)
-    const { succeededIds: deletedIds } = await runBulkAction(items, item => deleteAutomationAction(item.id), {
-      successTitle: items.length === 1 ? 'Workflow deleted' : 'Selected workflows deleted',
-      failureTitle: 'Some workflows could not be deleted'
-    })
+    const { succeededIds: deletedIds } = await runBulkAction(
+      failureText,
+      items,
+      item => deleteAutomationAction(item.id),
+      {
+        successTitle: items.length === 1 ? 'Workflow deleted' : 'Selected workflows deleted',
+        failureTitle: 'Some workflows could not be deleted'
+      }
+    )
     grid.deselectItems(deletedIds)
     setPendingDelete(null)
     setBulkDeleteOpen(false)

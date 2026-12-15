@@ -5,10 +5,12 @@ import { AuthHeader } from './auth-header'
 export const AuthPage = ({
   children,
   intro,
+  footer,
   originalLogo
 }: {
   children: ReactNode
   intro?: ReactNode
+  footer?: ReactNode
   originalLogo?: boolean
 }) => (
   <div className='mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 pt-3 sm:px-6 sm:pt-4'>
@@ -30,5 +32,6 @@ export const AuthPage = ({
         )}
       </div>
     </main>
+    {footer ? <footer className='flex items-center justify-end gap-2 pb-4 sm:pb-6'>{footer}</footer> : null}
   </div>
 )

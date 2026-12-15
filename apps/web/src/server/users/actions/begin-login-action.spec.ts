@@ -19,4 +19,13 @@ describe('primary authentication', () => {
     })
     expect(clearLoginAccountAttempts).not.toHaveBeenCalled()
   })
+
+  it('names the translation of a refused sign-in', async () => {
+    vi.mocked(consumeLoginAttempt).mockReturnValue({ allowed: false, accountKey: 'account' })
+    await expect(beginLoginAction({ username: 'user', password: 'password' })).rejects.toMatchObject({
+      code: 'unauthenticated',
+      message: 'The username or password is incorrect.',
+      messageKey: 'errors.auth.invalidCredentials'
+    })
+  })
 })

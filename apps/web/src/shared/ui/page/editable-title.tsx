@@ -2,8 +2,8 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { cn } from '@/lib/utils'
 
 const focusStyle = 'rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
@@ -20,6 +20,7 @@ export function EditableTitle({
   onRename?: (name: string) => void | Promise<void>
 }) {
   const t = useTranslations('sharedUi.editableTitle')
+  const failureText = useFailureText()
   const [draft, setDraft] = useState<string | null>(null)
   const saving = useRef(false)
   const [pending, setPending] = useState(false)
@@ -37,7 +38,7 @@ export function EditableTitle({
         const result = onRename?.(name)
         if (result) await result
       } catch (failure) {
-        toast({ title: t('saveFailed'), ...failureToastFields(failure), variant: 'danger' })
+        toast({ title: t('saveFailed'), ...failureText.toastFields(failure), variant: 'danger' })
         return
       } finally {
         saving.current = false

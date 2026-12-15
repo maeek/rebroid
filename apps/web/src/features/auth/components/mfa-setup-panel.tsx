@@ -8,8 +8,8 @@ import { CopyButton } from '@/components/ui/copy-button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { beginMfaSetupAction, confirmMfaSetupAction } from '@/server/users/actions/mfa-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { AuthPanel } from './auth-panel'
@@ -17,6 +17,7 @@ import { AuthPanel } from './auth-panel'
 /** `required` explains that the account policy requires setup before the console opens. */
 export function MfaSetupPanel({ required = false }: { required?: boolean }) {
   const t = useTranslations('auth.mfaSetup')
+  const failureText = useFailureText()
   const [mfaPassword, setMfaPassword] = useState('')
   const [mfaCode, setMfaCode] = useState('')
   const [mfaSecret, setMfaSecret] = useState<string | null>(null)
@@ -31,7 +32,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
       setMfaPassword('')
       setMfaCode('')
     } catch (error) {
-      toast({ title: t('startFailed'), ...failureToastFields(error), variant: 'danger' })
+      toast({ title: t('startFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsUpdatingMfa(false)
     }
@@ -46,7 +47,7 @@ export function MfaSetupPanel({ required = false }: { required?: boolean }) {
       setRecoveryCodes(result.recoveryCodes)
       toast({ title: t('enabled'), variant: 'success' })
     } catch (error) {
-      toast({ title: t('enableFailed'), ...failureToastFields(error), variant: 'danger' })
+      toast({ title: t('enableFailed'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsUpdatingMfa(false)
     }

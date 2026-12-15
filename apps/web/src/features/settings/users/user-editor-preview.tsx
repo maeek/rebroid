@@ -42,6 +42,8 @@ const user: PublicUser = {
   sessionVersion: 1,
   avatarDataUrl: null,
   accentColor: 'blue',
+  locale: 'en',
+  localeSource: 'default',
   effectivePermissions: {},
   effectiveQuotas: defaultUserQuota,
   createdAt: '2026-01-01',

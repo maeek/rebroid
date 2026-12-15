@@ -1,6 +1,6 @@
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { ActionResultError, isActionFailure } from './action-result'
 import type { ActionResult } from './action-result'
+import type { FailureText } from '@/hooks/use-failure-text'
 
 type BulkResult = PromiseSettledResult<unknown> | ActionResult<unknown>
 
@@ -14,6 +14,7 @@ export const successfulBulkIds = (items: readonly { id: string }[], results: rea
   new Set(items.filter((_, index) => results[index] && !bulkFailure(results[index])).map(item => item.id))
 
 export const summarizeBulkResults = (
+  failureText: FailureText,
   results: readonly BulkResult[],
   successTitle: string,
   failureTitle: string
@@ -22,7 +23,7 @@ export const summarizeBulkResults = (
   if (!failures.length) return { title: successTitle }
 
   const succeeded = results.length - failures.length
-  const message = getDisplayErrorMessage(failures[0].error)
+  const message = failureText.message(failures[0].error)
   const count = `${succeeded} succeeded, ${failures.length} failed.`
   return {
     title: failureTitle,

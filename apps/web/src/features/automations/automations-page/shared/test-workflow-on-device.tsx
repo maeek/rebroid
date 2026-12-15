@@ -15,8 +15,8 @@ import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { runAutomationFromEditorAction } from '@/server/orchestrator/automations/automation-run-actions'
 import { requestMiniPlayer } from '@/shared/model/mini-player-request'
 import { staleRunInputsMessage } from '@/shared/ui/automation/use-manual-run-inputs'
@@ -124,6 +124,7 @@ function TestRunDialog({
   close: () => void
   onRunStarted: (started: WorkflowTestRun) => void
 }) {
+  const failureText = useFailureText()
   const [choice, setChoice] = useState(readLastTarget)
   const [values, setValues] = useState<Record<string, string>>({})
   const [startIfNeeded, setStartIfNeeded] = useState(false)
@@ -164,7 +165,7 @@ function TestRunDialog({
     } catch (error) {
       toast({
         title: 'Could not run workflow',
-        ...failureToastFields(error, 'Check run history before starting the workflow again.'),
+        ...failureText.toastFields(error, 'Check run history before starting the workflow again.'),
         variant: 'danger'
       })
     } finally {

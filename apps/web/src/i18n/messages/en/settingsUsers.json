@@ -1,0 +1,12 @@
+{
+  "accountPolicy": {
+    "defaultLanguage": {
+      "label": "Default language",
+      "description": "New accounts start in this language. Existing accounts keep their language."
+    }
+  },
+  "userLanguage": {
+    "createDescription": "Preselected from the default language in Account policy. The user can change it in Preferences.",
+    "editDescription": "The language this user sees. They can change it in Preferences."
+  }
+}

@@ -1,5 +1,6 @@
 {
   "available": "Rebroid is available in English.",
   "switch": "Switch to English",
-  "keep": "Keep English"
+  "keep": "Keep English",
+  "saveFailed": "Could not save the language."
 }

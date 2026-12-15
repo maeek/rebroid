@@ -1,7 +1,7 @@
 {
   "external_endpoint_not_allowed": "This address is not allowed.",
   "validation": "Some values are not valid.",
-  "unauthenticated": "Sign in to continue.",
+  "unauthenticated": "You are not signed in.",
   "forbidden": "You don't have permission to do that.",
   "not_found": "It could not be found.",
   "conflict": "It changed or is in use. Refresh and try again.",
@@ -11,5 +11,60 @@
   "upstream_error": "A service Rebroid needs reported an error.",
   "internal": "Something went wrong.",
   "unreachable": "Could not reach the server.",
-  "noDetails": "The server did not return details for this failure."
+  "noDetails": "The server did not return details for this failure.",
+  "reference": "Reference: {requestId}",
+  "action": {
+    "failed": "The action failed. Try again or check the server logs.",
+    "orchestratorUnreachable": "Could not reach the orchestrator. Check the runtime service and try again."
+  },
+  "password": {
+    "tooShort": "Password must be at least {minimum, plural, one {# character} other {# characters}}.",
+    "required": "Password is required.",
+    "tooLong": "Password must not exceed {maximum, plural, one {# character} other {# characters}}.",
+    "currentIncorrect": "Current password is incorrect.",
+    "changeNotRequired": "Password change is not required for this account.",
+    "mustDiffer": "New password must be different from the current password.",
+    "cannotSkip": "You cannot skip this password change.",
+    "minimumLengthRange": "Enter a whole number from {min} to {max}."
+  },
+  "auth": {
+    "invalidCredentials": "The username or password is incorrect.",
+    "signInRequired": "Sign in to continue.",
+    "accessChanged": "Your access changed. Sign in again and retry.",
+    "adminAccessChanged": "Administrator access changed. Sign in again and retry.",
+    "adminRequired": "Administrator access is required.",
+    "apiTokenRequired": "A valid API token is required.",
+    "operationNotAllowed": "This account or token cannot perform the requested operation.",
+    "mfaRequiredByAdmin": "Your administrator requires multi-factor authentication.",
+    "invalidSessionSelection": "Invalid session selection."
+  },
+  "mfa": {
+    "credentialsIncorrect": "Current password or authentication code is incorrect.",
+    "alreadyEnabled": "Multi-factor authentication is already enabled.",
+    "codeIncorrectOrExpired": "Authentication code is incorrect or setup expired."
+  },
+  "accounts": {
+    "usernameRequired": "Username is required.",
+    "usernameTaken": "Username already exists.",
+    "unsupportedAccentColor": "Unsupported accent color.",
+    "userNotFound": "User not found.",
+    "avatarManagedByAdmin": "Your administrator manages profile photos.",
+    "lastAdministrator": "At least one enabled account must belong to Administrators.",
+    "avatarInvalid": "Avatar must be a PNG, JPEG, or WebP image no larger than 2 MB.",
+    "groupsInvalid": "Select existing groups.",
+    "groupPolicyInvalid": "Check the group permissions and quotas.",
+    "groupNotFound": "Group not found.",
+    "builtInGroup": "Built-in groups cannot be deleted.",
+    "groupNameRequired": "Group name is required.",
+    "concurrentChange": "Accounts changed at the same time. Try again.",
+    "defaultGroupMissing": "A default group no longer exists. Reload and try again."
+  },
+  "apiTokens": {
+    "invalidInput": "Choose a token name, scopes, and expiration.",
+    "expiryTooLong": "Tokens can last at most {days, plural, one {# day} other {# days}}.",
+    "invalidId": "Invalid token ID."
+  },
+  "limits": {
+    "openApps": "Open app limit reached. Stop an app before starting another."
+  }
 }

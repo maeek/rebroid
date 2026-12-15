@@ -3,10 +3,10 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Notice } from '@/components/ui/notice'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
 import { useValueChange } from '@/hooks/use-value-change'
-import { failureToastFields } from '@/lib/error-utils'
 import { updateFeatureFlagsAction } from '@/server/orchestrator/settings/actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
@@ -67,6 +67,7 @@ const RoutedDevicesNotice = ({ devices }: { devices: EgressRoutedDevice[] }) => 
 )
 
 export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlagManifest }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [manifest, setManifest] = useState(initialManifest)
   const [routedDevices, setRoutedDevices] = useState<EgressRoutedDevice[]>([])
@@ -101,14 +102,14 @@ export const FeaturesPage = ({ initialManifest }: { initialManifest: FeatureFlag
         }
         toast({
           title: 'Could not update feature',
-          ...failureToastFields(error, 'Refresh to check the current feature setting.'),
+          ...failureText.toastFields(error, 'Refresh to check the current feature setting.'),
           variant: 'danger'
         })
       } finally {
         changing.current = false
       }
     },
-    [manifest.revision, router, save]
+    [failureText, manifest.revision, router, save]
   )
   return (
     <FeaturesPageLayout>

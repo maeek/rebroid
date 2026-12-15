@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
   getDisplaySidecarHealthAction,
@@ -39,6 +40,7 @@ export const useCastingSidecarController = ({
   refreshKey: number
   onRefreshComplete?: (succeeded: boolean) => void
 }) => {
+  const failureText = useFailureText()
   const [health, setHealth] = useState(initialHealth)
   const lastRefreshKey = useRef(0)
   const [sessions, setSessions] = useState(initialSessions ?? [])
@@ -177,6 +179,7 @@ export const useCastingSidecarController = ({
     setBusy(targets.length === 1 ? targets[0].id : 'bulk')
     try {
       const { results, succeededIds: endedIds } = await runBulkAction(
+        failureText,
         targets,
         async session => {
           if (!activeStatuses.has(session.status)) return session

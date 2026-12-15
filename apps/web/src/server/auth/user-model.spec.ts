@@ -12,6 +12,8 @@ const storedUser = (overrides: Partial<StoredUser> = {}): StoredUser => ({
   sessionVersion: 1,
   avatarDataUrl: null,
   accentColor: 'blue',
+  locale: 'en',
+  localeSource: 'default',
   passwordHash: '$2hash',
   mfaSecretEncrypted: null,
   mfaRecoveryCodeHashes: [],

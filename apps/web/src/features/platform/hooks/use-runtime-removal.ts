@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { type ActionResult, unwrapActionResult } from '@/shared/actions/action-result'
 import { successfulBulkIds } from '@/shared/actions/bulk-action-results'
 import { summarizePlatformBulkRemoveResults } from '../components/runtime-grid-query-utils'
@@ -20,6 +20,7 @@ export const useRuntimeRemoval = <T extends { id: string }>({
   deselectItems: (ids: ReadonlySet<string>) => void
   refresh: () => void
 }) => {
+  const failureText = useFailureText()
   const [pendingRemove, setPendingRemove] = useState<T[] | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
 
@@ -35,7 +36,7 @@ export const useRuntimeRemoval = <T extends { id: string }>({
         unwrapActionResult(result.value)
         toast({ title: removedTitles[resource], variant: 'success' })
       } else {
-        toast(summarizePlatformBulkRemoveResults(results, resource))
+        toast(summarizePlatformBulkRemoveResults(failureText, results, resource))
       }
       deselectItems(successfulBulkIds(pendingRemove, results))
       setPendingRemove(null)
@@ -43,7 +44,7 @@ export const useRuntimeRemoval = <T extends { id: string }>({
     } catch (caughtError) {
       toast({
         title: `Could not remove ${resource}`,
-        ...failureToastFields(caughtError),
+        ...failureText.toastFields(caughtError),
         variant: 'danger'
       })
     } finally {

@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/locales'
 import type { PublicUser, UserEditorInput } from '@/shared/contracts/auth-user'
 
 export type UserDraft = {
@@ -7,6 +8,7 @@ export type UserDraft = {
   groupIds: string[]
   disabled: boolean
   avatarDataUrl: string | null
+  locale: Locale
 }
 
 export const toUserDraft = (user: PublicUser): UserDraft => ({
@@ -15,7 +17,8 @@ export const toUserDraft = (user: PublicUser): UserDraft => ({
   password: '',
   groupIds: user.groupIds,
   disabled: user.disabled,
-  avatarDataUrl: user.avatarDataUrl
+  avatarDataUrl: user.avatarDataUrl,
+  locale: user.locale
 })
 
 export const buildUserUpdateInput = (draft: UserDraft): UserEditorInput => ({
@@ -24,5 +27,6 @@ export const buildUserUpdateInput = (draft: UserDraft): UserEditorInput => ({
   password: draft.password || undefined,
   groupIds: draft.groupIds,
   disabled: draft.disabled,
-  avatarDataUrl: draft.avatarDataUrl
+  avatarDataUrl: draft.avatarDataUrl,
+  locale: draft.locale
 })

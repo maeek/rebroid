@@ -5,9 +5,9 @@ import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
 import { MutationButton } from '@/components/ui/mutation-button'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
-import { failureToastFields } from '@/lib/error-utils'
 import { updateUserGroupAction } from '@/server/users/actions/update-user-group-action'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
@@ -25,6 +25,7 @@ import { buildGroupUpdateInput, toGroupDraft, type GroupDraft } from './group-ed
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
 export const GroupEditPage = ({ group }: { group: UserGroup }) => {
+  const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState(() => toGroupDraft(group))
   const [savedDraft, setSavedDraft] = useState(() => toGroupDraft(group))
@@ -49,7 +50,7 @@ export const GroupEditPage = ({ group }: { group: UserGroup }) => {
     } catch (error) {
       toast({
         title: 'Could not save group',
-        ...failureToastFields(error),
+        ...failureText.toastFields(error),
         variant: 'danger'
       })
     } finally {

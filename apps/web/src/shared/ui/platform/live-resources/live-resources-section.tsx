@@ -8,8 +8,8 @@ import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Visible } from '@/components/ui/visible'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { usePollingQuery } from '@/hooks/use-polling-query'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { useFormatters } from '@/lib/use-formatters'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { LiveResourceChart } from './live-resource-chart'
@@ -71,6 +71,7 @@ export const LiveResourcesSection = ({
   const format = useFormatters()
   const percent = (value: number) =>
     intl.number(value / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const failureText = useFailureText()
   const [paused, setPaused] = useState(false)
   const [history, setHistory] = useState<LiveStatsHistory>(emptyLiveStatsHistory)
   const [recorded, setRecorded] = useState<PlatformContainerStats | undefined>()
@@ -90,7 +91,7 @@ export const LiveResourcesSection = ({
   const summary = summarizeLiveStats(points)
   const memoryLimit = latest?.memoryLimitBytes ?? null
   const loading = !latest && !error
-  const statsError = error ? getDisplayErrorMessage(error, t('statsFailed')) : null
+  const statsError = error ? failureText.message(error, t('statsFailed')) : null
 
   return (
     <PlatformResourceSection

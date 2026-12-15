@@ -7,7 +7,8 @@ const baseDraft: UserDraft = {
   password: '',
   groupIds: ['operators'],
   disabled: false,
-  avatarDataUrl: null
+  avatarDataUrl: null,
+  locale: 'en'
 }
 
 describe('user edit page model', () => {

@@ -13,8 +13,8 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AuthPanel } from '@/features/auth/components/auth-panel'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
-import { getDisplayErrorMessage } from '@/lib/error-utils'
 import { landingPath } from '@/lib/navigation/landing-path'
 import {
   completeRequiredPasswordChangeAction,
@@ -38,6 +38,7 @@ type RequiredPasswordChangeProps =
 
 export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangeProps) => {
   const t = useTranslations('auth.passwordChange')
+  const failureText = useFailureText()
   const router = useRouter()
   const passwordMinimumLength =
     props.loading || props.passwordMinimumLength <= 1 ? undefined : props.passwordMinimumLength
@@ -61,7 +62,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       unwrapActionResult(await skipRequiredPasswordChangeAction())
       continueToConsole()
     } catch (skipError) {
-      setError(getDisplayErrorMessage(skipError))
+      setError(failureText.message(skipError))
     } finally {
       setPendingAction(null)
     }
@@ -95,7 +96,7 @@ export const RequiredPasswordChangePageClient = (props: RequiredPasswordChangePr
       toast({ title: t('updated'), variant: 'success' })
       continueToConsole()
     } catch (submitError) {
-      setError(getDisplayErrorMessage(submitError))
+      setError(failureText.message(submitError))
     } finally {
       setPendingAction(null)
     }
