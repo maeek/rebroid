@@ -130,12 +130,5 @@ export const selectMatchingVisionPair = <TProvider extends AiModelCatalogProvide
   return model ? { provider, model } : { provider: undefined, model: undefined }
 }
 
-/** @deprecated English only. Use `useAiModelLabels().providerKind` from `@/shared/ui/ai/use-ai-model-labels`. */
-export const aiProviderKindLabel = (kind: AiProviderKind) => {
-  if (kind === 'openai') return 'OpenAI'
-  if (kind === 'openai-compatible') return 'OpenAI-compatible'
-  return 'Ollama'
-}
-
 /** The model's own label or id, or undefined when none is chosen (see `useAiModelLabels().modelName`). */
 export const aiModelDisplayName = (model: AiCatalogModel | undefined) => model?.label || model?.id || undefined

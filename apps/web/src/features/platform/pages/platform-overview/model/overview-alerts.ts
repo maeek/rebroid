@@ -1,17 +1,19 @@
 import { formatBytes } from '@/lib/format-bytes'
 import { countLabel } from '@/lib/plural'
-import { aiBillingIssueLabel } from '@/shared/model/ai/ai-billing-issue'
-import {
-  activeBackupJob,
-  backupJobProgress,
-  backupJobProgressText,
-  recentBackupOutcome
-} from '@/shared/model/backups/backup-presentation'
+import { activeBackupJob, backupJobProgress, recentBackupOutcome } from '@/shared/model/backups/backup-presentation'
 import { dockerRuntimeHealth, type DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
+import type { OpenAiBillingIssue } from '@/shared/contracts/ai-provider'
+import type { BackupJob } from '@/shared/contracts/backups'
 import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
 
 export type OverviewAlertTone = 'danger' | 'warning' | 'info'
+
+/** The translated labels the alerts need, supplied by the page so this model stays language-neutral. */
+export type OverviewAlertLabels = {
+  billingIssue: (code: OpenAiBillingIssue['code']) => string
+  backupProgress: (job: BackupJob, now: number) => string
+}
 
 export type OverviewAlert = {
   id: string
@@ -100,7 +102,11 @@ const hostAlerts = ({ host, dockerFreeBytes }: OverviewAlertInputs): (OverviewAl
   ]
 }
 
-const backupAlerts = (jobs: OverviewAlertInputs['backupJobs'], now: number): (OverviewAlert | null)[] => {
+const backupAlerts = (
+  jobs: OverviewAlertInputs['backupJobs'],
+  now: number,
+  labels: OverviewAlertLabels
+): (OverviewAlert | null)[] => {
   if (!jobs) return []
   const active = activeBackupJob(jobs)
   if (active)
@@ -109,7 +115,7 @@ const backupAlerts = (jobs: OverviewAlertInputs['backupJobs'], now: number): (Ov
         id: `backup:${active.id}`,
         tone: 'info',
         title: active.status === 'queued' ? 'Backup queued' : 'Backup in progress',
-        detail: backupJobProgressText(active, now),
+        detail: labels.backupProgress(active, now),
         href: '/platform/backups',
         progress: backupJobProgress(active)
       }
@@ -139,11 +145,11 @@ const backupAlerts = (jobs: OverviewAlertInputs['backupJobs'], now: number): (Ov
   return []
 }
 
-const aiAlerts = (issues: OverviewAlertInputs['aiBillingIssues']): OverviewAlert[] =>
+const aiAlerts = (issues: OverviewAlertInputs['aiBillingIssues'], labels: OverviewAlertLabels): OverviewAlert[] =>
   (issues ?? []).map(({ providerId, issue }) => ({
     id: `ai:${providerId}`,
     tone: 'warning',
-    title: aiBillingIssueLabel(issue.code),
+    title: labels.billingIssue(issue.code),
     detail: 'AI steps and agents that use this provider fail until it is resolved.',
     href: `/platform/ai/${encodeURIComponent(providerId)}`
   }))
@@ -167,13 +173,17 @@ const gatewayAlerts = (gateways: OverviewAlertInputs['egressGateways']): Overvie
 const toneOrder: Record<OverviewAlertTone, number> = { danger: 0, warning: 1, info: 2 }
 
 /** What an administrator should know right away, most urgent first. */
-export const buildOverviewAlerts = (inputs: OverviewAlertInputs, now: number): OverviewAlert[] =>
+export const buildOverviewAlerts = (
+  inputs: OverviewAlertInputs,
+  now: number,
+  labels: OverviewAlertLabels
+): OverviewAlert[] =>
   [
     ...serviceAlerts(inputs.health),
     ...hostAlerts(inputs),
-    ...backupAlerts(inputs.backupJobs, now),
+    ...backupAlerts(inputs.backupJobs, now, labels),
     ...gatewayAlerts(inputs.egressGateways),
-    ...aiAlerts(inputs.aiBillingIssues)
+    ...aiAlerts(inputs.aiBillingIssues, labels)
   ]
     .filter((alert): alert is OverviewAlert => alert !== null)
     .sort((left, right) => toneOrder[left.tone] - toneOrder[right.tone])

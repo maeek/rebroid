@@ -8,6 +8,8 @@ import { Section } from '@/components/ui/section'
 import { getBff } from '@/lib/http/bff'
 import { cn } from '@/lib/utils'
 import { activeBackupJob } from '@/shared/model/backups/backup-presentation'
+import { useAiModelLabels } from '@/shared/ui/ai/use-ai-model-labels'
+import { useBackupPresentation } from '@/shared/ui/backups/use-backup-presentation'
 import { buildOverviewAlerts, type OverviewAlert, type OverviewAlertTone } from '../model/overview-alerts'
 import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
 
@@ -115,7 +117,18 @@ export const OverviewAlerts = ({ initialInputs }: { initialInputs: OverviewAlert
       query.state.data?.backupJobs && activeBackupJob(query.state.data.backupJobs) ? 5000 : 30_000
   })
   // Measured against when the inputs were read, so the server and the browser render the same list.
-  const alerts = useMemo(() => (data ? buildOverviewAlerts(data, Date.parse(data.collectedAt)) : []), [data])
+  const aiLabels = useAiModelLabels()
+  const backupPresentation = useBackupPresentation()
+  const alerts = useMemo(
+    () =>
+      data
+        ? buildOverviewAlerts(data, Date.parse(data.collectedAt), {
+            billingIssue: aiLabels.billingIssue,
+            backupProgress: backupPresentation.jobProgressText
+          })
+        : [],
+    [data, aiLabels, backupPresentation]
+  )
   const summary = summarize(alerts)
 
   useEffect(() => {

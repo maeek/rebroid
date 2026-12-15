@@ -26,7 +26,7 @@ import {
   type RestorePreflightProgress,
   type RestorePreflightReport
 } from '@/shared/contracts/backups'
-import { backupContentsSummary } from '@/shared/model/backups/backup-presentation'
+import { useBackupPresentation } from '@/shared/ui/backups/use-backup-presentation'
 import {
   egressRouteWarning,
   formatBackupTime,
@@ -93,6 +93,7 @@ const volumesFree = (space: RestorePreflightReport['space']) =>
   space.volumesFreeBytes === null ? 'free space unknown' : `${formatBytes(space.volumesFreeBytes)} free`
 
 const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
+  const presentation = useBackupPresentation()
   const { backup, devices, externalDevices, devicesOnlyHere, runningDevices, space, warnings } = report
   const warningLines = [
     ...(warnings.apiTokens > 0
@@ -113,7 +114,7 @@ const RestoreReport = ({ report }: { report: RestorePreflightReport }) => {
         <dt className='text-foreground-muted'>Made by</dt>
         <dd>{backup.rebroidVersion}</dd>
         <dt className='text-foreground-muted'>Contents</dt>
-        <dd>{backupContentsSummary(backup.options)}</dd>
+        <dd>{presentation.contentsSummary(backup.options)}</dd>
         <dt className='text-foreground-muted'>Passphrase</dt>
         <dd>{backup.passphraseProtected ? 'Protects the keys' : 'None, the keys are not protected'}</dd>
       </dl>

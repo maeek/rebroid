@@ -44,6 +44,46 @@
       "controller": "Sterowanie urządzeniem",
       "vision": "Rozpoznawanie obrazu",
       "planner": "Planowanie"
+    },
+    "billingIssue": {
+      "credit_balance_exhausted": "Wyczerpano środki OpenAI",
+      "organization_spend_limit_exceeded": "Osiągnięto limit wydatków organizacji OpenAI",
+      "project_spend_limit_exceeded": "Osiągnięto limit wydatków projektu OpenAI",
+      "organization_usage_limit_exceeded": "Osiągnięto limit użycia organizacji OpenAI",
+      "insufficient_quota": "Przekroczono limit OpenAI"
+    },
+    "billingNotice": "OpenAI odrzuciło żądanie modelu <when>{date} o {time} UTC</when>."
+  },
+  "androidRendering": {
+    "renderDeviceError": "Wpisz urządzenie renderowania DRM, na przykład /dev/dri/renderD128."
+  },
+  "backup": {
+    "phase": {
+      "awaitingWebSnapshot": "Kopiowanie bazy danych panelu",
+      "preparing": "Przygotowanie",
+      "stoppingDevices": "Zatrzymywanie urządzeń",
+      "databases": "Kopiowanie baz danych",
+      "apks": "Kopiowanie plików APK",
+      "volumes": "Kopiowanie danych urządzeń",
+      "finalizing": "Finalizowanie pliku",
+      "startingDevices": "Ponowne uruchamianie urządzeń",
+      "done": "Gotowe"
+    },
+    "contents": {
+      "deviceData": "Dane urządzeń",
+      "deviceDataWithoutUserFiles": "Dane urządzeń bez plików użytkownika",
+      "configuration": "Konfiguracja",
+      "activeProfiles": "aktywne profile",
+      "apks": "pliki APK",
+      "externalAdbKey": "zewnętrzny klucz ADB"
+    },
+    "progress": {
+      "withEstimate": "zapisano {written} z maksymalnie {estimate}",
+      "written": "zapisano {written}",
+      "finishing": "kończenie",
+      "timeLeftUnderMinute": "zostało mniej niż minuta",
+      "timeLeftMinutes": "zostało około {minutes} min",
+      "timeLeftHours": "zostało około {hours} h"
     }
   }
 }

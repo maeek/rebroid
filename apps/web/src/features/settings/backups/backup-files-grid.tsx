@@ -12,11 +12,8 @@ import { useFailureText } from '@/hooks/use-failure-text'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
 import { backupDownloadHref, type BackupFile, type BackupJob } from '@/shared/contracts/backups'
-import {
-  backupContentsSummary,
-  backupJobProgress,
-  backupJobProgressText
-} from '@/shared/model/backups/backup-presentation'
+import { backupJobProgress } from '@/shared/model/backups/backup-presentation'
+import { useBackupPresentation } from '@/shared/ui/backups/use-backup-presentation'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -78,30 +75,34 @@ const DownloadLink = ({ file }: { file: BackupFile }) => {
   )
 }
 
-const FileNameCell = ({ file, isNew }: { file: BackupFile; isNew: boolean }) => (
-  <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
-    <span className='flex min-w-0 items-center gap-2'>
-      <span className='truncate font-medium text-foreground'>{file.fileName}</span>
-      {isNew ? (
-        <Badge
-          variant='success'
-          className='shrink-0 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300'
-        >
-          New
-        </Badge>
-      ) : null}
-    </span>
-    <span className='truncate text-xs text-foreground-muted'>
-      {file.manifest ? backupContentsSummary(file.manifest.options) : 'Not a readable Rebroid backup'}
-      {file.manifest && !file.manifest.passphraseProtected ? ' · No passphrase' : null}
-    </span>
-  </div>
-)
+const FileNameCell = ({ file, isNew }: { file: BackupFile; isNew: boolean }) => {
+  const presentation = useBackupPresentation()
+  return (
+    <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>
+      <span className='flex min-w-0 items-center gap-2'>
+        <span className='truncate font-medium text-foreground'>{file.fileName}</span>
+        {isNew ? (
+          <Badge
+            variant='success'
+            className='shrink-0 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300'
+          >
+            New
+          </Badge>
+        ) : null}
+      </span>
+      <span className='truncate text-xs text-foreground-muted'>
+        {file.manifest ? presentation.contentsSummary(file.manifest.options) : 'Not a readable Rebroid backup'}
+        {file.manifest && !file.manifest.passphraseProtected ? ' · No passphrase' : null}
+      </span>
+    </div>
+  )
+}
 
 /** A running backup in its future row: phase, progress and time left, refreshed by the page's poll. */
 const RunningJobCell = ({ job, now }: { job: BackupJob; now: number }) => {
+  const presentation = useBackupPresentation()
   const percent = backupJobProgress(job)
-  const details = [backupJobProgressText(job, now)]
+  const details = [presentation.jobProgressText(job, now)]
   if (job.stoppedDeviceIds.length) details.push(stoppedDevicesText(job.stoppedDeviceIds.length))
   return (
     <div className={cn('grid min-w-0 gap-1', styles.settingsStack)}>

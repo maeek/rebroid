@@ -3,7 +3,7 @@ import { IconPencil, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { Section } from '@/components/ui/section'
-import { aiProviderKindLabel } from '@/shared/model/ai-model-catalog'
+import { useAiModelLabels } from '@/shared/ui/ai/use-ai-model-labels'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
@@ -43,6 +43,7 @@ export const ProvidersGrid = ({
 }) => {
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
+  const aiLabels = useAiModelLabels()
   const columns = useMemo<DataGridColumnDef<AutomationAiProvider>[]>(
     () => [
       {
@@ -79,7 +80,7 @@ export const ProvidersGrid = ({
               >
                 {baseUrl}
               </span>
-              <span className='text-xs text-foreground-muted'>{aiProviderKindLabel(kind)}</span>
+              <span className='text-xs text-foreground-muted'>{aiLabels.providerKind(kind)}</span>
               {issue ? <ProviderBillingIssueBadge issue={issue} /> : null}
             </div>
           )
@@ -122,7 +123,7 @@ export const ProvidersGrid = ({
         )
       }
     ],
-    [billingIssues]
+    [billingIssues, aiLabels]
   )
   const { rows: visibleProviders, searchItems } = useLocalGridSearch(providers, search, provider => ({
     key: provider.id,

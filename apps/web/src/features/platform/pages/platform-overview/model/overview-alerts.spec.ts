@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildOverviewAlerts } from './overview-alerts'
+import { buildOverviewAlerts as buildAlerts, type OverviewAlertLabels } from './overview-alerts'
 import type { BackupJob } from '@/shared/contracts/backups'
 import type { OverviewAlertInputs } from '@/shared/contracts/overview-alerts'
 
@@ -44,6 +44,11 @@ const job = (overrides: Partial<BackupJob>): BackupJob =>
     ...overrides
   }) as BackupJob
 
+const labels: OverviewAlertLabels = {
+  billingIssue: () => 'OpenAI quota exceeded',
+  backupProgress: () => 'Copying device data'
+}
+const buildOverviewAlerts = (value: OverviewAlertInputs, at: number) => buildAlerts(value, at, labels)
 const titles = (value: OverviewAlertInputs) => buildOverviewAlerts(value, now).map(alert => alert.title)
 
 describe('overview alerts', () => {

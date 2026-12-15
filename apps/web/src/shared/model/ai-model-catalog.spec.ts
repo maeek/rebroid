@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   aiModelDisplayName,
-  aiProviderKindLabel,
   catalogByRole,
   selectCatalogModel,
   selectCatalogProvider,
@@ -95,7 +94,6 @@ describe('AI model catalog', () => {
   })
 
   it('formats picker labels', () => {
-    expect(aiProviderKindLabel('openai-compatible')).toBe('OpenAI-compatible')
     expect(aiModelDisplayName(catalog[1].models[0])).toBe('Vision Default')
   })
 })

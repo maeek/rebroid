@@ -44,6 +44,46 @@
       "controller": "Device control",
       "vision": "Vision",
       "planner": "Planner"
+    },
+    "billingIssue": {
+      "credit_balance_exhausted": "OpenAI credits exhausted",
+      "organization_spend_limit_exceeded": "OpenAI organization spend limit reached",
+      "project_spend_limit_exceeded": "OpenAI project spend limit reached",
+      "organization_usage_limit_exceeded": "OpenAI organization usage limit reached",
+      "insufficient_quota": "OpenAI quota exceeded"
+    },
+    "billingNotice": "OpenAI rejected a model request on <when>{date} at {time} UTC</when>."
+  },
+  "androidRendering": {
+    "renderDeviceError": "Enter a DRM render device such as /dev/dri/renderD128."
+  },
+  "backup": {
+    "phase": {
+      "awaitingWebSnapshot": "Copying the web database",
+      "preparing": "Preparing",
+      "stoppingDevices": "Stopping devices",
+      "databases": "Copying databases",
+      "apks": "Copying APKs",
+      "volumes": "Copying device data",
+      "finalizing": "Finishing the file",
+      "startingDevices": "Starting devices again",
+      "done": "Done"
+    },
+    "contents": {
+      "deviceData": "Device data",
+      "deviceDataWithoutUserFiles": "Device data without user files",
+      "configuration": "Configuration",
+      "activeProfiles": "active profiles",
+      "apks": "APKs",
+      "externalAdbKey": "external ADB key"
+    },
+    "progress": {
+      "withEstimate": "{written} of up to {estimate} written",
+      "written": "{written} written",
+      "finishing": "finishing",
+      "timeLeftUnderMinute": "less than a minute left",
+      "timeLeftMinutes": "about {minutes} min left",
+      "timeLeftHours": "about {hours} h left"
     }
   }
 }
