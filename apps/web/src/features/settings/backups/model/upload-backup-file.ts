@@ -1,14 +1,30 @@
+import { ActionResultError } from '@/shared/actions/action-result'
 import { backupFileSchema, backupUploadUrl, type BackupFile } from '@/shared/contracts/backups'
 import { orchestratorErrorMessage } from '@/shared/model/failures/orchestrator-error'
 
-const failureMessage = 'Could not upload the backup.'
+/** The upload's own failure, in English with the key the console translates it with. */
+const failure = (forbidden = false) =>
+  forbidden
+    ? new ActionResultError({
+        message: 'You cannot upload backups. Sign in again as a platform administrator.',
+        messageKey: 'settingsBackups.upload.forbidden',
+        code: 'forbidden',
+        requestId: 'local'
+      })
+    : new ActionResultError({
+        message: 'Could not upload the backup.',
+        messageKey: 'settingsBackups.upload.failed',
+        code: 'upstream_error',
+        requestId: 'local'
+      })
 
 /** The orchestrator answers transfer routes with `{ code, message }`, not the BFF envelope. */
 const uploadFailure = (status: number, response: unknown) => {
-  if (status === 403) return 'You cannot upload backups. Sign in again as a platform administrator.'
-  if (!response || typeof response !== 'object') return failureMessage
+  if (status === 403) return failure(true)
+  if (!response || typeof response !== 'object') return failure()
   const { code, message } = response as { code?: unknown; message?: unknown }
-  return orchestratorErrorMessage(code, typeof message === 'string' ? message : '') ?? failureMessage
+  const known = orchestratorErrorMessage(code, typeof message === 'string' ? message : '')
+  return known ? new Error(known) : failure()
 }
 
 /**
@@ -41,14 +57,14 @@ export const uploadBackupFile = (
     }
     request.onload = () => {
       if (request.status < 200 || request.status >= 300) {
-        reject(new Error(uploadFailure(request.status, request.response)))
+        reject(uploadFailure(request.status, request.response))
         return
       }
       const stored = backupFileSchema.safeParse(request.response)
       if (stored.success) resolve(stored.data)
-      else reject(new Error(failureMessage))
+      else reject(failure())
     }
-    request.onerror = () => reject(new Error(failureMessage))
+    request.onerror = () => reject(failure())
     request.onabort = canceled
     signal?.addEventListener('abort', abort, { once: true })
     request.onloadend = () => signal?.removeEventListener('abort', abort)

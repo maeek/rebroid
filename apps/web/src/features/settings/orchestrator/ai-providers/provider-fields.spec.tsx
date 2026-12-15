@@ -62,7 +62,7 @@ describe('AI provider fields', () => {
 
       await advance(10_000)
       expect(screen.getByRole('alert')).toHaveTextContent('OpenAI credits exhausted')
-      expect(screen.getByRole('alert')).toHaveTextContent('2026-11-12 at 12:00:00 UTC')
+      expect(screen.getByRole('alert')).toHaveTextContent('Nov 12, 2026, 12:00:00 PM')
       expect(screen.getByRole('cell', { name: /OpenAI credits exhausted/ })).toBeInTheDocument()
 
       await advance(10_000)

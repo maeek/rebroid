@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { IconRestore } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { OperationProgress } from '@/components/ui/operation-progress'
@@ -17,6 +18,8 @@ import { RestoringScreen } from './restoring-screen'
  * made on another host, checks it and restores it instead of setting the instance up from scratch.
  */
 export const SetupRestore = () => {
+  const t = useTranslations('settingsBackups.setup')
+  const tRestoring = useTranslations('settingsBackups.restoring')
   const failureText = useFailureText()
   const fileInput = useRef<HTMLInputElement>(null)
   const uploadAbort = useRef<AbortController | null>(null)
@@ -43,7 +46,7 @@ export const SetupRestore = () => {
       setDialogOpen(true)
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
-        setUploadError(failureText.message(error, 'Could not upload the backup.'))
+        setUploadError(failureText.message(error, t('uploadFailed')))
     } finally {
       uploadAbort.current = null
       setUpload(null)
@@ -62,7 +65,7 @@ export const SetupRestore = () => {
             // The restored accounts replace this one, so sign in with an account from the backup.
             onBack={() => window.location.assign('/login')}
             onBlockedClose={() => setRestoring(false)}
-            blockedCloseLabel='Back to setup'
+            blockedCloseLabel={tRestoring('backToSetup')}
           />
         </Surface>
       </div>
@@ -78,12 +81,9 @@ export const SetupRestore = () => {
           id='setup-restore-heading'
           className='text-base font-medium'
         >
-          Moving from another host?
+          {t('heading')}
         </h2>
-        <p className='text-sm text-foreground-muted'>
-          Restore a backup to bring back its accounts, devices, workflows and settings. Its own accounts replace this
-          one.
-        </p>
+        <p className='text-sm text-foreground-muted'>{t('description')}</p>
       </div>
       <input
         ref={fileInput}
@@ -101,22 +101,22 @@ export const SetupRestore = () => {
       {upload ? (
         <Notice
           tone='info'
-          title={`Uploading ${upload.fileName}`}
-          description={`${upload.percent}% sent. Keep this page open.`}
+          title={t('uploadingTitle', { fileName: upload.fileName })}
+          description={t('uploadingDescription', { percent: upload.percent })}
           actions={
             <Button
               size='sm'
               variant='outline'
               onClick={() => uploadAbort.current?.abort()}
             >
-              Cancel upload
+              {t('cancelUpload')}
             </Button>
           }
         >
           <OperationProgress
             className='mt-1'
             value={upload.percent}
-            label='Upload progress'
+            label={t('uploadProgress')}
           />
         </Notice>
       ) : (
@@ -127,7 +127,7 @@ export const SetupRestore = () => {
             onClick={() => fileInput.current?.click()}
           >
             <IconRestore className='size-4' />
-            Restore from backup
+            {t('restoreFromBackup')}
           </Button>
           {fileName && !dialogOpen ? (
             <Button
@@ -135,7 +135,7 @@ export const SetupRestore = () => {
               variant='ghost'
               onClick={() => setDialogOpen(true)}
             >
-              Check {fileName} again
+              {t('checkAgain', { fileName })}
             </Button>
           ) : null}
         </div>
@@ -143,7 +143,7 @@ export const SetupRestore = () => {
       {uploadError ? (
         <Notice
           tone='danger'
-          title='Could not upload the backup'
+          title={t('uploadFailedTitle')}
           description={uploadError}
         />
       ) : null}

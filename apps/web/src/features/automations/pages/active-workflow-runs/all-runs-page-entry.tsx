@@ -5,8 +5,7 @@ import { listWorkflowDeviceNames } from '@/server/orchestrator/automations/workf
 import { requireFeature } from '@/server/orchestrator/features'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
 import { historyQueryFromSearchParams, type WorkflowGridSearchParams } from '@/shared/model/workflow-grid-query'
-import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
-import { AllRunsContent } from './all-runs-content'
+import { AllRunsContent, AllRunsUnavailable } from './all-runs-content'
 
 export async function AllRunsPageEntry({ searchParams }: { searchParams: Promise<WorkflowGridSearchParams> }) {
   await requireFeature('feature.workflows')
@@ -22,14 +21,7 @@ export async function AllRunsPageEntry({ searchParams }: { searchParams: Promise
         const page = await searchWorkflowRunHistory(user, undefined, query, targets)
         return { targets, workflows, page }
       }}
-      fallback={requestId => (
-        <PlatformRouteUnavailable
-          title='All runs'
-          description='Review workflow executions.'
-          requestId={requestId}
-          section={{ label: 'Workflows' }}
-        />
-      )}
+      fallback={requestId => <AllRunsUnavailable requestId={requestId} />}
     >
       {({ targets, workflows, page }) => (
         <AllRunsContent

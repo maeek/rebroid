@@ -1,4 +1,4 @@
-import { auditActionLabel, auditValueLabel } from '@/shared/model/audit-event-presentation'
+import { auditActionLabel, auditValueLabel, type AuditMessages } from '@/shared/model/audit-event-presentation'
 import type { ActivityFacets, ActivityFilterEntry } from './activity-types'
 import type { AuditEvent, AuditFilterValues } from '@/shared/contracts/audit'
 
@@ -20,31 +20,33 @@ export const compactActivityParams = (values: Record<string, string | number | u
   return params
 }
 
-export const activityFilterEntries = (filters: AuditFilterValues, facets: ActivityFacets): ActivityFilterEntry[] => {
+/** The translated name of each filter, and the audit labels for its value. */
+export type ActivityFilterText = { names: Record<keyof AuditFilterValues, string>; audit: AuditMessages }
+
+export const activityFilterEntries = (
+  filters: AuditFilterValues,
+  facets: ActivityFacets,
+  { names, audit }: ActivityFilterText
+): ActivityFilterEntry[] => {
   const entries: ActivityFilterEntry[] = []
-  const add = (key: keyof AuditFilterValues, label: string, value: string | undefined) => {
-    if (value) entries.push({ key, label, value })
+  const add = (key: keyof AuditFilterValues, value: string | undefined) => {
+    if (value) entries.push({ key, label: names[key], value })
   }
 
-  add('search', 'Search', filters.search)
+  add('search', filters.search)
   add(
     'actor',
-    'Actor',
     filters.actor ? (facets.actors.find(actor => actor.id === filters.actor)?.label ?? filters.actor) : undefined
   )
-  add('category', 'Category', filters.category ? auditValueLabel(filters.category) : undefined)
-  add('action', 'Action', filters.action ? auditActionLabel(filters.action) : undefined)
-  add('resourceType', 'Resource', filters.resourceType ? auditValueLabel(filters.resourceType) : undefined)
-  add('resourceId', 'Resource ID', filters.resourceId)
-  add('outcome', 'Outcome', filters.outcome ? auditValueLabel(filters.outcome) : undefined)
-  add('from', 'From (UTC)', dateInputValue(filters.from))
-  add('to', 'To (UTC)', dateInputValue(filters.to))
+  add('category', filters.category ? auditValueLabel(filters.category, audit) : undefined)
+  add('action', filters.action ? auditActionLabel(filters.action, audit) : undefined)
+  add('resourceType', filters.resourceType ? auditValueLabel(filters.resourceType, audit) : undefined)
+  add('resourceId', filters.resourceId)
+  add('outcome', filters.outcome ? auditValueLabel(filters.outcome, audit) : undefined)
+  add('from', dateInputValue(filters.from))
+  add('to', dateInputValue(filters.to))
 
   return entries
 }
 
 export const outcomeTone = (outcome: AuditEvent['outcome']) => (outcome === 'failure' ? 'danger' : 'neutral')
-
-const countFormatter = new Intl.NumberFormat()
-
-export const metricNumber = (value: number) => countFormatter.format(value)

@@ -1,4 +1,28 @@
+import englishAudit from '@/i18n/messages/en/audit.json'
 import type { AuditEvent } from '@/shared/contracts/audit'
+
+/**
+ * Reads an `audit` namespace message such as `action.auth.login.success` or `value.failure`. Returns undefined when
+ * the active language has no message for the key, so the label falls back to the generated English text.
+ */
+export type AuditMessages = (key: string) => string | undefined
+
+type MessageTree = { readonly [key: string]: string | MessageTree }
+
+/** A lookup over an `audit` message tree. Only string leaves count: a code that prefixes other codes has no message. */
+export const auditMessageLookup =
+  (tree: MessageTree): AuditMessages =>
+  key => {
+    let node: string | MessageTree | undefined = tree
+    for (const part of key.split('.')) {
+      if (typeof node !== 'object' || !Object.hasOwn(node, part)) return undefined
+      node = node[part]
+    }
+    return typeof node === 'string' ? node : undefined
+  }
+
+/** The English messages, for server code and exports that stay in the source language. */
+export const englishAuditMessages = auditMessageLookup(englishAudit)
 
 const terms: Record<string, string> = {
   ai: 'AI',
@@ -20,42 +44,13 @@ const activityTerm = (value: string) =>
     })
     .join(' ')
 
-export const auditValueLabel = (value: string) => {
+const generatedValueLabel = (value: string) => {
   const text = activityTerm(value)
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-const actionLabels: Record<string, string> = {
-  'auth.login.success': 'Sign in',
-  'auth.login.failure': 'Sign in',
-  'auth.login.lockout': 'Sign-in lockout',
-  'auth.sessions.revoke': 'Sign out sessions',
-  'auth.sessions.revoke_all': 'Sign out everyone',
-  'auth.account.disabled_inactive': 'Disable inactive account',
-  'settings.account_policy.update': 'Update account policy',
-  'settings.account_policy.reset': 'Restore account policy defaults',
-  'auth.primary_credentials.success': 'Verify sign-in credentials',
-  'auth.primary_credentials.failure': 'Verify sign-in credentials',
-  'settings.features.update': 'Update platform features',
-  'settings.orchestrator.update': 'Update runtime defaults',
-  'settings.orchestrator.reset': 'Restore runtime defaults',
-  'settings.web.update': 'Update web settings',
-  'audit.purge': 'Purge audit log',
-  'audit.retention.update': 'Update audit retention',
-  'backup.created': 'Create backup',
-  'backup.cancelled': 'Cancel backup',
-  'backup.downloaded': 'Download backup',
-  'backup.uploaded': 'Upload backup',
-  'backup.deleted': 'Delete backup',
-  'backup.restore.requested': 'Request restore',
-  'backup.restored': 'Restore backup',
-  'egress_gateway.rename': 'Rename egress gateway',
-  'egress_gateway.test': 'Test egress gateway',
-  'egress_gateway.attach': 'Attach egress gateway container',
-  'egress_gateway.rebuild': 'Rebuild egress gateway',
-  'egress_gateway.container_replaced': 'Replace egress gateway container',
-  'application.network.route': 'Change internet route'
-}
+export const auditValueLabel = (value: string, messages: AuditMessages = englishAuditMessages) =>
+  messages(`value.${value}`) ?? generatedValueLabel(value)
 
 const actionObjects: Record<string, string> = {
   application: 'application',
@@ -73,35 +68,63 @@ const actionObjects: Record<string, string> = {
 
 const actionVerbs = ['create', 'update', 'delete', 'start', 'stop', 'clone', 'remove']
 
-export const auditActionLabel = (action: string) => {
-  if (Object.hasOwn(actionLabels, action)) return actionLabels[action]
+/** The English label for an action code without a message. */
+const generatedActionLabel = (action: string) => {
   const parts = action.split('.')
   const verb = parts.pop() ?? ''
   const scope = parts.join('.')
   const object = Object.hasOwn(actionObjects, scope) ? actionObjects[scope] : undefined
   if (object && actionVerbs.includes(verb)) {
-    return `${auditValueLabel(verb)} ${object}`
+    return `${generatedValueLabel(verb)} ${object}`
   }
-  return auditValueLabel(action)
+  return generatedValueLabel(action)
 }
 
-export const auditActorLabel = (event: AuditEvent) =>
-  event.actorUsername || event.actorLabel.trim() || event.actorUserId || 'System'
+export const auditActionLabel = (action: string, messages: AuditMessages = englishAuditMessages) =>
+  messages(`action.${action}`) ?? generatedActionLabel(action)
 
-export const auditTargetLabel = (event: AuditEvent) => {
+export const auditActorLabel = (event: AuditEvent, messages: AuditMessages = englishAuditMessages) =>
+  event.actorUsername ||
+  event.actorLabel.trim() ||
+  event.actorUserId ||
+  (messages('actor.system') ?? englishAuditMessages('actor.system') ?? '')
+
+export const auditTargetLabel = (event: AuditEvent, messages: AuditMessages = englishAuditMessages) => {
   const label = event.resourceLabel?.trim()
   if (label) return label
-  if (event.resourceType) return auditValueLabel(event.resourceType)
+  if (event.resourceType) return auditValueLabel(event.resourceType, messages)
   if (event.resourceId) return event.resourceId
   return '—'
 }
 
+const messageKeys = (tree: MessageTree, path = ''): string[] =>
+  Object.entries(tree).flatMap(([key, value]) =>
+    typeof value === 'string' ? [`${path}${key}`] : messageKeys(value, `${path}${key}.`)
+  )
+
 const searchableActions = [
-  ...Object.keys(actionLabels),
-  ...Object.keys(actionObjects).flatMap(scope => actionVerbs.map(verb => `${scope}.${verb}`))
+  ...new Set([
+    ...messageKeys(englishAudit.action),
+    ...Object.keys(actionObjects).flatMap(scope => actionVerbs.map(verb => `${scope}.${verb}`))
+  ])
 ].map(action => ({ action, label: auditActionLabel(action).toLowerCase() }))
 
 export const auditActionsMatchingSearch = (search: string) => {
   const text = search.trim().toLowerCase().replace(/\s+/g, ' ')
   return searchableActions.filter(item => item.label.includes(text)).map(item => item.action)
 }
+
+/** The parts of a next-intl `audit` translator the labels read. Method syntax keeps typed translators assignable. */
+export interface AuditTranslator {
+  has(key: string): boolean
+  raw(key: string): unknown
+}
+
+/** Audit labels in the translator's language. */
+export const auditMessagesFrom =
+  (t: AuditTranslator): AuditMessages =>
+  key => {
+    if (!t.has(key)) return undefined
+    const message = t.raw(key)
+    return typeof message === 'string' ? message : undefined
+  }

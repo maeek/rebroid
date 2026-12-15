@@ -3,6 +3,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { FieldChangesProvider, fieldValuesEqual } from '@/components/ui/field-changes'
@@ -36,6 +37,7 @@ export const UserEditPage = ({
   groups: UserGroup[]
   children?: ReactNode
 }) => {
+  const t = useTranslations('settingsUsers')
   const failureText = useFailureText()
   const router = useRouter()
   const [draft, setDraft] = useState(() => toUserDraft(user))
@@ -70,7 +72,7 @@ export const UserEditPage = ({
       router.refresh()
     } catch (error) {
       toast({
-        title: 'Could not save user',
+        title: t('userEditor.saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -87,8 +89,8 @@ export const UserEditPage = ({
       <EditorPage className='gap-2'>
         <CompactPageHeader
           inlineActions
-          section={{ label: 'Users & groups' }}
-          trail={[{ label: 'Users', href: '/security/users' }]}
+          section={{ label: t('page.section') }}
+          trail={[{ label: t('page.users'), href: '/security/users' }]}
           breadcrumbLabel={user.username}
           title={draft.name || draft.username}
           leading={
@@ -106,9 +108,9 @@ export const UserEditPage = ({
           }
           description={
             <>
-              Account settings, quotas, groups, and permissions.
+              {t('userEditor.description')}
               {user.passwordChangeRequired ? (
-                <span className='mt-2 block text-warning sm:hidden'>Password change required</span>
+                <span className='mt-2 block text-warning sm:hidden'>{t('userEditor.passwordChangeRequired')}</span>
               ) : null}
             </>
           }
@@ -119,18 +121,18 @@ export const UserEditPage = ({
                   variant='warning'
                   className='max-sm:hidden'
                 >
-                  Password change required
+                  {t('userEditor.passwordChangeRequired')}
                 </Badge>
               ) : null}
               <MutationButton
                 pending={isSaving}
-                pendingLabel='Saving…'
+                pendingLabel={t('userEditor.saving')}
                 success={saveFeedback.saved}
                 disabled={avatarPending}
                 onClick={() => void saveUser()}
               >
                 <IconDeviceFloppy className='size-4' />
-                Save User
+                {t('userEditor.save')}
               </MutationButton>
             </>
           }
@@ -154,7 +156,7 @@ export const UserEditPage = ({
               permissionsAction={
                 <GroupMembershipDialog
                   {...membership}
-                  label='Edit group membership'
+                  label={t('membership.dialogTitle')}
                 />
               }
               permissions={
@@ -163,7 +165,7 @@ export const UserEditPage = ({
                   disabled={busy}
                 />
               }
-              quotasDescription='Effective limits from the selected groups.'
+              quotasDescription={t('userEditor.quotasDescription')}
               quotas={<EffectiveQuotaFields quotas={effectiveAccess.quotas} />}
             />
           </fieldset>

@@ -1,12 +1,15 @@
 import { formatUtcDate, formatUtcTime } from '@/lib/format'
-import { formatBytes } from '@/lib/format-bytes'
-import { countLabel } from '@/lib/plural'
+import type { Formatters } from '@/lib/formatters'
 import type {
   RestorePreflightError,
   RestorePreflightProgress,
   RestorePreflightReport,
   RestoreResult
 } from '@/shared/contracts/backups'
+import type { useTranslations } from 'next-intl'
+
+/** The translator for the Backups settings copy. */
+export type BackupsTranslator = ReturnType<typeof useTranslations<'settingsBackups'>>
 
 export interface RestorePreflightFailure {
   title: string
@@ -15,82 +18,75 @@ export interface RestorePreflightFailure {
   retryPassphrase?: true
 }
 
-const generic: RestorePreflightFailure = {
-  title: 'Could not check the backup',
-  description: 'Rebroid could not check this backup. Nothing was changed. Check the orchestrator logs, then try again.'
-}
+const authored = {
+  archive_invalid: 'archiveInvalid',
+  unknown_format: 'unknownFormat',
+  checksum_mismatch: 'checksumMismatch',
+  insufficient_space: 'insufficientSpace',
+  preparer_failed: 'preparerFailed'
+} as const
 
-const authored: Record<string, RestorePreflightFailure> = {
-  archive_invalid: { title: 'Backup is damaged', description: 'The file is not a readable Rebroid backup.' },
-  unknown_format: {
-    title: 'Unknown backup format',
-    description: 'This Rebroid cannot read the format of this backup. Update Rebroid, then try again.'
-  },
-  checksum_mismatch: {
-    title: 'Backup is damaged',
-    description: 'A file in the backup does not match its checksum. Copy the backup again, then retry.'
-  },
-  insufficient_space: {
-    title: 'Not enough space',
-    description: 'There is not enough free space in the backups directory to check this backup.'
-  },
-  preparer_failed: {
-    title: 'Backup cannot be prepared',
-    description: "The backup's databases could not be upgraded for this Rebroid. Check the orchestrator logs."
-  }
-}
+const failureFor = (t: BackupsTranslator, key: (typeof authored)[keyof typeof authored] | 'generic') => ({
+  title: t(`check.failed.${key}.title`),
+  description: t(`check.failed.${key}.description`)
+})
+
+const isAuthoredCode = (code: string): code is keyof typeof authored => Object.hasOwn(authored, code)
 
 /** Console wording for a failed restore check. Raw failure messages stay out of the console. */
-export const restorePreflightFailure = (error: RestorePreflightError | undefined): RestorePreflightFailure => {
-  if (!error) return generic
+export const restorePreflightFailure = (
+  t: BackupsTranslator,
+  error: RestorePreflightError | undefined
+): RestorePreflightFailure => {
+  if (!error) return failureFor(t, 'generic')
   if (error.code === 'passphrase_required')
     return {
-      title: 'Passphrase needed',
-      description: 'This backup is protected by a passphrase. Enter it and check again.',
+      title: t('check.failed.passphraseRequired.title'),
+      description: t('check.failed.passphraseRequired.description'),
       retryPassphrase: true
     }
   if (error.code === 'wrong_passphrase')
     return {
-      title: 'Wrong passphrase',
-      description: 'The passphrase does not open this backup. Check it and try again.',
+      title: t('check.failed.wrongPassphrase.title'),
+      description: t('check.failed.wrongPassphrase.description'),
       retryPassphrase: true
     }
   if (error.code === 'backup_newer') {
     const version = error.details?.requiredVersion
-    const target = typeof version === 'string' && version.trim() ? version.trim() : 'the version that made it'
     return {
-      title: 'Backup is newer than this Rebroid',
+      title: t('check.failed.backupNewer.title'),
       description:
-        'This backup was made by a newer Rebroid. ' + `Update this instance to ${target} or later, then restore it.`
+        typeof version === 'string' && version.trim()
+          ? t('check.failed.backupNewer.description', { version: version.trim() })
+          : t('check.failed.backupNewer.descriptionUnknown')
     }
   }
   // Authored by the orchestrator for operators; it names environment variables, never their values.
   if (error.code === 'environment_keys')
-    return { title: 'Keys are set in the environment', description: error.message.trim() || generic.description }
-  return authored[error.code] ?? generic
-}
-
-const checkPhaseLabels: Record<RestorePreflightProgress['phase'], string> = {
-  starting: 'Starting the check',
-  opening_secrets: 'Opening the backup with the passphrase',
-  checking_compatibility: 'Checking that this Rebroid can restore it',
-  verifying: 'Checking every file in the backup',
-  preparing_web: 'Preparing a copy of the accounts database',
-  preparing_orchestrator: 'Preparing a copy of the devices and workflows database',
-  recording: 'Saving the checked files',
-  reporting: 'Comparing the backup with this instance'
+    return {
+      title: t('check.failed.environmentKeys.title'),
+      description: error.message.trim() || t('check.failed.generic.description')
+    }
+  return failureFor(t, isAuthoredCode(error.code) ? authored[error.code] : 'generic')
 }
 
 /** What a running restore check is doing. Only reading every file takes long, so only it has a percentage. */
-export const restoreCheckProgress = (progress: RestorePreflightProgress | undefined) => {
+export const restoreCheckProgress = (
+  t: BackupsTranslator,
+  bytes: Formatters['bytes'],
+  progress: RestorePreflightProgress | undefined
+) => {
   const phase = progress?.phase ?? 'starting'
   const total = progress?.totalBytes ?? null
   const measured = phase === 'verifying' && total !== null && total > 0 && progress !== undefined
   return {
-    label: checkPhaseLabels[phase],
+    label: t(`check.phase.${phase}`),
     percent: measured ? Math.min(100, Math.floor((progress.bytesVerified / total) * 100)) : null,
     detail: measured
-      ? `${formatBytes(progress.bytesVerified, { precision: 'compact' })} of ${formatBytes(total, { precision: 'compact' })} checked`
+      ? t('check.detail', {
+          verified: bytes(progress.bytesVerified, { precision: 'compact' }),
+          total: bytes(total, { precision: 'compact' })
+        })
       : null
   }
 }
@@ -123,25 +119,26 @@ export const restoreSpaceShortfall = (
 type EgressRouteWarning = NonNullable<RestoreResult['warnings']['egressRoutes']>[number]
 
 /** A device that keeps its egress gateway through a restore has no internet until the gateway's container runs here. */
-export const egressRouteWarning = (route: EgressRouteWarning, when: 'before' | 'after') =>
-  `${route.name} ${when === 'before' ? 'will stay' : 'stays'} on egress gateway ${route.gatewayName} and has no internet until container ${route.containerName} runs on this host.`
+export const egressRouteWarning = (t: BackupsTranslator, route: EgressRouteWarning, when: 'before' | 'after') =>
+  t(`restoreResult.egressRoute.${when}`, {
+    name: route.name,
+    gateway: route.gatewayName,
+    container: route.containerName
+  })
 
 /** What still needs attention after a restore, one line each. */
-export const restoreResultWarnings = (result: RestoreResult) => {
+export const restoreResultWarnings = (t: BackupsTranslator, result: RestoreResult) => {
   const { warnings } = result
   const lines: string[] = []
-  if (warnings.apiTokens > 0)
-    lines.push(
-      `${countLabel(warnings.apiTokens, 'API token', 'API tokens')} from the backup ${warnings.apiTokens === 1 ? 'is' : 'are'} valid again, including any revoked since it was made. Revoke the ones you no longer use.`
-    )
+  if (warnings.apiTokens > 0) lines.push(t('restoreResult.warnings.apiTokens', { count: warnings.apiTokens }))
   for (const device of warnings.imagesToRebuild)
-    lines.push(`${device.name} needs its runtime image rebuilt (${device.image}).`)
-  for (const device of warnings.skippedDevices) lines.push(`${device.name} was not in the backup: ${device.message}`)
-  for (const device of warnings.reattachDevices) lines.push(`${device.name} must be attached again.`)
-  for (const route of warnings.egressRoutes ?? []) lines.push(egressRouteWarning(route, 'after'))
-  for (const volume of warnings.untrackedVolumes)
-    lines.push(`Rebroid no longer tracks volume ${volume}. It was left in place.`)
+    lines.push(t('restoreResult.warnings.imageRebuild', { name: device.name, image: device.image }))
+  for (const device of warnings.skippedDevices)
+    lines.push(t('restoreResult.warnings.skippedDevice', { name: device.name, message: device.message }))
+  for (const device of warnings.reattachDevices) lines.push(t('restoreResult.warnings.reattach', { name: device.name }))
+  for (const route of warnings.egressRoutes ?? []) lines.push(egressRouteWarning(t, route, 'after'))
+  for (const volume of warnings.untrackedVolumes) lines.push(t('restoreResult.warnings.untrackedVolume', { volume }))
   if (result.status === 'succeeded' && !result.deviceDataRollbackAvailable)
-    lines.push('Device data was replaced without a copy, so it cannot be rolled back.')
+    lines.push(t('restoreResult.warnings.noRollback'))
   return lines
 }

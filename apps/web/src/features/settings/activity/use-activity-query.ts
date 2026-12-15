@@ -1,11 +1,13 @@
 import { useMemo } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { usePhoneViewport } from '@/hooks/use-phone-viewport'
 import { getBff } from '@/lib/http/bff'
 import { serializeSortParam } from '@/shared/model/search-params'
 import { useAppendedPages } from '@/shared/ui/data-grid/use-appended-pages'
 import { useRoutedGridQuery } from '@/shared/ui/data-grid/use-routed-grid-query'
 import { activityFilterEntries, compactActivityParams } from './activity-format'
+import { useAuditMessages } from './use-audit-messages'
 import type { ActivityEventsTableProps } from './activity-types'
 import type { AuditEventPage, AuditFilterValues } from '@/shared/contracts/audit'
 import type { SortingState } from '@tanstack/react-table'
@@ -26,6 +28,8 @@ export const useActivityQuery = ({
   loading
 }: ActivityEventsTableProps) => {
   const router = useRouter()
+  const t = useTranslations('settingsActivity')
+  const audit = useAuditMessages()
   const basePath = application
     ? (application.href ?? `/devices/${encodeURIComponent(application.id)}`)
     : '/security/audit-log'
@@ -85,7 +89,7 @@ export const useActivityQuery = ({
       )
       return { items: page.events, total: page.total }
     },
-    itemLabel: 'events'
+    itemLabel: t('table.itemLabel')
   })
 
   const pushParams = (patch: QueryPatch) => {
@@ -104,7 +108,24 @@ export const useActivityQuery = ({
   }
 
   const exportParams = compactActivityParams({ ...filters, ...appScope, sort: serializeSortParam(sorting) })
-  const activeFilters = useMemo(() => activityFilterEntries(filters, facets), [filters, facets])
+  const activeFilters = useMemo(
+    () =>
+      activityFilterEntries(filters, facets, {
+        names: {
+          search: t('filter.names.search'),
+          actor: t('filter.names.actor'),
+          category: t('filter.names.category'),
+          action: t('filter.names.action'),
+          resourceType: t('filter.names.resourceType'),
+          resourceId: t('filter.names.resourceId'),
+          outcome: t('filter.names.outcome'),
+          from: t('filter.names.from'),
+          to: t('filter.names.to')
+        },
+        audit
+      }),
+    [filters, facets, t, audit]
+  )
 
   return {
     activeFilters,

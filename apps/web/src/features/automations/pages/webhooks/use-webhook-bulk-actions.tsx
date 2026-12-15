@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useFormatter, useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
@@ -14,18 +15,17 @@ import type { WebhookEndpointSummary } from '@/shared/contracts/webhooks'
 type WebhookBulkPending = 'enable' | 'disable' | 'delete'
 type WebhookBulkConfirmation = 'disable' | 'delete'
 
-const webhookCount = (count: number) => `${count} ${count === 1 ? 'webhook' : 'webhooks'}`
-
-const affectedWorkflowsText = (endpoints: readonly WebhookEndpointSummary[]) => {
-  const workflows = [...new Set(endpoints.flatMap(endpoint => endpoint.affectedWorkflows ?? []))]
-  return workflows.length ? ` Affected workflows: ${workflows.join(', ')}.` : ''
-}
+const affectedWorkflows = (endpoints: readonly WebhookEndpointSummary[]) => [
+  ...new Set(endpoints.flatMap(endpoint => endpoint.affectedWorkflows ?? []))
+]
 
 /**
  * Bulk enable, disable and delete for the selected webhooks among `rows`, the rows on screen, with one summary toast
  * per action. A row hidden by search leaves the selection, so a bulk action never reaches a row the user cannot see.
  */
 export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], enabled: boolean) {
+  const t = useTranslations('automationPages.webhooks')
+  const format = useFormatter()
   const failureText = useFailureText()
   const router = useRouter()
   const { selectedIds, setSelectedIds, deselect } = useRowSelection(rows)
@@ -66,44 +66,47 @@ export function useWebhookBulkActions(rows: readonly WebhookEndpointSummary[], e
 
   const enableSelected = () =>
     bulk('enable', enableTargets, endpoint => setWebhookEnabledAction(endpoint.id, true), {
-      successTitle: 'Selected webhooks enabled',
-      failureTitle: 'Some webhooks could not be updated'
+      successTitle: t('bulk.enabled'),
+      failureTitle: t('bulk.updateFailed')
     })
 
   const disableSelected = () =>
     bulk('disable', disableTargets, endpoint => setWebhookEnabledAction(endpoint.id, false), {
-      successTitle: 'Selected webhooks disabled',
-      failureTitle: 'Some webhooks could not be updated'
+      successTitle: t('bulk.disabled'),
+      failureTitle: t('bulk.updateFailed')
     })
 
   const deleteSelected = () =>
     bulk('delete', selected, endpoint => deleteWebhookAction(endpoint.id), {
-      successTitle: 'Selected webhooks deleted',
-      failureTitle: 'Some webhooks could not be deleted'
+      successTitle: t('bulk.deleted'),
+      failureTitle: t('bulk.deleteFailed')
     })
 
   const request = (kind: WebhookBulkConfirmation, targets: readonly WebhookEndpointSummary[]) => {
     if (!pendingRef.current && targets.length > 0) setConfirmation(kind)
   }
 
-  const count = webhookCount(confirmationTargets.length)
+  const count = confirmationTargets.length
+  const withScope = (description: string, endpoints: readonly WebhookEndpointSummary[]) => {
+    const workflows = affectedWorkflows(endpoints)
+    return workflows.length
+      ? description + ' ' + t('actions.affectedWorkflows', { workflows: format.list(workflows) })
+      : description
+  }
   const dialogCopy =
     confirmation === 'disable'
       ? {
-          title: `Disable ${count}?`,
-          description:
-            'The selected webhooks will stop accepting deliveries for all listeners.' +
-            affectedWorkflowsText(disableTargets),
-          confirmLabel: `Disable ${count}`,
-          pendingLabel: 'Disabling…',
+          title: t('bulk.disableTitle', { count }),
+          description: withScope(t('bulk.disableDescription'), disableTargets),
+          confirmLabel: t('bulk.disableConfirm', { count }),
+          pendingLabel: t('bulk.disabling'),
           tone: 'warning' as const
         }
       : {
-          title: `Delete ${count}?`,
-          description:
-            'Delete the selected webhooks and their listeners and revoke their URLs.' + affectedWorkflowsText(selected),
-          confirmLabel: `Delete ${count}`,
-          pendingLabel: 'Deleting…',
+          title: t('bulk.deleteTitle', { count }),
+          description: withScope(t('bulk.deleteDescription'), selected),
+          confirmLabel: t('bulk.deleteConfirm', { count }),
+          pendingLabel: t('bulk.deleting'),
           tone: 'danger' as const
         }
   const confirmDialog = (

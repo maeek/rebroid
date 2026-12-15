@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { IconFilter } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   ResponsiveDialog,
@@ -14,6 +15,7 @@ import { useDialogPayload } from '@/hooks/use-dialog-payload'
 import { auditActorLabel, auditTargetLabel } from '@/shared/model/audit-event-presentation'
 import { useActivityController, useActivityData } from '../activity-context'
 import styles from '../activity-events.module.css'
+import { useAuditMessages } from '../use-audit-messages'
 import { ActivityEventDetail } from './activity-event-detail'
 import type { ActivityEventNavigation } from './activity-event-detail'
 import type { AuditEvent } from '@/shared/contracts/audit'
@@ -40,6 +42,8 @@ export const useDockedActivityInspector = () => {
 }
 
 const useInspectorProps = (event: AuditEvent | null) => {
+  const t = useTranslations('settingsActivity.detail')
+  const audit = useAuditMessages()
   const controller = useActivityController()
   const { application, loading } = useActivityData()
   const close = () => controller.setSelectedEvent(null)
@@ -70,7 +74,7 @@ const useInspectorProps = (event: AuditEvent | null) => {
             onClick={() => controller.setFilterValue('actor', actorId)}
           >
             <IconFilter />
-            Events by {auditActorLabel(event)}
+            {t('eventsBy', { actor: auditActorLabel(event, audit) })}
           </Button>
         ) : null}
         {event.resourceId ? (
@@ -85,7 +89,7 @@ const useInspectorProps = (event: AuditEvent | null) => {
             }
           >
             <IconFilter />
-            Events on {auditTargetLabel(event)}
+            {t('eventsOn', { target: auditTargetLabel(event, audit) })}
           </Button>
         ) : null}
       </>
@@ -96,6 +100,7 @@ const useInspectorProps = (event: AuditEvent | null) => {
 
 /** Event details docked beside the table on wide screens. Escape closes it; the table keeps focus and scroll. */
 export const ActivityEventInspectorPanel = ({ docked }: { docked: boolean }) => {
+  const t = useTranslations('settingsActivity.detail')
   const { selectedEvent } = useActivityController()
   const inspected = docked ? selectedEvent : null
   const props = useInspectorProps(inspected)
@@ -120,7 +125,7 @@ export const ActivityEventInspectorPanel = ({ docked }: { docked: boolean }) => 
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape from the panel's own controls closes it.
     <aside
-      aria-label='Event details'
+      aria-label={t('panelLabel')}
       className={styles.inspector}
       onKeyDown={keyEvent => {
         if (keyEvent.key === 'Escape') close()
@@ -141,6 +146,7 @@ export const ActivityEventInspectorPanel = ({ docked }: { docked: boolean }) => 
 
 /** Event details as a dialog on desktop, or a bottom sheet on mobile, where the area is too narrow to dock them. */
 export const ActivityEventInspectorSheet = ({ docked }: { docked: boolean }) => {
+  const t = useTranslations('settingsActivity.detail')
   const { selectedEvent, setSelectedEvent } = useActivityController()
   const { payload, onOpenChangeComplete } = useDialogPayload(docked ? null : selectedEvent)
   const props = useInspectorProps(payload)
@@ -158,9 +164,7 @@ export const ActivityEventInspectorSheet = ({ docked }: { docked: boolean }) => 
         drawerClassName='mx-auto max-h-[88dvh] sm:max-w-2xl'
         dialogClassName='grid max-h-[min(48rem,calc(100dvh-2rem))] grid-rows-[minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-2xl sm:p-0'
       >
-        <ResponsiveDialogDescription className='sr-only'>
-          Recorded details of this audit event.
-        </ResponsiveDialogDescription>
+        <ResponsiveDialogDescription className='sr-only'>{t('sheetDescription')}</ResponsiveDialogDescription>
         {props ? (
           <ActivityEventDetail
             {...props}
@@ -169,7 +173,7 @@ export const ActivityEventInspectorSheet = ({ docked }: { docked: boolean }) => 
             )}
           />
         ) : (
-          <ResponsiveDialogTitle className='sr-only'>Event details</ResponsiveDialogTitle>
+          <ResponsiveDialogTitle className='sr-only'>{t('sheetTitle')}</ResponsiveDialogTitle>
         )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>

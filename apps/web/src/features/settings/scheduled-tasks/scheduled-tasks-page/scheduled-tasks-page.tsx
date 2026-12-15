@@ -1,6 +1,7 @@
 'use client'
 
 import { IconPlus } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { ScheduledTaskFormDialog } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-form-dialog'
 import {
@@ -21,12 +22,9 @@ export function ScheduledTasksPage({ loading = false, ...props }: ScheduledTasks
   )
 }
 
-const summaryText = (total: number, enabled: number) => {
-  const tasks = total === 1 ? '1 task' : `${total} tasks`
-  return `${tasks} · ${enabled} scheduled · ${total - enabled} paused`
-}
-
 const ScheduledTasksPageContent = ({ loading }: { loading: boolean }) => {
+  const t = useTranslations('settingsScheduledTasks.page')
+  const tShell = useTranslations('shell.navigation.sections')
   const controller = useScheduledTasksControllerContext()
   const { enabledCount, failedCount, tasks } = controller
 
@@ -37,18 +35,22 @@ const ScheduledTasksPageContent = ({ loading }: { loading: boolean }) => {
     >
       <CompactPageHeader
         inlineActions
-        section={{ label: 'Administration' }}
-        title='Maintenance tasks'
+        section={{ label: tShell('administration') }}
+        title={t('title')}
         description={
           loading
-            ? 'Docker cleanup, data retention and integrity checks. Run any task now or on its schedule.'
-            : `Docker cleanup, data retention and integrity checks. ${summaryText(tasks.length, enabledCount)}.`
+            ? t('description')
+            : t('descriptionWithSummary', {
+                total: tasks.length,
+                enabled: enabledCount,
+                paused: tasks.length - enabledCount
+              })
         }
         actions={
           // Phones share the breadcrumb row with Filters, so the action keeps only its icon there.
           <PageHeaderActionButton
             icon={IconPlus}
-            label='New task'
+            label={t('newTask')}
             disabled={loading}
             onClick={controller.openCreateForm}
           />
@@ -58,10 +60,8 @@ const ScheduledTasksPageContent = ({ loading }: { loading: boolean }) => {
         {!loading && failedCount > 0 ? (
           <Notice
             tone='danger'
-            title={
-              failedCount === 1 ? '1 task failed on its last run' : `${failedCount} tasks failed on their last run`
-            }
-            description='Open the failed result in the Last run column to see what went wrong.'
+            title={t('failedTitle', { count: failedCount })}
+            description={t('failedDescription')}
           />
         ) : null}
         <ScheduledTasksTable loading={loading} />

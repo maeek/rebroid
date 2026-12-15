@@ -1,10 +1,11 @@
 import type { AutomationAiProviderModelRole } from './provider-form-model'
 import type { AutomationAiProviderModel } from '@/shared/contracts/ai-provider'
 
-export const modelPurposes: { role: AutomationAiProviderModelRole; label: string; description: string }[] = [
-  { role: 'controller', label: 'Device control', description: 'Choose and execute actions on Android devices.' },
-  { role: 'planner', label: 'Planning', description: 'Plan automation steps. Also available for device control.' },
-  { role: 'vision', label: 'Screen understanding', description: 'Interpret screenshots for automation.' }
+/** Model purposes in display order. Labels live in `settingsOrchestrator.ai.purposes.<role>`. */
+export const modelPurposes: { role: AutomationAiProviderModelRole }[] = [
+  { role: 'controller' },
+  { role: 'planner' },
+  { role: 'vision' }
 ]
 
 export const normalizeModelRoles = (roles: AutomationAiProviderModelRole[]): AutomationAiProviderModelRole[] => {
@@ -13,11 +14,14 @@ export const normalizeModelRoles = (roles: AutomationAiProviderModelRole[]): Aut
   return modelPurposes.map(purpose => purpose.role).filter(role => selected.has(role))
 }
 
-export const modelPurposeText = (roles: AutomationAiProviderModelRole[]) =>
+export const modelPurposeText = (
+  roles: AutomationAiProviderModelRole[],
+  labels: { purpose: (role: AutomationAiProviderModelRole) => string; none: string }
+) =>
   modelPurposes
     .filter(purpose => roles.includes(purpose.role))
-    .map(purpose => purpose.label)
-    .join(', ') || 'No purpose assigned'
+    .map(purpose => labels.purpose(purpose.role))
+    .join(', ') || labels.none
 
 export const defaultModelFor = (models: AutomationAiProviderModel[], role: AutomationAiProviderModelRole) =>
   models.find(model => model.enabled && model.roles.includes(role) && model.defaultFor.includes(role)) ??

@@ -76,10 +76,10 @@ export const CreateUserDialog = ({
       setGroupIds(defaultGroupIds)
       setLocale(policy.defaultLocale)
       setDialogOpen(false)
-      toast({ title: 'User created', variant: 'success' })
+      toast({ title: t('createUser.created'), variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not create user',
+        title: t('createUser.createFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -100,7 +100,7 @@ export const CreateUserDialog = ({
           disabled={disabled}
         >
           <IconPlus className='size-4' />
-          New user
+          {t('createUser.trigger')}
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -108,13 +108,13 @@ export const CreateUserDialog = ({
         className='sm:max-w-2xl'
       >
         <DialogHeader>
-          <DialogTitle>Create User</DialogTitle>
-          <DialogDescription>Create a username/password account and assign its groups.</DialogDescription>
+          <DialogTitle>{t('createUser.title')}</DialogTitle>
+          <DialogDescription>{t('createUser.description')}</DialogDescription>
         </DialogHeader>
         <div className='grid gap-4'>
           <FormField
             controlId='create-user-username'
-            label='Username'
+            label={t('createUser.username')}
             layout='vertical'
             required
           >
@@ -123,23 +123,23 @@ export const CreateUserDialog = ({
               required
               aria-required='true'
               autoComplete='username'
-              placeholder='admin'
+              placeholder={t('createUser.usernamePlaceholder')}
               onChange={event => setUsername(event.target.value)}
             />
           </FormField>
           <FormField
             controlId='create-user-password'
-            label={passwordChangeRequired ? 'Temporary Password' : 'Password'}
+            label={passwordChangeRequired ? t('createUser.temporaryPassword') : t('createUser.password')}
             layout='vertical'
             contentClassName='flex-row flex-wrap items-center gap-2'
             description={
               passwordChangeRequired ? (
                 <span className='flex flex-wrap items-center gap-2'>
-                  <Badge variant='warning'>Change required</Badge>
-                  The user must set a new password on first login.
+                  <Badge variant='warning'>{t('createUser.changeRequired')}</Badge>
+                  {t('createUser.changeRequiredHint')}
                 </span>
               ) : (
-                'The user signs in with this password. They can change it later in their security settings.'
+                t('createUser.passwordHint')
               )
             }
             required
@@ -155,7 +155,7 @@ export const CreateUserDialog = ({
                 aria-required='true'
                 autoComplete='new-password'
                 spellCheck={false}
-                placeholder={`Minimum ${minimumLength} ${minimumLength === 1 ? 'character' : 'characters'}`}
+                placeholder={t('createUser.passwordPlaceholder', { count: minimumLength })}
                 disabled={isSaving}
                 onChange={event => setPassword(event.target.value)}
               />
@@ -164,7 +164,7 @@ export const CreateUserDialog = ({
                 variant='ghost'
                 size='icon-sm'
                 className='absolute inset-y-0 right-0.5 my-auto touch:right-0'
-                aria-label={passwordVisible ? 'Hide temporary password' : 'Show temporary password'}
+                aria-label={passwordVisible ? t('createUser.hidePassword') : t('createUser.showPassword')}
                 aria-controls='create-user-password'
                 onClick={() => setPasswordVisible(visible => !visible)}
               >
@@ -175,16 +175,16 @@ export const CreateUserDialog = ({
               <Button
                 type='button'
                 variant='secondary'
-                aria-label='Generate password'
+                aria-label={t('createUser.generatePassword')}
                 disabled={isSaving}
                 onClick={generatePassword}
               >
-                Generate
+                {t('createUser.generate')}
               </Button>
               <CopyButton
                 iconOnly
                 size='icon-md'
-                aria-label='Copy temporary password'
+                aria-label={t('createUser.copyPassword')}
                 value={password}
                 disabled={!password}
               />
@@ -203,7 +203,7 @@ export const CreateUserDialog = ({
             />
           </FormField>
           <FormField
-            label='Groups'
+            label={t('createUser.groups')}
             layout='vertical'
             required
           >
@@ -217,11 +217,11 @@ export const CreateUserDialog = ({
         <DialogFooter>
           <MutationButton
             pending={isSaving}
-            pendingLabel='Creating…'
+            pendingLabel={t('createUser.creating')}
             disabled={!username.trim() || !password || groupIds.length === 0}
             onClick={() => void createUser()}
           >
-            Create User
+            {t('createUser.submit')}
           </MutationButton>
         </DialogFooter>
       </DialogContent>

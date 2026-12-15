@@ -3,6 +3,10 @@ import { GET, POST } from './route'
 
 const mocks = vi.hoisted(() => ({ admin: vi.fn(), list: vi.fn(), read: vi.fn() }))
 vi.mock('@/server/http/route-handler', () => ({ runRouteHandler: (context: () => Promise<unknown>) => context() }))
+vi.mock('@/server/audit/audit-messages', async () => {
+  const { englishAuditMessages } = await import('@/shared/model/audit-event-presentation')
+  return { getAuditMessages: async () => englishAuditMessages }
+})
 vi.mock('@/server/auth/authorization', () => ({ requireAdmin: mocks.admin }))
 vi.mock('@/server/persistence/audit-repository', () => ({ listAuditEvents: mocks.list, readAuditEvent: mocks.read }))
 const url = 'https://localhost/api/bff/search/activity'

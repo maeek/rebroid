@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { IconTrash } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -30,6 +31,7 @@ export const GroupsSection = ({
   groups: UserGroup[]
   onGroupsDeleted: (groupIds: Set<string>) => void
 }) => {
+  const t = useTranslations('settingsUsers.groupList')
   const failureText = useFailureText()
   const [isSaving, setIsSaving] = useState(false)
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
@@ -58,10 +60,10 @@ export const GroupsSection = ({
     {
       id: 'name',
       accessorFn: group => group.name,
-      header: 'Group',
+      header: t('group'),
       size: 480,
       enableHiding: false,
-      meta: { compactSlot: 'title', label: 'Group', skeleton: { kind: 'stacked' } },
+      meta: { compactSlot: 'title', label: t('group'), skeleton: { kind: 'stacked' } },
       cell: ({ row }) => (
         <ResourceLink href={`/security/groups/${row.original.id}`}>
           <div className='font-medium'>{row.original.name}</div>
@@ -76,8 +78,8 @@ export const GroupsSection = ({
     setIsSaving(true)
     try {
       const { succeededIds: deletedIds } = await runAccountBulkAction(failureText, targets, deleteUserGroupsAction, {
-        successTitle: 'Selected groups deleted',
-        failureTitle: 'Some groups could not be deleted'
+        successTitle: t('deleted'),
+        failureTitle: t('deleteFailed')
       })
       onGroupsDeleted(deletedIds)
       deselect(deletedIds)
@@ -91,13 +93,13 @@ export const GroupsSection = ({
     <>
       <Section
         surface='plain'
-        aria-label='Group list'
+        aria-label={t('label')}
       >
         <DataGridWorkspace
           search={{
             value: searchDraft,
             applied: search,
-            placeholder: 'Search groups',
+            placeholder: t('search'),
             items: searchItems,
             onChange: setSearchDraft,
             onSubmit: setSearch
@@ -112,7 +114,7 @@ export const GroupsSection = ({
                 onClick={() => setPendingDeleteGroups(selectedGroups)}
               >
                 <IconTrash className='size-4' />
-                Delete selected
+                {t('deleteSelected')}
               </Button>
             )
           }}
@@ -122,7 +124,7 @@ export const GroupsSection = ({
             loading={loading}
             columns={columns}
             data={sortedGroups}
-            virtualized={{ fillPage: true, label: 'Groups', resetKey: search }}
+            virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search }}
             getRowId={group => group.id}
             sorting={sorting}
             onSortingChange={updater =>
@@ -139,8 +141,8 @@ export const GroupsSection = ({
               <DataGridEmptyState
                 artwork='accounts'
                 artworkSize='page'
-                title='No groups yet'
-                description='Create a group to manage shared permissions and quotas.'
+                title={t('emptyTitle')}
+                description={t('emptyDescription')}
               />
             }
             rowContextMenu={row => {
@@ -154,11 +156,11 @@ export const GroupsSection = ({
                       onSelect={() => setPendingDeleteGroups(selectedGroups)}
                     >
                       <IconTrash className='size-4' />
-                      Delete selected ({selectedGroups.length})
+                      {t('deleteSelectedCount', { count: selectedGroups.length })}
                     </ContextMenuItem>
                   ) : null}
                   <ContextMenuItem asChild>
-                    <Link href={`/security/groups/${row.original.id}`}>Open group</Link>
+                    <Link href={`/security/groups/${row.original.id}`}>{t('open')}</Link>
                   </ContextMenuItem>
                   {!isBuiltInGroup(row.original.id) ? (
                     <ContextMenuItem
@@ -167,7 +169,7 @@ export const GroupsSection = ({
                       onSelect={() => setPendingDeleteGroups([row.original])}
                     >
                       <IconTrash className='size-4' />
-                      Delete
+                      {t('delete')}
                     </ContextMenuItem>
                   ) : null}
                 </>
@@ -180,13 +182,13 @@ export const GroupsSection = ({
         open={pendingDeleteGroups.length > 0}
         title={
           pendingDeleteGroups.length === 1
-            ? `Delete ${pendingDeleteGroups[0]?.name}?`
-            : `Delete ${pendingDeleteGroups.length} selected groups?`
+            ? t('confirm.titleOne', { name: pendingDeleteGroups[0]?.name ?? '' })
+            : t('confirm.titleMany', { count: pendingDeleteGroups.length })
         }
-        description='Members lose the permissions and quotas they inherit from the deleted groups.'
-        confirmLabel={pendingDeleteGroups.length === 1 ? 'Delete group' : 'Delete groups'}
+        description={t('confirm.description')}
+        confirmLabel={t('confirm.action', { count: pendingDeleteGroups.length })}
         pending={isSaving}
-        pendingLabel='Deleting…'
+        pendingLabel={t('confirm.pending')}
         confirmDisabled={pendingDeleteGroups.length === 0}
         onConfirm={() => void deleteGroups(pendingDeleteGroups)}
         onOpenChange={open => {

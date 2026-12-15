@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { defaultUserQuota } from '@/shared/permissions/permissions'
 import { filterGridByText } from '@/shared/testing/filter-grid-by-text'
+import { renderWithLocale } from '@/test/i18n'
 import { GroupMembershipEditor } from './group-membership-editor'
 import type { UserGroup } from '@/shared/contracts/auth-user'
 
@@ -30,6 +31,26 @@ const Harness = () => {
 }
 
 describe('GroupMembershipEditor', () => {
+  it('counts assigned groups with Polish plural forms', () => {
+    const renderCount = (count: number) =>
+      renderWithLocale(
+        <GroupMembershipEditor
+          groups={groups}
+          selectedGroupIds={groups.slice(0, count).map(group => group.id)}
+          onChange={() => undefined}
+        />,
+        'pl'
+      )
+    const { unmount } = renderCount(1)
+    expect(screen.getByText(/1 przypisana grupa\./)).toBeVisible()
+    unmount()
+    const second = renderCount(3)
+    expect(screen.getByText(/3 przypisane grupy\./)).toBeVisible()
+    second.unmount()
+    renderCount(12)
+    expect(screen.getByText(/12 przypisanych grup\./)).toBeVisible()
+  })
+
   it('moves memberships by global priority while filtered', async () => {
     render(<Harness />)
     expect(screen.getByRole('link', { name: 'Group 11' })).toBeVisible()

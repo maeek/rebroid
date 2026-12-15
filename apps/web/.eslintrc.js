@@ -8,7 +8,17 @@ const translatedFolders = [
   'src/features/auth',
   'src/components',
   'src/shared/ui',
-  'src/features/applications/!(viewer)'
+  'src/features/applications/!(viewer)',
+  'src/features/settings/activity',
+  'src/features/settings/users',
+  'src/features/settings/security',
+  'src/features/automations/pages',
+  'src/features/automations/step-trial',
+  'src/features/settings/orchestrator',
+  'src/features/settings/casting',
+  'src/features/settings/backups',
+  'src/features/settings/general',
+  'src/features/settings/scheduled-tasks'
 ]
 
 const hardCodedCopyRules = {
