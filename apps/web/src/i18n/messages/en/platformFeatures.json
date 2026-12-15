@@ -1,1 +1,101 @@
-{}
+{
+  "page": {
+    "section": "Administration",
+    "title": "Feature management",
+    "description": "Turn platform capabilities on or off. Each switch applies immediately."
+  },
+  "names": {
+    "workflows": "Workflows",
+    "ai": "AI",
+    "ocr": "OCR perception",
+    "displayVirtual": "Virtual displays",
+    "displayWebrtc": "WebRTC streaming",
+    "externalDevices": "External devices",
+    "imageBuilder": "Image builder",
+    "firewall": "Firewall enforcement",
+    "egressGateways": "Egress gateways",
+    "resourceQuota": "Resource quota"
+  },
+  "groups": {
+    "automation": {
+      "title": "Automation",
+      "description": "Workflows and the AI and perception features they use."
+    },
+    "devices": {
+      "title": "Devices and streaming",
+      "description": "How devices are connected and shown in the viewer."
+    },
+    "platform": {
+      "title": "Platform",
+      "description": "Images, network policy and per-user limits."
+    },
+    "other": {
+      "title": "Other",
+      "description": "Additional platform capabilities."
+    }
+  },
+  "destinations": {
+    "ocr": "Connection settings",
+    "firewall": "Open firewall",
+    "egressGateways": "Manage egress gateways",
+    "casting": "View sessions",
+    "ai": "Manage AI providers",
+    "workflows": "Open workflows",
+    "externalDevices": "Open external devices",
+    "users": "Manage users",
+    "imageBuilder": "Open image builder"
+  },
+  "status": {
+    "unavailable": {
+      "label": "Unavailable",
+      "serviceMissing": "Its service is not installed in this deployment.",
+      "unsupported": "Not supported by this deployment."
+    },
+    "syncFailed": {
+      "label": "Sync failed",
+      "display": "The display service did not acknowledge the saved setting.",
+      "owner": "The owning service could not apply the saved setting."
+    },
+    "restartRequired": {
+      "label": "Restart required",
+      "description": "A service restart is required to apply this state."
+    },
+    "waiting": {
+      "turningOn": "Turning on…",
+      "turningOff": "Turning off…",
+      "description": "Saved. Waiting for the managed display service to apply it."
+    },
+    "active": {
+      "label": "Active",
+      "description": "The configured state is active."
+    },
+    "off": {
+      "label": "Off",
+      "description": "The feature is configured off."
+    },
+    "applying": {
+      "label": "Applying",
+      "description": "The owning service is still applying the saved setting."
+    }
+  },
+  "row": {
+    "requires": "Requires {feature}.",
+    "setByDeployment": "Set by the deployment.",
+    "enable": "Enable {feature}",
+    "disable": "Disable {feature}"
+  },
+  "displayWaiting": {
+    "title": "{count, plural, one {# change is waiting for the managed display service} other {# changes are waiting for the managed display service}}",
+    "description": "They apply as soon as the service is reachable and acknowledges them.",
+    "action": "Open display service"
+  },
+  "routedDevices": {
+    "title": "Devices still use egress gateways",
+    "description": "Turning this off would send their traffic out directly. Set each device to Direct on its Network tab first.",
+    "listLabel": "Devices using egress gateways"
+  },
+  "update": {
+    "failedTitle": "Could not update feature",
+    "failedFallback": "Refresh to check the current feature setting."
+  }
+}

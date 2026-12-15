@@ -2,10 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import {
-  actionDialogCopy,
-  type ContainerPendingAction
-} from '@/features/platform/details/runtime-container-detail/container-detail-utils'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -19,9 +16,11 @@ import {
 } from '@/server/orchestrator/platform/container-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { waitForApplicationStop } from '@/shared/model/applications/wait-for-application-stop'
+import type { ContainerPendingAction } from '@/features/platform/details/runtime-container-detail/container-detail-utils'
 import type { PlatformContainerSummary } from '@/shared/contracts/platform'
 
 export const useContainerDetailController = (container: PlatformContainerSummary['container']) => {
+  const t = useTranslations('platformDetails.container.actions')
   const failureText = useFailureText()
   const router = useRouter()
   const [pendingAction, setPendingAction] = useState<ContainerPendingAction | null>(null)
@@ -36,7 +35,7 @@ export const useContainerDetailController = (container: PlatformContainerSummary
     const actionRunners: Record<ContainerPendingAction, () => Promise<void>> = {
       stop: async () => {
         unwrapActionResult(await stopPlatformContainerAction(container.id))
-        toast({ title: 'Container stopped' })
+        toast({ title: t('stop.done') })
         router.refresh()
       },
       restart: async () => {
@@ -47,12 +46,12 @@ export const useContainerDetailController = (container: PlatformContainerSummary
           unwrapActionResult(await requestApplicationStopAction(applicationId))
         )
         unwrapActionResult(await requestApplicationStartAction(applicationId))
-        toast({ title: 'Device restarted' })
+        toast({ title: t('restart.done') })
         router.refresh()
       },
       remove: async () => {
         unwrapActionResult(await removePlatformContainerAction(container.id, forceRemove))
-        toast({ title: forceRemove ? 'Container force-removed' : 'Container removed' })
+        toast({ title: t(forceRemove ? 'forceRemove.done' : 'remove.done') })
         router.push('/runtime/containers')
       }
     }
@@ -63,7 +62,7 @@ export const useContainerDetailController = (container: PlatformContainerSummary
       setPendingAction(null)
     } catch (error) {
       toast({
-        title: actionDialogCopy[pendingAction].errorTitle,
+        title: t(`${pendingAction}.errorTitle`),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -77,10 +76,10 @@ export const useContainerDetailController = (container: PlatformContainerSummary
     setIsActing(true)
     try {
       unwrapActionResult(await startPlatformContainerAction(container.id))
-      toast({ title: 'Container started' })
+      toast({ title: t('start.done') })
       router.refresh()
     } catch (error) {
-      toast({ title: 'Could not start container', ...failureText.toastFields(error), variant: 'danger' })
+      toast({ title: t('start.errorTitle'), ...failureText.toastFields(error), variant: 'danger' })
     } finally {
       setIsActing(false)
     }

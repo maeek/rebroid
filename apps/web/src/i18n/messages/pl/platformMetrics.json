@@ -1,1 +1,104 @@
-{}
+{
+  "activityLabel": "Aktywność Dockera",
+  "updated": "Zaktualizowano <time></time> <separator>·</separator> odświeżanie co 5 sekund",
+  "refresh": {
+    "staleTitle": "Nie udało się odświeżyć metryk Dockera",
+    "staleDescription": "Wyświetlana jest ostatnia udana migawka.",
+    "unavailableTitle": "Metryki Dockera są niedostępne",
+    "unavailableDescription": "Nie udało się wczytać migawki metryk orkiestratora."
+  },
+  "gauges": {
+    "regionLabel": "W tej chwili",
+    "ofLimit": "z {limit}",
+    "readsHint": "W toku, względem limitu współbieżności",
+    "longHint": "Pobieranie i budowanie obrazów oraz podobne",
+    "mutationHint": "Tworzenie, uruchamianie i zatrzymywanie w toku",
+    "queuedHint": "Czekają na wolne miejsce",
+    "nothingQueued": "Nic nie czeka"
+  },
+  "totals": {
+    "regionLabel": "Sumy od uruchomienia orkiestratora",
+    "title": "Od uruchomienia orkiestratora",
+    "success": "Ukończone",
+    "errors": "Błędy",
+    "timeouts": "Przekroczenia czasu",
+    "retries": "Ponowienia",
+    "slow": "Wolne"
+  },
+  "chart": {
+    "series": {
+      "read": "Odczyty",
+      "mutation": "Zmiany",
+      "long": "Długie operacje",
+      "queued": "W kolejce",
+      "errors": "Błędy",
+      "timeouts": "Przekroczenia czasu",
+      "retries": "Ponowienia",
+      "slow": "Wolne"
+    },
+    "seriesValue": "{series} {value}",
+    "sampleDescription": "{time}: {values}",
+    "unknownValue": "nieznane",
+    "total": "Razem",
+    "collecting": "Zbieranie próbek…",
+    "summary": "Szczyt {peak} w ciągu {minutes, plural, one {ostatniej minuty} few {ostatnich # minut} many {ostatnich # minut} other {ostatnich # minuty}}.",
+    "summaryIdle": "Szczyt {peak} w ciągu {minutes, plural, one {ostatniej minuty} few {ostatnich # minut} many {ostatnich # minut} other {ostatnich # minuty}}, {idle}.",
+    "minutesAgo": "{minutes} min temu",
+    "now": "teraz"
+  },
+  "load": {
+    "title": "Obciążenie",
+    "description": "Wywołania Dockera w toku i oczekujące, próbkowane co 5 sekund.",
+    "idle": "Bezczynny"
+  },
+  "problemsChart": {
+    "title": "Problemy",
+    "description": "Błędy, przekroczenia czasu, ponowienia i wolne wywołania w każdej 5-sekundowej próbce.",
+    "idle": "Brak problemów"
+  },
+  "problems": {
+    "errors": "{count, plural, one {# błąd} few {# błędy} many {# błędów} other {# błędu}}",
+    "timeouts": "{count, plural, one {# przekroczenie czasu} few {# przekroczenia czasu} many {# przekroczeń czasu} other {# przekroczenia czasu}}",
+    "retries": "{count, plural, one {# ponowienie} few {# ponowienia} many {# ponowień} other {# ponowienia}}",
+    "slow": "wolne: {count, number}"
+  },
+  "class": {
+    "read": "Odczyt",
+    "mutation": "Zmiana",
+    "long": "Długa"
+  },
+  "outcome": {
+    "error": "Błąd",
+    "timeout": "Przekroczenie czasu",
+    "slow": "Wolne"
+  },
+  "columns": {
+    "operation": "Operacja",
+    "calls": "Wywołania",
+    "average": "Średnio",
+    "max": "Maks.",
+    "problems": "Problemy",
+    "time": "Czas",
+    "outcome": "Wynik",
+    "duration": "Czas trwania",
+    "error": "Błąd"
+  },
+  "operations": {
+    "title": "Operacje",
+    "description": "Wszystkie wywołania Dockera wykonane przez orkiestrator, od najczęstszych.",
+    "empty": "Nie zarejestrowano jeszcze żadnych operacji Dockera.",
+    "noProblems": "Brak"
+  },
+  "recent": {
+    "title": "Ostatnie problemy",
+    "description": "Nieudane, przekroczone czasowo i wolne wywołania Dockera, od najnowszych.",
+    "empty": "Nie zarejestrowano wolnych ani nieudanych operacji Dockera."
+  },
+  "connection": {
+    "title": "Połączenie",
+    "description": "Jak orkiestrator łączy się z Dockerem. Ustawiane przez wdrożenie.",
+    "transport": "Transport",
+    "requestTimeout": "Limit czasu żądania",
+    "socketPath": "Ścieżka gniazda"
+  }
+}

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithLocale } from '@/test/i18n'
 import { DockerOperationLimitsSection } from './docker-operation-limits-section'
 
 const mocks = vi.hoisted(() => ({
@@ -48,6 +49,15 @@ describe('Docker operation limits', () => {
     openEditor()
     expect(screen.getByLabelText('Concurrent reads')).toHaveValue(8)
     expect(mocks.send).not.toHaveBeenCalled()
+  })
+
+  it('summarises the saved limits with Polish plural forms', () => {
+    renderWithLocale(<DockerOperationLimitsSection onSaved={vi.fn()} />, 'pl')
+    expect(screen.getByText('8 odczytów')).toBeVisible()
+    expect(screen.getByText('4 operacje')).toBeVisible()
+    expect(screen.getByText('5 sekund')).toBeVisible()
+    expect(screen.getByText('30 minut')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Edytuj limity' })).toBeEnabled()
   })
 
   it('retains failed drafts and saves exact values only after explicit Save', async () => {

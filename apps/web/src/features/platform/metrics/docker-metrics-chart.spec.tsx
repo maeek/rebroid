@@ -6,7 +6,6 @@ import type { HistorySample } from './docker-metrics-history'
 const counters = { success: 0, errors: 0, timeouts: 0, retries: 0, slow: 0 }
 const sample = (second: number, read: number, errors: number | null = 0): HistorySample => ({
   collectedAt: `2026-12-09T10:00:${String(second).padStart(2, '0')}Z`,
-  timestamp: `10:00:${second}`,
   read,
   mutation: 0,
   long: 0,
@@ -27,13 +26,13 @@ describe('Docker sample columns', () => {
       />
     )
     const load = screen.getByRole('slider', { name: 'Load' })
-    expect(load).toHaveAccessibleDescription('Peak 6 over the last 1 minutes.')
+    expect(load).toHaveAccessibleDescription('Peak 6 over the last 1 minute.')
     vi.spyOn(load, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 600 } as DOMRect)
     fireEvent.click(load, { clientX: 595 })
     expect(load).toHaveAttribute('aria-valuetext', expect.stringContaining('Reads 6'))
     fireEvent.click(load, { clientX: 585 })
     const tooltip = within(load).getByTestId('sample-tooltip')
-    expect(tooltip).toHaveTextContent('10:00:5')
+    expect(tooltip).toHaveTextContent('10:00:05')
     expect(tooltip).toHaveTextContent('Reads2')
     expect(tooltip).toHaveTextContent('Total2')
     fireEvent.keyDown(load, { key: 'ArrowRight' })

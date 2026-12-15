@@ -1,4 +1,7 @@
-import { countLabel } from '@/lib/plural'
+import type { useTranslations } from 'next-intl'
+
+/** Translates the tree's placeholders and summaries; `platformDetails.inspect.tree`. */
+export type InspectTreeTranslator = ReturnType<typeof useTranslations<'platformDetails.inspect.tree'>>
 
 /** A Docker inspect document as rows people can scan, filter and copy. */
 export type InspectValueNode = {
@@ -28,42 +31,51 @@ const itemLabelKeys = ['Name', 'Destination', 'Target', 'Type', 'Id', 'ID'] as c
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
-const itemLabel = (value: unknown, index: number) => {
+const itemLabel = (t: InspectTreeTranslator, value: unknown, index: number) => {
   if (isRecord(value)) {
     for (const key of itemLabelKeys) {
       const label = value[key]
       if (typeof label === 'string' && label.trim()) return label
     }
   }
-  return `Item ${index + 1}`
+  return t('item', { number: index + 1 })
 }
 
-const valueNode = (path: string, key: string, value: unknown): InspectValueNode => {
+const valueNode = (t: InspectTreeTranslator, path: string, key: string, value: unknown): InspectValueNode => {
   if (value === null || value === undefined) return { kind: 'value', path, key, text: 'null', muted: true }
   if (typeof value === 'string')
     return value
       ? { kind: 'value', path, key, text: value, muted: false, copyValue: value }
-      : { kind: 'value', path, key, text: 'Empty', muted: true }
-  if (Array.isArray(value)) return { kind: 'value', path, key, text: 'None', muted: true }
-  if (isRecord(value)) return { kind: 'value', path, key, text: 'None', muted: true }
+      : { kind: 'value', path, key, text: t('empty'), muted: true }
+  if (Array.isArray(value)) return { kind: 'value', path, key, text: t('none'), muted: true }
+  if (isRecord(value)) return { kind: 'value', path, key, text: t('none'), muted: true }
   const text = typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint' ? String(value) : ''
   return { kind: 'value', path, key, text, muted: false, copyValue: text }
 }
 
-const childNodes = (value: unknown[] | Record<string, unknown>, path: string): InspectNode[] => {
+const childNodes = (
+  t: InspectTreeTranslator,
+  value: unknown[] | Record<string, unknown>,
+  path: string
+): InspectNode[] => {
   if (!Array.isArray(value)) {
     // Plain values first, then the groups, so short facts are not buried under long sections.
-    const nodes = Object.entries(value).map(([key, child]) => node(`${path}.${key}`, key, child))
+    const nodes = Object.entries(value).map(([key, child]) => node(t, `${path}.${key}`, key, child))
     return [...nodes.filter(item => item.kind === 'value'), ...nodes.filter(item => item.kind === 'group')]
   }
   // Env style lists (`KEY=value`) read better as their own keys and values.
   if (value.every(item => typeof item === 'string' && assignment.test(item)))
     return value.map((item, index) => {
       const [, key, assigned] = assignment.exec(item as string) ?? []
-      return valueNode(`${path}[${index}]`, key ?? String(index), assigned)
+      return valueNode(t, `${path}[${index}]`, key ?? String(index), assigned)
     })
   return value.map((item, index) =>
-    node(`${path}[${index}]`, isRecord(item) || Array.isArray(item) ? itemLabel(item, index) : String(index), item)
+    node(
+      t,
+      `${path}[${index}]`,
+      isRecord(item) || Array.isArray(item) ? itemLabel(t, item, index) : String(index),
+      item
+    )
   )
 }
 
@@ -72,23 +84,23 @@ const containerSize = (value: unknown) => {
   return isRecord(value) ? Object.keys(value).length : 0
 }
 
-const node = (path: string, key: string, value: unknown): InspectNode => {
+const node = (t: InspectTreeTranslator, path: string, key: string, value: unknown): InspectNode => {
   const container = Array.isArray(value) || isRecord(value)
   const size = containerSize(value)
-  if (!container || size === 0) return valueNode(path, key, value)
+  if (!container || size === 0) return valueNode(t, path, key, value)
   return {
     kind: 'group',
     path,
     key,
-    summary: Array.isArray(value) ? countLabel(size, 'item') : countLabel(size, 'field'),
-    children: childNodes(value as unknown[] | Record<string, unknown>, path),
+    summary: Array.isArray(value) ? t('itemCount', { count: size }) : t('fieldCount', { count: size }),
+    children: childNodes(t, value as unknown[] | Record<string, unknown>, path),
     copyValue: JSON.stringify(value, null, 2)
   }
 }
 
-export const buildInspectTree = (value: unknown): InspectNode[] => {
-  if (Array.isArray(value) || isRecord(value)) return childNodes(value, '$')
-  return [valueNode('$', 'Value', value)]
+export const buildInspectTree = (t: InspectTreeTranslator, value: unknown): InspectNode[] => {
+  if (Array.isArray(value) || isRecord(value)) return childNodes(t, value, '$')
+  return [valueNode(t, '$', t('value'), value)]
 }
 
 /** Keeps rows whose key or value contains the query, with the groups that lead to them. */

@@ -1,1 +1,92 @@
-{}
+{
+  "managedStats": {
+    "coverage": "Próbki z {sampled} z {running} uruchomionych kontenerów",
+    "unavailable": "Niedostępne",
+    "loading": "Wczytywanie…",
+    "cpuPercent": "{percent, number, ::.0}%"
+  },
+  "resources": {
+    "unavailableTitle": "Zasoby są niedostępne",
+    "unavailableDescription": "Nie udało się wczytać zasobów hosta i kontenerów. Spróbuj ponownie za chwilę.",
+    "retry": "Spróbuj ponownie",
+    "retrying": "Ponawianie…",
+    "hostUnavailableTitle": "Zasoby hosta są niedostępne",
+    "hostUnavailableDescription": "Nie udało się wczytać statystyk hosta.",
+    "lastSample": "Wyświetlana jest ostatnia dostępna próbka.",
+    "containersStaleTitle": "Nie udało się odświeżyć zasobów kontenerów",
+    "containersUnavailableTitle": "Zasoby kontenerów są niedostępne",
+    "containersUnavailableDescription": "Nie udało się wczytać z orkiestratora danych o pamięci Dockera i liczby kontenerów."
+  },
+  "vitals": {
+    "percent": "{value, number}%",
+    "processor": "{cpu}, {count, plural, one {# rdzeń} few {# rdzenie} many {# rdzeni} other {# rdzenia}}",
+    "uptimeDays": "czas pracy: {count, plural, one {# dzień} other {# dni}}",
+    "uptimeHours": "czas pracy: {count} godz.",
+    "uptimeMinutes": "czas pracy: {count} min",
+    "cpuHistoryLabel": "CPU w ciągu {count, plural, one {ostatniej sekundy} few {ostatnich # sekund} many {ostatnich # sekund} other {ostatnich # sekundy}}: szczyt {peak}, teraz {now}",
+    "cpu": {
+      "label": "CPU",
+      "load": "obciążenie {load, number, ::.0}",
+      "detail": "Ostatnie 50 sekund",
+      "detailWithDevices": "Ostatnie 50 sekund · urządzenia {devices}",
+      "busy": "zajęty przez ostatnie 10 sekund"
+    },
+    "memory": {
+      "label": "Pamięć",
+      "high": "Wysokie",
+      "inUse": "{used} z {total} w użyciu",
+      "devices": "urządzenia {devices}"
+    },
+    "storage": {
+      "label": "Miejsce na dane Dockera",
+      "free": "wolne",
+      "low": "Mało",
+      "detail": "Wolne miejsce na dysku z obrazami Dockera i danymi urządzeń.",
+      "lowDetail": "Mało miejsca. Tworzenie nowych urządzeń i pobieranie obrazów może się nie udać.",
+      "notReported": "Docker nie zgłosił stanu miejsca na dane."
+    }
+  },
+  "containers": {
+    "noneRunning": "Żadne urządzenie nie działa, więc nie ma statystyk kontenerów.",
+    "notCollected": "Tym razem nie zebrano statystyk kontenerów.",
+    "usage": "Urządzenia używają {cpu} CPU i {memory} pamięci.",
+    "usagePartial": "Urządzenia używają {cpu} CPU i {memory} pamięci (próbki z {sampled} z {running}).",
+    "summary": "{total, plural, one {# kontener urządzenia} few {# kontenery urządzeń} many {# kontenerów urządzeń} other {# kontenera urządzeń}} · uruchomione: {running} · zatrzymane: {stopped}",
+    "link": "Kontenery"
+  },
+  "details": {
+    "label": "Szczegóły systemu",
+    "host": {
+      "title": "Ten host",
+      "description": "Maszyna, na której działa usługa webowa Rebroid.",
+      "rebroid": "Rebroid",
+      "developmentBuild": "Wersja deweloperska",
+      "hostname": "Nazwa hosta",
+      "system": "System",
+      "systemValue": "{platform} · jądro {release} · {architecture}",
+      "processor": "Procesor",
+      "processorValue": "{cpu} · {count, plural, one {# rdzeń} few {# rdzenie} many {# rdzeni} other {# rdzenia}}",
+      "memory": "Pamięć",
+      "runningSince": "Działa od",
+      "timeZone": "Strefa czasowa",
+      "node": "Node.js"
+    },
+    "engine": {
+      "title": "Silnik kontenerów",
+      "description": "Co Docker może przydzielić urządzeniom. Na Macu to maszyna wirtualna silnika, a nie cały host.",
+      "notReported": "Nie zgłoszono",
+      "cpus": "Procesory",
+      "memory": "Pamięć",
+      "freeStorage": "Wolne miejsce",
+      "lastStats": "Ostatnie statystyki",
+      "noDeviceRunning": "Żadne urządzenie nie działa",
+      "dockerLink": "Docker"
+    },
+    "network": {
+      "title": "Adresy sieciowe",
+      "description": "Adresy, przez które inne maszyny w Twojej sieci mogą połączyć się z tym hostem.",
+      "copy": "Kopiuj {address}",
+      "empty": "Nie znaleziono zewnętrznego adresu sieciowego."
+    }
+  }
+}

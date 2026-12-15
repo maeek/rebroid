@@ -1,5 +1,7 @@
 import { formatBytes } from '@/lib/format-bytes'
 import { buildPlatformGridHref } from './runtime-grid-query-utils'
+import type { PlatformTranslator } from './platform-translator'
+import type { Locale } from '@/i18n/locales'
 import type {
   PlatformVolume,
   PlatformVolumeSize,
@@ -33,12 +35,10 @@ const sizeStatuses: Record<PlatformVolumeSize['state'], { sized: VolumeSizeStatu
   unknown: { sized: 'current', unsized: 'unmeasured' }
 }
 
-export const volumeSizeSummary = ({
-  bytes,
-  measuredAt,
-  state,
-  failure
-}: PlatformVolumeSize): {
+export const volumeSizeSummary = (
+  { bytes, measuredAt, state, failure }: PlatformVolumeSize,
+  locale?: Locale
+): {
   value: string | null
   status: VolumeSizeStatus
   measuredAt: string | null
@@ -46,7 +46,7 @@ export const volumeSizeSummary = ({
 } => {
   const statuses = sizeStatuses[state]
   return {
-    value: bytes === null ? null : formatBytes(bytes),
+    value: bytes === null ? null : formatBytes(bytes, { locale }),
     status: bytes === null ? statuses.unsized : statuses.sized,
     measuredAt: bytes === null ? null : measuredAt,
     failureReason: failure?.reason ?? null
@@ -60,23 +60,31 @@ export const volumeHref = (name: string) => `/runtime/volumes/${encodeURICompone
 export const unmeasuredVolumeNames = (volumes: Pick<PlatformVolume, 'name' | 'size'>[]) =>
   volumes.filter(volume => volume.size.bytes === null && volume.size.state === 'unknown').map(volume => volume.name)
 
-const mountingContainers = (count: number) => (count === 1 ? 'A container mounts' : `${count} containers mount`)
+export type VolumeRemovalBlock = { reason: 'deviceData' } | { reason: 'mounted'; containers: number }
 
 /**
  * Why Rebroid will not remove a volume, or null when it can. The orchestrator
  * enforces these rules too, and also refuses a volume while its size is being
  * measured or when it belongs to another Rebroid installation.
  */
+export const volumeRemovalBlock = (
+  volume: Pick<PlatformVolume, 'managed' | 'applicationId' | 'orphaned' | 'containers'>
+): VolumeRemovalBlock | null => {
+  if (volume.managed && volume.applicationId && !volume.orphaned) return { reason: 'deviceData' }
+  if (volume.containers.length > 0) return { reason: 'mounted', containers: volume.containers.length }
+  return null
+}
+
+/** The sentence that explains a `volumeRemovalBlock`, or null when the volume can be removed. */
 export const volumeRemovalBlocker = (
+  t: PlatformTranslator,
   volume: Pick<PlatformVolume, 'managed' | 'applicationId' | 'orphaned' | 'containers'>
 ) => {
-  if (volume.managed && volume.applicationId && !volume.orphaned) {
-    return 'It holds data of an existing device. Remove the device or its profile instead.'
-  }
-  if (volume.containers.length > 0) {
-    return `${mountingContainers(volume.containers.length)} it. Remove them first.`
-  }
-  return null
+  const block = volumeRemovalBlock(volume)
+  if (!block) return null
+  return block.reason === 'deviceData'
+    ? t('volumes.blocker.deviceData')
+    : t('volumes.blocker.mounted', { count: block.containers })
 }
 
 /** Most volumes one measurement request may name. */
@@ -96,25 +104,19 @@ export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 
   volume.applicationId && !volume.orphaned ? `/devices/${encodeURIComponent(volume.applicationId)}` : undefined
 
 /** Progress of the running measurement; `peak` is the most volumes seen waiting at once. */
-export const volumeMeasurementProgress = (left: number, peak: number) => {
-  if (left === 0) return { description: 'Starting the measurement…', percent: null }
+export const volumeMeasurementProgress = (t: PlatformTranslator, left: number, peak: number) => {
+  if (left === 0) return { description: t('volumes.measure.starting'), percent: null }
   const total = Math.max(left, peak)
   return {
-    description: `${left} volume${left === 1 ? '' : 's'} left. Sizes fill in as each batch finishes, and you can leave this page.`,
+    description: t('volumes.measure.left', { count: left }),
     percent: total > left ? ((total - left) / total) * 100 : null
   }
 }
 
-/** Counts volumes whose device was removed and what they hold. Null when there are none. */
+/** Counts volumes whose device was removed and the bytes they hold. Null when there are none. */
 export const orphanedVolumesNotice = ({ orphanedCount, orphanedBytes }: PlatformVolumesGridResult['summary']) => {
   if (orphanedCount === 0) return null
-  return {
-    title:
-      orphanedCount === 1
-        ? '1 volume belongs to a removed device'
-        : `${orphanedCount} volumes belong to removed devices`,
-    size: orphanedBytes > 0 ? formatBytes(orphanedBytes) : null
-  }
+  return { count: orphanedCount, bytes: orphanedBytes > 0 ? orphanedBytes : null }
 }
 
 /** Sizes that cannot be measured because no helper image is available. */

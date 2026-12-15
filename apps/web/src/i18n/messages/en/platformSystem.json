@@ -1,1 +1,92 @@
-{}
+{
+  "managedStats": {
+    "coverage": "Sampled {sampled} of {running} running containers",
+    "unavailable": "Unavailable",
+    "loading": "Loading…",
+    "cpuPercent": "{percent, number, ::.0}%"
+  },
+  "resources": {
+    "unavailableTitle": "Resources unavailable",
+    "unavailableDescription": "Host and container resources could not be loaded. Try again in a moment.",
+    "retry": "Try again",
+    "retrying": "Retrying…",
+    "hostUnavailableTitle": "Host resources unavailable",
+    "hostUnavailableDescription": "Host statistics could not be loaded.",
+    "lastSample": "Showing the last available sample.",
+    "containersStaleTitle": "Could not refresh container resources",
+    "containersUnavailableTitle": "Container resources unavailable",
+    "containersUnavailableDescription": "Docker storage and container counts could not be loaded from the orchestrator."
+  },
+  "vitals": {
+    "percent": "{value, number}%",
+    "processor": "{cpu}, {count, plural, one {# core} other {# cores}}",
+    "uptimeDays": "up {count, plural, one {# day} other {# days}}",
+    "uptimeHours": "up {count} h",
+    "uptimeMinutes": "up {count} min",
+    "cpuHistoryLabel": "CPU over the last {count, plural, one {# second} other {# seconds}}: peak {peak}, now {now}",
+    "cpu": {
+      "label": "CPU",
+      "load": "load {load, number, ::.0}",
+      "detail": "Last 50 seconds",
+      "detailWithDevices": "Last 50 seconds · devices {devices}",
+      "busy": "busy for the last 10 seconds"
+    },
+    "memory": {
+      "label": "Memory",
+      "high": "High",
+      "inUse": "{used} of {total} in use",
+      "devices": "devices {devices}"
+    },
+    "storage": {
+      "label": "Docker storage",
+      "free": "free",
+      "low": "Low",
+      "detail": "Free space on the disk that holds Docker images and device data.",
+      "lowDetail": "Low on space. New devices and image downloads may fail.",
+      "notReported": "Docker did not report its storage."
+    }
+  },
+  "containers": {
+    "noneRunning": "No device is running, so there are no container stats.",
+    "notCollected": "Container stats were not collected this time.",
+    "usage": "Devices use {cpu} CPU and {memory} memory.",
+    "usagePartial": "Devices use {cpu} CPU and {memory} memory ({sampled} of {running} sampled).",
+    "summary": "{total, plural, one {# device container} other {# device containers}} · {running} running · {stopped} stopped",
+    "link": "Containers"
+  },
+  "details": {
+    "label": "System details",
+    "host": {
+      "title": "This host",
+      "description": "The machine running the Rebroid web service.",
+      "rebroid": "Rebroid",
+      "developmentBuild": "Development build",
+      "hostname": "Hostname",
+      "system": "System",
+      "systemValue": "{platform} · kernel {release} · {architecture}",
+      "processor": "Processor",
+      "processorValue": "{cpu} · {count, plural, one {# core} other {# cores}}",
+      "memory": "Memory",
+      "runningSince": "Running since",
+      "timeZone": "Time zone",
+      "node": "Node.js"
+    },
+    "engine": {
+      "title": "Container engine",
+      "description": "What Docker can give devices. On a Mac this is the engine’s virtual machine, not the whole host.",
+      "notReported": "Not reported",
+      "cpus": "CPUs",
+      "memory": "Memory",
+      "freeStorage": "Free storage",
+      "lastStats": "Last stats",
+      "noDeviceRunning": "No device running",
+      "dockerLink": "Docker"
+    },
+    "network": {
+      "title": "Network addresses",
+      "description": "Addresses other machines on your network can use to reach this host.",
+      "copy": "Copy {address}",
+      "empty": "No external network address found."
+    }
+  }
+}

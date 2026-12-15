@@ -1,1 +1,170 @@
-{}
+{
+  "page": {
+    "section": "Administration",
+    "title": "System health",
+    "description": "Host resources, container capacity and the services Rebroid depends on."
+  },
+  "section": {
+    "title": "Services",
+    "lastChecked": "Last checked <time></time>"
+  },
+  "health": {
+    "healthy": "Healthy",
+    "unhealthy": "Unhealthy",
+    "degraded": "Degraded",
+    "offline": "Offline",
+    "disabled": "Disabled",
+    "unknown": "Unknown",
+    "unchecked": "Service health could not be checked."
+  },
+  "optional": {
+    "ocr": {
+      "title": "OCR perception",
+      "description": "Screenshot text recognition for AI perception.",
+      "summary": "{language} · quality-gated cascade · min {minConfidence}"
+    },
+    "firewall": {
+      "title": "Firewall agent",
+      "description": "Network access policy enforcement.",
+      "summary": "Network policy reconciliation"
+    }
+  },
+  "orchestrator": {
+    "title": "Orchestrator",
+    "description": "Application lifecycle and platform API.",
+    "summary": "Platform API",
+    "connectionDescription": "Managed by your deployment configuration.",
+    "apiUrl": "API URL",
+    "relatedDocker": "Docker diagnostics and limits",
+    "relatedAndroid": "Android defaults"
+  },
+  "docker": {
+    "title": "Docker",
+    "breadcrumb": "Overview",
+    "description": "Container engine, runtime, and operation diagnostics.",
+    "endpoint": "Managed by deployment",
+    "summary": "Infrastructure diagnostics and operation limits"
+  },
+  "display": {
+    "title": "Display service",
+    "description": "Live streaming and viewer sessions.",
+    "endpoint": "Managed internally",
+    "summary": "Viewer session management"
+  },
+  "unavailable": {
+    "title": "Services unavailable",
+    "description": "Service connections and health could not be loaded from the orchestrator.",
+    "back": "Go to overview"
+  },
+  "stale": {
+    "title": "Services could not be refreshed",
+    "description": "Refresh to reconnect and load service health."
+  },
+  "grid": {
+    "columns": {
+      "service": "Service",
+      "status": "Status",
+      "connection": "Connection",
+      "actions": "Actions"
+    },
+    "viewDetails": "View details",
+    "viewDetailsFor": "View details for {service}",
+    "notConfigured": "Not configured",
+    "connectionPrefix": "Connection · ",
+    "timeout": "{timeout} ms timeout",
+    "searchPlaceholder": "Search services",
+    "emptyTitle": "No services available",
+    "emptyDescription": "Services will appear here when they are available."
+  },
+  "containerLinks": {
+    "loading": "Looking up Docker log links…",
+    "failedTitle": "Docker log links could not be loaded",
+    "previousShown": "Previously matched containers are still shown."
+  },
+  "connection": {
+    "title": "Connection",
+    "endpoint": "Endpoint",
+    "endpointDescription": {
+      "ocr": "Base HTTP URL for the OCR sidecar.",
+      "firewall": "Unix socket path or HTTP(S) base URL for the firewall agent."
+    },
+    "timeout": "Timeout",
+    "timeoutDescription": "Maximum request time before the service is treated as unavailable.",
+    "timeoutError": "Enter a whole number from {min, number} to {max, number} ms."
+  },
+  "ocr": {
+    "title": "Settings",
+    "description": "Control image preprocessing and text recognition.",
+    "maxImageDimension": "Max image size",
+    "maxImageDimensionDescription": "Largest image dimension after resizing.",
+    "maxImageDimensionError": "Enter a whole number from {min, number} to {max, number} px.",
+    "minConfidence": "Min confidence",
+    "minConfidenceDescription": "Discard OCR boxes below this score.",
+    "minConfidenceError": "Enter a number from 0 to 1.",
+    "language": "Language",
+    "languageDescription": "Use the language configured on the deployed OCR sidecar.",
+    "languageError": "Enter a language code of up to {max} characters."
+  },
+  "settingsPage": {
+    "ocr": {
+      "title": "OCR perception",
+      "saveFailed": "Could not save OCR settings",
+      "unavailable": "OCR settings unavailable"
+    },
+    "firewall": {
+      "title": "Firewall",
+      "saveFailed": "Could not save Firewall settings",
+      "unavailable": "Firewall settings unavailable"
+    },
+    "unavailableDescription": "Refresh to reconnect and load the service configuration.",
+    "manageFeature": "Manage feature"
+  },
+  "limits": {
+    "title": "Operation limits",
+    "description": "Control Docker concurrency and operation timing.",
+    "edit": "Edit limits",
+    "saved": "Docker operation limits saved",
+    "saveFallback": "Try again.",
+    "unavailableTitle": "Operation limits unavailable",
+    "unavailableDescription": "Could not load the current settings.",
+    "fields": {
+      "maxConcurrentReads": {
+        "label": "Concurrent reads",
+        "description": "Maximum Docker read operations in flight.",
+        "unit": "reads",
+        "count": "{count, plural, one {# read} other {# reads}}"
+      },
+      "maxConcurrentLongOperations": {
+        "label": "Concurrent long operations",
+        "description": "Maximum concurrent builds, pulls, and archive operations.",
+        "unit": "operations",
+        "count": "{count, plural, one {# operation} other {# operations}}"
+      },
+      "slowRequestWarningMs": {
+        "label": "Slow-operation warning",
+        "description": "Record a warning when an operation exceeds this duration.",
+        "unit": "ms",
+        "count": "{count, number} ms"
+      },
+      "longOperationTimeoutMs": {
+        "label": "Long-operation timeout",
+        "description": "Deadline used by new long operations unless they set a specific timeout.",
+        "unit": "ms",
+        "count": "{count, number} ms"
+      }
+    },
+    "duration": {
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "seconds": "{count, plural, one {# second} other {# seconds}}",
+      "milliseconds": "{count, number} ms"
+    },
+    "dialog": {
+      "title": "Edit operation limits",
+      "description": "Changes take effect after saving. Running operations keep their current deadlines.",
+      "mutationsNote": "Docker mutations run one at a time, independently of these limits.",
+      "saveFailed": "Could not save Docker limits",
+      "saving": "Saving…",
+      "save": "Save limits"
+    }
+  }
+}

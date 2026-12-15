@@ -1,10 +1,14 @@
 import { Fragment } from 'react'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Input } from '@/components/ui/input'
 import { InlineUnitInput } from '@/components/ui/numeric-unit-input'
 import { Section } from '@/components/ui/section'
 import type { OcrServiceUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+
+// A language code, the same in every UI language.
+const languageCodeExample = 'en'
 
 export const OcrServiceFields = ({
   settings,
@@ -19,21 +23,22 @@ export const OcrServiceFields = ({
   errors?: Partial<Record<keyof OcrServiceUiSettings, string[]>>
   onChange: (patch: Partial<OcrServiceUiSettings>) => void
 }) => {
+  const t = useTranslations('platformServices.ocr')
   const FieldsBoundary = loading ? FormLoadingBoundary : Fragment
   return (
     <Section
       surface='panel'
-      title='Settings'
-      description='Control image preprocessing and text recognition.'
+      title={t('title')}
+      description={t('description')}
     >
       <FieldsBoundary>
         <div className='grid gap-x-form-column gap-y-4 md:grid-cols-2 xl:grid-cols-3'>
           <FormField
             layout='vertical'
-            label='Max image size'
+            label={t('maxImageDimension')}
             field='maxImageDimension'
-            description='Largest image dimension after resizing.'
-            error={errors?.maxImageDimension && 'Enter a whole number from 320 to 4,096 px.'}
+            description={t('maxImageDimensionDescription')}
+            error={errors?.maxImageDimension && t('maxImageDimensionError', { min: 320, max: 4096 })}
           >
             <InlineUnitInput
               unit='px'
@@ -46,10 +51,10 @@ export const OcrServiceFields = ({
           </FormField>
           <FormField
             layout='vertical'
-            label='Min confidence'
+            label={t('minConfidence')}
             field='minConfidence'
-            description='Discard OCR boxes below this score.'
-            error={errors?.minConfidence && 'Enter a number from 0 to 1.'}
+            description={t('minConfidenceDescription')}
+            error={errors?.minConfidence && t('minConfidenceError')}
           >
             <InlineUnitInput
               unit='/ 1'
@@ -63,15 +68,15 @@ export const OcrServiceFields = ({
           </FormField>
           <FormField
             layout='vertical'
-            label='Language'
+            label={t('language')}
             field='language'
-            description='Use the language configured on the deployed OCR sidecar.'
-            error={errors?.language && 'Enter a language code of up to 16 characters.'}
+            description={t('languageDescription')}
+            error={errors?.language && t('languageError', { max: 16 })}
           >
             <Input
               disabled={disabled}
               value={settings.language}
-              placeholder='en'
+              placeholder={languageCodeExample}
               onChange={event => onChange({ language: event.target.value })}
             />
           </FormField>

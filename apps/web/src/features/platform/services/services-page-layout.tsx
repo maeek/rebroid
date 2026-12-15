@@ -1,6 +1,7 @@
 'use client'
 
 import { useId, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -11,23 +12,27 @@ export const ServicesPageLayout = ({
 }: {
   breadcrumbRefresh?: ReactNode
   children: ReactNode
-}) => (
-  <StandardPage
-    gridToolbar
-    className='gap-2'
-  >
-    <CompactPageHeader
-      section={{ label: 'Administration', href: '/admin' }}
-      title='System health'
-      description='Host resources, container capacity and the services Rebroid depends on.'
-      breadcrumbRefresh={breadcrumbRefresh}
-    />
-    <PageContent>{children}</PageContent>
-  </StandardPage>
-)
+}) => {
+  const t = useTranslations('platformServices.page')
+  return (
+    <StandardPage
+      gridToolbar
+      className='gap-2'
+    >
+      <CompactPageHeader
+        section={{ label: t('section'), href: '/admin' }}
+        title={t('title')}
+        description={t('description')}
+        breadcrumbRefresh={breadcrumbRefresh}
+      />
+      <PageContent>{children}</PageContent>
+    </StandardPage>
+  )
+}
 
 /** The service list on the System health page, between the host vitals and host details. */
 export const ServicesSection = ({ checkedAt, children }: { checkedAt?: string; children: ReactNode }) => {
+  const t = useTranslations('platformServices.section')
   const headingId = useId()
   return (
     <section
@@ -39,15 +44,18 @@ export const ServicesSection = ({ checkedAt, children }: { checkedAt?: string; c
           id={headingId}
           className='text-base font-medium'
         >
-          Services
+          {t('title')}
         </h2>
         {checkedAt && (
           <p className='text-xs text-foreground-muted'>
-            Last checked{' '}
-            <DateTimeValue
-              value={checkedAt}
-              compact
-            />
+            {t.rich('lastChecked', {
+              time: () => (
+                <DateTimeValue
+                  value={checkedAt}
+                  compact
+                />
+              )
+            })}
           </p>
         )}
       </div>

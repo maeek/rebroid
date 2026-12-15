@@ -1,11 +1,5 @@
-import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useFailureText } from '@/hooks/use-failure-text'
-import {
-  buildPlatformGridHref,
-  createInventoryFilters,
-  summarizePlatformBulkRemoveResults
-} from './runtime-grid-query-utils'
+import { buildPlatformGridHref, createInventoryFilters } from './runtime-grid-query-utils'
 
 describe('orchestrator grid query utils', () => {
   it('clears filters while preserving the chosen inventory scope, search and sort', () => {
@@ -46,21 +40,5 @@ describe('orchestrator grid query utils', () => {
         patch: { q: 'base' }
       })
     ).toBe('/runtime/images?q=base&sort=createdAt%3Adesc')
-  })
-
-  it('summarizes platform bulk remove results', () => {
-    const failureText = renderHook(() => useFailureText()).result.current
-    expect(
-      summarizePlatformBulkRemoveResults(failureText, [{ status: 'fulfilled', value: undefined }], 'image')
-    ).toEqual({
-      title: 'Selected images removed'
-    })
-    expect(
-      summarizePlatformBulkRemoveResults(failureText, [{ status: 'rejected', reason: new Error('failed') }], 'network')
-    ).toEqual({
-      title: 'Some networks could not be removed',
-      description: 'failed',
-      variant: 'danger'
-    })
   })
 })

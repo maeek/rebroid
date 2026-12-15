@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 
@@ -13,24 +14,27 @@ export const PlatformResourceScopeFilter = ({
   disabled?: boolean
   value: PlatformResourceScope
   onValueChange: (value: PlatformResourceScope) => void
-}) => (
-  <Select
-    disabled={disabled}
-    value={value}
-    onValueChange={nextValue => onValueChange(nextValue)}
-  >
-    <SelectTrigger
-      className='w-fit max-w-full'
-      aria-label='Docker inventory scope'
+}) => {
+  const t = useTranslations('platform.inventory.scope')
+  return (
+    <Select
+      disabled={disabled}
+      value={value}
+      onValueChange={nextValue => onValueChange(nextValue)}
     >
-      <SelectValue />
-    </SelectTrigger>
-    <SelectContent>
-      <SelectItem value='managed'>Rebroid managed</SelectItem>
-      <SelectItem value='all'>All Docker resources</SelectItem>
-    </SelectContent>
-  </Select>
-)
+      <SelectTrigger
+        className='w-fit max-w-full'
+        aria-label={t('label')}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value='managed'>{t('managed')}</SelectItem>
+        <SelectItem value='all'>{t('all')}</SelectItem>
+      </SelectContent>
+    </Select>
+  )
+}
 
 export const RuntimeInventoryEmptyState = ({
   resource,
@@ -41,18 +45,15 @@ export const RuntimeInventoryEmptyState = ({
   ownership?: PlatformResourceScope
   onShowAll: () => void
 }) => {
+  const t = useTranslations('platform.inventory.empty')
   const managed = ownership !== 'all'
   return (
     <DataGridEmptyState
       artwork={resource === 'networks' ? 'network' : 'inventory'}
       artworkSize='page'
-      title={managed ? `No Rebroid-managed ${resource}` : `No Docker ${resource}`}
-      description={
-        managed
-          ? `Other Docker ${resource} may be available on this host.`
-          : `Docker reported no ${resource} on this host.`
-      }
-      actions={managed ? [{ label: 'Show all Docker resources', onClick: onShowAll }] : undefined}
+      title={managed ? t(`${resource}.managedTitle`) : t(`${resource}.allTitle`)}
+      description={managed ? t(`${resource}.managedDescription`) : t(`${resource}.allDescription`)}
+      actions={managed ? [{ label: t('showAll'), onClick: onShowAll }] : undefined}
     />
   )
 }

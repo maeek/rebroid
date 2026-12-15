@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  formatImageContainerCount,
-  getImageRemoveDialogLabel,
-  getImageSecondaryLabel
-} from './runtime-images-section-model'
+import { getImageSecondaryLabel } from './runtime-images-section-model'
 import type { PlatformImage } from '@/shared/contracts/platform'
 
 const image = (overrides: Partial<PlatformImage> = {}): PlatformImage =>
@@ -24,12 +20,5 @@ describe('orchestrator images section model', () => {
     expect(getImageSecondaryLabel(image({ repoTags: ['redroid:latest', 'redroid:13'] }))).toBe('redroid:13')
     expect(getImageSecondaryLabel(image({ repoTags: ['redroid:latest'], repoDigests: ['digest'] }))).toBe('digest')
     expect(getImageSecondaryLabel(image({ repoTags: ['redroid:latest'], repoDigests: [] }))).toBe('abc123')
-  })
-
-  it('formats unknown container counts and remove dialog labels', () => {
-    expect(formatImageContainerCount(-1)).toBe('unknown')
-    expect(formatImageContainerCount(3)).toBe('3')
-    expect(getImageRemoveDialogLabel(image())).toBe('redroid:latest')
-    expect(getImageRemoveDialogLabel(null)).toBe('the selected image')
   })
 })

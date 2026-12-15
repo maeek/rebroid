@@ -1,22 +1,32 @@
 import { useId, useState, type ReactNode } from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { floatingSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import type { HistorySample } from './docker-metrics-history'
 
-const chartSeries = {
-  read: { label: 'Reads', color: 'bg-chart-1' },
-  mutation: { label: 'Changes', color: 'bg-chart-2' },
-  long: { label: 'Long operations', color: 'bg-chart-4' },
-  queued: { label: 'Queued', color: 'bg-warning' },
-  errors: { label: 'Errors', color: 'bg-danger' },
-  timeouts: { label: 'Timeouts', color: 'bg-warning' },
-  retries: { label: 'Retries', color: 'bg-chart-1' },
-  slow: { label: 'Slow', color: 'bg-foreground-muted' }
+const seriesColors = {
+  read: 'bg-chart-1',
+  mutation: 'bg-chart-2',
+  long: 'bg-chart-4',
+  queued: 'bg-warning',
+  errors: 'bg-danger',
+  timeouts: 'bg-warning',
+  retries: 'bg-chart-1',
+  slow: 'bg-foreground-muted'
 }
 
-type SeriesKey = keyof typeof chartSeries
+type SeriesKey = keyof typeof seriesColors
+type ChartTranslator = ReturnType<typeof useTranslations<'platformMetrics.chart'>>
+
+const sampleTimeFormat = { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' } as const
+
+/** The sample's collection time, to the second, in the active language and time zone. */
+const useSampleTime = () => {
+  const format = useFormatter()
+  return (sample: HistorySample) => format.dateTime(new Date(sample.collectedAt), sampleTimeFormat)
+}
 /** Slots in the strip; history keeps the last 60 samples, five minutes at the 5-second poll. */
 const sampleSlots = 60
 
@@ -26,8 +36,13 @@ const sampleTotal = (sample: HistorySample, keys: SeriesKey[]) => keys.reduce((s
  * One stacked column per sample, newest on the right. Counts are small whole numbers that are
  * usually zero, so stacked columns show load and its mix where overlapping lines showed nothing.
  */
-const describeSample = (sample: HistorySample, keys: SeriesKey[]) =>
-  `${sample.timestamp}: ${keys.map(key => `${chartSeries[key].label} ${sample[key] ?? 'unknown'}`).join(', ')}`
+const describeSample = (time: string, sample: HistorySample, keys: SeriesKey[], t: ChartTranslator) =>
+  t('sampleDescription', {
+    time,
+    values: keys
+      .map(key => t('seriesValue', { series: t(`series.${key}`), value: sample[key] ?? t('unknownValue') }))
+      .join(', ')
+  })
 
 function SampleTooltip({
   sample,
@@ -39,6 +54,8 @@ function SampleTooltip({
   /** Column centre as a share of the strip width, 0–1. */
   position: number
 }) {
+  const t = useTranslations('platformMetrics.chart')
+  const sampleTime = useSampleTime()
   const total = sampleTotal(sample, keys)
   return (
     <div
@@ -53,7 +70,7 @@ function SampleTooltip({
         translate: `${-Math.min(Math.max(position, 0.1), 0.9) * 100}% 0`
       }}
     >
-      <span className='font-medium tabular-nums'>{sample.timestamp}</span>
+      <span className='font-medium tabular-nums'>{sampleTime(sample)}</span>
       <dl className='grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1'>
         {keys.map(key => (
           <div
@@ -62,15 +79,15 @@ function SampleTooltip({
           >
             <span
               aria-hidden='true'
-              className={cn('size-2 rounded-full', chartSeries[key].color)}
+              className={cn('size-2 rounded-full', seriesColors[key])}
             />
-            <dt>{chartSeries[key].label}</dt>
+            <dt>{t(`series.${key}`)}</dt>
             <dd className='text-right tabular-nums'>{sample[key] ?? '—'}</dd>
           </div>
         ))}
         <div className='col-span-3 grid grid-cols-subgrid border-t border-surface-border pt-1 font-medium'>
           <span />
-          <dt>Total</dt>
+          <dt>{t('total')}</dt>
           <dd className='text-right tabular-nums'>{total}</dd>
         </div>
       </dl>
@@ -100,6 +117,8 @@ export function MetricsChart({
   loading?: boolean
   intervalCounts?: boolean
 }) {
+  const t = useTranslations('platformMetrics.chart')
+  const sampleTime = useSampleTime()
   const [activeAt, setActiveAt] = useState<string | null>(null)
   const summaryId = useId()
   const samples = (intervalCounts ? data.slice(1) : data).slice(-sampleSlots)
@@ -125,7 +144,7 @@ export function MetricsChart({
   }
   let body: ReactNode
   if (loading) body = <Skeleton className='size-full' />
-  else if (!samples.length) body = <p className='text-sm text-foreground-muted'>Collecting samples…</p>
+  else if (!samples.length) body = <p className='text-sm text-foreground-muted'>{t('collecting')}</p>
   else
     body = (
       <div className='grid h-full grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto] gap-x-2 gap-y-1'>
@@ -136,7 +155,10 @@ export function MetricsChart({
           aria-valuemin={0}
           aria-valuemax={samples.length - 1}
           aria-valuenow={activeIndex === -1 ? samples.length - 1 : activeIndex}
-          aria-valuetext={describeSample(active ?? samples.at(-1)!, keys)}
+          aria-valuetext={(() => {
+            const shown = active ?? samples.at(-1)!
+            return describeSample(sampleTime(shown), shown, keys, t)
+          })()}
           aria-describedby={summaryId}
           className='relative flex touch-manipulation items-end gap-px rounded-control border-b border-surface-border outline-none focus-visible:ring-2 focus-visible:ring-ring'
           onPointerMove={event => {
@@ -179,7 +201,7 @@ export function MetricsChart({
                   sample[key] ? (
                     <span
                       key={key}
-                      className={cn('w-full last:rounded-t-[2px]', chartSeries[key].color)}
+                      className={cn('w-full last:rounded-t-[2px]', seriesColors[key])}
                       style={{ height: `${((sample[key] ?? 0) / scale) * 100}%` }}
                     />
                   ) : null
@@ -204,15 +226,15 @@ export function MetricsChart({
           id={summaryId}
           className='sr-only'
         >
-          {`Peak ${peak} over the last ${minutes} minutes${idle ? `, ${idleLabel.toLowerCase()}` : ''}.`}
+          {idle ? t('summaryIdle', { peak, minutes, idle: idleLabel.toLowerCase() }) : t('summary', { peak, minutes })}
         </span>
         <div className='flex flex-col justify-between text-2xs/3 text-foreground-muted tabular-nums'>
           <span>{scale}</span>
-          <span>0</span>
+          <span>{0}</span>
         </div>
         <div className='flex justify-between text-2xs/3 text-foreground-muted'>
-          <span>{minutes} min ago</span>
-          <span>now</span>
+          <span>{t('minutesAgo', { minutes })}</span>
+          <span>{t('now')}</span>
         </div>
       </div>
     )
@@ -237,9 +259,9 @@ export function MetricsChart({
           >
             <span
               aria-hidden='true'
-              className={cn('size-2 rounded-full', chartSeries[key].color)}
+              className={cn('size-2 rounded-full', seriesColors[key])}
             />
-            {chartSeries[key].label}
+            {t(`series.${key}`)}
             {latest && <span className='text-foreground tabular-nums'>{latest[key] ?? '—'}</span>}
           </li>
         ))}

@@ -23,7 +23,7 @@ describe('Docker inspect readers', () => {
       finishedAt: null,
       exitCode: 0,
       health: null,
-      restartPolicy: 'on-failure (3 retries)',
+      restartPolicy: { name: 'on-failure', maximumRetries: 3 },
       restartCount: 2,
       user: null,
       workingDir: '/data',

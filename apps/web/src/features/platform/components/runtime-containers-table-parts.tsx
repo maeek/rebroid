@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
@@ -8,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { DataGridId, DataGridStatus } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceFlagPill } from './resource-flag-pill'
+import type { PlatformTranslator } from './platform-translator'
 import type { PlatformContainer } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -27,6 +29,7 @@ const ContainerNameCell = ({
   showManaged: boolean
   className?: string
 }) => {
+  const t = useTranslations('platform')
   const name = container.names[0] ?? container.shortId
 
   return (
@@ -48,38 +51,50 @@ const ContainerNameCell = ({
         <DataGridId
           value={container.id}
           display={container.shortId}
-          label='Copy container ID'
+          label={t('containers.copyId')}
         />
         <Visible when={showManaged && container.managed}>
-          <ResourceFlagPill tone='primary'>managed</ResourceFlagPill>
+          <ResourceFlagPill tone='primary'>{t('inventory.flags.managed')}</ResourceFlagPill>
         </Visible>
         <Visible when={container.orphaned}>
-          <ResourceFlagPill tone='danger'>orphaned</ResourceFlagPill>
+          <ResourceFlagPill tone='danger'>{t('inventory.flags.orphaned')}</ResourceFlagPill>
         </Visible>
       </div>
     </div>
   )
 }
 
-/** The container state as a dot and a word, for grid cells. */
-export const ContainerStateStatus = ({ state }: { state: string }) => (
-  <DataGridStatus
-    tone={stateTone(state)}
-    pulse={state === 'restarting'}
-    className='capitalize'
-  >
-    {state}
-  </DataGridStatus>
-)
+/** Docker's state word in the active language; a state Docker adds later shows as reported. */
+const useContainerStateLabel = () => {
+  const t = useTranslations('platform.containers')
+  return (state: string) => t('state', { state })
+}
 
-export const ContainerStateBadge = ({ state }: { state: string }) => (
-  <Badge
-    variant={stateTone(state)}
-    className='w-fit capitalize'
-  >
-    {state}
-  </Badge>
-)
+/** The container state as a dot and a word, for grid cells. */
+export const ContainerStateStatus = ({ state }: { state: string }) => {
+  const stateLabel = useContainerStateLabel()
+  return (
+    <DataGridStatus
+      tone={stateTone(state)}
+      pulse={state === 'restarting'}
+      className='capitalize'
+    >
+      {stateLabel(state)}
+    </DataGridStatus>
+  )
+}
+
+export const ContainerStateBadge = ({ state }: { state: string }) => {
+  const stateLabel = useContainerStateLabel()
+  return (
+    <Badge
+      variant={stateTone(state)}
+      className='w-fit capitalize'
+    >
+      {stateLabel(state)}
+    </Badge>
+  )
+}
 
 const containerName = (container: PlatformContainer) => container.names[0] ?? container.shortId
 
@@ -87,16 +102,16 @@ const containerName = (container: PlatformContainer) => container.names[0] ?? co
  * Leave out what the view already says on every row: `showManaged` is off while the list is scoped to
  * Rebroid-managed containers, and `showState` while the list is filtered by state.
  */
-export const createContainerColumns = ({
-  showManaged = true,
-  showState = true
-}: { showManaged?: boolean; showState?: boolean } = {}): DataGridColumnDef<PlatformContainer>[] => [
+export const createContainerColumns = (
+  t: PlatformTranslator,
+  { showManaged = true, showState = true }: { showManaged?: boolean; showState?: boolean } = {}
+): DataGridColumnDef<PlatformContainer>[] => [
   {
     id: 'name',
     accessorFn: container => containerName(container),
-    header: 'Container',
+    header: t('containers.columns.container'),
     size: 360,
-    meta: { label: 'Container', mobile: 'title', skeleton: { kind: 'stacked' } },
+    meta: { label: t('containers.columns.container'), mobile: 'title', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => (
       <ContainerNameCell
         container={row.original}
@@ -109,9 +124,9 @@ export const createContainerColumns = ({
         {
           id: 'state',
           accessorFn: container => container.state,
-          header: 'State',
+          header: t('containers.columns.state'),
           size: 128,
-          meta: { label: 'State', mobile: 'trailing', skeleton: { kind: 'badge' } },
+          meta: { label: t('containers.columns.state'), mobile: 'trailing', skeleton: { kind: 'badge' } },
           cell: ({ row }) => <ContainerStateStatus state={row.original.state} />
         } satisfies DataGridColumnDef<PlatformContainer>
       ]
@@ -119,9 +134,9 @@ export const createContainerColumns = ({
   {
     id: 'image',
     accessorFn: container => container.image,
-    header: 'Image',
+    header: t('containers.columns.image'),
     size: 288,
-    meta: { label: 'Image', mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[84%]' } },
+    meta: { label: t('containers.columns.image'), mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[84%]' } },
     cell: ({ row }) => (
       <ResourceLink
         href={`/runtime/images/${encodeURIComponent(row.original.imageId)}`}
@@ -134,9 +149,13 @@ export const createContainerColumns = ({
   {
     id: 'applicationId',
     accessorFn: container => container.applicationName ?? container.applicationId ?? '',
-    header: 'Application',
+    header: t('containers.columns.application'),
     size: 208,
-    meta: { label: 'Application', mobile: 'hidden', skeleton: { kind: 'stacked', primaryWidth: 'w-[68%]' } },
+    meta: {
+      label: t('containers.columns.application'),
+      mobile: 'hidden',
+      skeleton: { kind: 'stacked', primaryWidth: 'w-[68%]' }
+    },
     cell: ({ row }) =>
       row.original.applicationId ? (
         <ApplicationReference
@@ -144,15 +163,15 @@ export const createContainerColumns = ({
           name={row.original.applicationName}
         />
       ) : (
-        <span className='text-sm text-foreground-muted'>Unmanaged</span>
+        <span className='text-sm text-foreground-muted'>{t('containers.unmanaged')}</span>
       )
   },
   {
     id: 'networks',
-    header: 'Networks',
+    header: t('containers.columns.networks'),
     size: 288,
     enableSorting: false,
-    meta: { label: 'Networks', mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[74%]' } },
+    meta: { label: t('containers.columns.networks'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[74%]' } },
     cell: ({ row }) => (
       <div className='flex flex-wrap gap-1 text-sm text-foreground-muted'>
         {row.original.networks.length > 0
@@ -165,7 +184,7 @@ export const createContainerColumns = ({
                 {network}
               </ResourceLink>
             ))
-          : 'none'}
+          : t('inventory.none')}
       </div>
     )
   }

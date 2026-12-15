@@ -1,12 +1,14 @@
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { formatBytes } from '@/lib/format-bytes'
+import { useFormatters } from '@/lib/use-formatters'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
 import { imageUsage, imageUsageSummary } from '@/shared/model/runtime-image/image-usage'
 import { DataGridId, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImageBadges } from './runtime-image-badges'
-import { formatImageContainerCount, getImageSecondaryLabel, imageDeviceHref } from './runtime-images-section-model'
+import { getImageSecondaryLabel, imageDeviceHref } from './runtime-images-section-model'
+import type { PlatformTranslator } from './platform-translator'
 import type { PlatformInventoryImage } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -41,8 +43,9 @@ const visibleDevices = 2
 
 /** The devices configured to run the image, then its containers. A removed container does not make it unused. */
 const ImageUsageCell = ({ image }: { image: PlatformInventoryImage }) => {
+  const t = useTranslations('platform.images')
   const usage = imageUsage(image)
-  if (usage === 'unused') return <span className='text-sm text-foreground-muted'>Not in use</span>
+  if (usage === 'unused') return <span className='text-sm text-foreground-muted'>{t('notInUse')}</span>
   const shown = image.applications.slice(0, visibleDevices)
   const hidden = image.applications.length - shown.length
   return (
@@ -59,24 +62,29 @@ const ImageUsageCell = ({ image }: { image: PlatformInventoryImage }) => {
               {application.name}
             </ResourceLink>
           ))}
-          {hidden > 0 ? <span className='text-foreground-muted'>+{hidden}</span> : null}
+          {hidden > 0 ? <span className='text-foreground-muted'>{`+${hidden}`}</span> : null}
         </div>
       ) : null}
       <span className='text-xs text-foreground-muted'>
-        {image.containers === 0 ? 'No containers' : `Containers: ${formatImageContainerCount(image.containers)}`}
+        {image.containers < 0 ? t('containerCountUnknown') : t('containerCount', { count: image.containers })}
       </span>
     </div>
   )
 }
 
-export const createImageColumns = (): DataGridColumnDef<PlatformInventoryImage>[] => [
+const ImageSizeCell = ({ bytes }: { bytes: number }) => {
+  const format = useFormatters()
+  return <span className='text-sm text-foreground-muted'>{format.bytes(bytes)}</span>
+}
+
+export const createImageColumns = (t: PlatformTranslator): DataGridColumnDef<PlatformInventoryImage>[] => [
   {
     id: 'name',
     accessorFn: image => imageDisplayName(image),
-    header: 'Image',
+    header: t('images.columns.image'),
     size: 384,
     meta: {
-      label: 'Image',
+      label: t('images.columns.image'),
       mobile: 'title',
       skeleton: {
         kind: 'custom',
@@ -97,26 +105,36 @@ export const createImageColumns = (): DataGridColumnDef<PlatformInventoryImage>[
   {
     id: 'sizeBytes',
     accessorFn: image => image.sizeBytes,
-    header: 'Size',
+    header: t('images.columns.size'),
     size: 144,
-    meta: { label: 'Size', mobile: 'trailing', kind: 'bytes', skeleton: { kind: 'text', width: 'w-20' } },
-    cell: ({ row }) => <span className='text-sm text-foreground-muted'>{formatBytes(row.original.sizeBytes)}</span>
+    meta: {
+      label: t('images.columns.size'),
+      mobile: 'trailing',
+      kind: 'bytes',
+      skeleton: { kind: 'text', width: 'w-20' }
+    },
+    cell: ({ row }) => <ImageSizeCell bytes={row.original.sizeBytes} />
   },
   {
     id: 'createdAt',
     accessorFn: image => image.createdAt,
-    header: 'Created',
+    header: t('images.columns.created'),
     size: 144,
-    meta: { label: 'Created', mobile: 'subtitle', showCompactLabel: true, skeleton: { kind: 'text', width: 'w-24' } },
+    meta: {
+      label: t('images.columns.created'),
+      mobile: 'subtitle',
+      showCompactLabel: true,
+      skeleton: { kind: 'text', width: 'w-24' }
+    },
     cell: ({ row }) => <DataGridTime value={row.original.createdAt} />
   },
   {
     id: 'containers',
     accessorFn: image => imageUsageSummary(image),
-    header: 'Used by',
+    header: t('images.columns.usedBy'),
     size: 208,
     meta: {
-      label: 'Used by',
+      label: t('images.columns.usedBy'),
       mobile: 'subtitle',
       showCompactLabel: true,
       skeleton: { kind: 'stacked', primaryWidth: 'w-[60%]' }
@@ -125,15 +143,15 @@ export const createImageColumns = (): DataGridColumnDef<PlatformInventoryImage>[
   },
   {
     id: 'id',
-    header: 'ID',
+    header: t('images.columns.id'),
     size: 168,
     enableSorting: false,
-    meta: { label: 'ID', mobile: 'hidden', kind: 'id', skeleton: { kind: 'text', width: 'w-28' } },
+    meta: { label: t('images.columns.id'), mobile: 'hidden', kind: 'id', skeleton: { kind: 'text', width: 'w-28' } },
     cell: ({ row }) => (
       <DataGridId
         value={row.original.id}
         display={row.original.shortId}
-        label='Copy image ID'
+        label={t('images.copyId')}
       />
     )
   }

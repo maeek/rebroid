@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { useValueChange } from '@/hooks/use-value-change'
 import type { ServiceContainers } from '@/shared/contracts/diagnostics'
@@ -39,13 +40,14 @@ export const ServiceContainerLinksStatus = ({
   refreshing,
   onRetry
 }: ReturnType<typeof useServiceContainerLinks> & { refreshing: boolean; onRetry: () => void }) => {
+  const t = useTranslations('platformServices.containerLinks')
   if (loading)
     return (
       <p
         role='status'
         className='text-sm text-foreground-muted'
       >
-        Looking up Docker log links…
+        {t('loading')}
       </p>
     )
   if (!failed) return null
@@ -53,8 +55,8 @@ export const ServiceContainerLinksStatus = ({
   return (
     <Notice
       tone='warning'
-      title='Docker log links could not be loaded'
-      description={containers ? 'Previously matched containers are still shown.' : undefined}
+      title={t('failedTitle')}
+      description={containers ? t('previousShown') : undefined}
       retry={{ pending: refreshing, onRetry }}
     />
   )

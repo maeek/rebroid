@@ -1,10 +1,11 @@
 import { IconBraces, IconLayoutDashboard } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { platformResourceViewHref, type PlatformResourceView } from '@/shared/model/platform/platform-resource-view'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 
 const sections = [
-  { id: 'overview', label: 'Overview', Icon: IconLayoutDashboard },
-  { id: 'inspect', label: 'Inspect', Icon: IconBraces }
+  { id: 'overview', Icon: IconLayoutDashboard },
+  { id: 'inspect', Icon: IconBraces }
 ] as const
 
 export const PlatformResourceViewNavigation = ({
@@ -16,15 +17,19 @@ export const PlatformResourceViewNavigation = ({
   /** The resource page path; undefined while loading. */
   path?: string
   view: PlatformResourceView
-}) => (
-  <ResourceNavigation
-    label={label}
-    items={sections.map(({ id, label: itemLabel, Icon }) => ({
-      id,
-      label: itemLabel,
-      icon: <Icon className='size-3.5' />,
-      href: path ? platformResourceViewHref(path, id) : undefined,
-      current: view === id
-    }))}
-  />
-)
+}) => {
+  const t = useTranslations('platformDetails.navigation')
+
+  return (
+    <ResourceNavigation
+      label={label}
+      items={sections.map(({ id, Icon }) => ({
+        id,
+        label: t(`views.${id}`),
+        icon: <Icon className='size-3.5' />,
+        href: path ? platformResourceViewHref(path, id) : undefined,
+        current: view === id
+      }))}
+    />
+  )
+}

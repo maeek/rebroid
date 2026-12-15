@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -30,11 +31,11 @@ const bulkContainerActions: Record<ContainerBulkActionType, BulkContainerAction>
   remove: { perform: id => removePlatformContainerAction(id), eligible: () => true }
 }
 
-const bulkContainerTitles: Record<ContainerBulkActionType, { successTitle: string; failureTitle: string }> = {
-  start: { successTitle: 'Selected containers started', failureTitle: 'Some containers could not be started' },
-  stop: { successTitle: 'Selected containers stopped', failureTitle: 'Some containers could not be stopped' },
-  remove: { successTitle: 'Selected containers removed', failureTitle: 'Some containers could not be removed' }
-}
+const bulkContainerTitleKeys = {
+  start: { successTitle: 'bulkStarted', failureTitle: 'bulkStartFailed' },
+  stop: { successTitle: 'bulkStopped', failureTitle: 'bulkStopFailed' },
+  remove: { successTitle: 'bulkRemoved', failureTitle: 'bulkRemoveFailed' }
+} as const satisfies Record<ContainerBulkActionType, { successTitle: string; failureTitle: string }>
 
 /** The selected containers each bulk action applies to. Ineligible containers are skipped, not counted. */
 const selectBulkContainerTargets = (containers: readonly PlatformContainer[]) => ({
@@ -52,6 +53,7 @@ export const useRuntimeContainerActions = ({
   deselectItems: (ids: ReadonlySet<string>) => void
   refresh: () => void
 }) => {
+  const t = useTranslations('platform.containers.toast')
   const failureText = useFailureText()
   const [pendingAction, setPendingAction] = useState<PendingContainerAction>(null)
   const [pendingBulkAction, setPendingBulkAction] = useState<ContainerBulkActionType | null>(null)
@@ -64,16 +66,16 @@ export const useRuntimeContainerActions = ({
     try {
       if (pendingAction.type === 'stop') {
         unwrapActionResult(await stopPlatformContainerAction(pendingAction.container.id))
-        toast({ title: 'Container stopped', variant: 'success' })
+        toast({ title: t('stopped'), variant: 'success' })
       } else {
         unwrapActionResult(await removePlatformContainerAction(pendingAction.container.id))
-        toast({ title: 'Container removed', variant: 'success' })
+        toast({ title: t('removed'), variant: 'success' })
       }
       setPendingAction(null)
       refresh()
     } catch (caughtError) {
       toast({
-        title: pendingAction.type === 'stop' ? 'Could not stop container' : 'Could not remove container',
+        title: pendingAction.type === 'stop' ? t('stopFailed') : t('removeFailed'),
         ...failureText.toastFields(caughtError),
         variant: 'danger'
       })
@@ -89,10 +91,10 @@ export const useRuntimeContainerActions = ({
     setBusyId(container.id)
     try {
       unwrapActionResult(await startPlatformContainerAction(container.id))
-      toast({ title: 'Container started', variant: 'success' })
+      toast({ title: t('started'), variant: 'success' })
       refresh()
     } catch (caughtError) {
-      toast({ title: 'Could not start container', ...failureText.toastFields(caughtError), variant: 'danger' })
+      toast({ title: t('startFailed'), ...failureText.toastFields(caughtError), variant: 'danger' })
     } finally {
       setBusyId(null)
     }
@@ -107,12 +109,10 @@ export const useRuntimeContainerActions = ({
     setBusyId('bulk')
     try {
       const { perform } = bulkContainerActions[type]
-      const { succeededIds } = await runBulkAction(
-        failureText,
-        targets,
-        container => perform(container.id),
-        bulkContainerTitles[type]
-      )
+      const { succeededIds } = await runBulkAction(failureText, targets, container => perform(container.id), {
+        successTitle: t(bulkContainerTitleKeys[type].successTitle),
+        failureTitle: t(bulkContainerTitleKeys[type].failureTitle)
+      })
       deselectItems(succeededIds)
       setPendingBulkAction(null)
       refresh()

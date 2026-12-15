@@ -1,52 +1,58 @@
+import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Visible } from '@/components/ui/visible'
 import { DataGridId } from '@/shared/ui/data-grid/data-grid-cells'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ResourceFlagPill } from './resource-flag-pill'
+import type { PlatformTranslator } from './platform-translator'
 import type { PlatformNetwork } from '@/shared/contracts/platform'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
-const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; showManaged: boolean }) => (
-  <div className='flex min-w-0 flex-col gap-1.5'>
-    <div className='flex min-w-0 items-center gap-2'>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <ResourceLink
-            href={`/runtime/networks/${network.id}`}
-            className='block min-w-0 whitespace-normal break-words font-medium'
-          >
-            {network.name}
-          </ResourceLink>
-        </TooltipTrigger>
-        <TooltipContent className='max-w-sm break-all'>{network.name}</TooltipContent>
-      </Tooltip>
+const NetworkNameCell = ({ network, showManaged }: { network: PlatformNetwork; showManaged: boolean }) => {
+  const t = useTranslations('platform')
+  return (
+    <div className='flex min-w-0 flex-col gap-1.5'>
+      <div className='flex min-w-0 items-center gap-2'>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <ResourceLink
+              href={`/runtime/networks/${network.id}`}
+              className='block min-w-0 whitespace-normal break-words font-medium'
+            >
+              {network.name}
+            </ResourceLink>
+          </TooltipTrigger>
+          <TooltipContent className='max-w-sm break-all'>{network.name}</TooltipContent>
+        </Tooltip>
+      </div>
+      <div className='flex flex-wrap items-center gap-2'>
+        <DataGridId
+          value={network.id}
+          display={network.shortId}
+          label={t('networks.copyId')}
+        />
+        <Visible when={showManaged && network.managed}>
+          <ResourceFlagPill tone='primary'>{t('inventory.flags.managed')}</ResourceFlagPill>
+        </Visible>
+        <Visible when={network.internal}>
+          <ResourceFlagPill tone='neutral'>{t('inventory.flags.internal')}</ResourceFlagPill>
+        </Visible>
+      </div>
     </div>
-    <div className='flex flex-wrap items-center gap-2'>
-      <DataGridId
-        value={network.id}
-        display={network.shortId}
-        label='Copy network ID'
-      />
-      <Visible when={showManaged && network.managed}>
-        <ResourceFlagPill tone='primary'>managed</ResourceFlagPill>
-      </Visible>
-      <Visible when={network.internal}>
-        <ResourceFlagPill tone='neutral'>internal</ResourceFlagPill>
-      </Visible>
-    </div>
-  </div>
-)
+  )
+}
 
 /** `showManaged` is off while the list is already scoped to Rebroid-managed networks. */
-export const createNetworkColumns = ({
-  showManaged = true
-}: { showManaged?: boolean } = {}): DataGridColumnDef<PlatformNetwork>[] => [
+export const createNetworkColumns = (
+  t: PlatformTranslator,
+  { showManaged = true }: { showManaged?: boolean } = {}
+): DataGridColumnDef<PlatformNetwork>[] => [
   {
     id: 'name',
     accessorFn: network => network.name,
-    header: 'Network',
+    header: t('networks.columns.network'),
     size: 352,
-    meta: { label: 'Network', mobile: 'title', skeleton: { kind: 'stacked' } },
+    meta: { label: t('networks.columns.network'), mobile: 'title', skeleton: { kind: 'stacked' } },
     cell: ({ row }) => (
       <NetworkNameCell
         network={row.original}
@@ -57,50 +63,50 @@ export const createNetworkColumns = ({
   {
     id: 'driver',
     accessorFn: network => network.driver,
-    header: 'Driver',
+    header: t('networks.columns.driver'),
     size: 128,
-    meta: { label: 'Driver', mobile: 'trailing', skeleton: { kind: 'text', width: 'w-20' } },
+    meta: { label: t('networks.columns.driver'), mobile: 'trailing', skeleton: { kind: 'text', width: 'w-20' } },
     cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.driver}</span>
   },
   {
     id: 'scope',
     accessorFn: network => network.scope,
-    header: 'Scope',
+    header: t('networks.columns.scope'),
     size: 112,
-    meta: { label: 'Scope', mobile: 'hidden', skeleton: { kind: 'text', width: 'w-14' } },
+    meta: { label: t('networks.columns.scope'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-14' } },
     cell: ({ row }) => <span className='text-sm text-foreground-muted'>{row.original.scope}</span>
   },
   {
     id: 'subnets',
-    header: 'Subnet',
+    header: t('networks.columns.subnet'),
     size: 320,
     enableSorting: false,
-    meta: { label: 'Subnet', mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[76%]' } },
+    meta: { label: t('networks.columns.subnet'), mobile: 'subtitle', skeleton: { kind: 'text', width: 'w-[76%]' } },
     cell: ({ row }) => (
       <div className='truncate text-sm text-foreground-muted'>
-        {row.original.subnets.length > 0 ? row.original.subnets.join(', ') : 'none'}
+        {row.original.subnets.length > 0 ? row.original.subnets.join(', ') : t('inventory.none')}
       </div>
     )
   },
   {
     id: 'gateways',
-    header: 'Gateway',
+    header: t('networks.columns.gateway'),
     size: 192,
     enableSorting: false,
-    meta: { label: 'Gateway', mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[72%]' } },
+    meta: { label: t('networks.columns.gateway'), mobile: 'hidden', skeleton: { kind: 'text', width: 'w-[72%]' } },
     cell: ({ row }) => (
       <div className='truncate text-sm text-foreground-muted'>
-        {row.original.gateways.length > 0 ? row.original.gateways.join(', ') : 'none'}
+        {row.original.gateways.length > 0 ? row.original.gateways.join(', ') : t('inventory.none')}
       </div>
     )
   },
   {
     id: 'containers',
     accessorFn: network => network.containers.length,
-    header: 'Containers',
+    header: t('networks.columns.containers'),
     size: 128,
     meta: {
-      label: 'Containers',
+      label: t('networks.columns.containers'),
       mobile: 'subtitle',
       showCompactLabel: true,
       kind: 'number',

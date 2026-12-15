@@ -2,12 +2,11 @@
 
 import { Fragment, useMemo, useState } from 'react'
 import { IconPlugConnectedX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { PlatformLabelsSection } from '@/features/platform/details/platform-labels-section'
 import { CappedCodeBlock } from '@/features/platform/details/runtime-container-detail/capped-code-block'
-import { formatDateLocale } from '@/lib/format'
-import { formatBytes } from '@/lib/format-bytes'
-import { countLabel } from '@/lib/plural'
+import { useFormatters } from '@/lib/use-formatters'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { isContainerRunning } from '@/shared/model/platform/container-state'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
@@ -23,46 +22,63 @@ import type { FirewallPolicyApplication } from '@/shared/contracts/application'
 import type { PlatformContainerDetails, PlatformNetworkDetails } from '@/shared/contracts/platform'
 
 type Container = PlatformContainerDetails['container']
+type OverviewTranslator = ReturnType<typeof useTranslations<'platformDetails.container.overview'>>
 
-const mountTypeLabel: Record<string, string> = { volume: 'Volume', bind: 'Bind mount', tmpfs: 'tmpfs' }
+const mountTypes = new Set(['volume', 'bind', 'tmpfs'])
 
-const stateText = (container: Container, inspect: ContainerInspect) => {
-  if (container.state === 'exited' && inspect.exitCode !== null) return `Exited with code ${inspect.exitCode}`
-  if (container.state === 'created') return 'Created, never started'
+const mountTypeLabel = (t: OverviewTranslator, type: string) =>
+  mountTypes.has(type) ? t(`storage.types.${type as 'volume' | 'bind' | 'tmpfs'}`) : type
+
+const stateText = (t: OverviewTranslator, container: Container, inspect: ContainerInspect) => {
+  if (container.state === 'exited' && inspect.exitCode !== null) return t('state.exited', { code: inspect.exitCode })
+  if (container.state === 'created') return t('state.neverStarted')
   return inspect.health ? `${container.status} · ${inspect.health}` : container.status
 }
 
+/** Docker's restart policy in words; unknown policy names show as Docker reports them. */
+const restartPolicyText = (t: OverviewTranslator, policy: ContainerInspect['restartPolicy']) => {
+  if (!policy) return t('restartPolicy.notSet')
+  if (policy.name === 'no') return t('restartPolicy.no')
+  if (policy.maximumRetries) return t('restartPolicy.withRetries', { name: policy.name, count: policy.maximumRetries })
+  return policy.name
+}
+
 const ContainerPanel = ({ container, inspect }: { container: Container; inspect: ContainerInspect }) => {
+  const t = useTranslations('platformDetails.container.overview')
+  const formatters = useFormatters()
   const stopped = container.state === 'exited' || container.state === 'dead'
   return (
     <PlatformDetailPanel
-      title='Container'
-      summary={stateText(container, inspect)}
+      title={t('container.title')}
+      summary={stateText(t, container, inspect)}
     >
       <DetailFields
         fields={[
           {
-            label: 'Container name',
+            label: t('container.name'),
             value: container.names.join(', '),
             copyValue: container.names.join(', '),
             fullWidth: true
           },
-          { label: 'State', value: stateText(container, inspect) },
+          { label: t('container.state'), value: stateText(t, container, inspect) },
           {
-            label: 'Restart policy',
+            label: t('container.restartPolicy'),
             value: [
-              inspect.restartPolicy ?? 'Not set',
-              inspect.restartCount ? countLabel(inspect.restartCount, 'restart') : null
+              restartPolicyText(t, inspect.restartPolicy),
+              inspect.restartCount ? t('container.restartCount', { count: inspect.restartCount }) : null
             ]
               .filter(Boolean)
               .join(' · ')
           },
-          { label: 'Created', value: formatDateLocale(container.createdAt) },
+          { label: t('container.created'), value: formatters.dateTime(container.createdAt) },
           stopped && inspect.finishedAt
-            ? { label: 'Finished', value: formatDateLocale(inspect.finishedAt) }
-            : { label: 'Started', value: inspect.startedAt ? formatDateLocale(inspect.startedAt) : 'Never' },
-          ...(inspect.error ? [{ label: 'Last error', value: inspect.error, fullWidth: true }] : []),
-          { label: 'Container ID', value: container.id, copyValue: container.id, code: true, fullWidth: true }
+            ? { label: t('container.finished'), value: formatters.dateTime(inspect.finishedAt) }
+            : {
+                label: t('container.started'),
+                value: inspect.startedAt ? formatters.dateTime(inspect.startedAt) : t('container.never')
+              },
+          ...(inspect.error ? [{ label: t('container.lastError'), value: inspect.error, fullWidth: true }] : []),
+          { label: t('container.id'), value: container.id, copyValue: container.id, code: true, fullWidth: true }
         ]}
       />
     </PlatformDetailPanel>
@@ -70,18 +86,21 @@ const ContainerPanel = ({ container, inspect }: { container: Container; inspect:
 }
 
 const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails; inspect: ContainerInspect }) => {
+  const t = useTranslations('platformDetails.container.overview')
+  const tCommon = useTranslations('common.values')
+  const formatters = useFormatters()
   const { container, relatedImage } = details
   const argumentsCount = container.command.trim() ? container.command.trim().split(/\s+/).length - 1 : 0
   const limits = [
-    inspect.nanoCpus ? `${(inspect.nanoCpus / 1e9).toLocaleString()} CPUs` : null,
-    inspect.memoryLimitBytes ? `${formatBytes(inspect.memoryLimitBytes)} memory` : null
+    inspect.nanoCpus ? t('runtime.cpuLimit', { cpus: formatters.number(inspect.nanoCpus / 1e9) }) : null,
+    inspect.memoryLimitBytes ? t('runtime.memoryLimit', { memory: formatters.bytes(inspect.memoryLimitBytes) }) : null
   ].filter(Boolean)
 
   const fields: DetailField[] = [
     ...(container.applicationId
       ? [
           {
-            label: 'Device',
+            label: t('runtime.device'),
             value: (
               <ResourceLink href={`/devices/${encodeURIComponent(container.applicationId)}`}>
                 {container.applicationName || container.applicationId}
@@ -90,9 +109,9 @@ const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails;
           }
         ]
       : []),
-    { label: 'Component', value: container.component ?? 'None' },
+    { label: t('runtime.component'), value: container.component ?? tCommon('none') },
     {
-      label: 'Image',
+      label: t('runtime.image'),
       value: relatedImage ? (
         <ResourceLink
           className='whitespace-normal break-words'
@@ -101,41 +120,41 @@ const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails;
           {container.image}
         </ResourceLink>
       ) : (
-        `${container.image} (no longer present locally)`
+        t('runtime.imageMissing', { image: container.image })
       ),
       copyValue: container.image,
       fullWidth: true
     },
     ...(inspect.user || inspect.workingDir
       ? [
-          { label: 'User', value: inspect.user ?? 'Image default' },
-          { label: 'Working directory', value: inspect.workingDir ?? 'Image default', code: true }
+          { label: t('runtime.user'), value: inspect.user ?? t('runtime.imageDefault') },
+          { label: t('runtime.workingDir'), value: inspect.workingDir ?? t('runtime.imageDefault'), code: true }
         ]
       : []),
-    ...(inspect.privileged ? [{ label: 'Privileged', value: 'Yes, full host device access' }] : []),
-    ...(limits.length ? [{ label: 'Limits', value: limits.join(' · ') }] : [])
+    ...(inspect.privileged ? [{ label: t('runtime.privileged'), value: t('runtime.privilegedValue') }] : []),
+    ...(limits.length ? [{ label: t('runtime.limits'), value: limits.join(' · ') }] : [])
   ]
 
   return (
     <PlatformDetailPanel
-      title='Runtime'
+      title={t('runtime.title')}
       summary={container.applicationName ?? container.component ?? container.image}
     >
       <DetailFields fields={fields} />
       {inspect.entrypoint ? (
         <CappedCodeBlock
-          label='Entrypoint'
+          label={t('runtime.entrypoint')}
           value={inspect.entrypoint}
         />
       ) : null}
       {container.command ? (
         <CappedCodeBlock
-          label='Container command'
-          meta={countLabel(argumentsCount, 'argument')}
+          label={t('runtime.command')}
+          meta={t('runtime.argumentCount', { count: argumentsCount })}
           value={container.command}
         />
       ) : (
-        <DetailFields fields={[{ label: 'Container command', value: 'None' }]} />
+        <DetailFields fields={[{ label: t('runtime.command'), value: tCommon('none') }]} />
       )}
     </PlatformDetailPanel>
   )
@@ -152,6 +171,8 @@ const NetworkPanel = ({
   networks: PlatformNetworkDetails[]
   egress: FirewallPolicyApplication | null
 }) => {
+  const t = useTranslations('platformDetails.container.overview')
+  const tTopology = useTranslations('platformDetails.topology')
   const { container, relatedNetworks } = details
   const [detachTarget, setDetachTarget] = useState<NetworkDetachTarget | null>(null)
   const ports = container.ports.map(formatContainerPort)
@@ -160,27 +181,30 @@ const NetworkPanel = ({
   const topology = useMemo(
     () =>
       buildContainerTopology({
+        t: tTopology,
         container,
         endpoints: inspect.endpoints,
         networks: relatedNetworks,
         members: networkMembers(container.id, networks),
         egress
       }),
-    [container, egress, inspect.endpoints, networks, relatedNetworks]
+    [container, egress, inspect.endpoints, networks, relatedNetworks, tTopology]
   )
 
   return (
     <PlatformDetailPanel
-      title='Network'
-      summary={[firstAddress, ports.length ? ports.join(', ') : null].filter(Boolean).join(' · ') || 'No networks'}
+      title={t('network.title')}
+      summary={
+        [firstAddress, ports.length ? ports.join(', ') : null].filter(Boolean).join(' · ') || t('network.noNetworks')
+      }
     >
       {inspect.endpoints.length === 0 && container.networks.length === 0 ? (
-        <p className='text-sm text-foreground-muted'>No networks attached.</p>
+        <p className='text-sm text-foreground-muted'>{t('network.noneAttached')}</p>
       ) : null}
       {topology ? (
         <NetworkTopology
           topology={topology}
-          label={`Network connections of ${container.names[0] ?? container.shortId}`}
+          label={t('network.connectionsLabel', { name: container.names[0] ?? container.shortId })}
         />
       ) : null}
       {(inspect.endpoints.length
@@ -199,7 +223,7 @@ const NetworkPanel = ({
             key={endpoint.network}
             fields={[
               {
-                label: 'Network',
+                label: t('network.network'),
                 value: related ? (
                   <span className='flex flex-wrap items-center gap-x-3 gap-y-1'>
                     <ResourceLink
@@ -212,7 +236,7 @@ const NetworkPanel = ({
                       type='button'
                       variant='ghost'
                       size='sm'
-                      aria-label={`Detach from ${endpoint.network}`}
+                      aria-label={t('network.detachFrom', { network: endpoint.network })}
                       onClick={() =>
                         setDetachTarget({
                           network: related,
@@ -222,7 +246,7 @@ const NetworkPanel = ({
                       }
                     >
                       <IconPlugConnectedX className='size-4' />
-                      Detach
+                      {t('network.detach')}
                     </Button>
                   </span>
                 ) : (
@@ -231,13 +255,17 @@ const NetworkPanel = ({
                 copyValue: endpoint.network
               },
               {
-                label: 'IP address',
-                value: endpoint.ipAddress ?? (isContainerRunning(container) ? 'Not assigned' : 'Assigned when running'),
+                label: t('network.ipAddress'),
+                value:
+                  endpoint.ipAddress ??
+                  (isContainerRunning(container) ? t('network.notAssigned') : t('network.assignedWhenRunning')),
                 copyValue: endpoint.ipAddress ?? undefined,
                 code: Boolean(endpoint.ipAddress)
               },
-              ...(endpoint.gateway ? [{ label: 'Gateway', value: endpoint.gateway, code: true }] : []),
-              ...(endpoint.macAddress ? [{ label: 'MAC address', value: endpoint.macAddress, code: true }] : [])
+              ...(endpoint.gateway ? [{ label: t('network.gateway'), value: endpoint.gateway, code: true }] : []),
+              ...(endpoint.macAddress
+                ? [{ label: t('network.macAddress'), value: endpoint.macAddress, code: true }]
+                : [])
             ]}
           />
         )
@@ -245,14 +273,16 @@ const NetworkPanel = ({
       <DetailFields
         fields={[
           {
-            label: 'Ports',
+            label: t('network.ports'),
             value: ports.length ? (
               <span className='grid gap-0.5'>
                 <span className='font-mono'>{ports.join(', ')}</span>
-                {unpublished ? <span className='text-xs text-foreground-muted'>Not published to the host</span> : null}
+                {unpublished ? (
+                  <span className='text-xs text-foreground-muted'>{t('network.notPublished')}</span>
+                ) : null}
               </span>
             ) : (
-              'None exposed'
+              t('network.noneExposed')
             ),
             copyValue: ports.length ? ports.join(', ') : undefined,
             fullWidth: true
@@ -269,55 +299,65 @@ const NetworkPanel = ({
   )
 }
 
-const StoragePanel = ({ inspect }: { inspect: ContainerInspect }) => (
-  <PlatformDetailPanel
-    title='Storage'
-    phoneOpen={false}
-    summary={inspect.mounts.length ? countLabel(inspect.mounts.length, 'mount') : 'No mounts'}
-  >
-    {inspect.mounts.length === 0 ? <p className='text-sm text-foreground-muted'>No volumes or mounts.</p> : null}
-    {inspect.mounts.map(mount => (
-      <DetailFields
-        key={mount.destination}
-        fields={[
-          {
-            label: mountTypeLabel[mount.type] ?? mount.type,
-            value: mount.source ?? 'Anonymous',
-            copyValue: mount.source ?? undefined,
-            code: true
-          },
-          {
-            label: 'Mounted at',
-            value: `${mount.destination} · ${mount.writable ? 'read-write' : 'read-only'}`,
-            copyValue: mount.destination,
-            code: true
-          }
-        ]}
-      />
-    ))}
-  </PlatformDetailPanel>
-)
+const StoragePanel = ({ inspect }: { inspect: ContainerInspect }) => {
+  const t = useTranslations('platformDetails.container.overview')
 
-const EnvironmentPanel = ({ inspect }: { inspect: ContainerInspect }) => (
-  <PlatformDetailPanel
-    title='Environment'
-    phoneOpen={false}
-    summary={countLabel(inspect.env.length, 'variable')}
-  >
-    {inspect.env.length === 0 ? <p className='text-sm text-foreground-muted'>No environment variables.</p> : null}
-    {inspect.env.length ? (
-      <DetailFields
-        fields={inspect.env.map(variable => ({
-          label: variable.name,
-          value: variable.value || 'Empty',
-          copyValue: variable.value || undefined,
-          code: true,
-          fullWidth: variable.value.length > 40
-        }))}
-      />
-    ) : null}
-  </PlatformDetailPanel>
-)
+  return (
+    <PlatformDetailPanel
+      title={t('storage.title')}
+      phoneOpen={false}
+      summary={t('storage.mountCount', { count: inspect.mounts.length })}
+    >
+      {inspect.mounts.length === 0 ? <p className='text-sm text-foreground-muted'>{t('storage.empty')}</p> : null}
+      {inspect.mounts.map(mount => (
+        <DetailFields
+          key={mount.destination}
+          fields={[
+            {
+              label: mountTypeLabel(t, mount.type),
+              value: mount.source ?? t('storage.anonymous'),
+              copyValue: mount.source ?? undefined,
+              code: true
+            },
+            {
+              label: t('storage.mountedAt'),
+              value: t(mount.writable ? 'storage.readWrite' : 'storage.readOnly', { destination: mount.destination }),
+              copyValue: mount.destination,
+              code: true
+            }
+          ]}
+        />
+      ))}
+    </PlatformDetailPanel>
+  )
+}
+
+const EnvironmentPanel = ({ inspect }: { inspect: ContainerInspect }) => {
+  const t = useTranslations('platformDetails')
+
+  return (
+    <PlatformDetailPanel
+      title={t('container.overview.environment.title')}
+      phoneOpen={false}
+      summary={t('container.overview.environment.count', { count: inspect.env.length })}
+    >
+      {inspect.env.length === 0 ? (
+        <p className='text-sm text-foreground-muted'>{t('container.overview.environment.empty')}</p>
+      ) : null}
+      {inspect.env.length ? (
+        <DetailFields
+          fields={inspect.env.map(variable => ({
+            label: variable.name,
+            value: variable.value || t('labels.emptyValue'),
+            copyValue: variable.value || undefined,
+            code: true,
+            fullWidth: variable.value.length > 40
+          }))}
+        />
+      ) : null}
+    </PlatformDetailPanel>
+  )
+}
 
 export const ContainerOverviewContent = ({
   details,
@@ -356,12 +396,16 @@ export const ContainerOverviewContent = ({
   )
 }
 
-export const ContainerOverviewLoading = () => (
-  <>
-    <PlatformDetailPanelsLoading titles={['Container', 'Runtime', 'Network']} />
-    <PlatformLabelsSection
-      labels={{}}
-      loading
-    />
-  </>
-)
+export const ContainerOverviewLoading = () => {
+  const t = useTranslations('platformDetails.container.overview')
+
+  return (
+    <>
+      <PlatformDetailPanelsLoading titles={[t('container.title'), t('runtime.title'), t('network.title')]} />
+      <PlatformLabelsSection
+        labels={{}}
+        loading
+      />
+    </>
+  )
+}

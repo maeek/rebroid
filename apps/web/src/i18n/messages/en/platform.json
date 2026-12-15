@@ -1,1 +1,411 @@
-{}
+{
+  "inventory": {
+    "scope": {
+      "label": "Docker inventory scope",
+      "managed": "Rebroid managed",
+      "all": "All Docker resources"
+    },
+    "empty": {
+      "showAll": "Show all Docker resources",
+      "images": {
+        "managedTitle": "No Rebroid-managed images",
+        "managedDescription": "Other Docker images may be available on this host.",
+        "allTitle": "No Docker images",
+        "allDescription": "Docker reported no images on this host."
+      },
+      "networks": {
+        "managedTitle": "No Rebroid-managed networks",
+        "managedDescription": "Other Docker networks may be available on this host.",
+        "allTitle": "No Docker networks",
+        "allDescription": "Docker reported no networks on this host."
+      },
+      "containers": {
+        "managedTitle": "No Rebroid-managed containers",
+        "managedDescription": "Other Docker containers may be available on this host.",
+        "allTitle": "No Docker containers",
+        "allDescription": "Docker reported no containers on this host."
+      },
+      "volumes": {
+        "managedTitle": "No Rebroid-managed volumes",
+        "managedDescription": "Other Docker volumes may be available on this host.",
+        "allTitle": "No Docker volumes",
+        "allDescription": "Docker reported no volumes on this host."
+      }
+    },
+    "search": {
+      "images": "Search images",
+      "networks": "Search networks",
+      "containers": "Search containers",
+      "volumes": "Search volumes"
+    },
+    "gridLabel": {
+      "images": "Docker images",
+      "networks": "Docker networks",
+      "containers": "Docker containers",
+      "volumes": "Docker volumes"
+    },
+    "flags": {
+      "managed": "managed",
+      "internal": "internal",
+      "orphaned": "orphaned"
+    },
+    "removeSelected": "Remove selected",
+    "removeSelectedCount": "Remove selected ({count})",
+    "details": "Details",
+    "removing": "Removing…",
+    "none": "none",
+    "openApplication": "Open application"
+  },
+  "remove": {
+    "image": {
+      "titleOne": "Remove “{name}”?",
+      "titleMany": "Remove {count, plural, one {# image} other {# images}}?",
+      "confirmOne": "Remove image",
+      "confirmMany": "Remove images",
+      "done": "Image removed",
+      "failed": "Could not remove image",
+      "bulkDone": "Selected images removed",
+      "bulkFailed": "Some images could not be removed"
+    },
+    "network": {
+      "titleOne": "Remove “{name}”?",
+      "titleMany": "Remove {count, plural, one {# network} other {# networks}}?",
+      "confirmOne": "Remove network",
+      "confirmMany": "Remove networks",
+      "done": "Network removed",
+      "failed": "Could not remove network",
+      "bulkDone": "Selected networks removed",
+      "bulkFailed": "Some networks could not be removed"
+    },
+    "volume": {
+      "titleOne": "Remove “{name}”?",
+      "titleMany": "Remove {count, plural, one {# volume} other {# volumes}}?",
+      "confirmOne": "Remove volume",
+      "confirmMany": "Remove volumes",
+      "done": "Volume removed",
+      "failed": "Could not remove volume",
+      "bulkDone": "Selected volumes removed",
+      "bulkFailed": "Some volumes could not be removed"
+    }
+  },
+  "filters": {
+    "containers": {
+      "title": "Filter containers",
+      "description": "Narrow the Docker inventory by lifecycle and resource relationships.",
+      "state": "State",
+      "anyState": "Any state",
+      "application": "Application",
+      "anyApplication": "Any application",
+      "image": "Image",
+      "anyImage": "Any image",
+      "network": "Network",
+      "anyNetwork": "Any network"
+    },
+    "images": {
+      "title": "Filter images",
+      "description": "Find images by ownership, usage, and Android runtime compatibility.",
+      "usage": "Usage",
+      "anyUsage": "Any usage",
+      "inUse": "In use",
+      "unused": "Unused",
+      "unknownUsage": "Unknown",
+      "runtimeKind": "Runtime kind",
+      "runtimeChip": "Runtime",
+      "anyRuntime": "Any runtime",
+      "generic": "Generic",
+      "androidVersion": "Android version",
+      "androidChip": "Android",
+      "anyVersion": "Any version",
+      "architecture": "Architecture",
+      "anyArchitecture": "Any architecture",
+      "googleServices": "Google services",
+      "anyMode": "Any mode",
+      "noGoogleServices": "None"
+    },
+    "networks": {
+      "title": "Filter networks",
+      "description": "Narrow networks by Docker properties and attached resources.",
+      "driver": "Driver",
+      "anyDriver": "Any driver",
+      "dockerScope": "Docker scope",
+      "scopeChip": "Scope",
+      "anyScope": "Any scope",
+      "characteristic": "Characteristic",
+      "anyCharacteristic": "Any characteristic",
+      "internal": "Internal",
+      "attachable": "Attachable",
+      "ingress": "Ingress",
+      "containers": "Containers",
+      "anyAttachment": "Any attachment state",
+      "attached": "Has containers",
+      "unattached": "No containers"
+    },
+    "volumes": {
+      "title": "Filter volumes",
+      "description": "Narrow volumes by driver, device and the containers that mount them.",
+      "device": "Device",
+      "anyDevice": "Any device",
+      "deviceStatus": "Device status",
+      "anyStatus": "Any status",
+      "removed": "Removed",
+      "driver": "Driver",
+      "anyDriver": "Any driver",
+      "containers": "Containers",
+      "anyMountState": "Any mount state",
+      "attached": "Mounted",
+      "unattached": "Not mounted"
+    }
+  },
+  "containers": {
+    "state": "{state, select, created {Created} running {Running} paused {Paused} restarting {Restarting} removing {Removing} exited {Exited} dead {Dead} other {{state}}}",
+    "columns": {
+      "container": "Container",
+      "state": "State",
+      "image": "Image",
+      "application": "Application",
+      "networks": "Networks"
+    },
+    "copyId": "Copy container ID",
+    "unmanaged": "Unmanaged",
+    "orphanedNotice": "{count, plural, one {# managed Rebroid container no longer has an app record.} other {# managed Rebroid containers no longer have an app record.}}",
+    "selectOrphaned": "Select visible orphaned",
+    "startSelected": "Start selected",
+    "startSelectedCount": "Start selected ({count})",
+    "stopSelected": "Stop selected",
+    "stopSelectedCount": "Stop selected ({count})",
+    "startContainer": "Start container",
+    "stopContainer": "Stop container",
+    "logs": "Logs",
+    "startFromDevice": "Start from device",
+    "confirm": {
+      "stopTitle": "Stop “{name}”?",
+      "removeTitle": "Remove “{name}”?",
+      "stopDescription": "The Docker container stops and remains available to start again.",
+      "removeDescription": "Permanently delete the Docker container and its writable data. Persistent volumes are kept.",
+      "stopConfirm": "Stop container",
+      "removeConfirm": "Remove container",
+      "stopping": "Stopping…",
+      "bulkStopTitle": "Stop {count, plural, one {# container} other {# containers}}?",
+      "bulkRemoveTitle": "Remove {count, plural, one {# container} other {# containers}}?",
+      "bulkStopDescription": "Stop every running container in the selection.",
+      "bulkRemoveDescription": "Permanently delete eligible containers in the selection and their writable data. Persistent volumes are kept.",
+      "bulkStopConfirm": "Stop containers",
+      "bulkRemoveConfirm": "Remove containers"
+    },
+    "toast": {
+      "started": "Container started",
+      "stopped": "Container stopped",
+      "removed": "Container removed",
+      "startFailed": "Could not start container",
+      "stopFailed": "Could not stop container",
+      "removeFailed": "Could not remove container",
+      "bulkStarted": "Selected containers started",
+      "bulkStartFailed": "Some containers could not be started",
+      "bulkStopped": "Selected containers stopped",
+      "bulkStopFailed": "Some containers could not be stopped",
+      "bulkRemoved": "Selected containers removed",
+      "bulkRemoveFailed": "Some containers could not be removed"
+    }
+  },
+  "images": {
+    "columns": {
+      "image": "Image",
+      "size": "Size",
+      "created": "Created",
+      "usedBy": "Used by",
+      "id": "ID"
+    },
+    "copyId": "Copy image ID",
+    "notInUse": "Not in use",
+    "containerCount": "{count, plural, =0 {No containers} other {Containers: #}}",
+    "containerCountUnknown": "Containers: unknown",
+    "buildImage": "Build image",
+    "removeDescription": "Permanently remove image data from Docker. Images used by containers may require additional cleanup.",
+    "removeDescriptionWithDevices": "Permanently remove image data from Docker. Images used by containers may require additional cleanup. Devices configured to run these images must pull them again before starting.",
+    "badges": {
+      "generic": "Generic",
+      "android": "Android {version}",
+      "spoofing": {
+        "not_applicable": "Spoofing n/a",
+        "external_required": "Spoofing required",
+        "present_unverified": "Spoofing unverified",
+        "verified": "Spoofing verified"
+      }
+    }
+  },
+  "imagePull": {
+    "title": "Pull image",
+    "description": "Image names without a tag or digest use latest.",
+    "registry": "Registry",
+    "dockerHub": "Docker Hub (anonymous)",
+    "customRegistry": "Other registry (anonymous)",
+    "image": "Image",
+    "dockerHubPlaceholder": "redroid/redroid:latest",
+    "customPlaceholder": "ghcr.io/owner/image:tag",
+    "submit": "Pull image",
+    "pulled": "Image pulled",
+    "submitting": "Submitting pull request…",
+    "phase": {
+      "queued": "Waiting for Docker…",
+      "contacting-registry": "Contacting registry…",
+      "transferring-layers": "Downloading and extracting layers…",
+      "registering": "Registering image locally…",
+      "pulled": "Image pulled",
+      "failed": "Image pull failed"
+    },
+    "failedTitle": "Could not pull image",
+    "failedMessage": "Check the image reference and registry access, then try again.",
+    "unconfirmedTitle": "Image pull could not be confirmed",
+    "unconfirmedMessage": "Refresh the image list before retrying. The pull may still be running.",
+    "requestId": "Request ID {id}",
+    "stale": "Progress could not be refreshed. Retrying…"
+  },
+  "networks": {
+    "columns": {
+      "network": "Network",
+      "driver": "Driver",
+      "scope": "Scope",
+      "subnet": "Subnet",
+      "gateway": "Gateway",
+      "containers": "Containers"
+    },
+    "copyId": "Copy network ID",
+    "removeDescription": "Permanently remove these network settings from Docker. Docker requires you to detach any containers first."
+  },
+  "volumes": {
+    "columns": {
+      "volume": "Volume",
+      "device": "Device",
+      "size": "Size",
+      "mountedBy": "Mounted by",
+      "driver": "Driver",
+      "created": "Created"
+    },
+    "untracked": "Untracked",
+    "profile": "Profile {name}",
+    "defaultProfile": "Default profile",
+    "removedDevice": "Removed device",
+    "dataKeptFrom": "Data kept from device {id} after it was removed.",
+    "profileDataKept": "{profile} · data kept",
+    "openDevice": "Open device",
+    "size": {
+      "measured": "Measured",
+      "updating": "Updating ·",
+      "notMeasured": "Not measured",
+      "measuring": "Measuring…",
+      "couldNotMeasure": "Couldn't measure",
+      "couldNotMeasureAgain": "Couldn't measure again",
+      "unavailable": "Unavailable",
+      "updatingHint": "Rebroid is measuring this volume again.",
+      "pendingHint": "Rebroid is measuring this volume.",
+      "unavailableHint": "Rebroid cannot measure sizes without its helper image. See the notice above.",
+      "notMeasuredHint": "Rebroid measures sizes only when you ask, because it reads every file. Choose Measure sizes, or schedule Measure Docker volume sizes in Maintenance tasks.",
+      "failedHint": "{reason} Open the volume for details.",
+      "failedReasonFallback": "The size helper could not read this volume."
+    },
+    "blocker": {
+      "deviceData": "It holds data of an existing device. Remove the device or its profile instead.",
+      "mounted": "{count, plural, one {A container mounts it.} other {# containers mount it.}} Remove them first."
+    },
+    "measure": {
+      "measuring": "Measuring {count, plural, one {# volume} other {# volumes}}",
+      "partialFailure": "Measuring {count, plural, one {# volume} other {# volumes}}, but could not queue the rest",
+      "failed": "Could not measure sizes",
+      "nothingTitle": "Nothing to measure",
+      "nothingDescription": "Those volumes no longer exist.",
+      "queuedDescription": "Sizes fill in here as each batch finishes. You can leave this page.",
+      "stopped": "Stopped measuring",
+      "stoppedDescription": "Volumes measured so far keep their new sizes.",
+      "nothingToStop": "Nothing to stop",
+      "nothingToStopDescription": "The measurement had already finished.",
+      "stopFailed": "Could not stop measuring",
+      "noticeTitle": "Measuring volume sizes",
+      "progressLabel": "Volume size measurement",
+      "starting": "Starting the measurement…",
+      "left": "{count, plural, one {# volume left} other {# volumes left}}. Sizes fill in as each batch finishes, and you can leave this page.",
+      "unmeasuredTitle": "{count, plural, one {# volume has not been measured} other {# volumes have not been measured}}",
+      "unmeasuredDescription": "Measuring reads every file in a volume, so Rebroid does it only when you ask. Measure sizes now, or schedule <strong>Measure Docker volume sizes</strong> in <link>Maintenance tasks</link>.",
+      "measureUnmeasured": "{count, plural, one {Measure it} other {Measure these #}}",
+      "unavailableTitle": "Volume sizes are unavailable",
+      "unavailableDescription": "Sizes are measured by a helper container, and this orchestrator has no image for it. Run the orchestrator in its container, or set BACKUP_HELPER_IMAGE to an image with du and restart it.",
+      "measureSelected": "Measure selected",
+      "measureSelectedCount": "Measure selected ({count})",
+      "measureSizes": "Measure sizes",
+      "measureSize": "Measure size",
+      "inProgressHint": "Sizes are being measured",
+      "measureShownHint": "Measure the volumes shown here"
+    },
+    "orphans": {
+      "title": "{count, plural, one {# volume belongs to a removed device} other {# volumes belong to removed devices}}",
+      "filteredDescription": "Their data was kept{hasSize, select, true { ({size})} other {}}. Select the ones you don't need and choose <strong>Remove selected</strong>, or change <link>Android defaults</link> to delete data with devices.",
+      "description": "Their data was kept{hasSize, select, true { ({size})} other {}}. Review them to free space.",
+      "showAll": "Show all volumes",
+      "showOnly": "Show only these"
+    },
+    "removeBlocked": "The selected volumes are in use or hold data of existing devices",
+    "removeDescription": "{count, plural, one {Its data is deleted} other {Their data is deleted}} from Docker and can't be recovered, except from a backup.{kept, plural, =0 {} one { # selected volume is in use or holds data of an existing device, and stays.} other { # selected volumes are in use or hold data of existing devices, and stay.}}"
+  },
+  "overview": {
+    "title": "Overview",
+    "refreshHint": "Refresh Overview to try again.",
+    "status": {
+      "unavailable": "Status unavailable · Refresh Overview to try again",
+      "loading": "Loading status",
+      "needAttention": "{count, plural, one {# device needs attention} other {# devices need attention}}",
+      "alerts": "{count, plural, one {# alert} other {# alerts}}",
+      "allClear": "All clear",
+      "inProgress": "{count} in progress",
+      "running": "{running} of {count, plural, one {# virtual device} other {# virtual devices}} running",
+      "runningNow": "{count, plural, =0 {Nothing running} other {# running now}}",
+      "couldNotRefresh": "Couldn’t refresh",
+      "updated": "Updated <stamp>{time}</stamp>"
+    },
+    "capacity": {
+      "title": "Capacity",
+      "diagnostics": "Diagnostics",
+      "unavailable": "Capacity unavailable",
+      "loadHint": "Refresh Overview to load capacity.",
+      "refreshFailed": "Capacity could not be refreshed",
+      "showingLast": "Showing the last collected values. Refresh Overview to try again.",
+      "loadError": "Could not load orchestrator resources.",
+      "samplingNote": "Container stats refresh on demand and may reuse a recent sample.",
+      "noneRunning": "No managed containers are running.",
+      "cpu": "CPU",
+      "cores": "{count, plural, one {# core} other {# cores}}",
+      "memory": "Memory",
+      "ofMemory": "of {size}",
+      "runningContainers": "Running containers",
+      "lastSample": "Last sample: {time}"
+    },
+    "runs": {
+      "title": "Workflow runs",
+      "history": "Run history",
+      "loading": "Loading workflow runs",
+      "unavailable": "Workflow runs unavailable",
+      "active": "{count, plural, one {run active} other {runs active}}",
+      "none": "No workflows are queued or running."
+    },
+    "recent": {
+      "title": "Recent devices",
+      "allDevices": "All devices",
+      "galleryLabel": "Recently opened devices",
+      "loading": "Loading recently opened devices",
+      "loadFailed": "Recently opened devices could not be loaded. Refresh Overview to try again.",
+      "empty": "Once you open a virtual device or external device, you can find it here.",
+      "refreshFailedTitle": "Recently opened devices could not be refreshed",
+      "refreshFailedDescription": "Showing the last loaded devices. Refresh Overview to try again."
+    },
+    "activity": {
+      "title": "Recent activity",
+      "auditLog": "Audit log",
+      "loading": "Loading recent activity",
+      "unavailable": "Recent activity unavailable",
+      "empty": "Device, workflow and settings changes will appear here.",
+      "refreshFailedTitle": "Recent activity could not be refreshed",
+      "refreshFailedDescription": "Showing the last loaded events.",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "actor": "{failed, select, true {Failed · by {actor}} other {by {actor}}}"
+    }
+  }
+}
