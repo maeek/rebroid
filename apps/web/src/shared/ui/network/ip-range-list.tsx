@@ -2,6 +2,7 @@
 
 import { useId, type KeyboardEvent, type ReactNode, type Ref } from 'react'
 import { IconCircleDot, IconLock, IconNetwork, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FieldValidation } from '@/components/ui/field-validation'
 import { Input } from '@/components/ui/input'
@@ -31,11 +32,12 @@ export const IpRangeListItem = ({
   disabled?: boolean
   onRemove?: (trigger: HTMLButtonElement) => void
 }) => {
+  const t = useTranslations('sharedUi.network')
   const match = /^([^/:]+):(\d+)$/.exec(cidr)
   const endpoint = match ? { host: match[1], port: match[2] } : undefined
   const [address, prefix] = endpoint ? [endpoint.host] : cidr.split('/')
   const single = !prefix || prefix === '32'
-  const size = endpoint ? `Single address, port ${endpoint.port}` : ipv4RangeSizeLabel(cidr)
+  const size = endpoint ? t('singleAddressPort', { port: endpoint.port }) : ipv4RangeSizeLabel(cidr)
   return (
     <li className={cn(rowClassName, 'bg-control/60 oled:bg-surface-floating-control')}>
       <span
@@ -50,8 +52,8 @@ export const IpRangeListItem = ({
           className='min-w-0 font-mono text-sm leading-5 tabular-nums [overflow-wrap:anywhere]'
         >
           {address}
-          {prefix ? <span className='text-foreground-muted'>/{prefix}</span> : null}
-          {endpoint ? <span className='text-foreground-muted'>:{endpoint.port}</span> : null}
+          {prefix ? <span className='text-foreground-muted'>{`/${prefix}`}</span> : null}
+          {endpoint ? <span className='text-foreground-muted'>{`:${endpoint.port}`}</span> : null}
         </code>
         <span className='text-xs leading-4 text-foreground-muted touch:text-sm/5'>{size}</span>
       </span>
@@ -60,7 +62,7 @@ export const IpRangeListItem = ({
           type='button'
           variant='ghost'
           size='icon-sm'
-          aria-label={`Remove ${cidr}`}
+          aria-label={t('remove', { range: cidr })}
           className='text-foreground-muted hover:text-foreground'
           disabled={disabled}
           onClick={event => onRemove(event.currentTarget)}
@@ -73,21 +75,24 @@ export const IpRangeListItem = ({
 }
 
 /** A destination that is always allowed and cannot be removed here. */
-export const IpRangeListFixedItem = ({ title, description }: { title: ReactNode; description: ReactNode }) => (
-  <li className={cn(rowClassName, 'border border-dashed border-surface-border/70')}>
-    <span
-      aria-hidden='true'
-      className={cn(glyphClassName, 'bg-surface-band text-foreground-muted')}
-    >
-      <IconLock />
-    </span>
-    <span className='grid min-w-0 flex-1 gap-0.5'>
-      <span className='text-sm leading-5 font-medium'>{title}</span>
-      <span className='text-xs leading-4 text-foreground-muted touch:text-sm/5'>{description}</span>
-    </span>
-    <span className='shrink-0 text-xs text-foreground-muted max-sm:hidden'>Always allowed</span>
-  </li>
-)
+export const IpRangeListFixedItem = ({ title, description }: { title: ReactNode; description: ReactNode }) => {
+  const t = useTranslations('sharedUi.network')
+  return (
+    <li className={cn(rowClassName, 'border border-dashed border-surface-border/70')}>
+      <span
+        aria-hidden='true'
+        className={cn(glyphClassName, 'bg-surface-band text-foreground-muted')}
+      >
+        <IconLock />
+      </span>
+      <span className='grid min-w-0 flex-1 gap-0.5'>
+        <span className='text-sm leading-5 font-medium'>{title}</span>
+        <span className='text-xs leading-4 text-foreground-muted touch:text-sm/5'>{description}</span>
+      </span>
+      <span className='shrink-0 text-xs text-foreground-muted max-sm:hidden'>{t('alwaysAllowed')}</span>
+    </li>
+  )
+}
 
 /** Text field and button that add one or more ranges. Enter adds as well, without submitting a surrounding form. */
 export const IpRangeAddField = ({

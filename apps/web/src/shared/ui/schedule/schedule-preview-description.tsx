@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { getBff } from '@/lib/http/bff'
 import type { SchedulePreview } from '@/shared/contracts/scheduled-task'
@@ -17,6 +18,8 @@ const waitForTyping = (signal: AbortSignal) =>
   })
 
 export function SchedulePreviewDescription({ expression, enabled }: { expression: string; enabled: boolean }) {
+  const t = useTranslations('sharedUi.schedule.preview')
+  const format = useFormatter()
   const query = useQuery({
     queryKey: ['schedule-preview', expression],
     queryFn: async ({ signal }) => {
@@ -33,23 +36,23 @@ export function SchedulePreviewDescription({ expression, enabled }: { expression
   const preview = query.data
   let description
   if (!preview && (!query.isError || query.isFetching)) {
-    description = 'Checking the scheduler time zone and next run…'
+    description = t('checking')
   } else if (!preview) {
     description = (
       <>
-        Schedule preview unavailable.{' '}
+        {t('unavailable')}{' '}
         <Button
           variant='link'
           type='button'
           onClick={() => void query.refetch()}
         >
-          Retry preview
+          {t('retry')}
         </Button>
       </>
     )
   } else {
     const { nextRunAt, timeZone } = preview
-    const localTime = new Intl.DateTimeFormat(undefined, {
+    const localTime = format.dateTime(new Date(nextRunAt), {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -58,13 +61,14 @@ export function SchedulePreviewDescription({ expression, enabled }: { expression
       minute: '2-digit',
       second: '2-digit',
       timeZoneName: 'short'
-    }).format(new Date(nextRunAt))
+    })
     description = (
       <>
-        <p>Schedule time zone: {timeZone}</p>
+        <p>{t('timeZone', { timeZone })}</p>
         <p>
-          {enabled ? 'Next scheduled time in your time zone' : 'If enabled, the next run in your time zone would be'}:{' '}
-          <time dateTime={nextRunAt}>{localTime}</time>
+          {t.rich(enabled ? 'nextRun' : 'nextRunIfEnabled', {
+            time: () => <time dateTime={nextRunAt}>{localTime}</time>
+          })}
         </p>
       </>
     )

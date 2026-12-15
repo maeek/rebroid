@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { failureToastFields } from '@/lib/error-utils'
 import { cn } from '@/lib/utils'
@@ -18,6 +19,7 @@ export function EditableTitle({
   maxLength?: number
   onRename?: (name: string) => void | Promise<void>
 }) {
+  const t = useTranslations('sharedUi.editableTitle')
   const [draft, setDraft] = useState<string | null>(null)
   const saving = useRef(false)
   const [pending, setPending] = useState(false)
@@ -35,7 +37,7 @@ export function EditableTitle({
         const result = onRename?.(name)
         if (result) await result
       } catch (failure) {
-        toast({ title: 'Could not save name', ...failureToastFields(failure), variant: 'danger' })
+        toast({ title: t('saveFailed'), ...failureToastFields(failure), variant: 'danger' })
         return
       } finally {
         saving.current = false
@@ -79,7 +81,7 @@ export function EditableTitle({
         }
       }}
       type='button'
-      title={'Edit ' + label.toLowerCase()}
+      title={t('edit', { label: label.toLowerCase() })}
       className={cn(
         'max-w-full touch:min-h-11 cursor-text truncate text-start align-bottom hover:underline hover:decoration-foreground-muted/50 hover:decoration-dotted hover:underline-offset-4',
         focusStyle

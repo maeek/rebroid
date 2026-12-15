@@ -3,8 +3,9 @@ import { ResourceLink } from '@/shared/ui/resource-link'
 import type { ServiceContainer } from '@/shared/contracts/diagnostics'
 import type { DetailField } from '@/shared/ui/detail-fields'
 
-export const serviceContainerField = (container: ServiceContainer): DetailField => ({
-  label: 'Container name',
+/** `label` defaults to English until the calling features pass their translated label. */
+export const serviceContainerField = (container: ServiceContainer, label = 'Container name'): DetailField => ({
+  label,
   value: (
     <ResourceLink
       href={containerResourceHref(container.id)}

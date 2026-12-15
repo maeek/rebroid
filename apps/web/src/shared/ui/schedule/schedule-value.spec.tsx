@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { renderWithLocale } from '@/test/i18n'
 import { ScheduleValue } from './schedule-value'
 
 describe('ScheduleValue', () => {
@@ -21,5 +22,15 @@ describe('ScheduleValue', () => {
     expect(screen.getByText('15 3,9 * * 1-5')).toBeVisible()
     expect(screen.getByText('Cron expression')).toBeVisible()
     expect(screen.queryByText('Every day')).toBeNull()
+  })
+
+  it.each([
+    ['0 */1 * * *', 'Co godzinę'],
+    ['0 */3 * * *', 'Co 3 godziny'],
+    ['0 */6 * * *', 'Co 6 godzin'],
+    ['15 9 * * 3', 'W każdą środę']
+  ] as const)('describes %s in Polish', (expression, frequency) => {
+    renderWithLocale(<ScheduleValue expression={expression} />, 'pl')
+    expect(screen.getByText(frequency)).toBeVisible()
   })
 })

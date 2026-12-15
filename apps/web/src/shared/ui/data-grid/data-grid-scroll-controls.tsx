@@ -1,4 +1,5 @@
 import { IconChevronLeft, IconChevronRight, IconChevronsLeft, IconChevronsRight } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import type { Virtualizer } from '@tanstack/react-virtual'
 
@@ -13,6 +14,7 @@ export function DataGridScrollControls({
 }) {
   'use no memo'
 
+  const t = useTranslations('sharedUi.dataGrid.scroll')
   const top = virtualizer.scrollOffset ?? 0
   const height = virtualizer.scrollElement?.clientHeight ?? 0
   const first = virtualizer.getVirtualItemForOffset(top + headerHeight)
@@ -21,18 +23,22 @@ export function DataGridScrollControls({
   const atStart = top <= 1
   const atEnd = virtualizer.isAtEnd(1)
   const controls = [
-    { name: 'First rows', icon: IconChevronsLeft, disabled: atStart, move: () => virtualizer.scrollToOffset(0) },
-    { name: 'Previous rows', icon: IconChevronLeft, disabled: atStart, move: () => virtualizer.scrollBy(-step) },
-    { name: 'Next rows', icon: IconChevronRight, disabled: atEnd, move: () => virtualizer.scrollBy(step) },
-    { name: 'Last rows', icon: IconChevronsRight, disabled: atEnd, move: () => virtualizer.scrollToEnd() }
+    { name: t('first'), icon: IconChevronsLeft, disabled: atStart, move: () => virtualizer.scrollToOffset(0) },
+    { name: t('previous'), icon: IconChevronLeft, disabled: atStart, move: () => virtualizer.scrollBy(-step) },
+    { name: t('next'), icon: IconChevronRight, disabled: atEnd, move: () => virtualizer.scrollBy(step) },
+    { name: t('last'), icon: IconChevronsRight, disabled: atEnd, move: () => virtualizer.scrollToEnd() }
   ]
 
   return (
     <nav
-      aria-label={`${label} row navigation`}
+      aria-label={t('navigation', { label })}
       className='flex shrink-0 items-center justify-between gap-2 px-2 text-xs tabular-nums text-foreground-muted sm:px-4'
     >
-      <span>{first && last && `Rows ${first.index + 1}–${last.index + 1} of ${virtualizer.options.count}`}</span>
+      <span>
+        {first &&
+          last &&
+          t('range', { first: first.index + 1, last: last.index + 1, total: virtualizer.options.count })}
+      </span>
       <div className='flex gap-1'>
         {controls.map(({ name, icon: Icon, disabled, move }) => (
           <Button

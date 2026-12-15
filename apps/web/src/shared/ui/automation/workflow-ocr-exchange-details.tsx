@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { useTranslations } from 'next-intl'
 import { z } from 'zod'
 import { JsonViewer } from '@/shared/ui/json-viewer'
 
@@ -17,13 +18,14 @@ const previewSchema = z.object({
 })
 
 export function WorkflowOcrExchangeDetails({ data }: { data: Record<string, unknown> }) {
+  const t = useTranslations('sharedUi.runEvents.ocr')
   const exchange = exchangeSchema.safeParse(data)
   const preview = previewSchema.safeParse(data.preview)
   if (!exchange.success) {
     return (
       <JsonViewer
         value={data}
-        title='Event data'
+        title={t('eventData')}
       />
     )
   }
@@ -34,23 +36,23 @@ export function WorkflowOcrExchangeDetails({ data }: { data: Record<string, unkn
         <figure className='grid w-fit max-w-full gap-2'>
           <Image
             src={preview.data.dataUrl}
-            alt='Android screenshot sent for text recognition'
+            alt={t('screenshotAlt')}
             width={preview.data.width}
             height={preview.data.height}
             unoptimized
             className='h-auto max-w-full rounded-control'
           />
-          <figcaption className='text-xs text-foreground-muted'>Submitted screenshot preview</figcaption>
+          <figcaption className='text-xs text-foreground-muted'>{t('screenshotCaption')}</figcaption>
         </figure>
       ) : null}
       <div className='grid min-w-0 gap-3 lg:grid-cols-2'>
         <JsonViewer
           value={exchange.data.request}
-          title='OCR request'
+          title={t('request')}
         />
         <JsonViewer
           value={exchange.data.response}
-          title='OCR response'
+          title={t('response')}
         />
       </div>
     </div>

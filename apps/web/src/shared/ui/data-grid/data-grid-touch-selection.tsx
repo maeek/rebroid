@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import type { DataGridSelectionState } from './data-grid'
 
@@ -18,6 +19,7 @@ export function DataGridTouchSelection({
   selectableIds: string[]
   onSelectingChange: (selecting: boolean) => void
 }) {
+  const t = useTranslations('sharedUi.dataGrid')
   const limit = selection.selectAllLimit ?? selection.maxSelected ?? Infinity
   const allSelected = selectableIds.length > 0 && selectableIds.every(id => selection.selectedIds.has(id))
   const canSelectAll = selectableIds.length > 0 && selectableIds.length <= limit && !allSelected
@@ -36,7 +38,7 @@ export function DataGridTouchSelection({
               disabled={selection.disabled}
               onClick={() => selection.onSelectedIdsChange(new Set([...selection.selectedIds, ...selectableIds]))}
             >
-              Select all
+              {t('selectAll')}
             </Button>
           ) : null}
           <Button
@@ -48,7 +50,7 @@ export function DataGridTouchSelection({
               onSelectingChange(false)
             }}
           >
-            Done
+            {t('done')}
           </Button>
         </>
       ) : (
@@ -59,7 +61,7 @@ export function DataGridTouchSelection({
           disabled={selection.disabled || selectableIds.length === 0}
           onClick={() => onSelectingChange(true)}
         >
-          Select
+          {t('select')}
         </Button>
       )}
     </div>

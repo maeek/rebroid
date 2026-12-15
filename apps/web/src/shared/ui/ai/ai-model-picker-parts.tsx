@@ -1,10 +1,11 @@
 import type { ComponentProps } from 'react'
 import { IconChevronDown, IconRefresh } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { controlSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
 import { aiModelDisplayName, aiProviderKindLabel } from '@/shared/model/ai-model-catalog'
-import { AiHealthIcon, aiHealthLabel } from './ai-health-indicator'
+import { AiHealthIcon, aiHealthStatus } from './ai-health-indicator'
 import type { AutomationAiModelCatalogProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
 
 type CatalogModel = AutomationAiModelCatalogProvider['models'][number]
@@ -50,31 +51,34 @@ export const AiModelPickerTrigger = ({
   health?: AutomationAiProviderHealth | null
   isCheckingHealth?: boolean
   selectedModel?: CatalogModel
-} & ComponentProps<'button'>) => (
-  <Button
-    type='button'
-    size='sm'
-    variant='ghost'
-    aria-label={`Agent settings: ${aiModelDisplayName(selectedModel)}`}
-    {...props}
-    className={cn('min-w-0 max-w-full justify-start gap-1.5 text-foreground-muted hover:text-foreground', className)}
-  >
-    <span className='min-w-0 truncate text-xs font-medium'>{aiModelDisplayName(selectedModel)}</span>
-    {(health && health.status !== 'ok') || isCheckingHealth ? (
-      <AiHealthIcon
-        health={health ?? null}
-        isChecking={Boolean(isCheckingHealth)}
-        className='size-3.5'
-      />
-    ) : null}
-    <IconChevronDown className='size-3.5 shrink-0 opacity-60' />
-  </Button>
-)
+} & ComponentProps<'button'>) => {
+  const t = useTranslations('sharedUi.aiModel')
+  return (
+    <Button
+      type='button'
+      size='sm'
+      variant='ghost'
+      aria-label={t('agentSettings', { model: aiModelDisplayName(selectedModel) })}
+      {...props}
+      className={cn('min-w-0 max-w-full justify-start gap-1.5 text-foreground-muted hover:text-foreground', className)}
+    >
+      <span className='min-w-0 truncate text-xs font-medium'>{aiModelDisplayName(selectedModel)}</span>
+      {(health && health.status !== 'ok') || isCheckingHealth ? (
+        <AiHealthIcon
+          health={health ?? null}
+          isChecking={Boolean(isCheckingHealth)}
+          className='size-3.5'
+        />
+      ) : null}
+      <IconChevronDown className='size-3.5 shrink-0 opacity-60' />
+    </Button>
+  )
+}
 
 export const AiModelPickerHealthFooter = ({
   health,
   isCheckingHealth,
-  label = 'Connection',
+  label,
   onRecheckHealth,
   selectedModel
 }: {
@@ -84,6 +88,8 @@ export const AiModelPickerHealthFooter = ({
   onRecheckHealth?: () => void
   selectedModel?: CatalogModel
 }) => {
+  const t = useTranslations('sharedUi.aiModel')
+  const healthT = useTranslations('sharedUi.aiHealth')
   if (!onRecheckHealth || !selectedModel) return null
   if (!health && !isCheckingHealth) {
     return (
@@ -98,7 +104,7 @@ export const AiModelPickerHealthFooter = ({
           aria-hidden
           className='size-3.5'
         />
-        Check connection
+        {t('checkConnection')}
       </Button>
     )
   }
@@ -119,14 +125,17 @@ export const AiModelPickerHealthFooter = ({
       >
         {health?.status === 'error' && !isCheckingHealth
           ? health.message
-          : `${label}: ${aiHealthLabel(health ?? null, Boolean(isCheckingHealth))}`}
+          : t('healthLine', {
+              label: label ?? t('connection'),
+              status: healthT(aiHealthStatus(health ?? null, Boolean(isCheckingHealth)))
+            })}
       </span>
       <Button
         type='button'
         variant='ghost'
         size='icon-sm'
         disabled={isCheckingHealth}
-        aria-label='Re-check model health'
+        aria-label={t('recheck')}
         onClick={onRecheckHealth}
       >
         <IconRefresh className='size-3.5' />

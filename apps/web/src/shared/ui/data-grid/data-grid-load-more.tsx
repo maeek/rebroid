@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 
 export type DataGridLoadMore = {
@@ -12,6 +13,7 @@ export type DataGridLoadMore = {
   onLoadMore: () => void
   /** Rows on the server that match, when known: announced as "Showing 150 of 1,204". */
   total?: number
+  /** What the rows are, as a plural noun in the active language. Defaults to "rows". */
   itemLabel?: string
 }
 
@@ -29,8 +31,9 @@ export function DataGridLoadMoreFooter({
   /** Observe the footer and load when it nears the viewport. */
   autoLoad: boolean
 }) {
+  const t = useTranslations('sharedUi.dataGrid.loadMore')
   const footerRef = useRef<HTMLDivElement>(null)
-  const { hasMore, loading, failed, onLoadMore, total, itemLabel = 'rows' } = loadMore
+  const { hasMore, loading, failed, onLoadMore, total, itemLabel } = loadMore
   const canLoad = hasMore && !loading && !failed
 
   useEffect(() => {
@@ -48,10 +51,18 @@ export function DataGridLoadMoreFooter({
 
   if (!hasMore && !failed && total === undefined) return null
 
-  const progress =
-    total === undefined
-      ? `Showing ${loadedCount.toLocaleString()} ${itemLabel}`
-      : `Showing ${loadedCount.toLocaleString()} of ${total.toLocaleString()} ${itemLabel}`
+  let progress
+  if (itemLabel) {
+    progress =
+      total === undefined
+        ? t('showingItems', { loaded: loadedCount, items: itemLabel })
+        : t('showingItemsOf', { loaded: loadedCount, total, items: itemLabel })
+  } else {
+    progress =
+      total === undefined
+        ? t('showingRows', { loaded: loadedCount })
+        : t('showingRowsOf', { loaded: loadedCount, total })
+  }
 
   return (
     <div
@@ -63,7 +74,7 @@ export function DataGridLoadMoreFooter({
         aria-live='polite'
         aria-atomic='true'
       >
-        {failed ? 'Couldn’t load more.' : progress}
+        {failed ? t('failed') : progress}
       </span>
       {failed ? (
         <Button
@@ -72,7 +83,7 @@ export function DataGridLoadMoreFooter({
           size='sm'
           onClick={onLoadMore}
         >
-          Try again
+          {t('retry')}
         </Button>
       ) : null}
       {!failed && hasMore ? (
@@ -83,7 +94,7 @@ export function DataGridLoadMoreFooter({
           disabled={loading}
           onClick={onLoadMore}
         >
-          {loading ? 'Loading…' : 'Load more'}
+          {loading ? t('loading') : t('action')}
         </Button>
       ) : null}
     </div>

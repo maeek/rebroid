@@ -3,6 +3,7 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode, type ComponentProps } from 'react'
 import { IconChevronLeft, IconDots, IconHome } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -39,21 +40,24 @@ export const PageBreadcrumbRow = ({ className, children, ...props }: ComponentPr
 const homeHref = '/devices'
 
 // The hit area spills into the gutter on both sides, so the icon box is 16px wide and every trail spaces its chevron the same.
-export const PageHomeLink = ({ className }: { className?: string }) => (
-  <Button
-    asChild
-    variant='ghost'
-    size='icon-md'
-    className={cn(pageBackButtonClassName, '-me-3.5 text-foreground-muted', className)}
-  >
-    <Link
-      href={homeHref}
-      aria-label='Home'
+export const PageHomeLink = ({ className }: { className?: string }) => {
+  const t = useTranslations('sharedUi.breadcrumbs')
+  return (
+    <Button
+      asChild
+      variant='ghost'
+      size='icon-md'
+      className={cn(pageBackButtonClassName, '-me-3.5 text-foreground-muted', className)}
     >
-      <IconHome aria-hidden='true' />
-    </Link>
-  </Button>
-)
+      <Link
+        href={homeHref}
+        aria-label={t('home')}
+      >
+        <IconHome aria-hidden='true' />
+      </Link>
+    </Button>
+  )
+}
 
 /** A chevron link back to the parent page, aligned like the breadcrumb home link. */
 export const PageBackLink = ({ href, label, className }: { href: string; label: string; className?: string }) => (
@@ -82,6 +86,7 @@ export const PageBreadcrumbs = ({
   className?: string
   currentContent?: ReactNode
 }) => {
+  const t = useTranslations('sharedUi.breadcrumbs')
   const trailRef = useRef<HTMLOListElement>(null)
   const sizesRef = useRef<HTMLOListElement>(null)
   const [collapsedCount, setCollapsedCount] = useState<number>()
@@ -162,14 +167,14 @@ export const PageBreadcrumbs = ({
                     type='button'
                     variant='ghost'
                     size='icon-md'
-                    aria-label='Earlier pages'
+                    aria-label={t('earlierPages')}
                     className='-mx-2 size-11 text-foreground-muted'
                   >
                     <IconDots aria-hidden='true' />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
-                  aria-label='Earlier pages'
+                  aria-label={t('earlierPages')}
                   className='scrollbar-thin max-h-(--available-height) max-w-[calc(100vw-2rem)] overflow-y-auto transform-gpu lg:hidden'
                 >
                   {earlierLinks.map(({ label, href }) => (

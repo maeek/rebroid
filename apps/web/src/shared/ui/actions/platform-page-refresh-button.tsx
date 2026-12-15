@@ -2,6 +2,7 @@
 
 import type { ComponentProps, ReactNode } from 'react'
 import { IconCheck, IconLoader2, IconRefresh } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { ActionStateContent } from '@/components/ui/action-state-content'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -13,7 +14,7 @@ import actionMotion from '@/components/ui/action-motion.module.css'
 export const PlatformPageRefreshButton = ({
   isRefreshing,
   onRefresh,
-  label = 'Refresh',
+  label: labelProp,
   disabled,
   refreshResult,
   className,
@@ -33,6 +34,8 @@ export const PlatformPageRefreshButton = ({
   /** The labelled button's text while refreshing. */
   pendingLabel?: ReactNode
 }) => {
+  const t = useTranslations('sharedUi.refresh')
+  const label = labelProp ?? t('action')
   const { confirmed, begin } = useRefreshConfirmation(Boolean(isRefreshing), refreshResult)
   const refresh = () => {
     begin()
@@ -49,7 +52,7 @@ export const PlatformPageRefreshButton = ({
         pending={isRefreshing}
         pendingLabel={pendingLabel}
         success={refreshResult ? confirmed : undefined}
-        successLabel='Updated'
+        successLabel={t('updated')}
         onClick={refresh}
       >
         <IconRefresh
@@ -117,14 +120,14 @@ export const PlatformPageRefreshButton = ({
             </span>
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{confirmed ? 'Updated' : label}</TooltipContent>
+        <TooltipContent>{confirmed ? t('updated') : label}</TooltipContent>
       </Tooltip>
       <span
         aria-live='polite'
         aria-atomic='true'
         className='sr-only'
       >
-        {confirmed ? 'Updated' : ''}
+        {confirmed ? t('updated') : ''}
       </span>
     </>
   )

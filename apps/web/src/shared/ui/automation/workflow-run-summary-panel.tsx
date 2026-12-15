@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { editorSectionClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
@@ -11,17 +12,20 @@ export const WorkflowRunSummaryPanel = ({
   fields: DetailField[]
   loading?: boolean
   compact?: boolean
-}) => (
-  <Section
-    surface='plain'
-    title='Run summary'
-    headingSpacing={compact ? 'compact' : 'default'}
-    className={cn(editorSectionClassName, compact && 'p-4')}
-  >
-    <DetailFields
-      fields={fields}
-      loading={loading}
-      compact={compact}
-    />
-  </Section>
-)
+}) => {
+  const t = useTranslations('sharedUi.runSummary')
+  return (
+    <Section
+      surface='plain'
+      title={t('title')}
+      headingSpacing={compact ? 'compact' : 'default'}
+      className={cn(editorSectionClassName, compact && 'p-4')}
+    >
+      <DetailFields
+        fields={fields}
+        loading={loading}
+        compact={compact}
+      />
+    </Section>
+  )
+}

@@ -1,4 +1,5 @@
 import { IconCheck } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Badge, type BadgeTone } from '@/components/ui/badge'
 import { StateTransition } from '@/components/ui/state-transition'
 import { StatusDot, type StatusDotTone } from '@/components/ui/status-dot'
@@ -10,36 +11,30 @@ type AutomationRunDisplayStatus = AutomationRunStatus | 'canceling'
 
 const statusPresentation: Record<
   AutomationRunDisplayStatus,
-  { label: string; className: string; dotTone: StatusDotTone; dotClassName?: string }
+  { className: string; dotTone: StatusDotTone; dotClassName?: string }
 > = {
   queued: {
-    label: 'Queued',
     className: 'border-surface-border/70 bg-surface-band/60 text-foreground-muted',
     dotTone: 'neutral'
   },
   running: {
-    label: 'Running',
     className: 'border-primary/30 bg-primary/10 text-primary',
     dotTone: 'primary',
     dotClassName: 'shadow-[0_0_0_3px_hsl(var(--primary)/0.12)]'
   },
   success: {
-    label: 'Completed',
     className: 'border-success/30 bg-success/10 text-success',
     dotTone: 'success'
   },
   failed: {
-    label: 'Failed',
     className: 'border-danger/30 bg-danger/10 text-danger',
     dotTone: 'danger'
   },
   canceled: {
-    label: 'Canceled',
     className: 'border-surface-border/70 bg-surface-band/60 text-foreground-muted',
     dotTone: 'neutral'
   },
   canceling: {
-    label: 'Stopping',
     className: 'border-warning/30 bg-warning/10 text-warning',
     dotTone: 'warning'
   }
@@ -66,7 +61,9 @@ export const AutomationRunStatusBadge = ({
   appearance?: 'badge' | 'dot'
   className?: string
 }) => {
+  const t = useTranslations('sharedUi.runStatus')
   const presentation = statusPresentation[status]
+  const label = t(status)
   if (appearance === 'dot')
     return (
       <StateTransition
@@ -78,7 +75,7 @@ export const AutomationRunStatusBadge = ({
           pulse={status === 'running' || status === 'canceling'}
           className={className}
         >
-          {presentation.label}
+          {label}
         </DataGridStatus>
       </StateTransition>
     )
@@ -107,7 +104,7 @@ export const AutomationRunStatusBadge = ({
             />
           )}
         </span>
-        {presentation.label}
+        {label}
       </StateTransition>
     </Badge>
   )

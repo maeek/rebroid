@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext } from 'react'
+import { useTranslations } from 'next-intl'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 import type { StateArtwork } from '@/shared/ui/state-illustration'
 
@@ -13,8 +14,8 @@ export const DataGridEmptyContext = createContext<{
 } | null>(null)
 
 export const DataGridEmptyState = ({
-  title = 'No items yet',
-  description = 'Items will appear here when they are available.',
+  title,
+  description,
   actions,
   artwork,
   artworkSize,
@@ -31,16 +32,17 @@ export const DataGridEmptyState = ({
   onReset?: () => void
   headingLevel?: 2 | 3
 }) => {
+  const t = useTranslations('sharedUi.dataGrid.empty')
   const context = useContext(DataGridEmptyContext)
   const filtered = filteredOverride ?? (context?.hasSearch || context?.hasFilters)
   const recovery: StateViewAction[] = []
   if (context && !context.disabled) {
-    if (context.hasSearch) recovery.push({ label: 'Clear search', onClick: context.clearSearch })
+    if (context.hasSearch) recovery.push({ label: t('clearSearch'), onClick: context.clearSearch })
     if (context.hasFilters && context.clearFilters) {
-      recovery.push({ label: 'Clear filters', onClick: context.clearFilters })
+      recovery.push({ label: t('clearFilters'), onClick: context.clearFilters })
     }
   }
-  if (onReset && !context?.disabled) recovery.push({ label: 'Reset view', onClick: onReset })
+  if (onReset && !context?.disabled) recovery.push({ label: t('resetView'), onClick: onReset })
   return (
     <StateView
       scope='grid'
@@ -48,8 +50,8 @@ export const DataGridEmptyState = ({
       artworkSize={artworkSize}
       headingLevel={headingLevel}
       kind={filtered ? 'no-results' : 'empty'}
-      title={filtered ? 'No matching results' : title}
-      description={filtered ? 'Try a different search or adjust the filters.' : description}
+      title={filtered ? t('noResultsTitle') : (title ?? t('title'))}
+      description={filtered ? t('noResultsDescription') : (description ?? t('description'))}
       actions={filtered ? recovery : actions}
     />
   )

@@ -1,6 +1,7 @@
 'use client'
 
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -8,7 +9,7 @@ export function DataGridPagination({
   pageIndex,
   pageSize,
   totalItems,
-  itemLabels = { singular: 'result', plural: 'results' },
+  itemLabels,
   onPageIndexChange,
   onPrefetchPage,
   loading = false
@@ -16,12 +17,14 @@ export function DataGridPagination({
   pageIndex: number
   pageSize: number
   totalItems: number
+  /** @deprecated English nouns. Without them the count reads as translated "results". */
   itemLabels?: { singular: string; plural: string }
   onPageIndexChange: (pageIndex: number) => void
   /** Called when the pointer or focus reaches "Next", so the next page can load before the click. */
   onPrefetchPage?: (pageIndex: number) => void
   loading?: boolean
 }) {
+  const t = useTranslations('sharedUi.dataGrid')
   if (!loading && totalItems === 0) return null
 
   const pageCount = Math.max(Math.ceil(totalItems / pageSize), 1)
@@ -30,10 +33,12 @@ export function DataGridPagination({
   const lastItem = Math.min((pageIndex + 1) * pageSize, totalItems)
   const hasNext = !loading && pageIndex < pageCount - 1
   const prefetchNext = hasNext && onPrefetchPage ? () => onPrefetchPage(pageIndex + 1) : undefined
-  const summary =
-    pageCount === 1
+  let summary = t('range', { first: firstItem, last: lastItem, total: totalItems })
+  if (pageCount === 1) {
+    summary = itemLabels
       ? `${totalItems} ${totalItems === 1 ? itemLabels.singular : itemLabels.plural}`
-      : `${firstItem}–${lastItem} of ${totalItems}`
+      : t('results', { count: totalItems })
+  }
 
   return (
     <div
@@ -51,20 +56,20 @@ export function DataGridPagination({
               type='button'
               variant='ghost'
               size='icon-md'
-              aria-label='Previous page'
+              aria-label={t('previousPage')}
               disabled={loading || pageIndex <= 0}
               onClick={() => onPageIndexChange(Math.max(pageIndex - 1, 0))}
             >
               <IconChevronLeft className='size-4' />
             </Button>
             <span className='sr-only sm:not-sr-only sm:flex sm:min-w-20 sm:justify-center'>
-              {loading ? <Skeleton className='h-5 w-14' /> : `Page ${pageIndex + 1} of ${pageCount}`}
+              {loading ? <Skeleton className='h-5 w-14' /> : t('page', { page: pageIndex + 1, count: pageCount })}
             </span>
             <Button
               type='button'
               variant='ghost'
               size='icon-md'
-              aria-label='Next page'
+              aria-label={t('nextPage')}
               disabled={!hasNext}
               onPointerEnter={prefetchNext}
               onFocus={prefetchNext}

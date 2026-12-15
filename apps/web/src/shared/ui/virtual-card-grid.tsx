@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import pageStyles from './page/page-toolbar.module.css'
 import { useListVirtualizer } from './use-list-virtualizer'
@@ -32,6 +33,7 @@ export const VirtualCardGrid = <TData extends { id: string }>({
 }) => {
   'use no memo'
 
+  const t = useTranslations('sharedUi.cardGrid')
   const scrollRef = useRef<HTMLDivElement>(null)
   const [columns, setColumns] = useState(1)
   const [focusedId, setFocusedId] = useState<string>()
@@ -93,7 +95,7 @@ export const VirtualCardGrid = <TData extends { id: string }>({
     <div
       ref={scrollRef}
       role={windowed ? 'region' : undefined}
-      aria-label={windowed ? `${label} scroll area` : undefined}
+      aria-label={windowed ? t('scrollArea', { label }) : undefined}
       tabIndex={windowed ? 0 : undefined}
       className={cn(
         className,

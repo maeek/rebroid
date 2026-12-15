@@ -1,5 +1,3 @@
-'use client'
-
 import { useMemo } from 'react'
 import { useFormatter, useLocale } from 'next-intl'
 import { createFormatters } from './formatters'

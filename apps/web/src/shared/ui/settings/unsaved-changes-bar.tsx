@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { IconArrowBackUp, IconCheck, IconChevronDown } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import styles from './unsaved-changes-bar.module.css'
@@ -9,8 +10,6 @@ import takeover from '@/shared/ui/page/mobile-chrome-takeover.module.css'
 
 /** How long a save runs before the bar offers to hide while it finishes. */
 export const SLOW_SAVE_MS = 2500
-
-const changesLabel = (count: number) => (count === 1 ? '1 unsaved change' : `${count} unsaved changes`)
 
 type BarState = 'dirty' | 'saving' | 'saved'
 
@@ -42,6 +41,8 @@ export const UnsavedChangesBar = ({
   onSave?: () => void
   onDiscard: () => void
 }) => {
+  const t = useTranslations('sharedUi.unsavedChangesBar')
+  const changesLabel = t('changes', { count: Math.max(changeCount, 1) })
   const dirty = changeCount > 0
   const [slowSave, setSlowSave] = useState(false)
   const [hidden, setHidden] = useState(false)
@@ -71,18 +72,18 @@ export const UnsavedChangesBar = ({
         aria-hidden='true'
         className='size-2 shrink-0 rounded-full bg-warning'
       />
-      <span className='truncate'>{changesLabel(Math.max(changeCount, 1))}</span>
-      {note ? <span className='truncate text-foreground-muted max-lg:hidden'>· {note}</span> : null}
+      <span className='truncate'>{changesLabel}</span>
+      {note ? <span className='truncate text-foreground-muted max-lg:hidden'>{`· ${note}`}</span> : null}
     </>
   )
-  const savingContent = <span className='truncate text-foreground-muted'>Saving changes…</span>
-  const savedContent = <span className='truncate'>Changes saved</span>
+  const savingContent = <span className='truncate text-foreground-muted'>{t('saving')}</span>
+  const savedContent = <span className='truncate'>{t('saved')}</span>
   const content: Record<BarState, ReactNode> = { dirty: dirtyContent, saving: savingContent, saved: savedContent }
   // Each state's text, drawn invisibly in CSS, so the bar keeps the width of its longest message.
   const sizerLabels = [
-    `${changesLabel(Math.max(changeCount, 1))}${note ? ` · ${note}` : ''}`,
-    'Saving changes…',
-    'Changes saved'
+    note ? t('changesWithNote', { changes: changesLabel, note }) : changesLabel,
+    t('saving'),
+    t('saved')
   ]
 
   let action: ReactNode = null
@@ -90,7 +91,7 @@ export const UnsavedChangesBar = ({
     action = (
       <SideAction
         icon={IconArrowBackUp}
-        label='Discard'
+        label={t('discard')}
         onClick={onDiscard}
       />
     )
@@ -98,7 +99,7 @@ export const UnsavedChangesBar = ({
     action = (
       <SideAction
         icon={IconChevronDown}
-        label='Hide'
+        label={t('hide')}
         onClick={() => setHidden(true)}
       />
     )
@@ -111,7 +112,7 @@ export const UnsavedChangesBar = ({
     >
       <div
         role='region'
-        aria-label='Unsaved changes'
+        aria-label={t('region')}
         data-state={state}
         className={cn(
           styles.bar,
@@ -173,7 +174,7 @@ export const UnsavedChangesBar = ({
               'aria-busy:border-transparent aria-busy:bg-primary/10 aria-busy:px-0 aria-busy:opacity-100'
             )}
           >
-            <span className={styles.saveLabel}>Save changes</span>
+            <span className={styles.saveLabel}>{t('save')}</span>
             <svg
               aria-hidden='true'
               viewBox='0 0 40 40'

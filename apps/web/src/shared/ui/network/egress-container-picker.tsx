@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
@@ -38,11 +39,12 @@ export const useEgressCandidates = (api: EgressCandidatesApi, open: boolean) => 
 }
 
 const CandidateNotice = ({ candidates, emptyHint }: { candidates: Candidates; emptyHint: string }) => {
+  const t = useTranslations('sharedUi.egressPicker')
   if (candidates.status === 'failed')
     return (
       <Notice
         tone='danger'
-        title='Could not list running containers'
+        title={t('listFailed')}
         description={candidates.message}
       />
     )
@@ -50,7 +52,7 @@ const CandidateNotice = ({ candidates, emptyHint }: { candidates: Candidates; em
     return (
       <Notice
         tone='warning'
-        title='No running containers to choose'
+        title={t('empty')}
         description={emptyHint}
       />
     )
@@ -80,6 +82,7 @@ export const EgressContainerPicker = ({
   disabled?: boolean
   emptyHint: string
 }) => {
+  const t = useTranslations('sharedUi.egressPicker')
   const containers = candidates.status === 'ready' ? candidates.containers : []
   const options = [
     ...(current
@@ -87,7 +90,7 @@ export const EgressContainerPicker = ({
           {
             value: current.name,
             label: current.name,
-            description: 'Current container',
+            description: t('current'),
             keywords: current.id ? [current.id.slice(0, 12)] : []
           }
         ]
@@ -101,12 +104,12 @@ export const EgressContainerPicker = ({
         keywords: [container.id]
       }))
   ]
-  const placeholder = candidates.status === 'loading' ? 'Loading containers…' : 'Search by name, image or ID'
+  const placeholder = candidates.status === 'loading' ? t('loading') : t('search')
   return (
     <>
       <FormField
         layout='vertical'
-        label='Container'
+        label={t('label')}
         required
         description={description}
         error={error}

@@ -2,13 +2,14 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { IconArrowDown, IconChevronDown, IconChevronUp, IconDownload, IconSearch } from '@tabler/icons-react'
+import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useFollowOutput } from '@/hooks/use-follow-output'
-import { formatDateLocale } from '@/lib/format'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import {
@@ -124,32 +125,34 @@ const SourceFilter = ({
   value: string
   total: number
   onChange: (value: string) => void
-}) => (
-  <Select
-    value={value}
-    onValueChange={next => onChange(String(next ?? allSources))}
-  >
-    <SelectTrigger
-      aria-label='Log source'
-      className='h-8 w-fit min-w-36'
+}) => {
+  const t = useTranslations('sharedUi.logs')
+  const format = useFormatters()
+  return (
+    <Select
+      value={value}
+      onValueChange={next => onChange(String(next ?? allSources))}
     >
-      <SelectValue>{value === allSources ? 'All sources' : value}</SelectValue>
-    </SelectTrigger>
-    <SelectContent>
-      <SelectItem value={allSources}>All sources · {total.toLocaleString()}</SelectItem>
-      {sources.map(([source, count]) => (
-        <SelectItem
-          key={source}
-          value={source}
-        >
-          {source} · {count.toLocaleString()}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-)
-
-const formatLineCount = (count: number) => `${count.toLocaleString()} ${count === 1 ? 'line' : 'lines'}`
+      <SelectTrigger
+        aria-label={t('source')}
+        className='h-8 w-fit min-w-36'
+      >
+        <SelectValue>{value === allSources ? t('allSources') : value}</SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={allSources}>{t('allSourcesCount', { count: format.number(total) })}</SelectItem>
+        {sources.map(([source, count]) => (
+          <SelectItem
+            key={source}
+            value={source}
+          >
+            {t('sourceCount', { source, count: format.number(count) })}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 const lineGrid = (lineNumbers: boolean, timestamps: boolean) => {
   if (lineNumbers && timestamps) return 'grid-cols-[3.25rem_auto_minmax(0,1fr)]'
@@ -214,6 +217,9 @@ export const LogsConsole = ({
   output?: LogsConsoleOutput
   statusBar?: LogsConsoleStatusBar
 }) => {
+  const t = useTranslations('sharedUi.logs')
+  const locale = useLocale()
+  const format = useFormatters()
   const {
     refreshing: isRefreshing = false,
     onRefresh,
@@ -221,20 +227,13 @@ export const LogsConsole = ({
     result: refreshResult
   } = refresh
   const {
-    label: outputLabel = 'Log output',
+    label: outputLabel = t('output'),
     className: outputClassName,
     follow: followOutput = false,
     lineNumbers = true,
     downloadName = 'logs.txt'
   } = output
-  const {
-    live = false,
-    status,
-    detail,
-    showCollectedAt = true,
-    collectedAtPrefix = 'Collected',
-    formatCollectedAt
-  } = statusBar
+  const { live = false, status, detail, showCollectedAt = true, collectedAtPrefix, formatCollectedAt } = statusBar
   const lines = useMemo(() => toConsoleLines(log), [log])
   const hasStreams = Boolean(log?.entries?.length)
   const hasTimestamps = useMemo(() => lines.some(line => line.timestamp), [lines])
@@ -317,18 +316,19 @@ export const LogsConsole = ({
   const matchLabel = matches.length >= maxLogMatches ? `${maxLogMatches}+` : String(matches.length)
   const lineSummary =
     visible.length === lines.length
-      ? formatLineCount(lines.length)
-      : `${visible.length.toLocaleString()} of ${formatLineCount(lines.length)}`
+      ? t('lines', { count: lines.length })
+      : t('visibleLines', { visible: format.number(visible.length), count: lines.length })
   let endDetail = detail
   if (endDetail === undefined && log?.collectedAt && showCollectedAt) {
-    endDetail = `${collectedAtPrefix} ${(formatCollectedAt ?? formatDateLocale)(log.collectedAt)}`
+    const collected = formatCollectedAt ? formatCollectedAt(log.collectedAt) : format.dateTime(log.collectedAt)
+    endDetail = collectedAtPrefix ? `${collectedAtPrefix} ${collected}` : t('collectedAt', { time: collected })
   }
 
   return (
     <div className={cn('flex min-h-0 min-w-0 flex-col gap-3', className)}>
       <div
         role='toolbar'
-        aria-label='Log controls'
+        aria-label={t('controls')}
         className='flex flex-wrap items-center gap-2 rounded-panel bg-surface-panel p-2'
       >
         {controls}
@@ -339,8 +339,8 @@ export const LogsConsole = ({
           />
           <input
             type='search'
-            aria-label='Search logs'
-            placeholder='Search'
+            aria-label={t('search')}
+            placeholder={t('searchPlaceholder')}
             value={query}
             disabled={loading}
             onChange={event => {
@@ -356,11 +356,11 @@ export const LogsConsole = ({
               aria-live='polite'
               className='shrink-0 px-1 text-xs whitespace-nowrap text-foreground-muted tabular-nums'
             >
-              {matches.length ? `${current + 1} of ${matchLabel}` : 'No matches'}
+              {matches.length ? t('matchPosition', { current: current + 1, total: matchLabel }) : t('noMatches')}
             </span>
           ) : null}
           <IconToolButton
-            label='Previous match'
+            label={t('previousMatch')}
             disabled={!matches.length}
             className='size-7'
             onClick={() => step(-1)}
@@ -371,7 +371,7 @@ export const LogsConsole = ({
             />
           </IconToolButton>
           <IconToolButton
-            label='Next match'
+            label={t('nextMatch')}
             disabled={!matches.length}
             className='size-7'
             onClick={() => step(1)}
@@ -385,21 +385,21 @@ export const LogsConsole = ({
         {hasStreams ? (
           <div
             role='group'
-            aria-label='Streams'
+            aria-label={t('streams')}
             className='flex gap-1'
           >
             <LogsToggleButton
               pressed={!hiddenStreams.has('stdout')}
               onClick={() => toggleStream('stdout')}
             >
-              stdout {streamCounts.stdout.toLocaleString()}
+              {t('stdout', { count: format.number(streamCounts.stdout) })}
             </LogsToggleButton>
             <LogsToggleButton
               tone='danger'
               pressed={!hiddenStreams.has('stderr')}
               onClick={() => toggleStream('stderr')}
             >
-              stderr {streamCounts.stderr.toLocaleString()}
+              {t('stderr', { count: format.number(streamCounts.stderr) })}
             </LogsToggleButton>
           </div>
         ) : null}
@@ -421,14 +421,14 @@ export const LogsConsole = ({
             pressed={showTimestamps}
             onClick={() => setShowTimestamps(value => !value)}
           >
-            Timestamps
+            {t('timestamps')}
           </LogsToggleButton>
         ) : null}
         <LogsToggleButton
           pressed={wrap}
           onClick={() => setWrap(value => !value)}
         >
-          Wrap
+          {t('wrap')}
         </LogsToggleButton>
         <CopyButton
           iconOnly
@@ -437,7 +437,7 @@ export const LogsConsole = ({
           disabled={loading || !hasText}
         />
         <IconToolButton
-          label='Download'
+          label={t('download')}
           disabled={loading || !hasText}
           variant='outline'
           onClick={() => downloadText(visibleText, downloadName)}
@@ -453,7 +453,7 @@ export const LogsConsole = ({
             variant='outline'
             disabled={loading || refreshDisabled}
             isRefreshing={isRefreshing}
-            pendingLabel='Refresh'
+            pendingLabel={t('refresh')}
             refreshResult={refreshResult}
             onRefresh={onRefresh}
           />
@@ -513,7 +513,7 @@ export const LogsConsole = ({
                         title={line.timestamp ?? undefined}
                         className='text-terminal-muted/80 tabular-nums select-none'
                       >
-                        {line.timestamp ? formatLogTime(line.timestamp, collectedAt) : ''}
+                        {line.timestamp ? formatLogTime(line.timestamp, collectedAt, locale) : ''}
                       </span>
                     ) : null}
                     <span className={cn('min-w-0', stderr && 'text-terminal-danger')}>
@@ -552,7 +552,7 @@ export const LogsConsole = ({
             : null}
           {!loading && !hasText ? (
             <span className='block px-4 py-1 whitespace-normal text-terminal-muted'>
-              {lines.length ? 'All lines are hidden by the filters.' : emptyMessage}
+              {lines.length ? t('allHidden') : emptyMessage}
             </span>
           ) : null}
         </pre>
@@ -571,7 +571,7 @@ export const LogsConsole = ({
                 aria-hidden
                 className='size-4'
               />{' '}
-              Latest output
+              {t('latest')}
             </Button>
           </div>
         ) : null}
@@ -585,7 +585,7 @@ export const LogsConsole = ({
                 />
               ) : null}
               {status ? <span>{status}</span> : null}
-              {status && log ? <span aria-hidden>·</span> : null}
+              {status && log ? <span aria-hidden>{'·'}</span> : null}
               {log ? <span className='tabular-nums'>{lineSummary}</span> : null}
             </span>
             {endDetail ? <span className='tabular-nums'>{endDetail}</span> : null}

@@ -3,6 +3,7 @@
 import { useId, useMemo, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { IconDatabase, IconDatabasePlus, IconClock, IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -50,6 +51,7 @@ export const ApplicationProfileSelect = ({
   canDeleteProfiles,
   onDeleteProfile
 }: ApplicationProfileSelectProps) => {
+  const t = useTranslations('sharedUi.applicationProfile')
   const nameId = useId()
   const [editNewProfileName, setEditNewProfileName] = useState(false)
   const [profileToDelete, setProfileToDelete] = useState<string | null>(null)
@@ -120,7 +122,7 @@ export const ApplicationProfileSelect = ({
   return (
     <div className='grid gap-4'>
       <FormField
-        label='Profile'
+        label={t('label')}
         modified={modified}
         layout='vertical'
       >
@@ -135,7 +137,7 @@ export const ApplicationProfileSelect = ({
           <SelectContent align='start'>
             <SelectItem
               value={temporaryValue}
-              label='Temporary'
+              label={t('temporary')}
               className={profileOptionItemClassName}
             >
               <span className='flex w-full min-w-0 items-center gap-3'>
@@ -143,10 +145,8 @@ export const ApplicationProfileSelect = ({
                   <IconClock className='size-4' />
                 </span>
                 <span className='min-w-0 flex-1'>
-                  <span className='block truncate font-medium'>Temporary</span>
-                  <span className='block truncate text-xs text-foreground-muted'>
-                    No data will be saved after the session ends
-                  </span>
+                  <span className='block truncate font-medium'>{t('temporary')}</span>
+                  <span className='block truncate text-xs text-foreground-muted'>{t('temporaryHint')}</span>
                 </span>
               </span>
             </SelectItem>
@@ -176,17 +176,17 @@ export const ApplicationProfileSelect = ({
                       <span className='block truncate font-medium'>
                         {profile.name}
                         <Visible when={isActive}>
-                          <span className='ml-1 font-normal text-primary'>(Active)</span>
+                          <span className='ml-1 font-normal text-primary'>{t('active')}</span>
                         </Visible>
                       </span>
                       <span className='block truncate text-xs text-foreground-muted'>
-                        {isSelected ? 'Selected persistent profile' : 'Persistent data'}
+                        {isSelected ? t('selectedPersistent') : t('persistent')}
                       </span>
                     </span>
                     <Visible when={canDelete}>
                       <button
                         type='button'
-                        aria-label={`Remove ${profile.name}`}
+                        aria-label={t('remove', { name: profile.name })}
                         className='ml-auto grid size-7 shrink-0 place-items-center rounded-full text-foreground-muted transition hover:bg-danger/12 hover:text-danger'
                         onPointerDown={event => {
                           event.preventDefault()
@@ -204,7 +204,7 @@ export const ApplicationProfileSelect = ({
             <Visible when={allowCustomName}>
               <SelectItem
                 value={newProfileValue}
-                label='New profile'
+                label={t('new')}
                 className={profileOptionItemClassName}
               >
                 <span className='flex w-full min-w-0 items-center gap-3'>
@@ -212,10 +212,8 @@ export const ApplicationProfileSelect = ({
                     <IconDatabasePlus className='size-4' />
                   </span>
                   <span className='min-w-0 flex-1'>
-                    <span className='block truncate font-medium'>New profile</span>
-                    <span className='block truncate text-xs text-foreground-muted'>
-                      Create persistent data on first start
-                    </span>
+                    <span className='block truncate font-medium'>{t('new')}</span>
+                    <span className='block truncate text-xs text-foreground-muted'>{t('newHint')}</span>
                   </span>
                 </span>
               </SelectItem>
@@ -226,7 +224,7 @@ export const ApplicationProfileSelect = ({
 
       <Visible when={allowCustomName && editNewProfileName}>
         <FormField
-          label='New profile name'
+          label={t('newName')}
           modified={modified}
           controlId={nameId}
           layout='vertical'
@@ -234,7 +232,7 @@ export const ApplicationProfileSelect = ({
           <Input
             value={name}
             disabled={disabled}
-            placeholder='default'
+            placeholder={t('newNamePlaceholder')}
             onChange={event => onNameChange(event.target.value)}
           />
         </FormField>
@@ -243,11 +241,11 @@ export const ApplicationProfileSelect = ({
       <ConfirmMutationDialog
         open={Boolean(profileToDelete)}
         onOpenChange={open => !open && setProfileToDelete(null)}
-        title='Remove profile?'
-        description={`Permanently delete “${profileToDelete}” and its saved data.`}
+        title={t('removeTitle')}
+        description={t('removeDescription', { name: profileToDelete ?? '' })}
         error={deleteError}
-        confirmLabel='Remove profile'
-        pendingLabel='Removing…'
+        confirmLabel={t('removeConfirm')}
+        pendingLabel={t('removing')}
         pending={deleting}
         onConfirm={() => void confirmDelete()}
       />

@@ -1,32 +1,35 @@
 import { IconLoader2 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { StateTransition } from '@/components/ui/state-transition'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { workflowRunStepLabel } from '@/shared/model/workflow-action-presentation'
 import type { AutomationRunEvent, AutomationRunStatus } from '@/shared/contracts/automation'
 
-const preparationLabels = {
-  'checking-target': 'Checking app and profile…',
-  'starting-app': 'Starting app…',
-  'waiting-for-android': 'Waiting for Android…',
-  'connecting-device': 'Connecting device…'
+const preparationPhases = {
+  'checking-target': 'checkingTarget',
+  'starting-app': 'startingApp',
+  'waiting-for-android': 'waitingForAndroid',
+  'connecting-device': 'connectingDevice'
 } as const
 
-const progressLabel = (status: AutomationRunStatus, events: AutomationRunEvent[]) => {
+type ProgressTranslator = ReturnType<typeof useTranslations<'sharedUi.runProgress'>>
+
+const progressLabel = (t: ProgressTranslator, status: AutomationRunStatus, events: AutomationRunEvent[]) => {
   if (status === 'queued') {
     const phase = events.findLast(event => event.type === 'run.preparing')?.data.phase
-    if (typeof phase === 'string' && Object.hasOwn(preparationLabels, phase)) {
-      return preparationLabels[phase as keyof typeof preparationLabels]
+    if (typeof phase === 'string' && Object.hasOwn(preparationPhases, phase)) {
+      return t(preparationPhases[phase as keyof typeof preparationPhases])
     }
-    return 'Waiting in queue…'
+    return t('queued')
   }
 
   const step = events.findLast(
     event => event.type === 'step.started' || event.type === 'step.completed' || event.type === 'step.failed'
   )
   if (step?.type === 'step.started' && typeof step.data.uses === 'string') {
-    return `Running step · ${workflowRunStepLabel(step.data.uses)}`
+    return t('runningStep', { step: workflowRunStepLabel(step.data.uses) })
   }
-  return 'Running workflow…'
+  return t('running')
 }
 
 export const WorkflowRunProgress = ({
@@ -42,8 +45,9 @@ export const WorkflowRunProgress = ({
   stopping: boolean
   streamError: string | null
 }) => {
+  const t = useTranslations('sharedUi.runProgress')
   if (!isActiveRunStatus(status)) return null
-  const label = stopping ? 'Stopping workflow…' : progressLabel(status, events)
+  const label = stopping ? t('stopping') : progressLabel(t, status, events)
   return (
     <div
       role='status'

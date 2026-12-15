@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -18,14 +19,15 @@ export const ScheduleEditor = ({
   enabled?: boolean
   onScheduleChange: (patch: Partial<ScheduleDraft>) => void
 }) => {
+  const t = useTranslations('sharedUi.schedule')
   const updateSchedule = (patch: Partial<ScheduleDraft>) => onScheduleChange({ ...patch, originalCron: undefined })
 
   if (schedule.frequency === 'custom') {
     return (
       <fieldset className='grid min-w-0 gap-4'>
-        <legend className='mb-4 text-sm font-medium text-foreground'>Schedule</legend>
+        <legend className='mb-4 text-sm font-medium text-foreground'>{t('legend')}</legend>
         <FormField
-          label='Cron expression'
+          label={t('cronExpression')}
           field={['schedule', 'originalCron']}
           layout='vertical'
         >
@@ -44,7 +46,7 @@ export const ScheduleEditor = ({
             variant='outline'
             onClick={() => updateSchedule(defaultSchedule)}
           >
-            Replace schedule
+            {t('replace')}
           </Button>
         </div>
       </fieldset>
@@ -53,10 +55,10 @@ export const ScheduleEditor = ({
 
   return (
     <fieldset className='grid min-w-0 gap-4'>
-      <legend className='mb-4 text-sm font-medium text-foreground'>Schedule</legend>
+      <legend className='mb-4 text-sm font-medium text-foreground'>{t('legend')}</legend>
       <div className='grid min-w-0 gap-x-form-column gap-y-4 sm:grid-cols-2'>
         <FormField
-          label='Frequency'
+          label={t('frequency')}
           field={['schedule', 'frequency']}
           layout='vertical'
         >
@@ -68,16 +70,16 @@ export const ScheduleEditor = ({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value='hourly'>Every few hours</SelectItem>
-              <SelectItem value='daily'>Every day</SelectItem>
-              <SelectItem value='weekly'>Every week</SelectItem>
-              <SelectItem value='monthly'>Every month</SelectItem>
+              <SelectItem value='hourly'>{t('frequencyOption.hourly')}</SelectItem>
+              <SelectItem value='daily'>{t('frequencyOption.daily')}</SelectItem>
+              <SelectItem value='weekly'>{t('frequencyOption.weekly')}</SelectItem>
+              <SelectItem value='monthly'>{t('frequencyOption.monthly')}</SelectItem>
             </SelectContent>
           </Select>
         </FormField>
         <Visible when={schedule.frequency === 'hourly'}>
           <FormField
-            label='Interval (hours)'
+            label={t('intervalHours')}
             field={['schedule', 'intervalHours']}
             layout='vertical'
           >
@@ -95,7 +97,7 @@ export const ScheduleEditor = ({
         </Visible>
         <Visible when={schedule.frequency !== 'hourly'}>
           <FormField
-            label='Time'
+            label={t('time')}
             field={['schedule', 'time']}
             layout='vertical'
           >
@@ -108,7 +110,7 @@ export const ScheduleEditor = ({
         </Visible>
         <Visible when={schedule.frequency === 'weekly'}>
           <FormField
-            label='Day of week'
+            label={t('weekdayLabel')}
             field={['schedule', 'weekday']}
             layout='vertical'
           >
@@ -125,7 +127,7 @@ export const ScheduleEditor = ({
                     key={day.value}
                     value={day.value}
                   >
-                    {day.label}
+                    {t('weekday', { day: day.value })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -134,9 +136,9 @@ export const ScheduleEditor = ({
         </Visible>
         <Visible when={schedule.frequency === 'monthly'}>
           <FormField
-            label='Day of month'
+            label={t('monthDay')}
             field={['schedule', 'monthDay']}
-            description='Choose a day from 1 to 28.'
+            description={t('monthDayHint')}
             layout='vertical'
           >
             <Input

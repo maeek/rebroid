@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { rankSearchItems, useGridSearchRows } from '@/shared/ui/workspace-search/search-context'
 import { DataGridColumnVisibilityMenu } from './data-grid-column-visibility'
@@ -152,6 +153,7 @@ export function DataGrid<TData extends RowData>({
 }: DataGridProps<TData>) {
   'use no memo'
 
+  const t = useTranslations('sharedUi.dataGrid')
   const [searchFocus, setSearchFocus] = useState<DataGridRowFocus>()
   const loadingState = loading === true ? {} : loading || undefined
   const {
@@ -176,7 +178,7 @@ export function DataGrid<TData extends RowData>({
     columnVisibility,
     onColumnVisibilityChange,
     selection,
-    selectAllLabel: virtualized ? 'Select all matching rows' : undefined,
+    selectAllLabel: virtualized ? t('selectAllMatching') : undefined,
     rowContextMenu,
     rowQuickAction,
     loadingState

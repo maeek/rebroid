@@ -1,14 +1,16 @@
 import { IconCircleCheck, IconCircleDashed, IconCircleX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import type { AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
 
-export const aiHealthLabel = (health: AutomationAiProviderHealth | null, isChecking: boolean) => {
-  if (isChecking) return 'Checking'
-  if (!health) return 'Unknown'
-  if (health.status === 'ok') return 'Online'
-  if (health.status === 'disabled') return 'Disabled'
-  return 'Error'
+/** The health state's message key in `sharedUi.aiHealth`. */
+export const aiHealthStatus = (health: AutomationAiProviderHealth | null, isChecking: boolean) => {
+  if (isChecking) return 'checking'
+  if (!health) return 'unknown'
+  if (health.status === 'ok') return 'online'
+  if (health.status === 'disabled') return 'disabled'
+  return 'error'
 }
 
 const aiHealthBadgeVariant = (health: AutomationAiProviderHealth | null) => {
@@ -50,12 +52,15 @@ export const AiHealthBadge = ({
   health: AutomationAiProviderHealth | null
   isChecking: boolean
   className?: string
-}) => (
-  <Badge
-    variant={aiHealthBadgeVariant(health)}
-    className={cn('capitalize', className)}
-    title={health?.message}
-  >
-    {aiHealthLabel(health, isChecking)}
-  </Badge>
-)
+}) => {
+  const t = useTranslations('sharedUi.aiHealth')
+  return (
+    <Badge
+      variant={aiHealthBadgeVariant(health)}
+      className={cn('capitalize', className)}
+      title={health?.message}
+    >
+      {t(aiHealthStatus(health, isChecking))}
+    </Badge>
+  )
+}

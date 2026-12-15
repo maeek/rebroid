@@ -2,6 +2,7 @@
 
 import { useId, useSyncExternalStore, type CSSProperties, type RefObject } from 'react'
 import { IconAlertTriangle } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import styles from './code-editor-surface.module.css'
@@ -40,6 +41,7 @@ export function CodeEditorSurface({
   readOnly?: boolean
   className?: string
 }) {
+  const t = useTranslations('sharedUi.codeEditor')
   const statusId = useId()
   // The server can show the document before the client can save its edits.
   const hydrated = useSyncExternalStore(
@@ -83,7 +85,7 @@ export function CodeEditorSurface({
               role='status'
               className='sr-only'
             >
-              Loading editor…
+              {t('loading')}
             </span>
           </>
         )}
@@ -111,7 +113,7 @@ export function CodeEditorSurface({
             aria-hidden='true'
             className='size-3.5 shrink-0 text-warning'
           />
-          The code editor could not load, so highlighting and suggestions are off. Reload the page to try again.
+          {t('unavailable')}
         </p>
       )}
     </div>

@@ -1,10 +1,15 @@
+import type { ReactElement } from 'react'
 import { render, screen } from '@testing-library/react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ProviderHealthBannerContent } from '@/features/settings/orchestrator/ai-providers/provider-health-badge'
 import { ServiceDetailLayout } from '@/shared/ui/platform/service-detail-layout'
+import { withIntl } from '@/test/intl-provider'
+
+const EnglishIntl = withIntl('en')
+const renderToStaticMarkup = (ui: ReactElement) => renderMarkup(<EnglishIntl>{ui}</EnglishIntl>)
 
 describe('neutral loading content', () => {
   it.each(['info', 'success', 'warning', 'danger'] as const)(

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import {
   selectCatalogProviderAndModel,
   selectMatchingVisionPair,
@@ -29,17 +30,19 @@ type AiModelCatalogSelectionInput = {
 
 const errorHealth = ({
   error,
+  fallback,
   modelId,
   providerId
 }: {
   error: unknown
+  fallback: string
   modelId: string
   providerId: string
 }): AutomationAiProviderHealth => ({
   providerId,
   modelId,
   status: 'error',
-  message: error instanceof Error ? error.message : 'Health check failed.',
+  message: error instanceof Error ? error.message : fallback,
   checkedAt: new Date().toISOString()
 })
 
@@ -59,6 +62,7 @@ export const useAiModelCatalogSelection = ({
   selectionMode = 'automatic',
   visionProviderId
 }: AiModelCatalogSelectionInput) => {
+  const t = useTranslations('sharedUi.aiHealth')
   const catalogQuery = useQuery({
     queryKey: aiModelCatalogQueryKey,
     queryFn: () => loadCatalog(),
@@ -121,7 +125,12 @@ export const useAiModelCatalogSelection = ({
       try {
         return await checkHealth(selectedProviderId, selectedModelId, role)
       } catch (error) {
-        return errorHealth({ error, providerId: selectedProviderId, modelId: selectedModelId })
+        return errorHealth({
+          error,
+          fallback: t('checkFailed'),
+          providerId: selectedProviderId,
+          modelId: selectedModelId
+        })
       }
     },
     enabled: Boolean(checkHealth && selectedProviderId && selectedModelId),

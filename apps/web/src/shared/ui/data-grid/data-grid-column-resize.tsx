@@ -1,4 +1,5 @@
 /* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- A focusable ARIA separator is a resize widget. */
+import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import type { DataGridHeader, DataGridTable } from './data-grid-features'
 import type { RowData } from '@tanstack/react-table'
@@ -14,6 +15,7 @@ export function DataGridColumnResize<TData extends RowData>({
 }) {
   'use no memo'
 
+  const t = useTranslations('sharedUi.dataGrid')
   const { column } = header
   const min = column.columnDef.minSize ?? 0
   const max = column.columnDef.maxSize ?? Number.MAX_SAFE_INTEGER
@@ -22,12 +24,12 @@ export function DataGridColumnResize<TData extends RowData>({
     <div
       role='separator'
       tabIndex={0}
-      aria-label={`Resize ${column.columnDef.meta?.label ?? column.id} column`}
+      aria-label={t('resizeColumn', { column: column.columnDef.meta?.label ?? column.id })}
       aria-orientation='vertical'
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={column.getSize()}
-      aria-valuetext={`${Math.round(column.getSize())} pixels`}
+      aria-valuetext={t('pixels', { count: Math.round(column.getSize()) })}
       className={cn(
         'absolute end-0 top-0 h-full w-3 cursor-col-resize touch-none select-none',
         'after:absolute after:end-1 after:top-1/2 after:h-5 after:w-px after:-translate-y-1/2 after:bg-transparent',

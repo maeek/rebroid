@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from 'react'
 import { IconAdjustmentsHorizontal } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DisclosureChevron } from '@/components/ui/disclosure'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -45,6 +46,7 @@ export const AiModelPicker = ({
   onVisionModelChange?: (modelId: string) => void
   onRecheckHealth?: () => void
 }) => {
+  const t = useTranslations('sharedUi.aiModel')
   const [open, setOpen] = useState(defaultOpen ?? false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsId = useId()
@@ -91,7 +93,7 @@ export const AiModelPicker = ({
       <PopoverContent
         side='top'
         align='end'
-        aria-label='Choose AI model'
+        aria-label={t('choose')}
         className='max-h-[var(--available-height)] w-[min(calc(100vw-2rem),19rem)] overflow-y-auto transform-gpu overscroll-contain p-2'
       >
         <div className='grid gap-2'>
@@ -118,7 +120,7 @@ export const AiModelPicker = ({
                   aria-hidden
                   className='size-4'
                 />
-                Run settings
+                {t('runSettings')}
                 <DisclosureChevron
                   open={settingsOpen}
                   className='ml-auto size-4'

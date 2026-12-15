@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useValueChange } from '@/hooks/use-value-change'
 import { useVisibilityAwareInterval } from '@/hooks/use-visibility-aware-interval'
 import { sendBff } from '@/lib/http/bff'
@@ -27,6 +28,7 @@ export const useWorkflowRunUpdates = (
   showEvents: boolean,
   refresh: () => Promise<unknown>
 ) => {
+  const t = useTranslations('sharedUi.runEvents')
   const runId = run?.id ?? ''
   const active = !!run && isActiveRunStatus(run.status)
   const feed = useAutomationRunEvents(run ?? { id: runId, status: 'queued' }, !!run && (active || showEvents))
@@ -100,7 +102,7 @@ export const useWorkflowRunUpdates = (
       await sendBff(`/api/bff/automations/runs/${encodeURIComponent(runId)}/cancel`, {})
     } catch (error) {
       if (queue.current === current) {
-        setCancellation({ runId, error: error instanceof Error ? error : new Error('Could not stop workflow run') })
+        setCancellation({ runId, error: error instanceof Error ? error : new Error(t('stopFailed')) })
       }
       return
     }

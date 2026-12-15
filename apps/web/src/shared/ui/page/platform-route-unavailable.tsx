@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from './page-load-failure'
@@ -10,11 +11,11 @@ export const PlatformRouteUnavailable = ({
   description,
   section,
   trail,
-  backAction = { label: 'Go to overview', href: '/platform' },
+  backAction,
   requestId,
   before,
-  failureTitle = 'Unable to reach the runtime service',
-  failureDescription = 'Try again in a moment. If the service stays offline, contact your administrator.'
+  failureTitle,
+  failureDescription
 }: {
   title: string
   leading?: ReactNode
@@ -27,23 +28,27 @@ export const PlatformRouteUnavailable = ({
   before?: ReactNode
   failureTitle?: string
   failureDescription?: string
-}) => (
-  <StandardPage className='gap-2'>
-    <PageHeader
-      title={title}
-      leading={leading}
-      description={description}
-      section={section}
-      trail={trail}
-    />
-    <PageContent>
-      {before}
-      <PageLoadFailure
-        requestId={requestId}
-        title={failureTitle}
-        description={failureDescription}
-        backAction={backAction ?? undefined}
+}) => {
+  const t = useTranslations('sharedUi.platformUnavailable')
+  const action = backAction === undefined ? { label: t('back'), href: '/platform' } : backAction
+  return (
+    <StandardPage className='gap-2'>
+      <PageHeader
+        title={title}
+        leading={leading}
+        description={description}
+        section={section}
+        trail={trail}
       />
-    </PageContent>
-  </StandardPage>
-)
+      <PageContent>
+        {before}
+        <PageLoadFailure
+          requestId={requestId}
+          title={failureTitle ?? t('title')}
+          description={failureDescription ?? t('description')}
+          backAction={action ?? undefined}
+        />
+      </PageContent>
+    </StandardPage>
+  )
+}

@@ -1,4 +1,5 @@
 import { maxWorkflowInputValueLength } from '@rebroid/core/automation/workflow-inputs'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import type { WorkflowInputDeclaration } from '@rebroid/core/automation/definition'
@@ -14,13 +15,14 @@ export function WorkflowRunInputs({
   values: Record<string, string>
   onChange: (values: Record<string, string>) => void
 }) {
+  const t = useTranslations('sharedUi.runInputs')
   return inputs.map(input => (
     <FormField
       key={input.key}
       label={input.key}
       layout='vertical'
       required={input.required && input.default === undefined && !configuredSecrets.includes(input.key)}
-      description={configuredSecrets.includes(input.key) ? 'Leave empty to use the saved secret.' : undefined}
+      description={configuredSecrets.includes(input.key) ? t('savedSecret') : undefined}
     >
       <Input
         value={values[input.key] ?? ''}

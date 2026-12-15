@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { serviceHealthState, type DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
@@ -15,10 +16,7 @@ export const ServiceDetailLayout = ({
   healthNotice,
   loading = false,
   gridToolbar = false,
-  navigation = {
-    section: { label: 'Administration', href: '/admin' },
-    trail: [{ label: 'System health', href: '/platform/services' }]
-  }
+  navigation
 }: {
   title: string
   refresh: ReactNode
@@ -30,6 +28,7 @@ export const ServiceDetailLayout = ({
   gridToolbar?: boolean
   navigation?: Pick<ComponentProps<typeof PageHeader>, 'section' | 'trail' | 'breadcrumbLabel'>
 }) => {
+  const t = useTranslations('sharedUi.serviceDetail')
   const healthy = health?.status === 'healthy'
   let titleBadge
   if (loading) {
@@ -53,7 +52,10 @@ export const ServiceDetailLayout = ({
       gridToolbar={gridToolbar}
     >
       <PageHeader
-        {...navigation}
+        {...(navigation ?? {
+          section: { label: t('section'), href: '/admin' },
+          trail: [{ label: t('trail'), href: '/platform/services' }]
+        })}
         compact={false}
         title={title}
         titleBadge={titleBadge}

@@ -1,18 +1,21 @@
 'use client'
 
 import { useId, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { Notice } from '@/components/ui/notice'
 import { Textarea } from '@/components/ui/textarea'
 
 type IpRangeBulkParseResult = { ok: true; entries: string[] } | { ok: false; errors: string[] }
+type BulkEditTranslator = ReturnType<typeof useTranslations<'sharedUi.ipRangeBulkEdit'>>
 
 /**
  * Reads one entry per line. Blank lines and `#` comments are ignored and duplicates are kept once.
  * `validate` returns an error message for an entry it rejects.
  */
 const parseIpRangeLines = (
+  t: BulkEditTranslator,
   text: string,
   validate: (entry: string) => string | undefined,
   maxEntries?: number
@@ -23,11 +26,11 @@ const parseIpRangeLines = (
     const entry = raw.replace(/#.*$/, '').trim()
     if (!entry) return
     const error = validate(entry)
-    if (error) errors.push(`Line ${index + 1}: ${error}`)
+    if (error) errors.push(t('lineError', { line: index + 1, error }))
     else if (!entries.includes(entry)) entries.push(entry)
   })
   if (maxEntries !== undefined && entries.length > maxEntries)
-    errors.push(`Enter up to ${maxEntries} entries. This list has ${entries.length}.`)
+    errors.push(t('tooMany', { max: maxEntries, count: entries.length }))
   return errors.length ? { ok: false, errors } : { ok: true, entries }
 }
 
@@ -43,7 +46,7 @@ export const IpRangeBulkEditDialog = ({
   placeholder = '10.20.0.0/24\n192.168.1.15/32',
   validate,
   maxEntries,
-  saveLabel = 'Save list',
+  saveLabel,
   children,
   onSave,
   onOpenChange
@@ -63,6 +66,7 @@ export const IpRangeBulkEditDialog = ({
   onSave: (entries: string[]) => Promise<string | undefined>
   onOpenChange: (open: boolean) => void
 }) => {
+  const t = useTranslations('sharedUi.ipRangeBulkEdit')
   const id = useId()
   const textRef = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState('')
@@ -80,7 +84,7 @@ export const IpRangeBulkEditDialog = ({
 
   const submit = async () => {
     if (pending) return
-    const parsed = parseIpRangeLines(text, validate, maxEntries)
+    const parsed = parseIpRangeLines(t, text, validate, maxEntries)
     if (!parsed.ok) {
       setErrors(parsed.errors)
       textRef.current?.focus()
@@ -93,7 +97,7 @@ export const IpRangeBulkEditDialog = ({
       if (error) setErrors([error])
       else onOpenChange(false)
     } catch {
-      setErrors(['Could not save the list. Try again.'])
+      setErrors([t('saveFailed')])
     } finally {
       setPending(false)
     }
@@ -128,7 +132,7 @@ export const IpRangeBulkEditDialog = ({
               htmlFor={id}
               className='text-sm leading-5 font-medium'
             >
-              One range per line
+              {t('fieldLabel')}
             </label>
             <Textarea
               ref={textRef}
@@ -152,7 +156,7 @@ export const IpRangeBulkEditDialog = ({
               id={`${id}-hint`}
               className='flex justify-between gap-3 text-xs leading-relaxed text-foreground-muted touch:text-sm/5'
             >
-              <span>Use /32 for a single address. Blank lines and # comments are ignored.</span>
+              <span>{t('hint')}</span>
               <span className='shrink-0 tabular-nums'>
                 {lines}
                 {maxEntries === undefined ? null : ` / ${maxEntries}`}
@@ -166,7 +170,7 @@ export const IpRangeBulkEditDialog = ({
                 {errors.slice(0, 8).map(error => (
                   <li key={error}>{error}</li>
                 ))}
-                {errors.length > 8 ? <li>{errors.length - 8} more problems.</li> : null}
+                {errors.length > 8 ? <li>{t('moreProblems', { count: errors.length - 8 })}</li> : null}
               </ul>
             </Notice>
           ) : null}
@@ -176,8 +180,8 @@ export const IpRangeBulkEditDialog = ({
           cancelVariant='ghost'
           disabled={!open}
           pending={pending}
-          pendingLabel='Saving…'
-          submitLabel={saveLabel}
+          pendingLabel={t('saving')}
+          submitLabel={saveLabel ?? t('save')}
           onSubmit={() => void submit()}
         />
       </DialogContent>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useInView } from '@/hooks/use-in-view'
 import { getHslColorFromCharCode } from '@/lib/hsl-from-text'
@@ -48,53 +49,56 @@ function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
   )
 }
 
-export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => (
-  <div className='flex min-h-[4.75rem] min-w-0 items-center gap-3 py-4 pl-4 pr-12 text-left touch:pr-14'>
-    {app ? <RecentDeviceArtwork app={app} /> : <Skeleton className='size-10 shrink-0' />}
-    {app ? (
-      <div className='grid min-w-0 flex-1 gap-1'>
-        <div className='flex min-w-0 items-baseline gap-2'>
-          <span
-            className='truncate text-sm font-medium'
-            title={app.name}
-          >
-            {app.name}
-          </span>
-          {app.kindLabel ? <span className='shrink-0 text-xs text-foreground-muted'>{app.kindLabel}</span> : null}
-          {!app.kindLabel && app.ownerDisplayName ? (
+export const AppGalleryTile = ({ app }: { app?: AppGalleryCardData }) => {
+  const t = useTranslations('sharedUi.appCard')
+  return (
+    <div className='flex min-h-[4.75rem] min-w-0 items-center gap-3 py-4 pl-4 pr-12 text-left touch:pr-14'>
+      {app ? <RecentDeviceArtwork app={app} /> : <Skeleton className='size-10 shrink-0' />}
+      {app ? (
+        <div className='grid min-w-0 flex-1 gap-1'>
+          <div className='flex min-w-0 items-baseline gap-2'>
             <span
-              className='max-w-[50%] shrink-0 truncate text-xs text-foreground-muted'
-              title={app.ownerDisplayName}
+              className='truncate text-sm font-medium'
+              title={app.name}
             >
-              {app.ownerDisplayName}
+              {app.name}
             </span>
-          ) : null}
+            {app.kindLabel ? <span className='shrink-0 text-xs text-foreground-muted'>{app.kindLabel}</span> : null}
+            {!app.kindLabel && app.ownerDisplayName ? (
+              <span
+                className='max-w-[50%] shrink-0 truncate text-xs text-foreground-muted'
+                title={app.ownerDisplayName}
+              >
+                {app.ownerDisplayName}
+              </span>
+            ) : null}
+          </div>
+          <div className='flex h-5 min-w-0 items-center gap-2'>
+            {app.ownerDisplayName ? (
+              <span className='shrink-0 border-r border-surface-border pr-2 text-xs text-foreground-muted'>
+                {t('administratorView')}
+              </span>
+            ) : null}
+            {app.status ? (
+              <AppStatusIndicator
+                status={app.status}
+                label={app.statusLabel ?? app.status}
+              />
+            ) : null}
+            {!app.status && app.statusLabel ? (
+              <span className='truncate text-xs text-foreground-muted'>{app.statusLabel}</span>
+            ) : null}
+          </div>
         </div>
-        <div className='flex h-5 min-w-0 items-center gap-2'>
-          {app.ownerDisplayName ? (
-            <span className='shrink-0 border-r border-surface-border pr-2 text-xs text-foreground-muted'>
-              Administrator view
-            </span>
-          ) : null}
-          {app.status ? (
-            <AppStatusIndicator
-              status={app.status}
-              label={app.statusLabel ?? app.status}
-            />
-          ) : null}
-          {!app.status && app.statusLabel ? (
-            <span className='truncate text-xs text-foreground-muted'>{app.statusLabel}</span>
-          ) : null}
+      ) : (
+        <div className='grid min-w-0 gap-1'>
+          <Skeleton className='h-4 w-24 max-w-full' />
+          <Skeleton className='h-3 w-14' />
         </div>
-      </div>
-    ) : (
-      <div className='grid min-w-0 gap-1'>
-        <Skeleton className='h-4 w-24 max-w-full' />
-        <Skeleton className='h-3 w-14' />
-      </div>
-    )}
-  </div>
-)
+      )}
+    </div>
+  )
+}
 
 const capitalize = (text: string) => text.charAt(0).toLocaleUpperCase() + text.slice(1)
 
@@ -142,6 +146,7 @@ export function DeviceScreenImage({ preview }: { preview: DeviceScreenPreview })
 /** A running device's latest screenshot, captured only while its tile is near the viewport. Mount it only while running,
  *  so stopping the device cancels a capture in flight. */
 function VirtualDeviceScreen({ app }: { app: AppGalleryCardData }) {
+  const t = useTranslations('sharedUi.appCard')
   const node = useRef<HTMLSpanElement>(null)
   const visible = useInView(node)
   const { snapshot } = useApplicationSnapshot(app.id, visible)
@@ -156,7 +161,7 @@ function VirtualDeviceScreen({ app }: { app: AppGalleryCardData }) {
         <DeviceScreenImage
           preview={{
             src,
-            alt: `Screen of ${app.name}`,
+            alt: t('screenOf', { name: app.name }),
             onLoad: (width, height) => rememberDeviceScreenRatio(app.id, width, height),
             onError: () => setFailed(src)
           }}
@@ -167,6 +172,7 @@ function VirtualDeviceScreen({ app }: { app: AppGalleryCardData }) {
 }
 
 export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
+  const t = useTranslations('sharedUi.externalDevice')
   if (!app)
     return (
       <div className='flex w-full min-w-0 flex-col items-center px-1.5 pt-3 pb-2'>
@@ -183,7 +189,7 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         </DeviceStage>
         <DeviceTileCaption
           name={app.name}
-          detail={app.ownerDisplayName ?? externalDeviceDetail(app.external.transport)}
+          detail={app.ownerDisplayName ?? externalDeviceDetail(app.external.transport, undefined, t('external'))}
         />
       </div>
     )

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { IconLoader2, IconSearch, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { feedbackIconClassName } from '@/components/ui/feedback-motion'
 import { Input } from '@/components/ui/input'
@@ -37,6 +38,7 @@ export const SearchField = ({
   'aria-describedby': describedBy,
   'aria-invalid': invalid
 }: SearchFieldProps) => {
+  const t = useTranslations('sharedUi.searchField')
   const [isSearching, startSearch] = useTransition()
   const [showPending, setShowPending] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -124,7 +126,7 @@ export const SearchField = ({
           variant='ghost'
           size='icon-sm'
           className='absolute right-1 top-1/2 size-7 -translate-y-1/2'
-          aria-label='Clear search'
+          aria-label={t('clear')}
           disabled={disabled}
           onClick={() => {
             inputRef.current?.focus()

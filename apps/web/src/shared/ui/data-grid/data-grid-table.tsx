@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type RefObject
 } from 'react'
+import { useTranslations } from 'next-intl'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { panelSurfaceClassName } from '@/components/ui/surface'
 import { Table, TableBody, TableHead, TableRow } from '@/components/ui/table'
@@ -103,6 +104,8 @@ export const DataGridTable = <TData extends RowData>({
   unfilteredCount
 }: DataGridTableProps<TData>) => {
   'use no memo'
+
+  const t = useTranslations('sharedUi.dataGrid')
 
   // TanStack updates the row model in place while keeping the table instance stable.
   const rows = table.getRowModel().rows
@@ -233,7 +236,7 @@ export const DataGridTable = <TData extends RowData>({
   const sheetRow = sheet ? table.getRowModel().rowsById[sheet.id] : undefined
   const rowTitle = (row: DataGridRow<TData>) => {
     const value = titleColumnId ? row.getValue(titleColumnId) : undefined
-    return rowActivation?.getLabel(row.original) ?? (typeof value === 'string' && value ? value : 'Row actions')
+    return rowActivation?.getLabel(row.original) ?? (typeof value === 'string' && value ? value : t('rowActions'))
   }
   const cancelLongPress = () => window.clearTimeout(longPress.current.timer)
   const rowGroups = groupRowsByLabel(entries.list, rows, Boolean(getRowGroupLabel))

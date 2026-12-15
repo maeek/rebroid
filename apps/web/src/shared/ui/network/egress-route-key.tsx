@@ -1,6 +1,7 @@
 'use client'
 
 import { IconKey } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
@@ -12,8 +13,11 @@ import type { AndroidEgressRoute } from '@/shared/contracts/application'
  * It sits inside the device's link, so it is not focusable itself: its name carries the gateway and state.
  */
 export const EgressRouteKey = ({ route, className }: { route: AndroidEgressRoute; className?: string }) => {
+  const t = useTranslations('sharedUi.network')
   const down = !egressGatewayStatePresentation(route.state).routesTraffic
-  const label = `Internet through ${egressGatewayOptionLabel({ name: route.gatewayName, state: route.state })}`
+  const label = t('internetThrough', {
+    gateway: egressGatewayOptionLabel({ name: route.gatewayName, state: route.state })
+  })
   return (
     <Tooltip>
       <TooltipTrigger asChild>

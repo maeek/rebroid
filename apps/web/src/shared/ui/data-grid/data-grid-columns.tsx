@@ -1,5 +1,6 @@
 import { useMemo, type MouseEvent, type ReactNode, type RefObject } from 'react'
 import { IconDotsVertical } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RowActions, RowActionButton } from '@/components/ui/row-actions'
 import type { DataGridSelectionState } from './data-grid'
@@ -33,6 +34,7 @@ const openContextMenuFromButton = (event: MouseEvent<HTMLButtonElement>) => {
 const SelectionHeader = <TData extends RowData>({ table }: DataGridHeaderContext<TData, unknown>) => {
   'use no memo'
 
+  const t = useTranslations('sharedUi.dataGrid')
   const { selection, selectAllLabel } = table.options.meta?.gridSelection ?? {}
   const rows = table.getRowModel().rows
   const canSelectId = selection?.canSelectId
@@ -53,7 +55,7 @@ const SelectionHeader = <TData extends RowData>({ table }: DataGridHeaderContext
         checked={allSelected}
         indeterminate={!allSelected && selectedCount > 0}
         disabled={selection.disabled || ids.length === 0}
-        aria-label={selectAllLabel ?? 'Select current page'}
+        aria-label={selectAllLabel ?? t('selectPage')}
         onCheckedChange={checked => {
           if (selection.disabled) return
           const next = new Set(selection.selectedIds)
@@ -71,6 +73,7 @@ const SelectionHeader = <TData extends RowData>({ table }: DataGridHeaderContext
 const SelectionCell = <TData extends RowData>({ row, table }: DataGridCellContext<TData, unknown>) => {
   'use no memo'
 
+  const t = useTranslations('sharedUi.dataGrid')
   const selectionMeta = table.options.meta?.gridSelection
   if (!selectionMeta) return null
   const { selection, lastSelectedIdRef } = selectionMeta
@@ -84,7 +87,7 @@ const SelectionCell = <TData extends RowData>({ row, table }: DataGridCellContex
         className='relative touch:after:absolute touch:after:-inset-3.5'
         checked={checked}
         disabled={selection.disabled || (!checked && selection.selectedIds.size >= maxSelected)}
-        aria-label='Select row'
+        aria-label={t('selectRow')}
         onClick={event => {
           // Rows only redraw when their own selection changes, so read the selection as it is now.
           const current = table.options.meta?.gridSelection?.selection ?? selection
@@ -152,7 +155,13 @@ export const spacerColumn = <TData extends RowData>(): DataGridColumnDef<TData> 
   cell: () => null
 })
 
+const RowMenuHeader = () => {
+  const t = useTranslations('sharedUi.dataGrid')
+  return <span className='sr-only'>{t('rowActions')}</span>
+}
+
 const RowMenuCell = <TData extends RowData>({ row, column }: DataGridCellContext<TData, unknown>) => {
+  const t = useTranslations('sharedUi.dataGrid')
   const quickAction = column.columnDef.meta?.rowQuickAction
   const contextual = Boolean(quickAction)
   return (
@@ -167,7 +176,7 @@ const RowMenuCell = <TData extends RowData>({ row, column }: DataGridCellContext
           </span>
         ) : null}
         <RowActionButton
-          label='Open row actions'
+          label={t('openRowActions')}
           onClick={openContextMenuFromButton}
         >
           <IconDotsVertical className='size-4' />
@@ -187,7 +196,7 @@ export const rowMenuColumn = <TData extends RowData>(
   minSize: quickAction ? 108 : 48,
   maxSize: quickAction ? 108 : 48,
   enableResizing: false,
-  header: () => <span className='sr-only'>Row actions</span>,
+  header: () => <RowMenuHeader />,
   meta: { rowQuickAction: quickAction },
   cell: RowMenuCell
 })

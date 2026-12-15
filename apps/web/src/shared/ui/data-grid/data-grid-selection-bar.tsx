@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from 'react'
 import { IconCheckbox, IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -18,7 +19,7 @@ export function DataGridSelectionSlot() {
 export function DataGridSelectionBar({
   active,
   count,
-  idle = 'Select rows for bulk actions',
+  idle,
   sticky = false,
   floating = false,
   toggle,
@@ -38,12 +39,13 @@ export function DataGridSelectionBar({
   onClear?: () => void
   children: ReactNode
 }) {
+  const t = useTranslations('sharedUi.dataGrid')
   const mobileTakeover = useMobileChromeTakeover()
   if (floating) {
     const bar = (
       <div
         role='group'
-        aria-label='Selection actions'
+        aria-label={t('selectionActions')}
         data-active={active || undefined}
         // While rows are selected on mobile, the bar takes the navigation's place.
         data-mobile-chrome-takeover={active ? '' : undefined}
@@ -54,7 +56,7 @@ export function DataGridSelectionBar({
             type='button'
             variant='ghost'
             size='icon-md'
-            aria-label='Clear selection'
+            aria-label={t('clearSelection')}
             className='shrink-0 max-lg:size-10 max-lg:bg-surface-band'
             onClick={onClear}
           >
@@ -69,7 +71,7 @@ export function DataGridSelectionBar({
           aria-atomic='true'
           className={cn(active ? styles.floatingSelectionCount : 'sr-only', 'tabular-nums')}
         >
-          {active ? `${count} selected` : ''}
+          {active ? t('selected', { count }) : ''}
         </span>
         {active && (
           <>
@@ -96,7 +98,7 @@ export function DataGridSelectionBar({
   return (
     <div
       role='group'
-      aria-label='Selection actions'
+      aria-label={t('selectionActions')}
       data-active={active || undefined}
       className={cn(
         styles.selectionBar,
@@ -118,7 +120,7 @@ export function DataGridSelectionBar({
         aria-atomic='true'
         className='shrink-0 text-sm tabular-nums empty:sr-only'
       >
-        {active ? `${count} selected` : idle}
+        {active ? t('selected', { count }) : (idle ?? t('selectIdle'))}
       </span>
       {active && <div className={styles.selectionActions}>{children}</div>}
       {toggle}

@@ -1,4 +1,5 @@
 import { IconColumns3 } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -23,6 +24,7 @@ export const DataGridColumnVisibilityMenu = <TData extends RowData>({
 }) => {
   'use no memo'
 
+  const t = useTranslations('sharedUi.dataGrid')
   const density = useGridDensity()
   return (
     <DropdownMenu>
@@ -31,8 +33,8 @@ export const DataGridColumnVisibilityMenu = <TData extends RowData>({
           type='button'
           variant='ghost'
           size='icon-header'
-          title='Toggle columns'
-          aria-label='Toggle columns'
+          title={t('toggleColumns')}
+          aria-label={t('toggleColumns')}
           disabled={disabled}
         >
           <IconColumns3 className='size-4' />
@@ -43,7 +45,7 @@ export const DataGridColumnVisibilityMenu = <TData extends RowData>({
         className='scrollbar-thin max-h-(--available-height) overflow-y-auto overscroll-contain bg-surface-elevated'
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel className='text-foreground-muted'>Visible columns</DropdownMenuLabel>
+          <DropdownMenuLabel className='text-foreground-muted'>{t('visibleColumns')}</DropdownMenuLabel>
           {table
             .getAllLeafColumns()
             .filter(column => column.getCanHide())
@@ -65,7 +67,7 @@ export const DataGridColumnVisibilityMenu = <TData extends RowData>({
             checked={density === 'compact'}
             onCheckedChange={compact => setGridDensity(compact ? 'compact' : 'comfortable')}
           >
-            Compact rows
+            {t('compactRows')}
           </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

@@ -3,6 +3,7 @@
 /* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Keyboard users can reveal the complete composer status. */
 
 import { useId, type ReactNode, type Ref } from 'react'
+import { useTranslations } from 'next-intl'
 import { Textarea } from '@/components/ui/textarea'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
@@ -10,7 +11,7 @@ import { cn } from '@/lib/utils'
 export const AiPromptComposer = ({
   value,
   placeholder,
-  ariaLabel = 'Message',
+  ariaLabel,
   textareaRef,
   rows = 4,
   variant = 'panel',
@@ -48,6 +49,7 @@ export const AiPromptComposer = ({
   onSubmit?: () => void
   submitOnEnter?: boolean
 }) => {
+  const t = useTranslations('sharedUi.aiModel')
   const errorId = useId()
   const hintId = useId()
   const showHint = Boolean(hint && !status)
@@ -66,7 +68,7 @@ export const AiPromptComposer = ({
       <Textarea
         ref={textareaRef}
         value={value}
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? t('message')}
         aria-keyshortcuts={
           onSubmit && !disabled ? `${submitOnEnter ? 'Enter ' : ''}Meta+Enter Control+Enter` : undefined
         }

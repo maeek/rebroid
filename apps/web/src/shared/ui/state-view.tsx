@@ -19,6 +19,8 @@ export type StateViewAction = {
   icon?: ReactNode
   pending?: boolean
   pendingLabel?: string
+  /** A retry or refresh: quieter, with the refresh icon. Labels are translated, so say so instead of relying on them. */
+  retry?: boolean
 }
 
 const defaultArtwork = {
@@ -36,11 +38,12 @@ export const StateViewActionButton = ({
   action: StateViewAction
   fallbackVariant?: 'primary' | 'secondary'
 }) => {
-  const retry = action.label === 'Try again' || action.label === 'Retry'
+  // English labels still mark untranslated callers' retries.
+  const retry = action.retry ?? (action.label === 'Try again' || action.label === 'Retry')
+  const refreshIcon = action.retry ?? (action.label === 'Refresh' || action.label === 'Try again')
   const content = (
     <>
-      {action.icon ??
-        (action.label === 'Refresh' || action.label === 'Try again' ? <IconRefresh className='size-4' /> : null)}
+      {action.icon ?? (refreshIcon ? <IconRefresh className='size-4' /> : null)}
       {action.label}
     </>
   )

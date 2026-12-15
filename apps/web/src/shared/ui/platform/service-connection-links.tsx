@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { useTranslations } from 'next-intl'
 import { containerResourceHref } from '@/shared/model/container-resource-href'
 import { ResourceLink } from '@/shared/ui/resource-link'
 
@@ -15,20 +16,21 @@ export const ServiceConnectionLinks = ({
   serviceName?: string
   relatedLinks?: ConnectionLink[]
 }) => {
+  const t = useTranslations('sharedUi.serviceLinks')
   const links = [...relatedLinks]
   if (containerId) {
     if (showContainerLink) {
       links.push({
         href: containerResourceHref(containerId),
-        label: 'Open Docker container',
-        ariaLabel: serviceName ? `Open Docker container for ${serviceName}` : undefined,
+        label: t('container'),
+        ariaLabel: serviceName ? t('containerFor', { service: serviceName }) : undefined,
         prefetch: false
       })
     }
     links.push({
       href: containerResourceHref(containerId, 'logs'),
-      label: 'View logs',
-      ariaLabel: serviceName ? `View logs for ${serviceName}` : undefined,
+      label: t('logs'),
+      ariaLabel: serviceName ? t('logsFor', { service: serviceName }) : undefined,
       prefetch: false
     })
   }
@@ -44,7 +46,7 @@ export const ServiceConnectionLinks = ({
               aria-hidden='true'
               className='mx-1 text-foreground-muted'
             >
-              &nbsp;·&nbsp;
+              {'\u00a0·\u00a0'}
             </span>
           ) : null}
           <ResourceLink

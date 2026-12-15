@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { RunnableAutomationOption } from '@/shared/contracts/automation'
 
+/** @deprecated English only. Translated as `sharedUi.runInputs.stale`. */
 export const staleRunInputsMessage = 'Workflow inputs changed. Review the current fields and enter the values again.'
 
 export function useManualRunInputs(workflow?: RunnableAutomationOption) {

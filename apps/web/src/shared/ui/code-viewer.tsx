@@ -4,6 +4,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { IconTextWrap } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CopyButton } from '@/components/ui/copy-button'
 import { Section } from '@/components/ui/section'
@@ -32,6 +33,7 @@ export const CodeViewer = ({
   actions?: ReactNode
   loading?: boolean
 }) => {
+  const t = useTranslations('sharedUi.codeViewer')
   const [wrap, setWrap] = useState(true)
 
   return (
@@ -53,7 +55,7 @@ export const CodeViewer = ({
             disabled={loading}
             onClick={() => setWrap(current => !current)}
           >
-            <IconTextWrap className='size-4' /> Wrap
+            <IconTextWrap className='size-4' /> {t('wrap')}
           </Button>
           <CopyButton
             value={output}
@@ -77,7 +79,7 @@ export const CodeViewer = ({
           {loading ? (
             <span
               className='grid gap-3 py-1'
-              aria-label={`Loading ${formatLabel}`}
+              aria-label={t('loading', { format: formatLabel })}
             >
               {Array.from({ length: 12 }, (_, index) => (
                 <Skeleton

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithLocale } from '@/test/i18n'
 import { SLOW_SAVE_MS, UnsavedChangesBar } from './unsaved-changes-bar'
 
 const region = () => screen.queryByRole('region', { name: 'Unsaved changes' })
@@ -79,5 +80,22 @@ describe('UnsavedChangesBar', () => {
     expect(screen.getByText('Changes saved')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
     expect(screen.queryByText('Saved')).toBeNull()
+  })
+
+  it.each([
+    [1, '1 niezapisana zmiana'],
+    [3, '3 niezapisane zmiany'],
+    [5, '5 niezapisanych zmian'],
+    [22, '22 niezapisane zmiany']
+  ])('counts %i changes with the Polish plural form', (changeCount, label) => {
+    renderWithLocale(
+      <UnsavedChangesBar
+        changeCount={changeCount}
+        onDiscard={() => {}}
+      />,
+      'pl'
+    )
+
+    expect(screen.getByRole('region', { name: 'Niezapisane zmiany' })).toHaveTextContent(label)
   })
 })

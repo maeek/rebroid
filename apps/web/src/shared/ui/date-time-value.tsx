@@ -1,6 +1,7 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
@@ -8,13 +9,19 @@ const subscribe = () => () => undefined
 const clientSnapshot = () => true
 const serverSnapshot = () => false
 
-function createFormatters() {
-  const clock = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
+const clock = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const
+
+/** The day, the 24-hour time and the full timestamp with its zone, in the active language and time zone. */
+function formatTimestamp(format: ReturnType<typeof useFormatter>, value: string, showSeconds: boolean) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) {
+    const invalid = date.toString()
+    return { day: invalid, time: invalid, full: invalid }
+  }
   return {
-    day: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
-    minutes: new Intl.DateTimeFormat('en-GB', clock),
-    seconds: new Intl.DateTimeFormat('en-GB', { ...clock, second: '2-digit' }),
-    full: new Intl.DateTimeFormat(undefined, {
+    day: format.dateTime(date, { day: 'numeric', month: 'short', year: 'numeric' }),
+    time: format.dateTime(date, showSeconds ? { ...clock, second: '2-digit' } : clock),
+    full: format.dateTime(date, {
       year: 'numeric',
       month: 'numeric',
       day: 'numeric',
@@ -26,28 +33,12 @@ function createFormatters() {
   }
 }
 
-// Grid cells share the browser's locale formatters after hydration.
-let formatters: ReturnType<typeof createFormatters>
-function formatTimestamp(value: string, showSeconds: boolean) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    const invalid = date.toString()
-    return { day: invalid, time: invalid, full: invalid }
-  }
-  formatters ??= createFormatters()
-  return {
-    day: formatters.day.format(date),
-    time: (showSeconds ? formatters.seconds : formatters.minutes).format(date),
-    full: formatters.full.format(date)
-  }
-}
-
 export const DateTimeValue = ({
   value,
   className,
   compact = false,
   showSeconds = false,
-  emptyLabel = 'No timestamp recorded'
+  emptyLabel
 }: {
   value: string | null
   className?: string
@@ -55,14 +46,16 @@ export const DateTimeValue = ({
   showSeconds?: boolean
   emptyLabel?: string
 }) => {
+  const t = useTranslations('sharedUi.dateTime')
+  const format = useFormatter()
   const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot)
   if (!value)
     return (
       <span
-        aria-label={emptyLabel}
+        aria-label={emptyLabel ?? t('empty')}
         className={cn('text-foreground-subtle', className)}
       >
-        —
+        {'—'}
       </span>
     )
   // A span, so the placeholder is valid inside paragraphs and labels.
@@ -73,7 +66,7 @@ export const DateTimeValue = ({
         className='inline-block h-4 w-28 align-middle'
       />
     )
-  const { day, time, full } = formatTimestamp(value, showSeconds)
+  const { day, time, full } = formatTimestamp(format, value, showSeconds)
   return (
     <time
       dateTime={value}

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { IconCheck } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
@@ -17,6 +18,7 @@ export const AiModelMenu = ({
   modelId?: string
   onSelect: (providerId: string, modelId: string) => void
 }) => {
+  const t = useTranslations('sharedUi.aiModel')
   const [query, setQuery] = useState('')
   const count = catalog.reduce((total, provider) => total + provider.models.length, 0)
   const groups = catalog
@@ -31,15 +33,15 @@ export const AiModelMenu = ({
     <div className='grid gap-2'>
       {count > 6 ? (
         <Input
-          aria-label='Search models'
-          placeholder='Search models'
+          aria-label={t('search')}
+          placeholder={t('search')}
           value={query}
           onChange={event => setQuery(event.target.value)}
         />
       ) : null}
       <div
         className='grid max-h-60 gap-3 overflow-y-auto transform-gpu overscroll-contain'
-        aria-label='Available models'
+        aria-label={t('available')}
       >
         {groups.map(provider => (
           <div
@@ -73,7 +75,7 @@ export const AiModelMenu = ({
             className='px-2 py-3 text-xs text-foreground-muted'
             role='status'
           >
-            {count ? 'No matching models.' : 'No enabled AI provider or model is configured.'}
+            {count ? t('noMatches') : t('noneConfigured')}
           </p>
         ) : null}
       </div>

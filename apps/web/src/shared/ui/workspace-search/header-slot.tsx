@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useId, type ReactNode } from 'react'
 import { IconSearch } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { WorkspaceSearchContext } from './search-context'
 
@@ -22,6 +23,7 @@ export const WorkspaceHeaderContext = createContext<{
 } | null>(null)
 
 function WorkspaceSearchControls({ active }: { active: boolean }) {
+  const t = useTranslations('sharedUi.workspaceSearch')
   const search = useContext(WorkspaceSearchContext)
   const hosts = useContext(WorkspaceHeaderContext)
   const pendingFilter = useContext(PendingHeaderFilter)
@@ -47,10 +49,10 @@ function WorkspaceSearchControls({ active }: { active: boolean }) {
           size='icon-header'
           className='max-lg:hidden'
           data-workspace-search-trigger=''
-          aria-label='Search workspace'
+          aria-label={t('open')}
           aria-haspopup='dialog'
           aria-keyshortcuts='Meta+K Control+K'
-          title='Search workspace (⌘K / Ctrl+K)'
+          title={t('openWithShortcut')}
           onClick={() => search.open()}
         >
           <IconSearch aria-hidden />

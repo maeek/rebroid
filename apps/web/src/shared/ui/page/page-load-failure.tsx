@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 import type { StateArtwork } from '@/shared/ui/state-illustration'
@@ -25,6 +26,7 @@ export const PageLoadFailure = ({
   artwork?: StateArtwork
   className?: string
 }) => {
+  const t = useTranslations('sharedUi.pageLoadFailure')
   const { isRefreshing: pending, refresh } = useRouterRefresh()
   return (
     <StateView
@@ -40,9 +42,10 @@ export const PageLoadFailure = ({
         ...(retry
           ? [
               {
-                label: 'Try again',
+                label: t('retry'),
+                retry: true,
                 pending,
-                pendingLabel: 'Retrying…',
+                pendingLabel: t('retrying'),
                 onClick: refresh
               }
             ]

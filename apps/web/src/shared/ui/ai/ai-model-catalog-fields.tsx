@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { aiModelRoleLabel, aiProviderKindLabel } from '@/shared/model/ai-model-catalog'
@@ -60,15 +61,16 @@ export const AiModelCatalogFields = ({
   vision?: boolean
   isLoadingCatalog?: boolean
 }) => {
-  const providerPlaceholder = vision ? 'Optional vision provider' : 'Select provider'
+  const t = useTranslations('sharedUi.aiModel')
+  const providerPlaceholder = vision ? t('visionProviderPlaceholder') : t('providerPlaceholder')
   const models = selectedProvider?.models ?? []
   return (
     <>
       {catalog.length > 0 && (catalog.length > 1 || !selectedProvider) ? (
         <CatalogSelect
-          label={vision ? 'Vision provider' : 'Provider'}
+          label={vision ? t('visionProvider') : t('provider')}
           value={selectedProvider?.id ?? ''}
-          placeholder={isLoadingCatalog ? 'Loading providers...' : providerPlaceholder}
+          placeholder={isLoadingCatalog ? t('loadingProviders') : providerPlaceholder}
           onChange={onProviderChange}
         >
           {catalog.map(provider => (
@@ -84,10 +86,10 @@ export const AiModelCatalogFields = ({
         </CatalogSelect>
       ) : null}
       <CatalogSelect
-        label={vision ? 'Vision model' : 'Model'}
+        label={vision ? t('visionModel') : t('model')}
         value={selectedModel?.id ?? ''}
         disabled={models.length === 0}
-        placeholder={vision ? 'Optional vision model' : 'Select model'}
+        placeholder={vision ? t('visionModelPlaceholder') : t('modelPlaceholder')}
         onChange={onModelChange}
       >
         {models.map(model => (
@@ -99,7 +101,7 @@ export const AiModelCatalogFields = ({
             <span className='min-w-0 truncate'>{model.label || model.id}</span>
             {model.defaultFor.length > 0 ? (
               <span className='ml-2 text-xs text-foreground-muted'>
-                {model.defaultFor.map(aiModelRoleLabel).join('/')} default
+                {t('defaultFor', { roles: model.defaultFor.map(aiModelRoleLabel).join('/') })}
               </span>
             ) : null}
           </SelectItem>

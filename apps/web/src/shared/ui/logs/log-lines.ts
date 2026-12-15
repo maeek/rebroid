@@ -94,14 +94,14 @@ export const toConsoleLines = (log?: { output?: string; entries?: LogsConsoleLin
 
 const pad = (value: number, length = 2) => String(value).padStart(length, '0')
 
-/** Local time with milliseconds, and the date only when it is not the reference day. */
-export const formatLogTime = (timestamp: string, reference: Date) => {
+/** Local time with milliseconds, and the date only when it is not the reference day, written in `locale`. */
+export const formatLogTime = (timestamp: string, reference: Date, locale?: string) => {
   const date = new Date(timestamp)
   if (Number.isNaN(date.getTime())) return timestamp
   const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
   const time = `${clock}.${pad(date.getMilliseconds(), 3)}`
   if (date.toDateString() === reference.toDateString()) return time
-  return `${date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} ${time}`
+  return `${date.toLocaleDateString(locale, { month: 'short', day: 'numeric' })} ${time}`
 }
 
 export const lineToText = (line: ConsoleLine, timestamps: boolean) =>

@@ -1,0 +1,409 @@
+{
+  "codeEditor": {
+    "loading": "Loading editor…",
+    "unavailable": "The code editor could not load, so highlighting and suggestions are off. Reload the page to try again."
+  },
+  "codeViewer": {
+    "wrap": "Wrap",
+    "loading": "Loading {format}"
+  },
+  "searchField": {
+    "clear": "Clear search"
+  },
+  "cardGrid": {
+    "scrollArea": "{label} scroll area"
+  },
+  "unsavedChanges": {
+    "title": "Leave without saving?",
+    "description": "Your changes will be discarded if you leave this page.",
+    "keepEditing": "Keep editing",
+    "leave": "Leave page"
+  },
+  "detailFields": {
+    "copy": "Copy {label}",
+    "notAvailable": "Not available"
+  },
+  "dateTime": {
+    "empty": "No timestamp recorded"
+  },
+  "unsavedChangesBar": {
+    "changes": "{count, plural, one {# unsaved change} other {# unsaved changes}}",
+    "changesWithNote": "{changes} · {note}",
+    "saving": "Saving changes…",
+    "saved": "Changes saved",
+    "discard": "Discard",
+    "hide": "Hide",
+    "region": "Unsaved changes",
+    "save": "Save changes"
+  },
+  "breadcrumbs": {
+    "home": "Home",
+    "earlierPages": "Earlier pages"
+  },
+  "editableTitle": {
+    "saveFailed": "Could not save name",
+    "edit": "Edit {label}"
+  },
+  "platformUnavailable": {
+    "back": "Go to overview",
+    "title": "Unable to reach the runtime service",
+    "description": "Try again in a moment. If the service stays offline, contact your administrator."
+  },
+  "pageLoadFailure": {
+    "retry": "Try again",
+    "retrying": "Retrying…"
+  },
+  "discardChanges": {
+    "label": "Discard changes",
+    "visible": "Discard<wide> changes</wide>"
+  },
+  "refresh": {
+    "action": "Refresh",
+    "updated": "Updated"
+  },
+  "workspaceSearch": {
+    "open": "Search workspace",
+    "openWithShortcut": "Search workspace (⌘K / Ctrl+K)"
+  },
+  "schedule": {
+    "legend": "Schedule",
+    "cronExpression": "Cron expression",
+    "replace": "Replace schedule",
+    "frequency": "Frequency",
+    "frequencyOption": {
+      "hourly": "Every few hours",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month"
+    },
+    "intervalHours": "Interval (hours)",
+    "time": "Time",
+    "weekdayLabel": "Day of week",
+    "weekday": "{day, select, 0 {Sunday} 1 {Monday} 2 {Tuesday} 3 {Wednesday} 4 {Thursday} 5 {Friday} 6 {Saturday} other {{day}}}",
+    "monthDay": "Day of month",
+    "monthDayHint": "Choose a day from 1 to 28.",
+    "summary": {
+      "hourly": "{hours, plural, one {Every hour} other {Every # hours}}",
+      "weekly": "Every {day, select, 0 {Sunday} 1 {Monday} 2 {Tuesday} 3 {Wednesday} 4 {Thursday} 5 {Friday} 6 {Saturday} other {week}}",
+      "monthly": "Day {day} of each month",
+      "daily": "Every day"
+    },
+    "preview": {
+      "checking": "Checking the scheduler time zone and next run…",
+      "unavailable": "Schedule preview unavailable.",
+      "retry": "Retry preview",
+      "timeZone": "Schedule time zone: {timeZone}",
+      "nextRun": "Next scheduled time in your time zone: <time></time>",
+      "nextRunIfEnabled": "If enabled, the next run in your time zone would be: <time></time>"
+    }
+  },
+  "serviceLinks": {
+    "container": "Open Docker container",
+    "containerFor": "Open Docker container for {service}",
+    "logs": "View logs",
+    "logsFor": "View logs for {service}"
+  },
+  "hostTotal": {
+    "unavailable": "Host total unavailable",
+    "cpus": "{count, plural, one {# logical CPU} other {# logical CPUs}}",
+    "total": "Host total <strong>{value}</strong>"
+  },
+  "serviceDetail": {
+    "section": "Administration",
+    "trail": "System health"
+  },
+  "liveResources": {
+    "title": "Live resources",
+    "statsFailed": "Could not collect live container stats.",
+    "paused": "Paused",
+    "live": "Live · every {seconds} s",
+    "resume": "Resume",
+    "pause": "Pause",
+    "clear": "Clear",
+    "cpu": "CPU",
+    "cpuDetail": "avg {average} · peak {peak}",
+    "memory": "Memory",
+    "memoryDetail": "peak {peak} · limit {limit}",
+    "memoryDetailNoLimit": "peak {peak} · no Docker limit",
+    "network": "Network",
+    "networkDetail": "total ↓ {received} · ↑ {sent}",
+    "sampling": "Sampled every {seconds} s while this page is open. Nothing is stored; the graphs reset when you leave.",
+    "samplingWithSpan": "Sampled every {seconds} s while this page is open ({span} so far). Nothing is stored; the graphs reset when you leave."
+  },
+  "network": {
+    "internetThrough": "Internet through {gateway}",
+    "singleAddressPort": "Single address, port {port}",
+    "remove": "Remove {range}",
+    "alwaysAllowed": "Always allowed"
+  },
+  "ipRangeBulkEdit": {
+    "lineError": "Line {line}: {error}",
+    "tooMany": "Enter up to {max} entries. This list has {count}.",
+    "saveFailed": "Could not save the list. Try again.",
+    "fieldLabel": "One range per line",
+    "hint": "Use /32 for a single address. Blank lines and # comments are ignored.",
+    "moreProblems": "{count, plural, one {# more problem.} other {# more problems.}}",
+    "saving": "Saving…",
+    "save": "Save list"
+  },
+  "egressGateway": {
+    "title": "Add egress gateway",
+    "description": "Route device traffic through a VPN container you already run. Devices on it share its exit IP.",
+    "name": "Name",
+    "nameHint": "Shown wherever people choose a gateway.",
+    "namePlaceholder": "Sweden VPN",
+    "containerHint": "A running container that is not part of Rebroid. Search by name, image or ID.",
+    "containerEmpty": "Start your VPN container, then open this form again. Rebroid's own containers and containers that already back a gateway are not listed.",
+    "changesTitle": "Rebroid changes this container",
+    "changesDescription": "It attaches the container to a new egress network and adds a small router that only forwards device traffic.",
+    "adding": "Adding…",
+    "add": "Add gateway"
+  },
+  "egressPicker": {
+    "listFailed": "Could not list running containers",
+    "empty": "No running containers to choose",
+    "current": "Current container",
+    "loading": "Loading containers…",
+    "search": "Search by name, image or ID",
+    "label": "Container"
+  },
+  "appCard": {
+    "select": "Select {name}",
+    "actions": "Actions for {name}",
+    "selectDevice": "Select device",
+    "selectApp": "Select app",
+    "copyToMyDevices": "Copy to my devices",
+    "copyToMyApps": "Copy to my apps",
+    "connection": "Connection",
+    "configuration": "Configuration",
+    "view": "View {name}",
+    "open": "Open {name}",
+    "loadingActions": "Loading app actions",
+    "administratorView": "Administrator view",
+    "screenOf": "Screen of {name}",
+    "latestScreenshot": "Latest screenshot of {name}",
+    "previewLoading": "Loading preview…",
+    "previewUnavailable": "Preview unavailable"
+  },
+  "runtimeImage": {
+    "android": "Android {version}",
+    "noGoogleServices": "No Google services",
+    "customRuntime": "Custom runtime",
+    "useReference": "Use this image reference",
+    "placeholder": "Choose an image",
+    "metadataUnavailable": "Image metadata unavailable"
+  },
+  "logs": {
+    "source": "Log source",
+    "allSources": "All sources",
+    "allSourcesCount": "All sources · {count}",
+    "sourceCount": "{source} · {count}",
+    "output": "Log output",
+    "lines": "{count, plural, one {# line} other {# lines}}",
+    "visibleLines": "{visible} of {count, plural, one {# line} other {# lines}}",
+    "collectedAt": "Collected {time}",
+    "controls": "Log controls",
+    "search": "Search logs",
+    "searchPlaceholder": "Search",
+    "matchPosition": "{current} of {total}",
+    "noMatches": "No matches",
+    "previousMatch": "Previous match",
+    "nextMatch": "Next match",
+    "streams": "Streams",
+    "stdout": "stdout {count}",
+    "stderr": "stderr {count}",
+    "timestamps": "Timestamps",
+    "wrap": "Wrap",
+    "download": "Download",
+    "refresh": "Refresh",
+    "allHidden": "All lines are hidden by the filters.",
+    "latest": "Latest output"
+  },
+  "applicationProfile": {
+    "label": "Profile",
+    "temporary": "Temporary",
+    "temporaryHint": "No data will be saved after the session ends",
+    "active": "(Active)",
+    "selectedPersistent": "Selected persistent profile",
+    "persistent": "Persistent data",
+    "remove": "Remove {name}",
+    "new": "New profile",
+    "newHint": "Create persistent data on first start",
+    "newName": "New profile name",
+    "newNamePlaceholder": "default",
+    "removeTitle": "Remove profile?",
+    "removeDescription": "Permanently delete “{name}” and its saved data.",
+    "removeConfirm": "Remove profile",
+    "removing": "Removing…"
+  },
+  "aiHealth": {
+    "checking": "Checking",
+    "unknown": "Unknown",
+    "online": "Online",
+    "disabled": "Disabled",
+    "error": "Error",
+    "checkFailed": "Health check failed."
+  },
+  "aiModel": {
+    "agentSettings": "Agent settings: {model}",
+    "checkConnection": "Check connection",
+    "connection": "Connection",
+    "healthLine": "{label}: {status}",
+    "recheck": "Re-check model health",
+    "choose": "Choose AI model",
+    "runSettings": "Run settings",
+    "search": "Search models",
+    "available": "Available models",
+    "noMatches": "No matching models.",
+    "noneConfigured": "No enabled AI provider or model is configured.",
+    "message": "Message",
+    "visionProviderPlaceholder": "Optional vision provider",
+    "providerPlaceholder": "Select provider",
+    "visionProvider": "Vision provider",
+    "provider": "Provider",
+    "loadingProviders": "Loading providers...",
+    "visionModel": "Vision model",
+    "model": "Model",
+    "visionModelPlaceholder": "Optional vision model",
+    "modelPlaceholder": "Select model",
+    "defaultFor": "{roles} default"
+  },
+  "runStatus": {
+    "queued": "Queued",
+    "running": "Running",
+    "success": "Completed",
+    "failed": "Failed",
+    "canceled": "Canceled",
+    "canceling": "Stopping"
+  },
+  "runProgress": {
+    "checkingTarget": "Checking app and profile…",
+    "startingApp": "Starting app…",
+    "waitingForAndroid": "Waiting for Android…",
+    "connectingDevice": "Connecting device…",
+    "queued": "Waiting in queue…",
+    "runningStep": "Running step · {step}",
+    "running": "Running workflow…",
+    "stopping": "Stopping workflow…"
+  },
+  "runEvents": {
+    "toolStarted": "Using {tool}",
+    "toolPrepared": "Prepared {tool}",
+    "toolCompleted": "Completed {tool}",
+    "toolActionCompleted": "Completed tool action",
+    "step": "Step {step}",
+    "requestId": "Request ID <id></id>",
+    "eventData": "Event data",
+    "emptyOcr": "No OCR exchange recorded",
+    "empty": "No recorded events",
+    "emptyDescription": "Use Summary to inspect the run outcome.",
+    "ocrEventsFor": "OCR events for {step}",
+    "showAll": "Show all events",
+    "log": "Events for run {run}",
+    "waiting": "Waiting for events",
+    "waitingDescription": "Events will appear as the workflow runs.",
+    "list": "Workflow events",
+    "count": "{count, plural, one {# recorded event} other {# recorded events}}",
+    "stopFailed": "Could not stop workflow run",
+    "stream": {
+      "reconnecting": "Reconnecting to live updates…",
+      "invalidEvent": "A live event could not be read.",
+      "unavailable": "Live updates are temporarily unavailable.",
+      "loadFailed": "Could not load recorded events."
+    },
+    "ocr": {
+      "eventData": "Event data",
+      "screenshotAlt": "Android screenshot sent for text recognition",
+      "screenshotCaption": "Submitted screenshot preview",
+      "request": "OCR request",
+      "response": "OCR response"
+    }
+  },
+  "runInputs": {
+    "savedSecret": "Leave empty to use the saved secret.",
+    "stale": "Workflow inputs changed. Review the current fields and enter the values again."
+  },
+  "runSummary": {
+    "title": "Run summary"
+  },
+  "externalDevice": {
+    "external": "External",
+    "state": {
+      "disconnected": "Disconnected",
+      "connecting": "Connecting…",
+      "awaiting_android_approval": "Approve on phone",
+      "awaiting_usb_replug": "Replug USB",
+      "awaiting_verification": "Verify",
+      "ready": "Connected",
+      "offline": "Offline"
+    }
+  },
+  "dataGrid": {
+    "matching": "{count, plural, other {# matching}}",
+    "matchingOf": "{count, number} of {total, number}",
+    "clearFilters": "Clear filters",
+    "toggleColumns": "Toggle columns",
+    "visibleColumns": "Visible columns",
+    "compactRows": "Compact rows",
+    "resizeColumn": "Resize {column} column",
+    "pixels": "{count, plural, one {# pixel} other {# pixels}}",
+    "activeFilters": "Active filters",
+    "removeFilterValue": "Remove {filter} filter, {value}",
+    "removeFilter": "Remove {filter} filter",
+    "clearAll": "Clear all",
+    "range": "{first}–{last} of {total}",
+    "results": "{count, plural, one {# result} other {# results}}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "page": "Page {page} of {count}",
+    "loadMore": {
+      "showingItems": "Showing {loaded, number} {items}",
+      "showingItemsOf": "Showing {loaded, number} of {total, number} {items}",
+      "showingRows": "Showing {loaded, plural, one {# row} other {# rows}}",
+      "showingRowsOf": "Showing {loaded, number} of {total, plural, one {# row} other {# rows}}",
+      "failed": "Couldn’t load more.",
+      "retry": "Try again",
+      "loading": "Loading…",
+      "action": "Load more"
+    },
+    "empty": {
+      "clearSearch": "Clear search",
+      "clearFilters": "Clear filters",
+      "resetView": "Reset view",
+      "noResultsTitle": "No matching results",
+      "noResultsDescription": "Try a different search or adjust the filters.",
+      "title": "No items yet",
+      "description": "Items will appear here when they are available."
+    },
+    "rowActions": "Row actions",
+    "openRowActions": "Open row actions",
+    "filters": "Filters",
+    "filtersCount": "{label} ({count})",
+    "filtersApply": "Filters apply as you change them.",
+    "resetFilters": "Reset filters",
+    "done": "Done",
+    "scroll": {
+      "first": "First rows",
+      "previous": "Previous rows",
+      "next": "Next rows",
+      "last": "Last rows",
+      "navigation": "{label} row navigation",
+      "range": "Rows {first}–{last} of {total}"
+    },
+    "containsText": "Contains text",
+    "updating": "Updating results…",
+    "noTime": "No time recorded",
+    "copyId": "Copy ID",
+    "selected": "{count} selected",
+    "selectPage": "Select current page",
+    "selectRow": "Select row",
+    "selectAllMatching": "Select all matching rows",
+    "selectionActions": "Selection actions",
+    "clearSelection": "Clear selection",
+    "selectIdle": "Select rows for bulk actions",
+    "selectAll": "Select all",
+    "select": "Select",
+    "moreTags": "{count} more: {tags}",
+    "moreCount": "+{count}"
+  }
+}

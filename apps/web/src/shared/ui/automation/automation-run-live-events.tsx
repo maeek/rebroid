@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Disclosure, DisclosureSummary, DisclosureChevron } from '@/components/ui/disclosure'
 import { Notice } from '@/components/ui/notice'
@@ -24,11 +25,17 @@ const eventMarkerColor = (type: AutomationRunEvent['type']) => {
 
 const textValue = (value: unknown) => (typeof value === 'string' ? value : '')
 
-const eventLabel = (event: AutomationRunEvent) => {
-  if (event.type === 'ai.tool.started') return `Using ${textValue(event.data.uses) || event.message}`
-  if (event.type === 'ai.tool.arguments') return `Prepared ${textValue(event.data.uses) || event.message}`
-  if (event.type === 'ai.tool.completed') return `Completed ${textValue(event.data.uses) || 'tool action'}`
-  if (event.type === 'step.started') return event.stepId ? `Step ${event.stepId}` : event.message
+type RunEventsTranslator = ReturnType<typeof useTranslations<'sharedUi.runEvents'>>
+
+const eventLabel = (t: RunEventsTranslator, event: AutomationRunEvent) => {
+  if (event.type === 'ai.tool.started') return t('toolStarted', { tool: textValue(event.data.uses) || event.message })
+  if (event.type === 'ai.tool.arguments')
+    return t('toolPrepared', { tool: textValue(event.data.uses) || event.message })
+  if (event.type === 'ai.tool.completed') {
+    const tool = textValue(event.data.uses)
+    return tool ? t('toolCompleted', { tool }) : t('toolActionCompleted')
+  }
+  if (event.type === 'step.started') return event.stepId ? t('step', { step: event.stepId }) : event.message
   return event.message || event.type
 }
 
@@ -39,13 +46,16 @@ const RunEventDetails = ({
   event: AutomationRunEvent
   authorizationFailure?: { description: ReactNode }
 }) => {
+  const t = useTranslations('sharedUi.runEvents')
   if (authorizationFailure) {
     return (
       <div className='grid gap-1 text-sm text-foreground-muted'>
         <p>{authorizationFailure.description}</p>
         {typeof event.data.requestId === 'string' ? (
           <p className='text-xs'>
-            Request ID <code className='break-all'>{event.data.requestId}</code>
+            {t.rich('requestId', {
+              id: () => <code className='break-all'>{String(event.data.requestId)}</code>
+            })}
           </p>
         ) : null}
       </div>
@@ -56,7 +66,7 @@ const RunEventDetails = ({
   return (
     <JsonViewer
       value={event.data}
-      title='Event data'
+      title={t('eventData')}
     />
   )
 }
@@ -72,10 +82,11 @@ const ExpandableRunEvent = ({
   open: boolean
   onToggle: (id: string, open: boolean) => void
 }) => {
+  const t = useTranslations('sharedUi.runEvents')
   const failed = event.type === 'run.failed'
   const authorizationFailure = failed ? workflowAuthorizationFailure(event.data.code) : undefined
   const label =
-    authorizationFailure?.title ?? (failed ? workflowRunFailureMessage(event.message, startedAt) : eventLabel(event))
+    authorizationFailure?.title ?? (failed ? workflowRunFailureMessage(event.message, startedAt) : eventLabel(t, event))
   return (
     <Disclosure
       className='group border-b border-surface-border/50'
@@ -110,7 +121,7 @@ const ExpandableRunEvent = ({
         <div className='grid gap-2 px-4 pb-3'>
           <div className='flex flex-wrap items-center gap-2 text-xs text-foreground-muted'>
             <code>{event.type}</code>
-            {event.stepId ? <span>Step {event.stepId}</span> : null}
+            {event.stepId ? <span>{t('step', { step: event.stepId })}</span> : null}
             <span className='sm:hidden'>
               <DateTimeValue
                 value={event.createdAt}
@@ -140,6 +151,7 @@ export function AutomationRunEventsPanel({
   ocrStep?: { stepId: string; path?: string | null }
   onClearOcrStep?: () => void
 }) {
+  const t = useTranslations('sharedUi.runEvents')
   const { events, status, streamError, hasLoadedEvents } = feed
   const [openEvents, setOpenEvents] = useState<ReadonlySet<string>>(() => new Set())
   const visibleEvents = useMemo(
@@ -159,8 +171,8 @@ export function AutomationRunEventsPanel({
 
   const active = isActiveRunStatus(status)
   const waitingForEvents = !hasLoadedEvents || active
-  const emptyEventTitle = ocrStep ? 'No OCR exchange recorded' : 'No recorded events'
-  const emptyEventDescription = ocrStep ? undefined : 'Use Summary to inspect the run outcome.'
+  const emptyEventTitle = ocrStep ? t('emptyOcr') : t('empty')
+  const emptyEventDescription = ocrStep ? undefined : t('emptyDescription')
   const windowed = visibleEvents.length > virtualCardGridThreshold
   const renderEvent = (event: AutomationRunEvent) => (
     <ExpandableRunEvent
@@ -184,19 +196,19 @@ export function AutomationRunEventsPanel({
     <div className='grid min-h-0'>
       {ocrStep ? (
         <div className='flex flex-wrap items-center justify-between gap-2 pb-2'>
-          <span className='text-sm font-medium'>OCR events for {ocrStep.stepId}</span>
+          <span className='text-sm font-medium'>{t('ocrEventsFor', { step: ocrStep.stepId })}</span>
           <Button
             variant='ghost'
             size='sm'
             onClick={onClearOcrStep}
           >
-            Show all events
+            {t('showAll')}
           </Button>
         </div>
       ) : null}
       <div
         role='log'
-        aria-label={`Events for run ${run.id.slice(0, 8)}`}
+        aria-label={t('log', { run: run.id.slice(0, 8) })}
         aria-live={windowed ? 'off' : 'polite'}
         className='grid min-w-0'
       >
@@ -205,15 +217,15 @@ export function AutomationRunEventsPanel({
             scope='section'
             kind={waitingForEvents ? 'loading' : 'empty'}
             artwork='activity'
-            title={waitingForEvents ? 'Waiting for events' : emptyEventTitle}
-            description={active ? 'Events will appear as the workflow runs.' : emptyEventDescription}
+            title={waitingForEvents ? t('waiting') : emptyEventTitle}
+            description={active ? t('waitingDescription') : emptyEventDescription}
           />
         ) : null}
         {windowed ? (
           <VirtualCardGrid
             items={visibleEvents}
             renderItem={renderEvent}
-            label='Workflow events'
+            label={t('list')}
             resetKey={JSON.stringify([run.id, ocrStep?.stepId, ocrStep?.path])}
             estimatedRowHeight={48}
           />
@@ -232,7 +244,7 @@ export function AutomationRunEventsPanel({
           className='sr-only'
           role='status'
         >
-          {visibleEvents.length} recorded events
+          {t('count', { count: visibleEvents.length })}
         </span>
       ) : null}
     </div>

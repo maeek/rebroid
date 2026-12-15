@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
@@ -30,6 +31,7 @@ export const AddEgressGatewayDialog = ({
   onOpenChange: (open: boolean) => void
   onCreated: (gateway: EgressGateway) => void
 }) => {
+  const t = useTranslations('sharedUi.egressGateway')
   const nameRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [containerName, setContainerName] = useState('')
@@ -80,10 +82,8 @@ export const AddEgressGatewayDialog = ({
         className='sm:max-w-xl'
       >
         <DialogHeader>
-          <DialogTitle>Add egress gateway</DialogTitle>
-          <DialogDescription>
-            Route device traffic through a VPN container you already run. Devices on it share its exit IP.
-          </DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -96,9 +96,9 @@ export const AddEgressGatewayDialog = ({
         >
           <FormField
             layout='vertical'
-            label='Name'
+            label={t('name')}
             required
-            description='Shown wherever people choose a gateway.'
+            description={t('nameHint')}
             error={nameError}
           >
             <Input
@@ -107,7 +107,7 @@ export const AddEgressGatewayDialog = ({
               required
               maxLength={64}
               autoComplete='off'
-              placeholder='Sweden VPN'
+              placeholder={t('namePlaceholder')}
               value={name}
               onChange={event => setName(event.target.value)}
             />
@@ -116,14 +116,14 @@ export const AddEgressGatewayDialog = ({
             candidates={candidates}
             value={containerName}
             onValueChange={setContainerName}
-            description='A running container that is not part of Rebroid. Search by name, image or ID.'
+            description={t('containerHint')}
             error={containerError}
-            emptyHint="Start your VPN container, then open this form again. Rebroid's own containers and containers that already back a gateway are not listed."
+            emptyHint={t('containerEmpty')}
           />
           <Notice
             tone='info'
-            title='Rebroid changes this container'
-            description='It attaches the container to a new egress network and adds a small router that only forwards device traffic.'
+            title={t('changesTitle')}
+            description={t('changesDescription')}
           />
           {generalError ? (
             <Notice
@@ -136,8 +136,8 @@ export const AddEgressGatewayDialog = ({
             onCancel={() => onOpenChange(false)}
             disabled={!name.trim() || !containerName}
             pending={pending}
-            pendingLabel='Adding…'
-            submitLabel='Add gateway'
+            pendingLabel={t('adding')}
+            submitLabel={t('add')}
           />
         </form>
       </DialogContent>

@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { defaultImageReferenceSchema } from '@/shared/contracts/ui-settings'
 import { imageDisplayName } from '@/shared/model/runtime-image/image-display-name'
@@ -19,15 +20,17 @@ type RuntimeImagePickerProps = {
   placeholder?: string
 }
 
-const runtimeImageSummary = (image: PlatformImage) => {
+type RuntimeImageTranslator = ReturnType<typeof useTranslations<'sharedUi.runtimeImage'>>
+
+const runtimeImageSummary = (t: RuntimeImageTranslator, image: PlatformImage) => {
   const { metadata } = resolvePlatformImageRuntimeMetadata(image)
   const parts: string[] = []
-  if (metadata.androidVersion) parts.push(`Android ${metadata.androidVersion}`)
+  if (metadata.androidVersion) parts.push(t('android', { version: metadata.androidVersion }))
   if (metadata.architecture) parts.push(metadata.architecture)
   if (metadata.gmsMode === 'gapps') parts.push('Google Play')
   if (metadata.gmsMode === 'microg') parts.push('microG')
   if (metadata.gmsMode === 'none') {
-    parts.push(metadata.runtimeKind === 'redroid' ? 'No Google services' : 'Custom runtime')
+    parts.push(metadata.runtimeKind === 'redroid' ? t('noGoogleServices') : t('customRuntime'))
   }
   return parts.join(' · ')
 }
@@ -37,11 +40,9 @@ const isRuntimeImageCandidate = (image: PlatformImage) => {
   return metadata.runtimeKind === 'redroid' || image.runtimeMetadataSource === 'stored'
 }
 
-const createImageReferenceOption = (query: string) => {
+const imageReferenceOption = (t: RuntimeImageTranslator) => (query: string) => {
   const reference = defaultImageReferenceSchema.safeParse(query)
-  return reference.success
-    ? { value: reference.data, label: reference.data, description: 'Use this image reference' }
-    : null
+  return reference.success ? { value: reference.data, label: reference.data, description: t('useReference') } : null
 }
 
 export const RuntimeImagePicker = ({
@@ -50,16 +51,17 @@ export const RuntimeImagePicker = ({
   value,
   onChange,
   disabled = false,
-  placeholder = 'Choose an image',
+  placeholder,
   ...attributes
 }: RuntimeImagePickerProps) => {
+  const t = useTranslations('sharedUi.runtimeImage')
   const selectedImage = findPlatformImageByReference(images, value)
   const options = images
     .filter(image => isRuntimeImageCandidate(image) || image.id === selectedImage?.id)
     .map(image => ({
       value: imageDisplayName(image),
       label: imageDisplayName(image),
-      description: runtimeImageSummary(image),
+      description: runtimeImageSummary(t, image),
       keywords: [image.id, image.shortId, ...image.repoTags, ...image.repoDigests]
     }))
   const selectedValue = selectedImage ? imageDisplayName(selectedImage) : value
@@ -67,18 +69,18 @@ export const RuntimeImagePicker = ({
     options.unshift({
       value: selectedValue,
       label: selectedValue,
-      description: 'Image metadata unavailable',
+      description: t('metadataUnavailable'),
       keywords: []
     })
   return (
     <SingleSelectCombobox
       {...attributes}
       options={options}
-      createOption={allowCustomReference ? createImageReferenceOption : undefined}
+      createOption={allowCustomReference ? imageReferenceOption(t) : undefined}
       value={selectedValue}
       onValueChange={onChange}
       disabled={disabled}
-      placeholder={placeholder}
+      placeholder={placeholder ?? t('placeholder')}
     />
   )
 }

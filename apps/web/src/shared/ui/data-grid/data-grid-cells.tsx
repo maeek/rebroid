@@ -1,20 +1,15 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { CopyButton } from '@/components/ui/copy-button'
 import { StatusDot } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMinuteClock } from '@/hooks/use-minute-clock'
 import { formatUtcDate } from '@/lib/format'
-import { formatRelativeTime } from '@/lib/relative-time'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import type { BadgeTone } from '@/components/ui/badge'
-
-let exactFormat: Intl.DateTimeFormat | undefined
-const formatExact = (date: Date) => {
-  exactFormat ??= new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-  return exactFormat.format(date)
-}
 
 /**
  * A time as "3 days ago", with the exact local time on hover. The server and the hydration pass show the UTC
@@ -22,29 +17,32 @@ const formatExact = (date: Date) => {
  */
 export function DataGridTime({
   value,
-  emptyLabel = 'No time recorded',
+  emptyLabel,
   className
 }: {
   value: string | number | Date | null | undefined
   emptyLabel?: string
   className?: string
 }) {
+  const t = useTranslations('sharedUi.dataGrid')
+  const intl = useFormatter()
+  const format = useFormatters()
   const now = useMinuteClock()
   const date = value === null || value === undefined || value === '' ? undefined : new Date(value)
   if (!date || Number.isNaN(date.getTime()))
     return (
       <span
-        aria-label={emptyLabel}
+        aria-label={emptyLabel ?? t('noTime')}
         className='text-foreground-subtle'
       >
-        —
+        {'—'}
       </span>
     )
-  const relative = now === null ? undefined : formatRelativeTime(date, now)
+  const relative = now === null ? undefined : format.relativeTime(date, now)
   return (
     <time
       dateTime={typeof value === 'string' ? value : date.toISOString()}
-      title={now === null ? undefined : formatExact(date)}
+      title={now === null ? undefined : intl.dateTime(date, { dateStyle: 'medium', timeStyle: 'medium' })}
       className={cn('whitespace-nowrap text-sm tabular-nums text-foreground-muted', className)}
     >
       {relative ?? formatUtcDate(date)}
@@ -97,7 +95,8 @@ export function DataGridTags({
   max?: number
   className?: string
 }) {
-  if (items.length === 0) return <span className='text-foreground-subtle'>—</span>
+  const t = useTranslations('sharedUi.dataGrid')
+  if (items.length === 0) return <span className='text-foreground-subtle'>{'—'}</span>
   const shown = items.length > max + 1 ? items.slice(0, max) : items
   const rest = items.slice(shown.length)
   return (
@@ -115,10 +114,10 @@ export function DataGridTags({
           <TooltipTrigger asChild>
             <button
               type='button'
-              aria-label={`${rest.length} more: ${rest.map(item => item.label).join(', ')}`}
+              aria-label={t('moreTags', { count: rest.length, tags: rest.map(item => item.label).join(', ') })}
               className='rounded-control border border-surface-border/60 bg-surface-band/65 px-2 py-0.5 text-xs tabular-nums text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
             >
-              +{rest.length}
+              {t('moreCount', { count: rest.length })}
             </button>
           </TooltipTrigger>
           <TooltipContent className='max-w-xs'>{rest.map(item => item.label).join(', ')}</TooltipContent>
@@ -132,7 +131,7 @@ export function DataGridTags({
 export function DataGridId({
   value,
   display = value.slice(0, 12),
-  label = 'Copy ID',
+  label,
   className
 }: {
   value: string
@@ -140,6 +139,7 @@ export function DataGridId({
   label?: string
   className?: string
 }) {
+  const t = useTranslations('sharedUi.dataGrid')
   return (
     <span className={cn('inline-flex min-w-0 items-center gap-0.5', className)}>
       <span
@@ -151,7 +151,7 @@ export function DataGridId({
       <span data-grid-copy=''>
         <CopyButton
           value={value}
-          label={label}
+          label={label ?? t('copyId')}
           iconOnly
           className='size-6 [&_svg]:size-3.5'
         />

@@ -1,17 +1,16 @@
 'use client'
 
 import { useContext } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { DataGridEmptyContext } from './data-grid-empty-state'
 
 /** While a search or filter narrows the rows, the panel ends with how many match and a way back to all of them. */
 export function DataGridFilteredFooter({ count, total }: { count: number; total?: number }) {
+  const t = useTranslations('sharedUi.dataGrid')
   const filters = useContext(DataGridEmptyContext)
   if (!filters || !(filters.hasSearch || filters.hasFilters)) return null
-  const summary =
-    total === undefined
-      ? `${count.toLocaleString()} matching`
-      : `${count.toLocaleString()} of ${total.toLocaleString()}`
+  const summary = total === undefined ? t('matching', { count }) : t('matchingOf', { count, total })
   return (
     <div
       data-slot='data-grid-filtered-footer'
@@ -28,7 +27,7 @@ export function DataGridFilteredFooter({ count, total }: { count: number; total?
           filters.clearFilters?.()
         }}
       >
-        Clear filters
+        {t('clearFilters')}
       </Button>
     </div>
   )

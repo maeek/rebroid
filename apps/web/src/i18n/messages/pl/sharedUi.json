@@ -1,0 +1,409 @@
+{
+  "codeEditor": {
+    "loading": "Wczytywanie edytora…",
+    "unavailable": "Nie udało się wczytać edytora kodu, więc podświetlanie składni i podpowiedzi są wyłączone. Odśwież stronę, aby spróbować ponownie."
+  },
+  "codeViewer": {
+    "wrap": "Zawijaj",
+    "loading": "Wczytywanie: {format}"
+  },
+  "searchField": {
+    "clear": "Wyczyść wyszukiwanie"
+  },
+  "cardGrid": {
+    "scrollArea": "Obszar przewijania: {label}"
+  },
+  "unsavedChanges": {
+    "title": "Wyjść bez zapisywania?",
+    "description": "Jeśli opuścisz tę stronę, Twoje zmiany zostaną odrzucone.",
+    "keepEditing": "Kontynuuj edycję",
+    "leave": "Opuść stronę"
+  },
+  "detailFields": {
+    "copy": "Kopiuj: {label}",
+    "notAvailable": "Niedostępne"
+  },
+  "dateTime": {
+    "empty": "Brak zapisanej daty"
+  },
+  "unsavedChangesBar": {
+    "changes": "{count, plural, one {# niezapisana zmiana} few {# niezapisane zmiany} many {# niezapisanych zmian} other {# niezapisanej zmiany}}",
+    "changesWithNote": "{changes} · {note}",
+    "saving": "Zapisywanie zmian…",
+    "saved": "Zapisano zmiany",
+    "discard": "Odrzuć",
+    "hide": "Ukryj",
+    "region": "Niezapisane zmiany",
+    "save": "Zapisz zmiany"
+  },
+  "breadcrumbs": {
+    "home": "Strona główna",
+    "earlierPages": "Wcześniejsze strony"
+  },
+  "editableTitle": {
+    "saveFailed": "Nie udało się zapisać nazwy",
+    "edit": "Edytuj: {label}"
+  },
+  "platformUnavailable": {
+    "back": "Przejdź do przeglądu",
+    "title": "Nie można połączyć się z usługą środowiska uruchomieniowego",
+    "description": "Spróbuj ponownie za chwilę. Jeśli usługa nadal będzie niedostępna, skontaktuj się z administratorem."
+  },
+  "pageLoadFailure": {
+    "retry": "Spróbuj ponownie",
+    "retrying": "Ponawianie…"
+  },
+  "discardChanges": {
+    "label": "Odrzuć zmiany",
+    "visible": "Odrzuć<wide> zmiany</wide>"
+  },
+  "refresh": {
+    "action": "Odśwież",
+    "updated": "Zaktualizowano"
+  },
+  "workspaceSearch": {
+    "open": "Szukaj w obszarze roboczym",
+    "openWithShortcut": "Szukaj w obszarze roboczym (⌘K / Ctrl+K)"
+  },
+  "schedule": {
+    "legend": "Harmonogram",
+    "cronExpression": "Wyrażenie cron",
+    "replace": "Zastąp harmonogram",
+    "frequency": "Częstotliwość",
+    "frequencyOption": {
+      "hourly": "Co kilka godzin",
+      "daily": "Codziennie",
+      "weekly": "Co tydzień",
+      "monthly": "Co miesiąc"
+    },
+    "intervalHours": "Odstęp (w godzinach)",
+    "time": "Godzina",
+    "weekdayLabel": "Dzień tygodnia",
+    "weekday": "{day, select, 0 {Niedziela} 1 {Poniedziałek} 2 {Wtorek} 3 {Środa} 4 {Czwartek} 5 {Piątek} 6 {Sobota} other {{day}}}",
+    "monthDay": "Dzień miesiąca",
+    "monthDayHint": "Wybierz dzień od 1 do 28.",
+    "summary": {
+      "hourly": "{hours, plural, one {Co godzinę} few {Co # godziny} many {Co # godzin} other {Co # godziny}}",
+      "weekly": "{day, select, 0 {W każdą niedzielę} 1 {W każdy poniedziałek} 2 {W każdy wtorek} 3 {W każdą środę} 4 {W każdy czwartek} 5 {W każdy piątek} 6 {W każdą sobotę} other {Co tydzień}}",
+      "monthly": "{day}. dnia każdego miesiąca",
+      "daily": "Codziennie"
+    },
+    "preview": {
+      "checking": "Sprawdzanie strefy czasowej harmonogramu i następnego uruchomienia…",
+      "unavailable": "Podgląd harmonogramu jest niedostępny.",
+      "retry": "Ponów podgląd",
+      "timeZone": "Strefa czasowa harmonogramu: {timeZone}",
+      "nextRun": "Następne zaplanowane uruchomienie w Twojej strefie czasowej: <time></time>",
+      "nextRunIfEnabled": "Po włączeniu następne uruchomienie w Twojej strefie czasowej nastąpiłoby: <time></time>"
+    }
+  },
+  "serviceLinks": {
+    "container": "Otwórz kontener Dockera",
+    "containerFor": "Otwórz kontener Dockera usługi {service}",
+    "logs": "Pokaż logi",
+    "logsFor": "Pokaż logi usługi {service}"
+  },
+  "hostTotal": {
+    "unavailable": "Łączna wartość hosta jest niedostępna",
+    "cpus": "{count, plural, one {# procesor logiczny} few {# procesory logiczne} many {# procesorów logicznych} other {# procesora logicznego}}",
+    "total": "Łącznie na hoście: <strong>{value}</strong>"
+  },
+  "serviceDetail": {
+    "section": "Administracja",
+    "trail": "Stan systemu"
+  },
+  "liveResources": {
+    "title": "Zasoby na żywo",
+    "statsFailed": "Nie udało się pobrać bieżących statystyk kontenera.",
+    "paused": "Wstrzymano",
+    "live": "Na żywo · co {seconds} s",
+    "resume": "Wznów",
+    "pause": "Wstrzymaj",
+    "clear": "Wyczyść",
+    "cpu": "CPU",
+    "cpuDetail": "śr. {average} · szczyt {peak}",
+    "memory": "Pamięć",
+    "memoryDetail": "szczyt {peak} · limit {limit}",
+    "memoryDetailNoLimit": "szczyt {peak} · brak limitu Dockera",
+    "network": "Sieć",
+    "networkDetail": "łącznie ↓ {received} · ↑ {sent}",
+    "sampling": "Próbki co {seconds} s, gdy ta strona jest otwarta. Nic nie jest zapisywane; wykresy zerują się po opuszczeniu strony.",
+    "samplingWithSpan": "Próbki co {seconds} s, gdy ta strona jest otwarta (dotąd {span}). Nic nie jest zapisywane; wykresy zerują się po opuszczeniu strony."
+  },
+  "network": {
+    "internetThrough": "Internet przez {gateway}",
+    "singleAddressPort": "Pojedynczy adres, port {port}",
+    "remove": "Usuń {range}",
+    "alwaysAllowed": "Zawsze dozwolone"
+  },
+  "ipRangeBulkEdit": {
+    "lineError": "Wiersz {line}: {error}",
+    "tooMany": "Wpisz maksymalnie {max, plural, one {# pozycję} few {# pozycje} many {# pozycji} other {# pozycji}}. Ta lista ma {count}.",
+    "saveFailed": "Nie udało się zapisać listy. Spróbuj ponownie.",
+    "fieldLabel": "Jeden zakres w wierszu",
+    "hint": "Dla pojedynczego adresu użyj /32. Puste wiersze i komentarze # są pomijane.",
+    "moreProblems": "{count, plural, one {Jeszcze # problem.} few {Jeszcze # problemy.} many {Jeszcze # problemów.} other {Jeszcze # problemu.}}",
+    "saving": "Zapisywanie…",
+    "save": "Zapisz listę"
+  },
+  "egressGateway": {
+    "title": "Dodaj bramę wyjściową",
+    "description": "Kieruj ruch urządzeń przez działający już kontener VPN. Urządzenia korzystające z bramy współdzielą jej wyjściowy adres IP.",
+    "name": "Nazwa",
+    "nameHint": "Wyświetlana wszędzie tam, gdzie wybiera się bramę.",
+    "namePlaceholder": "VPN Szwecja",
+    "containerHint": "Działający kontener spoza Rebroid. Szukaj po nazwie, obrazie lub identyfikatorze.",
+    "containerEmpty": "Uruchom kontener VPN, a następnie ponownie otwórz ten formularz. Kontenery Rebroid oraz kontenery obsługujące już bramę nie są wyświetlane.",
+    "changesTitle": "Rebroid zmieni ten kontener",
+    "changesDescription": "Podłącza kontener do nowej sieci wyjściowej i dodaje niewielki router, który przekazuje wyłącznie ruch urządzeń.",
+    "adding": "Dodawanie…",
+    "add": "Dodaj bramę"
+  },
+  "egressPicker": {
+    "listFailed": "Nie udało się pobrać listy działających kontenerów",
+    "empty": "Brak działających kontenerów do wyboru",
+    "current": "Bieżący kontener",
+    "loading": "Wczytywanie kontenerów…",
+    "search": "Szukaj po nazwie, obrazie lub identyfikatorze",
+    "label": "Kontener"
+  },
+  "appCard": {
+    "select": "Zaznacz: {name}",
+    "actions": "Akcje: {name}",
+    "selectDevice": "Zaznacz urządzenie",
+    "selectApp": "Zaznacz aplikację",
+    "copyToMyDevices": "Kopiuj do moich urządzeń",
+    "copyToMyApps": "Kopiuj do moich aplikacji",
+    "connection": "Połączenie",
+    "configuration": "Konfiguracja",
+    "view": "Wyświetl: {name}",
+    "open": "Otwórz: {name}",
+    "loadingActions": "Wczytywanie akcji aplikacji",
+    "administratorView": "Widok administratora",
+    "screenOf": "Ekran: {name}",
+    "latestScreenshot": "Najnowszy zrzut ekranu: {name}",
+    "previewLoading": "Wczytywanie podglądu…",
+    "previewUnavailable": "Podgląd niedostępny"
+  },
+  "runtimeImage": {
+    "android": "Android {version}",
+    "noGoogleServices": "Bez usług Google",
+    "customRuntime": "Niestandardowe środowisko",
+    "useReference": "Użyj tego odwołania do obrazu",
+    "placeholder": "Wybierz obraz",
+    "metadataUnavailable": "Metadane obrazu są niedostępne"
+  },
+  "logs": {
+    "source": "Źródło logów",
+    "allSources": "Wszystkie źródła",
+    "allSourcesCount": "Wszystkie źródła · {count}",
+    "sourceCount": "{source} · {count}",
+    "output": "Wyjście logów",
+    "lines": "{count, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
+    "visibleLines": "{visible} z {count, plural, one {# wiersza} other {# wierszy}}",
+    "collectedAt": "Pobrano {time}",
+    "controls": "Opcje logów",
+    "search": "Szukaj w logach",
+    "searchPlaceholder": "Szukaj",
+    "matchPosition": "{current} z {total}",
+    "noMatches": "Brak wyników",
+    "previousMatch": "Poprzedni wynik",
+    "nextMatch": "Następny wynik",
+    "streams": "Strumienie",
+    "stdout": "stdout {count}",
+    "stderr": "stderr {count}",
+    "timestamps": "Znaczniki czasu",
+    "wrap": "Zawijaj",
+    "download": "Pobierz",
+    "refresh": "Odśwież",
+    "allHidden": "Filtry ukrywają wszystkie wiersze.",
+    "latest": "Najnowsze wyjście"
+  },
+  "applicationProfile": {
+    "label": "Profil",
+    "temporary": "Tymczasowy",
+    "temporaryHint": "Po zakończeniu sesji żadne dane nie zostaną zachowane",
+    "active": "(Aktywny)",
+    "selectedPersistent": "Wybrany profil trwały",
+    "persistent": "Trwałe dane",
+    "remove": "Usuń {name}",
+    "new": "Nowy profil",
+    "newHint": "Trwałe dane zostaną utworzone przy pierwszym uruchomieniu",
+    "newName": "Nazwa nowego profilu",
+    "newNamePlaceholder": "default",
+    "removeTitle": "Usunąć profil?",
+    "removeDescription": "Profil „{name}” i jego zapisane dane zostaną trwale usunięte.",
+    "removeConfirm": "Usuń profil",
+    "removing": "Usuwanie…"
+  },
+  "aiHealth": {
+    "checking": "Sprawdzanie",
+    "unknown": "Nieznany",
+    "online": "Dostępny",
+    "disabled": "Wyłączony",
+    "error": "Błąd",
+    "checkFailed": "Sprawdzenie stanu nie powiodło się."
+  },
+  "aiModel": {
+    "agentSettings": "Ustawienia agenta: {model}",
+    "checkConnection": "Sprawdź połączenie",
+    "connection": "Połączenie",
+    "healthLine": "{label}: {status}",
+    "recheck": "Ponownie sprawdź stan modelu",
+    "choose": "Wybierz model AI",
+    "runSettings": "Ustawienia uruchomienia",
+    "search": "Szukaj modeli",
+    "available": "Dostępne modele",
+    "noMatches": "Brak pasujących modeli.",
+    "noneConfigured": "Nie skonfigurowano żadnego włączonego dostawcy ani modelu AI.",
+    "message": "Wiadomość",
+    "visionProviderPlaceholder": "Opcjonalny dostawca modelu wizyjnego",
+    "providerPlaceholder": "Wybierz dostawcę",
+    "visionProvider": "Dostawca modelu wizyjnego",
+    "provider": "Dostawca",
+    "loadingProviders": "Wczytywanie dostawców...",
+    "visionModel": "Model wizyjny",
+    "model": "Model",
+    "visionModelPlaceholder": "Opcjonalny model wizyjny",
+    "modelPlaceholder": "Wybierz model",
+    "defaultFor": "domyślny: {roles}"
+  },
+  "runStatus": {
+    "queued": "W kolejce",
+    "running": "Uruchomiony",
+    "success": "Ukończony",
+    "failed": "Nieudany",
+    "canceled": "Anulowany",
+    "canceling": "Zatrzymywanie"
+  },
+  "runProgress": {
+    "checkingTarget": "Sprawdzanie aplikacji i profilu…",
+    "startingApp": "Uruchamianie aplikacji…",
+    "waitingForAndroid": "Oczekiwanie na Androida…",
+    "connectingDevice": "Łączenie z urządzeniem…",
+    "queued": "Oczekiwanie w kolejce…",
+    "runningStep": "Wykonywanie kroku · {step}",
+    "running": "Wykonywanie przepływu pracy…",
+    "stopping": "Zatrzymywanie przepływu pracy…"
+  },
+  "runEvents": {
+    "toolStarted": "Używanie: {tool}",
+    "toolPrepared": "Przygotowano: {tool}",
+    "toolCompleted": "Ukończono: {tool}",
+    "toolActionCompleted": "Ukończono akcję narzędzia",
+    "step": "Krok {step}",
+    "requestId": "Identyfikator żądania <id></id>",
+    "eventData": "Dane zdarzenia",
+    "emptyOcr": "Nie zapisano wymiany OCR",
+    "empty": "Brak zapisanych zdarzeń",
+    "emptyDescription": "Sprawdź wynik uruchomienia w podsumowaniu.",
+    "ocrEventsFor": "Zdarzenia OCR kroku {step}",
+    "showAll": "Pokaż wszystkie zdarzenia",
+    "log": "Zdarzenia uruchomienia {run}",
+    "waiting": "Oczekiwanie na zdarzenia",
+    "waitingDescription": "Zdarzenia pojawią się w trakcie działania przepływu pracy.",
+    "list": "Zdarzenia przepływu pracy",
+    "count": "{count, plural, one {# zapisane zdarzenie} few {# zapisane zdarzenia} many {# zapisanych zdarzeń} other {# zapisanego zdarzenia}}",
+    "stopFailed": "Nie udało się zatrzymać uruchomienia przepływu pracy",
+    "stream": {
+      "reconnecting": "Ponowne łączenie z aktualizacjami na żywo…",
+      "invalidEvent": "Nie udało się odczytać zdarzenia na żywo.",
+      "unavailable": "Aktualizacje na żywo są chwilowo niedostępne.",
+      "loadFailed": "Nie udało się wczytać zapisanych zdarzeń."
+    },
+    "ocr": {
+      "eventData": "Dane zdarzenia",
+      "screenshotAlt": "Zrzut ekranu Androida wysłany do rozpoznawania tekstu",
+      "screenshotCaption": "Podgląd przesłanego zrzutu ekranu",
+      "request": "Żądanie OCR",
+      "response": "Odpowiedź OCR"
+    }
+  },
+  "runInputs": {
+    "savedSecret": "Pozostaw puste, aby użyć zapisanego sekretu.",
+    "stale": "Dane wejściowe przepływu pracy uległy zmianie. Sprawdź bieżące pola i wpisz wartości ponownie."
+  },
+  "runSummary": {
+    "title": "Podsumowanie uruchomienia"
+  },
+  "externalDevice": {
+    "external": "Zewnętrzne",
+    "state": {
+      "disconnected": "Rozłączono",
+      "connecting": "Łączenie…",
+      "awaiting_android_approval": "Zatwierdź na telefonie",
+      "awaiting_usb_replug": "Podłącz USB ponownie",
+      "awaiting_verification": "Zweryfikuj",
+      "ready": "Połączono",
+      "offline": "Offline"
+    }
+  },
+  "dataGrid": {
+    "matching": "{count, plural, one {# pasujący} few {# pasujące} many {# pasujących} other {# pasującego}}",
+    "matchingOf": "{count, number} z {total, number}",
+    "clearFilters": "Wyczyść filtry",
+    "toggleColumns": "Pokaż lub ukryj kolumny",
+    "visibleColumns": "Widoczne kolumny",
+    "compactRows": "Kompaktowe wiersze",
+    "resizeColumn": "Zmień szerokość kolumny {column}",
+    "pixels": "{count, plural, one {# piksel} few {# piksele} many {# pikseli} other {# piksela}}",
+    "activeFilters": "Aktywne filtry",
+    "removeFilterValue": "Usuń filtr {filter}: {value}",
+    "removeFilter": "Usuń filtr {filter}",
+    "clearAll": "Wyczyść wszystko",
+    "range": "{first}–{last} z {total}",
+    "results": "{count, plural, one {# wynik} few {# wyniki} many {# wyników} other {# wyniku}}",
+    "previousPage": "Poprzednia strona",
+    "nextPage": "Następna strona",
+    "page": "Strona {page} z {count}",
+    "loadMore": {
+      "showingItems": "Wyświetlono {loaded, number}: {items}",
+      "showingItemsOf": "Wyświetlono {loaded, number} z {total, number}: {items}",
+      "showingRows": "Wyświetlono {loaded, plural, one {# wiersz} few {# wiersze} many {# wierszy} other {# wiersza}}",
+      "showingRowsOf": "Wyświetlono {loaded, number} z {total, plural, one {# wiersza} other {# wierszy}}",
+      "failed": "Nie udało się wczytać więcej.",
+      "retry": "Spróbuj ponownie",
+      "loading": "Wczytywanie…",
+      "action": "Wczytaj więcej"
+    },
+    "empty": {
+      "clearSearch": "Wyczyść wyszukiwanie",
+      "clearFilters": "Wyczyść filtry",
+      "resetView": "Przywróć widok",
+      "noResultsTitle": "Brak pasujących wyników",
+      "noResultsDescription": "Spróbuj innego wyszukiwania lub zmień filtry.",
+      "title": "Nie ma jeszcze żadnych elementów",
+      "description": "Elementy pojawią się tutaj, gdy będą dostępne."
+    },
+    "rowActions": "Akcje wiersza",
+    "openRowActions": "Otwórz akcje wiersza",
+    "filters": "Filtry",
+    "filtersCount": "{label} ({count})",
+    "filtersApply": "Filtry są stosowane od razu po zmianie.",
+    "resetFilters": "Resetuj filtry",
+    "done": "Gotowe",
+    "scroll": {
+      "first": "Pierwsze wiersze",
+      "previous": "Poprzednie wiersze",
+      "next": "Następne wiersze",
+      "last": "Ostatnie wiersze",
+      "navigation": "Nawigacja po wierszach: {label}",
+      "range": "Wiersze {first}–{last} z {total}"
+    },
+    "containsText": "Zawiera tekst",
+    "updating": "Aktualizowanie wyników…",
+    "noTime": "Brak zapisanego czasu",
+    "copyId": "Kopiuj identyfikator",
+    "selected": "Zaznaczono: {count}",
+    "selectPage": "Zaznacz bieżącą stronę",
+    "selectRow": "Zaznacz wiersz",
+    "selectAllMatching": "Zaznacz wszystkie pasujące wiersze",
+    "selectionActions": "Akcje zaznaczenia",
+    "clearSelection": "Wyczyść zaznaczenie",
+    "selectIdle": "Zaznacz wiersze, aby wykonać akcje zbiorcze",
+    "selectAll": "Zaznacz wszystko",
+    "select": "Zaznacz",
+    "moreTags": "Jeszcze {count}: {tags}",
+    "moreCount": "+{count}"
+  }
+}

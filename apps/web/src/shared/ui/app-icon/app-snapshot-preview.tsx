@@ -2,6 +2,7 @@
 
 import { useState, type ComponentProps, type ReactElement } from 'react'
 import { PreviewCard } from '@base-ui/react/preview-card'
+import { useTranslations } from 'next-intl'
 import { floatingLayerClassName } from '@/components/ui/surface'
 import { useApplicationSnapshot } from '@/shared/model/applications/use-application-snapshot'
 
@@ -55,6 +56,7 @@ const AppSnapshotPopup = ({
   appId: string
   appName: string
 } & PreviewPosition) => {
+  const t = useTranslations('sharedUi.appCard')
   const { snapshot, pending } = useApplicationSnapshot(appId)
 
   return (
@@ -73,7 +75,7 @@ const AppSnapshotPopup = ({
           {snapshot ? (
             <img
               src={snapshot.dataUrl}
-              alt={`Latest screenshot of ${appName}`}
+              alt={t('latestScreenshot', { name: appName })}
               className='block h-auto max-h-[min(24rem,var(--available-height,100dvh))] w-auto max-w-[min(18rem,var(--available-width,100dvw))]'
             />
           ) : (
@@ -81,7 +83,7 @@ const AppSnapshotPopup = ({
               className='rounded-control bg-surface-elevated px-3 py-2 text-xs text-foreground-muted'
               role='status'
             >
-              {pending ? 'Loading preview…' : 'Preview unavailable'}
+              {pending ? t('previewLoading') : t('previewUnavailable')}
             </div>
           )}
         </PreviewCard.Popup>

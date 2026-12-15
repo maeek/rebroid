@@ -1,6 +1,7 @@
 'use client'
 
 import { useContext, useRef, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { FormField } from '@/components/ui/form-field'
 import { Sheet } from '@/components/ui/sheet'
@@ -116,6 +117,7 @@ export const DataGridWorkspace = ({
   children,
   className
 }: DataGridWorkspaceProps) => {
+  const t = useTranslations('sharedUi.dataGrid')
   const {
     value: search,
     applied: appliedSearch = search,
@@ -131,7 +133,7 @@ export const DataGridWorkspace = ({
   const {
     content: filters,
     button: filterButton,
-    title: filterTitle = 'Filters',
+    title: filterTitle = t('filters'),
     description: filterDescription,
     active: activeFilters = [],
     onReset: onResetFilters
@@ -165,7 +167,7 @@ export const DataGridWorkspace = ({
     onResetFilters?.()
   }
   const shownFilters = appliedSearch.trim()
-    ? [{ id: 'grid-text', label: 'Contains text', value: appliedSearch, onRemove: clearText }, ...activeFilters]
+    ? [{ id: 'grid-text', label: t('containsText'), value: appliedSearch, onRemove: clearText }, ...activeFilters]
     : activeFilters
   const filterCount = activeFilters.length + Number(Boolean(appliedSearch.trim()))
   const hasSelection = selectionMode || selectedCount > 0
@@ -289,7 +291,7 @@ export const DataGridWorkspace = ({
                     role='status'
                     className='pointer-events-none absolute inset-x-0 bottom-full mb-1 h-0.5 rounded-full bg-primary/60 motion-safe:animate-pulse'
                   >
-                    <span className='sr-only'>Updating results…</span>
+                    <span className='sr-only'>{t('updating')}</span>
                   </div>
                 ) : null}
                 {children}
@@ -317,7 +319,7 @@ export const DataGridWorkspace = ({
         onClose={() => changeSheet(false)}
       >
         <FormField
-          label='Contains text'
+          label={t('containsText')}
           layout='vertical'
         >
           <SearchField

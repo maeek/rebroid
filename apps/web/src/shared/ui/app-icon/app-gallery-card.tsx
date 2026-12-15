@@ -3,6 +3,7 @@
 import { useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { IconCheck, IconCopy, IconDotsVertical, IconListCheck, IconSettings } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import {
@@ -44,37 +45,40 @@ const AppGallerySelection = ({
   disabled: boolean
   selection: CardSelection
   bindButton: (button: HTMLButtonElement | null) => void
-}) => (
-  <button
-    type='button'
-    aria-label={`Select ${label}`}
-    aria-pressed={selection.selected}
-    ref={bindButton}
-    disabled={disabled}
-    onClick={selection.onToggle}
-    className={cn(focusRingClassName, 'block w-full rounded-panel hover:bg-foreground/5')}
-  >
-    <span
-      className={
-        launcher
-          ? 'pointer-events-none absolute end-1 top-1 z-10'
-          : cn(actionPosition, 'touch-control flex size-8 items-center justify-center')
-      }
-      aria-hidden='true'
+}) => {
+  const t = useTranslations('sharedUi.appCard')
+  return (
+    <button
+      type='button'
+      aria-label={t('select', { name: label })}
+      aria-pressed={selection.selected}
+      ref={bindButton}
+      disabled={disabled}
+      onClick={selection.onToggle}
+      className={cn(focusRingClassName, 'block w-full rounded-panel hover:bg-foreground/5')}
     >
       <span
-        className={cn(
-          'flex size-5 items-center justify-center rounded-full border border-control-border-strong bg-control text-foreground-muted',
-          launcher && 'size-4',
-          selection.selected && 'border-primary bg-primary text-primary-foreground'
-        )}
+        className={
+          launcher
+            ? 'pointer-events-none absolute end-1 top-1 z-10'
+            : cn(actionPosition, 'touch-control flex size-8 items-center justify-center')
+        }
+        aria-hidden='true'
       >
-        {selection.selected ? <IconCheck className='size-3' /> : null}
+        <span
+          className={cn(
+            'flex size-5 items-center justify-center rounded-full border border-control-border-strong bg-control text-foreground-muted',
+            launcher && 'size-4',
+            selection.selected && 'border-primary bg-primary text-primary-foreground'
+          )}
+        >
+          {selection.selected ? <IconCheck className='size-3' /> : null}
+        </span>
       </span>
-    </span>
-    {children}
-  </button>
-)
+      {children}
+    </button>
+  )
+}
 
 const AppGalleryLink = ({
   app,
@@ -95,10 +99,11 @@ const AppGalleryLink = ({
   disabled: boolean
   actions?: ReactNode
 }) => {
+  const t = useTranslations('sharedUi.appCard')
   const [contextOpen, setContextOpen] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
   const { isCloning, openAppAsMe } = useOpenAppAsMe()
-  const menuLabel = `Actions for ${label}`
+  const menuLabel = t('actions', { name: label })
   const items = (
     <>
       {onSelect ? (
@@ -107,7 +112,7 @@ const AppGalleryLink = ({
             className='gap-2'
             onClick={onSelect}
           >
-            <IconListCheck className='size-4' /> {launcher ? 'Select device' : 'Select app'}
+            <IconListCheck className='size-4' /> {launcher ? t('selectDevice') : t('selectApp')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
         </>
@@ -118,7 +123,7 @@ const AppGalleryLink = ({
           disabled={isCloning}
           onSelect={() => void openAppAsMe(app.id)}
         >
-          <IconCopy className='size-4' /> {launcher ? 'Copy to my devices' : 'Copy to my apps'}
+          <IconCopy className='size-4' /> {launcher ? t('copyToMyDevices') : t('copyToMyApps')}
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuItem
@@ -126,7 +131,7 @@ const AppGalleryLink = ({
         className='gap-2'
       >
         <Link href={app.connectionHref ?? appResourceHref(app.id, 'configuration')}>
-          <IconSettings className='size-4' /> {app.connectionHref ? 'Connection' : 'Configuration'}
+          <IconSettings className='size-4' /> {app.connectionHref ? t('connection') : t('configuration')}
         </Link>
       </DropdownMenuItem>
       {actions}
@@ -136,7 +141,7 @@ const AppGalleryLink = ({
     <ContextMenuTrigger asChild>
       <Link
         href={app.href ?? appResourceHref(app.id)}
-        aria-label={`${app.ownerDisplayName ? 'View' : 'Open'} ${label}`}
+        aria-label={app.ownerDisplayName ? t('view', { name: label }) : t('open', { name: label })}
         onClick={event => {
           if (contextOpen) event.preventDefault()
         }}
@@ -207,6 +212,7 @@ export const AppGalleryCard = ({
   /** A launcher's main action, such as Start, shown over the device screen on hover or focus. */
   quickAction?: ReactNode
 }) => {
+  const t = useTranslations('sharedUi.appCard')
   const focusSelection = useRef(false)
   const screen = deviceScreenProps(
     useDeviceScreenRatio(launcher ? app?.id : undefined, launcher ? app?.displaySize : undefined)
@@ -218,7 +224,7 @@ export const AppGalleryCard = ({
       variant='ghost'
       size='icon-sm'
       className={!app ? actionPosition : undefined}
-      aria-label={app ? `Actions for ${label}` : 'Loading app actions'}
+      aria-label={app ? t('actions', { name: label }) : t('loadingActions')}
       disabled={disabled || !app}
     >
       <IconDotsVertical className='size-4' />

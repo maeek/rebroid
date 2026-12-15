@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { IconPlayerPauseFilled, IconPlayerPlayFilled, IconTrash } from '@tabler/icons-react'
+import { useFormatter, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -9,8 +10,7 @@ import { StatusDot } from '@/components/ui/status-dot'
 import { Visible } from '@/components/ui/visible'
 import { usePollingQuery } from '@/hooks/use-polling-query'
 import { getDisplayErrorMessage } from '@/lib/error-utils'
-import { formatByteRate, formatBytes } from '@/lib/format-bytes'
-import { formatUptime } from '@/lib/format-duration'
+import { useFormatters } from '@/lib/use-formatters'
 import { PlatformResourceSection } from '@/shared/ui/platform/platform-resource-section'
 import { LiveResourceChart } from './live-resource-chart'
 import {
@@ -57,7 +57,7 @@ const LiveResourceCard = ({
 export const LiveResourcesSection = ({
   queryKey,
   readStats,
-  title = 'Live resources',
+  title,
   children
 }: {
   queryKey: readonly unknown[]
@@ -66,6 +66,11 @@ export const LiveResourcesSection = ({
   /** Shown below the graphs, such as the configured limits. */
   children?: ReactNode
 }) => {
+  const t = useTranslations('sharedUi.liveResources')
+  const intl = useFormatter()
+  const format = useFormatters()
+  const percent = (value: number) =>
+    intl.number(value / 100, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const [paused, setPaused] = useState(false)
   const [history, setHistory] = useState<LiveStatsHistory>(emptyLiveStatsHistory)
   const [recorded, setRecorded] = useState<PlatformContainerStats | undefined>()
@@ -85,12 +90,12 @@ export const LiveResourcesSection = ({
   const summary = summarizeLiveStats(points)
   const memoryLimit = latest?.memoryLimitBytes ?? null
   const loading = !latest && !error
-  const statsError = error ? getDisplayErrorMessage(error, 'Could not collect live container stats.') : null
+  const statsError = error ? getDisplayErrorMessage(error, t('statsFailed')) : null
 
   return (
     <PlatformResourceSection
       surface='plain'
-      title={title}
+      title={title ?? t('title')}
       headingSpacing='compact'
       description={
         <span className='inline-flex items-center gap-2'>
@@ -98,7 +103,7 @@ export const LiveResourcesSection = ({
             tone={paused ? 'neutral' : 'success'}
             pulse={!paused}
           />
-          {paused ? 'Paused' : `Live · every ${sampleSeconds} s`}
+          {paused ? t('paused') : t('live', { seconds: sampleSeconds })}
         </span>
       }
       actions={
@@ -121,7 +126,7 @@ export const LiveResourcesSection = ({
                 className='size-4'
               />
             )}
-            {paused ? 'Resume' : 'Pause'}
+            {paused ? t('resume') : t('pause')}
           </Button>
           <Button
             type='button'
@@ -134,7 +139,7 @@ export const LiveResourcesSection = ({
               aria-hidden
               className='size-4'
             />
-            Clear
+            {t('clear')}
           </Button>
         </>
       }
@@ -148,10 +153,10 @@ export const LiveResourcesSection = ({
       </Visible>
       <div className='grid min-w-0 gap-3 md:grid-cols-3'>
         <LiveResourceCard
-          label='CPU'
+          label={t('cpu')}
           loading={loading}
-          value={latest ? `${latest.cpuPercent.toFixed(1)}%` : '—'}
-          detail={`avg ${summary.cpuAverage.toFixed(1)}% · peak ${summary.cpuPeak.toFixed(1)}%`}
+          value={latest ? percent(latest.cpuPercent) : '—'}
+          detail={t('cpuDetail', { average: percent(summary.cpuAverage), peak: percent(summary.cpuPeak) })}
           chart={
             <LiveResourceChart
               slots={liveStatsHistoryLimit}
@@ -161,13 +166,14 @@ export const LiveResourcesSection = ({
           }
         />
         <LiveResourceCard
-          label='Memory'
+          label={t('memory')}
           loading={loading}
-          value={latest ? formatBytes(latest.memoryBytes) : '—'}
-          detail={[
-            `peak ${formatBytes(summary.memoryPeak)}`,
-            memoryLimit ? `limit ${formatBytes(memoryLimit)}` : 'no Docker limit'
-          ].join(' · ')}
+          value={latest ? format.bytes(latest.memoryBytes) : '—'}
+          detail={
+            memoryLimit
+              ? t('memoryDetail', { peak: format.bytes(summary.memoryPeak), limit: format.bytes(memoryLimit) })
+              : t('memoryDetailNoLimit', { peak: format.bytes(summary.memoryPeak) })
+          }
           chart={
             <LiveResourceChart
               slots={liveStatsHistoryLimit}
@@ -177,20 +183,20 @@ export const LiveResourcesSection = ({
           }
         />
         <LiveResourceCard
-          label='Network'
+          label={t('network')}
           loading={loading}
           value={
             latest ? (
               // Wraps the upload rate below the download rate in a narrow column instead of cutting it off.
               <span className='inline-flex flex-wrap justify-end gap-x-3'>
-                <span className='text-primary'>↓ {formatByteRate(latest.rxBytesPerSecond)}</span>
-                <span className='text-chart-4'>↑ {formatByteRate(latest.txBytesPerSecond)}</span>
+                <span className='text-primary'>{`↓ ${format.byteRate(latest.rxBytesPerSecond)}`}</span>
+                <span className='text-chart-4'>{`↑ ${format.byteRate(latest.txBytesPerSecond)}`}</span>
               </span>
             ) : (
               '—'
             )
           }
-          detail={`total ↓ ${formatBytes(history.rxBytes)} · ↑ ${formatBytes(history.txBytes)}`}
+          detail={t('networkDetail', { received: format.bytes(history.rxBytes), sent: format.bytes(history.txBytes) })}
           chart={
             <LiveResourceChart
               slots={liveStatsHistoryLimit}
@@ -203,9 +209,9 @@ export const LiveResourcesSection = ({
         />
       </div>
       <p className='text-xs text-foreground-muted'>
-        Sampled every {sampleSeconds} s while this page is open
-        {summary.spanMs > 0 ? ` (${formatUptime(summary.spanMs)} so far)` : ''}. Nothing is stored; the graphs reset
-        when you leave.
+        {summary.spanMs > 0
+          ? t('samplingWithSpan', { seconds: sampleSeconds, span: format.uptime(summary.spanMs) })
+          : t('sampling', { seconds: sampleSeconds })}
       </p>
       {children}
     </PlatformResourceSection>
