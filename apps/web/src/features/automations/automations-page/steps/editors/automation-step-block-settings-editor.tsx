@@ -1,6 +1,7 @@
 'use client'
 
 import { IconPlus, IconTrash } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
@@ -84,10 +85,11 @@ function ConditionBlockSettings({
   stepOptions: AutomationStepReferenceOption[]
   onChange: (step: AutomationStepForm) => void
 }) {
+  const t = useTranslations('automationSteps.blockSettings')
   return (
     <AutomationConditionBuilder
       id={`${step.clientKey}-condition`}
-      label='Condition'
+      label={t('condition')}
       value={step.condition}
       stepOptions={stepOptions}
       onChange={condition => onChange({ ...step, condition })}
@@ -104,6 +106,7 @@ function SwitchBlockSettings({
   stepOptions: AutomationStepReferenceOption[]
   onChange: (step: AutomationStepForm) => void
 }) {
+  const t = useTranslations('automationSteps.blockSettings')
   const valueType = typeForValueRef(step.value, stepOptions)
   const newCaseValue = valueType === 'number' || valueType === 'boolean' ? defaultLiteralValue(valueType) : ''
   const updateCase = (clientKey: string, patch: Partial<AutomationSwitchCaseForm>) => {
@@ -117,15 +120,15 @@ function SwitchBlockSettings({
     <div className='grid gap-5'>
       <AutomationReferencePicker
         id={`${step.clientKey}-switch-value`}
-        label='Value to match'
+        label={t('valueToMatch')}
         value={step.value}
         stepOptions={stepOptions}
         onChange={value => onChange({ ...step, value })}
       />
       <Section
         surface='plain'
-        title='Cases'
-        description='Runs the first exact match. Otherwise, the workflow uses the Otherwise branch when it has steps.'
+        title={t('cases')}
+        description={t('casesDescription')}
         contentClassName='gap-3'
       >
         <Button
@@ -136,7 +139,7 @@ function SwitchBlockSettings({
           onClick={() => onChange({ ...step, cases: [...step.cases, createCase(newCaseValue)] })}
         >
           <IconPlus className='size-4' />
-          Add case
+          {t('addCase')}
         </Button>
         {step.cases.map((item, index) => (
           <div
@@ -147,22 +150,22 @@ function SwitchBlockSettings({
               <div className='grid flex-1 gap-2'>
                 <AutomationLiteralValueEditor
                   id={`${item.clientKey}-value`}
-                  label={`Case ${index + 1} value`}
+                  label={t('caseValue', { position: index + 1 })}
                   value={item.value}
                   onChange={value => updateCase(item.clientKey, { value })}
                 />
                 {step.cases.slice(0, index).some(previous => Object.is(previous.value, item.value)) ? (
-                  <p className='text-xs text-warning'>An earlier case already matches this value.</p>
+                  <p className='text-xs text-warning'>{t('duplicateCase')}</p>
                 ) : null}
                 {valueType !== 'unknown' && literalKind(item.value) !== valueType ? (
-                  <p className='text-xs text-warning'>This case has a different type from the value being matched.</p>
+                  <p className='text-xs text-warning'>{t('caseTypeMismatch')}</p>
                 ) : null}
               </div>
               <Button
                 type='button'
                 size='icon-md'
                 variant='ghost'
-                aria-label='Delete case'
+                aria-label={t('deleteCase')}
                 onClick={() =>
                   onChange({ ...step, cases: step.cases.filter(current => current.clientKey !== item.clientKey) })
                 }
@@ -186,10 +189,11 @@ function RepeatBlockSettings({
   stepOptions: AutomationStepReferenceOption[]
   onChange: (step: AutomationStepForm) => void
 }) {
+  const t = useTranslations('automationSteps.blockSettings')
   return (
     <div className='grid gap-5'>
       <FormField
-        label='Mode'
+        label={t('mode')}
         layout='vertical'
       >
         <Select
@@ -200,22 +204,22 @@ function RepeatBlockSettings({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value='count'>Repeat a fixed number of times</SelectItem>
-            <SelectItem value='while'>While condition is true</SelectItem>
+            <SelectItem value='count'>{t('modeCount')}</SelectItem>
+            <SelectItem value='while'>{t('modeWhile')}</SelectItem>
           </SelectContent>
         </Select>
       </FormField>
       {step.mode === 'count' ? (
         <NumberField
           id={`${step.clientKey}-count`}
-          label='Number of times'
+          label={t('count')}
           value={step.count}
           onChange={count => onChange({ ...step, count, maxIterations: Math.max(step.maxIterations, count) })}
         />
       ) : (
         <AutomationConditionBuilder
           id={`${step.clientKey}-while`}
-          label='While condition is true'
+          label={t('modeWhile')}
           value={step.while}
           stepOptions={stepOptions}
           onChange={whilePredicate => onChange({ ...step, while: whilePredicate })}
@@ -224,12 +228,8 @@ function RepeatBlockSettings({
       {step.mode === 'while' || step.maxIterations < step.count ? (
         <NumberField
           id={`${step.clientKey}-max`}
-          label='Maximum iterations'
-          description={
-            step.mode === 'while'
-              ? 'The condition is checked before each iteration. The body may run zero times.'
-              : 'This cap limits the number of repetitions.'
-          }
+          label={t('maxIterations')}
+          description={step.mode === 'while' ? t('maxIterationsWhile') : t('maxIterationsCount')}
           value={step.maxIterations}
           onChange={maxIterations => onChange({ ...step, maxIterations })}
         />
@@ -247,18 +247,19 @@ function RefStepSettings({
   targets: Array<{ id: string; title: string }>
   onChange: (step: AutomationStepForm) => void
 }) {
+  const t = useTranslations('automationSteps.blockSettings')
   const valid = targets.some(target => target.id === step.target)
   return (
     <div className='grid gap-5'>
       {valid ? null : (
         <Notice
           tone='warning'
-          title='Choose where to go back to'
-          description='A ref can only jump to an earlier step in its list, or to a block that contains it.'
+          title={t('chooseTarget')}
+          description={t('chooseTargetDescription')}
         />
       )}
       <FormField
-        label='Go back to'
+        label={t('target')}
         layout='vertical'
       >
         <Select
@@ -266,7 +267,7 @@ function RefStepSettings({
           onValueChange={target => onChange({ ...step, target })}
         >
           <SelectTrigger className='w-full'>
-            <SelectValue placeholder='Choose a step' />
+            <SelectValue placeholder={t('targetPlaceholder')} />
           </SelectTrigger>
           <SelectContent>
             {targets.map(target => (
@@ -274,7 +275,7 @@ function RefStepSettings({
                 key={target.id}
                 value={target.id}
               >
-                {target.title} ({target.id})
+                {t('targetOption', { step: target.title, id: target.id })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -282,8 +283,8 @@ function RefStepSettings({
       </FormField>
       <NumberField
         id={`${step.clientKey}-max-jumps`}
-        label='Maximum jumps'
-        description='Counted across the whole run. Once spent, the workflow continues with the next step.'
+        label={t('maxJumps')}
+        description={t('maxJumpsDescription')}
         value={step.maxJumps}
         onChange={maxJumps => onChange({ ...step, maxJumps })}
       />
@@ -304,13 +305,14 @@ function NumberField({
   value: number
   onChange: (value: number) => void
 }) {
+  const t = useTranslations('automationSteps.blockSettings')
   return (
     <FormField
       layout='vertical'
       controlId={id}
       label={label}
       description={description}
-      error={value > 1000 || !Number.isInteger(value) ? 'Enter a whole number from 1 to 1,000.' : undefined}
+      error={value > 1000 || !Number.isInteger(value) ? t('wholeNumber', { min: 1, max: 1000 }) : undefined}
     >
       <Input
         id={id}

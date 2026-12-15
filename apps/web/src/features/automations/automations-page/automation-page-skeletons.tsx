@@ -1,6 +1,7 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AutomationEditorActions } from './editor/automation-editor-actions'
@@ -48,51 +49,54 @@ const noop = () => undefined
 
 export const AutomationCreatePageSkeleton = () => <AutomationEditorPageSkeleton creating />
 
-export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: boolean }) => (
-  <WorkflowEditorWorkspace
-    title={
-      creating ? (
-        'New workflow'
-      ) : (
-        <>
-          <span className='sm:hidden'>Workflow</span>
-          <Skeleton className='hidden h-6 w-48 max-w-full sm:block' />
-        </>
-      )
-    }
-    actions={
-      <AutomationEditorActions
-        busy
-        canDraftFromPrompt={false}
-        canDelete={!creating}
-        yamlOpen={false}
-        canSaveOrExport={false}
-        onDelete={noop}
-        onDraftFromPrompt={noop}
-        onExport={noop}
-        onImport={noop}
-        onSave={noop}
-        onToggleYaml={noop}
-      />
-    }
-    yamlOpen={false}
-    disabled
-    onToggleYaml={noop}
-  >
-    <FormLoadingBoundary>
-      <WorkflowStepsEditor
-        steps={defaultForm().steps}
-        commands={[]}
-        selectedStepKey='spec.steps[0]'
-        yamlStepKey={null}
-        onSelectStep={noop}
-        onYamlStepKeyChange={noop}
-        onChange={noop}
-        onStepChange={noop}
-      />
-    </FormLoadingBoundary>
-  </WorkflowEditorWorkspace>
-)
+export const AutomationEditorPageSkeleton = ({ creating = false }: { creating?: boolean }) => {
+  const t = useTranslations('automationWorkflows.skeleton')
+  return (
+    <WorkflowEditorWorkspace
+      title={
+        creating ? (
+          t('newWorkflow')
+        ) : (
+          <>
+            <span className='sm:hidden'>{t('workflow')}</span>
+            <Skeleton className='hidden h-6 w-48 max-w-full sm:block' />
+          </>
+        )
+      }
+      actions={
+        <AutomationEditorActions
+          busy
+          canDraftFromPrompt={false}
+          canDelete={!creating}
+          yamlOpen={false}
+          canSaveOrExport={false}
+          onDelete={noop}
+          onDraftFromPrompt={noop}
+          onExport={noop}
+          onImport={noop}
+          onSave={noop}
+          onToggleYaml={noop}
+        />
+      }
+      yamlOpen={false}
+      disabled
+      onToggleYaml={noop}
+    >
+      <FormLoadingBoundary>
+        <WorkflowStepsEditor
+          steps={defaultForm().steps}
+          commands={[]}
+          selectedStepKey='spec.steps[0]'
+          yamlStepKey={null}
+          onSelectStep={noop}
+          onYamlStepKeyChange={noop}
+          onChange={noop}
+          onStepChange={noop}
+        />
+      </FormLoadingBoundary>
+    </WorkflowEditorWorkspace>
+  )
+}
 
 export const AutomationTracesPageSkeleton = () => {
   const run = useSearchParams().get('run')

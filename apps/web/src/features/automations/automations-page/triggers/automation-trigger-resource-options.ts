@@ -2,10 +2,14 @@ import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artw
 import type { AndroidApplication } from '@/shared/contracts/application'
 import type { AutomationOption } from '@/shared/contracts/automation'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
+import type { useTranslations } from 'next-intl'
 
-export function triggerWorkflowOption(workflow: AutomationOption) {
-  const count = workflow.topLevelStepCount
-  const summary = `${count} ${count === 1 ? 'step' : 'steps'} · ${workflow.id}`
+/** Translator for the workflow and device choices of a schedule or webhook listener. */
+export type TriggerOptionsTranslator = ReturnType<typeof useTranslations<'automationTriggers.options'>>
+
+/** `workflows.map(triggerWorkflowOption(t))`: a workflow as a combobox option. */
+export const triggerWorkflowOption = (t: TriggerOptionsTranslator) => (workflow: AutomationOption) => {
+  const summary = t('workflowSummary', { count: workflow.topLevelStepCount, id: workflow.id })
   return {
     value: workflow.id,
     label: workflow.name,
@@ -34,21 +38,25 @@ export const toTriggerExternalDevice = ({ id, name, transport, connection, unatt
 })
 
 /** How a workflow reaches an external device: its verified connection, or by connecting it. */
-const externalTargetStatus = (device: { verified: boolean; connectsForWorkflows?: boolean }) => {
-  if (device.verified) return 'Verified connection'
-  return device.connectsForWorkflows ? 'Workflows connect it' : 'Requires verification'
+const externalTargetStatus = (
+  t: TriggerOptionsTranslator,
+  device: { verified: boolean; connectsForWorkflows?: boolean }
+) => {
+  if (device.verified) return t('verifiedConnection')
+  return device.connectsForWorkflows ? t('workflowsConnect') : t('requiresVerification')
 }
 
 export type TriggerApplication = ReturnType<typeof toTriggerApplication> | ReturnType<typeof toTriggerExternalDevice>
 
-export function triggerApplicationOption(application: TriggerApplication) {
+/** `targets.map(triggerApplicationOption(t))`: a target device as a combobox option. */
+export const triggerApplicationOption = (t: TriggerOptionsTranslator) => (application: TriggerApplication) => {
   return {
     Artwork: 'transport' in application ? ExternalDeviceArtwork : undefined,
     value: application.id,
     label: application.name,
     description:
       'transport' in application
-        ? `${application.transport.toUpperCase()} · ${externalTargetStatus(application)}`
+        ? `${application.transport.toUpperCase()} · ${externalTargetStatus(t, application)}`
         : [application.apk.packageName, application.runtime.image, application.id].filter(Boolean).join(' · ')
   }
 }

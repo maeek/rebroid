@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
@@ -68,6 +69,7 @@ export function ListenerTargetFields({
   canStart: boolean
   canSwitchProfile: boolean
 }) {
+  const tOptions = useTranslations('automationTriggers.options')
   const { device, managed } = target
   return (
     <>
@@ -77,7 +79,7 @@ export function ListenerTargetFields({
         required
       >
         <SingleSelectCombobox
-          options={targets.map(triggerApplicationOption)}
+          options={targets.map(triggerApplicationOption(tOptions))}
           value={target.deviceId}
           onValueChange={target.select}
           placeholder='Choose a device'

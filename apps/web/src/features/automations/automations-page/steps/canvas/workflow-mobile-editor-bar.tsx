@@ -1,6 +1,7 @@
 'use client'
 
 import { IconArrowBackUp, IconArrowForwardUp, IconFocusCentered, IconPlus, type Icon } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
 import { useMobileChromeTakeover } from '@/shared/ui/page/use-mobile-chrome-takeover'
@@ -58,18 +59,19 @@ export function WorkflowMobileEditorBar({
   onAddStep: () => void
   onFit: () => void
 }) {
+  const t = useTranslations('automationSteps.canvas')
   const active = useMobileChromeTakeover()
   if (!active) return null
   return createPortal(
     <div
       role='toolbar'
-      aria-label='Workflow editor'
+      aria-label={t('editorToolbar')}
       data-mobile-chrome-takeover=''
       data-workflow-mobile-bar=''
       className={cn(takeover.dock, takeover.surface, 'grid gap-1 p-1.5', history ? 'grid-cols-4' : 'grid-cols-2')}
     >
       <BarButton
-        label='Add step'
+        label={t('addStep')}
         icon={IconPlus}
         accent
         onClick={onAddStep}
@@ -77,13 +79,13 @@ export function WorkflowMobileEditorBar({
       {history ? (
         <>
           <BarButton
-            label='Undo'
+            label={t('undo')}
             icon={IconArrowBackUp}
             disabled={!history.canUndo}
             onClick={history.undo}
           />
           <BarButton
-            label='Redo'
+            label={t('redo')}
             icon={IconArrowForwardUp}
             disabled={!history.canRedo}
             onClick={history.redo}
@@ -91,7 +93,7 @@ export function WorkflowMobileEditorBar({
         </>
       ) : null}
       <BarButton
-        label='Fit'
+        label={t('fit')}
         icon={IconFocusCentered}
         onClick={onFit}
       />

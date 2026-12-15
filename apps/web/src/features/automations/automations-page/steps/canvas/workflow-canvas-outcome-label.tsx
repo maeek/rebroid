@@ -2,6 +2,7 @@
 
 import { type CSSProperties } from 'react'
 import { IconX } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,11 +23,11 @@ export const outcomeKeys: Record<CanvasOutcome, AutomationStepOutcomeKey> = {
   timeout: 'onTimeout'
 }
 
-const outcomeChoices: Array<[label: string, value: AutomationStepOutcomeForm]> = [
-  ['Continue to the next step', 'continue'],
-  ['Run steps, then continue', { steps: [] }],
-  ['Stop the run', 'stop'],
-  ['Fail the run', 'fail']
+const outcomeChoices: Array<[key: 'continue' | 'runSteps' | 'stop' | 'fail', value: AutomationStepOutcomeForm]> = [
+  ['continue', 'continue'],
+  ['runSteps', { steps: [] }],
+  ['stop', 'stop'],
+  ['fail', 'fail']
 ]
 
 const sameOutcome = (a: AutomationStepOutcomeForm | undefined, b: AutomationStepOutcomeForm) =>
@@ -46,6 +47,7 @@ export function OutcomeLabel({
   current: AutomationStepOutcomeForm | undefined
   style: CSSProperties
 }) {
+  const t = useTranslations('automationSteps.outcomes')
   const actions = useCanvasActions()
   const key = outcomeKeys[outcome]
   return (
@@ -54,7 +56,7 @@ export function OutcomeLabel({
         <DropdownMenuTrigger asChild>
           <button
             type='button'
-            aria-label={`${label}: change what happens`}
+            aria-label={t('change', { outcome: label })}
             className={cn(
               'nopan nodrag max-w-40 truncate rounded-full border bg-background px-2.5 py-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               styles[`label-${outcome}`]
@@ -67,14 +69,14 @@ export function OutcomeLabel({
           align='start'
           className='min-w-48 p-2'
         >
-          {outcomeChoices.map(([choiceLabel, value]) => (
+          {outcomeChoices.map(([choice, value]) => (
             <DropdownMenuItem
-              key={choiceLabel}
+              key={choice}
               className='gap-2 px-3 py-2'
               disabled={sameOutcome(current ?? (outcome === 'success' ? 'continue' : undefined), value)}
               onSelect={() => actions.setOutcome(stepKey, key, value)}
             >
-              {choiceLabel}
+              {t(`choice.${choice}`)}
             </DropdownMenuItem>
           ))}
           {outcome !== 'success' ? (
@@ -85,7 +87,7 @@ export function OutcomeLabel({
                 onSelect={() => actions.setOutcome(stepKey, key, undefined)}
               >
                 <IconX className='size-4' />
-                Remove this path
+                {t('removePath')}
               </DropdownMenuItem>
             </>
           ) : null}

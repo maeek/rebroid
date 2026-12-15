@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { IconCopy, IconCrosshair, IconFilePlus, IconPlayerPlay, IconTrash } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { MutationButton } from '@/components/ui/mutation-button'
@@ -149,6 +150,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
     () => commands.map(stepOption).sort((a, b) => groupOrder(a.group) - groupOrder(b.group)),
     [commands]
   )
+  const tActions = useTranslations('automationActions')
   const [uses, setUses] = useState('')
   const selectedUses = uses || (commands.some(command => command.uses === preferredStep) ? preferredStep : '')
   const command = commands.find(item => item.uses === selectedUses)
@@ -192,7 +194,7 @@ export function WorkflowStepTrial({ deviceId, attachmentId, external, ready }: W
         id,
         uses: selectedUses,
         label: options.find(option => option.value === selectedUses)?.label ?? selectedUses,
-        summary: summarizeActionInput(selectedUses, input, command),
+        summary: summarizeActionInput(tActions, selectedUses, input, command),
         input,
         run: null
       },

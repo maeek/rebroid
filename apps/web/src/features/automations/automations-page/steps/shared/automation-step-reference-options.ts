@@ -8,7 +8,9 @@ import type { AutomationCommand } from '@/shared/contracts/automation'
 export const collectStepReferenceOptions = (
   steps: AutomationStepForm[],
   excludeClientKey: string,
-  commandByUses: Map<string, AutomationCommand>
+  commandByUses: Map<string, AutomationCommand>,
+  title: (step: AutomationStepForm, command?: AutomationCommand) => string = (step, command) =>
+    stepTitle((_kind, _id, fallback) => fallback, step, command)
 ) => {
   let options: AutomationStepReferenceOption[] = []
   visitStepScopes(steps, (step, _id, scope) => {
@@ -18,7 +20,7 @@ export const collectStepReferenceOptions = (
       const command = item.kind === 'action' ? commandByUses.get(item.uses) : undefined
       return {
         id,
-        label: stepTitle(item, command),
+        label: title(item, command),
         uses,
         outputs: item.kind === 'action' ? (command?.outputs ?? []) : (controlStepOutputs[uses] ?? [])
       }

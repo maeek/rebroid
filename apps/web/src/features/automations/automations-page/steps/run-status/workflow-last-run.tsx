@@ -3,8 +3,9 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { IconCheck, IconPlayerSkipForward, IconX } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
-import { formatDuration } from '@/lib/format-duration'
+import { useTranslations } from 'next-intl'
 import { getBff } from '@/lib/http/bff'
+import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { isActiveRunStatus } from '@/shared/model/automation-run-status'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
@@ -23,16 +24,6 @@ type LastRunState = {
 
 const LastRunContext = createContext<LastRunState | null>(null)
 
-const statusText: Record<WorkflowLastRun['status'], string> = {
-  queued: 'Queued',
-  running: 'Running',
-  success: 'Passed',
-  failed: 'Failed',
-  canceled: 'Canceled'
-}
-
-const stepText: Record<StepOutcome['status'], string> = { success: 'Passed', failed: 'Failed', skipped: 'Skipped' }
-
 const durationMs = ({ startedAt, completedAt }: WorkflowLastRunStep) => {
   const value = Date.parse(completedAt) - Date.parse(startedAt)
   return Number.isFinite(value) && value >= 0 ? value : null
@@ -48,7 +39,10 @@ const outcomesByStep = (results: WorkflowLastRunStep[]) => {
   return outcomes
 }
 
-const formatStepDuration = (ms: number) => formatDuration(ms, { roundMilliseconds: false })
+const useStepDuration = () => {
+  const format = useFormatters()
+  return (ms: number) => format.duration(ms, { roundMilliseconds: false })
+}
 
 const toLastRun = (run: AutomationRun, previous: WorkflowLastRun): WorkflowLastRun => ({
   ...previous,
@@ -119,6 +113,8 @@ function LastRunValue({
 
 /** The latest run's outcome for one step, in a slot that keeps its width while results arrive. */
 export function StepLastRunStatus({ stepId }: { stepId: string }) {
+  const t = useTranslations('automationSteps.lastRun')
+  const formatStepDuration = useStepDuration()
   const state = useContext(LastRunContext)
   if (!state) return null
   const outcome = state.steps.get(stepId.trim())
@@ -131,8 +127,11 @@ export function StepLastRunStatus({ stepId }: { stepId: string }) {
     )
   }
   const Icon = { success: IconCheck, failed: IconX, skipped: IconPlayerSkipForward }[outcome.status]
-  const duration = outcome.durationMs === null ? '' : ` in ${formatStepDuration(outcome.durationMs)}`
-  const label = `Last run: ${stepText[outcome.status]}${outcome.status === 'skipped' ? '' : duration}`
+  const status = t(`stepStatus.${outcome.status}`)
+  const label =
+    outcome.status === 'skipped' || outcome.durationMs === null
+      ? t('stepLabel', { status })
+      : t('stepLabelWithDuration', { status, duration: formatStepDuration(outcome.durationMs) })
   return (
     <span
       role='img'
@@ -158,6 +157,7 @@ export function StepLastRunStatus({ stepId }: { stepId: string }) {
 
 /** One line under the step sequence heading: the latest run, when it happened and a link to its trace. */
 export function WorkflowLastRunSummary() {
+  const t = useTranslations('automationSteps.lastRun')
   const state = useContext(LastRunContext)
   if (!state) return null
   const { run, workflowId } = state
@@ -169,46 +169,52 @@ export function WorkflowLastRunSummary() {
       className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-foreground-muted'
     >
       <span>
-        Last run{' '}
-        <span
-          className={cn(
-            'font-medium',
-            run.status === 'failed' && 'text-danger',
-            run.status === 'success' && 'text-foreground',
-            active && 'text-primary'
-          )}
-        >
-          {statusText[run.status].toLowerCase()}
-        </span>
-        {active && done > 0 ? ` · ${done} ${done === 1 ? 'step' : 'steps'} done` : null}
+        {t.rich('summary', {
+          status: run.status,
+          strong: chunks => (
+            <span
+              className={cn(
+                'font-medium',
+                run.status === 'failed' && 'text-danger',
+                run.status === 'success' && 'text-foreground',
+                active && 'text-primary'
+              )}
+            >
+              {chunks}
+            </span>
+          )
+        })}
+        {active && done > 0 ? t('stepsDone', { count: done }) : null}
       </span>
-      <span aria-hidden>·</span>
+      <span aria-hidden>{'·'}</span>
       <DateTimeValue
         compact
         value={run.createdAt}
       />
-      <ResourceLink href={workflowTraceHref(workflowId, run.id)}>View run</ResourceLink>
+      <ResourceLink href={workflowTraceHref(workflowId, run.id)}>{t('viewRun')}</ResourceLink>
     </span>
   )
 }
 
 /** The latest run's result for one step, for the inspector's Last run tab. */
 export function StepLastRunDetails({ stepId }: { stepId: string }) {
+  const t = useTranslations('automationSteps.lastRun')
+  const formatStepDuration = useStepDuration()
   const state = useContext(LastRunContext)
-  if (!state) return <p className='text-sm text-foreground-muted'>This workflow hasn’t run yet.</p>
+  if (!state) return <p className='text-sm text-foreground-muted'>{t('neverRun')}</p>
   const outcome = state.steps.get(stepId.trim())
   const { run, workflowId } = state
   return (
     <div className='grid gap-3 text-sm'>
       {outcome ? (
         <dl className='grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2'>
-          <dt className='text-foreground-muted'>Result</dt>
+          <dt className='text-foreground-muted'>{t('result')}</dt>
           <dd className={cn('font-medium', outcome.status === 'failed' && 'text-danger')}>
-            {stepText[outcome.status]}
+            {t(`stepStatus.${outcome.status}`)}
           </dd>
-          <dt className='text-foreground-muted'>Duration</dt>
+          <dt className='text-foreground-muted'>{t('duration')}</dt>
           <dd className='tabular-nums'>{outcome.durationMs === null ? '—' : formatStepDuration(outcome.durationMs)}</dd>
-          <dt className='text-foreground-muted'>Run</dt>
+          <dt className='text-foreground-muted'>{t('run')}</dt>
           <dd>
             <DateTimeValue
               compact
@@ -217,9 +223,9 @@ export function StepLastRunDetails({ stepId }: { stepId: string }) {
           </dd>
         </dl>
       ) : (
-        <p className='text-foreground-muted'>This step didn’t run in the latest run.</p>
+        <p className='text-foreground-muted'>{t('stepNotRun')}</p>
       )}
-      <ResourceLink href={workflowTraceHref(workflowId, run.id)}>View run</ResourceLink>
+      <ResourceLink href={workflowTraceHref(workflowId, run.id)}>{t('viewRun')}</ResourceLink>
     </div>
   )
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { summaryOutput } from '@rebroid/core/automation/command-registry'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { workflowTraceHref } from '@/shared/model/workflow-trace-href'
 import { getAutomationActionDefinitions } from '../actions/action-registry'
 import { RunWorkflowOnDevice } from '../shared/run-workflow-on-device'
@@ -51,10 +52,11 @@ export const WorkflowEditorPreview = ({
   canDraftFromPrompt?: boolean
   long?: boolean
 }) => {
+  const t = useTranslations('automationEditor.page')
   const router = useRouter()
   const [initialForm] = useState<AutomationFormState>(() =>
     creating
-      ? defaultForm()
+      ? defaultForm(undefined, t('newWorkflow'))
       : {
           ...defaultForm(),
           id: 'preview-workflow',
@@ -84,7 +86,7 @@ export const WorkflowEditorPreview = ({
     changeEditorView(snapshot => ({ ...snapshot, yamlOpen: !snapshot.yamlOpen, yamlDraft: visualYaml ?? '' }))
   return (
     <WorkflowEditorWorkspace
-      title={form.name.trim() || 'New workflow'}
+      title={form.name.trim() || t('newWorkflow')}
       onRename={name => updateForm({ name })}
       runAction={workflowId ? <RunWorkflowOnDevice workflow={{ id: workflowId, name: form.name }} /> : undefined}
       actions={

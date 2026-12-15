@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -36,6 +37,7 @@ export function NumberField({
   step?: number | 'any'
   onChange: (value: number) => void
 } & FieldDetails) {
+  const t = useTranslations('automationActions.fields')
   const { property } = useAutomationField(field)
   const minimum = min ?? (typeof property?.minimum === 'number' ? property.minimum : undefined)
   const maximum = max ?? (typeof property?.maximum === 'number' ? property.maximum : undefined)
@@ -43,18 +45,18 @@ export function NumberField({
   const [empty, setEmpty] = useState(false)
   const outOfRange =
     value !== undefined && ((minimum !== undefined && value < minimum) || (maximum !== undefined && value > maximum))
-  const range = [minimum !== undefined ? `at least ${minimum}` : '', maximum !== undefined ? `at most ${maximum}` : '']
-    .filter(Boolean)
-    .join(' and ')
   const integerError = increment === 1 && value !== undefined && !Number.isInteger(value)
   let error: string | undefined
-  if (outOfRange) error = `Enter a value that is ${range}.`
-  else if (integerError) error = 'Enter a whole number.'
+  if (outOfRange && minimum !== undefined && maximum !== undefined) {
+    error = t('outOfRangeBoth', { min: minimum, max: maximum })
+  } else if (outOfRange && minimum !== undefined) error = t('outOfRangeMin', { min: minimum })
+  else if (outOfRange && maximum !== undefined) error = t('outOfRangeMax', { max: maximum })
+  else if (integerError) error = t('wholeNumber')
 
   return (
     <AutomationActionField
       field={field}
-      label={suffix ? `${label} (${suffix})` : label}
+      label={suffix ? t('labelWithUnit', { label, unit: suffix }) : label}
       description={description}
       error={error}
     >
@@ -161,6 +163,7 @@ export function SelectField({
   )
 }
 
-export function NoInputState({ message = 'No settings.' }: { message?: string }) {
-  return <p className='text-sm text-foreground-muted'>{message}</p>
+export function NoInputState({ message }: { message?: string }) {
+  const t = useTranslations('automationActions.fields')
+  return <p className='text-sm text-foreground-muted'>{message ?? t('noSettings')}</p>
 }

@@ -8,9 +8,11 @@ export const tapTextAction: AutomationActionDefinition = {
   iconKey: 'click',
   defaultInput: defaultUiTextInput,
   normalizeInput: normalizeUiTextInput,
-  summary: input => {
+  summary: (input, t) => {
     const text = stringInputValue(input, 'text')
-    return text ? `“${text}” · ${input.match === 'contains' ? 'contains text' : 'exact label'}` : 'Choose text to tap'
+    return text
+      ? t('uiText.tapSummary', { text, match: input.match === 'contains' ? 'contains' : 'exact' })
+      : t('uiText.tapSummaryEmpty')
   },
   renderEditor: ({ input, patchInput }) => (
     <UiTextActionFields

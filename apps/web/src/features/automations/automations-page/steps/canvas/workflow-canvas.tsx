@@ -22,6 +22,7 @@ import {
   type FinalConnectionState,
   type ReactFlowInstance
 } from '@xyflow/react'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { defaultRefStep, type AutomationStepForm } from '../../editor/builder-utils'
@@ -29,7 +30,7 @@ import { STEP_DRAG_TYPE } from '../catalog/automation-step-palette'
 import { useMediaQuery } from '../inspector/use-media-query'
 import { cloneAutomationStep, readAutomationStepFromClipboard } from '../shared/automation-step-clipboard'
 import { withUniqueStepId } from '../shared/automation-step-create'
-import { stepTitle } from '../shared/automation-step-utils'
+import { useStepText } from '../shared/automation-step-utils'
 import {
   formJumpTargets,
   outcomeListId,
@@ -46,7 +47,13 @@ import {
 import { StepPickerDialog } from './workflow-canvas-add-step'
 import { withElseIf, withNewSwitchCase, withOutcome } from './workflow-canvas-branches'
 import { edgeIsActive, edgeTypes, handlesFor } from './workflow-canvas-edges'
-import { layoutWorkflowCanvas, type CanvasEdge, type StepInsert, type WorkflowStartChip } from './workflow-canvas-model'
+import {
+  layoutWorkflowCanvas,
+  type CanvasEdge,
+  type CanvasLabels,
+  type StepInsert,
+  type WorkflowStartChip
+} from './workflow-canvas-model'
 import { nodeTypes } from './workflow-canvas-nodes'
 import { outcomeKeys } from './workflow-canvas-outcome-label'
 import {
@@ -146,7 +153,26 @@ export function WorkflowCanvas({
   /** Lets the panels refit or relayout the drawing after they open, close or resize. */
   canvasRef?: RefObject<WorkflowCanvasHandle | null>
 }) {
-  const layout = useMemo(() => layoutWorkflowCanvas(rootSteps), [rootSteps])
+  const stepText = useStepText()
+  const { t } = stepText
+  const failureText = useFailureText()
+  const canvasLabels = useMemo<CanvasLabels>(
+    () => ({
+      then: t('branches.then'),
+      otherwise: t('branches.otherwise'),
+      eachTime: t('branches.eachTime'),
+      repeat: t('branches.repeat'),
+      unset: t('summary.unsetValue'),
+      outcome: {
+        success: t('branches.outcome.success'),
+        failure: t('branches.outcome.failure'),
+        timeout: t('branches.outcome.timeout')
+      },
+      jumps: count => t('branches.jumps', { count })
+    }),
+    [t]
+  )
+  const layout = useMemo(() => layoutWorkflowCanvas(rootSteps, canvasLabels), [canvasLabels, rootSteps])
   const flow = useRef<ReactFlowInstance<CanvasFlowNode, CanvasFlowEdge> | null>(null)
   // Hidden until the first fit, so the drawing never shows at its unfitted position.
   const [fitted, setFitted] = useState(false)
@@ -245,11 +271,12 @@ export function WorkflowCanvas({
     (insert: StepInsert) => {
       const before = stepListById(rootSteps, insert.listId)?.[insert.index]
       if (before) {
-        return `before ${stepTitle(before, before.kind === 'action' ? commandByUses.get(before.uses) : undefined)}`
+        const step = stepText.title(before, before.kind === 'action' ? commandByUses.get(before.uses) : undefined)
+        return t('insertPosition.before', { step })
       }
-      return insert.listId === ROOT_STEP_LIST_ID ? 'at the end' : 'at the end of this branch'
+      return insert.listId === ROOT_STEP_LIST_ID ? t('insertPosition.end') : t('insertPosition.branchEnd')
     },
-    [commandByUses, rootSteps]
+    [commandByUses, rootSteps, stepText, t]
   )
 
   const pasteAt = useCallback(
@@ -257,21 +284,15 @@ export function WorkflowCanvas({
       readAutomationStepFromClipboard(rootSteps)
         .then(step => {
           if (!step) {
-            toast({ title: 'Clipboard does not contain a workflow block', variant: 'danger' })
+            toast({ title: t('clipboard.notABlock'), variant: 'danger' })
             return
           }
           onInsertStep(insert, step)
-          toast({ title: 'Block pasted' })
+          toast({ title: t('clipboard.pasted') })
         })
-        .catch(error =>
-          toast({
-            title: 'Could not paste block',
-            description: error instanceof Error ? error.message : 'Clipboard access failed.',
-            variant: 'danger'
-          })
-        )
+        .catch((error: unknown) => failureText.toast(t('clipboard.pasteFailed'), error))
     },
-    [onInsertStep, rootSteps]
+    [failureText, onInsertStep, rootSteps, t]
   )
 
   const handlers: CanvasHandlers = {
@@ -449,7 +470,7 @@ export function WorkflowCanvas({
           node,
           occupied: occupiedSides.get(node.id) ?? [],
           selected: selectedStepKey === node.id,
-          title: placed ? stepTitle(placed.step, command) : '',
+          title: placed ? stepText.title(placed.step, command) : '',
           broken: Boolean(referenceIssues?.has(node.id)),
           canMoveDown: placed ? placed.index < listLength(placed.listId) - 1 : false,
           insertLabel: node.kind === 'add' ? insertLabel(node.insert) : '',
@@ -461,7 +482,17 @@ export function WorkflowCanvas({
         className: selectedStepKey === node.id ? styles.selected : undefined
       }
     })
-  }, [commandByUses, insertLabel, layout, occupiedSides, referenceIssues, rootSteps, selectedStepKey, startChips])
+  }, [
+    commandByUses,
+    insertLabel,
+    layout,
+    occupiedSides,
+    referenceIssues,
+    rootSteps,
+    selectedStepKey,
+    startChips,
+    stepText
+  ])
   // Steps glide to their new places when the layout changes, so an insert or a new path reads as movement.
   const nodes = useAnimatedPositions(useReusedItems(nextNodes, sameFlowNode), !reducedMotion, styles.entering)
 
@@ -517,7 +548,7 @@ export function WorkflowCanvas({
         <div
           ref={wrapperRef}
           role='region'
-          aria-label='Workflow canvas'
+          aria-label={t('canvas.label')}
           className={cn(
             styles.canvas,
             connecting && styles.connecting,

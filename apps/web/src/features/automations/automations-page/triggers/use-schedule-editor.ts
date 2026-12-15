@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react'
+import { useEffect, useEffectEvent, useMemo, useReducer, useState, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
@@ -19,6 +20,7 @@ import {
 } from './automation-triggers-page-model'
 import { initialScheduleEditorState, scheduleEditorReducer } from './schedule-editor-state'
 import type { TriggerApplication } from './automation-trigger-resource-options'
+import type { ScheduleNaming } from './automation-triggers-page-model'
 import type { AutomationOption, AutomationTrigger } from '@/shared/contracts/automation'
 
 type ScheduleLookups = {
@@ -44,6 +46,11 @@ export function useScheduleEditor({
   /** Shared with the row and bulk actions so only one schedule mutation runs at a time. */
   mutationPendingRef: RefObject<boolean>
 }) {
+  const t = useTranslations('automationTriggers.editor')
+  const naming = useMemo<ScheduleNaming>(
+    () => ({ named: (workflow, target) => t('defaultName', { workflow, target }), untitled: t('untitledName') }),
+    [t]
+  )
   const failureText = useFailureText()
   const router = useRouter()
   const { automations, targetApps, automationById, targetById } = lookups
@@ -57,10 +64,8 @@ export function useScheduleEditor({
     if (!canCreate || (workflowId && !automationById.has(workflowId))) {
       const missingWorkflow = !automations.length || (workflowId && !automationById.has(workflowId))
       toast({
-        title: 'Cannot create schedule',
-        description: missingWorkflow
-          ? 'Choose an available workflow before scheduling it.'
-          : 'Add a target device you own before scheduling this workflow.',
+        title: t('cannotCreate'),
+        description: missingWorkflow ? t('missingWorkflow') : t('missingDevice'),
         variant: 'warning'
       })
       return
@@ -68,7 +73,7 @@ export function useScheduleEditor({
     const defaultWorkflowId = automations.length === 1 ? automations[0].id : ''
     const automation = automationById.get(workflowId ?? defaultWorkflowId)
     const app = targetApps.length === 1 ? targetApps[0] : undefined
-    dispatch({ type: 'open', form: newTriggerFormState({ automation, app }) })
+    dispatch({ type: 'open', form: newTriggerFormState({ naming, automation, app }) })
   }
 
   const openFromShortcut = useEffectEvent(() => {
@@ -94,6 +99,7 @@ export function useScheduleEditor({
       type: 'update',
       update: current =>
         applyTriggerTargetApplication(
+          naming,
           current,
           targetDeviceId,
           targetById.get(targetDeviceId),
@@ -107,6 +113,7 @@ export function useScheduleEditor({
       type: 'update',
       update: current =>
         applyTriggerWorkflow(
+          naming,
           current,
           automationById.get(automationId),
           automationById.get(current.automationId),
@@ -128,10 +135,10 @@ export function useScheduleEditor({
       }
       dispatch({ type: 'close' })
       router.refresh()
-      toast({ title: form.id ? 'Schedule updated' : 'Schedule created', variant: 'success' })
+      toast({ title: form.id ? t('updated') : t('created'), variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not save schedule',
+        title: t('saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { getBff } from '@/lib/http/bff'
 import type {
   AutomationRunHistoryRow,
@@ -29,6 +30,7 @@ export const useRunHistoryPages = ({
   workflowId: string | undefined
   query: WorkflowRunHistoryQuery
 }): { rows: AutomationRunHistoryRow[]; loadMore: DataGridLoadMore | undefined } => {
+  const t = useTranslations('automationRuns.history')
   const filters = queryFields.map(field => query[field] ?? null)
   const more = useInfiniteQuery({
     queryKey: ['workflow-run-history', workflowId ?? null, filters, nextCursor ?? null, firstPage[0]?.id ?? null],
@@ -67,7 +69,7 @@ export const useRunHistoryPages = ({
       failed: more.isError,
       onLoadMore: () => void more.fetchNextPage({ cancelRefetch: false }),
       total,
-      itemLabel: 'runs'
+      itemLabel: t('itemPlural')
     }
   }
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FormField } from '@/components/ui/form-field'
@@ -28,6 +29,7 @@ type TriggerFormFieldsProps = {
 }
 
 export function TriggerScheduleFields({ form, saving, onUpdateForm }: TriggerFormFieldsProps) {
+  const t = useTranslations('automationTriggers.fields')
   return (
     <>
       <ScheduleEditor
@@ -38,9 +40,9 @@ export function TriggerScheduleFields({ form, saving, onUpdateForm }: TriggerFor
         }
       />
       <FormField
-        label='Enabled'
+        label={t('enabled')}
         field='enabled'
-        description='Run automatically on this schedule.'
+        description={t('enabledDescription')}
         layout='horizontal'
       >
         <Switch
@@ -67,38 +69,32 @@ export function TriggerTargetFields({
   selectedApplication?: TriggerApplication
   onUpdateTargetApplication: (targetDeviceId: string) => void
 }) {
+  const t = useTranslations('automationTriggers.fields')
+  const tOptions = useTranslations('automationTriggers.options')
   return (
     <>
       <FormField
-        label='Target device'
+        label={t('target')}
         field='targetDeviceId'
         className='wrap-anywhere'
         description={
-          selectedApplication
-            ? triggerApplicationOption(selectedApplication).description
-            : 'Search by name, package, image, or ID.'
+          selectedApplication ? triggerApplicationOption(tOptions)(selectedApplication).description : t('targetHint')
         }
-        error={
-          form.targetDeviceId && !selectedApplication
-            ? 'This device is no longer available. Choose another device.'
-            : undefined
-        }
+        error={form.targetDeviceId && !selectedApplication ? t('targetMissing') : undefined}
         layout='vertical'
         required
       >
         <SingleSelectCombobox
-          options={applications.map(triggerApplicationOption)}
+          options={applications.map(triggerApplicationOption(tOptions))}
           value={form.targetDeviceId}
           disabled={saving}
-          placeholder='Search devices'
+          placeholder={t('searchDevices')}
           onValueChange={onUpdateTargetApplication}
         />
       </FormField>
       {selectedApplication &&
         (form.external ? (
-          <p className='text-sm text-foreground-muted'>
-            The device needs a verified connection when the schedule runs, unless you let workflows connect it.
-          </p>
+          <p className='text-sm text-foreground-muted'>{t('externalNote')}</p>
         ) : (
           <>
             <ApplicationProfileSelect
@@ -120,13 +116,9 @@ export function TriggerTargetFields({
               onNameChange={profileName => onUpdateForm(current => ({ ...current, profileName }))}
             />
             <FormField
-              label='Start app if needed'
+              label={t('startIfNeeded')}
               field='startPolicy'
-              description={
-                form.startPolicy === 'start-if-needed'
-                  ? 'Each scheduled run can start this app if it is stopped.'
-                  : 'The app must already be running when the schedule fires.'
-              }
+              description={form.startPolicy === 'start-if-needed' ? t('startIfNeededOn') : t('startIfNeededOff')}
               layout='horizontal'
             >
               <Switch
@@ -151,6 +143,7 @@ export function TriggerInputFields({
   selectedWorkflow,
   onUpdateForm
 }: Omit<TriggerFormFieldsProps, 'saving'> & { selectedWorkflow?: AutomationOption }) {
+  const t = useTranslations('automationTriggers.fields')
   const [confirmSecretRemoval, setConfirmSecretRemoval] = useState(false)
   const textInputs = selectedWorkflow?.inputs?.filter(input => input.type === 'text') ?? []
   const obsoleteKeys = selectedWorkflow
@@ -168,8 +161,8 @@ export function TriggerInputFields({
       {obsoleteKeys.length > 0 && (
         <Notice
           tone='warning'
-          title='Obsolete text overrides'
-          description={`This workflow no longer accepts text for ${obsoleteKeys.join(', ')}.`}
+          title={t('obsoleteTextTitle')}
+          description={t('obsoleteTextDescription', { keys: obsoleteKeys.join(', ') })}
           actions={
             <Button
               type='button'
@@ -183,7 +176,7 @@ export function TriggerInputFields({
                 })
               }
             >
-              Remove obsolete overrides
+              {t('removeObsoleteText')}
             </Button>
           }
         />
@@ -191,8 +184,8 @@ export function TriggerInputFields({
       {obsoleteSecretKeys.length > 0 && (
         <Notice
           tone='warning'
-          title='Obsolete secret overrides'
-          description={`This workflow no longer accepts a secret for ${obsoleteSecretKeys.join(', ')}.`}
+          title={t('obsoleteSecretTitle')}
+          description={t('obsoleteSecretDescription', { keys: obsoleteSecretKeys.join(', ') })}
           actions={
             <Button
               type='button'
@@ -200,7 +193,7 @@ export function TriggerInputFields({
               variant='secondary'
               onClick={() => setConfirmSecretRemoval(true)}
             >
-              Remove obsolete secrets
+              {t('removeObsoleteSecrets')}
             </Button>
           }
         />
@@ -208,9 +201,9 @@ export function TriggerInputFields({
       <ConfirmMutationDialog
         open={confirmSecretRemoval}
         onOpenChange={setConfirmSecretRemoval}
-        title='Remove obsolete secrets?'
-        description={`Saving this schedule will delete the saved overrides for ${obsoleteSecretKeys.join(', ')}.`}
-        confirmLabel='Remove secrets'
+        title={t('removeSecretsTitle')}
+        description={t('removeSecretsDescription', { keys: obsoleteSecretKeys.join(', ') })}
+        confirmLabel={t('removeSecretsConfirm')}
         onConfirm={() => {
           onUpdateForm(current => {
             const secretChanges = { ...current.secretChanges }
@@ -249,11 +242,12 @@ export function TriggerInputFields({
 }
 
 export function TriggerNameField({ form, onUpdateForm }: Omit<TriggerFormFieldsProps, 'saving'>) {
+  const t = useTranslations('automationTriggers.fields')
   return (
     <FormField
-      label='Name'
+      label={t('name')}
       field='name'
-      description='A recognizable name for this scheduled run.'
+      description={t('nameDescription')}
       layout='vertical'
       required
     >
@@ -274,12 +268,13 @@ export function TriggerDescriptionFields({
   tagSuggestions,
   onUpdateForm
 }: TriggerFormFieldsProps & { tagSuggestions: AutomationTag[] }) {
+  const t = useTranslations('automationTriggers.fields')
   return (
     <>
       <FormField
-        label='Description'
+        label={t('description')}
         field='description'
-        description='Describe when this workflow should run.'
+        description={t('descriptionHint')}
         layout='vertical'
       >
         <Textarea

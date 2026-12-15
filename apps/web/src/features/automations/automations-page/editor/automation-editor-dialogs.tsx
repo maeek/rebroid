@@ -1,5 +1,6 @@
 import { IconCircleCheck, IconSparkles } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { Button } from '@/components/ui/button'
 import {
@@ -68,6 +69,7 @@ export const AiDraftDialog = ({
   draft: AiDraftRun
   clarification: AiDraftClarification
 }) => {
+  const t = useTranslations('automationEditor.aiDraft')
   const { catalog, status: catalogStatus, providerId, modelId, onSelect: onSelectModel } = models
   const {
     prompt,
@@ -105,22 +107,16 @@ export const AiDraftDialog = ({
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2'>
             <GradientSparklesIcon className='size-5' />
-            Draft workflow with AI
+            {t('title')}
           </DialogTitle>
-          <DialogDescription>
-            Describe the steps you want. Review the generated workflow before saving it.
-          </DialogDescription>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         {!hasModel ? (
           <Notice
             loading={catalogStatus === 'loading'}
             tone={catalogStatus === 'error' ? 'danger' : 'info'}
-            title={catalogStatus === 'error' ? 'Could not load planning models' : 'Add a planning model'}
-            description={
-              catalogStatus === 'error'
-                ? 'Reload the workflow editor and try again.'
-                : 'Enable a model with the Planning purpose in Platform → AI.'
-            }
+            title={catalogStatus === 'error' ? t('modelsFailedTitle') : t('noModelTitle')}
+            description={catalogStatus === 'error' ? t('modelsFailedDescription') : t('noModelDescription')}
             actions={
               canManageAi && catalogStatus === 'ready' ? (
                 <Button
@@ -128,7 +124,7 @@ export const AiDraftDialog = ({
                   size='sm'
                   asChild
                 >
-                  <Link href='/platform/ai'>Open AI settings</Link>
+                  <Link href='/platform/ai'>{t('openAiSettings')}</Link>
                 </Button>
               ) : null
             }
@@ -137,11 +133,11 @@ export const AiDraftDialog = ({
           <>
             <AiPromptComposer
               value={prompt}
-              ariaLabel='Describe your workflow'
+              ariaLabel={t('promptLabel')}
               rows={4}
               variant='plain'
               disabled={running}
-              placeholder='For example, open the app and wait for the home screen…'
+              placeholder={t('promptPlaceholder')}
               onChange={onPromptChange}
               onSubmit={() => {
                 if (canGenerate && !needsInput && !completed) onDraft()
@@ -166,20 +162,20 @@ export const AiDraftDialog = ({
                 role='status'
                 className='text-sm text-foreground-muted'
               >
-                {latestPhase?.message ?? 'Preparing your draft…'}
+                {latestPhase?.message ?? t('preparing')}
               </p>
             ) : null}
             {completed ? (
               <Notice
                 tone='success'
-                title='Draft ready'
-                description='Apply it to review and edit the generated steps.'
+                title={t('readyTitle')}
+                description={t('readyDescription')}
               />
             ) : null}
             {draftError ? (
               <Notice
                 tone='danger'
-                title='Could not generate draft'
+                title={t('failedTitle')}
                 description={draftError}
               />
             ) : null}
@@ -200,7 +196,7 @@ export const AiDraftDialog = ({
             {draftLog.length > 0 ? (
               <Section
                 surface='plain'
-                title='Generation details'
+                title={t('details')}
                 headingSpacing='compact'
                 collapsible
               >
@@ -218,7 +214,7 @@ export const AiDraftDialog = ({
             variant='secondary'
             onClick={running ? onCancelDraft : () => onOpenChange(false)}
           >
-            {running ? 'Cancel generation' : 'Close'}
+            {running ? t('cancelGeneration') : t('close')}
           </Button>
           {hasModel && completed ? (
             <Button onClick={onApplyDraft}>
@@ -226,7 +222,7 @@ export const AiDraftDialog = ({
                 aria-hidden='true'
                 className='size-4'
               />{' '}
-              Apply draft
+              {t('apply')}
             </Button>
           ) : null}
           {hasModel && needsInput ? (
@@ -234,13 +230,13 @@ export const AiDraftDialog = ({
               disabled={!clarificationAnswer.trim() || busy}
               onClick={onSubmitClarification}
             >
-              Continue
+              {t('continue')}
             </Button>
           ) : null}
           {hasModel && !completed && !needsInput ? (
             <MutationButton
               pending={running}
-              pendingLabel='Generating…'
+              pendingLabel={t('generating')}
               disabled={!canGenerate}
               onClick={onDraft}
             >
@@ -248,7 +244,7 @@ export const AiDraftDialog = ({
                 aria-hidden='true'
                 className='size-4'
               />
-              {draftError ? 'Try again' : 'Generate draft'}
+              {draftError ? t('tryAgain') : t('generate')}
             </MutationButton>
           ) : null}
         </DialogFooter>

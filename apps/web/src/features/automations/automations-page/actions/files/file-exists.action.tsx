@@ -5,7 +5,7 @@ export const fileExistsAction = createTextAction({
   category: 'Files',
   iconKey: 'file-check',
   field: 'path',
-  fieldLabel: 'Android file path',
-  fieldDescription: 'Returns an Exists value for use in a condition.',
+  fieldLabel: 'fields.androidFilePath',
+  fieldDescription: 'files.existsDescription',
   placeholder: '/sdcard/Download/example.txt…'
 })

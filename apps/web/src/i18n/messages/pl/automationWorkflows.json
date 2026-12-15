@@ -1,0 +1,144 @@
+{
+  "filters": {
+    "tag": "Tag",
+    "allTags": "Wszystkie tagi",
+    "target": "Urządzenie docelowe",
+    "targetDevice": "Urządzenie docelowe",
+    "allTargets": "Wszystkie urządzenia",
+    "searchTargets": "Szukaj urządzeń",
+    "state": "Stan",
+    "enabled": "Włączone",
+    "disabled": "Wyłączone",
+    "status": "Status",
+    "lastResult": "Ostatni wynik",
+    "anyResult": "Dowolny wynik",
+    "lastResultValue": "{value, select, never_run {Nigdy nie uruchomiono} running {W toku} success {Sukces} failed {Błąd} other {{value}}}",
+    "lastRun": "Ostatnie uruchomienie",
+    "anyRun": "Dowolne uruchomienie",
+    "lastRunValue": "{value, select, never {Nigdy nie uruchomiono} 7d {Ostatnie 7 dni} 30d {Ostatnie 30 dni} 90d {Ostatnie 90 dni} other {{value}}}"
+  },
+  "section": "Automatyzacje",
+  "unavailable": {
+    "description": "Dane automatyzacji są chwilowo niedostępne.",
+    "failureTitle": "Usługa automatyzacji jest niedostępna",
+    "failureDescription": "Strona nie mogła wczytać danych automatyzacji z orkiestratora."
+  },
+  "triggerTypes": {
+    "label": "Rodzaj wyzwalacza",
+    "schedules": "Harmonogramy",
+    "webhooks": "Przychodzące webhooki"
+  },
+  "tags": {
+    "label": "Tagi",
+    "addPlaceholder": "Dodaj tag i naciśnij Enter",
+    "settingsTitle": "Ustawienia tagu",
+    "closeSettings": "Zamknij ustawienia tagu",
+    "name": "Nazwa",
+    "color": "Kolor",
+    "colorPicker": "Kolor tagu",
+    "colorHex": "Kolor tagu w zapisie szesnastkowym",
+    "colorInvalid": "Użyj wartości szesnastkowej w formacie #RRGGBB.",
+    "remove": "Usuń tag"
+  },
+  "runResult": {
+    "status": "{status, select, never_run {Nigdy nie uruchomiono} success {Sukces} running {W toku} other {Błąd}}",
+    "openHistory": "Otwórz historię uruchomień",
+    "viewFailure": "Pokaż błąd",
+    "openRun": "Otwórz uruchomienie"
+  },
+  "inventory": {
+    "managed": "Urządzenia wirtualne",
+    "external": "Urządzenia zewnętrzne",
+    "create": "Utwórz urządzenie wirtualne"
+  },
+  "targetField": {
+    "loadFailed": "Nie udało się wczytać urządzeń",
+    "retry": "Spróbuj ponownie",
+    "loading": "Wczytywanie urządzeń…"
+  },
+  "runOnDevice": {
+    "button": "Uruchom na urządzeniu…",
+    "title": "Uruchom na urządzeniu",
+    "description": "Wybierz, gdzie uruchomić „{name}”. Przed startem możesz sprawdzić dane wejściowe.",
+    "targetLabel": "Urządzenie docelowe",
+    "targetPlaceholder": "Wybierz urządzenie",
+    "unavailable": "Tego przepływu nie można już uruchomić.",
+    "noDevicesTitle": "Brak dostępnych urządzeń",
+    "noDevicesDescription": "Aby uruchomić ten przepływ, potrzebujesz własnego urządzenia.",
+    "review": "Sprawdź uruchomienie"
+  },
+  "testRun": {
+    "testDraft": "Testuj szkic",
+    "runOnDevice": "Uruchom na urządzeniu",
+    "run": "Uruchom",
+    "runFailed": "Nie udało się uruchomić przepływu",
+    "staleInputs": "Dane wejściowe przepływu się zmieniły. Sprawdź bieżące pola i wpisz wartości ponownie.",
+    "runFailedFallback": "Sprawdź historię uruchomień, zanim ponownie uruchomisz przepływ.",
+    "draftTitle": "Testuj szkic na urządzeniu",
+    "title": "Uruchom na urządzeniu",
+    "draftDescription": "Jednorazowo uruchamia bieżące zmiany. Zapisany przepływ się nie zmieni.",
+    "description": "Uruchamia „{name}” i pozostawia cię w edytorze.",
+    "blockedTitle": "Najpierw popraw przepływ",
+    "blockedDescription": "Szkic zawiera błędy, więc nie można go jeszcze uruchomić.",
+    "deviceLabel": "Urządzenie",
+    "devicePlaceholder": "Wybierz urządzenie",
+    "noDevicesTitle": "Brak dostępnych urządzeń",
+    "noDevicesDescription": "Aby przetestować ten przepływ, potrzebujesz własnego urządzenia.",
+    "startIfStopped": "Uruchom urządzenie, jeśli jest zatrzymane"
+  },
+  "list": {
+    "title": "Przepływy",
+    "description": "Twórz przepływy wielokrotnego użytku i sprawdzaj ich ostatnie wykonanie.",
+    "newWorkflow": "Nowy przepływ",
+    "searchPlaceholder": "Szukaj przepływów",
+    "searchDetail": "Przepływ",
+    "refresh": "Odśwież przepływy",
+    "delete": "Usuń",
+    "itemSingular": "przepływ",
+    "itemPlural": "przepływy",
+    "deleted": "{count, plural, one {Usunięto przepływ} other {Usunięto wybrane przepływy}}",
+    "deleteFailed": "Nie udało się usunąć niektórych przepływów",
+    "columns": {
+      "workflow": "Przepływ",
+      "scheduledTargets": "Zaplanowane urządzenia",
+      "steps": "Kroki",
+      "runStatus": "Stan uruchomienia",
+      "lastRun": "Ostatnie uruchomienie"
+    },
+    "noneScheduled": "Brak harmonogramu",
+    "stepCount": "{count, plural, one {# krok} few {# kroki} many {# kroków} other {# kroku}}",
+    "emptyTitle": "Nie ma jeszcze przepływów",
+    "emptyDescription": "Utwórz przepływ, aby wielokrotnie używać sekwencji działań na urządzeniu.",
+    "deleteSelected": "Usuń wybrane ({count})",
+    "runOnDevice": "Uruchom na urządzeniu…",
+    "runHistory": "Historia uruchomień",
+    "runOnDeviceFor": "Uruchom {name} na urządzeniu…",
+    "runHistoryFor": "Historia uruchomień: {name}",
+    "deleteTitle": "Usunąć {name}?",
+    "deleteTitleFallback": "Usunąć przepływ?",
+    "deleteDescription": "Rebroid usunie przepływ i jego harmonogramy, ale zachowa wcześniejsze uruchomienia.",
+    "deleteConfirm": "Usuń przepływ",
+    "deleting": "Usuwanie…",
+    "bulkDeleteTitle": "{count, plural, one {Usunąć # wybrany przepływ?} few {Usunąć # wybrane przepływy?} many {Usunąć # wybranych przepływów?} other {Usunąć # wybranego przepływu?}}",
+    "bulkDeleteDescription": "Rebroid usunie wybrane przepływy i ich harmonogramy, ale zachowa wcześniejsze uruchomienia.",
+    "bulkDeleteConfirm": "Usuń przepływy"
+  },
+  "retention": {
+    "updated": "Zaktualizowano okres przechowywania historii przepływów",
+    "saveFailed": "Nie udało się zapisać okresu przechowywania historii przepływów. Spróbuj ponownie.",
+    "menu": "Opcje przepływów",
+    "menuItem": "Przechowywanie historii uruchomień",
+    "title": "Przechowywanie historii uruchomień przepływów",
+    "description": "Wbudowane zadanie konserwacyjne zgodnie ze swoim harmonogramem usuwa starsze zakończone uruchomienia przepływów na całej platformie.",
+    "daysLabel": "Liczba dni przechowywania",
+    "daysDescription": "Przechowuj uruchomienia przez {min}–{max} dni. Domyślnie {count, plural, one {# dzień} other {# dni}}.",
+    "daysUnit": "dni",
+    "paused": "Automatyczne czyszczenie jest wstrzymane w zadaniach konserwacyjnych.",
+    "saving": "Zapisywanie…",
+    "save": "Zapisz okres przechowywania"
+  },
+  "skeleton": {
+    "newWorkflow": "Nowy przepływ",
+    "workflow": "Przepływ"
+  }
+}

@@ -1,7 +1,8 @@
 'use client'
 
-import { useMemo, useState, type DragEvent } from 'react'
+import { useState, type DragEvent } from 'react'
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand, IconPlus, IconSearch } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -12,12 +13,13 @@ import {
   ResponsiveDialogTitle
 } from '@/components/ui/responsive-dialog'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useActionGroupLabel } from '@/i18n/catalog'
 import { cn } from '@/lib/utils'
 import {
   STEP_DRAG_TYPE,
   stepGroupIcons,
   stepGroupToneClassName,
-  stepPaletteGroups,
+  useStepPaletteGroups,
   type StepGroup,
   type StepPaletteItem
 } from '../catalog/automation-step-palette'
@@ -25,8 +27,8 @@ import { canvasPanelTopClassName, CanvasPanel, canvasPanelMaxHeightClassName } f
 import { setWorkflowLibraryOpen, useWorkflowLibraryOpen } from './use-workflow-library-open'
 import type { AutomationCommand } from '@/shared/contracts/automation'
 
-const matches = (item: StepPaletteItem, query: string) =>
-  `${item.label} ${item.description} ${item.keywords} ${item.group}`.toLowerCase().includes(query)
+const matches = (item: StepPaletteItem, groupLabel: string, query: string) =>
+  `${item.label} ${item.description} ${item.keywords} ${item.group} ${groupLabel}`.toLowerCase().includes(query)
 
 /** The full height under the toolbar, so the library reads as a sidebar of the canvas rather than a card on it. */
 const fullHeightClassName = 'h-[calc(100dvh-var(--workflow-toolbar-height)-1rem)]'
@@ -44,6 +46,7 @@ function LibraryItem({
   onDragStart?: () => void
   onDragEnd?: () => void
 }) {
+  const t = useTranslations('automationSteps.library')
   const GroupIcon = stepGroupIcons[item.group]
   return (
     <li>
@@ -53,7 +56,7 @@ function LibraryItem({
             type='button'
             draggable={draggable}
             data-step-choice={item.choice}
-            aria-label={`Add ${item.label}`}
+            aria-label={t('addItem', { step: item.label })}
             className='flex w-full min-w-0 cursor-grab items-center gap-2.5 rounded-control px-2 py-1.5 text-left transition-colors duration-150 ease-out hover:bg-control-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing touch:min-h-11'
             onDragStart={(event: DragEvent) => {
               event.dataTransfer.setData(STEP_DRAG_TYPE, item.choice)
@@ -88,11 +91,7 @@ function LibraryItem({
         >
           <span className='block font-medium'>{item.label}</span>
           {item.description ? <span className='block text-pretty'>{item.description}</span> : null}
-          {draggable ? (
-            <span className='mt-1 block opacity-75'>
-              Drag it onto the canvas, or click to add it after the selected step.
-            </span>
-          ) : null}
+          {draggable ? <span className='mt-1 block opacity-75'>{t('dragHint')}</span> : null}
         </TooltipContent>
       </Tooltip>
     </li>
@@ -140,12 +139,17 @@ function LibraryList({
   stickySearchClassName?: string
   onAdd: (choice: string) => void
 }) {
+  const t = useTranslations('automationSteps.library')
+  const groupLabel = useActionGroupLabel()
   const [query, setQuery] = useState('')
-  const groups = useMemo(() => stepPaletteGroups(commands), [commands])
+  const groups = useStepPaletteGroups(commands)
   const needle = query.trim().toLowerCase()
   const visible = needle
     ? groups
-        .map(entry => ({ ...entry, items: entry.items.filter(item => matches(item, needle)) }))
+        .map(entry => ({
+          ...entry,
+          items: entry.items.filter(item => matches(item, groupLabel(entry.group), needle))
+        }))
         .filter(entry => entry.items.length > 0)
     : groups
   return (
@@ -157,23 +161,23 @@ function LibraryList({
         />
         <Input
           type='search'
-          aria-label='Search steps'
-          placeholder='Search steps'
+          aria-label={t('search')}
+          placeholder={t('search')}
           value={query}
           className='pl-8'
           onChange={event => setQuery(event.target.value)}
         />
       </div>
       {visible.length === 0 ? (
-        <p className='px-2 py-4 text-sm text-foreground-muted'>No step matches “{query}”.</p>
+        <p className='px-2 py-4 text-sm text-foreground-muted'>{t('noMatch', { query })}</p>
       ) : null}
       {visible.map(({ group, items }) => (
         <section
           key={group}
-          aria-label={group}
+          aria-label={groupLabel(group)}
           className='grid gap-0.5'
         >
-          <h3 className='px-2 pb-1 text-xs font-medium text-foreground-muted'>{group}</h3>
+          <h3 className='px-2 pb-1 text-xs font-medium text-foreground-muted'>{groupLabel(group)}</h3>
           <ItemList
             items={items}
             draggable={draggable}
@@ -198,6 +202,8 @@ function GroupFlyout({
   items: StepPaletteItem[]
   onAdd: (choice: string) => void
 }) {
+  const t = useTranslations('automationSteps.library')
+  const groupLabel = useActionGroupLabel()(group)
   const [open, setOpen] = useState(false)
   const [dragging, setDragging] = useState(false)
   const GroupIcon = stepGroupIcons[group]
@@ -214,8 +220,8 @@ function GroupFlyout({
           type='button'
           variant='ghost'
           size='icon-sm'
-          aria-label={`${group} steps`}
-          title={group}
+          aria-label={t('groupSteps', { group: groupLabel })}
+          title={groupLabel}
           className={cn(open && 'bg-control-hover text-foreground')}
         >
           <GroupIcon
@@ -229,13 +235,13 @@ function GroupFlyout({
         align='start'
         sideOffset={12}
         collisionPadding={8}
-        aria-label={`${group} steps`}
+        aria-label={t('groupSteps', { group: groupLabel })}
         className={cn(
           'scrollbar-thin max-h-[min(32rem,var(--available-height))] overflow-y-auto p-1.5',
           dragging && 'pointer-events-none opacity-0'
         )}
       >
-        <h3 className='px-2 pt-1 pb-1.5 text-xs font-medium text-foreground-muted'>{group}</h3>
+        <h3 className='px-2 pt-1 pb-1.5 text-xs font-medium text-foreground-muted'>{groupLabel}</h3>
         <ItemList
           items={items}
           draggable
@@ -275,8 +281,9 @@ export function WorkflowStepLibrary({
   onDrawerOpenChange: (open: boolean) => void
   onAdd: (choice: string) => void
 }) {
+  const t = useTranslations('automationSteps.library')
   const open = useWorkflowLibraryOpen()
-  const groups = useMemo(() => stepPaletteGroups(commands), [commands])
+  const groups = useStepPaletteGroups(commands)
 
   if (!isDesktop) {
     return (
@@ -293,7 +300,7 @@ export function WorkflowStepLibrary({
             aria-hidden
             className='size-4'
           />
-          Add step
+          {t('addStep')}
         </Button>
         <ResponsiveDialog
           open={drawerOpen}
@@ -304,10 +311,8 @@ export function WorkflowStepLibrary({
             drawerClassName='max-h-[88dvh]'
             dialogClassName='flex max-h-[min(40rem,calc(100dvh-2rem))] flex-col gap-0 p-0 sm:max-w-md sm:p-0'
           >
-            <ResponsiveDialogTitle className='px-4 pt-4 text-base font-medium'>Add step</ResponsiveDialogTitle>
-            <ResponsiveDialogDescription className='sr-only'>
-              Choose a step to add after the selected step.
-            </ResponsiveDialogDescription>
+            <ResponsiveDialogTitle className='px-4 pt-4 text-base font-medium'>{t('addStep')}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription className='sr-only'>{t('addStepDescription')}</ResponsiveDialogDescription>
             <div className='scrollbar-thin min-h-0 overflow-y-auto px-2 pb-4'>
               <LibraryList
                 commands={commands}
@@ -329,7 +334,7 @@ export function WorkflowStepLibrary({
     return (
       <nav
         ref={panelRef}
-        aria-label='Step library'
+        aria-label={t('label')}
         className={cn(
           position,
           canvasPanelMaxHeightClassName,
@@ -340,8 +345,8 @@ export function WorkflowStepLibrary({
           type='button'
           variant='ghost'
           size='icon-sm'
-          aria-label='Show step library'
-          title='Show step library'
+          aria-label={t('show')}
+          title={t('show')}
           onClick={() => setWorkflowLibraryOpen(true)}
         >
           <IconLayoutSidebarLeftExpand
@@ -367,9 +372,9 @@ export function WorkflowStepLibrary({
   return (
     <CanvasPanel
       ref={panelRef}
-      label='Step library'
-      title='Steps'
-      dismissLabel='Fold step library'
+      label={t('label')}
+      title={t('title')}
+      dismissLabel={t('fold')}
       DismissIcon={IconLayoutSidebarLeftCollapse}
       onDismiss={() => setWorkflowLibraryOpen(false)}
       className={cn(position, fullHeightClassName, 'w-72')}

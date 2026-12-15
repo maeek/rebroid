@@ -487,7 +487,7 @@ describe('Triggers editor workflow', () => {
     render(<AutomationTriggersPreview />)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select current page' }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Delete 1 selected schedules?' })
+    const dialog = await screen.findByRole('dialog', { name: 'Delete 1 selected schedule?' })
     expect(deleteAutomationTriggerAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete schedules' }))
     expect(within(dialog).getByRole('button', { name: 'Deleting…' })).toBeDisabled()

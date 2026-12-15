@@ -2,6 +2,7 @@
 
 import { useRef, useState, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useImmediateSave } from '@/hooks/use-immediate-save'
 import { toast } from '@/hooks/use-toast'
@@ -45,6 +46,7 @@ export function useScheduleMutations({
   /** Shared with the schedule editor so only one schedule mutation runs at a time. */
   mutationPendingRef: RefObject<boolean>
 }) {
+  const t = useTranslations('automationTriggers.mutations')
   const failureText = useFailureText()
   const router = useRouter()
   const toggleFeedback = useImmediateSave()
@@ -78,7 +80,7 @@ export function useScheduleMutations({
           unwrapActionResult(await updateAutomationTriggerAction(trigger.id, { enabled }))
           router.refresh()
         }),
-      'Could not update schedule'
+      t('updateFailed')
     )
 
   const remove = (trigger: AutomationTrigger) =>
@@ -89,9 +91,9 @@ export function useScheduleMutations({
         deselectItems(new Set([trigger.id]))
         setPendingDelete(null)
         router.refresh()
-        toast({ title: 'Schedule deleted', variant: 'success' })
+        toast({ title: t('deleted'), variant: 'success' })
       },
-      'Could not delete schedule'
+      t('deleteFailed')
     )
 
   const runNow = async (trigger: AutomationTrigger) => {
@@ -111,7 +113,7 @@ export function useScheduleMutations({
         return next
       })
       toast({
-        title: 'Could not start scheduled run',
+        title: t('runFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -142,8 +144,8 @@ export function useScheduleMutations({
 
   const updateSelectedEnabled = (enabled: boolean) =>
     bulk(enabled ? 'enable' : 'disable', trigger => updateAutomationTriggerAction(trigger.id, { enabled }), {
-      successTitle: enabled ? 'Selected schedules enabled' : 'Selected schedules disabled',
-      failureTitle: 'Some schedules could not be updated'
+      successTitle: enabled ? t('bulkEnabled') : t('bulkDisabled'),
+      failureTitle: t('bulkUpdateFailed')
     })
 
   /**
@@ -163,14 +165,14 @@ export function useScheduleMutations({
           enqueuingTriggers.current.delete(trigger.id)
         }
       },
-      { successTitle: 'Selected schedules started', failureTitle: 'Some schedules could not start' },
+      { successTitle: t('bulkStarted'), failureTitle: t('bulkStartFailed') },
       selectedTriggers.filter(trigger => !enqueuingTriggers.current.has(trigger.id))
     )
 
   const deleteSelected = () =>
     bulk('delete', trigger => deleteAutomationTriggerAction(trigger.id), {
-      successTitle: 'Selected schedules deleted',
-      failureTitle: 'Some schedules could not be deleted'
+      successTitle: t('bulkDeleted'),
+      failureTitle: t('bulkDeleteFailed')
     })
 
   return {

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { FieldChangesProvider } from '@/components/ui/field-changes'
@@ -62,13 +63,14 @@ export function AutomationEditorPage({
   canRun = false,
   canManageAi
 }: AutomationEditorPageProps) {
+  const t = useTranslations('automationEditor.page')
   const failureText = useFailureText()
   const router = useRouter()
   const [automation, setAutomation] = useState<Automation | null>(initialAutomation ?? null)
   const [initialForm] = useState(() =>
     initialAutomation
       ? automationToForm(initialAutomation)
-      : defaultForm(preferredWorkflowAction(initialCommands, 'android.viewerCommand') ?? null)
+      : defaultForm(preferredWorkflowAction(initialCommands, 'android.viewerCommand') ?? null, t('newWorkflow'))
   )
   const history = useAutomationEditorHistory(initialForm)
   const {
@@ -124,7 +126,7 @@ export function AutomationEditorPage({
   const [incomingDraft, setIncomingDraft] = useState<PendingAutomationDraft | null>(null)
   const workflowId = automation?.id
   const isNew = !automation
-  const title = form.name.trim() || automation?.name || 'New workflow'
+  const title = form.name.trim() || automation?.name || t('newWorkflow')
   const draft = useAutomationEditorDraft({
     form,
     yamlOpen,
@@ -274,7 +276,7 @@ export function AutomationEditorPage({
       yamlOpen,
       yamlDraft: yamlOpen ? saved.yaml : ''
     })
-    if (wasNew) toast({ title: 'Workflow created', variant: 'success' })
+    if (wasNew) toast({ title: t('created'), variant: 'success' })
     if (review) setReviewRunOpen(true)
     if (wasNew) {
       afterClosingBackEntry(() => router.replace(`/automations/${saved.id}${review ? '?test=1' : ''}`))
@@ -291,7 +293,7 @@ export function AutomationEditorPage({
       if (currentYaml !== null) await persistAutomation({ yaml: currentYaml }, confirmedRemovals, review)
     } catch (error) {
       toast({
-        title: 'Could not save workflow',
+        title: t('saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -307,11 +309,11 @@ export function AutomationEditorPage({
     setBusy(true)
     try {
       unwrapActionResult(await deleteAutomationAction(automation.id))
-      toast({ title: 'Workflow deleted', variant: 'success' })
+      toast({ title: t('deleted'), variant: 'success' })
       afterClosingBackEntry(() => router.replace('/automations'))
     } catch (error) {
       toast({
-        title: 'Could not delete workflow',
+        title: t('deleteFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -330,8 +332,8 @@ export function AutomationEditorPage({
       stepResults: []
     })
     toast({
-      title: hasUnsavedChanges ? 'Testing draft' : 'Workflow started',
-      description: `Running on ${target.name}. Step results appear on the canvas.`,
+      title: hasUnsavedChanges ? t('testingDraft') : t('started'),
+      description: t('startedDescription', { target: target.name }),
       variant: 'success'
     })
   }
@@ -364,7 +366,7 @@ export function AutomationEditorPage({
           aria-hidden
           className='size-4'
         />
-        Save and test
+        {t('saveAndTest')}
       </Button>
     )
   }
@@ -520,9 +522,9 @@ export function AutomationEditorPage({
 
       <ConfirmMutationDialog
         open={Boolean(removal)}
-        title='Remove saved secrets?'
-        description={`Saving this workflow will permanently delete the saved values for ${removal?.keys.join(', ') ?? ''}.`}
-        confirmLabel='Remove and save'
+        title={t('removeSecretsTitle')}
+        description={t('removeSecretsDescription', { keys: removal?.keys.join(', ') ?? '' })}
+        confirmLabel={t('removeAndSave')}
         onConfirm={() => {
           if (removal) void save(removal.keys, removal.review)
           setRemoval(null)
@@ -534,10 +536,10 @@ export function AutomationEditorPage({
 
       <ConfirmMutationDialog
         open={deleteOpen}
-        title={`Delete ${automation?.name ?? 'workflow'}?`}
-        description='Rebroid deletes the workflow and its schedules and keeps past runs.'
-        confirmLabel='Delete workflow'
-        pendingLabel='Deleting…'
+        title={automation ? t('deleteTitle', { name: automation.name }) : t('deleteTitleFallback')}
+        description={t('deleteDescription')}
+        confirmLabel={t('deleteConfirm')}
+        pendingLabel={t('deleting')}
         pending={busy}
         onConfirm={() => void remove()}
         onOpenChange={setDeleteOpen}
@@ -545,7 +547,7 @@ export function AutomationEditorPage({
 
       <UnsavedChangesDialog
         navigation={navigation}
-        description='This workflow has unsaved changes.'
+        description={t('unsavedChanges')}
       />
     </>
   )

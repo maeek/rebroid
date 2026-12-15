@@ -1,29 +1,21 @@
+import { useTranslations } from 'next-intl'
 import { NumberField } from '../shared/action-fields'
 import { AdvancedActionFields } from '../shared/advanced-action-fields'
 import { numberInputValue } from '../shared/input-values'
 import { readVisionModelInput } from './vision-model-input'
 import { VisionOverrides } from './vision-overrides'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
 
-export const visionObserveAction: AutomationActionDefinition = {
-  uses: 'vision.observe',
-  category: 'Vision',
-  iconKey: 'search',
-  label: 'Observe screen',
-  defaultInput: () => ({ maxDetections: 40 }),
-  normalizeInput: input => ({
-    ...readVisionModelInput(input),
-    maxDetections: Math.min(100, Math.max(1, numberInputValue(input, 'maxDetections', 40)))
-  }),
-  summary: () => 'Returns detections, OCR results, and a vision summary when available.',
-  renderEditor: ({ input, patchInput }) => (
+function ObserveEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
+  const t = useTranslations('automationActions')
+  return (
     <AdvancedActionFields
-      label='Detection and model options'
-      summary={input.visionProviderId || input.visionModelId ? 'Model overrides' : undefined}
+      label={t('vision.observeOptions')}
+      summary={input.visionProviderId || input.visionModelId ? t('fields.modelOverrides') : undefined}
     >
       <NumberField
         field='maxDetections'
-        label='Max detections'
+        label={t('vision.maxDetections')}
         value={numberInputValue(input, 'maxDetections', 40)}
         onChange={maxDetections => patchInput({ maxDetections })}
       />
@@ -32,5 +24,23 @@ export const visionObserveAction: AutomationActionDefinition = {
         patchInput={patchInput}
       />
     </AdvancedActionFields>
+  )
+}
+
+export const visionObserveAction: AutomationActionDefinition = {
+  uses: 'vision.observe',
+  category: 'Vision',
+  iconKey: 'search',
+  defaultInput: () => ({ maxDetections: 40 }),
+  normalizeInput: input => ({
+    ...readVisionModelInput(input),
+    maxDetections: Math.min(100, Math.max(1, numberInputValue(input, 'maxDetections', 40)))
+  }),
+  summary: (_input, t) => t('vision.observeSummary'),
+  renderEditor: ({ input, patchInput }) => (
+    <ObserveEditor
+      input={input}
+      patchInput={patchInput}
+    />
   )
 }

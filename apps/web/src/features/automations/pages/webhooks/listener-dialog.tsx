@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { IconPencil } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -55,6 +56,7 @@ export const WebhookListenerDialog = ({
   canSwitchProfile: boolean
 }) => {
   const failureText = useFailureText()
+  const tOptions = useTranslations('automationTriggers.options')
   const router = useRouter()
   const [open, setOpen] = useState(openInitially)
   const [editing, setEditing] = useState<WebhookListener | undefined>(openInitially ? listener : undefined)
@@ -170,7 +172,7 @@ export const WebhookListenerDialog = ({
                   required
                 >
                   <SingleSelectCombobox
-                    options={workflows.map(triggerWorkflowOption)}
+                    options={workflows.map(triggerWorkflowOption(tOptions))}
                     value={workflow?.id ?? ''}
                     onValueChange={id => {
                       setWorkflow(workflows.find(item => item.id === id))

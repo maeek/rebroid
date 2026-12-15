@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -13,11 +14,12 @@ export function AutomationDetailsSection({
   form: AutomationFormState
   onChange: (patch: Partial<AutomationFormState>) => void
 }) {
+  const t = useTranslations('automationEditor.details')
   return (
     <div className='grid min-w-0 gap-4'>
       <FormField
         controlId='automation-name'
-        label='Name'
+        label={t('name')}
         field='name'
         layout='vertical'
         required
@@ -35,7 +37,7 @@ export function AutomationDetailsSection({
       />
       <FormField
         controlId='automation-description'
-        label='Description'
+        label={t('description')}
         field='description'
         layout='vertical'
       >

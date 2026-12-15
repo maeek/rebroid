@@ -6,6 +6,7 @@ import {
   AUTOMATION_STEP_TIMEOUT_MIN_MS,
   type AutomationStepOutcomeKey
 } from '@rebroid/core/automation/definition'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { NumericUnitInput } from '@/components/ui/numeric-unit-input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -14,18 +15,14 @@ import type { AutomationActionStepForm, AutomationStepOutcomeForm } from '../../
 
 type OutcomeChoice = 'default' | 'continue' | 'steps' | 'stop' | 'fail'
 
-const outcomeRows: Array<{ key: AutomationStepOutcomeKey; label: string; defaultLabel: string }> = [
-  { key: 'onSuccess', label: 'When it succeeds', defaultLabel: 'Continue to the next step' },
-  { key: 'onFailure', label: 'When it fails', defaultLabel: 'Fail the run' },
-  { key: 'onTimeout', label: 'When it times out', defaultLabel: 'Same as when it fails' }
-]
+const outcomeRows: AutomationStepOutcomeKey[] = ['onSuccess', 'onFailure', 'onTimeout']
 
-const choiceLabels: Record<Exclude<OutcomeChoice, 'default'>, string> = {
-  continue: 'Continue to the next step',
-  steps: 'Run steps, then continue',
-  stop: 'Stop the run',
-  fail: 'Fail the run'
-}
+const choiceKeys = {
+  continue: 'continue',
+  steps: 'runSteps',
+  stop: 'stop',
+  fail: 'fail'
+} as const satisfies Record<Exclude<OutcomeChoice, 'default'>, string>
 
 const choiceOf = (outcome: AutomationStepOutcomeForm | undefined): OutcomeChoice => {
   if (outcome === undefined) return 'default'
@@ -47,6 +44,7 @@ export function AutomationStepOutcomesEditor({
   step: AutomationActionStepForm
   onChange: (step: AutomationActionStepForm) => void
 }) {
+  const t = useTranslations('automationSteps.outcomes')
   const id = useId()
   const [timeoutText, setTimeoutText] = useState(() => secondsLabel(step.timeoutMs))
   const [timeoutError, setTimeoutError] = useState<string | null>(null)
@@ -67,7 +65,10 @@ export function AutomationStepOutcomesEditor({
       timeoutMs > AUTOMATION_STEP_TIMEOUT_MAX_MS
     ) {
       setTimeoutError(
-        `Enter ${AUTOMATION_STEP_TIMEOUT_MIN_MS / 1000} to ${AUTOMATION_STEP_TIMEOUT_MAX_MS / 1000} seconds.`
+        t('timeLimitRange', {
+          min: AUTOMATION_STEP_TIMEOUT_MIN_MS / 1000,
+          max: AUTOMATION_STEP_TIMEOUT_MAX_MS / 1000
+        })
       )
       return
     }
@@ -85,25 +86,22 @@ export function AutomationStepOutcomesEditor({
           id={`${id}-title`}
           className='text-sm font-medium'
         >
-          Outcomes
+          {t('title')}
         </h3>
-        <p className='text-xs text-foreground-muted'>
-          A path runs its steps beside this step on the canvas, then the workflow continues. Until it has steps, the
-          default applies.
-        </p>
+        <p className='text-xs text-foreground-muted'>{t('description')}</p>
       </div>
       <FormField
         controlId={`${id}-timeout`}
-        label='Time limit'
+        label={t('timeLimit')}
         layout='vertical'
-        hint='Leave empty for no limit beyond the step’s own waits.'
+        hint={t('timeLimitHint')}
         error={timeoutError}
       >
         <NumericUnitInput
           id={`${id}-timeout`}
-          unit='seconds'
+          unit={t('seconds')}
           inputMode='decimal'
-          placeholder='No limit'
+          placeholder={t('noLimit')}
           value={timeoutText}
           aria-invalid={timeoutError ? true : undefined}
           onChange={event => setTimeoutText(event.target.value)}
@@ -111,32 +109,32 @@ export function AutomationStepOutcomesEditor({
         />
       </FormField>
       {outcomeRows.map(row => {
-        const current = choiceOf(step.outcomes?.[row.key])
+        const current = choiceOf(step.outcomes?.[row])
         return (
           <FormField
-            key={row.key}
-            controlId={`${id}-${row.key}`}
-            label={row.label}
+            key={row}
+            controlId={`${id}-${row}`}
+            label={t(`when.${row}`)}
             layout='vertical'
           >
             <Select
               value={current}
-              onValueChange={value => onChange(withOutcome(step, row.key, outcomeOf(value)))}
+              onValueChange={value => onChange(withOutcome(step, row, outcomeOf(value)))}
             >
               <SelectTrigger
-                id={`${id}-${row.key}`}
+                id={`${id}-${row}`}
                 className='w-full'
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='default'>Default: {row.defaultLabel.toLowerCase()}</SelectItem>
-                {(Object.keys(choiceLabels) as Array<keyof typeof choiceLabels>).map(choice => (
+                <SelectItem value='default'>{t(`default.${row}`)}</SelectItem>
+                {(Object.keys(choiceKeys) as Array<keyof typeof choiceKeys>).map(choice => (
                   <SelectItem
                     key={choice}
                     value={choice}
                   >
-                    {choiceLabels[choice]}
+                    {t(`choice.${choiceKeys[choice]}`)}
                   </SelectItem>
                 ))}
               </SelectContent>

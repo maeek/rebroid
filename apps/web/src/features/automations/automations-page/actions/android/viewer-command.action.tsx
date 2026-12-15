@@ -1,23 +1,38 @@
+import { useTranslations } from 'next-intl'
 import { SelectField } from '../shared/action-fields'
 import { normalizeStringInput, stringInputValue } from '../shared/input-values'
-import type { AutomationActionDefinition } from '../automation-action-definition'
+import type { AutomationActionDefinition, AutomationActionEditorProps } from '../automation-action-definition'
 import type { ViewerCommand } from '@rebroid/core/android/viewer-control'
 
 const controls = {
-  back: 'Go back',
-  home: 'Go to Home',
-  recents: 'Show recent apps',
-  wake: 'Wake display',
-  sleep: 'Put display to sleep',
-  power: 'Press Power',
-  rotate: 'Rotate current display',
-  'volume-up': 'Volume up',
-  'volume-down': 'Volume down',
-  mute: 'Mute',
-  'expand-settings': 'Show quick settings',
-  'collapse-panels': 'Close Android panels'
-} satisfies Record<ViewerCommand, string>
-const options = Object.entries(controls).map(([value, label]) => ({ value, label }))
+  back: 'back',
+  home: 'home',
+  recents: 'recents',
+  wake: 'wake',
+  sleep: 'sleep',
+  power: 'power',
+  rotate: 'rotate',
+  'volume-up': 'volumeUp',
+  'volume-down': 'volumeDown',
+  mute: 'mute',
+  'expand-settings': 'expandSettings',
+  'collapse-panels': 'collapsePanels'
+} as const satisfies Record<ViewerCommand, string>
+
+const controlKey = (value: string) => (Object.hasOwn(controls, value) ? controls[value as keyof typeof controls] : null)
+
+function ViewerCommandEditor({ input, patchInput }: Pick<AutomationActionEditorProps, 'input' | 'patchInput'>) {
+  const t = useTranslations('automationActions.viewerCommand')
+  return (
+    <SelectField
+      field='command'
+      label={t('label')}
+      value={stringInputValue(input, 'command', 'wake')}
+      options={Object.entries(controls).map(([value, key]) => ({ value, label: t(key) }))}
+      onChange={value => patchInput({ command: value })}
+    />
+  )
+}
 
 export const viewerCommandAction: AutomationActionDefinition = {
   uses: 'android.viewerCommand',
@@ -25,15 +40,14 @@ export const viewerCommandAction: AutomationActionDefinition = {
   iconKey: 'device',
   defaultInput: () => ({ command: 'wake' }),
   normalizeInput: input => normalizeStringInput(input, 'command', 'wake'),
-  summary: input =>
-    options.find(option => option.value === stringInputValue(input, 'command', 'wake'))?.label ?? 'Choose a control',
+  summary: (input, t) => {
+    const key = controlKey(stringInputValue(input, 'command', 'wake'))
+    return key ? t(`viewerCommand.${key}`) : t('viewerCommand.summaryEmpty')
+  },
   renderEditor: ({ input, patchInput }) => (
-    <SelectField
-      field='command'
-      label='Control'
-      value={stringInputValue(input, 'command', 'wake')}
-      options={options}
-      onChange={value => patchInput({ command: value })}
+    <ViewerCommandEditor
+      input={input}
+      patchInput={patchInput}
     />
   )
 }

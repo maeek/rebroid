@@ -1,0 +1,326 @@
+{
+  "summary": {
+    "noRules": "No rules configured",
+    "rule": "{value} {operator}",
+    "ruleWithCompare": "{value} {operator} {compare}",
+    "unsetValue": "unset",
+    "unsetCompare": "(unset)",
+    "if": "If {rule}",
+    "while": "While {rule}",
+    "moreRules": "{condition} ({count, plural, one {# more rule} other {# more rules}})",
+    "match": "Match {value}",
+    "times": "{count, plural, one {# time} other {# times}}",
+    "whileUpTo": "{condition} (up to {count, plural, one {# iteration} other {# iterations}})",
+    "goBack": "To {target}, up to {count, plural, one {# time} other {# times}}",
+    "noTarget": "(no target)",
+    "usesInput": "Uses workflow input → {key}",
+    "usesOutput": "Uses {step} → {output}"
+  },
+  "inspector": {
+    "startSettings": "Start settings",
+    "start": "Start",
+    "close": "Close inspector",
+    "stepConfiguration": "Step configuration",
+    "startDescription": "How this workflow starts and the values it takes.",
+    "editStep": "Edit step",
+    "editStepDescription": "Edit the selected workflow step.",
+    "editVisually": "Edit visually",
+    "editYaml": "Edit YAML",
+    "tabs": {
+      "label": "Step details",
+      "settings": "Settings",
+      "output": "Output",
+      "lastRun": "Last run"
+    },
+    "emptyBranch": {
+      "title": "Add a step to this block",
+      "condition": "The Then branch needs at least one step.",
+      "repeat": "The repeat body needs at least one step.",
+      "switch": "Each case needs at least one step."
+    },
+    "issues": {
+      "title": "Broken step references",
+      "item": "{field} uses <code>{reference}</code>, {reason}",
+      "field": {
+        "source": "Source for {key}",
+        "switchValue": "Switch value",
+        "ruleValue": "Group {group}, rule {rule} value",
+        "ruleComparison": "Group {group}, rule {rule} comparison"
+      },
+      "reason": {
+        "unavailable": "which is unavailable at this step.",
+        "singleInput": "which must specify a single workflow input key.",
+        "missingInput": "which is missing from Workflow inputs.",
+        "wrongInputType": "but this field cannot use a {type} workflow input."
+      }
+    }
+  },
+  "stepMenu": {
+    "more": "More step actions",
+    "moveUp": "Move step up",
+    "moveDown": "Move step down",
+    "duplicate": "Duplicate",
+    "replace": "Replace block",
+    "replaceDescription": "The replacement starts with its default settings.",
+    "searchActions": "Search actions",
+    "delete": "Delete step"
+  },
+  "outputs": {
+    "empty": "This step has no outputs.",
+    "intro": "Later steps can use these values by referring to <code>{step}</code> in their fields.",
+    "thisStep": "this step"
+  },
+  "picker": {
+    "searchSteps": "Search steps",
+    "searchActions": "Search actions"
+  },
+  "blocks": {
+    "condition": "Choose between Then and Otherwise.",
+    "switch": "Choose the first case that matches a value.",
+    "repeat": "Run steps a fixed number of times or while a condition holds.",
+    "goBack": "Loop back to an earlier step, up to a set number of times. You can also drag from a step to an earlier one."
+  },
+  "library": {
+    "addItem": "Add {step}",
+    "dragHint": "Drag it onto the canvas, or click to add it after the selected step.",
+    "search": "Search steps",
+    "noMatch": "No step matches “{query}”.",
+    "groupSteps": "{group} steps",
+    "addStep": "Add step",
+    "addStepDescription": "Choose a step to add after the selected step.",
+    "label": "Step library",
+    "show": "Show step library",
+    "title": "Steps",
+    "fold": "Fold step library"
+  },
+  "canvas": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fitToView": "Fit to view",
+    "editorToolbar": "Workflow editor",
+    "addStep": "Add step",
+    "undo": "Undo",
+    "redo": "Redo",
+    "fit": "Fit",
+    "label": "Workflow canvas"
+  },
+  "outcomes": {
+    "change": "{outcome}: change what happens",
+    "choice": {
+      "continue": "Continue to the next step",
+      "runSteps": "Run steps, then continue",
+      "stop": "Stop the run",
+      "fail": "Fail the run"
+    },
+    "removePath": "Remove this path",
+    "title": "Outcomes",
+    "description": "A path runs its steps beside this step on the canvas, then the workflow continues. Until it has steps, the default applies.",
+    "timeLimit": "Time limit",
+    "timeLimitHint": "Leave empty for no limit beyond the step’s own waits.",
+    "timeLimitRange": "Enter {min} to {max} seconds.",
+    "seconds": "seconds",
+    "noLimit": "No limit",
+    "when": {
+      "onSuccess": "When it succeeds",
+      "onFailure": "When it fails",
+      "onTimeout": "When it times out"
+    },
+    "default": {
+      "onSuccess": "Default: continue to the next step",
+      "onFailure": "Default: fail the run",
+      "onTimeout": "Default: same as when it fails"
+    }
+  },
+  "yaml": {
+    "title": "YAML input",
+    "label": "Step input YAML",
+    "notAnObject": "Step input must be a YAML object.",
+    "invalid": "Invalid YAML."
+  },
+  "start": {
+    "paused": "{label} (paused)",
+    "edit": "Edit how the workflow starts and its inputs",
+    "title": "Start",
+    "manualAndAutomatic": "Manual and automatic starts",
+    "manual": "Started manually",
+    "noInputs": "No inputs. Select to add one.",
+    "more": "+{count}"
+  },
+  "end": {
+    "fail": "Fail run",
+    "stop": "Stop run"
+  },
+  "clipboard": {
+    "copied": "Block copied",
+    "copyFailed": "Could not copy block",
+    "pasted": "Block pasted",
+    "pasteFailed": "Could not paste block",
+    "notABlock": "Clipboard does not contain a workflow block"
+  },
+  "toolbar": {
+    "label": "Step actions",
+    "menu": "Step menu",
+    "delete": "Delete",
+    "loopBack": "Loop back from here",
+    "addFailurePath": "Add a path for failure",
+    "addTimeoutPath": "Add a path for timeout",
+    "continueOnFailure": "Continue if it fails"
+  },
+  "addStep": {
+    "title": "Add step",
+    "insertAt": "Insert step {position}",
+    "description": "Choose an action or a control block to insert.",
+    "search": "Search steps",
+    "paste": "Paste block",
+    "pasteAt": "Paste block {position}"
+  },
+  "insertPosition": {
+    "before": "before {step}",
+    "end": "at the end",
+    "branchEnd": "at the end of this branch"
+  },
+  "branches": {
+    "then": "Then",
+    "otherwise": "Otherwise",
+    "eachTime": "Each time",
+    "repeat": "Repeat",
+    "outcome": {
+      "success": "Succeeded",
+      "failure": "Failed",
+      "timeout": "Timed out"
+    },
+    "jumps": "up to {count}×"
+  },
+  "handles": {
+    "before": "Drag to add a step before this one, or to an earlier step to loop back to it",
+    "failure": "Drag to add what happens when this step fails, or to an earlier step to loop back to it",
+    "next": "Drag to add the next step, or to an earlier step to loop back to it"
+  },
+  "stepNode": {
+    "edit": "Edit step {position}: {step}",
+    "addCase": "Add case",
+    "addElseIf": "Add else if",
+    "addCaseDescription": "Add a case to this switch",
+    "addElseIfDescription": "Add another check that runs when this one does not match",
+    "addCaseLabel": "Add case: add a case to this switch",
+    "addElseIfLabel": "Add else if: add another check that runs when this one does not match",
+    "run": "Run",
+    "timesSuffix": "{count, plural, one {time} other {times}}",
+    "on": "on",
+    "off": "off",
+    "input": "input {name}",
+    "seconds": "{value} s",
+    "noSettings": "No settings",
+    "brokenReference": "Broken reference",
+    "goBackTo": "Go back to <mono>{target}</mono>",
+    "max": "Max"
+  },
+  "editor": {
+    "brokenReferences": "{count, plural, one {# step has broken references} other {# steps have broken references}}",
+    "invalidStepsHidden": "Some invalid steps are hidden. Fix the YAML before saving.",
+    "brokenReferencesDescription": "Select an affected step to fix its references before saving.",
+    "issueStep": "{step} ({id})"
+  },
+  "condition": {
+    "groupsHint": "All rules in a group must match. Any matching group passes.",
+    "or": "Or",
+    "addRule": "Add AND rule",
+    "addGroup": "Add OR group",
+    "value": "Value",
+    "operator": "Condition",
+    "delete": "Delete condition",
+    "compareWith": "Compare with"
+  },
+  "literal": {
+    "type": "Type",
+    "value": "Value",
+    "kind": {
+      "string": "Text",
+      "number": "Number",
+      "boolean": "Boolean",
+      "null": "Empty"
+    },
+    "true": "True",
+    "false": "False"
+  },
+  "blockSettings": {
+    "condition": "Condition",
+    "valueToMatch": "Value to match",
+    "cases": "Cases",
+    "casesDescription": "Runs the first exact match. Otherwise, the workflow uses the Otherwise branch when it has steps.",
+    "addCase": "Add case",
+    "caseValue": "Case {position} value",
+    "duplicateCase": "An earlier case already matches this value.",
+    "caseTypeMismatch": "This case has a different type from the value being matched.",
+    "deleteCase": "Delete case",
+    "mode": "Mode",
+    "modeCount": "Repeat a fixed number of times",
+    "modeWhile": "While condition is true",
+    "count": "Number of times",
+    "maxIterations": "Maximum iterations",
+    "maxIterationsWhile": "The condition is checked before each iteration. The body may run zero times.",
+    "maxIterationsCount": "This cap limits the number of repetitions.",
+    "chooseTarget": "Choose where to go back to",
+    "chooseTargetDescription": "A ref can only jump to an earlier step in its list, or to a block that contains it.",
+    "target": "Go back to",
+    "targetPlaceholder": "Choose a step",
+    "targetOption": "{step} ({id})",
+    "maxJumps": "Maximum jumps",
+    "maxJumpsDescription": "Counted across the whole run. Once spent, the workflow continues with the next step.",
+    "wholeNumber": "Enter a whole number from {min} to {max, number}."
+  },
+  "lastRun": {
+    "stepStatus": {
+      "success": "Passed",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    },
+    "stepLabel": "Last run: {status}",
+    "stepLabelWithDuration": "Last run: {status} in {duration}",
+    "summary": "Last run <strong>{status, select, queued {queued} running {running} success {passed} failed {failed} canceled {canceled} other {{status}}}</strong>",
+    "stepsDone": " · {count, plural, one {# step} other {# steps}} done",
+    "viewRun": "View run",
+    "neverRun": "This workflow hasn’t run yet.",
+    "result": "Result",
+    "duration": "Duration",
+    "run": "Run",
+    "stepNotRun": "This step didn’t run in the latest run."
+  },
+  "binding": {
+    "secret": "Secret",
+    "text": "Text",
+    "workflowInputs": "Workflow inputs",
+    "useInputOrOutput": "Use input or output",
+    "useOutput": "Use step output",
+    "changeSource": "Change source",
+    "useInputOrOutputFor": "Use input or output for {field}",
+    "useOutputFor": "Use step output for {field}",
+    "changeSourceFor": "Change source for {field}",
+    "valueFor": "Value for {field}",
+    "searchFor": "Search sources for {field}",
+    "searchInputsAndOutputs": "Search variables and step outputs",
+    "searchOutputs": "Search step outputs",
+    "acceptsTextInputs": "This field accepts text inputs.",
+    "noInputs": "Add a workflow input to set this value when the workflow runs.",
+    "addInput": "Add workflow input",
+    "secretInput": "Secret input",
+    "textInput": "Text input",
+    "unavailable": "Unavailable",
+    "quickInputsFor": "Use a workflow input for {field}",
+    "useInput": "Use input",
+    "useInputFor": "Use input {input} for {field}",
+    "useInputTitle": "Use {input} when the workflow runs",
+    "useFixedValue": "Use a fixed value",
+    "useFixedValueFor": "Use a fixed value for {field}",
+    "removeReferenceFor": "Remove output reference for {field}"
+  },
+  "reference": {
+    "runContext": "Run context",
+    "previousSteps": "Previous steps",
+    "enterValue": "Enter a value",
+    "literal": "Literal",
+    "unavailable": "{value} (unavailable)",
+    "placeholder": "Find a value or output",
+    "enteredValue": "Entered value"
+  }
+}
