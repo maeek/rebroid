@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
-import { egressGatewayOptionLabel } from '@/shared/model/network/egress-route'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
+import { useEgressRouteLabels } from './use-egress-route-labels'
 
 /**
  * Marks a device that reaches the internet through an egress gateway, without repeating gateway names in a list.
@@ -14,9 +14,10 @@ import type { AndroidEgressRoute } from '@/shared/contracts/application'
  */
 export const EgressRouteKey = ({ route, className }: { route: AndroidEgressRoute; className?: string }) => {
   const t = useTranslations('sharedUi.network')
+  const labels = useEgressRouteLabels()
   const down = !egressGatewayStatePresentation(route.state).routesTraffic
   const label = t('internetThrough', {
-    gateway: egressGatewayOptionLabel({ name: route.gatewayName, state: route.state })
+    gateway: labels.option({ name: route.gatewayName, state: route.state })
   })
   return (
     <Tooltip>

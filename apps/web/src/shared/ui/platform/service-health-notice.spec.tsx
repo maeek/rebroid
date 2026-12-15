@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ServiceHealthNotice } from '@/shared/ui/platform/service-health-notice'
+import { renderWithLocale } from '@/test/i18n'
 
 describe('ServiceHealthNotice', () => {
   it.each([
@@ -14,5 +15,20 @@ describe('ServiceHealthNotice', () => {
     expect(notice).toHaveAttribute('data-tone', tone)
     expect(notice).toHaveTextContent(label)
     expect(notice).toHaveTextContent('Firewall agent health.')
+  })
+
+  it('names the health state in the active language and keeps the service message as sent', () => {
+    renderWithLocale(
+      <ServiceHealthNotice health={{ status: 'disabled', ok: false, message: 'Firewall agent health.' }} />,
+      'pl'
+    )
+    expect(screen.getByRole('status')).toHaveTextContent('Wyłączone')
+    expect(screen.getByRole('status')).toHaveTextContent('Firewall agent health.')
+  })
+
+  it('explains an unchecked service in the active language', () => {
+    renderWithLocale(<ServiceHealthNotice />, 'pl')
+    expect(screen.getByRole('status')).toHaveTextContent('Nieznany')
+    expect(screen.getByRole('status')).toHaveTextContent('Nie udało się sprawdzić stanu usługi.')
   })
 })

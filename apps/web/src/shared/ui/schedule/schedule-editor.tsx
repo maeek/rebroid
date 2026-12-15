@@ -124,10 +124,10 @@ export const ScheduleEditor = ({
               <SelectContent>
                 {weekdays.map(day => (
                   <SelectItem
-                    key={day.value}
-                    value={day.value}
+                    key={day}
+                    value={day}
                   >
-                    {t('weekday', { day: day.value })}
+                    {t('weekday', { day })}
                   </SelectItem>
                 ))}
               </SelectContent>

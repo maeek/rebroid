@@ -17,15 +17,8 @@ export const defaultSchedule: ScheduleDraft = {
   monthDay: 1
 }
 
-export const weekdays = [
-  { value: '0', label: 'Sunday' },
-  { value: '1', label: 'Monday' },
-  { value: '2', label: 'Tuesday' },
-  { value: '3', label: 'Wednesday' },
-  { value: '4', label: 'Thursday' },
-  { value: '5', label: 'Friday' },
-  { value: '6', label: 'Saturday' }
-] as const
+/** Cron day-of-week values, Sunday first. The UI names them (sharedUi.schedule.weekday). */
+export const weekdays = ['0', '1', '2', '3', '4', '5', '6'] as const
 
 export const clampScheduleInteger = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, Math.trunc(Number.isFinite(value) ? value : minimum)))
@@ -67,7 +60,7 @@ const editableScheduleFromCron = (cronExpression: string): ScheduleDraft | undef
       ...defaultSchedule,
       frequency: 'weekly',
       time: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
-      weekday: weekdays.some(day => day.value === dayOfWeek) ? dayOfWeek : '0'
+      weekday: weekdays.some(day => day === dayOfWeek) ? dayOfWeek : '0'
     }
   }
   if (dayOfMonth && dayOfMonth !== '*' && month === '*' && dayOfWeek === '*') {

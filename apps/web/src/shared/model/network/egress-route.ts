@@ -3,13 +3,20 @@ import { egressGatewayStatePresentation } from './egress-gateway-state'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
 import type { EgressGatewayState } from '@/shared/contracts/egress-gateways'
 
+/** @deprecated English only. Use `useEgressRouteLabels().direct` from `@/shared/ui/network/use-egress-route-labels`. */
 export const directRouteLabel = 'Direct'
 
-/** "Sweden VPN · Connected", or "Direct" for a device that uses the server's own connection. */
+/**
+ * "Sweden VPN · Connected", or "Direct" for a device that uses the server's own connection.
+ * @deprecated English only. Use `useEgressRouteLabels().routeSummary`.
+ */
 export const egressRouteSummary = (route: AndroidEgressRoute | null) =>
   route ? egressGatewayOptionLabel({ name: route.gatewayName, state: route.state }) : directRouteLabel
 
-/** A gateway in a picker or a summary: its name and state. */
+/**
+ * A gateway in a picker or a summary: its name and state.
+ * @deprecated English only. Use `useEgressRouteLabels().option`.
+ */
 export const egressGatewayOptionLabel = ({ name, state }: { name: string; state: EgressGatewayState }) =>
   `${name} · ${egressGatewayStatePresentation(state).label}`
 

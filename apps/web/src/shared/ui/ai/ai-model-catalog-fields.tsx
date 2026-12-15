@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { aiModelRoleLabel, aiProviderKindLabel } from '@/shared/model/ai-model-catalog'
+import { useAiModelLabels } from './use-ai-model-labels'
 import type { AutomationAiModelCatalogProvider } from '@/shared/contracts/ai-provider'
 
 const CatalogSelect = ({
@@ -62,6 +62,7 @@ export const AiModelCatalogFields = ({
   isLoadingCatalog?: boolean
 }) => {
   const t = useTranslations('sharedUi.aiModel')
+  const labels = useAiModelLabels()
   const providerPlaceholder = vision ? t('visionProviderPlaceholder') : t('providerPlaceholder')
   const models = selectedProvider?.models ?? []
   return (
@@ -80,7 +81,7 @@ export const AiModelCatalogFields = ({
               label={provider.label}
             >
               <span>{provider.label}</span>
-              <span className='ml-2 text-xs text-foreground-muted'>{aiProviderKindLabel(provider.kind)}</span>
+              <span className='ml-2 text-xs text-foreground-muted'>{labels.providerKind(provider.kind)}</span>
             </SelectItem>
           ))}
         </CatalogSelect>
@@ -101,7 +102,7 @@ export const AiModelCatalogFields = ({
             <span className='min-w-0 truncate'>{model.label || model.id}</span>
             {model.defaultFor.length > 0 ? (
               <span className='ml-2 text-xs text-foreground-muted'>
-                {t('defaultFor', { roles: model.defaultFor.map(aiModelRoleLabel).join('/') })}
+                {t('defaultFor', { roles: model.defaultFor.map(labels.role).join('/') })}
               </span>
             ) : null}
           </SelectItem>

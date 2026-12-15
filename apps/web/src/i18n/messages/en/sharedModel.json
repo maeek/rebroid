@@ -1,0 +1,49 @@
+{
+  "ipv4Range": {
+    "single": "Single address",
+    "all": "All IPv4 addresses",
+    "count": "{count, plural, one {# address} other {# addresses}}"
+  },
+  "serviceHealth": {
+    "healthy": "Healthy",
+    "unhealthy": "Unhealthy",
+    "degraded": "Degraded",
+    "offline": "Offline",
+    "disabled": "Disabled",
+    "unknown": "Unknown",
+    "unknownDescription": "Service health could not be checked."
+  },
+  "egressGateway": {
+    "direct": "Direct",
+    "option": "{name} · {state}",
+    "state": {
+      "connected": "Connected",
+      "reconnecting": "Reconnecting",
+      "container-stopped": "Container stopped",
+      "tunnel-down": "Tunnel down",
+      "setup-required": "Setup required",
+      "failed": "Failing"
+    },
+    "stateDescription": {
+      "connected": "The VPN container is running and devices on this gateway reach the internet through it.",
+      "reconnecting": "Rebroid is connecting to the VPN container. Devices on this gateway have no internet until it connects.",
+      "container-stopped": "The VPN container is not running. Devices on this gateway have no internet until it runs.",
+      "tunnel-down": "The VPN container is running but its tunnel is down. Devices on this gateway have no internet until it is back.",
+      "setup-required": "Rebroid cannot attach the VPN container until you change it. Devices on this gateway have no internet until then.",
+      "failed": "Rebroid could not set up the gateway and keeps retrying. Devices on this gateway have no internet until it connects."
+    }
+  },
+  "aiModel": {
+    "none": "No model",
+    "providerKind": {
+      "openai": "OpenAI",
+      "openai-compatible": "OpenAI-compatible",
+      "ollama": "Ollama"
+    },
+    "role": {
+      "controller": "Device control",
+      "vision": "Vision",
+      "planner": "Planner"
+    }
+  }
+}

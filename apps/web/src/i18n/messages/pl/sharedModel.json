@@ -1,0 +1,49 @@
+{
+  "ipv4Range": {
+    "single": "Pojedynczy adres",
+    "all": "Wszystkie adresy IPv4",
+    "count": "{count, plural, one {# adres} few {# adresy} many {# adresów} other {# adresu}}"
+  },
+  "serviceHealth": {
+    "healthy": "Działa poprawnie",
+    "unhealthy": "Problemy",
+    "degraded": "Ograniczone działanie",
+    "offline": "Offline",
+    "disabled": "Wyłączone",
+    "unknown": "Nieznany",
+    "unknownDescription": "Nie udało się sprawdzić stanu usługi."
+  },
+  "egressGateway": {
+    "direct": "Bezpośrednio",
+    "option": "{name} · {state}",
+    "state": {
+      "connected": "Połączona",
+      "reconnecting": "Ponowne łączenie",
+      "container-stopped": "Kontener zatrzymany",
+      "tunnel-down": "Tunel nie działa",
+      "setup-required": "Wymaga konfiguracji",
+      "failed": "Błąd"
+    },
+    "stateDescription": {
+      "connected": "Kontener VPN działa, a urządzenia korzystające z tej bramy łączą się przez nią z internetem.",
+      "reconnecting": "Rebroid łączy się z kontenerem VPN. Urządzenia korzystające z tej bramy nie mają internetu, dopóki połączenie nie zostanie nawiązane.",
+      "container-stopped": "Kontener VPN nie działa. Urządzenia korzystające z tej bramy nie mają internetu, dopóki go nie uruchomisz.",
+      "tunnel-down": "Kontener VPN działa, ale jego tunel nie działa. Urządzenia korzystające z tej bramy nie mają internetu, dopóki tunel nie wróci.",
+      "setup-required": "Rebroid nie może podłączyć kontenera VPN, dopóki go nie zmienisz. Do tego czasu urządzenia korzystające z tej bramy nie mają internetu.",
+      "failed": "Rebroid nie mógł skonfigurować bramy i ponawia próby. Urządzenia korzystające z tej bramy nie mają internetu, dopóki połączenie nie zostanie nawiązane."
+    }
+  },
+  "aiModel": {
+    "none": "Brak modelu",
+    "providerKind": {
+      "openai": "OpenAI",
+      "openai-compatible": "Zgodny z OpenAI",
+      "ollama": "Ollama"
+    },
+    "role": {
+      "controller": "Sterowanie urządzeniem",
+      "vision": "Rozpoznawanie obrazu",
+      "planner": "Planowanie"
+    }
+  }
+}

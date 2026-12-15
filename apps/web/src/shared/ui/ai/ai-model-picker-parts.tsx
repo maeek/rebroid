@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { controlSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
-import { aiModelDisplayName, aiProviderKindLabel } from '@/shared/model/ai-model-catalog'
 import { AiHealthIcon, aiHealthStatus } from './ai-health-indicator'
+import { useAiModelLabels } from './use-ai-model-labels'
 import type { AutomationAiModelCatalogProvider, AutomationAiProviderHealth } from '@/shared/contracts/ai-provider'
 
 type CatalogModel = AutomationAiModelCatalogProvider['models'][number]
@@ -20,26 +20,29 @@ export const AiModelPickerReadonlyChip = ({
   isCheckingHealth?: boolean
   selectedModel?: CatalogModel
   selectedProvider?: AutomationAiModelCatalogProvider
-}) => (
-  <div
-    className={cn(
-      'inline-flex h-8 min-w-0 max-w-full items-center justify-start gap-2 rounded-control px-2.5 text-sm font-medium',
-      controlSurfaceClassName
-    )}
-  >
-    <span className='min-w-0 truncate text-xs font-medium'>{aiModelDisplayName(selectedModel)}</span>
-    {selectedProvider ? (
-      <span className='shrink-0 text-xs text-foreground-muted'>{aiProviderKindLabel(selectedProvider.kind)}</span>
-    ) : null}
-    {(health && health.status !== 'ok') || isCheckingHealth ? (
-      <AiHealthIcon
-        health={health ?? null}
-        isChecking={Boolean(isCheckingHealth)}
-        className='size-3.5'
-      />
-    ) : null}
-  </div>
-)
+}) => {
+  const labels = useAiModelLabels()
+  return (
+    <div
+      className={cn(
+        'inline-flex h-8 min-w-0 max-w-full items-center justify-start gap-2 rounded-control px-2.5 text-sm font-medium',
+        controlSurfaceClassName
+      )}
+    >
+      <span className='min-w-0 truncate text-xs font-medium'>{labels.modelName(selectedModel)}</span>
+      {selectedProvider ? (
+        <span className='shrink-0 text-xs text-foreground-muted'>{labels.providerKind(selectedProvider.kind)}</span>
+      ) : null}
+      {(health && health.status !== 'ok') || isCheckingHealth ? (
+        <AiHealthIcon
+          health={health ?? null}
+          isChecking={Boolean(isCheckingHealth)}
+          className='size-3.5'
+        />
+      ) : null}
+    </div>
+  )
+}
 
 export const AiModelPickerTrigger = ({
   health,
@@ -53,16 +56,17 @@ export const AiModelPickerTrigger = ({
   selectedModel?: CatalogModel
 } & ComponentProps<'button'>) => {
   const t = useTranslations('sharedUi.aiModel')
+  const labels = useAiModelLabels()
   return (
     <Button
       type='button'
       size='sm'
       variant='ghost'
-      aria-label={t('agentSettings', { model: aiModelDisplayName(selectedModel) })}
+      aria-label={t('agentSettings', { model: labels.modelName(selectedModel) })}
       {...props}
       className={cn('min-w-0 max-w-full justify-start gap-1.5 text-foreground-muted hover:text-foreground', className)}
     >
-      <span className='min-w-0 truncate text-xs font-medium'>{aiModelDisplayName(selectedModel)}</span>
+      <span className='min-w-0 truncate text-xs font-medium'>{labels.modelName(selectedModel)}</span>
       {(health && health.status !== 'ok') || isCheckingHealth ? (
         <AiHealthIcon
           health={health ?? null}

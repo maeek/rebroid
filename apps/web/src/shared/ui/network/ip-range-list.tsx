@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { FieldValidation } from '@/components/ui/field-validation'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
-import { ipv4RangeSizeLabel } from '@/shared/model/network/ipv4-range'
+import { ipv4RangeSize } from '@/shared/model/network/ipv4-range'
 
 const rowClassName = 'flex min-h-12 min-w-0 items-center gap-3 rounded-control px-3 py-2 touch:min-h-14'
 const glyphClassName = 'grid size-8 shrink-0 place-items-center rounded-control [&_svg]:size-4'
@@ -33,11 +33,16 @@ export const IpRangeListItem = ({
   onRemove?: (trigger: HTMLButtonElement) => void
 }) => {
   const t = useTranslations('sharedUi.network')
+  const rangeT = useTranslations('sharedModel.ipv4Range')
   const match = /^([^/:]+):(\d+)$/.exec(cidr)
   const endpoint = match ? { host: match[1], port: match[2] } : undefined
   const [address, prefix] = endpoint ? [endpoint.host] : cidr.split('/')
   const single = !prefix || prefix === '32'
-  const size = endpoint ? t('singleAddressPort', { port: endpoint.port }) : ipv4RangeSizeLabel(cidr)
+  const range = endpoint ? undefined : ipv4RangeSize(cidr)
+  let size: string | undefined
+  if (endpoint) size = t('singleAddressPort', { port: endpoint.port })
+  else if (range?.kind === 'count') size = rangeT('count', { count: range.count })
+  else if (range) size = rangeT(range.kind)
   return (
     <li className={cn(rowClassName, 'bg-control/60 oled:bg-surface-floating-control')}>
       <span

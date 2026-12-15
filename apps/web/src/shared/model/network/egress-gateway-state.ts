@@ -52,7 +52,10 @@ const presentations: Record<EgressGatewayState, EgressGatewayStatePresentation> 
   }
 }
 
-/** How the console names a gateway state; shared by the gateway list and the device route views. */
+/**
+ * How the console names a gateway state; shared by the gateway list and the device route views.
+ * `label` and `description` are English: show them through `useEgressRouteLabels()` (`@/shared/ui/network`).
+ */
 export const egressGatewayStatePresentation = (state: EgressGatewayState) => presentations[state]
 
 let regionNames: Intl.DisplayNames | undefined
