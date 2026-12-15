@@ -27,7 +27,12 @@ import { cn } from '@/lib/utils'
 import { addWebhookListenerAction, createWebhookAction } from '@/server/orchestrator/automations/webhook-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { SecretReveal } from '@/shared/ui/secret-reveal'
-import { bindingIssue, listenerBindings, ListenerInputs } from '../../pages/webhooks/listener-inputs'
+import {
+  bindingIssue,
+  listenerBindings,
+  ListenerInputs,
+  useBindingIssueText
+} from '../../pages/webhooks/listener-inputs'
 import { ListenerTargetFields, useListenerTarget } from '../../pages/webhooks/listener-target'
 import { WebhookExpiryField, WebhookMethodField } from '../../pages/webhooks/method-field'
 import type { TriggerApplication } from '../triggers/automation-trigger-resource-options'
@@ -73,6 +78,7 @@ export function AddTriggerDialog({
 }) {
   const t = useTranslations('automationEditor.addTrigger')
   const failureText = useFailureText()
+  const issueText = useBindingIssueText()
   const router = useRouter()
   const sourceId = useId()
   const target = useListenerTarget(targets)
@@ -104,7 +110,7 @@ export function AddTriggerDialog({
     if (!ready || workflow.inputRevision === undefined) return
     const issue = bindingIssue(workflow, bindings)
     if (issue) {
-      setError(issue)
+      setError(issueText(issue))
       return
     }
     setPending(true)

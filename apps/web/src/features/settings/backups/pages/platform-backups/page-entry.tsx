@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { BackupsPage } from '../../backups-page'
 import { loadPlatformBackupsPageData } from './page-data.server'
@@ -6,12 +7,13 @@ export async function PlatformBackupsPageEntry() {
   const result = await loadPlatformBackupsPageData()
 
   if (!result.ok) {
+    const t = await getTranslations('settingsBackups.page')
     return (
       <PlatformRouteUnavailable
         requestId={result.requestId}
-        title='Backups'
-        description='Back up accounts, devices, workflows and settings to a file on the host, and download it.'
-        section={{ label: 'Administration' }}
+        title={t('title')}
+        description={t('unavailableDescription')}
+        section={{ label: t('section') }}
       />
     )
   }

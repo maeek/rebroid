@@ -17,11 +17,11 @@ import { toast } from '@/hooks/use-toast'
 import { DateTimeValue } from '@/shared/ui/date-time-value'
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { ScheduleValue } from '@/shared/ui/schedule/schedule-value'
-import { deliveryStatusLabels } from '../../pages/webhooks/editor-grids'
+import { useDeliveryStatusLabel } from '../../pages/webhooks/editor-grids'
 import { RemoveListener } from '../../pages/webhooks/endpoint-actions'
 import { WebhookListenerDialog } from '../../pages/webhooks/listener-dialog'
 import { webhookHref } from '../../pages/webhooks/webhook-href'
-import { useWebhookStatusTime, webhookStatus } from '../../pages/webhooks/webhook-status'
+import { useWebhookStateLabel, useWebhookStatusTime, webhookState } from '../../pages/webhooks/webhook-status'
 import { getScheduleCron } from '../triggers/automation-trigger-utils'
 import { AutomationTriggersPage, useInlineScheduleActions } from '../triggers/automation-triggers-page'
 import { AddTriggerDialog } from './webhook-trigger-dialog'
@@ -118,6 +118,8 @@ function WorkflowStartSummary({
   }, [])
   const headingId = useId()
   const now = useWebhookStatusTime(data.endpoints)
+  const deliveryStatusLabel = useDeliveryStatusLabel()
+  const webhookStateLabel = useWebhookStateLabel()
   const { targets } = data
   const targetName = (id: string) => targets.find(item => item.id === id)?.name ?? id
   const listenerProps = {
@@ -234,7 +236,7 @@ function WorkflowStartSummary({
             <div className='grid min-w-0 gap-1'>
               <div className='flex flex-wrap items-baseline gap-x-2'>
                 <strong className='text-sm font-medium'>{endpoint.name}</strong>
-                <span className='text-xs text-foreground-muted'>{webhookStatus(endpoint, now)}</span>
+                <span className='text-xs text-foreground-muted'>{webhookStateLabel(webhookState(endpoint, now))}</span>
               </div>
               <span className='text-xs text-foreground-muted'>
                 {t('incomingWebhook', { target: targetName(listener.targetDeviceId) })}
@@ -250,7 +252,7 @@ function WorkflowStartSummary({
               {delivery && outcome && (
                 <span className='text-xs'>
                   {t.rich('latestDelivery', {
-                    status: deliveryStatusLabels[outcome.status],
+                    status: deliveryStatusLabel(outcome.status),
                     time: () => (
                       <DateTimeValue
                         compact

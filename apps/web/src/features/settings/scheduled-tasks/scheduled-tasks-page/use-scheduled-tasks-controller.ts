@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   defaultForm,
   normalizePayload,
@@ -22,6 +23,7 @@ import type { FormState, ScheduledTasksPageProps } from '@/features/settings/sch
 import type { ScheduledTask } from '@/shared/contracts/scheduled-task'
 
 export const useScheduledTasksController = ({ initialActions, initialTasks }: ScheduledTasksPageProps) => {
+  const t = useTranslations('settingsScheduledTasks.controller')
   const failureText = useFailureText()
   const firstActionType = initialActions[0]?.type ?? 'clean_orphaned_apk_files'
   const [tasks, setTasks] = useState(initialTasks)
@@ -100,10 +102,10 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
       replaceTask(saved)
       setIsFormOpen(false)
       resetForm()
-      toast({ title: form.id ? 'Scheduled task updated' : 'Scheduled task created' })
+      toast({ title: form.id ? t('updated') : t('created') })
     } catch (error) {
       toast({
-        title: 'Could not save scheduled task',
+        title: t('saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -121,7 +123,7 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     } catch (error) {
       if (quiet) throw error
       toast({
-        title: 'Could not update scheduled task',
+        title: t('updateFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -137,18 +139,18 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
     try {
       const response = await runScheduledTaskNowAction(task.id)
       if (!response.ok && response.error.code === 'conflict') {
-        if (quiet) throw new Error(`${task.name} is already running.`)
-        toast({ title: 'Already running', description: task.name })
+        if (quiet) throw new Error(t('alreadyRunningError', { name: task.name }))
+        toast({ title: t('alreadyRunning'), description: task.name })
         return
       }
       const result = unwrapActionResult(response)
       replaceTask(result)
-      if (result.lastStatus === 'failed') throw new Error('The task reported a failed run. Check its last result.')
-      if (!quiet) toast({ title: 'Scheduled task completed' })
+      if (result.lastStatus === 'failed') throw new Error(t('runReportedFailure'))
+      if (!quiet) toast({ title: t('completed') })
     } catch (error) {
       if (quiet) throw error
       toast({
-        title: 'Could not run scheduled task',
+        title: t('runFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -167,11 +169,11 @@ export const useScheduledTasksController = ({ initialActions, initialTasks }: Sc
         setIsFormOpen(false)
         resetForm()
       }
-      if (!quiet) toast({ title: 'Scheduled task deleted' })
+      if (!quiet) toast({ title: t('deleted') })
     } catch (error) {
       if (quiet) throw error
       toast({
-        title: 'Could not delete scheduled task',
+        title: t('deleteFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })

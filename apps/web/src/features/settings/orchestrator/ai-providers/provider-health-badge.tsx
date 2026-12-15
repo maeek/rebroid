@@ -2,6 +2,7 @@
 
 import { IconRefresh } from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,10 +19,14 @@ const healthTone = (health: AutomationAiProviderHealth | null): SurfaceTone => {
   return 'neutral'
 }
 
-const healthMessage = (health: AutomationAiProviderHealth | null, isChecking: boolean) => {
-  if (isChecking && !health) return 'Checking selected provider/model...'
+const healthMessage = (
+  health: AutomationAiProviderHealth | null,
+  isChecking: boolean,
+  t: (key: 'checking' | 'notChecked') => string
+) => {
+  if (isChecking && !health) return t('checking')
   if (health?.message) return health.message
-  return 'Health has not been checked yet.'
+  return t('notChecked')
 }
 
 const healthQueryKey = (provider: AutomationAiProvider, modelId?: string) =>
@@ -38,6 +43,7 @@ const healthQueryKey = (provider: AutomationAiProvider, modelId?: string) =>
 
 const readProviderHealth = async (
   failureText: FailureText,
+  fallback: string,
   providerId: string,
   modelId?: string
 ): Promise<AutomationAiProviderHealth> => {
@@ -49,7 +55,7 @@ const readProviderHealth = async (
       providerId,
       ...(modelId ? { modelId } : {}),
       status: 'error',
-      message: failureText.message(error, 'Could not check the provider. Try again.'),
+      message: failureText.message(error, fallback),
       checkedAt: new Date().toISOString()
     }
   }
@@ -60,9 +66,10 @@ const healthStaleTimeMs = 5 * 60 * 1000
 
 const useProviderHealth = (provider: AutomationAiProvider, selectedModelId?: string, autoCheck = false) => {
   const failureText = useFailureText()
+  const t = useTranslations('settingsOrchestrator.ai.health')
   const query = useQuery({
     queryKey: healthQueryKey(provider, selectedModelId),
-    queryFn: () => readProviderHealth(failureText, provider.id, selectedModelId),
+    queryFn: () => readProviderHealth(failureText, t('checkFailed'), provider.id, selectedModelId),
     enabled: autoCheck,
     staleTime: healthStaleTimeMs,
     gcTime: healthStaleTimeMs,
@@ -99,6 +106,7 @@ export const ProviderHealthBadge = ({
     provider.models.find(model => model.enabled && model.defaultFor.length > 0)?.id ??
     provider.models.find(model => model.enabled)?.id
   const { checkHealth, health, isChecking, isManualChecking } = useProviderHealth(provider, selectedModelId, autoCheck)
+  const t = useTranslations('settingsOrchestrator.ai.health')
 
   return (
     <div className={cn('flex min-w-0 items-center gap-2', compact && 'text-xs')}>
@@ -113,7 +121,7 @@ export const ProviderHealthBadge = ({
           size='icon-md'
           className={cn('size-7 shrink-0', styles.settingsIconAction)}
           disabled={disabled || isManualChecking}
-          aria-label='Check AI provider health'
+          aria-label={t('check')}
           onClick={checkHealth}
         >
           <IconRefresh
@@ -166,6 +174,7 @@ export const ProviderHealthBannerContent = ({
   onCheck?: () => void
   loading?: boolean
 }) => {
+  const t = useTranslations('settingsOrchestrator.ai.health')
   return (
     <Surface
       level='band'
@@ -188,7 +197,7 @@ export const ProviderHealthBannerContent = ({
               className='block h-5 w-40 max-w-full'
             />
           ) : (
-            healthMessage(health, isChecking)
+            healthMessage(health, isChecking, t)
           )}
         </span>
       </div>
@@ -196,12 +205,12 @@ export const ProviderHealthBannerContent = ({
         type='button'
         variant='secondary'
         pending={isManualChecking}
-        pendingLabel='Checking…'
+        pendingLabel={t('checkPending')}
         disabled={disabled || loading}
-        aria-label='Check AI provider health'
+        aria-label={t('check')}
         onClick={onCheck}
       >
-        <IconRefresh className='size-4' /> Check connection
+        <IconRefresh className='size-4' /> {t('checkConnection')}
       </MutationButton>
     </Surface>
   )

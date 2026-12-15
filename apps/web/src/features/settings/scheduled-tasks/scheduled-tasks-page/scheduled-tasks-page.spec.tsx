@@ -5,6 +5,7 @@ import { toast } from '@/hooks/use-toast'
 import { runScheduledTaskNowAction, updateScheduledTaskAction } from '@/server/orchestrator/scheduled-tasks/actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { renderWithLocale } from '@/test/i18n'
 import { ScheduledTasksPage } from './scheduled-tasks-page'
 import { schedulerPreviewActions, schedulerPreviewTasks } from './scheduled-tasks-preview'
 
@@ -176,5 +177,43 @@ describe('Scheduler page', () => {
     expect(runScheduledTaskNowAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Run now' }))
     await waitFor(() => expect(runScheduledTaskNowAction).toHaveBeenCalledWith(task.id))
+  })
+
+  it('shows groups, counts and retention in Polish', () => {
+    renderWithLocale(
+      <ScheduledTasksPage
+        initialActions={schedulerPreviewActions}
+        initialTasks={schedulerPreviewTasks}
+      />,
+      'pl',
+      { wrapper: QueryClientWrapper }
+    )
+    for (const group of ['Czyszczenie Dockera', 'Przechowywanie danych', 'Integralność', 'Zadania niestandardowe'])
+      expect(screen.getByText(group, { exact: true })).toBeVisible()
+    expect(screen.getByText(/5 zadań · zaplanowane: 3 · wstrzymane: 2\./)).toBeVisible()
+    expect(screen.getByText('1 zadanie nie powiodło się przy ostatnim uruchomieniu')).toBeVisible()
+  })
+
+  it('shows the retention period in Polish', () => {
+    const task = {
+      ...schedulerPreviewTasks[0],
+      id: 'build-history',
+      name: 'Image build history retention',
+      actionType: 'clean_image_build_history',
+      payload: { retentionDays: 22 }
+    } as const
+    renderWithLocale(
+      <ScheduledTasksPage
+        initialActions={[]}
+        initialTasks={[task]}
+      />,
+      'pl',
+      { wrapper: QueryClientWrapper }
+    )
+    const row = screen.getByRole('row', { name: /Image build history retention/ })
+    expect(within(row).getByText('Wbudowane · 22 dni')).toBeVisible()
+    expect(
+      within(row).getByRole('button', { name: 'Uruchom teraz zadanie Image build history retention' })
+    ).toBeVisible()
   })
 })

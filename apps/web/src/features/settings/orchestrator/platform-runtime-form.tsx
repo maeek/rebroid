@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Notice } from '@/components/ui/notice'
 import { PlatformRuntimeFieldsSection } from '@/features/settings/orchestrator/platform-runtime-fields-section'
@@ -51,6 +52,7 @@ export const PlatformRuntimeForm = ({
   unavailable?: boolean
 }) => {
   const failureText = useFailureText()
+  const t = useTranslations('settingsOrchestrator')
   const { isRefreshing: refreshing, refresh } = useRouterRefresh()
   const [form, setForm] = useState({ settings: initialSettings, savedSettings: initialSettings })
   const { settings, savedSettings } = form
@@ -87,7 +89,7 @@ export const PlatformRuntimeForm = ({
       setRenderingSaveOpen(false)
     } catch (error) {
       toast({
-        title: 'Could not save settings',
+        title: t('runtime.saveFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -103,10 +105,10 @@ export const PlatformRuntimeForm = ({
       const saved = await resetOrchestratorUiSettings()
       setForm({ settings: saved, savedSettings: saved })
       setRestoreOpen(false)
-      toast({ title: 'Runtime defaults restored', variant: 'success' })
+      toast({ title: t('runtime.restored'), variant: 'success' })
     } catch (error) {
       toast({
-        title: 'Could not restore defaults',
+        title: t('runtime.restoreFailed'),
         ...failureText.toastFields(error),
         variant: 'danger'
       })
@@ -120,8 +122,8 @@ export const PlatformRuntimeForm = ({
       {unavailable ? (
         <Notice
           tone='warning'
-          title='Runtime defaults could not be refreshed'
-          description='Your draft is kept. Settings and maintenance will be available when the runtime service responds.'
+          title={t('runtime.refreshFailedTitle')}
+          description={t('runtime.refreshFailedDescription')}
           retry={{ pending: refreshing, onRetry: refresh }}
         />
       ) : null}
@@ -162,30 +164,29 @@ export const PlatformRuntimeForm = ({
       <ConfirmMutationDialog
         open={renderingSaveOpen}
         onOpenChange={setRenderingSaveOpen}
-        title='Save Android rendering changes?'
-        description='Stop and start affected Redroid apps to apply the new setting. Replacing a container can clear temporary data. Persistent profiles are kept.'
+        title={t('runtime.renderingConfirm.title')}
+        description={t('runtime.renderingConfirm.description')}
         details={{
-          label: 'ADB recovery steps',
-          content:
-            'If an app cannot connect to ADB after starting, use Restart display service in Administration → Casting, then retry the app. Restarting the sidecar interrupts active display sessions.'
+          label: t('runtime.renderingConfirm.detailsLabel'),
+          content: t('runtime.renderingConfirm.details')
         }}
-        confirmLabel='Save rendering change'
+        confirmLabel={t('runtime.renderingConfirm.confirm')}
         confirmDisabled={isBusy || !patch.androidRendering || !renderingValid}
         tone='warning'
         pending={operation === 'save'}
-        pendingLabel='Saving…'
+        pendingLabel={t('saving')}
         onConfirm={() => void saveSettings()}
       />
       <ConfirmMutationDialog
         open={restoreOpen}
         onOpenChange={setRestoreOpen}
-        title='Restore runtime defaults?'
-        description='Replace unsaved edits and immediately restore defaults for new apps, cleanup on stop, APK uploads, and service connections. Existing app definitions and the app data deletion policy are kept.'
-        confirmLabel='Restore defaults'
+        title={t('runtime.restoreConfirm.title')}
+        description={t('runtime.restoreConfirm.description')}
+        confirmLabel={t('runtime.restoreConfirm.confirm')}
         confirmDisabled={unavailable}
         tone='warning'
         pending={operation === 'restore'}
-        pendingLabel='Restoring…'
+        pendingLabel={t('runtime.restoreConfirm.pending')}
         onConfirm={() => void restoreSettings()}
       />
     </PlatformRuntimePageLayout>

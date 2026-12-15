@@ -1,0 +1,362 @@
+{
+  "section": "Administration",
+  "saving": "Saving…",
+  "save": "Save",
+  "runtime": {
+    "title": "Android defaults",
+    "description": "Apply to every Android app that doesn’t override them. Viewer and list settings are in <link>Viewer defaults</link>.",
+    "formLabel": "Runtime defaults",
+    "image": {
+      "title": "Runtime image",
+      "description": "The ReDroid image new and restarted apps use.",
+      "defaultImage": "Default image",
+      "defaultImageDescription": "Used when an app has no image override. Pick a local image or enter a reference.",
+      "registry": "Image registry",
+      "registryDescription": "Optional prefix for image names without a registry host, such as <code>registry.local:5000</code>.",
+      "registryPlaceholder": "None (Docker Hub)"
+    },
+    "rendering": {
+      "title": "Rendering",
+      "description": "How ReDroid draws Android apps. Running apps keep their mode until they restart.",
+      "mode": "Rendering mode",
+      "modeDescription": "Software works everywhere. Host GPU is faster and needs <link>host setup</link>.",
+      "software": "Software",
+      "host": "Host GPU",
+      "device": "GPU render device",
+      "deviceDescription": "DRM render node on the Linux host running Docker.",
+      "allMatch": "{count, plural, one {All # runtime match} other {All # runtimes match}}",
+      "needRestart": "{count, plural, one {# runtime needs a restart} other {# runtimes need a restart}}",
+      "notRecorded": "{count, plural, one {# runtime not recorded} other {# runtimes not recorded}}",
+      "unverified": "Hardware rendering is unverified.",
+      "applyHint": "Stop and start an app to apply the saved mode. Persistent profiles are kept."
+    },
+    "lifecycle": {
+      "title": "Lifecycle",
+      "description": "When idle apps stop and what stopping removes.",
+      "keepRunning": "Keep devices running",
+      "keepRunningDescription": "Idle apps keep running until someone stops them. Apps can override this.",
+      "stopAfter": "Stop inactive apps after",
+      "stopAfterKeepRunning": "Turn off Keep devices running to set a timeout.",
+      "stopAfterDescription": "Apps can override this.",
+      "minutes": "minutes",
+      "cleanupOnStop": "Free Docker resources when an app stops",
+      "cleanupOnStopDescription": "Removes the app’s container, network, and temporary volumes after a manual stop or inactivity timeout. Persistent profiles are kept."
+    },
+    "uploads": {
+      "title": "Uploads",
+      "description": "Limits for APKs added to the platform.",
+      "maxApkSize": "Max APK size",
+      "maxApkSizeDescription": "Applies to every APK upload."
+    },
+    "dockerCleanup": {
+      "title": "Docker cleanup",
+      "description": "Housekeeping for the Docker host runs on its own.",
+      "itemTitle": "Images, containers, networks and volumes",
+      "itemDescription": "Run cleanup now or on a schedule from Maintenance tasks.",
+      "open": "Open maintenance tasks"
+    },
+    "danger": {
+      "title": "Danger zone",
+      "description": "Settings and actions that delete data.",
+      "removeData": "Delete app data when an app is removed",
+      "removeDataDescription": "Persistent storage and stored APKs are deleted permanently. Turn off to keep them.",
+      "restoreTitle": "Restore runtime defaults",
+      "restoreDescription": "Discards unsaved edits and immediately restores the values on this page and optional service connections. The app data setting above is kept.",
+      "restore": "Restore defaults…"
+    },
+    "saveFailed": "Could not save settings",
+    "restored": "Runtime defaults restored",
+    "restoreFailed": "Could not restore defaults",
+    "refreshFailedTitle": "Runtime defaults could not be refreshed",
+    "refreshFailedDescription": "Your draft is kept. Settings and maintenance will be available when the runtime service responds.",
+    "renderingConfirm": {
+      "title": "Save Android rendering changes?",
+      "description": "Stop and start affected Redroid apps to apply the new setting. Replacing a container can clear temporary data. Persistent profiles are kept.",
+      "detailsLabel": "ADB recovery steps",
+      "details": "If an app cannot connect to ADB after starting, use Restart display service in Administration → Casting, then retry the app. Restarting the sidecar interrupts active display sessions.",
+      "confirm": "Save rendering change"
+    },
+    "restoreConfirm": {
+      "title": "Restore runtime defaults?",
+      "description": "Replace unsaved edits and immediately restore defaults for new apps, cleanup on stop, APK uploads, and service connections. Existing app definitions and the app data deletion policy are kept.",
+      "confirm": "Restore defaults",
+      "pending": "Restoring…"
+    },
+    "unavailable": {
+      "title": "Runtime defaults unavailable",
+      "description": "Runtime settings could not be loaded. Check that the orchestrator and Docker are available, then try again.",
+      "back": "Go to overview"
+    }
+  },
+  "ai": {
+    "title": "AI",
+    "description": "Manage model providers and AI-assisted automation.",
+    "unavailableDescription": "Configure OpenAI, Ollama, and OpenAI-compatible providers used by AI automation steps.",
+    "providerTitle": "AI provider",
+    "providerDescription": "Manage provider models and connection settings.",
+    "addProvider": "Add provider",
+    "suggestions": {
+      "label": "Context suggestions",
+      "description": "Generate prompt suggestions in app sessions. Changes save immediately.",
+      "saveFailed": "Could not save AI settings"
+    },
+    "create": {
+      "incomplete": "Enter a provider ID, base URL, and an API key for OpenAI.",
+      "created": "AI provider created"
+    },
+    "bulk": {
+      "enabled": "Providers enabled",
+      "disabled": "Providers disabled",
+      "updateFailed": "Could not update all providers",
+      "deletedOne": "AI provider deleted",
+      "deletedMany": "AI providers deleted",
+      "deleteFailedOne": "Could not delete AI provider",
+      "deleteFailedMany": "Could not delete all AI providers"
+    },
+    "deleteConfirm": {
+      "titleOne": "Delete “{name}”?",
+      "titleMany": "{count, plural, one {Delete # AI provider?} other {Delete # AI providers?}}",
+      "description": "Rebroid deletes the provider settings and model assignments. Dependent automations may stop working until you configure another provider.",
+      "confirmOne": "Delete provider",
+      "confirmMany": "Delete providers",
+      "pending": "Deleting…"
+    },
+    "billing": {
+      "rejected": "OpenAI rejected a model request on <time>{date}</time>."
+    },
+    "providers": {
+      "title": "Providers",
+      "description": "Manage connections, registered models, and defaults for each provider.",
+      "search": "Search AI providers",
+      "gridLabel": "AI providers",
+      "emptyTitle": "No providers configured",
+      "emptyDescription": "Add a provider to connect your models.",
+      "columns": {
+        "provider": "Provider",
+        "connection": "Connection",
+        "models": "Models",
+        "status": "Status",
+        "health": "Health"
+      },
+      "configured": "{count, plural, one {# configured} other {# configured}}",
+      "enabledCount": "{count, plural, one {# enabled} other {# enabled}}",
+      "enableSelected": "Enable selected",
+      "disableSelected": "Disable selected",
+      "deleteSelected": "Delete selected",
+      "enableSelectedCount": "Enable selected ({count})",
+      "disableSelectedCount": "Disable selected ({count})",
+      "deleteSelectedCount": "Delete selected ({count})",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "status": {
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "health": {
+      "checking": "Checking selected provider/model...",
+      "notChecked": "Health has not been checked yet.",
+      "checkFailed": "Could not check the provider. Try again.",
+      "check": "Check AI provider health",
+      "checkConnection": "Check connection",
+      "checkPending": "Checking…"
+    },
+    "editor": {
+      "available": "Available for automation",
+      "disabled": "Disabled for automation",
+      "navigation": "AI provider navigation",
+      "models": "Models",
+      "connection": "Connection",
+      "unsaved": "Unsaved changes"
+    },
+    "connection": {
+      "title": "Connection",
+      "description": "Connect to a hosted API or a local model server.",
+      "enabled": "Available for automation",
+      "enabledDescription": "Enabled models appear in automation when their purposes match.",
+      "provider": "Provider",
+      "kinds": {
+        "openai": "OpenAI",
+        "ollama": "Ollama",
+        "openaiCompatible": "OpenAI-compatible server"
+      },
+      "apiKey": "API key",
+      "apiKeySaved": "Replace the masked value to change your saved key.",
+      "apiKeyOpenAi": "Use an OpenAI API key from the project that will run your workflows.",
+      "apiKeyOptional": "Optional. Enter a key if your server requires one.",
+      "baseUrl": "Base URL",
+      "baseUrlDescription": "Use an address reachable by the orchestrator. Compatible servers usually end in /v1.",
+      "advanced": "Advanced connection settings",
+      "displayName": "Display name",
+      "providerId": "Provider ID",
+      "providerIdEdit": "Used by existing workflows.",
+      "providerIdCreate": "Stable identifier used by workflows.",
+      "protocol": "Transport protocol",
+      "protocols": {
+        "openaiChatCompletions": "OpenAI Chat Completions",
+        "ollamaNativeChat": "Ollama native chat"
+      },
+      "flavor": "Server flavor",
+      "flavors": {
+        "auto": "Auto-detect"
+      }
+    },
+    "dialog": {
+      "title": "Add AI provider",
+      "description": "Connect a provider to draft workflows and use AI in automations.",
+      "starterModel": "Add GPT-5.6 Luna",
+      "starterModelDescription": "Use Luna for workflow drafts. Turn this off to choose a different model after connecting.",
+      "chooseLater": "Choose a model after connecting to your server.",
+      "connectFailed": "Could not connect provider",
+      "connecting": "Connecting…",
+      "connectOpenAi": "Connect OpenAI",
+      "connect": "Connect provider"
+    },
+    "purposes": {
+      "legend": "Use this model for",
+      "hint": "Assign purposes supported by the model. These assignments do not add model capabilities.",
+      "none": "No purpose assigned",
+      "controller": {
+        "label": "Device control",
+        "description": "Choose and execute actions on Android devices."
+      },
+      "planner": {
+        "label": "Planning",
+        "description": "Plan automation steps. Also available for device control."
+      },
+      "vision": {
+        "label": "Screen understanding",
+        "description": "Interpret screenshots for automation."
+      }
+    },
+    "defaults": {
+      "title": "Defaults by purpose",
+      "description": "Used within this provider when an automation does not select a specific model. Save to apply changes.",
+      "loading": "Loading models…",
+      "none": "No enabled model assigned"
+    },
+    "models": {
+      "title": "Models",
+      "description": "Choose a model to edit its name or purposes.",
+      "add": "Add model",
+      "saveFirst": "Save or discard changes before adding a model or checking health.",
+      "checkingDownloads": "Checking model downloads…",
+      "downloadsFailed": "Could not check for active downloads",
+      "downloads": "Model downloads",
+      "search": "Search models or purposes",
+      "gridLabel": "Provider models",
+      "emptyTitle": "No models added",
+      "emptyDescription": "Add a model from this provider to make it available for automation.",
+      "columns": {
+        "model": "Model",
+        "purposes": "Used for",
+        "enabled": "Enabled",
+        "health": "Health"
+      },
+      "enable": "Enable {name}",
+      "disable": "Disable {name}",
+      "enableSelected": "Enable selected",
+      "disableSelected": "Disable selected",
+      "removeSelected": "Remove selected",
+      "enableSelectedCount": "Enable selected ({count})",
+      "disableSelectedCount": "Disable selected ({count})",
+      "removeSelectedCount": "Remove selected ({count})",
+      "edit": "Edit model",
+      "retryDownload": "Retry download",
+      "download": "Download or update model",
+      "remove": "Remove from provider"
+    },
+    "addModel": {
+      "title": "Add model",
+      "descriptionOpenAi": "Choose a model from your OpenAI project. Adding saves immediately.",
+      "description": "Register a model with this provider. Adding saves immediately.",
+      "source": "Model source",
+      "sources": {
+        "available": "Available on provider",
+        "manual": "Enter model ID",
+        "download": "Download with Ollama"
+      },
+      "available": "Available model",
+      "availableDescription": "Search models reported by the saved provider connection. Configured models are excluded.",
+      "loadingAvailable": "Loading available models…",
+      "searchAvailable": "Search available models",
+      "refresh": "Refresh available models",
+      "noneFound": "No unconfigured models found. Enter an exact model ID instead.",
+      "noneFoundOllama": "No unconfigured models found. Enter an exact model ID or download a model instead.",
+      "modelId": "Model ID",
+      "duplicate": "This model is already configured.",
+      "modelIdDownload": "Exact Ollama model name and tag. The download runs in the background.",
+      "modelIdManual": "Use the exact identifier accepted by the provider. This does not download a model.",
+      "modelIdPlaceholder": "Model ID, including any tag",
+      "displayName": "Display name",
+      "displayNameDescription": "Optional name shown in model pickers.",
+      "displayNameOptional": "Display name (optional)",
+      "downloadNotice": "Ollama adds this model for planning and device control. Download progress appears in the model list.",
+      "options": "Model options",
+      "optionsDescription": "Available for planning and device control by default.",
+      "startingDownload": "Starting download…",
+      "adding": "Adding model…",
+      "downloadAndAdd": "Download and add",
+      "submit": "Add model"
+    },
+    "download": {
+      "queued": "Queued",
+      "downloading": "Downloading",
+      "downloaded": "Downloaded",
+      "failed": "Failed",
+      "progress": "Download progress for {model}"
+    },
+    "modelSettings": {
+      "title": "Model settings",
+      "description": "Choose how Rebroid uses this model. Changes apply when you save the provider.",
+      "displayName": "Display name",
+      "customInstructions": "Custom instructions",
+      "advanced": "Advanced generation settings",
+      "advancedDescription": "Use overrides supported by your server.",
+      "systemPrompt": "System prompt",
+      "systemPromptDescription": "Optional instructions for this model when it drafts or runs automations.",
+      "thinkingMode": "Thinking mode",
+      "thinkingModeOllama": "Choose whether the model thinks before answering.",
+      "thinkingModeCompatible": "Bound or disable reasoning on compatible servers.",
+      "thinkingModes": {
+        "disabled": "Disabled",
+        "enabled": "Enabled",
+        "bounded": "Bounded",
+        "providerDefault": "Provider default"
+      },
+      "reasoningBudget": "Reasoning budget",
+      "reasoningBudgetDescription": "Maximum hidden reasoning tokens when bounded mode is selected.",
+      "temperature": "Temperature",
+      "temperatureDescription": "Sampling randomness from 0 to 2.",
+      "topP": "Top P",
+      "topPDescription": "Nucleus sampling value from 0 to 1.",
+      "topK": "Top K",
+      "topKDescription": "Ollama top-k sampling limit.",
+      "contextLength": "Context length",
+      "contextLengthDescription": "Ollama num_ctx option.",
+      "repeatPenalty": "Repeat penalty",
+      "repeatPenaltyDescription": "Ollama repeat_penalty option.",
+      "seed": "Seed",
+      "seedDescription": "Optional deterministic seed.",
+      "keepAlive": "Keep alive",
+      "keepAliveDescription": "Ollama keep_alive value such as 5m, 1h, or -1.",
+      "done": "Done"
+    },
+    "toasts": {
+      "modelIdRequired": "Model ID is required",
+      "selectModel": "Select or enter a model before adding it.",
+      "enterOllamaModel": "Enter the Ollama model name to download.",
+      "modelExists": "Model already exists",
+      "modelAdded": "AI model added",
+      "addFailed": "Could not add AI model",
+      "modelDownloaded": "AI model downloaded",
+      "downloadFailed": "Could not download AI model",
+      "downloadStarted": "AI model download started",
+      "listFailed": "Could not list provider models.",
+      "saveFirst": "Save or discard changes before downloading a model.",
+      "incomplete": "Provider is incomplete",
+      "incompleteDescription": "Provider ID and base URL are required.",
+      "saveFailed": "Could not save AI provider"
+    }
+  }
+}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -12,7 +13,7 @@ import { Section } from '@/components/ui/section'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
-import { formatBytes } from '@/lib/format-bytes'
+import { useFormatters } from '@/lib/use-formatters'
 import {
   backupCreateFormErrors,
   backupOptionsFromForm,
@@ -20,6 +21,8 @@ import {
   runningDevicesNote,
   type BackupCreateForm
 } from './model/backup-create-form'
+import type { BackupsTranslator } from './model/restore-presentation'
+import type { Formatters } from '@/lib/formatters'
 import type { BackupEstimate, BackupOptions, CreateBackupInput } from '@/shared/contracts/backups'
 
 export type LoadBackupEstimate = (options: BackupOptions, signal: AbortSignal) => Promise<BackupEstimate>
@@ -28,6 +31,7 @@ const estimateDelayMs = 300
 
 /** Re-estimates whenever the options change, dropping answers for options that changed since. */
 const useBackupEstimate = (open: boolean, options: BackupOptions, load: LoadBackupEstimate) => {
+  const t = useTranslations('settingsBackups.createDialog')
   const failureText = useFailureText()
   const key = JSON.stringify(options)
   const [state, setState] = useState<{ key: string; estimate: BackupEstimate | null; error: string | null }>({
@@ -48,7 +52,7 @@ const useBackupEstimate = (open: boolean, options: BackupOptions, load: LoadBack
             setState(current => ({
               key,
               estimate: current.estimate,
-              error: failureText.message(error, 'Could not estimate the backup size.')
+              error: failureText.message(error, t('estimateFailed'))
             }))
         }
       )
@@ -57,7 +61,7 @@ const useBackupEstimate = (open: boolean, options: BackupOptions, load: LoadBack
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [failureText, open, key, load])
+  }, [failureText, open, key, load, t])
   return {
     // Devices and free space barely change between options, so the last answer stays on screen while loading.
     estimate: state.estimate,
@@ -92,14 +96,20 @@ const SwitchField = ({
   </FormField>
 )
 
-const estimateSummary = (estimate: BackupEstimate | null, current: boolean) => {
-  if (!estimate) return 'Estimating the backup size…'
-  const free = estimate.freeBytes === null ? 'free space unknown' : `${formatBytes(estimate.freeBytes)} free`
-  return `Estimated size ${current ? '' : '(updating) '}${formatBytes(estimate.estimatedBytes)} · ${free} in the backups directory`
+const estimateSummary = (
+  t: BackupsTranslator,
+  formatters: Formatters,
+  estimate: BackupEstimate | null,
+  current: boolean
+) => {
+  if (!estimate) return t('createDialog.estimating')
+  const free =
+    estimate.freeBytes === null
+      ? t('createDialog.freeUnknown')
+      : t('createDialog.free', { size: formatters.bytes(estimate.freeBytes) })
+  const size = formatters.bytes(estimate.estimatedBytes)
+  return current ? t('createDialog.estimate', { size, free }) : t('createDialog.estimateUpdating', { size, free })
 }
-
-const estimateFailureNextStep =
-  'Rebroid checks the free space again when the backup starts, and refuses a backup that does not fit.'
 
 export const CreateBackupDialog = ({
   open,
@@ -112,6 +122,9 @@ export const CreateBackupDialog = ({
   loadEstimate: LoadBackupEstimate
   onCreate: (input: CreateBackupInput) => Promise<void>
 }) => {
+  const tBackups = useTranslations('settingsBackups')
+  const t = useTranslations('settingsBackups.createDialog')
+  const formatters = useFormatters()
   const failureText = useFailureText()
   const [form, setForm] = useState<BackupCreateForm>(defaultBackupCreateForm)
   const [submitted, setSubmitted] = useState(false)
@@ -119,7 +132,7 @@ export const CreateBackupDialog = ({
   const [failure, setFailure] = useState<string | null>(null)
   const options = useMemo(() => backupOptionsFromForm(form), [form])
   const { estimate, current, error: estimateError } = useBackupEstimate(open, options, loadEstimate)
-  const errors = backupCreateFormErrors(form, current ? estimate : null)
+  const errors = backupCreateFormErrors(tBackups, form, current ? estimate : null)
   const update = (patch: Partial<BackupCreateForm>) => setForm(previous => ({ ...previous, ...patch }))
 
   const close = (next: boolean) => {
@@ -142,13 +155,13 @@ export const CreateBackupDialog = ({
       setPending(false)
       close(false)
     } catch (error) {
-      setFailure(failureText.message(error, 'Could not start the backup.'))
+      setFailure(failureText.message(error, t('startFailed')))
       setPending(false)
     }
   }
 
   const devices = estimate?.devices ?? []
-  const runningNote = runningDevicesNote(form, estimate)
+  const runningNote = runningDevicesNote(tBackups, form, estimate)
   return (
     <Dialog
       open={open}
@@ -156,11 +169,8 @@ export const CreateBackupDialog = ({
     >
       <DialogContent className='sm:max-w-2xl'>
         <DialogHeader>
-          <DialogTitle>Create backup</DialogTitle>
-          <DialogDescription>
-            Accounts, devices, workflows and settings are always included. The backup runs in the background and is
-            saved in the backups directory on the host, ready to download.
-          </DialogDescription>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <form
           noValidate
@@ -171,80 +181,80 @@ export const CreateBackupDialog = ({
           }}
         >
           <Section
-            title='Contents'
+            title={t('contents')}
             surface='plain'
             headingSpacing='compact'
           >
             <div className='grid gap-4'>
               <SwitchField
-                label='Device data'
-                description="Copies each device's Android data. Without it, devices come back empty after a restore."
+                label={t('deviceData')}
+                description={t('deviceDataDescription')}
                 checked={form.includeDeviceData}
                 onCheckedChange={includeDeviceData => update({ includeDeviceData })}
               />
               {form.includeDeviceData ? (
                 <div className='grid gap-4 border-l border-surface-border pl-4'>
                   <SwitchField
-                    label='Skip user files'
-                    description='Leaves out Downloads, photos, videos and music. App data, including Android/data, obb and media, is kept.'
+                    label={t('skipUserFiles')}
+                    description={t('skipUserFilesDescription')}
                     checked={form.skipUserFiles}
                     onCheckedChange={skipUserFiles => update({ skipUserFiles })}
                   />
                   <FormField
-                    label='Profiles'
+                    label={t('profiles')}
                     layout='vertical'
                   >
                     <SegmentedControl
                       value={form.profiles}
                       options={[
-                        { value: 'all', label: 'All saved profiles' },
-                        { value: 'active', label: 'Active profile only' }
+                        { value: 'all', label: t('profilesAll') },
+                        { value: 'active', label: t('profilesActive') }
                       ]}
                       onValueChange={profiles => update({ profiles })}
                     />
                   </FormField>
                   <FormField
-                    label='Running devices'
+                    label={t('runningDevices')}
                     layout='vertical'
                     description={
                       <>
                         {runningNote ? <span className='block text-foreground'>{runningNote}</span> : null}
-                        Devices in the backup can&apos;t start while their data is copied.
+                        {t('runningDevicesDescription')}
                       </>
                     }
                   >
                     <SegmentedControl
                       value={form.runningDevices}
                       options={[
-                        { value: 'skip', label: 'Skip them' },
-                        { value: 'stop', label: 'Stop, then start again' }
+                        { value: 'skip', label: t('runningSkip') },
+                        { value: 'stop', label: t('runningStop') }
                       ]}
                       onValueChange={runningDevices => update({ runningDevices })}
                     />
                   </FormField>
                   <FormField
-                    label='Devices'
+                    label={t('devices')}
                     layout='vertical'
                     error={submitted ? errors.devices : undefined}
                   >
                     <div className='grid w-full gap-2'>
                       <RadioGroup
-                        aria-label='Devices'
+                        aria-label={t('devices')}
                         value={form.deviceSelection}
                         onValueChange={value => update({ deviceSelection: value })}
                         className='grid gap-1'
                       >
-                        <RadioOption value='all'>Every device</RadioOption>
-                        <RadioOption value='chosen'>Chosen devices</RadioOption>
+                        <RadioOption value='all'>{t('everyDevice')}</RadioOption>
+                        <RadioOption value='chosen'>{t('chosenDevices')}</RadioOption>
                       </RadioGroup>
                       {form.deviceSelection === 'chosen' ? (
                         <ul
-                          aria-label='Devices to include'
+                          aria-label={t('devicesToInclude')}
                           className='grid max-h-56 gap-1 overflow-y-auto rounded-control border border-surface-border/60 p-2'
                         >
                           {devices.length === 0 ? (
                             <li className='px-2 py-1 text-foreground-muted'>
-                              {estimate ? 'There are no devices.' : 'Loading devices…'}
+                              {estimate ? t('noDevices') : t('loadingDevices')}
                             </li>
                           ) : null}
                           {devices.map(device => (
@@ -263,8 +273,8 @@ export const CreateBackupDialog = ({
                                 />
                                 <span className='min-w-0 flex-1 truncate'>{device.name}</span>
                                 <span className='text-xs text-foreground-muted tabular-nums'>
-                                  {device.status === 'running' ? 'Running · ' : ''}
-                                  {device.sizeBytes === null ? 'size unknown' : formatBytes(device.sizeBytes)}
+                                  {device.status === 'running' ? t('deviceRunning') : ''}
+                                  {device.sizeBytes === null ? t('sizeUnknown') : formatters.bytes(device.sizeBytes)}
                                 </span>
                               </label>
                             </li>
@@ -276,29 +286,29 @@ export const CreateBackupDialog = ({
                 </div>
               ) : null}
               <SwitchField
-                label='Uploaded APKs'
-                description='Keeps the APK library and reinstalls working after a restore.'
+                label={t('apks')}
+                description={t('apksDescription')}
                 checked={form.includeApks}
                 onCheckedChange={includeApks => update({ includeApks })}
               />
               <SwitchField
-                label='External ADB key'
-                description='Phones you already authorized will not ask again after a restore.'
+                label={t('adbKey')}
+                description={t('adbKeyDescription')}
                 checked={form.includeExternalAdbKey}
                 onCheckedChange={includeExternalAdbKey => update({ includeExternalAdbKey })}
               />
             </div>
           </Section>
           <Section
-            title='Passphrase'
-            description='Optional. Protects the keys in the backup. If you set one, you need it to restore; it cannot be recovered.'
+            title={t('passphraseSection')}
+            description={t('passphraseSectionDescription')}
             surface='plain'
             headingSpacing='compact'
           >
             {/* items-start keeps both inputs level when only one field shows an error. */}
             <div className='grid items-start gap-4 sm:grid-cols-2'>
               <FormField
-                label='Passphrase'
+                label={t('passphrase')}
                 layout='vertical'
                 error={submitted ? errors.passphrase : undefined}
               >
@@ -310,7 +320,7 @@ export const CreateBackupDialog = ({
                 />
               </FormField>
               <FormField
-                label='Confirm passphrase'
+                label={t('confirmPassphrase')}
                 layout='vertical'
                 error={submitted ? errors.passphraseConfirmation : undefined}
               >
@@ -329,40 +339,40 @@ export const CreateBackupDialog = ({
                 className='text-sm text-foreground-muted tabular-nums'
                 aria-live='polite'
               >
-                {estimateSummary(estimate, current)}
+                {estimateSummary(tBackups, formatters, estimate, current)}
               </p>
             ) : null}
             {estimateError ? (
               <Notice
                 tone='warning'
-                title='Could not estimate the backup size'
-                description={`${estimateError} ${estimateFailureNextStep}`}
+                title={t('estimateFailedTitle')}
+                description={t('estimateFailedDescription', { error: estimateError })}
               />
             ) : null}
             {errors.space ? (
               <Notice
                 tone='danger'
-                title='Not enough space'
+                title={t('notEnoughSpace')}
                 description={errors.space}
               />
             ) : null}
             {form.passphrase ? (
               <Notice
                 tone='warning'
-                title='Keep the backup file private'
-                description='The passphrase protects only the keys. Anyone with the file can read accounts, workflows, settings and device data.'
+                title={t('keepPrivate')}
+                description={t('keepPrivateDescription')}
               />
             ) : (
               <Notice
                 tone='warning'
-                title='No passphrase: keep the backup file private'
-                description='Without a passphrase the keys are stored unprotected. Anyone with the file gets the keys too, along with accounts, workflows, settings and device data.'
+                title={t('noPassphraseTitle')}
+                description={t('noPassphraseDescription')}
               />
             )}
             {failure ? (
               <Notice
                 tone='danger'
-                title='Could not start the backup'
+                title={t('startFailedTitle')}
                 description={failure}
               />
             ) : null}
@@ -370,9 +380,9 @@ export const CreateBackupDialog = ({
           <DialogActions
             cancelVariant='ghost'
             pending={pending}
-            pendingLabel='Starting…'
+            pendingLabel={t('starting')}
             disabled={Boolean(errors.space)}
-            submitLabel='Create backup'
+            submitLabel={t('title')}
           />
         </form>
       </DialogContent>

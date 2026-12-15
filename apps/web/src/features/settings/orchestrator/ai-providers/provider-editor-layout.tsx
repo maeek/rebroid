@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { IconCube, IconPlugConnected } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { GradientSparklesIcon } from '@/components/icons/gradient-sparkles-icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EditorPage } from '@/shared/ui/page/editor-page'
@@ -25,14 +26,15 @@ export const ProviderEditorLayout = ({
   health?: ReactNode
   children: ReactNode
 }) => {
-  const availability = provider.enabled ? 'Available for automation' : 'Disabled for automation'
+  const t = useTranslations('settingsOrchestrator')
+  const availability = provider.enabled ? t('ai.editor.available') : t('ai.editor.disabled')
   const href = `/platform/ai/${encodeURIComponent(provider.id)}`
   return (
     <EditorPage className='gap-2'>
       <CompactPageHeader
         inlineActions
-        section={{ label: 'Administration', href: '/admin' }}
-        trail={[{ label: 'AI', href: '/platform/ai' }]}
+        section={{ label: t('section'), href: '/admin' }}
+        trail={[{ label: t('ai.title'), href: '/platform/ai' }]}
         title={loading ? <Skeleton className='h-9 w-48 max-w-[50vw] max-sm:h-7' /> : provider.label}
         breadcrumbLabel={provider.label}
         leading={<GradientSparklesIcon className='size-8 max-sm:size-5' />}
@@ -41,18 +43,18 @@ export const ProviderEditorLayout = ({
       />
       <PageContent>
         <ResourceNavigation
-          label='AI provider navigation'
+          label={t('ai.editor.navigation')}
           items={[
             {
               id: 'models',
-              label: 'Models',
+              label: t('ai.editor.models'),
               icon: <IconCube className='size-3.5' />,
               href: loading ? undefined : href,
               current: view === 'models'
             },
             {
               id: 'connection',
-              label: 'Connection',
+              label: t('ai.editor.connection'),
               icon: <IconPlugConnected className='size-3.5' />,
               href: loading ? undefined : `${href}?view=connection`,
               current: view === 'connection'

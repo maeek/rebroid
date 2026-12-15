@@ -10,11 +10,11 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
 import { hasPermission } from '@/shared/permissions/permissions'
 import { resolveRunLaunchAccess } from '@/shared/permissions/workflows'
-import { AutomationPageUnavailable } from '../../automations-page/shared/automation-page-unavailable'
 import {
   toTriggerApplication,
   toTriggerExternalDevice
 } from '../../automations-page/triggers/automation-trigger-resource-options'
+import { AutomationRouteUnavailable } from '../automation-route-unavailable'
 import { WebhookEditorPage } from './editor'
 import { WebhooksPage } from './page'
 import { webhookHref } from './webhook-href'
@@ -38,8 +38,8 @@ export async function WebhooksPageEntry({ searchParams }: { searchParams: Promis
   )
   if (!result.ok)
     return (
-      <AutomationPageUnavailable
-        title='Webhooks'
+      <AutomationRouteUnavailable
+        route='webhooks'
         triggerType='webhooks'
         requestId={result.requestId}
       />
@@ -90,8 +90,8 @@ export async function WebhookEditorPageEntry({ params }: { params: Promise<{ id:
   )
   if (!result.ok) {
     return (
-      <AutomationPageUnavailable
-        title='Webhook'
+      <AutomationRouteUnavailable
+        route='webhook'
         requestId={result.requestId}
       />
     )

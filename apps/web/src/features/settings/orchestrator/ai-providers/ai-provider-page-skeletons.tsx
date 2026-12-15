@@ -3,6 +3,7 @@
 import { Suspense } from 'react'
 import { IconDeviceFloppy } from '@tabler/icons-react'
 import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { FormLoadingBoundary } from '@/components/ui/form-loading-boundary'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -65,61 +66,64 @@ const ProviderRouteSkeleton = () => (
   <ProviderEditorSkeleton view={useSearchParams().get('view') === 'connection' ? 'connection' : 'models'} />
 )
 
-const ProviderEditorSkeleton = ({ view }: { view: ProviderEditorView }) => (
-  <ProviderEditorLayout
-    provider={{ ...emptyProvider(), label: 'AI provider' }}
-    view={view}
-    loading
-    actions={
-      <>
-        <DiscardChangesButton disabled />
-        <MutationButton
-          disabled
-          pendingLabel='Saving…'
-          success={false}
-        >
-          <IconDeviceFloppy className='size-4' />
-          Save
-        </MutationButton>
-      </>
-    }
-    health={<ProviderHealthBannerContent loading />}
-  >
-    {view === 'connection' ? (
-      <FormLoadingBoundary>
-        <ProviderConnectionSection
-          provider={emptyProvider()}
-          disabled
-          onChange={noop}
-        />
-      </FormLoadingBoundary>
-    ) : (
-      <>
-        <ProviderModelDefaults
-          models={[]}
-          disabled
-          loading
-          onChange={noop}
-        />
-        <ProviderModelsGrid
-          initialProvider={emptyProvider()}
-          modelRows={[]}
-          loading
-          disabled
-          onAddModel={() => false}
-          onBulkRemoveModels={noop}
-          onBulkUpdateModels={noop}
-          onDownloadModel={() => Promise.resolve()}
-          onRemoveModel={noop}
-          onUpdateModel={noop}
-          isDownloadingModel={false}
-          isLoadingRemoteModels={false}
-          modelDownloads={{}}
-          remoteModels={[]}
-          remoteModelsError={null}
-          onLoadRemoteModels={noop}
-        />
-      </>
-    )}
-  </ProviderEditorLayout>
-)
+const ProviderEditorSkeleton = ({ view }: { view: ProviderEditorView }) => {
+  const t = useTranslations('settingsOrchestrator')
+  return (
+    <ProviderEditorLayout
+      provider={{ ...emptyProvider(), label: t('ai.providerTitle') }}
+      view={view}
+      loading
+      actions={
+        <>
+          <DiscardChangesButton disabled />
+          <MutationButton
+            disabled
+            pendingLabel={t('saving')}
+            success={false}
+          >
+            <IconDeviceFloppy className='size-4' />
+            {t('save')}
+          </MutationButton>
+        </>
+      }
+      health={<ProviderHealthBannerContent loading />}
+    >
+      {view === 'connection' ? (
+        <FormLoadingBoundary>
+          <ProviderConnectionSection
+            provider={emptyProvider()}
+            disabled
+            onChange={noop}
+          />
+        </FormLoadingBoundary>
+      ) : (
+        <>
+          <ProviderModelDefaults
+            models={[]}
+            disabled
+            loading
+            onChange={noop}
+          />
+          <ProviderModelsGrid
+            initialProvider={emptyProvider()}
+            modelRows={[]}
+            loading
+            disabled
+            onAddModel={() => false}
+            onBulkRemoveModels={noop}
+            onBulkUpdateModels={noop}
+            onDownloadModel={() => Promise.resolve()}
+            onRemoveModel={noop}
+            onUpdateModel={noop}
+            isDownloadingModel={false}
+            isLoadingRemoteModels={false}
+            modelDownloads={{}}
+            remoteModels={[]}
+            remoteModelsError={null}
+            onLoadRemoteModels={noop}
+          />
+        </>
+      )}
+    </ProviderEditorLayout>
+  )
+}

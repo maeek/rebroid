@@ -69,31 +69,28 @@ export function ListenerTargetFields({
   canStart: boolean
   canSwitchProfile: boolean
 }) {
+  const t = useTranslations('automationPages.webhooks.target')
   const tOptions = useTranslations('automationTriggers.options')
   const { device, managed } = target
   return (
     <>
       <FormField
         layout='vertical'
-        label='Target device'
+        label={t('device')}
         required
       >
         <SingleSelectCombobox
           options={targets.map(triggerApplicationOption(tOptions))}
           value={target.deviceId}
           onValueChange={target.select}
-          placeholder='Choose a device'
+          placeholder={t('choose')}
         />
       </FormField>
-      {device && !managed && (
-        <p className='text-sm text-foreground-muted'>
-          This device needs a verified connection when the delivery arrives, unless you let workflows connect it.
-        </p>
-      )}
+      {device && !managed && <p className='text-sm text-foreground-muted'>{t('externalHint')}</p>}
       {managed && canStart && (
         <FormField
           layout='horizontal'
-          label='Start app if needed'
+          label={t('start')}
         >
           <Switch
             checked={target.start}
@@ -104,7 +101,7 @@ export function ListenerTargetFields({
       {managed && canSwitchProfile && (
         <FormField
           layout='horizontal'
-          label='Choose a profile'
+          label={t('profile')}
         >
           <Switch
             checked={target.pinProfile}
