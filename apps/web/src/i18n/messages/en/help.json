@@ -1,0 +1,9 @@
+{
+  "apiReference": {
+    "title": "API reference",
+    "download": "Download OpenAPI",
+    "loading": "Loading API playground…",
+    "playground": "API playground",
+    "foreignOperation": "Choose a Rebroid public operation on this installation."
+  }
+}

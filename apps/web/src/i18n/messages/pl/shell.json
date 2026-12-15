@@ -195,7 +195,8 @@
     }
   },
   "metadata": {
-    "description": "Przestań kazać mi instalować twoje głupie aplikacje na telefonie!"
+    "description": "Przestań kazać mi instalować twoje głupie aplikacje na telefonie!",
+    "appDescription": "Uruchamiaj odizolowane aplikacje Androida w przeglądarce."
   },
   "pageStates": {
     "errorTitle": "Nie udało się wczytać tej strony",

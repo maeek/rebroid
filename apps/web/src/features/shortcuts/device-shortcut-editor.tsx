@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
@@ -25,6 +26,7 @@ type Props = {
 }
 
 export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onSave, onStale }: Props) {
+  const t = useTranslations('shortcuts.deviceEditor')
   const failureText = useFailureText()
   const [open, setOpen] = useState(true)
   const optionsQuery = useQuery({
@@ -45,9 +47,7 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
   const [saving, setSaving] = useState(false)
   const [stale, setStale] = useState(false)
   const loadError =
-    optionsQuery.isError && !optionsQuery.isFetching
-      ? failureText.message(optionsQuery.error, 'Could not load devices.')
-      : ''
+    optionsQuery.isError && !optionsQuery.isFetching ? failureText.message(optionsQuery.error, t('loadFailed')) : ''
   const error = saveError || loadError
   const target = options?.find(item => item.kind + ':' + item.id === value)
   const defaultName = target?.name.slice(0, 60) ?? ''
@@ -70,7 +70,7 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
       onSave(result.data)
       setOpen(false)
     } catch (cause) {
-      setError(failureText.message(cause, 'Could not save this shortcut.'))
+      setError(failureText.message(cause, t('saveFailed')))
     } finally {
       setSaving(false)
     }
@@ -87,8 +87,8 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
     >
       <DialogContent finalFocus={finalFocus}>
         <DialogHeader>
-          <DialogTitle>{shortcut ? 'Edit device shortcut' : 'New device shortcut'}</DialogTitle>
-          <DialogDescription>Open an app or device directly from My shortcuts.</DialogDescription>
+          <DialogTitle>{shortcut ? t('editTitle') : t('newTitle')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <form
           className='grid gap-4'
@@ -99,29 +99,29 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
         >
           <FormField
             layout='vertical'
-            label='App or device'
+            label={t('target')}
             required
-            hint={options?.length === 0 ? 'No apps or devices are available.' : undefined}
+            hint={options?.length === 0 ? t('noTargets') : undefined}
           >
             <SingleSelectCombobox
               value={target ? value : ''}
               onValueChange={setValue}
               disabled={saving || !options?.length}
-              placeholder={options || error ? 'Choose an app or device' : 'Loading devices…'}
+              placeholder={options || error ? t('choose') : t('loading')}
               options={
                 options?.map(item => ({
                   value: item.kind + ':' + item.id,
                   Artwork: item.kind === 'external' ? ExternalDeviceArtwork : undefined,
                   label: item.name,
                   description: item.description,
-                  group: item.kind === 'managed' ? 'Virtual devices' : 'External devices'
+                  group: item.kind === 'managed' ? t('virtualDevices') : t('externalDevices')
                 })) ?? []
               }
             />
           </FormField>
           <FormField
             layout='vertical'
-            label='Shortcut name'
+            label={t('name')}
           >
             <Input
               value={label}
@@ -136,7 +136,9 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
               tone='danger'
               title={error}
               retry={
-                options ? undefined : { onRetry: () => void optionsQuery.refetch(), label: 'Retry', variant: 'outline' }
+                options
+                  ? undefined
+                  : { onRetry: () => void optionsQuery.refetch(), label: t('retry'), variant: 'outline' }
               }
             />
           )}
@@ -145,8 +147,8 @@ export function DeviceShortcutEditor({ scope, shortcut, finalFocus, onClose, onS
             onCancel={() => setOpen(false)}
             disabled={!target || stale}
             pending={saving}
-            pendingLabel='Saving…'
-            submitLabel='Save shortcut'
+            pendingLabel={t('saving')}
+            submitLabel={t('save')}
           />
         </form>
       </DialogContent>

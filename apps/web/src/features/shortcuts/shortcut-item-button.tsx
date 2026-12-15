@@ -12,6 +12,7 @@ import {
   IconTrash
 } from '@tabler/icons-react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
@@ -52,10 +53,11 @@ export function ShortcutItemButton({
   revoked: boolean
   onRun: () => void
 }) {
+  const t = useTranslations('shortcuts.item')
   const linkRef = useRef<HTMLAnchorElement>(null)
   const rowRef: RefObject<HTMLElement | null> = href && !selecting ? linkRef : buttonRef
   const menuButton = useRef<HTMLButtonElement>(null)
-  const menuLabel = `Actions for ${name}`
+  const menuLabel = t('actionsFor', { name })
   const pointerType = useRef('')
   const held = useRef(false)
   const selectionIcon = selected ? IconCheck : IconSquare
@@ -68,22 +70,22 @@ export function ShortcutItemButton({
         onSelect={onRun}
       >
         {href ? <IconDeviceMobile aria-hidden /> : <IconPlayerPlayFilled aria-hidden />}
-        {href ? 'Open' : 'Run'}
+        {href ? t('open') : t('run')}
       </ContextMenuItem>
       <ContextMenuItem onSelect={() => trigger.current && onEdit(trigger.current)}>
         <IconPencil aria-hidden />
-        Edit
+        {t('edit')}
       </ContextMenuItem>
       <ContextMenuItem onSelect={onToggle}>
         <IconSquareCheck aria-hidden />
-        Select
+        {t('select')}
       </ContextMenuItem>
       <ContextMenuItem
         variant='danger'
         onSelect={() => trigger.current && onRemove(trigger.current)}
       >
         <IconTrash aria-hidden />
-        Remove
+        {t('remove')}
       </ContextMenuItem>
     </>
   )
@@ -139,7 +141,7 @@ export function ShortcutItemButton({
               aria-current={current ? 'page' : undefined}
               className={rowClassName}
               title={name}
-              aria-label={'Open ' + name + '. ' + summary}
+              aria-label={t('openNamed', { name, summary })}
               onPointerDown={event => {
                 pointerType.current = event.pointerType
                 held.current = false
@@ -166,7 +168,7 @@ export function ShortcutItemButton({
               disabled={busy}
               aria-disabled={(!selecting && revoked) || undefined}
               aria-pressed={selecting ? selected : undefined}
-              aria-label={selecting ? `Select ${name}` : `Run ${name}. ${summary}`}
+              aria-label={selecting ? t('selectNamed', { name }) : t('runNamed', { name, summary })}
               onPointerDown={event => {
                 pointerType.current = event.pointerType
                 held.current = false

@@ -34,7 +34,13 @@ describe('grid feedback', () => {
     const reset = vi.fn()
     render(
       <DataGridWorkspace
-        search={{ value: 'missing app', scope: 'resources', placeholder: 'Search apps', onChange: searchDraft, onSubmit: search }}
+        search={{
+          value: 'missing app',
+          scope: 'resources',
+          placeholder: 'Search apps',
+          onChange: searchDraft,
+          onSubmit: search
+        }}
         filter={{ active: [{ id: 'state', label: 'State', value: 'running', onRemove: vi.fn() }], onReset: reset }}
       >
         <DataGridEmptyState title='No apps yet' />

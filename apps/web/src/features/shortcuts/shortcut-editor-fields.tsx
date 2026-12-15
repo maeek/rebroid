@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
@@ -8,35 +9,30 @@ import { Switch } from '@/components/ui/switch'
 import type { ProfileBinding } from './shortcut-draft'
 import type { ShortcutEditorController } from './use-shortcut-editor'
 
-function secretHint(configured: boolean, required: boolean) {
-  if (configured) return 'Uses the workflow’s saved secret unless you enter a value at launch.'
-  if (required) return 'Enter this secret at launch.'
-  return 'Optional secret. Enable input review to supply it at launch.'
-}
-
-function defaultHint(value?: string) {
-  if (value === undefined) return 'No workflow default.'
-  return value ? 'The workflow default is “' + value + '”.' : 'The workflow default is empty.'
+function secretHintKey(configured: boolean, required: boolean) {
+  if (configured) return 'secretConfigured'
+  if (required) return 'secretRequired'
+  return 'secretOptional'
 }
 
 /** Saved text inputs and the launch review switch of the selected workflow. */
 export function ShortcutInputsFieldset({ editor }: { editor: ShortcutEditorController }) {
+  const t = useTranslations('shortcuts.inputs')
   const { draft, dispatch, selectedWorkflow, currentSettings, textValues, missing, busy } = editor
   if (!selectedWorkflow?.inputs?.length) return null
+  const defaultHint = (value?: string) => {
+    if (value === undefined) return t('noDefault')
+    return value ? t('default', { value }) : t('emptyDefault')
+  }
   const revision = selectedWorkflow.inputRevision ?? 0
   return (
     <fieldset
       className='grid gap-3'
       disabled={busy}
     >
-      <legend className='mb-2 text-sm font-medium'>Shortcut inputs</legend>
-      <p className='text-sm text-foreground-muted'>
-        Saved text is reused on every run. Leave a field empty to use its workflow default. Secrets can be entered for
-        one run or taken from the workflow.
-      </p>
-      {draft.settings && !currentSettings ? (
-        <Notice tone='warning'>Workflow inputs changed. Review these fields before saving.</Notice>
-      ) : null}
+      <legend className='mb-2 text-sm font-medium'>{t('legend')}</legend>
+      <p className='text-sm text-foreground-muted'>{t('description')}</p>
+      {draft.settings && !currentSettings ? <Notice tone='warning'>{t('changed')}</Notice> : null}
       {selectedWorkflow.inputs.map(input =>
         input.type === 'text' ? (
           <FormField
@@ -48,7 +44,7 @@ export function ShortcutInputsFieldset({ editor }: { editor: ShortcutEditorContr
             <Input
               value={textValues[input.key] ?? ''}
               maxLength={4096}
-              placeholder={input.default === undefined ? 'Enter reusable text' : 'Use workflow default'}
+              placeholder={input.default === undefined ? t('enterText') : t('useDefault')}
               onChange={event => {
                 const next = { ...textValues }
                 if (event.target.value) next[input.key] = event.target.value
@@ -67,17 +63,20 @@ export function ShortcutInputsFieldset({ editor }: { editor: ShortcutEditorContr
             key={input.key}
             className='text-sm'
           >
-            {input.key} · {secretHint(!!selectedWorkflow.configuredSecrets?.includes(input.key), !!input.required)}
+            {t('secretLine', {
+              key: input.key,
+              hint: t(secretHintKey(!!selectedWorkflow.configuredSecrets?.includes(input.key), !!input.required))
+            })}
           </p>
         )
       )}
       <FormField
         layout='horizontal'
-        label='Review inputs before each run'
+        label={t('review')}
         description={
           missing.length
-            ? 'At launch, enter ' + missing.map(input => input.key).join(', ') + '.'
-            : 'Review or change values for a single run.'
+            ? t('reviewMissing', { keys: missing.map(input => input.key).join(', ') })
+            : t('reviewDescription')
         }
       >
         <Switch
@@ -102,6 +101,7 @@ export function ShortcutManagedTargetFields({
   canStart: boolean
   canPinProfile: boolean
 }) {
+  const t = useTranslations('shortcuts.profile')
   const { draft, dispatch, busy } = editor
   return (
     <>
@@ -109,7 +109,7 @@ export function ShortcutManagedTargetFields({
         <>
           <FormField
             layout='vertical'
-            label='App profile'
+            label={t('label')}
             controlId='shortcut-profile'
           >
             <Select
@@ -124,18 +124,18 @@ export function ShortcutManagedTargetFields({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value='current'>Current app profile</SelectItem>
+                <SelectItem value='current'>{t('current')}</SelectItem>
                 <SelectItem
                   value='persistent'
                   disabled={!canPinProfile}
                 >
-                  Named profile
+                  {t('persistent')}
                 </SelectItem>
                 <SelectItem
                   value='temporary'
                   disabled={!canPinProfile}
                 >
-                  Temporary profile
+                  {t('temporary')}
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -143,7 +143,7 @@ export function ShortcutManagedTargetFields({
           {draft.binding === 'persistent' ? (
             <FormField
               layout='vertical'
-              label='Profile name'
+              label={t('name')}
               required
             >
               <Input
@@ -160,7 +160,7 @@ export function ShortcutManagedTargetFields({
       {canStart || draft.start ? (
         <FormField
           layout='horizontal'
-          label='Start app if stopped'
+          label={t('start')}
         >
           <Switch
             checked={draft.start}

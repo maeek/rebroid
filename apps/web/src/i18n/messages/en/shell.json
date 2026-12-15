@@ -195,7 +195,8 @@
     }
   },
   "metadata": {
-    "description": "Stop making me install your dumb apps on my phone!"
+    "description": "Stop making me install your dumb apps on my phone!",
+    "appDescription": "Run isolated Android apps from the browser."
   },
   "pageStates": {
     "errorTitle": "This page couldn’t load",

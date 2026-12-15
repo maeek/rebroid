@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useWorkspaceSearchScope } from '@/shared/ui/workspace-search/search-context'
@@ -10,19 +11,25 @@ import './playground.css'
 
 const SwaggerUI = dynamic(() => import('swagger-ui-react'), {
   ssr: false,
-  loading: () => (
-    <Skeleton
-      className='h-80 w-full'
-      aria-label='Loading API playground…'
-    />
-  )
+  loading: () => <PlaygroundSkeleton />
 })
 
+function PlaygroundSkeleton() {
+  const t = useTranslations('help.apiReference')
+  return (
+    <Skeleton
+      className='h-80 w-full'
+      aria-label={t('loading')}
+    />
+  )
+}
+
 export function ApiPlayground() {
+  const t = useTranslations('help.apiReference')
   const { resolvedTheme } = useTheme()
   const system = useRef<PlaygroundSystem | null>(null)
   const { anchorRef } = useWorkspaceSearchScope({
-    label: 'API reference',
+    label: t('title'),
     value: '',
     items: query => (system.current ? apiOperationResults(system.current, query) : [])
   })
@@ -35,7 +42,7 @@ export function ApiPlayground() {
     <div
       ref={anchorRef}
       role='region'
-      aria-label='API playground'
+      aria-label={t('playground')}
       className='api-playground min-w-0'
     >
       <SwaggerUI
@@ -54,7 +61,7 @@ export function ApiPlayground() {
             url.origin !== window.location.origin ||
             !(url.pathname.startsWith('/api/public/v1/') || /^\/hooks\/[A-Za-z0-9_-]{43}$/.test(url.pathname))
           ) {
-            throw new Error('Choose a Rebroid public operation on this installation.')
+            throw new Error(t('foreignOperation'))
           }
           request.credentials = 'omit'
           request.redirect = 'error'

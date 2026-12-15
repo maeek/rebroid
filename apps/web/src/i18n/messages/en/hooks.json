@@ -1,0 +1,25 @@
+{
+  "stopConfirmation": {
+    "viewers": "Android stops and active viewers disconnect.",
+    "checking": "Checking profile data…",
+    "impact": {
+      "runtime-kept": "The current Android profile and runtime data are kept.",
+      "temporary-lost": "Stopping deletes the temporary profile and data stored only in this runtime.",
+      "persistent-kept": "The persistent profile is kept. Data stored only in this runtime is lost.",
+      "unknown": "Rebroid could not confirm what will be kept. Temporary profile data may be lost."
+    },
+    "summary": {
+      "temporary-lost": "{count, plural, one {# app will lose temporary profile data.} other {# apps will lose temporary profile data.}}",
+      "persistent-kept": "{count, plural, one {# app will keep persistent profile data and lose runtime-only data.} other {# apps will keep persistent profile data and lose runtime-only data.}}",
+      "runtime-kept": "{count, plural, one {# app will keep their current data.} other {# apps will keep their current data.}}",
+      "unknown": "{count, plural, one {# app could lose temporary data because the impact is unknown.} other {# apps could lose temporary data because the impact is unknown.}}"
+    },
+    "detail": "{names} — {impact}",
+    "detailsLabel": "Data impact by app"
+  },
+  "openAppAsMe": {
+    "requested": "App copy requested",
+    "requestedDescription": "Rebroid is preparing a separate app in your account.",
+    "failed": "Could not copy app"
+  }
+}

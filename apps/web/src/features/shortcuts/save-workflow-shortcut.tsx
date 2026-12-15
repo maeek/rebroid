@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { toast } from '@/hooks/use-toast'
 import type { WorkflowShortcutInput } from '@/shared/contracts/workflow-shortcut'
@@ -19,6 +20,7 @@ export function SaveWorkflowShortcut({
   canPinProfile?: boolean
   disabled?: boolean
 }) {
+  const t = useTranslations('shortcuts.save')
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   return (
@@ -30,7 +32,7 @@ export function SaveWorkflowShortcut({
         disabled={!prefill || disabled}
         onClick={() => setOpen(true)}
       >
-        Save as shortcut
+        {t('action')}
       </Button>
       {open && prefill ? (
         <ShortcutEditor
@@ -40,7 +42,7 @@ export function SaveWorkflowShortcut({
           canPinProfile={canPinProfile}
           finalFocus={() => button.current}
           onClose={() => setOpen(false)}
-          onSave={saved => toast({ title: 'Shortcut saved', description: saved.name, variant: 'success' })}
+          onSave={saved => toast({ title: t('saved'), description: saved.name, variant: 'success' })}
         />
       ) : null}
     </>

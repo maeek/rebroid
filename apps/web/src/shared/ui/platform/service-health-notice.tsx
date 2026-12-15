@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Notice, noticeToneFor } from '@/components/ui/notice'
-import type { DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
 import { useServiceHealthState } from './use-service-health-state'
+import type { DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
 
 export const ServiceHealthNotice = ({
   health,

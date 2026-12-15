@@ -3,6 +3,7 @@
 import { createContext, useContext, useId, useRef, useState, type ReactNode } from 'react'
 import { IconBookmarks, IconLayoutSidebarRightCollapse, IconLayoutSidebarRightExpand, IconX } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
@@ -27,6 +28,7 @@ export function ShortcutHeaderAction({ children }: { children: ReactNode }) {
 }
 
 export function ShortcutSidebar({ children, initialCollapsed }: { children: ReactNode; initialCollapsed: boolean }) {
+  const t = useTranslations('shortcuts.sidebar')
   const [collapsed, setCollapsed] = useState(initialCollapsed)
   const [open, setOpen] = useState(false)
   const search = useContext(DrawerSearchContext)
@@ -57,7 +59,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
         <DrawerTrigger className={destinationClassName}>
           <MobileNavigationLabel
             icon={IconBookmarks}
-            label='Shortcuts'
+            label={t('mobileLabel')}
           />
         </DrawerTrigger>
         <DrawerContent
@@ -69,7 +71,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
           )}
         >
           <div className='group flex items-center justify-between px-5 pb-2'>
-            <DrawerTitle className='me-auto group-has-[[data-shortcut-selection]]:sr-only'>My shortcuts</DrawerTitle>
+            <DrawerTitle className='me-auto group-has-[[data-shortcut-selection]]:sr-only'>{t('title')}</DrawerTitle>
             <div
               ref={setHeaderSlot}
               className='has-[[data-shortcut-selection]]:flex-1'
@@ -78,7 +80,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
               size='icon-header'
               variant='ghost'
               className='group-has-[[data-shortcut-selection]]:hidden'
-              aria-label='Close shortcuts'
+              aria-label={t('close')}
               onClick={() => setOpen(false)}
             >
               <IconX aria-hidden />
@@ -90,7 +92,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
                 {...session}
                 pages={search.pages}
                 input={searchInput}
-                shortcuts={children ? body : <p className='text-sm text-foreground-muted'>No saved shortcuts yet.</p>}
+                shortcuts={children ? body : <p className='text-sm text-foreground-muted'>{t('empty')}</p>}
                 onClose={() => setOpen(false)}
               />
             ) : (
@@ -102,7 +104,7 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
     )
   }
   if (!children) return null
-  const label = collapsed ? 'Show shortcuts' : 'Hide shortcuts'
+  const label = collapsed ? t('show') : t('hide')
   const ToggleIcon = collapsed ? IconLayoutSidebarRightExpand : IconLayoutSidebarRightCollapse
   const toggle = (
     <RowActionButton
@@ -132,14 +134,14 @@ export function ShortcutSidebar({ children, initialCollapsed }: { children: Reac
         data-pending={pending || undefined}
         data-motion={animateRail || undefined}
         hidden={collapsed && Boolean(shortcutHost)}
-        aria-label='My shortcuts'
+        aria-label={t('title')}
       >
         <div className={'group ' + styles.header}>
           <h2
             className='me-auto font-medium group-has-[[data-shortcut-selection]]:sr-only'
             hidden={collapsed}
           >
-            My shortcuts
+            {t('title')}
           </h2>
           <div
             ref={setHeaderSlot}

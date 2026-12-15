@@ -15,6 +15,7 @@ import {
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { shortcutInputsFromRun } from '@/shared/model/shortcut-inputs'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { renderWithLocale } from '@/test/i18n'
 import { ShortcutEditor } from './shortcut-editor'
 import { ShortcutList } from './shortcut-list'
 import type { WorkflowShortcut } from '@/shared/contracts/workflow-shortcut'
@@ -333,4 +334,25 @@ it('shows a failed server read and replaces it with a retried page', async () =>
   expect(getBff).toHaveBeenCalledExactlyOnceWith('/api/bff/shortcuts?scope=managed&limit=3', expect.any(AbortSignal))
   expect(screen.queryByText(/Shortcuts are unavailable\./)).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Show more' })).toBeEnabled()
+})
+
+it('asks to remove the selected shortcuts with Polish plural forms', async () => {
+  renderWithLocale(
+    <ShortcutList
+      scope='all'
+      ownerId='me'
+      canStart
+      canPinProfile
+      initial={actionOk(records)}
+    />,
+    'pl',
+    { wrapper: QueryClientWrapper }
+  )
+  fireEvent.contextMenu(screen.getByRole('button', { name: /^Uruchom Show shop card/ }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Zaznacz' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Zaznacz Check parking' }))
+  expect(screen.getByRole('status')).toHaveTextContent('Zaznaczono: 2')
+  fireEvent.click(screen.getByRole('button', { name: 'Usuń zaznaczone skróty' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Usunąć 2 skróty?' })
+  expect(within(dialog).getByRole('button', { name: 'Usuń skróty' })).toBeVisible()
 })

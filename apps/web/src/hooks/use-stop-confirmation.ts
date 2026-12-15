@@ -1,19 +1,22 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { useValueChange } from '@/hooks/use-value-change'
 import { sendBff } from '@/lib/http/bff'
 import type { ApplicationName } from '@/shared/contracts/application'
 import type { ApplicationStopImpacts, ProfileStopImpact } from '@/shared/contracts/application-stop-impact'
 
-const impactText: Record<ProfileStopImpact, string> = {
-  'runtime-kept': 'The current Android profile and runtime data are kept.',
-  'temporary-lost': 'Stopping deletes the temporary profile and data stored only in this runtime.',
-  'persistent-kept': 'The persistent profile is kept. Data stored only in this runtime is lost.',
-  unknown: 'Rebroid could not confirm what will be kept. Temporary profile data may be lost.'
-}
+// The order the summary lists what happens to each group of apps.
+const summaryOrder = [
+  'temporary-lost',
+  'persistent-kept',
+  'runtime-kept',
+  'unknown'
+] as const satisfies ProfileStopImpact[]
 
 export function useStopConfirmation(targets: readonly ApplicationName[]) {
+  const t = useTranslations('hooks.stopConfirmation')
   const ids = targets
     .map(app => app.id)
     .sort()
@@ -40,11 +43,11 @@ export function useStopConfirmation(targets: readonly ApplicationName[]) {
 
   const checking = Boolean(ids) && result?.ids !== ids
   const impacts = result?.ids === ids ? result.impacts : {}
-  const viewerMessage = 'Android stops and active viewers disconnect.'
-  if (checking) return { checking, description: viewerMessage + ' Checking profile data…' }
+  const viewerMessage = t('viewers')
+  if (checking) return { checking, description: viewerMessage + ' ' + t('checking') }
   if (targets.length <= 1) {
     const impact = impacts[targets[0]?.id] ?? 'unknown'
-    return { checking, description: viewerMessage + ' ' + impactText[impact] }
+    return { checking, description: viewerMessage + ' ' + t(`impact.${impact}`) }
   }
   const groups = new Map<ProfileStopImpact, string[]>()
   for (const app of targets) {
@@ -53,23 +56,17 @@ export function useStopConfirmation(targets: readonly ApplicationName[]) {
     names.push(app.name)
     groups.set(impact, names)
   }
-  const summaries = [
-    ['temporary-lost', 'will lose temporary profile data'],
-    ['persistent-kept', 'will keep persistent profile data and lose runtime-only data'],
-    ['runtime-kept', 'will keep their current data'],
-    ['unknown', 'could lose temporary data because the impact is unknown']
-  ] as const
   const summary: string[] = []
   const details: string[] = []
-  for (const [impact, consequence] of summaries) {
+  for (const impact of summaryOrder) {
     const names = groups.get(impact)
     if (!names) continue
-    summary.push(`${names.length} ${names.length === 1 ? 'app' : 'apps'} ${consequence}.`)
-    details.push(`${names.join(', ')} — ${impactText[impact]}`)
+    summary.push(t(`summary.${impact}`, { count: names.length }))
+    details.push(t('detail', { names: names.join(', '), impact: t(`impact.${impact}`) }))
   }
   return {
     checking,
     description: [viewerMessage, ...summary].join(' '),
-    details: { label: 'Data impact by app', content: details.join(' ') }
+    details: { label: t('detailsLabel'), content: details.join(' ') }
   }
 }

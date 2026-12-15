@@ -5,20 +5,25 @@ import { renderToString } from 'react-dom/server'
 import { expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { CollapsedShortcutsTarget } from '@/shared/ui/workspace-search/header-slot'
+import { withIntl } from '@/test/intl-provider'
 import { ShortcutSidebar } from './shortcut-sidebar'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/devices' }))
+
+const IntlProvider = withIntl('en')
 
 it.each([true, false])('hydrates a streamed sidebar after the header mounts (collapsed=%s)', async collapsed => {
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
   const container = document.createElement('div')
   const host = document.createElement('div')
   const tree = (target: HTMLDivElement | null) => (
-    <TooltipProvider>
-      <CollapsedShortcutsTarget.Provider value={target}>
-        <ShortcutSidebar initialCollapsed={collapsed}>Saved devices</ShortcutSidebar>
-      </CollapsedShortcutsTarget.Provider>
-    </TooltipProvider>
+    <IntlProvider>
+      <TooltipProvider>
+        <CollapsedShortcutsTarget.Provider value={target}>
+          <ShortcutSidebar initialCollapsed={collapsed}>Saved devices</ShortcutSidebar>
+        </CollapsedShortcutsTarget.Provider>
+      </TooltipProvider>
+    </IntlProvider>
   )
   const errors = vi.fn()
   container.innerHTML = renderToString(tree(null))

@@ -1,10 +1,12 @@
+import { getTranslations } from 'next-intl/server'
 import type { MetadataRoute } from 'next'
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const t = await getTranslations('shell.metadata')
   return {
     name: 'Rebroid',
     short_name: 'Rebroid',
-    description: 'Run isolated Android apps from the browser.',
+    description: t('appDescription'),
     id: '/apps',
     start_url: '/',
     scope: '/',

@@ -30,7 +30,13 @@ export const RuntimeInventoryLoadingSection = <TData extends RowData>({
       contentClassName='gap-4'
     >
       <DataGridWorkspace
-        search={{ value: search, scope: searchScope, placeholder: searchPlaceholder, onChange: () => undefined, onSubmit: () => undefined }}
+        search={{
+          value: search,
+          scope: searchScope,
+          placeholder: searchPlaceholder,
+          onChange: () => undefined,
+          onSubmit: () => undefined
+        }}
         filter={{ content: <Skeleton className='h-9 w-full' />, onReset: () => undefined }}
         selection={
           actionLabels.length > 0

@@ -1,12 +1,14 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { toast } from '@/hooks/use-toast'
 import { requestApplicationCloneAction } from '@/server/orchestrator/applications/actions/lifecycle/clone-actions'
 import { unwrapActionResult } from '@/shared/actions/action-result'
 import { useApplicationActionRunner } from './use-application-action-runner'
 
 export const useOpenAppAsMe = () => {
+  const t = useTranslations('hooks.openAppAsMe')
   const router = useRouter()
   const { isRunningAction, runAction } = useApplicationActionRunner()
 
@@ -14,12 +16,12 @@ export const useOpenAppAsMe = () => {
     runAction(async () => {
       const cloned = unwrapActionResult(await requestApplicationCloneAction(appId))
       toast({
-        title: 'App copy requested',
-        description: 'Rebroid is preparing a separate app in your account.'
+        title: t('requested'),
+        description: t('requestedDescription')
       })
       router.push(`/devices/${cloned.id}`)
       onOpened?.()
-    }, 'Could not copy app')
+    }, t('failed'))
 
   return { isCloning: isRunningAction, openAppAsMe }
 }

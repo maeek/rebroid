@@ -1,0 +1,9 @@
+{
+  "apiReference": {
+    "title": "Dokumentacja API",
+    "download": "Pobierz OpenAPI",
+    "loading": "Wczytywanie środowiska testowego API…",
+    "playground": "Środowisko testowe API",
+    "foreignOperation": "Wybierz publiczną operację Rebroid w tej instalacji."
+  }
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -9,7 +10,6 @@ import { Input } from '@/components/ui/input'
 import { Notice } from '@/components/ui/notice'
 import { SingleSelectCombobox } from '@/components/ui/single-select-combobox'
 import { Switch } from '@/components/ui/switch'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { targetOptionValue } from './shortcut-draft'
 import { ShortcutInputsFieldset, ShortcutManagedTargetFields } from './shortcut-editor-fields'
@@ -29,9 +29,8 @@ type Props = {
   onRemove?: (id: string) => void
 }
 
-const targetLabels: Record<ShortcutScope, string> = { all: 'App or device', managed: 'App', external: 'Device' }
-
 export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, ...options }: Props) {
+  const t = useTranslations('shortcuts.editor')
   const editor = useShortcutEditor(options)
   const { scope, shortcut } = options
   const {
@@ -59,8 +58,8 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
       >
         <DialogContent finalFocus={finalFocus}>
           <DialogHeader>
-            <DialogTitle>{shortcut ? 'Edit shortcut' : 'New shortcut'}</DialogTitle>
-            <DialogDescription>Run a saved workflow on one app or device.</DialogDescription>
+            <DialogTitle>{shortcut ? t('editTitle') : t('newTitle')}</DialogTitle>
+            <DialogDescription>{t('description')}</DialogDescription>
           </DialogHeader>
           <form
             className='grid gap-5'
@@ -69,11 +68,11 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
             {optionsError ? (
               <Notice
                 tone='warning'
-                title='Choices unavailable'
+                title={t('choicesUnavailable')}
                 description={optionsError}
                 retry={{
                   onRetry: editor.retryOptions,
-                  label: 'Retry',
+                  label: t('retry'),
                   variant: 'outline',
                   size: 'sm',
                   placement: 'body'
@@ -85,40 +84,30 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
                 role='status'
                 className='text-sm text-foreground-muted'
               >
-                Loading workflows and targets…
+                {t('loadingChoices')}
               </span>
             ) : null}
             <FormField
               layout='vertical'
-              label='Workflow'
-              error={
-                choices && draft.workflow && !selectedWorkflow
-                  ? 'This workflow is unavailable. Choose another workflow.'
-                  : undefined
-              }
+              label={t('workflow')}
+              error={choices && draft.workflow && !selectedWorkflow ? t('workflowUnavailable') : undefined}
               required
-              hint={
-                choices && !choices.workflows.length ? 'You need a runnable workflow to save a shortcut.' : undefined
-              }
+              hint={choices && !choices.workflows.length ? t('noWorkflows') : undefined}
             >
               <SingleSelectCombobox
                 disabled={busy || !choices?.workflows.length}
                 value={selectedWorkflow ? draft.workflow : ''}
                 options={choices?.workflows.map(item => ({ value: item.id, label: item.name })) ?? []}
-                placeholder='Choose a workflow'
+                placeholder={t('chooseWorkflow')}
                 onValueChange={id => dispatch({ type: 'select-workflow', id, workflows: choices?.workflows ?? [] })}
               />
             </FormField>
             <FormField
               layout='vertical'
-              label={targetLabels[scope]}
-              error={
-                choices && draft.targetValue && !target
-                  ? 'This target is unavailable. Choose another target.'
-                  : undefined
-              }
+              label={t(`target.${scope}`)}
+              error={choices && draft.targetValue && !target ? t('targetUnavailable') : undefined}
               required
-              hint={choices && !targets.length ? 'No eligible targets are available.' : undefined}
+              hint={choices && !targets.length ? t('noTargets') : undefined}
             >
               <SingleSelectCombobox
                 disabled={busy || !targets.length}
@@ -127,17 +116,15 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
                   value: targetOptionValue(item),
                   Artwork: item.kind === 'external' ? ExternalDeviceArtwork : undefined,
                   label: item.name,
-                  group: item.kind === 'managed' ? inventoryLabels.managed : inventoryLabels.external
+                  group: item.kind === 'managed' ? t('virtualDevices') : t('externalDevices')
                 }))}
-                placeholder={
-                  'Choose ' + (scope === 'external' ? 'a device' : 'an app' + (scope === 'all' ? ' or device' : ''))
-                }
+                placeholder={t(`chooseTarget.${scope}`)}
                 onValueChange={targetValue => dispatch({ type: 'edit', fields: { targetValue } })}
               />
             </FormField>
             <FormField
               layout='vertical'
-              label='Shortcut name'
+              label={t('name')}
               required
             >
               <Input
@@ -146,14 +133,12 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
                 required
                 maxLength={60}
                 disabled={busy}
-                placeholder='Show shop card'
+                placeholder={t('namePlaceholder')}
               />
             </FormField>
             <ShortcutInputsFieldset editor={editor} />
             {target?.kind === 'external' ? (
-              <p className='text-sm text-foreground-muted'>
-                The device needs a verified connection when you run this shortcut, unless you let workflows connect it.
-              </p>
+              <p className='text-sm text-foreground-muted'>{t('externalConnection')}</p>
             ) : null}
             {target?.kind === 'managed' ? (
               <ShortcutManagedTargetFields
@@ -164,8 +149,8 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
             ) : null}
             <FormField
               layout='horizontal'
-              label='Open viewer after success'
-              description='Leave off to run silently and stay on this page.'
+              label={t('openViewer')}
+              description={t('openViewerDescription')}
             >
               <Switch
                 checked={draft.openViewer}
@@ -184,7 +169,7 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
                     disabled={busy}
                     onClick={editor.askRemove}
                   >
-                    Remove
+                    {t('remove')}
                   </Button>
                 ) : null
               }
@@ -192,19 +177,19 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
               cancelDisabled={busy}
               onCancel={editor.requestClose}
               pending={busy && !confirm}
-              pendingLabel='Saving…'
+              pendingLabel={t('saving')}
               disabled={!editor.canSave}
-              submitLabel='Save shortcut'
+              submitLabel={t('save')}
             />
           </form>
         </DialogContent>
       </Dialog>
       <ConfirmMutationDialog
         open={confirm === 'remove'}
-        title={`Remove “${shortcut?.name}”?`}
-        description='The workflow, target and existing runs stay available.'
-        confirmLabel='Remove shortcut'
-        pendingLabel='Removing…'
+        title={t('removeTitle', { name: shortcut?.name ?? '' })}
+        description={t('removeDescription')}
+        confirmLabel={t('removeConfirm')}
+        pendingLabel={t('removing')}
         pending={busy}
         error={error}
         onConfirm={() => void editor.remove()}
@@ -214,10 +199,10 @@ export function ShortcutEditor({ canStart, canPinProfile, finalFocus, onClose, .
       />
       <ConfirmMutationDialog
         open={confirm === 'discard'}
-        title='Discard shortcut changes?'
-        description='Your edits to this shortcut will be discarded.'
-        confirmLabel='Discard'
-        cancelLabel='Keep editing'
+        title={t('discardTitle')}
+        description={t('discardDescription')}
+        confirmLabel={t('discard')}
+        cancelLabel={t('keepEditing')}
         tone='warning'
         onConfirm={editor.discard}
         onOpenChange={next => {

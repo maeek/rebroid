@@ -3,6 +3,7 @@
 import { Suspense, useRef, useState } from 'react'
 import { IconCirclePlus, IconPencil, IconTrash, IconX } from '@tabler/icons-react'
 import dynamic from 'next/dynamic'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -25,12 +26,6 @@ import type {
   WorkflowShortcut
 } from '@/shared/contracts/workflow-shortcut'
 
-const emptyDescription: Record<ShortcutScope, string> = {
-  managed: 'Pin a virtual device for quick access.',
-  external: 'Pin an external device for quick access.',
-  all: 'Pin an app or device for quick access.'
-}
-
 const ShortcutEditor = dynamic(() => import('./shortcut-editor').then(module => module.ShortcutEditor))
 const DeviceShortcutEditor = dynamic(() =>
   import('./device-shortcut-editor').then(module => module.DeviceShortcutEditor)
@@ -50,6 +45,7 @@ export function ShortcutList({
   canStart: boolean
   canPinProfile: boolean
 }) {
+  const t = useTranslations('shortcuts.list')
   const failureText = useFailureText()
   const { version, limit, items, error, denied, loading, expanded, fullyLoaded, setExpanded, reload, updateItems } =
     useShortcutListItems({ scope, ownerId, initial })
@@ -68,7 +64,7 @@ export function ShortcutList({
   const removeTrigger = useRef<HTMLElement | null>(null)
   const addButton = useRef<HTMLButtonElement>(null)
   if (denied) return null
-  const hint = !items.length && !error ? emptyDescription[scope] : undefined
+  const hint = !items.length && !error ? t(`empty.${scope}`) : undefined
   const visible = expanded ? items : items.slice(0, limit)
   const selected = visible.filter(item => selectedIds.has(item.id))
   const selecting = selected.length > 0
@@ -115,7 +111,7 @@ export function ShortcutList({
       clearSelection()
       setRemoval(null)
     } catch (cause) {
-      setRemoveError(failureText.message(cause, 'Could not remove shortcuts. Try again.'))
+      setRemoveError(failureText.message(cause, t('removeFailed')))
     } finally {
       setRemoving(false)
     }
@@ -125,7 +121,7 @@ export function ShortcutList({
       ref={addButton}
       size='icon-header'
       hidden={selecting}
-      label='New shortcut'
+      label={t('new')}
       className='text-foreground-muted'
       disabled={!!error}
       onClick={canRunWorkflows ? undefined : event => setEditing({ kind: 'device', trigger: event.currentTarget })}
@@ -143,12 +139,12 @@ export function ShortcutList({
               <DropdownMenuItem
                 onSelect={() => addButton.current && setEditing({ kind: 'device', trigger: addButton.current })}
               >
-                Open an app or device
+                {t('newDevice')}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => addButton.current && setEditing({ kind: 'workflow', trigger: addButton.current })}
               >
-                Run a workflow
+                {t('newWorkflow')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -159,19 +155,19 @@ export function ShortcutList({
           <div
             data-shortcut-selection
             role='group'
-            aria-label='Shortcut selection'
+            aria-label={t('selection')}
             className='flex items-center gap-0.5'
           >
             <span
               role='status'
               className='me-auto text-sm font-medium'
             >
-              {selected.length} selected
+              {t('selected', { count: selected.length })}
             </span>
             {selected.length === 1 && (
               <RowActionButton
                 size='icon-header'
-                label='Edit shortcut'
+                label={t('editSelected')}
                 onClick={event => edit(selected[0], event.currentTarget)}
               >
                 <IconPencil aria-hidden />
@@ -180,14 +176,14 @@ export function ShortcutList({
             <RowActionButton
               size='icon-header'
               variant='danger-ghost'
-              label='Remove selected shortcuts'
+              label={t('removeSelected')}
               onClick={event => confirmRemoval(selected, event.currentTarget)}
             >
               <IconTrash aria-hidden />
             </RowActionButton>
             <RowActionButton
               size='icon-header'
-              label='Clear selection'
+              label={t('clearSelection')}
               onClick={() => {
                 clearSelection()
                 requestAnimationFrame(() => addButton.current?.focus())
@@ -202,8 +198,8 @@ export function ShortcutList({
       {error ? (
         <Notice
           tone='warning'
-          title='Could not load shortcuts'
-          description={items.length ? 'Showing your last loaded shortcuts.' : undefined}
+          title={t('loadFailedTitle')}
+          description={items.length ? t('showingLastLoaded') : undefined}
           details={error}
           actions={
             <Button
@@ -212,7 +208,7 @@ export function ShortcutList({
               disabled={loading}
               onClick={() => reload(expanded)}
             >
-              {loading ? 'Retrying…' : 'Retry'}
+              {loading ? t('retrying') : t('retry')}
             </Button>
           }
         />
@@ -259,15 +255,15 @@ export function ShortcutList({
             } else reload(true)
           }}
         >
-          {expanded ? 'Show fewer' : 'Show more'}
+          {expanded ? t('showFewer') : t('showMore')}
         </Button>
       ) : null}
       <ConfirmMutationDialog
         open={!!removal}
-        title={removal?.length === 1 ? `Remove “${removal[0].name}”?` : `Remove ${removal?.length} shortcuts?`}
-        description='This removes the selected shortcuts from My shortcuts.'
-        confirmLabel={removal?.length === 1 ? 'Remove shortcut' : 'Remove shortcuts'}
-        pendingLabel='Removing…'
+        title={t('removeTitle', { count: removal?.length ?? 0, name: removal?.[0]?.name ?? '' })}
+        description={t('removeDescription')}
+        confirmLabel={t('removeConfirm', { count: removal?.length ?? 0 })}
+        pendingLabel={t('removing')}
         pending={removing}
         error={removeError}
         confirmDisabled={removeStale}
@@ -283,7 +279,7 @@ export function ShortcutList({
             className='sr-only'
             role='status'
           >
-            Opening shortcut editor…
+            {t('openingEditor')}
           </span>
         }
       >

@@ -2,11 +2,11 @@ import type { ComponentProps, ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { ServiceHealthNotice } from './service-health-notice'
 import { useServiceHealthState } from './use-service-health-state'
+import type { DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
 
 export const ServiceDetailLayout = ({
   title,

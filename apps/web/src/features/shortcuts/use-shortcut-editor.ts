@@ -2,6 +2,7 @@
 
 import { useReducer, useRef, useState, type FormEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
 import { deleteShortcutAction, saveShortcutAction } from '@/server/shortcuts/actions'
@@ -34,6 +35,7 @@ type Options = {
 
 /** Form state, option lookup and save/remove flow of the workflow shortcut editor. */
 export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, onRemove }: Options) {
+  const t = useTranslations('shortcuts.editor')
   const failureText = useFailureText()
   const [draft, dispatch] = useReducer(shortcutDraftReducer, shortcut ?? prefill, initialShortcutDraft)
   const optionsQuery = useQuery({
@@ -47,7 +49,7 @@ export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, o
   const options = optionsQuery.data
   const optionsError =
     optionsQuery.isError && !optionsQuery.isFetching
-      ? failureText.message(optionsQuery.error, 'Could not load workflow and target choices.')
+      ? failureText.message(optionsQuery.error, t('loadChoicesFailed'))
       : ''
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -96,7 +98,7 @@ export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, o
         onSave(saved)
         setOpen(false)
       },
-      'Could not save your shortcut. Your changes are still here.'
+      t('saveFailed')
     )
   }
   async function remove() {
@@ -108,7 +110,7 @@ export function useShortcutEditor({ scope, shortcut, prefill, onStale, onSave, o
         setConfirm(null)
         setOpen(false)
       },
-      'Could not remove your shortcut. Try again.'
+      t('removeFailed')
     )
   }
 

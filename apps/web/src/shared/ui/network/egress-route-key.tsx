@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { egressGatewayStatePresentation } from '@/shared/model/network/egress-gateway-state'
-import type { AndroidEgressRoute } from '@/shared/contracts/application'
 import { useEgressRouteLabels } from './use-egress-route-labels'
+import type { AndroidEgressRoute } from '@/shared/contracts/application'
 
 /**
  * Marks a device that reaches the internet through an egress gateway, without repeating gateway names in a list.

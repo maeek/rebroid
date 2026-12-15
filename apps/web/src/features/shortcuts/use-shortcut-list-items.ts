@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useValueChange } from '@/hooks/use-value-change'
 import { getBff } from '@/lib/http/bff'
@@ -40,6 +41,7 @@ export function useShortcutListItems({
   ownerId: string
   initial: ActionResult<SavedShortcut[]>
 }) {
+  const t = useTranslations('shortcuts.list')
   const failureText = useFailureText()
   const queryClient = useQueryClient()
   const limit = shortcutListLimit(scope)
@@ -95,7 +97,7 @@ export function useShortcutListItems({
     version,
     limit,
     items,
-    error: failure === undefined ? '' : failureText.message(failure, 'Could not load shortcuts. Try again.'),
+    error: failure === undefined ? '' : failureText.message(failure, t('loadFailed')),
     denied: failure !== undefined && isDenied(failure),
     loading: list.isFetching,
     expanded: showAll,

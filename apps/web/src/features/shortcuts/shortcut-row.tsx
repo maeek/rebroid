@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
@@ -32,9 +33,9 @@ import type {
 
 type Invocation = { key: string; runId?: string; viewerHref?: string | null }
 
-function runOutcomeLabel(completed: boolean, failed: boolean) {
-  if (completed) return 'Completed'
-  return failed ? 'Run failed' : 'Canceled'
+function runOutcomeKey(completed: boolean, failed: boolean) {
+  if (completed) return 'completed'
+  return failed ? 'failed' : 'canceled'
 }
 
 function createInvocationKey() {
@@ -86,6 +87,7 @@ export function ShortcutRow({
   ownerId: string
   onStale?: () => void
 }) {
+  const t = useTranslations('shortcuts.row')
   const failureText = useFailureText()
   const router = useRouter()
   const storageKey = JSON.stringify(['workflow-shortcut', ownerId, shortcut.id, shortcut.revision])
@@ -100,7 +102,7 @@ export function ShortcutRow({
   const runButton = useRef<HTMLButtonElement>(null)
   const [actionError, setError] = useState('')
   const interrupted = local?.storageKey !== storageKey && stored !== null && !stored.runId
-  const error = actionError || (interrupted ? 'The last request was interrupted. Tap again to check it.' : '')
+  const error = actionError || (interrupted ? t('interrupted') : '')
   const [revoked, setRevoked] = useState(false)
   const [needsConnection, setNeedsConnection] = useState(false)
   const [snapshot, setSnapshot] = useState<{ id: string; status: AutomationRunStatus }>()
@@ -131,7 +133,7 @@ export function ShortcutRow({
         )
           return
         origin.current = null
-        setError('This run is no longer available.')
+        setError(t('unavailable'))
         setInvocation(null)
         remember(storageKey, null)
       }
@@ -212,7 +214,7 @@ export function ShortcutRow({
       if ('review' in result.data) {
         setReview(result.data.review)
         if (!invocation || invocation.runId) remember(storageKey, null)
-        if (reviewed) setError('The workflow inputs or device connection changed. Review these fields again.')
+        if (reviewed) setError(t('reviewChanged'))
         return
       }
       setReview(undefined)
@@ -220,7 +222,7 @@ export function ShortcutRow({
       remember(storageKey, accepted)
       setInvocation(accepted)
     } catch {
-      setError('Connection interrupted. Tap again to check this run.')
+      setError(t('connectionInterrupted'))
     } finally {
       locked.current = false
       setPending(false)
@@ -228,11 +230,11 @@ export function ShortcutRow({
   }
   const summary = [
     shortcut.workflowName === shortcut.name
-      ? `On ${shortcut.targetName}`
-      : `${shortcut.workflowName} on ${shortcut.targetName}`,
-    shortcut.target.kind === 'managed' && shortcut.target.startPolicy === 'start-if-needed' ? 'Starts app' : '',
-    shortcut.inputSettings?.askBeforeRun ? 'Reviews inputs' : '',
-    shortcut.presentation === 'open-viewer-on-success' ? 'Opens viewer' : 'Stays on this page'
+      ? t('onTarget', { target: shortcut.targetName })
+      : t('workflowOnTarget', { workflow: shortcut.workflowName, target: shortcut.targetName }),
+    shortcut.target.kind === 'managed' && shortcut.target.startPolicy === 'start-if-needed' ? t('startsApp') : '',
+    shortcut.inputSettings?.askBeforeRun ? t('reviewsInputs') : '',
+    shortcut.presentation === 'open-viewer-on-success' ? t('opensViewer') : t('staysHere')
   ]
     .filter(Boolean)
     .join(' · ')
@@ -267,9 +269,9 @@ export function ShortcutRow({
         >
           <DialogContent finalFocus={() => runButton.current}>
             <DialogHeader>
-              <DialogTitle>Run {shortcut.name}</DialogTitle>
+              <DialogTitle>{t('reviewTitle', { name: shortcut.name })}</DialogTitle>
               <DialogDescription>
-                Review inputs for {review.workflow.name} on {shortcut.targetName}. Changes apply to this run only.
+                {t('reviewDescription', { workflow: review.workflow.name, target: shortcut.targetName })}
               </DialogDescription>
             </DialogHeader>
             <form
@@ -305,9 +307,9 @@ export function ShortcutRow({
                 cancelVariant='outline'
                 onCancel={closeReview}
                 pending={pending}
-                pendingLabel='Starting…'
+                pendingLabel={t('starting')}
                 disabled={!!missingShortcutInputs(review.workflow, review.values).length}
-                submitLabel='Run workflow'
+                submitLabel={t('runWorkflow')}
               />
             </form>
           </DialogContent>
@@ -315,7 +317,7 @@ export function ShortcutRow({
       ) : null}
       {!review && (error || pending || runId) ? (
         <div className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-2 text-sm'>
-          {pending ? <span role='status'>Queuing…</span> : null}
+          {pending ? <span role='status'>{t('queuing')}</span> : null}
           {error ? (
             <span
               role='alert'
@@ -331,7 +333,7 @@ export function ShortcutRow({
               variant='link'
               className='min-h-11 px-0'
             >
-              <Link href={externalDeviceHref(shortcut.target.targetDeviceId, 'connection')}>Open connection</Link>
+              <Link href={externalDeviceHref(shortcut.target.targetDeviceId, 'connection')}>{t('openConnection')}</Link>
             </Button>
           ) : null}
           {runId ? (
@@ -345,7 +347,7 @@ export function ShortcutRow({
                   streamError={feed.streamError}
                 />
               ) : (
-                <span role='status'>{runOutcomeLabel(completed, feed.status === 'failed')}</span>
+                <span role='status'>{t(runOutcomeKey(completed, feed.status === 'failed'))}</span>
               )}
               <Button
                 asChild
@@ -357,7 +359,7 @@ export function ShortcutRow({
                   href={historyHref + '&' + new URLSearchParams({ run: runId }).toString()}
                   prefetch={false}
                 >
-                  View run
+                  {t('viewRun')}
                 </Link>
               </Button>
               {completed && invocation?.viewerHref ? (
@@ -371,7 +373,7 @@ export function ShortcutRow({
                     href={invocation.viewerHref}
                     prefetch={false}
                   >
-                    Open viewer
+                    {t('openViewer')}
                   </Link>
                 </Button>
               ) : null}

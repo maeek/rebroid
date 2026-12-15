@@ -1,0 +1,25 @@
+{
+  "stopConfirmation": {
+    "viewers": "Android zostanie zatrzymany, a aktywne podglądy zostaną rozłączone.",
+    "checking": "Sprawdzanie danych profilu…",
+    "impact": {
+      "runtime-kept": "Bieżący profil Androida i dane środowiska uruchomieniowego zostaną zachowane.",
+      "temporary-lost": "Zatrzymanie usunie profil tymczasowy i dane przechowywane tylko w tym środowisku uruchomieniowym.",
+      "persistent-kept": "Profil trwały zostanie zachowany. Dane przechowywane tylko w tym środowisku uruchomieniowym zostaną utracone.",
+      "unknown": "Rebroid nie mógł potwierdzić, co zostanie zachowane. Dane profilu tymczasowego mogą zostać utracone."
+    },
+    "summary": {
+      "temporary-lost": "{count, plural, one {# aplikacja straci dane profilu tymczasowego.} few {# aplikacje stracą dane profilu tymczasowego.} many {# aplikacji straci dane profilu tymczasowego.} other {# aplikacji straci dane profilu tymczasowego.}}",
+      "persistent-kept": "{count, plural, one {# aplikacja zachowa dane profilu trwałego i straci dane istniejące tylko w środowisku uruchomieniowym.} few {# aplikacje zachowają dane profilu trwałego i stracą dane istniejące tylko w środowisku uruchomieniowym.} many {# aplikacji zachowa dane profilu trwałego i straci dane istniejące tylko w środowisku uruchomieniowym.} other {# aplikacji zachowa dane profilu trwałego i straci dane istniejące tylko w środowisku uruchomieniowym.}}",
+      "runtime-kept": "{count, plural, one {# aplikacja zachowa bieżące dane.} few {# aplikacje zachowają bieżące dane.} many {# aplikacji zachowa bieżące dane.} other {# aplikacji zachowa bieżące dane.}}",
+      "unknown": "{count, plural, one {# aplikacja może stracić dane tymczasowe, ponieważ skutki są nieznane.} few {# aplikacje mogą stracić dane tymczasowe, ponieważ skutki są nieznane.} many {# aplikacji może stracić dane tymczasowe, ponieważ skutki są nieznane.} other {# aplikacji może stracić dane tymczasowe, ponieważ skutki są nieznane.}}"
+    },
+    "detail": "{names} — {impact}",
+    "detailsLabel": "Wpływ na dane według aplikacji"
+  },
+  "openAppAsMe": {
+    "requested": "Zlecono kopiowanie aplikacji",
+    "requestedDescription": "Rebroid przygotowuje osobną aplikację na Twoim koncie.",
+    "failed": "Nie udało się skopiować aplikacji"
+  }
+}

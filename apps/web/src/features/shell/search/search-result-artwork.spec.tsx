@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SearchResultArtwork } from './search-result-artwork'
 
+// eslint-disable-next-line testing-library/no-node-access -- The decorative icon is hidden from assistive technology.
 const icon = (container: HTMLElement) => container.querySelector('svg')?.getAttribute('class') ?? ''
 
 describe('SearchResultArtwork', () => {
