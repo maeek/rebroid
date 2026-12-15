@@ -2,7 +2,7 @@
 
 Changes that matter to people running Rebroid. Each release lists its upgrade notes first. See [Updates](docs/deployment.md#updates) for how to upgrade and [Compatibility](docs/compatibility.md) for what stays stable between versions.
 
-## Unreleased
+## v0.8.0
 
 ### Upgrade notes
 
@@ -15,6 +15,7 @@ Changes that matter to people running Rebroid. Each release lists its upgrade no
 
 ### Added
 
+- The console is available in English and Polish. Each account picks its language under **Account → Language**, and administrators set the default for new accounts and the sign-in page under **Administration → Account policy → Default language**. Until someone picks a language, the browser language is suggested once.
 - **Service logs** page: a log level for each of the orchestrator, web console, display service and external devices broker, and a browser for every service's recent log entries with service, level and text filters.
 - The running version under **System health → This host** and in `/health/live`.
 - Release images are signed, with an SBOM and build provenance, and tagged with their minor and major line, such as `1.0` and `1`.
