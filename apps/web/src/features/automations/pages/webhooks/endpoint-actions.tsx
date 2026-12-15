@@ -3,6 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { IconCopy, IconDotsVertical, IconTrash } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -35,6 +36,7 @@ export function CreateWebhookDialog({
   disabled?: boolean
   onCreated?: (endpoint: WebhookEndpoint) => void
 }) {
+  const t = useTranslations('automationPages.webhooks')
   const failureText = useFailureText()
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -76,17 +78,13 @@ export function CreateWebhookDialog({
             disabled={disabled}
             variant={onCreated ? 'secondary' : 'primary'}
           >
-            {onCreated ? 'Create new webhook' : 'Create webhook'}
+            {onCreated ? t('create.newAction') : t('create.action')}
           </Button>
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create webhook</DialogTitle>
-            <DialogDescription>
-              {onCreated
-                ? 'Name the endpoint to get a URL for your sender.'
-                : 'Give the event source a name. You can add workflows as listeners after creation.'}
-            </DialogDescription>
+            <DialogTitle>{t('create.title')}</DialogTitle>
+            <DialogDescription>{onCreated ? t('create.descriptionInline') : t('create.description')}</DialogDescription>
           </DialogHeader>
           <form
             className='grid gap-4'
@@ -97,7 +95,7 @@ export function CreateWebhookDialog({
           >
             <FormField
               layout='vertical'
-              label='Name'
+              label={t('create.name')}
               required
             >
               <Input
@@ -128,14 +126,14 @@ export function CreateWebhookDialog({
               onCancel={() => setOpen(false)}
               disabled={!name.trim() || !methods.length}
               pending={pending}
-              pendingLabel='Creating…'
-              submitLabel='Create webhook'
+              pendingLabel={t('create.creating')}
+              submitLabel={t('create.action')}
             />
           </form>
         </DialogContent>
       </Dialog>
       <WebhookUrlDialog
-        continueLabel={onCreated ? 'Continue setup' : undefined}
+        continueLabel={onCreated ? t('create.continue') : undefined}
         url={issued ? new URL('/hooks/' + encodeURIComponent(issued.capability), window.location.origin).href : ''}
         onClose={() => {
           if (issued && onCreated) onCreated(issued.endpoint)
@@ -153,6 +151,7 @@ const clientOrigin = () => window.location.origin
 const serverOrigin = () => ''
 
 export function EndpointActions({ endpoint, enabled }: { endpoint: WebhookEndpoint; enabled: boolean }) {
+  const t = useTranslations('automationPages.webhooks')
   const lastTrigger = useRef<HTMLButtonElement>(null)
   const menuTrigger = useRef<HTMLButtonElement>(null)
   const fromMenu = useRef<WebhookMenuAction | null>(null)
@@ -162,14 +161,14 @@ export function EndpointActions({ endpoint, enabled }: { endpoint: WebhookEndpoi
 
   return (
     <div className='grid min-w-0 gap-3'>
-      <span className='text-sm font-medium leading-5 touch:text-base/6'>Webhook URL</span>
+      <span className='text-sm font-medium leading-5 touch:text-base/6'>{t('endpoint.url')}</span>
       <div className='flex min-w-0 items-center gap-2'>
         <div className='flex min-w-0 flex-1 items-center gap-2 rounded-control border border-control-border/35 bg-control py-0.5 pl-3 pr-0.5'>
           <code
-            aria-label='Masked webhook URL'
+            aria-label={t('endpoint.maskedUrl')}
             className='min-w-0 flex-1 select-none truncate text-xs text-foreground-muted'
           >
-            {origin}/hooks/••••••••••••
+            {`${origin}/hooks/••••••••••••`}
           </code>
           <Button
             type='button'
@@ -185,7 +184,7 @@ export function EndpointActions({ endpoint, enabled }: { endpoint: WebhookEndpoi
               aria-hidden
               className='size-4'
             />
-            Copy link
+            {t('actions.copyLink')}
           </Button>
         </div>
         <DropdownMenu
@@ -204,7 +203,7 @@ export function EndpointActions({ endpoint, enabled }: { endpoint: WebhookEndpoi
               variant='secondary'
               size='icon-md'
               className='touch:size-11'
-              aria-label='Webhook actions'
+              aria-label={t('endpoint.actions')}
             >
               <IconDotsVertical
                 aria-hidden
@@ -217,7 +216,7 @@ export function EndpointActions({ endpoint, enabled }: { endpoint: WebhookEndpoi
               .filter(action => !action.clipboard)
               .map(action => (
                 <DropdownMenuItem
-                  key={action.label}
+                  key={action.id}
                   disabled={action.disabled}
                   className={action.danger ? 'text-danger' : undefined}
                   onSelect={() => {
@@ -240,7 +239,7 @@ export function RemoveListener({
   listenerId,
   name,
   compact = false,
-  label = 'Remove listener'
+  label
 }: {
   label?: string
   endpointId: string
@@ -248,15 +247,17 @@ export function RemoveListener({
   name: string
   compact?: boolean
 }) {
+  const t = useTranslations('automationPages.webhooks')
   const router = useRouter()
   const trigger = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
+  const actionLabel = label ?? t('removeListener.action')
   return (
     <>
       {compact ? (
         <RowActionButton
           ref={trigger}
-          label={label}
+          label={actionLabel}
           variant='danger-ghost'
           className='max-lg:size-11'
           onClick={() => setOpen(true)}
@@ -274,7 +275,7 @@ export function RemoveListener({
           variant='danger-ghost'
           onClick={() => setOpen(true)}
         >
-          {label}
+          {actionLabel}
         </Button>
       )}
       <WebhookChangeDialog
@@ -282,9 +283,10 @@ export function RemoveListener({
         change={
           open
             ? {
-                label,
+                label: actionLabel,
+                title: t('removeListener.title'),
                 danger: true,
-                description: `Future deliveries will no longer start this listener for “${name}”.`,
+                description: t('removeListener.description', { name }),
                 confirm: async () => {
                   unwrapActionResult(await removeWebhookListenerAction(endpointId, listenerId))
                   router.refresh()
