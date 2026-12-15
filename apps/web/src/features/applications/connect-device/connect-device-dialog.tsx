@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import { getBff } from '@/lib/http/bff'
 import {
@@ -25,6 +27,8 @@ type ConnectAccess = {
 
 /** Lets any page open the Connect existing device dialog in place, without leaving the current page. */
 export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
+  const t = useTranslations('applications.connectDevice')
+  const failureText = useFailureText()
   const router = useRouter()
   const pathname = usePathname()
   const [access, setAccess] = useState<ConnectAccess>()
@@ -39,25 +43,19 @@ export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
       if (!inventory.canEnroll || !inventory.availability.enabled) {
         toast({
           variant: 'warning',
-          title: 'Connecting devices is unavailable',
-          description: inventory.canEnroll
-            ? 'External devices are turned off or their broker is not ready.'
-            : 'Ask an administrator for the Enroll external devices privilege.'
+          title: t('unavailableTitle'),
+          description: inventory.canEnroll ? t('unavailableOff') : t('unavailableNoPrivilege')
         })
         return
       }
       setAccess(inventory)
       setOpen(true)
     } catch (cause) {
-      toast({
-        variant: 'danger',
-        title: 'Could not open device connection',
-        description: cause instanceof Error ? cause.message : 'Try again in a moment.'
-      })
+      failureText.toast(t('openFailed'), cause)
     } finally {
       loading.current = false
     }
-  }, [])
+  }, [t, failureText])
 
   // A link such as /devices?connect=external arrives here after navigation: open the dialog and tidy the address.
   useEffect(() => {

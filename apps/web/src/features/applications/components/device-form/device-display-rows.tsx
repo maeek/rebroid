@@ -3,6 +3,7 @@ import {
   getRedroidDisplayProfile,
   redroidDisplayProfiles
 } from '@rebroid/core/android/redroid-runtime'
+import { useTranslations } from 'next-intl'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { SegmentedControl } from '@/components/ui/segmented-control'
@@ -13,14 +14,6 @@ import { customDisplayFields, getCustomDisplayConfig, type DeviceDisplayValues }
 
 type DisplayKind = 'phone' | 'tablet' | 'custom'
 
-const kindOptions = [
-  { value: 'phone', label: 'Phone' },
-  { value: 'tablet', label: 'Tablet' },
-  { value: 'custom', label: 'Custom' }
-] as const satisfies readonly { value: DisplayKind; label: string }[]
-
-const kindLabels: Record<DisplayKind, string> = { phone: 'Phone', tablet: 'Tablet', custom: 'Custom' }
-
 export const displayKind = (profileId: string): DisplayKind =>
   profileId === 'custom' ? 'custom' : getRedroidDisplayProfile(profileId).kind
 
@@ -29,16 +22,14 @@ const firstProfileOf = (kind: 'phone' | 'tablet') => {
   return preferred.kind === kind ? preferred : redroidDisplayProfiles.find(profile => profile.kind === kind)
 }
 
-const describeDisplay = (values: DeviceDisplayValues) => {
+type DisplayTranslator = ReturnType<typeof useTranslations<'applications.components.deviceForm.display'>>
+
+const describeDisplay = (t: DisplayTranslator, values: DeviceDisplayValues) => {
   const kind = displayKind(values.redroidDisplayProfileId)
-  if (kind !== 'custom') {
-    const profile = getRedroidDisplayProfile(values.redroidDisplayProfileId)
-    return `${kindLabels[kind]} · ${profile.width} × ${profile.height} px · ${profile.dpi} dpi`
-  }
-  const custom = getCustomDisplayConfig(values)
-  return custom
-    ? `Custom · ${custom.width} × ${custom.height} px · ${custom.dpi} dpi`
-    : 'Enter a width, height and density.'
+  const size =
+    kind === 'custom' ? getCustomDisplayConfig(values) : getRedroidDisplayProfile(values.redroidDisplayProfileId)
+  if (!size) return t('incomplete')
+  return t('summary', { kind: t(`kind.${kind}`), width: size.width, height: size.height, dpi: size.dpi })
 }
 
 type DeviceDisplayRowsProps = {
@@ -60,6 +51,8 @@ export const DeviceDisplayRows = ({
   disabled,
   fieldErrors
 }: DeviceDisplayRowsProps) => {
+  const t = useTranslations('applications.components.deviceForm.display')
+  const kindOptions = (['phone', 'tablet', 'custom'] as const).map(value => ({ value, label: t(`kind.${value}`) }))
   const kind = displayKind(values.redroidDisplayProfileId)
   const selectedProfile = getRedroidDisplayProfile(values.redroidDisplayProfileId)
   const sizes = kind === 'custom' ? [] : redroidDisplayProfiles.filter(profile => profile.kind === kind)
@@ -84,15 +77,15 @@ export const DeviceDisplayRows = ({
       <SettingsField
         label={
           <>
-            Display
+            {t('label')}
             <DefaultTag show={isDefault} />
           </>
         }
-        description={describeDisplay(values)}
+        description={describeDisplay(t, values)}
         modified={modified}
       >
         <SegmentedControl
-          aria-label='Display'
+          aria-label={t('label')}
           value={kind}
           options={kindOptions}
           disabled={disabled}
@@ -101,7 +94,7 @@ export const DeviceDisplayRows = ({
       </SettingsField>
       {sizes.length > 1 ? (
         <SettingsField
-          label='Screen size'
+          label={t('screenSize')}
           description={selectedProfile.description.replace(' x ', ' × ')}
           wide
         >
@@ -119,7 +112,7 @@ export const DeviceDisplayRows = ({
                   key={profile.id}
                   value={profile.id}
                 >
-                  {profile.label} · {profile.description}
+                  {`${profile.label} · ${profile.description}`}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -129,10 +122,10 @@ export const DeviceDisplayRows = ({
       {kind === 'custom' ? (
         <SettingsBlock>
           <div className='grid max-w-xl grid-cols-3 gap-3 sm:ms-auto'>
-            {customDisplayFields.map(([label, key]) => (
+            {customDisplayFields.map(([labelId, key]) => (
               <FormField
                 key={key}
-                label={label}
+                label={t(labelId)}
                 error={fieldErrors?.[key]?.join(' ')}
                 layout='vertical'
               >

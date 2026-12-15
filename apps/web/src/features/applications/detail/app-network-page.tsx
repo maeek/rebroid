@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Notice } from '@/components/ui/notice'
 import { AppManageNetworkPolicySettings } from '@/features/applications/manage/app-manage-network-policy-settings'
@@ -17,16 +18,17 @@ import { useApplicationViewerApp } from './application-viewer-context'
 export const AppNetworkPage = () => {
   const { app, permissions, isForeignOwnedApp, canViewAuditActivity, canViewInfrastructure, setApp } =
     useApplicationViewerApp()
+  const t = useTranslations('applications.detail')
   const { isFeatureEnabled, isLoading, manifest } = useFeatureFlags()
   const firewallEnabled = isFeatureEnabled('feature.firewall')
   const canConfigureEgress = hasPermission(permissions, 'applications:configure-egress')
-  let unavailableDescription = 'The Firewall feature is turned off.'
-  if (!canConfigureEgress) unavailableDescription = 'You need permission to configure app network access.'
-  else if (!manifest) unavailableDescription = 'Firewall availability could not be checked.'
+  let unavailableDescription = t('network.firewallOff')
+  if (!canConfigureEgress) unavailableDescription = t('network.noPermission')
+  else if (!manifest) unavailableDescription = t('network.availabilityUnknown')
 
   let settings = (
     <Notice
-      title='Network access settings unavailable'
+      title={t('network.unavailableTitle')}
       description={unavailableDescription}
     />
   )
@@ -72,7 +74,9 @@ export const AppNetworkPage = () => {
         status={
           isForeignOwnedApp ? (
             <div className='pt-6'>
-              <Badge variant='outline'>Owner: {app.ownerDisplayName ?? app.ownerUserId ?? 'Unknown'}</Badge>
+              <Badge variant='outline'>
+                {t('owner.label', { owner: app.ownerDisplayName ?? app.ownerUserId ?? t('owner.unknown') })}
+              </Badge>
             </div>
           ) : null
         }

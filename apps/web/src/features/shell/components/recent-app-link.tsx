@@ -31,6 +31,7 @@ import { AppIcon } from '@/shared/ui/app-icon/app-icon'
 import { AppSnapshotPreview } from '@/shared/ui/app-icon/app-snapshot-preview'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
+import { useRecentAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { NavigationHint } from './navigation-hint'
 import { variantStyles, type NavigationVariant } from './protected-navigation-config'
 import { handleShellLink, type ShellNavigationHandler } from './shell-navigation-handler'
@@ -53,6 +54,7 @@ export const RecentAppLink = ({
 }) => {
   const t = useTranslations('shell.recentApp')
   const failureText = useFailureText()
+  const statusText = useRecentAppStatusLabel()
   const styles = variantStyles[variant]
   const router = useRouter()
   const linkRef = useRef<HTMLAnchorElement>(null)
@@ -65,9 +67,10 @@ export const RecentAppLink = ({
   const { isCloning, openAppAsMe } = useOpenAppAsMe()
   const [contextOpen, setContextOpen] = useState(false)
   const status = isStarting ? 'provisioning' : app.status
-  const statusLabel = isStarting ? t('starting') : (app.statusLabel ?? app.status)
+  const statusLabel = isStarting ? t('starting') : statusText(app)
+  const statusKey = isStarting ? 'provisioning' : app.statusKey
   const showStatus =
-    status === 'running' || status === 'provisioning' || status === 'removing' || app.statusLabel === 'Stopping'
+    status === 'running' || status === 'provisioning' || status === 'removing' || statusKey === 'stopping'
   const canStart = app.canStart && isAppStartable(app.status)
   const canStop = app.canStop && app.status === 'running'
   const rail = variant === 'rail'
@@ -163,6 +166,7 @@ export const RecentAppLink = ({
         {rail && showStatus && status && statusLabel ? (
           <AppStatusIndicator
             status={status}
+            statusKey={statusKey}
             label={statusLabel}
             variant='dot'
             className='absolute top-0.5 right-0.5'
@@ -278,6 +282,7 @@ export const RecentAppLink = ({
       {!rail && showStatus && status && statusLabel ? (
         <AppStatusIndicator
           status={status}
+          statusKey={statusKey}
           label={statusLabel}
           variant='icon'
           className='mr-2'

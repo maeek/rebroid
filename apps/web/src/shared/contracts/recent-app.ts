@@ -13,6 +13,8 @@ export type RecentApp = {
   icon?: string | null
   openedAt: number
   status?: 'provisioning' | 'running' | 'stopped' | 'error' | 'removing' | 'removed'
+  /** The state's stable id from `getAppStatusKey`, which the UI translates; `statusLabel` is the English fallback. */
+  statusKey?: string | null
   statusLabel?: string | null
   ownerDisplayName?: string | null
   canStart?: boolean

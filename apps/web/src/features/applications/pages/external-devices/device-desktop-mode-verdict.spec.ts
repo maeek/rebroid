@@ -1,6 +1,10 @@
+import { createTranslator } from 'next-intl'
 import { describe, expect, it } from 'vitest'
+import { loadMessages } from '@/i18n/load-messages'
 import { androidVersionLabel, desktopModeVerdict, oneUiVersionLabel } from './device-desktop-mode-verdict'
 import type { ExternalDeviceDesktopMode } from '@/shared/contracts/external-device'
+
+const t = createTranslator({ locale: 'en', messages: loadMessages('en'), namespace: 'applications.externalDevices' })
 
 const report = (overrides: Partial<ExternalDeviceDesktopMode> = {}): ExternalDeviceDesktopMode => ({
   checkedAt: '2026-12-11T16:40:00.000Z',
@@ -22,17 +26,17 @@ const report = (overrides: Partial<ExternalDeviceDesktopMode> = {}): ExternalDev
 
 describe('desktopModeVerdict', () => {
   it('confirms DeX when the connection offers it', () => {
-    expect(desktopModeVerdict(report())).toMatchObject({ tone: 'success', title: 'DeX is available' })
+    expect(desktopModeVerdict(t, report())).toMatchObject({ tone: 'success', title: 'DeX is available' })
   })
 
   it('asks to reconnect a connection verified before the check', () => {
-    const verdict = desktopModeVerdict(report({ attachmentDesktopMode: null, recordedDesktopMode: null }))
+    const verdict = desktopModeVerdict(t, report({ attachmentDesktopMode: null, recordedDesktopMode: null }))
     expect(verdict.tone).toBe('warning')
     expect(verdict.description).toMatch(/Disconnect and connect the device again/)
   })
 
   it('points at the orchestrator when only the broker found DeX', () => {
-    const verdict = desktopModeVerdict(report({ recordedDesktopMode: null }))
+    const verdict = desktopModeVerdict(t, report({ recordedDesktopMode: null }))
     expect(verdict.tone).toBe('warning')
     expect(verdict.description).toMatch(/Update the orchestrator/)
   })
@@ -45,12 +49,13 @@ describe('desktopModeVerdict', () => {
       recordedDesktopMode: null,
       reason: 'Samsung DeX needs a Samsung device.'
     } as const
-    expect(desktopModeVerdict(report(pixel))).toEqual({
+    expect(desktopModeVerdict(t, report(pixel))).toEqual({
       tone: 'success',
       title: 'A second display is available',
       description: 'Choose Second display above the live screen. Samsung DeX needs a Samsung device.'
     })
     const verdict = desktopModeVerdict(
+      t,
       report({ ...pixel, recordedVirtualDisplays: false, attachmentVirtualDisplays: false })
     )
     expect(verdict).toMatchObject({ tone: 'warning', title: 'A second display is supported but not offered yet' })
@@ -60,6 +65,7 @@ describe('desktopModeVerdict', () => {
   it('explains when only the phone screen is available', () => {
     expect(
       desktopModeVerdict(
+        t,
         report({
           sdk: '28',
           virtualDisplays: false,
@@ -79,18 +85,18 @@ describe('desktopModeVerdict', () => {
 
 describe('oneUiVersionLabel', () => {
   it('reads Samsung version codes', () => {
-    expect(oneUiVersionLabel('90000')).toBe('9.0')
-    expect(oneUiVersionLabel('80500')).toBe('8.5')
-    expect(oneUiVersionLabel('')).toBe('Not reported')
-    expect(oneUiVersionLabel('beta')).toBe('beta')
+    expect(oneUiVersionLabel(t, '90000')).toBe('9.0')
+    expect(oneUiVersionLabel(t, '80500')).toBe('8.5')
+    expect(oneUiVersionLabel(t, '')).toBe('Not reported')
+    expect(oneUiVersionLabel(t, 'beta')).toBe('beta')
   })
 })
 
 describe('androidVersionLabel', () => {
   it('shows the release with its API level', () => {
-    expect(androidVersionLabel({ androidRelease: '16', sdk: '36' })).toBe('16 (API 36)')
-    expect(androidVersionLabel({ androidRelease: '', sdk: '36' })).toBe('API 36')
-    expect(androidVersionLabel({ androidRelease: '16', sdk: '' })).toBe('16')
-    expect(androidVersionLabel({ androidRelease: '', sdk: '' })).toBe('Not reported')
+    expect(androidVersionLabel(t, { androidRelease: '16', sdk: '36' })).toBe('16 (API 36)')
+    expect(androidVersionLabel(t, { androidRelease: '', sdk: '36' })).toBe('API 36')
+    expect(androidVersionLabel(t, { androidRelease: '16', sdk: '' })).toBe('16')
+    expect(androidVersionLabel(t, { androidRelease: '', sdk: '' })).toBe('Not reported')
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogActions } from '@/components/ui/dialog-actions'
 import { FormField } from '@/components/ui/form-field'
@@ -30,6 +31,7 @@ export function RememberDeviceDialog({
   onOpenChange: (open: boolean) => void
   onRemembered: (device: ExternalDevice) => void
 }) {
+  const t = useTranslations('applications.externalDevices')
   const failureText = useFailureText()
   const [workflows, setWorkflows] = useState(false)
   const [pending, setPending] = useState(false)
@@ -51,7 +53,7 @@ export function RememberDeviceDialog({
       setFailure(
         cause instanceof ActionResultError
           ? { message: cause.failure.message, requestId: cause.failure.requestId }
-          : { message: failureText.message(cause, 'Try again when the device service is available.') }
+          : { message: failureText.message(cause, t('serviceFallback')) }
       )
     } finally {
       setPending(false)
@@ -69,17 +71,15 @@ export function RememberDeviceDialog({
         showCloseButton={!pending}
       >
         <DialogHeader>
-          <DialogTitle>Remember {device.name}?</DialogTitle>
-          <DialogDescription>
-            Next time you connect, Rebroid checks a secret saved on {device.name} instead of asking for a code.
-          </DialogDescription>
+          <DialogTitle>{t('remember.title', { name: device.name })}</DialogTitle>
+          <DialogDescription>{t('remember.description', { name: device.name })}</DialogDescription>
         </DialogHeader>
         {canAllowWorkflows ? (
           <FormField
             layout='horizontal'
             surface='band'
-            label='Let workflows connect it'
-            description='Schedules, webhooks and shortcuts connect it while it is offline and disconnect it afterwards.'
+            label={t('workflowConnect.label')}
+            description={t('workflowConnect.description')}
           >
             <Switch
               checked={workflows}
@@ -88,26 +88,24 @@ export function RememberDeviceDialog({
             />
           </FormField>
         ) : null}
-        <p className='text-sm text-foreground-muted'>
-          Only remember devices you control. Anyone with shell access to {device.name} can read the secret.
-        </p>
+        <p className='text-sm text-foreground-muted'>{t('remember.warning', { name: device.name })}</p>
         {failure ? (
           <Notice
             tone='danger'
             live='assertive'
-            title='Device not remembered'
+            title={t('remember.failedTitle')}
             description={failure.message}
             requestId={failure.requestId}
           />
         ) : null}
         <DialogActions
-          cancelLabel='Not now'
+          cancelLabel={t('remember.cancel')}
           onCancel={() => onOpenChange(false)}
           pending={pending}
-          pendingLabel='Remembering…'
+          pendingLabel={t('remember.pending')}
           disabled={!attachmentId}
           onSubmit={() => void remember()}
-          submitLabel='Remember device'
+          submitLabel={t('remember.submit')}
         />
       </DialogContent>
     </Dialog>

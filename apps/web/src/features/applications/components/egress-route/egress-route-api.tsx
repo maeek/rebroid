@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { setEgressRouteAction } from '@/server/orchestrator/applications/actions/configuration/egress-route-actions'
 import {
   createEgressGatewayAction,
@@ -44,6 +45,8 @@ export type EgressGatewayOptions = {
 
 /** The gateways a person may route a device through, read once the picker is shown. */
 export const useEgressGatewayOptions = (enabled: boolean): EgressGatewayOptions => {
+  const t = useTranslations('applications.components.egressRoute')
+  const loadFailed = t('loadFailed')
   const api = useEgressRouteApi()
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ attempt: number; options: EgressGatewayOption[]; error?: string }>()
@@ -61,13 +64,13 @@ export const useEgressGatewayOptions = (enabled: boolean): EgressGatewayOptions 
           setResult({
             attempt,
             options: [],
-            error: response?.error.message ?? 'Could not load egress gateways.'
+            error: response?.error.message ?? loadFailed
           })
       })
     return () => {
       active = false
     }
-  }, [api, attempt, enabled])
+  }, [api, attempt, enabled, loadFailed])
 
   const current = result?.attempt === attempt ? result : undefined
   return {

@@ -1,32 +1,13 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { useDialogPayload } from '@/hooks/use-dialog-payload'
-import { formatBytes } from '@/lib/format-bytes'
+import { useFormatters } from '@/lib/use-formatters'
 import { DetailFields } from '@/shared/ui/detail-fields'
-import { availableBlockScopes, entryLabel, scopeLabels } from '../model/library-grid'
+import { availableBlockScopes, entryLabel } from '../model/library-grid'
 import type { ApkLibraryAction, ApkLibraryEntry } from '@/shared/contracts/apk-library'
-
-const playServicesLabels: Record<string, string> = {
-  required: 'References in the manifest',
-  likely: 'References in bytecode',
-  not_detected: 'No references detected',
-  unknown: 'Inconclusive'
-}
-
-const evidenceLabels: Record<string, string> = {
-  manifest_gms_version: 'Google Play services version metadata',
-  manifest_google_shared_library: 'Google shared library',
-  manifest_fcm_receiver: 'Firebase messaging receiver',
-  manifest_google_service_binding: 'Google service binding',
-  dex_google_play_services: 'Google Play services classes',
-  dex_play_core: 'Google Play Core classes',
-  dex_play_integrity: 'Google Play Integrity classes',
-  dex_firebase_messaging: 'Firebase messaging classes',
-  analysis_failed: 'Inspection could not complete',
-  dex_scan_limit_exceeded: 'Bytecode scan limit reached'
-}
 
 export const ApkLibraryInspector = ({
   entry,
@@ -41,6 +22,19 @@ export const ApkLibraryInspector = ({
   canDelete: boolean
   onAction: (action: ApkLibraryAction, entries: ApkLibraryEntry[]) => void
 }) => {
+  const t = useTranslations('applications.apks.library.inspector')
+  const tStatus = useTranslations('applications.apks.status')
+  const tScope = useTranslations('applications.apks.scope')
+  const formatters = useFormatters()
+  // Backend inspection codes: show the code itself when a new one has no message yet.
+  const playServicesText = (value: string) => {
+    const key = `playServices.${value}` as 'playServices.unknown'
+    return t.has(key) ? t(key) : value
+  }
+  const evidenceText = (value: string) => {
+    const key = `evidence.${value}` as 'evidence.analysis_failed'
+    return t.has(key) ? t(key) : value
+  }
   const { payload, onOpenChangeComplete } = useDialogPayload(entry)
   const displayed = payload ?? entry
   const showBlock = canBlock && displayed && availableBlockScopes([displayed], 'block').length > 0
@@ -65,26 +59,30 @@ export const ApkLibraryInspector = ({
                 {entryLabel(displayed)}
               </SheetTitle>
               <SheetDescription>
-                {displayed.rules.length ? 'Blocked' : 'Ready'} ·{' '}
-                {displayed.sizeBytes === null ? 'File removed' : formatBytes(displayed.sizeBytes)}
+                {t('summary', {
+                  status: displayed.rules.length ? tStatus('blocked') : tStatus('ready'),
+                  size: displayed.sizeBytes === null ? t('fileRemoved') : formatters.bytes(displayed.sizeBytes)
+                })}
               </SheetDescription>
             </SheetHeader>
             <div className='scrollbar-thin grid content-start gap-5 overflow-y-auto transform-gpu overscroll-contain px-5 pb-5 sm:px-6'>
               <DetailFields
-                title='File details'
+                title={t('fileDetails')}
                 fields={[
                   ...(displayed.sizeBytes !== null
                     ? [
                         {
-                          label: 'Used by',
-                          value: displayed.apps.map(app => app.name).join(', ') || 'No devices',
+                          label: t('usedBy'),
+                          value: displayed.apps.map(app => app.name).join(', ') || t('noDevices'),
                           fullWidth: true
                         }
                       ]
                     : []),
-                  ...(displayed.sha256 ? [{ label: 'Filename', value: displayed.originalName, fullWidth: true }] : []),
+                  ...(displayed.sha256
+                    ? [{ label: t('filename'), value: displayed.originalName, fullWidth: true }]
+                    : []),
                   ...(displayed.packageName
-                    ? [{ label: 'Package name', value: displayed.packageName, code: true, fullWidth: true }]
+                    ? [{ label: t('packageName'), value: displayed.packageName, code: true, fullWidth: true }]
                     : []),
                   ...(displayed.sha256
                     ? [
@@ -97,29 +95,27 @@ export const ApkLibraryInspector = ({
                         }
                       ]
                     : []),
-                  ...(displayed.uploads ? [{ label: 'Upload records', value: displayed.uploads }] : []),
-                  ...(displayed.isShared ? [{ label: 'Availability', value: 'Shared library' }] : []),
+                  ...(displayed.uploads ? [{ label: t('uploadRecords'), value: displayed.uploads }] : []),
+                  ...(displayed.isShared ? [{ label: t('availability'), value: t('sharedLibrary') }] : []),
                   ...(displayed.ownerUserIds.length
-                    ? [{ label: 'Uploader account IDs', value: displayed.ownerUserIds.join(', '), fullWidth: true }]
+                    ? [{ label: t('uploaderIds'), value: displayed.ownerUserIds.join(', '), fullWidth: true }]
                     : [])
                 ]}
               />
               {displayed.googlePlayServices || displayed.inspectionEvidence.length ? (
                 <DetailFields
-                  title='APK inspection'
+                  title={t('inspection')}
                   fields={[
                     {
-                      label: 'Google Play services',
-                      value: displayed.googlePlayServices ? playServicesLabels[displayed.googlePlayServices] : null,
+                      label: t('playServicesLabel'),
+                      value: displayed.googlePlayServices ? playServicesText(displayed.googlePlayServices) : null,
                       fullWidth: true
                     },
                     ...(displayed.inspectionEvidence.length
                       ? [
                           {
-                            label: 'Findings',
-                            value: displayed.inspectionEvidence
-                              .map(evidence => evidenceLabels[evidence] ?? evidence)
-                              .join('\n'),
+                            label: t('findings'),
+                            value: displayed.inspectionEvidence.map(evidenceText).join('\n'),
                             fullWidth: true
                           }
                         ]
@@ -129,9 +125,9 @@ export const ApkLibraryInspector = ({
               ) : null}
               {displayed.rules.length ? (
                 <DetailFields
-                  title='Active blocks'
+                  title={t('activeBlocks')}
                   fields={displayed.rules.map(rule => ({
-                    label: scopeLabels[rule.scope],
+                    label: tScope(rule.scope),
                     value: (
                       <>
                         <code
@@ -155,7 +151,7 @@ export const ApkLibraryInspector = ({
                     variant='danger-ghost'
                     onClick={() => onAction('block', [displayed])}
                   >
-                    Block APK
+                    {t('block')}
                   </Button>
                 ) : null}
                 {showUnblock ? (
@@ -163,7 +159,7 @@ export const ApkLibraryInspector = ({
                     variant='ghost'
                     onClick={() => onAction('unblock', [displayed])}
                   >
-                    Unblock APK
+                    {t('unblock')}
                   </Button>
                 ) : null}
                 {showDelete ? (
@@ -172,7 +168,7 @@ export const ApkLibraryInspector = ({
                     disabled={displayed.apps.length > 0}
                     onClick={() => onAction('delete', [displayed])}
                   >
-                    Delete file
+                    {t('delete')}
                   </Button>
                 ) : null}
               </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { uploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
+import { useTranslations } from 'next-intl'
+import { useUploadApkWithFeedback } from '@/features/applications/apks/upload-apk-with-feedback'
 import { useFailureText } from '@/hooks/use-failure-text'
 import type { UploadTransfer } from '@/lib/http/upload-transfer'
 import type { UploadedApk } from '@/shared/contracts/application'
@@ -14,7 +15,9 @@ export const useAppManageApk = ({
   canReplace: boolean
   canUpload: boolean
 }) => {
+  const t = useTranslations('applications.manage.apk')
   const failureText = useFailureText()
+  const uploadApkWithFeedback = useUploadApkWithFeedback()
   const [selected, setSelected] = useState<UploadedApk | null>(null)
   const [pendingName, setPendingName] = useState<string | null>(null)
   const [progress, setProgress] = useState<number | null>(null)
@@ -33,7 +36,7 @@ export const useAppManageApk = ({
     setError(undefined)
     try {
       const uploaded = await uploadApkWithFeedback({
-        errorTitle: 'Could not upload APK',
+        errorTitle: t('uploadErrorTitle'),
         file,
         maxApkUploadSizeMb,
         onProgress: setProgress,
@@ -42,7 +45,7 @@ export const useAppManageApk = ({
       })
       if (uploaded) setSelected(uploaded)
     } catch (cause) {
-      setError(failureText.message(cause, 'Could not upload the APK.'))
+      setError(failureText.message(cause, t('uploadFailed')))
     } finally {
       setPendingName(null)
       setProgress(null)

@@ -10,10 +10,11 @@ export type DeviceDisplayValues = {
 
 type DeviceDisplayConfig = { width: number; height: number; dpi: number }
 
+/** Each custom dimension: its label id (`applications.components.deviceForm.display.<id>`) and its field. */
 export const customDisplayFields = [
-  ['Width', 'redroidCustomDisplayWidth'],
-  ['Height', 'redroidCustomDisplayHeight'],
-  ['DPI', 'redroidCustomDisplayDpi']
+  ['width', 'redroidCustomDisplayWidth'],
+  ['height', 'redroidCustomDisplayHeight'],
+  ['dpi', 'redroidCustomDisplayDpi']
 ] as const
 
 export const parseCustomDisplayValue = (value: string) => {

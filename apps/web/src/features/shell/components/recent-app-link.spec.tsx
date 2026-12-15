@@ -23,30 +23,33 @@ vi.mock('@/server/recent-apps/actions', () => ({ dismissRecentAppAction: vi.fn()
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), getRevalidatedBff: vi.fn(), sendBff: vi.fn() }))
 
 const appStatuses = [
-  ['running', 'Running', true],
-  ['provisioning', 'Booting Android', true],
-  ['removing', 'Removing', true],
-  ['stopped', 'Stopping', true],
-  ['stopped', 'Stopped', false],
-  ['error', 'Error', false],
-  ['removed', 'Removed', false]
-] satisfies [RecentApp['status'], string, boolean][]
+  ['running', 'Running', 'running', true],
+  ['provisioning', 'Booting Android', 'android_booting', true],
+  ['removing', 'Removing', 'removing', true],
+  ['stopped', 'Stopping', 'stopping', true],
+  ['stopped', 'Stopped', 'stopped', false],
+  ['error', 'Error', 'error', false],
+  ['removed', 'Removed', 'removed', false]
+] satisfies [RecentApp['status'], string, string, boolean][]
 
 describe.each(['sidebar', 'rail', 'drawer'] satisfies NavigationVariant[])('%s app status', variant => {
-  it.each(appStatuses)('renders the indicator for %s (%s) only when applicable', (status, statusLabel, visible) => {
-    render(
-      <ul>
-        <RecentAppLink
-          app={{ id: 'app-1', name: 'Test', openedAt: 1, status, statusLabel }}
-          isActive={false}
-          variant={variant}
-          onStarted={() => undefined}
-        />
-      </ul>
-    )
-    if (visible) expect(screen.getByTitle(statusLabel)).toBeInTheDocument()
-    else expect(screen.queryByTitle(statusLabel)).toBeNull()
-  })
+  it.each(appStatuses)(
+    'renders the indicator for %s (%s) only when applicable',
+    (status, statusLabel, statusKey, visible) => {
+      render(
+        <ul>
+          <RecentAppLink
+            app={{ id: 'app-1', name: 'Test', openedAt: 1, status, statusKey, statusLabel }}
+            isActive={false}
+            variant={variant}
+            onStarted={() => undefined}
+          />
+        </ul>
+      )
+      if (visible) expect(screen.getByTitle(statusLabel)).toBeInTheDocument()
+      else expect(screen.queryByTitle(statusLabel)).toBeNull()
+    }
+  )
 })
 
 describe('recent app context menu', () => {

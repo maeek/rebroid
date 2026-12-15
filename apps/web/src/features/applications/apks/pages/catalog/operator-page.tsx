@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import { orchestratorApkUploadsClient } from '@/server/orchestrator/applications/apk-client'
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { OrchestratorPageBoundary } from '@/server/orchestrator/orchestrator-page-boundary'
@@ -10,6 +11,7 @@ import { OperatorApksClient } from './operator-client'
 export async function OperatorApksPage() {
   const { ownerUserId, isPlatformAdmin, permissions } = await getCurrentUserContext()
   if (!canBrowseApks(permissions)) redirect('/devices')
+  const t = await getTranslations('applications.apks.catalog')
   const canCreate = hasPermission(permissions, 'applications:create')
   const canUpload = hasPermission(permissions, 'applications:upload-apk')
   return (
@@ -17,10 +19,10 @@ export async function OperatorApksPage() {
       load={() => orchestratorApkUploadsClient.listChoices(ownerUserId)}
       fallback={requestId => (
         <PlatformRouteUnavailable
-          title='APK library'
-          description='Could not load your available APKs.'
+          title={t('title')}
+          description={t('loadFailed')}
           requestId={requestId}
-          backAction={{ label: 'Go to devices', href: '/devices' }}
+          backAction={{ label: t('backToDevices'), href: '/devices' }}
         />
       )}
     >

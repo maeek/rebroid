@@ -12,6 +12,7 @@ import { readRuntimeNumber } from '../model/app-runtime-settings'
 import type { CreateAppFormValues } from './create-app-form.types'
 import type { CreateApplicationActionInput, UploadedApk } from '@/shared/contracts/application'
 import type { OrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import type { useTranslations } from 'next-intl'
 
 export const getInitialCreateAppFormValues = (settings: OrchestratorUiSettings): CreateAppFormValues => ({
   name: '',
@@ -39,13 +40,19 @@ export const appNameFromApk = (fileName: string, uploaded?: Pick<UploadedApk, 'd
     .replace(/\s+/g, ' ')
     .trim()
 
-export const validateCreateAppDraft = (values: CreateAppFormValues, usesRedroidDisplay: boolean) => {
+export type CreateAppValidationTranslator = ReturnType<typeof useTranslations<'applications.create.validation'>>
+
+export const validateCreateAppDraft = (
+  t: CreateAppValidationTranslator,
+  values: CreateAppFormValues,
+  usesRedroidDisplay: boolean
+) => {
   const errors: Record<string, string[]> = {}
-  if (values.name.trim().length < 2) errors.name = ['Enter a name with at least 2 characters.']
+  if (values.name.trim().length < 2) errors.name = [t('nameTooShort')]
   if (usesRedroidDisplay && values.redroidDisplayProfileId === 'custom') {
     for (const [, field] of customDisplayFields) {
       if (parseCustomDisplayValue(values[field]) === null) {
-        errors[field] = ['Enter a whole number greater than zero.']
+        errors[field] = [t('positiveWholeNumber')]
       }
     }
   }

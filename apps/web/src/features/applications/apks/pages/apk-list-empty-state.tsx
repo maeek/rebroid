@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { StateView, type StateViewAction } from '@/shared/ui/state-view'
 
@@ -12,6 +13,7 @@ export const ApkListEmptyState = ({
   retry?: StateViewAction
   readError?: string
 }) => {
+  const t = useTranslations('applications.apks')
   if (readError)
     return (
       <StateView
@@ -19,7 +21,7 @@ export const ApkListEmptyState = ({
         scope='grid'
         artworkSize='page'
         headingLevel={2}
-        title='Could not refresh APKs'
+        title={t('refreshFailed')}
         description={readError}
         actions={retry && [retry]}
       />

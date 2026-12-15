@@ -2,6 +2,7 @@
 
 import { useReducer, useRef } from 'react'
 import { isExternalAdbTcpEndpoint } from '@rebroid/core/android/android-device'
+import { useTranslations } from 'next-intl'
 import { getBff, sendBff } from '@/lib/http/bff'
 import { allowExternalDeviceAddressAction } from '@/server/orchestrator/external-devices/broker-actions'
 import { ActionResultError, unwrapActionResult } from '@/shared/actions/action-result'
@@ -27,6 +28,7 @@ export function useExternalDeviceRegistration({
   canEnrollUsb: boolean
   onRegistered: (device: ExternalDevice) => void
 }) {
+  const t = useTranslations('applications.registerDevice.errors')
   const [state, dispatch] = useReducer(registrationReducer, canConnect, initialRegistrationState)
   const addressInput = useRef<HTMLInputElement>(null)
   const transport = registrationTransport(state, canEnrollUsb)
@@ -49,7 +51,7 @@ export function useExternalDeviceRegistration({
       const result = await sendBff<ExternalTcpCheck>(`${externalDeviceBffPath}/tcp-check`, { endpoint })
       dispatch({ type: 'checked', status: result.status })
     } catch (cause) {
-      dispatch({ type: 'check-failed', message: messageOf(cause, 'Try checking the connection again.') })
+      dispatch({ type: 'check-failed', message: messageOf(cause, t('checkFailed')) })
     }
   }
 
@@ -60,7 +62,7 @@ export function useExternalDeviceRegistration({
       const candidates = await getBff<ExternalUsbCandidate[]>(`${externalDeviceBffPath}/candidates`)
       dispatch({ type: 'scanned', candidates })
     } catch (cause) {
-      dispatch({ type: 'scan-failed', message: messageOf(cause, 'Could not check USB devices.') })
+      dispatch({ type: 'scan-failed', message: messageOf(cause, t('scanFailed')) })
     }
   }
 
@@ -75,15 +77,14 @@ export function useExternalDeviceRegistration({
         transport,
         ...(transport === 'usb' ? { candidateId: state.candidateId } : { endpoint })
       })
-      if (device.kind !== 'external' || !isApplicationId(device.id))
-        throw new Error('Rebroid could not confirm the new device registration.')
+      if (device.kind !== 'external' || !isApplicationId(device.id)) throw new Error(t('registrationUnconfirmed'))
       onRegistered(device)
       form.reset()
       dispatch({ type: 'registered' })
     } catch (cause) {
       if (cause instanceof ActionResultError && cause.failure.code === 'external_endpoint_not_allowed')
         dispatch({ type: 'register-not-allowed' })
-      else dispatch({ type: 'register-failed', message: messageOf(cause, 'Could not register the device.') })
+      else dispatch({ type: 'register-failed', message: messageOf(cause, t('registerFailed')) })
     }
   }
 

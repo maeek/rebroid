@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useId, useRef, useState } from 'react'
 import { getRedroidDisplayProfile, imageIncludesGooglePlayServices } from '@rebroid/core/android/redroid-runtime'
 import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { useTopLoader } from 'nextjs-toploader'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
@@ -15,6 +16,7 @@ import { getCustomDisplayConfig } from '@/features/applications/components/devic
 import { useEgressGatewayOptions } from '@/features/applications/components/egress-route/egress-route-api'
 import { parseOutboundDestinations } from '@/features/applications/components/outbound-destinations'
 import { DefinitionFileButton } from '@/features/applications/definition/definition-file-button'
+import { describeDefinitionError } from '@/features/applications/definition/device-definition'
 import { useAppRuntimeValidation } from '@/features/applications/hooks/use-app-runtime-validation'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
@@ -24,7 +26,6 @@ import { submitCreateApplicationAction } from '@/server/orchestrator/application
 import { isActionResult } from '@/shared/actions/action-result'
 import { unconfirmedAppCreationMessage } from '@/shared/contracts/application'
 import { isApplicationId } from '@/shared/model/application-id'
-import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import {
   findPlatformImageByReference,
@@ -135,6 +136,11 @@ const CreateAppFormContent = ({
   definitionImport: ReturnType<typeof useDeviceDefinitionImport>
   onDiscard: () => void
 }) => {
+  const t = useTranslations('applications.create.form')
+  const tDefinition = useTranslations('applications.definition')
+  const tValidation = useTranslations('applications.create.validation')
+  const tDestinations = useTranslations('applications.components.outboundDestinations')
+  const tReadiness = useTranslations('applications.create.readiness')
   const failureText = useFailureText()
   const topLoader = useTopLoader()
   const createFormId = useId()
@@ -286,11 +292,9 @@ const CreateAppFormContent = ({
   const displayProfile = getRedroidDisplayProfile(formValues.redroidDisplayProfileId)
   const customDisplay = formValues.redroidDisplayProfileId === 'custom'
   const display = customDisplay ? (customDisplayConfig ?? null) : displayProfile
-  const displayKindLabel = { phone: 'Phone', tablet: 'Tablet', custom: 'Custom display' }[
-    displayKind(formValues.redroidDisplayProfileId)
-  ]
+  const displayKindLabel = t(`displayKind.${displayKind(formValues.redroidDisplayProfileId)}`)
   const androidVersion = selectedImageMetadata?.metadata.androidVersion ?? null
-  const networkSummary = restrictedNetwork ? 'Approved destinations only' : 'Unrestricted internet access'
+  const networkSummary = restrictedNetwork ? t('networkSummary.restricted') : t('networkSummary.unrestricted')
   const trimmedName = formValues.name.trim()
   const isBusy = isCreating || apk.isUploadingApk || icon.pending || definitionImport.pending
   // Anything beyond a blank form, a preselected APK included, is worth a Create bar in the navigation's place.
@@ -301,15 +305,14 @@ const CreateAppFormContent = ({
     icon.onClearIcon !== undefined
   const destinations = parseOutboundDestinations(
     canConfigureEgress && formValues.networkPolicyEnabled ? destinationDraft : '',
-    canUseInternet
+    canUseInternet,
+    tDestinations
   )
   const draftErrors = {
-    ...validateCreateAppDraft(formValues, isRedroidRuntime && canChangeContainerArgs),
+    ...validateCreateAppDraft(tValidation, formValues, isRedroidRuntime && canChangeContainerArgs),
     ...(destinations.error ? { networkPolicyAllowCidrs: [destinations.error] } : {}),
     // "Through an egress gateway" without a gateway would quietly start the device Direct.
-    ...(canUseEgressGateways && formValues.egressGatewayId === ''
-      ? { egressGatewayId: ['Choose a gateway, or keep the device Direct.'] }
-      : {})
+    ...(canUseEgressGateways && formValues.egressGatewayId === '' ? { egressGatewayId: [t('chooseGateway')] } : {})
   }
   const visibleErrors: Record<string, string[]> = { ...fieldErrors, ...draftErrors }
   const fieldError = (field: string) => visibleErrors[field]?.join(' ')
@@ -323,7 +326,7 @@ const CreateAppFormContent = ({
     const runtimeErrors = runtimeValidation.validate()
     setFieldErrors(draftErrors)
     if (Object.keys(draftErrors).length > 0 || Object.keys(runtimeErrors).length > 0) {
-      setFailure({ message: 'Review the highlighted fields and try again.', hasFieldErrors: true })
+      setFailure({ message: t('reviewFields'), hasFieldErrors: true })
       return
     }
 
@@ -370,8 +373,8 @@ const CreateAppFormContent = ({
       setCreationPhase('opening')
       topLoader.setProgress(1)
       toast({
-        title: 'Creation started',
-        description: iconPreview ? 'Saving the app icon in the background.' : 'Track provisioning on the app page.',
+        title: t('created'),
+        description: iconPreview ? t('createdIconSaving') : t('createdTrack'),
         variant: 'success'
       })
       router.push(destination)
@@ -380,12 +383,12 @@ const CreateAppFormContent = ({
           savedIcon => {
             if (!savedIcon) return
             if (window.location.pathname === destination) router.refresh()
-            toast({ title: 'App icon saved', variant: 'success' })
+            toast({ title: t('iconSaved'), variant: 'success' })
           },
           error => {
             toast({
-              title: 'Could not save the app icon',
-              ...failureText.toastFields(error, 'You can add an icon from the app’s Configuration page.'),
+              title: t('iconSaveFailed'),
+              ...failureText.toastFields(error, t('iconSaveFailedHint')),
               variant: 'danger'
             })
           }
@@ -407,7 +410,7 @@ const CreateAppFormContent = ({
   const invalidFields = new Set(
     [...Object.keys(visibleErrors), ...Object.keys(runtimeValidation.errors)].filter(field => field !== 'name')
   )
-  const readiness = getCreateAppReadiness({
+  const readiness = getCreateAppReadiness(tReadiness, {
     name: formValues.name,
     nameValid: !visibleErrors.name,
     apk: { name: uploadedApk?.originalName ?? null, uploadingName: apk.isUploadingApk ? apk.pendingApkName : null },
@@ -421,14 +424,14 @@ const CreateAppFormContent = ({
     : undefined
   const summaryFacts = [
     [
-      androidVersion ? `Android ${androidVersion}` : null,
-      isRedroidRuntime ? displayKindLabel : 'Display set by the image'
+      androidVersion ? t('facts.android', { version: androidVersion }) : null,
+      isRedroidRuntime ? displayKindLabel : t('facts.displayFromImage')
     ]
       .filter(Boolean)
       .join(' · '),
     [
-      restrictedNetwork ? 'Approved traffic only' : 'Unrestricted traffic',
-      selectedGateway ? `Through ${selectedGateway.name}` : null
+      restrictedNetwork ? t('facts.approvedTraffic') : t('facts.unrestrictedTraffic'),
+      selectedGateway ? t('facts.throughGateway', { gateway: selectedGateway.name }) : null
     ]
       .filter(Boolean)
       .join(' · ')
@@ -437,9 +440,9 @@ const CreateAppFormContent = ({
   return (
     <>
       <CompactPageHeader
-        section={{ label: 'Devices', href: '/devices' }}
-        title={inventoryLabels.create}
-        description='A separate Android environment. Add an APK now or install apps later.'
+        section={{ label: t('devicesSection'), href: '/devices' }}
+        title={t('title')}
+        description={t('description')}
         actions={
           <DefinitionFileButton
             // Importing starts the form over, so it waits for uploads that would be lost.
@@ -453,7 +456,7 @@ const CreateAppFormContent = ({
         <form
           ref={form}
           id={createFormId}
-          aria-label={inventoryLabels.create}
+          aria-label={t('title')}
           className='@container/create w-full pb-16'
           noValidate
           onInput={runtimeValidation.onInput}
@@ -470,12 +473,8 @@ const CreateAppFormContent = ({
                   >
                     <Notice
                       tone='danger'
-                      title={`Could not create ${inventoryLabels.managedItem}`}
-                      description={
-                        failure.hasFieldErrors && !hasFieldErrors
-                          ? 'Try creating the app again with your updated settings.'
-                          : failure.message
-                      }
+                      title={t('failureTitle')}
+                      description={failure.hasFieldErrors && !hasFieldErrors ? t('retryWithUpdates') : failure.message}
                       actions={
                         hasFieldErrors ? (
                           <Button
@@ -490,13 +489,13 @@ const CreateAppFormContent = ({
                               first?.focus()
                             }}
                           >
-                            Go to first error
+                            {t('goToFirstError')}
                           </Button>
                         ) : null
                       }
                     >
                       {failure.requestId ? (
-                        <p className='text-xs text-foreground-muted'>Request ID {failure.requestId}</p>
+                        <p className='text-xs text-foreground-muted'>{t('requestId', { id: failure.requestId })}</p>
                       ) : null}
                     </Notice>
                   </div>
@@ -504,22 +503,23 @@ const CreateAppFormContent = ({
                 {definitionImport.error ? (
                   <Notice
                     tone='danger'
-                    title='Could not import the file'
-                    description={`${definitionImport.error} The form was not changed.`}
+                    title={t('importFailedTitle')}
+                    description={t('importFailedDescription', {
+                      error: describeDefinitionError(tDefinition, definitionImport.error)
+                    })}
                   />
                 ) : null}
                 {importNotice ? <CreateAppImportNotice notice={importNotice} /> : null}
                 {needsInternetPermission && (
                   <Notice
                     tone='warning'
-                    title='Internet access permission required'
+                    title={t('internetPermissionTitle')}
                   >
-                    Firewall is unavailable. Ask an administrator to enable it or grant unrestricted internet access
-                    before creating this app.
+                    {t('internetPermissionBody')}
                   </Notice>
                 )}
 
-                <SettingsSection title='Device'>
+                <SettingsSection title={t('deviceSection')}>
                   <DeviceNameRow
                     name={formValues.name}
                     onNameChange={name => updateFormValues({ name })}
@@ -530,7 +530,7 @@ const CreateAppFormContent = ({
                   />
                 </SettingsSection>
 
-                <SettingsSection title='App'>
+                <SettingsSection title={t('appSection')}>
                   <DeviceApkRow
                     {...apk}
                     onClearApk={apk.onClearApk}
@@ -602,7 +602,7 @@ const CreateAppFormContent = ({
                 installsApk={uploadedApk !== null}
                 readiness={readiness}
                 creating={isCreating}
-                pendingLabel={creationPhase === 'opening' ? 'Opening…' : 'Creating…'}
+                pendingLabel={creationPhase === 'opening' ? t('opening') : t('creating')}
                 disabled={loading || isBusy}
                 takeover={edited || isCreating}
                 onDiscard={edited && !isCreating ? onDiscard : undefined}
@@ -614,10 +614,10 @@ const CreateAppFormContent = ({
       <ConfirmMutationDialog
         open={definitionImport.awaitingReplace !== null}
         tone='warning'
-        title='Replace what you entered?'
-        description={`The form is filled again from ${definitionImport.awaitingReplace ?? 'the file'}. Values you entered or changed here, and the selected APK and icon, are replaced.`}
-        confirmLabel='Replace'
-        cancelLabel='Keep my values'
+        title={t('replaceTitle')}
+        description={t('replaceDescription', { file: definitionImport.awaitingReplace ?? t('replaceFileFallback') })}
+        confirmLabel={t('replaceConfirm')}
+        cancelLabel={t('replaceCancel')}
         onConfirm={() => void definitionImport.replace()}
         onOpenChange={open => {
           if (!open) definitionImport.keepEntered()

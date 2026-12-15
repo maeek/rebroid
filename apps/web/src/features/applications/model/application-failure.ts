@@ -1,4 +1,7 @@
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
 import { getAppStatusLabel } from '@/shared/model/applications/app-status-label'
+import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import type {
   AndroidApplicationFailure,
   AndroidApplicationLifecycleStage,
@@ -20,45 +23,24 @@ type FailureContext = {
   hasContainerCommand?: boolean
 }
 
-const operations: Record<ApplicationFailureOperation, { label: string; verb: string; progressive: string }> = {
-  provision: { label: 'Setup', verb: 'set up the app', progressive: 'setting up' },
-  start: { label: 'Start', verb: 'start the app', progressive: 'starting' },
-  install_apk: { label: 'APK install', verb: 'install the APK', progressive: 'installing its APK' },
-  stop: { label: 'Stop', verb: 'stop the app', progressive: 'stopping' },
-  remove: { label: 'Removal', verb: 'remove the app', progressive: 'being removed' },
-  recreate: { label: 'Runtime recreation', verb: 'recreate the runtime', progressive: 'recreating its runtime' },
-  runtime: { label: 'Running', verb: 'keep the app running', progressive: 'running' }
-}
+export type ApplicationFailureTranslator = ReturnType<typeof useTranslations<'applications.model.failure'>>
 
-export const failureOperationLabel = (operation: ApplicationFailureOperation) => operations[operation].label
+export const failureOperationLabel = (t: ApplicationFailureTranslator, operation: ApplicationFailureOperation) =>
+  t(`operation.${operation}`)
 
-const stageLabels: Partial<Record<AndroidApplicationLifecycleStage, string>> = {
-  ready: 'Ready',
-  stopping: 'Stopping',
-  stopped: 'Stopped',
-  removing: 'Removing',
-  removed: 'Removed',
-  error: 'Already failed'
-}
+const labelledStages = ['ready', 'stopping', 'stopped', 'removing', 'removed', 'error'] as const
+type LabelledStage = (typeof labelledStages)[number]
+const isLabelledStage = (stage: AndroidApplicationLifecycleStage): stage is LabelledStage =>
+  (labelledStages as readonly string[]).includes(stage)
 
-export const failureStageLabel = (stage: AndroidApplicationLifecycleStage) =>
-  stageLabels[stage] ?? getAppStatusLabel('provisioning', stage)
+/** `appStatusLabel` names a provisioning stage; it defaults to the English state label. */
+export const failureStageLabel = (
+  t: ApplicationFailureTranslator,
+  stage: AndroidApplicationLifecycleStage,
+  appStatusLabel: typeof getAppStatusLabel = getAppStatusLabel
+) => (isLabelledStage(stage) ? t(`stage.${stage}`) : appStatusLabel('provisioning', stage))
 
-const codeLabels: Record<ApplicationFailureCode, string> = {
-  container_command_failed: 'Setup command failed',
-  container_exited: 'Container exited',
-  container_oom_killed: 'Out of memory',
-  container_missing: 'Container missing',
-  startup_command_finished: 'Command finished immediately',
-  container_engine_unavailable: 'Container engine unavailable',
-  operation_timed_out: 'Timed out',
-  lifecycle_interrupted: 'Interrupted by a restart',
-  cleanup_failed: 'Cleanup failed',
-  runtime_image_missing: 'Runtime image missing',
-  unknown: 'Unrecognized failure'
-}
-
-export const failureCodeLabel = (code: ApplicationFailureCode) => codeLabels[code]
+export const failureCodeLabel = (t: ApplicationFailureTranslator, code: ApplicationFailureCode) => t(`code.${code}`)
 
 /** The usual recovery for an operation that can be repeated as is. */
 const retryActions = (failure: AndroidApplicationFailure): ApplicationFailureAction[] => {
@@ -68,102 +50,94 @@ const retryActions = (failure: AndroidApplicationFailure): ApplicationFailureAct
   return ['start']
 }
 
-const startAgain = (operation: ApplicationFailureOperation) =>
-  operation === 'install_apk' ? 'Choose the APK again in Configuration.' : 'Start the app again.'
+const startAgain = (t: ApplicationFailureTranslator, operation: ApplicationFailureOperation) =>
+  operation === 'install_apk' ? t('chooseApkAgain') : t('startAgain')
 
-type Presenter = (failure: AndroidApplicationFailure, context: FailureContext) => ApplicationFailurePresentation
+type Presenter = (
+  t: ApplicationFailureTranslator,
+  failure: AndroidApplicationFailure,
+  context: FailureContext
+) => ApplicationFailurePresentation
 
 const presenters: Record<ApplicationFailureCode, Presenter> = {
-  container_oom_killed: failure => ({
-    title: 'App stopped: out of memory',
-    description:
-      'The host ran out of memory for this app. Raise its memory limit or free memory on the host, then start it again.',
+  container_oom_killed: (t, failure) => ({
+    title: t('outOfMemory.title'),
+    description: t('outOfMemory.description'),
     actions: [...retryActions(failure), 'edit_resources']
   }),
-  startup_command_finished: (_failure, { hasContainerCommand }) => ({
-    title: 'App stopped right after starting',
-    description: hasContainerCommand
-      ? 'The container command finished immediately. Managed apps need a long-running primary process. Change the runtime arguments, then start the app again.'
-      : 'The runtime image finished its default command immediately. Plain images such as ubuntu need a long-running command like "sleep infinity". Add runtime arguments, then start the app again.',
+  startup_command_finished: (t, _failure, { hasContainerCommand }) => ({
+    title: t('startupFinished.title'),
+    description: hasContainerCommand ? t('startupFinished.withCommand') : t('startupFinished.withoutCommand'),
     actions: ['edit_runtime']
   }),
-  container_missing: failure => ({
-    title: 'App container is missing',
-    description: 'The container was removed outside Rebroid. Start the app to create a fresh one.',
+  container_missing: (t, failure) => ({
+    title: t('containerMissing.title'),
+    description: t('containerMissing.description'),
     actions: retryActions(failure)
   }),
-  container_exited: failure => ({
-    title: failure.operation === 'runtime' ? 'App stopped unexpectedly' : 'App stopped while starting',
-    description:
-      failure.operation === 'runtime'
-        ? 'The container exited while the app was running. Start it again, and check the logs if it keeps stopping.'
-        : 'The container exited before Android finished booting. Check the logs for the cause, then start the app again.',
+  container_exited: (t, failure) => ({
+    title: failure.operation === 'runtime' ? t('exitedRunning.title') : t('exitedStarting.title'),
+    description: failure.operation === 'runtime' ? t('exitedRunning.description') : t('exitedStarting.description'),
     actions: retryActions(failure)
   }),
-  container_command_failed: failure => ({
-    title: 'App setup failed',
-    description:
-      'A setup command inside the container failed. Check the runtime image and arguments, and the logs for the failing command.',
+  container_command_failed: (t, failure) => ({
+    title: t('commandFailed.title'),
+    description: t('commandFailed.description'),
     actions: [...retryActions(failure), 'edit_runtime']
   }),
-  container_engine_unavailable: failure => ({
-    title: 'Container engine is unavailable',
-    description:
-      'Rebroid could not reach Docker or Podman. ' +
-      `Ask a platform administrator to check the container engine, then ${operations[failure.operation].verb} again.`,
+  container_engine_unavailable: (t, failure) => ({
+    title: t('engineUnavailable.title'),
+    description: t(`engineUnavailable.description.${failure.operation}`),
     actions: retryActions(failure)
   }),
-  operation_timed_out: failure => ({
-    title: `Could not ${operations[failure.operation].verb} in time`,
-    description:
-      `The operation did not finish before its deadline. ${startAgain(failure.operation)} ` +
-      'If it keeps timing out, check the host load and the logs.',
+  operation_timed_out: (t, failure) => ({
+    title: t(`timedOut.title.${failure.operation}`),
+    description: t('timedOut.description', { startAgain: startAgain(t, failure.operation) }),
     actions: retryActions(failure)
   }),
-  lifecycle_interrupted: failure => ({
-    title: `${operations[failure.operation].label} was interrupted`,
-    description: [
-      `Rebroid restarted while this app was ${operations[failure.operation].progressive}.`,
-      startAgain(failure.operation)
-    ].join(' '),
+  lifecycle_interrupted: (t, failure) => ({
+    title: t(`interrupted.title.${failure.operation}`),
+    description: `${t(`interrupted.description.${failure.operation}`)} ${startAgain(t, failure.operation)}`,
     actions: retryActions(failure)
   }),
-  cleanup_failed: failure => ({
-    title:
-      failure.operation === 'remove'
-        ? 'Removal paused'
-        : `${operations[failure.operation].label} did not finish cleanly`,
-    description:
-      failure.operation === 'remove'
-        ? 'Rebroid could not remove all of this app’s resources. It tries again after a restart.'
-        : 'The app stopped, but its runtime could not be cleaned up. Start the app again to replace the runtime.',
+  cleanup_failed: (t, failure) => ({
+    title: t(`cleanup.title.${failure.operation}`),
+    description: failure.operation === 'remove' ? t('cleanup.removeDescription') : t('cleanup.description'),
     actions: retryActions(failure)
   }),
-  runtime_image_missing: failure => ({
-    title: 'Runtime image needs a rebuild',
-    description:
-      'This app was restored from a backup, but its runtime image is not on this host. ' +
-      'Ask a platform administrator to rebuild it in Images, or choose another image, then start the app.',
+  runtime_image_missing: (t, failure) => ({
+    title: t('imageMissing.title'),
+    description: t('imageMissing.description'),
     actions: [...retryActions(failure), 'edit_runtime']
   }),
-  unknown: failure => ({
-    title: `Could not ${operations[failure.operation].verb}`,
-    description: [
-      'Rebroid did not recognize the cause.',
-      startAgain(failure.operation),
-      'If it fails again, check the logs.'
-    ].join(' '),
+  unknown: (t, failure) => ({
+    title: t(`unknown.title.${failure.operation}`),
+    description: t('unknown.description', { startAgain: startAgain(t, failure.operation) }),
     actions: retryActions(failure)
   })
 }
 
-const unrecordedFailure: ApplicationFailurePresentation = {
-  title: 'App needs attention',
-  description: 'Rebroid did not record the cause of this failure. Start the app again, or check the logs.',
-  actions: ['start']
-}
-
 export const presentApplicationFailure = (
+  t: ApplicationFailureTranslator,
   failure: AndroidApplicationFailure | null | undefined,
   context: FailureContext = {}
-): ApplicationFailurePresentation => (failure ? presenters[failure.code](failure, context) : unrecordedFailure)
+): ApplicationFailurePresentation =>
+  failure
+    ? presenters[failure.code](t, failure, context)
+    : { title: t('unrecorded.title'), description: t('unrecorded.description'), actions: ['start'] }
+
+/** The failure helpers bound to the active language. */
+export const useApplicationFailureText = () => {
+  const t = useTranslations('applications.model.failure')
+  const appStatusLabel = useAppStatusLabel()
+  return useMemo(
+    () => ({
+      present: (failure: AndroidApplicationFailure | null | undefined, context?: FailureContext) =>
+        presentApplicationFailure(t, failure, context),
+      operationLabel: (operation: ApplicationFailureOperation) => failureOperationLabel(t, operation),
+      stageLabel: (stage: AndroidApplicationLifecycleStage) => failureStageLabel(t, stage, appStatusLabel),
+      codeLabel: (code: ApplicationFailureCode) => failureCodeLabel(t, code)
+    }),
+    [t, appStatusLabel]
+  )
+}

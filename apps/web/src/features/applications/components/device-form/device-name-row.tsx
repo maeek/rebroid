@@ -1,5 +1,6 @@
 import { useContext, useId, useRef, type ChangeEvent, type Ref } from 'react'
 import { IconApps } from '@tabler/icons-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { FieldValidation } from '@/components/ui/field-validation'
 import { FormLoadingContext } from '@/components/ui/form-loading-boundary'
@@ -39,14 +40,16 @@ type DeviceNameRowProps = {
 
 type IconAction = { label: string; run: () => void }
 
-const secondaryIconAction = (icon: IconDraft): IconAction | null => {
+type NameRowTranslator = ReturnType<typeof useTranslations<'applications.components.deviceForm.name'>>
+
+const secondaryIconAction = (t: NameRowTranslator, icon: IconDraft): IconAction | null => {
   if (icon.action) return icon.action
-  if (icon.onClearIcon) return { label: 'Reset icon', run: icon.onClearIcon }
+  if (icon.onClearIcon) return { label: t('resetIcon'), run: icon.onClearIcon }
   const change = icon.onAutoExtractIconChange
   if (!change) return null
   return icon.autoExtractIcon
-    ? { label: 'Use default icon', run: () => change(false) }
-    : { label: 'Use APK icon', run: () => change(true) }
+    ? { label: t('useDefaultIcon'), run: () => change(false) }
+    : { label: t('useApkIcon'), run: () => change(true) }
 }
 
 /** The device's name with its icon beside it, the way the device list shows both. */
@@ -59,13 +62,14 @@ export const DeviceNameRow = ({
   icon,
   modified
 }: DeviceNameRowProps) => {
+  const t = useTranslations('applications.components.deviceForm.name')
   const loading = useContext(FormLoadingContext)
   const id = useId()
   const iconInput = useRef<HTMLInputElement>(null)
   const descriptionId = `${id}-description`
   const errorId = error ? `${id}-error` : undefined
   const trimmedName = name.trim()
-  const iconAction = secondaryIconAction(icon)
+  const iconAction = secondaryIconAction(t, icon)
 
   return (
     <div
@@ -78,7 +82,7 @@ export const DeviceNameRow = ({
         <span aria-hidden='true'>
           {trimmedName || icon.iconPreview ? (
             <AppIcon
-              appName={trimmedName || 'App'}
+              appName={trimmedName || t('iconFallback')}
               icon={icon.iconPreview}
               className='size-10 shrink-0 text-sm'
             />
@@ -94,14 +98,14 @@ export const DeviceNameRow = ({
             className='relative leading-5 touch:text-base/6'
           >
             {modified !== undefined ? <ModifiedIndicator modified={modified} /> : null}
-            Name
-            <span className='ml-1 text-xs font-medium text-foreground-muted'>*</span>
+            {t('label')}
+            <span className='ml-1 text-xs font-medium text-foreground-muted'>{'*'}</span>
           </Label>
           <p
             id={descriptionId}
             className='text-xs leading-relaxed text-foreground-muted touch:text-sm/5'
           >
-            Shown in the device list and the viewer. At least 2 characters.
+            {t('description')}
           </p>
           {errorId ? (
             <FieldValidation
@@ -126,7 +130,7 @@ export const DeviceNameRow = ({
             aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ')}
             aria-invalid={error ? true : undefined}
             minLength={2}
-            placeholder='e.g. Checkout testing'
+            placeholder={t('placeholder')}
             disabled={disabled}
             onChange={event => onNameChange(event.target.value)}
           />
@@ -137,7 +141,7 @@ export const DeviceNameRow = ({
           accept='image/*'
           hidden
           tabIndex={-1}
-          aria-label='App icon'
+          aria-label={t('iconInput')}
           disabled={disabled || icon.disabled || icon.pending}
           onChange={icon.onIconChange}
         />
@@ -147,11 +151,11 @@ export const DeviceNameRow = ({
           size='sm'
           className='shrink-0'
           pending={icon.pending}
-          pendingLabel='Preparing…'
+          pendingLabel={t('preparingIcon')}
           disabled={disabled || icon.disabled || loading}
           onClick={() => iconInput.current?.click()}
         >
-          Change icon
+          {t('changeIcon')}
         </MutationButton>
         {iconAction ? (
           <Button
