@@ -17,7 +17,7 @@ export const egressRouteSummary = (route: AndroidEgressRoute | null) =>
  * A gateway in a picker or a summary: its name and state.
  * @deprecated English only. Use `useEgressRouteLabels().option`.
  */
-export const egressGatewayOptionLabel = ({ name, state }: { name: string; state: EgressGatewayState }) =>
+const egressGatewayOptionLabel = ({ name, state }: { name: string; state: EgressGatewayState }) =>
   `${name} · ${egressGatewayStatePresentation(state).label}`
 
 /** Whether a routed device has no internet right now because its gateway carries no traffic. */

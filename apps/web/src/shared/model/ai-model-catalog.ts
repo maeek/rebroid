@@ -137,12 +137,5 @@ export const aiProviderKindLabel = (kind: AiProviderKind) => {
   return 'Ollama'
 }
 
-/** @deprecated English only. Use `useAiModelLabels().role`. */
-export const aiModelRoleLabel = (role: AiModelRole) => {
-  if (role === 'controller') return 'Device control'
-  if (role === 'vision') return 'Vision'
-  return 'Planner'
-}
-
 /** The model's own label or id, or undefined when none is chosen (see `useAiModelLabels().modelName`). */
 export const aiModelDisplayName = (model: AiCatalogModel | undefined) => model?.label || model?.id || undefined

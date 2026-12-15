@@ -8,8 +8,6 @@ export type DisplayServiceHealth = Omit<ServiceHealth, 'status'> & {
 export const isOptionalServiceVisible = (feature?: FeatureFlagState, health?: ServiceHealth) =>
   feature ? feature.enabled && feature.supported : health?.status !== 'disabled'
 
-export type ServiceHealthStatus = DisplayServiceHealth['status'] | 'unknown'
-
 /**
  * How the console shows a service's health. `label` and the unknown `description` are English; translate `status`
  * with `useServiceHealthState` (sharedModel.serviceHealth) in UI code. `description` otherwise is the service's own
