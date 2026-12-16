@@ -175,7 +175,22 @@ module.exports = {
       severity: "error",
       from: { path: "^apps/orchestrator/src/(?!libvirt/)" },
       to: {
-        path: "^apps/orchestrator/src/libvirt/(?!contracts/|libvirt\\.module\\.ts$)",
+        path: "^apps/orchestrator/src/libvirt/(?!contracts/|testing/|libvirt\\.module\\.ts$)",
+        dependencyTypesNot: ["type-only"],
+      },
+    },
+    {
+      // The in-memory fake of the libvirt contracts is for specs of other
+      // modules, so tests of the domain need no daemon. Production code and
+      // test helpers that are not specs stay out.
+      name: "orchestrator-libvirt-testing-only-from-specs",
+      severity: "error",
+      from: {
+        path: "^apps/orchestrator/src/(?!libvirt/)",
+        pathNot: "\\.spec\\.ts$",
+      },
+      to: {
+        path: "^apps/orchestrator/src/libvirt/testing/",
         dependencyTypesNot: ["type-only"],
       },
     },
