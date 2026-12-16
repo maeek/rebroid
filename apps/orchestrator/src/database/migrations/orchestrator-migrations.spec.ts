@@ -292,6 +292,42 @@ describe('orchestrator migrations', () => {
     }
   });
 
+  it('stores libvirt hosts with their defaults and accepts only known kinds and pool sizes', async () => {
+    const db = await open(join(directory, 'libvirt-hosts.sqlite'), true);
+    try {
+      await db.query(
+        `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('local', 'local', 'This host')`,
+      );
+      expect(
+        await db.query(
+          'SELECT id, kind, name, enabled, poolSize FROM libvirt_hosts',
+        ),
+      ).toEqual([
+        {
+          id: 'local',
+          kind: 'local',
+          name: 'This host',
+          enabled: 1,
+          poolSize: 3,
+        },
+      ]);
+      await expect(
+        db.query(
+          `INSERT INTO libvirt_hosts (id, kind, name) VALUES ('x', 'tls', 'X')`,
+        ),
+      ).rejects.toThrow('CHECK constraint failed');
+      for (const poolSize of [0, 5]) {
+        await expect(
+          db.query(
+            `INSERT INTO libvirt_hosts (id, kind, name, poolSize) VALUES ('p${poolSize}', 'ssh', 'P', ${poolSize})`,
+          ),
+        ).rejects.toThrow('CHECK constraint failed');
+      }
+    } finally {
+      await db.destroy();
+    }
+  });
+
   it('upgrades a v0.7.0 schema without changing its rows and reverts to it', async () => {
     const path = join(directory, 'v0.8.0.sqlite');
     const previous = await open(path, true, [
@@ -345,7 +381,13 @@ describe('orchestrator migrations', () => {
         `INSERT INTO docker_volume_sizes (volumeName, sizeBytes, measuredAt)
          VALUES ('volume', 1024, datetime('now'))`,
       );
-      await db.undoLastMigration();
+      // Undo every migration added since v0.8.0, then v0.8.0's own.
+      const known = knownOrchestratorMigrationNames();
+      const sinceV080 =
+        known.length - known.indexOf('AddV080Schema1800000010000');
+      for (let undone = 0; undone < sinceV080; undone += 1) {
+        await db.undoLastMigration();
+      }
       expect(await schemaOf(db)).toEqual(previousSchema);
       expect(await db.query('SELECT id FROM android_devices')).toEqual([
         { id: 'device' },

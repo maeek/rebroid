@@ -1,5 +1,6 @@
 import { InitializeSqliteSchema1800000009000 } from './1800000009000-initialize-sqlite-schema';
 import { AddV080Schema1800000010000 } from './1800000010000-add-v0-8-0-schema';
+import { AddLibvirtHosts1800000011000 } from './1800000011000-add-libvirt-hosts';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -8,6 +9,7 @@ import { AddV080Schema1800000010000 } from './1800000010000-add-v0-8-0-schema';
 export const orchestratorMigrations = [
   InitializeSqliteSchema1800000009000,
   AddV080Schema1800000010000,
+  AddLibvirtHosts1800000011000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */
