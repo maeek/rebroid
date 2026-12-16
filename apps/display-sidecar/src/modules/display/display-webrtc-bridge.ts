@@ -35,7 +35,7 @@ export type WebrtcBridgeMessage =
 export type WebrtcBridgeOffer = {
   type: "offer";
   sdp: string;
-  iceHost: string;
+  iceAddresses: string[];
   stunUrls: string[];
   maxFps: number;
   audio: boolean;

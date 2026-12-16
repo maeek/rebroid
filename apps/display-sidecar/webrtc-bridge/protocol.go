@@ -13,7 +13,7 @@ import (
 type configMessage struct {
 	Type         string   `json:"type"`
 	SDP          string   `json:"sdp"`
-	ICEHost      string   `json:"iceHost"`
+	ICEAddresses []string `json:"iceAddresses"`
 	STUNUrls     []string `json:"stunUrls"`
 	MaxFPS       int      `json:"maxFps"`
 	Audio        bool     `json:"audio"`

@@ -3,6 +3,7 @@ import {
   ConflictException,
   HttpException,
   Injectable,
+  Logger,
   NotFoundException,
   ServiceUnavailableException,
   type OnModuleDestroy,
@@ -23,6 +24,7 @@ import {
   resolveDisplayStreamProfile,
 } from "./display-stream-profile";
 import { DisplayWebrtcAttempt } from "./display-webrtc-attempt";
+import { DisplayWebrtcIceHostResolver } from "./display-webrtc-ice-host";
 import { DisplayWebrtcProcess } from "./display-webrtc-process";
 
 type WebrtcOfferOptions = {
@@ -56,6 +58,8 @@ export class DisplayWebrtcService implements OnModuleDestroy {
   private stopping = false;
   private readonly bridge: DisplayWebrtcProcess;
   private readonly maxPeers: number;
+  private readonly iceHosts = new DisplayWebrtcIceHostResolver();
+  private readonly logger = new Logger(DisplayWebrtcService.name);
 
   constructor(
     private readonly sessions: DisplaySessionService,
@@ -100,6 +104,18 @@ export class DisplayWebrtcService implements OnModuleDestroy {
     if (!iceHost) {
       throw new ConflictException("Could not determine WebRTC ICE host.");
     }
+    // Resolve before attaching a source, so an unresolvable host costs no scrcpy start.
+    const iceAddresses = await this.iceHosts.resolve(iceHost).catch(() => {
+      this.logger.warn(
+        "The WebRTC ICE host did not resolve. Set DISPLAY_WEBRTC_ICE_HOST to an address browsers can reach.",
+      );
+      throw new ServiceUnavailableException({
+        statusCode: 503,
+        code: "display_ice_host_unresolved",
+        message: "Could not resolve the WebRTC ICE host.",
+      });
+    });
+    signal?.throwIfAborted();
 
     const sourceOptions = this.sourceOptions(options, session);
     const viewerId = options.headers[viewerIdHeader];
@@ -137,7 +153,7 @@ export class DisplayWebrtcService implements OnModuleDestroy {
       sdp,
       audio: sourceOptions.audio,
       allowClipboard: session.capabilities.includes("clipboard"),
-      iceHost,
+      iceAddresses,
       maxFps: sourceOptions.maxFps,
       iceServers: this.config.webrtcStunUrls,
       attachSource: (sink) =>

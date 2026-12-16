@@ -18,7 +18,7 @@ import { DisplayWebrtcService } from "./display-webrtc.service";
 
 const offer = {
   sessionId: "display",
-  headers: { host: "rebroid.test", "x-rebroid-viewer-id": "a".repeat(32) },
+  headers: { host: "127.0.0.1", "x-rebroid-viewer-id": "a".repeat(32) },
   sdp: "fixture",
   audio: false,
 };

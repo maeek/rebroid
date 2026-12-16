@@ -5,7 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"net"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -35,9 +35,9 @@ func servePeer(attempt *peerLifetime, emit func(stdoutMessage), setting webrtc.S
 		return errors.New("missing WebRTC offer")
 	}
 
-	if cfg.ICEHost != "" {
-		if err := configureAdvertisedHost(ctx, &setting, cfg.ICEHost); err != nil {
-			return withPeerFailure("ice_host_resolution_failed", err)
+	if len(cfg.ICEAddresses) > 0 {
+		if err := configureAdvertisedAddresses(&setting, cfg.ICEAddresses); err != nil {
+			return withPeerFailure("ice_address_invalid", err)
 		}
 	}
 
@@ -179,17 +179,16 @@ func servePeer(attempt *peerLifetime, emit func(stdoutMessage), setting webrtc.S
 	return attemptError(ctx)
 }
 
-// The site hostname can resolve to several addresses. Pion requires numeric
-// candidates and a separate catch-all rule for each address family.
-func configureAdvertisedHost(ctx context.Context, setting *webrtc.SettingEngine, host string) error {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	defer cancel()
-	addresses, err := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
-	if err != nil {
-		return err
-	}
+// The sidecar resolves the site hostname before the offer reaches the bridge, so
+// no DNS lookup can hold up a peer here. Pion requires numeric candidates and a
+// separate catch-all rule for each address family.
+func configureAdvertisedAddresses(setting *webrtc.SettingEngine, addresses []string) error {
 	var ipv4, ipv6 []string
-	for _, address := range addresses {
+	for _, value := range addresses {
+		address, err := netip.ParseAddr(value)
+		if err != nil {
+			return err
+		}
 		ip := address.Unmap()
 		if ip.Is4() {
 			ipv4 = append(ipv4, ip.String())
@@ -202,9 +201,6 @@ func configureAdvertisedHost(ctx context.Context, setting *webrtc.SettingEngine,
 		if len(family) > 0 {
 			rules = append(rules, webrtc.ICEAddressRewriteRule{External: family, AsCandidateType: webrtc.ICECandidateTypeHost})
 		}
-	}
-	if len(rules) == 0 {
-		return errors.New("no addresses for advertised ICE host")
 	}
 	return setting.SetICEAddressRewriteRules(rules...)
 }

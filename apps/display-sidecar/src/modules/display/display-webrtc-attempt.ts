@@ -80,7 +80,7 @@ function mediaTerminationReason(
 interface WebrtcAttemptOptions {
   sessionId: string;
   sdp: string;
-  iceHost: string;
+  iceAddresses: string[];
   maxFps: number;
   audio: boolean;
   allowClipboard: boolean;
@@ -369,11 +369,11 @@ export class DisplayWebrtcAttempt {
   ): Promise<string> {
     const { signal } = this.controller;
     const { bridge, bootstrap } = negotiation;
-    const { sdp, iceHost, iceServers, maxFps, audio } = this.options;
+    const { sdp, iceAddresses, iceServers, maxFps, audio } = this.options;
     const offer: WebrtcBridgeOffer = {
       type: "offer",
       sdp,
-      iceHost,
+      iceAddresses,
       stunUrls: iceServers,
       maxFps,
       audio,
