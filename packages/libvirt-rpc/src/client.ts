@@ -39,6 +39,12 @@ export interface ConnectOptions {
   keepalive?: KeepaliveOptions | false;
   /** Receives protocol-level diagnostics. Never sees stream payloads. */
   logger?: Logger;
+  /**
+   * Logs every packet's header through `logger` at debug level: direction,
+   * program, procedure, type, serial, status and length. Never payloads.
+   * Off by default.
+   */
+  trace?: boolean;
 }
 
 const DEFAULT_KEEPALIVE: KeepaliveOptions = { interval: 5_000, count: 5 };
@@ -115,7 +121,10 @@ export async function connect(
   duplex: Duplex,
   options: ConnectOptions,
 ): Promise<LibvirtClient> {
-  const connection = new Connection(duplex, options.logger);
+  const connection = new Connection(duplex, {
+    logger: options.logger,
+    trace: options.trace,
+  });
   const calls = new RemoteCalls(connection);
   try {
     // Same order as libvirt's remote driver: authenticate, probe keepalive, open.

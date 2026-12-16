@@ -33,6 +33,12 @@ export interface LogEntry {
 
 export type Logger = (entry: LogEntry) => void;
 
+export interface ConnectionOptions {
+  logger?: Logger;
+  /** Logs every packet's header (never its payload) at debug level. */
+  trace?: boolean;
+}
+
 /**
  * Receives REMOTE MESSAGE packets (events). Returns false for a packet it
  * does not handle, which the connection then ignores. Throwing closes the
@@ -59,6 +65,7 @@ export class Connection implements ProcedureTransport {
   readonly closed: Promise<ConnectionClosedError>;
   readonly #duplex: Duplex;
   readonly #logger: Logger | undefined;
+  readonly #trace: boolean;
   readonly #decoder = new FrameDecoder();
   readonly #pending = new Map<number, PendingCall>();
   readonly #streams = new Map<number, OpenStream>();
@@ -72,9 +79,10 @@ export class Connection implements ProcedureTransport {
   #messageHandler: MessageHandler | null = null;
   #resolveClosed!: (error: ConnectionClosedError) => void;
 
-  constructor(duplex: Duplex, logger?: Logger) {
+  constructor(duplex: Duplex, options: ConnectionOptions = {}) {
     this.#duplex = duplex;
-    this.#logger = logger;
+    this.#logger = options.logger;
+    this.#trace = options.trace === true && options.logger !== undefined;
     this.closed = new Promise((resolve) => {
       this.#resolveClosed = resolve;
     });
@@ -169,7 +177,7 @@ export class Connection implements ProcedureTransport {
           reject(error);
         },
       });
-      this.#duplex.write(frame);
+      this.#write(frame);
     });
   }
 
@@ -259,7 +267,7 @@ export class Connection implements ProcedureTransport {
           reject(error);
         },
       });
-      this.#duplex.write(frame);
+      this.#write(frame);
     });
   }
 
@@ -303,7 +311,7 @@ export class Connection implements ProcedureTransport {
     return {
       send: (status, data) => {
         if (this.#closedError) return true;
-        return this.#duplex.write(
+        return this.#write(
           encodeFrame(
             {
               prog: procedure.program,
@@ -346,6 +354,7 @@ export class Connection implements ProcedureTransport {
       for (const frame of this.#decoder.push(chunk)) {
         if (this.#closedError) return;
         const { header, payload } = decodeFrame(frame);
+        if (this.#trace) this.#tracePacket("rx", header, frame.length);
         this.#dispatch(header, payload);
       }
     } catch (error) {
@@ -405,7 +414,7 @@ export class Connection implements ProcedureTransport {
   }
 
   #sendKeepalive(procedure: number): void {
-    this.#duplex.write(
+    this.#write(
       encodeFrame({
         prog: KEEPALIVE_PROGRAM,
         vers: KEEPALIVE_PROTOCOL_VERSION,
@@ -512,6 +521,24 @@ export class Connection implements ProcedureTransport {
     for (const open of streams) open.sink.failed(error);
     this.#duplex.destroy();
     this.#resolveClosed(error);
+  }
+
+  #write(frame: Buffer): boolean {
+    if (this.#trace)
+      this.#tracePacket("tx", decodeFrame(frame).header, frame.length);
+    return this.#duplex.write(frame);
+  }
+
+  /** Header fields only: payloads may carry guest data and never reach the log. */
+  #tracePacket(
+    direction: "tx" | "rx",
+    header: NetMessageHeader,
+    length: number,
+  ): void {
+    this.#log(
+      "debug",
+      `${direction} program=0x${header.prog.toString(16)} procedure=${header.proc} type=${header.type} serial=${header.serial} status=${header.status} length=${length}`,
+    );
   }
 
   #log(level: LogEntry["level"], message: string): void {

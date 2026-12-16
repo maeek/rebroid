@@ -58,6 +58,10 @@ await pipeline(createReadStream(isoPath), stream); // resolves after the daemon 
 
 Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know. When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
 
+## Diagnostics
+
+`logger` receives protocol-level diagnostics (`{ level, message }`), such as dropped late replies and protocol violations. `trace: true` also logs every packet's header at `debug`: direction, program, procedure, type, serial, status and length. Tracing is off by default and never logs payloads, so stream data and call arguments stay out of logs.
+
 ## Events
 
 ```ts
