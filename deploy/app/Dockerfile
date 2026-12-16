@@ -16,12 +16,15 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY apps/orchestrator/package.json apps/orchestrator/package.json
 COPY packages/core/package.json packages/core/package.json
 COPY packages/display-sidecar-contracts/package.json packages/display-sidecar-contracts/package.json
+COPY packages/libvirt-rpc/package.json packages/libvirt-rpc/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --filter rebroid-orchestrator... --frozen-lockfile
 
 FROM orchestrator-deps AS orchestrator-build
 COPY packages/core /workspace/packages/core
 COPY packages/display-sidecar-contracts /workspace/packages/display-sidecar-contracts
+COPY packages/libvirt-rpc /workspace/packages/libvirt-rpc
 RUN pnpm --filter @rebroid/core build
+RUN pnpm --filter @rebroid/libvirt-rpc build
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm --filter rebroid-orchestrator deploy --prod /out
 COPY apps/orchestrator /workspace/apps/orchestrator
 WORKDIR /workspace/apps/orchestrator
