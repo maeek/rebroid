@@ -416,6 +416,43 @@ describe('FeatureFlagsService', () => {
       });
       expect(state(service)).toMatchObject({ enabled: true, effective: true });
     });
+
+    it('counts a registered support source, such as a remote host, once it is refreshed', async () => {
+      const service = await virtualMachines(false);
+      let remoteHost = false;
+      const remove = service.registerSupportSource(
+        'feature.virtual-machines',
+        () => remoteHost,
+      );
+      const listener = jest.fn();
+      service.subscribe(listener);
+      expect(state(service)).toMatchObject({ supported: false });
+
+      remoteHost = true;
+      service.refreshSupport();
+      expect(state(service)).toMatchObject({ supported: true });
+      expect(listener).toHaveBeenCalledTimes(1);
+      await service.update({
+        revision: 0,
+        changes: [{ key: 'feature.virtual-machines', enabled: true }],
+      });
+      expect(state(service)).toMatchObject({ enabled: true, effective: true });
+
+      remoteHost = false;
+      service.refreshSupport();
+      expect(state(service)).toMatchObject({
+        enabled: true,
+        supported: false,
+        effective: false,
+      });
+      service.refreshSupport();
+      expect(listener).toHaveBeenCalledTimes(3);
+
+      remove();
+      remoteHost = true;
+      service.refreshSupport();
+      expect(state(service)).toMatchObject({ supported: false });
+    });
   });
 
   describe('disable blockers', () => {

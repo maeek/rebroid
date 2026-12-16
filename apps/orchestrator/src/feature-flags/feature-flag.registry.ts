@@ -116,7 +116,8 @@ const definitions = {
     owner: 'virtual-machines',
     defaultEnabled: false,
     disablePolicy: 'block_new',
-    // Only the local host counts until remote hosts exist.
+    // Also supported while a remote host exists: the libvirt adapter adds that
+    // through `FeatureFlagsService.registerSupportSource`.
     supportConfigKey: 'app.libvirt.localHostEnabled',
   },
 } as const;
