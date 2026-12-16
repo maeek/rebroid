@@ -95,6 +95,30 @@ export class AuthenticationNotSupportedError extends Error {
 }
 
 /**
+ * The SSH server presented a host key other than the pinned one. Raised
+ * before the client authenticates, so no credentials were sent.
+ */
+export class SshHostKeyMismatchError extends Error {
+  override name = "SshHostKeyMismatchError";
+  /** The presented key's OpenSSH fingerprint (`SHA256:...`). */
+  readonly fingerprint: string;
+
+  constructor(fingerprint: string) {
+    super(`ssh host key ${fingerprint} does not match the pinned host key`);
+    this.fingerprint = fingerprint;
+  }
+}
+
+/** The SSH server rejected the client's key. */
+export class SshAuthenticationError extends Error {
+  override name = "SshAuthenticationError";
+
+  constructor(username: string, options?: ErrorOptions) {
+    super(`ssh server rejected the key for user ${username}`, options);
+  }
+}
+
+/**
  * The consumer fell behind: more events arrived between `next()` calls than
  * the subscription buffers. The iterator ends after the buffered events;
  * subscribe again and reconcile, since events were dropped.

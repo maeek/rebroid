@@ -27,9 +27,8 @@ export type TlsTarget = Omit<
 
 /**
  * Connects to a libvirt daemon's TLS listener (`listen_tls`, port 16514) with
- * a client certificate, as `connectSsh(target, options)` does over ssh. The
- * daemon's certificate is verified against `ca` and `host` as usual; a TLS
- * failure rejects with Node's error. A daemon that refuses the client
+ * a client certificate. The daemon's certificate is verified against `ca`
+ * and `host` as usual; a TLS failure rejects with Node's error. A daemon that refuses the client
  * certificate closes the connection, which rejects with
  * `ConnectionClosedError`. An empty host, a host with whitespace or a port
  * outside 1-65535 rejects with a `RangeError` before connecting.

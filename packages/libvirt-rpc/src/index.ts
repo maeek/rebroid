@@ -7,7 +7,7 @@ export {
 } from "./client";
 export type { LogEntry, Logger } from "./connection";
 export { openDedicatedStream } from "./dedicated";
-export { connectSsh, type SshTarget } from "./ssh";
+export { connectSsh, type SshConnectOptions, type SshTarget } from "./ssh";
 export { connectTls, type TlsTarget } from "./tls";
 export { connectUnix } from "./unix";
 export type {
@@ -30,6 +30,8 @@ export {
   EventOverflowError,
   LibvirtError,
   ProtocolError,
+  SshAuthenticationError,
+  SshHostKeyMismatchError,
   UnknownProcedureError,
 } from "./errors";
 export * from "./generated/constants";
