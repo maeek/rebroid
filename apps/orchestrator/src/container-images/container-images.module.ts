@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DockerModule } from '../docker/docker.module';
 import { ApkModule } from '../apk/apk.module';
+import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { SettingsModule } from '../settings/settings.module';
 import { ContainerImagesController } from './container-images.controller';
 import { CONTAINER_IMAGE_BUILD_MAINTENANCE } from './contracts/container-image-build-maintenance.port';
@@ -15,6 +16,7 @@ import { ContainerImageBuildJobService } from './services/container-image-build-
 import { ContainerImageBuildLifecycleService } from './services/container-image-build-lifecycle.service';
 import { ContainerImageBuildMaintenanceService } from './services/container-image-build-maintenance.service';
 import { ContainerImagePullService } from './services/container-image-pull.service';
+import { ContainerImagesScheduledTaskActions } from './services/container-images-scheduled-task-actions';
 import { ContainerImageRecipeService } from './services/container-image-recipe.service';
 import { ContainerImageGappsBuilderService } from './services/container-image-gapps-builder.service';
 import { ContainerImageGappsCacheService } from './services/container-image-gapps-cache.service';
@@ -30,6 +32,7 @@ import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
     ApkModule,
     SettingsModule,
     FeatureFlagsModule,
+    ScheduledTaskActionsModule,
     TypeOrmModule.forFeature([
       ContainerImageBuildContextFile,
       ContainerImageBuildJob,
@@ -38,6 +41,7 @@ import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
   ],
   controllers: [ContainerImagesController],
   providers: [
+    ContainerImagesScheduledTaskActions,
     ContainerImageBuilderService,
     ContainerImageBuildArchiveService,
     ContainerImageBuildContextService,

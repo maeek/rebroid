@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AndroidAppsModule } from '../android-apps/android-apps.module';
+import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { AutomationAiModule } from './ai/automation-ai.module';
 import { AutomationCommandsModule } from './commands/automation-commands.module';
@@ -19,6 +20,7 @@ import { AutomationTargetApplicationService } from './services/automation-target
 import { AutomationTriggersService } from './services/automation-triggers.service';
 import { AutomationsDtoMapper } from './services/automations-dto-mapper.service';
 import { AutomationsQueryService } from './services/automations-query.service';
+import { AutomationsScheduledTaskActions } from './services/automations-scheduled-task-actions';
 import { AutomationsService } from './services/automations.service';
 import { WorkflowWebhooksService } from './webhooks/workflow-webhooks.service';
 
@@ -33,9 +35,11 @@ import { WorkflowWebhooksService } from './webhooks/workflow-webhooks.service';
     AutomationDefinitionModule,
     AutomationExecutionModule,
     AutomationSchedulingModule,
+    ScheduledTaskActionsModule,
   ],
   controllers: [...automationControllers, WorkflowWebhooksController],
   providers: [
+    AutomationsScheduledTaskActions,
     AdHocAiAutomationsService,
     AdHocStepRunsService,
     AutomationRunDetailsService,

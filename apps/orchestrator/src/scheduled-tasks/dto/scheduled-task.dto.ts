@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
-  IsEnum,
   IsInt,
   IsObject,
   IsOptional,
@@ -13,7 +12,6 @@ import {
   MinLength,
 } from 'class-validator';
 import {
-  ScheduledTaskActionType,
   ScheduledTaskKind,
   ScheduledTaskLastStatus,
 } from '../entities/scheduled-task.entity';
@@ -60,9 +58,11 @@ export class CreateScheduledTaskDto {
   @MaxLength(120)
   cronExpression!: string;
 
-  @ApiProperty({ enum: ScheduledTaskActionType })
-  @IsEnum(ScheduledTaskActionType)
-  actionType!: ScheduledTaskActionType;
+  @ApiProperty({ example: 'prune_images' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  actionType!: string;
 
   @ApiPropertyOptional({ type: ScheduledTaskPayloadDto, nullable: true })
   @IsOptional()
@@ -93,8 +93,8 @@ export class ScheduledTaskDto {
   @ApiProperty()
   cronExpression!: string;
 
-  @ApiProperty({ enum: ScheduledTaskActionType })
-  actionType!: ScheduledTaskActionType;
+  @ApiProperty({ example: 'prune_images' })
+  actionType!: string;
 
   @ApiProperty({ type: ScheduledTaskPayloadDto, nullable: true })
   payload!: ScheduledTaskPayloadDto | null;
@@ -135,8 +135,8 @@ export class SchedulePreviewDto {
 }
 
 export class ScheduledTaskActionDto {
-  @ApiProperty({ enum: ScheduledTaskActionType })
-  type!: ScheduledTaskActionType;
+  @ApiProperty({ example: 'prune_images' })
+  type!: string;
 
   @ApiProperty()
   label!: string;
