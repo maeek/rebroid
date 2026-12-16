@@ -413,7 +413,7 @@ struct remote_test_thing_args { int x; };`,
       block(output, "  domainGetXmlDesc("),
       `  domainGetXmlDesc(
     args: DomainGetXmlDescArgs,
-    options?: CallOptions,
+    options?: StreamCallOptions,
   ): Promise<{ ret: DomainGetXmlDescRet; stream: Writable }> {
     return this.#transport.callStream(
       remoteProcedures.domainGetXmlDesc,

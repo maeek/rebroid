@@ -658,7 +658,9 @@ class Generator {
         ? `(writer) => encode${args}(writer, args)`
         : "encodeNothing";
       const decode = procedure.ret ? `decode${ret}` : "decodeNothing";
-      const parameters = `${args ? `args: ${args}, ` : ""}options?: CallOptions`;
+      const optionsType =
+        procedure.stream === "none" ? "CallOptions" : "StreamCallOptions";
+      const parameters = `${args ? `args: ${args}, ` : ""}options?: ${optionsType}`;
       const table = `${program.prefix}Procedures.${procedure.key}`;
       const origin = procedure.api ? ` (${procedure.api})` : "";
       const version =
@@ -776,6 +778,14 @@ readonly decode: (reader: XdrReader) => T;
   `export interface CallOptions {
 readonly signal?: AbortSignal;
 }`,
+  `export interface StreamCallOptions extends CallOptions {
+/**
+ * Opens a read stream on a connection that has other pending calls, open
+ * streams or event subscriptions. A download pauses the whole connection
+ * while its reader is slow, so read streams are refused there by default.
+ */
+readonly allowSharedConnection?: boolean;
+}`,
   `export interface ProcedureStreams {
 read: Readable;
 write: Writable;
@@ -793,7 +803,7 @@ callStream<R, K extends keyof ProcedureStreams>(
 procedure: ProcedureInfo & { readonly stream: K },
 encode: (writer: XdrWriter) => void,
 decode: (reader: XdrReader) => R,
-options?: CallOptions,
+options?: StreamCallOptions,
 ): Promise<{ ret: R; stream: ProcedureStreams[K] }>;
 }`,
 ];

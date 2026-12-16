@@ -1786,6 +1786,87 @@ export function decodeDomainEventCallbackTrayChangeMsg(
   };
 }
 
+export interface DomainOpenConsoleArgs {
+  dom: NonnullDomain;
+  devName: RemoteString;
+  flags: number;
+}
+
+export function encodeDomainOpenConsoleArgs(
+  writer: XdrWriter,
+  value: DomainOpenConsoleArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  encodeRemoteString(writer, value.devName);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainOpenConsoleArgs(
+  reader: XdrReader,
+): DomainOpenConsoleArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    devName: decodeRemoteString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface StorageVolUploadArgs {
+  vol: NonnullStorageVol;
+  offset: bigint;
+  length: bigint;
+  flags: number;
+}
+
+export function encodeStorageVolUploadArgs(
+  writer: XdrWriter,
+  value: StorageVolUploadArgs,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+  writer.uhyper(value.offset);
+  writer.uhyper(value.length);
+  writer.uint(value.flags);
+}
+
+export function decodeStorageVolUploadArgs(
+  reader: XdrReader,
+): StorageVolUploadArgs {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+    offset: reader.uhyper(),
+    length: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
+export interface StorageVolDownloadArgs {
+  vol: NonnullStorageVol;
+  offset: bigint;
+  length: bigint;
+  flags: number;
+}
+
+export function encodeStorageVolDownloadArgs(
+  writer: XdrWriter,
+  value: StorageVolDownloadArgs,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+  writer.uhyper(value.offset);
+  writer.uhyper(value.length);
+  writer.uint(value.flags);
+}
+
+export function decodeStorageVolDownloadArgs(
+  reader: XdrReader,
+): StorageVolDownloadArgs {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+    offset: reader.uhyper(),
+    length: reader.uhyper(),
+    flags: reader.uint(),
+  };
+}
+
 export interface DomainGetStateArgs {
   dom: NonnullDomain;
   flags: number;
@@ -2528,6 +2609,15 @@ export interface CallOptions {
   readonly signal?: AbortSignal;
 }
 
+export interface StreamCallOptions extends CallOptions {
+  /**
+   * Opens a read stream on a connection that has other pending calls, open
+   * streams or event subscriptions. A download pauses the whole connection
+   * while its reader is slow, so read streams are refused there by default.
+   */
+  readonly allowSharedConnection?: boolean;
+}
+
 export interface ProcedureStreams {
   read: Readable;
   write: Writable;
@@ -2546,7 +2636,7 @@ export interface ProcedureTransport {
     procedure: ProcedureInfo & { readonly stream: K },
     encode: (writer: XdrWriter) => void,
     decode: (reader: XdrReader) => R,
-    options?: CallOptions,
+    options?: StreamCallOptions,
   ): Promise<{ ret: R; stream: ProcedureStreams[K] }>;
 }
 
@@ -2774,6 +2864,30 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_CONNECT_GET_LIB_VERSION",
     stream: "none",
     since: "0.7.3",
+  },
+  domainOpenConsole: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 201,
+    name: "REMOTE_PROC_DOMAIN_OPEN_CONSOLE",
+    stream: "duplex",
+    since: "0.8.6",
+  },
+  storageVolUpload: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 208,
+    name: "REMOTE_PROC_STORAGE_VOL_UPLOAD",
+    stream: "write",
+    since: "0.9.0",
+  },
+  storageVolDownload: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 209,
+    name: "REMOTE_PROC_STORAGE_VOL_DOWNLOAD",
+    stream: "read",
+    since: "0.9.0",
   },
   domainGetState: {
     program: REMOTE_PROGRAM,
@@ -3402,6 +3516,51 @@ export class RemoteCalls {
       remoteProcedures.connectGetLibVersion,
       encodeNothing,
       decodeConnectGetLibVersionRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_OPEN_CONSOLE (virDomainOpenConsole), since libvirt 0.8.6.
+   */
+  domainOpenConsole(
+    args: DomainOpenConsoleArgs,
+    options?: StreamCallOptions,
+  ): Promise<{ ret: void; stream: Duplex }> {
+    return this.#transport.callStream(
+      remoteProcedures.domainOpenConsole,
+      (writer) => encodeDomainOpenConsoleArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_VOL_UPLOAD (virStorageVolUpload), since libvirt 0.9.0.
+   */
+  storageVolUpload(
+    args: StorageVolUploadArgs,
+    options?: StreamCallOptions,
+  ): Promise<{ ret: void; stream: Writable }> {
+    return this.#transport.callStream(
+      remoteProcedures.storageVolUpload,
+      (writer) => encodeStorageVolUploadArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_VOL_DOWNLOAD (virStorageVolDownload), since libvirt 0.9.0.
+   */
+  storageVolDownload(
+    args: StorageVolDownloadArgs,
+    options?: StreamCallOptions,
+  ): Promise<{ ret: void; stream: Readable }> {
+    return this.#transport.callStream(
+      remoteProcedures.storageVolDownload,
+      (writer) => encodeStorageVolDownloadArgs(writer, args),
+      decodeNothing,
       options,
     );
   }
