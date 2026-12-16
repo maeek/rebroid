@@ -31,28 +31,31 @@ import { XdrReader, type XdrWriter } from "./xdr";
 const DEFAULT_EVENT_BUFFER = 1000;
 
 interface EventDefinition<P> {
-  readonly info: EventInfo<unknown>;
-  /** Splits a decoded message into the daemon's callback ID and the event. */
-  readonly unwrap: (message: never) => { callbackID: number; event: P };
+  readonly number: number;
+  /** Decodes a message into the daemon's callback ID and the event. */
+  readonly decode: (reader: XdrReader) => { callbackID: number; event: P };
 }
 
 /** `*_EVENT_CALLBACK_*` messages wrap the legacy message in `msg`. */
 const wrapped = <P>(
   info: EventInfo<{ callbackID: number; msg: P }>,
 ): EventDefinition<P> => ({
-  info,
-  unwrap: (message: { callbackID: number; msg: P }) => ({
-    callbackID: message.callbackID,
-    event: message.msg,
-  }),
+  number: info.number,
+  decode: (reader) => {
+    const { callbackID, msg } = info.decode(reader);
+    return { callbackID, event: msg };
+  },
 });
 
 /** Newer messages carry the callback ID next to the event fields. */
 const flat = <M extends { callbackID: number }>(
   info: EventInfo<M>,
 ): EventDefinition<Omit<M, "callbackID">> => ({
-  info,
-  unwrap: ({ callbackID, ...event }: M) => ({ callbackID, event }),
+  number: info.number,
+  decode: (reader) => {
+    const { callbackID, ...event } = info.decode(reader);
+    return { callbackID, event };
+  },
 });
 
 const domainEventDefinitions = {
@@ -210,10 +213,11 @@ export class EventSubscription<T> implements AsyncIterableIterator<T> {
   #ended = false;
   /** Thrown by the next `next()` once the buffer is empty, then cleared. */
   #error: unknown = null;
-  #waiter: {
+  /** Pending `next()` calls, oldest first. */
+  readonly #waiters: {
     resolve: (result: IteratorResult<T>) => void;
     reject: (error: unknown) => void;
-  } | null = null;
+  }[] = [];
 
   /** @internal */
   constructor(limit: number, onEnd: () => void) {
@@ -236,7 +240,7 @@ export class EventSubscription<T> implements AsyncIterableIterator<T> {
         : Promise.reject(error);
     }
     return new Promise((resolve, reject) => {
-      this.#waiter = { resolve, reject };
+      this.#waiters.push({ resolve, reject });
     });
   }
 
@@ -250,9 +254,8 @@ export class EventSubscription<T> implements AsyncIterableIterator<T> {
   /** @internal */
   push(event: T): void {
     if (this.#ended) return;
-    if (this.#waiter) {
-      const waiter = this.#waiter;
-      this.#waiter = null;
+    const waiter = this.#waiters.shift();
+    if (waiter) {
       waiter.resolve({ value: event, done: false });
     } else if (this.#buffer.length >= this.#limit) {
       this.end(new EventOverflowError(this.#limit));
@@ -270,12 +273,15 @@ export class EventSubscription<T> implements AsyncIterableIterator<T> {
     this.#ended = true;
     this.#error = error;
     this.#onEnd();
-    if (this.#waiter) {
-      const waiter = this.#waiter;
-      this.#waiter = null;
-      this.#error = null;
-      if (error === null) waiter.resolve({ value: undefined, done: true });
-      else waiter.reject(error);
+    const waiters = this.#waiters.splice(0);
+    // The error is thrown once: to the oldest waiter, the rest see the end.
+    if (waiters.length > 0) this.#error = null;
+    for (const [index, waiter] of waiters.entries()) {
+      if (error === null || index > 0) {
+        waiter.resolve({ value: undefined, done: true });
+      } else {
+        waiter.reject(error);
+      }
     }
   }
 
@@ -286,12 +292,18 @@ export class EventSubscription<T> implements AsyncIterableIterator<T> {
   }
 }
 
+/** What a registration needs of a subscription, whatever its event type. */
+interface Subscriber {
+  push(event: unknown): void;
+  end(error: unknown): void;
+}
+
 interface Registration {
   readonly family: EventFamily<{ uuid: Uint8Array }>;
   readonly key: string;
   /** The MESSAGE procedure that carries this registration's events. */
   readonly procedure: number;
-  readonly subscribers: Set<EventSubscription<unknown>>;
+  readonly subscribers: Set<Subscriber>;
   callbackID: number | null;
   released: boolean;
   ready: Promise<void>;
@@ -320,7 +332,7 @@ export class EventHub {
     this.#logger = logger;
     for (const family of families) {
       for (const definition of Object.values(family.definitions)) {
-        this.#byProcedure.set(definition.info.number, { family, definition });
+        this.#byProcedure.set(definition.number, { family, definition });
       }
     }
     connection.setMessageHandler(
@@ -397,17 +409,15 @@ export class EventHub {
     const onAbort = (): void => subscription.abort(signal?.reason);
     const subscription = new EventSubscription<T>(limit, () => {
       signal?.removeEventListener("abort", onAbort);
-      this.#detach(registration, subscription as EventSubscription<unknown>);
+      this.#detach(registration, subscription);
     });
-    registration.subscribers.add(subscription as EventSubscription<unknown>);
+    registration.subscribers.add(subscription);
     signal?.addEventListener("abort", onAbort, { once: true });
     try {
       await registration.ready;
     } catch (error) {
       signal?.removeEventListener("abort", onAbort);
-      registration.subscribers.delete(
-        subscription as EventSubscription<unknown>,
-      );
+      registration.subscribers.delete(subscription);
       throw error;
     }
     if (signal?.aborted) throw signal.reason;
@@ -423,7 +433,7 @@ export class EventHub {
     const registration: Registration = {
       family,
       key,
-      procedure: family.definitions[eventID]!.info.number,
+      procedure: family.definitions[eventID]!.number,
       subscribers: new Set(),
       callbackID: null,
       released: false,
@@ -457,10 +467,7 @@ export class EventHub {
     return registration;
   }
 
-  #detach(
-    registration: Registration,
-    subscription: EventSubscription<unknown>,
-  ): void {
+  #detach(registration: Registration, subscription: Subscriber): void {
     registration.subscribers.delete(subscription);
     if (
       registration.subscribers.size === 0 &&
@@ -499,9 +506,8 @@ export class EventHub {
     const known = this.#byProcedure.get(procedure);
     if (known === undefined) return false;
     const reader = new XdrReader(payload);
-    const message = known.definition.info.decode(reader);
+    const { callbackID, event } = known.definition.decode(reader);
     reader.done();
-    const { callbackID, event } = known.definition.unwrap(message as never);
     const registration = this.#byCallback.get(
       `${known.family.name}:${callbackID}`,
     );

@@ -126,6 +126,38 @@ describe("events", () => {
     await daemon.done();
   });
 
+  it("settles every concurrent next() when the subscription ends", async () => {
+    const daemon = ReplayDaemon.fromFixture("domain-events-abort");
+    const client = await openRecorded(daemon);
+
+    const listening = new AbortController();
+    const events = await client.domainEvents(DomainEventID.LIFECYCLE, {
+      signal: listening.signal,
+    });
+    const first = events.next();
+    const second = events.next();
+    listening.abort();
+    const results = await Promise.allSettled([first, second]);
+    assert.equal(results[0]?.status, "rejected");
+    assert.deepEqual(results[1], {
+      status: "fulfilled",
+      value: { value: undefined, done: true },
+    });
+
+    // The recorded session ends with a registration aborted mid-flight.
+    const registering = new AbortController();
+    const subscribing = client.domainEvents(DomainEventID.REBOOT, {
+      signal: registering.signal,
+    });
+    registering.abort();
+    await assert.rejects(subscribing, { name: "AbortError" });
+
+    await daemon.reached("aborted");
+    daemon.resume();
+    await client.close();
+    await daemon.done();
+  });
+
   it("end a subscriber that falls behind with EventOverflowError after its buffered events", async () => {
     const daemon = ReplayDaemon.fromFixture("domain-events-overflow");
     const client = await openRecorded(daemon);
