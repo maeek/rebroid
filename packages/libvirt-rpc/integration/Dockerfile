@@ -40,7 +40,6 @@ RUN test -n "${LIBVIRT_VERSION}" && test -n "${LIBVIRT_URL}" && test -n "${LIBVI
     -Dstorage_vstorage=disabled \
   && ninja -C build install \
   && cd / && rm -rf /tmp/libvirt.tar.xz "/tmp/libvirt-${LIBVIRT_VERSION}" \
-  && echo /usr/lib64 > /etc/ld.so.conf.d/libvirt-lib64.conf \
   && ldconfig
 
 COPY libvirtd.conf /etc/libvirt/libvirtd.conf
