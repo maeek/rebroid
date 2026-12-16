@@ -13,8 +13,18 @@ import {
   mapLibvirtError,
   rawErrorDetail,
 } from './error-mapping';
+import { classifyConnectFailure } from './host-reasons';
 
 describe('libvirt error mapping', () => {
+  it('maps the package connect timeout to Timeout and other closes to ConnectionLost', () => {
+    const timeout = new ConnectionClosedError('socket-closed', 'timed out', {
+      cause: new DOMException('timed out', 'TimeoutError'),
+    });
+    expect(libvirtErrorKind(timeout)).toBe('Timeout');
+    expect(mapLibvirtError(timeout).kind).toBe('Timeout');
+    expect(classifyConnectFailure(timeout).reason.code).toBe('connect-timeout');
+  });
+
   it.each([
     [ErrorNumber.ERR_NO_DOMAIN, 'NotFound'],
     [ErrorNumber.ERR_NO_NETWORK, 'NotFound'],

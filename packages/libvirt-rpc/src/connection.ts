@@ -60,6 +60,26 @@ interface OpenStream {
 }
 
 const MAX_SERIAL = 0xffffffff;
+/** The longest delay a Node timer takes; larger ones fire after 1 ms. */
+const MAX_TIMER_DELAY = 2 ** 31 - 1;
+
+/** Throws a RangeError unless `interval` is a usable timer delay and `count` a positive integer. */
+export function assertKeepalive(interval: number, count: number): void {
+  if (
+    !Number.isFinite(interval) ||
+    interval <= 0 ||
+    interval > MAX_TIMER_DELAY
+  ) {
+    throw new RangeError(
+      `keepalive interval must be between 1 and ${MAX_TIMER_DELAY} milliseconds, not ${interval}`,
+    );
+  }
+  if (!Number.isInteger(count) || count < 1) {
+    throw new RangeError(
+      `keepalive count must be a positive integer, not ${count}`,
+    );
+  }
+}
 
 export class Connection implements ProcedureTransport {
   readonly closed: Promise<ConnectionClosedError>;
@@ -186,14 +206,18 @@ export class Connection implements ProcedureTransport {
    * closes the connection when `count` pings in a row go unanswered, as
    * libvirt's own keepalive does. While a stream's reader is behind, the
    * socket is paused and the daemon's replies cannot arrive, so the check is
-   * suspended until reading resumes.
+   * suspended until reading resumes. The daemon counts every packet from the
+   * client as liveness (virkeepalive.c) and drops a silent client, so the
+   * paused client keeps sending pings that nothing waits for.
    */
   startKeepalive(interval: number, count: number): void {
+    assertKeepalive(interval, count);
     if (this.#closedError || this.#keepaliveTimer) return;
     let unanswered = 0;
     this.#keepaliveTimer = setInterval(() => {
       if (this.#pausedBy.size > 0) {
         unanswered = 0;
+        this.#sendKeepalive(KeepaliveProcedure.PING);
       } else if (this.#receivedSinceTick) {
         this.#receivedSinceTick = false;
         unanswered = 0;
@@ -327,7 +351,9 @@ export class Connection implements ProcedureTransport {
       },
       onceDrain: (listener) => this.#duplex.once("drain", listener),
       pauseReading: () => {
-        if (!this.#streams.has(serial)) return;
+        // Until the reply arrives the stream is not in the caller's hands,
+        // and pausing would hold back that reply.
+        if (!this.#streams.has(serial) || this.#pending.has(serial)) return;
         this.#pausedBy.add(serial);
         this.#duplex.pause();
       },
@@ -450,7 +476,7 @@ export class Connection implements ProcedureTransport {
     } else if (header.status === NetMessageStatus.ERROR) {
       const error = decodeWhole(payload, decodeNetMessageError);
       this.#pending.delete(header.serial);
-      pending.reject(libvirtErrorFrom(error));
+      pending.reject(libvirtErrorFrom(error, pending.procedure.number));
     } else {
       throw new ProtocolError(
         `reply for serial ${header.serial} has status ${header.status}`,
@@ -468,7 +494,11 @@ export class Connection implements ProcedureTransport {
       );
       return;
     }
-    if (header.proc !== open.procedure.number || this.#pending.has(serial)) {
+    // libvirt queues read-stream data ahead of the call's reply; anything
+    // else has to wait for the reply.
+    const early =
+      this.#pending.has(serial) && header.status !== NetMessageStatus.CONTINUE;
+    if (header.proc !== open.procedure.number || early) {
       throw new ProtocolError(
         `unexpected STREAM packet for serial ${serial} (procedure ${header.proc})`,
       );

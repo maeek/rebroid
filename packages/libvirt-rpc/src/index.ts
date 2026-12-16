@@ -32,6 +32,7 @@ export {
   ProtocolError,
   SshAuthenticationError,
   SshHostKeyMismatchError,
+  StreamOverflowError,
   UnknownProcedureError,
 } from "./errors";
 export * from "./generated/constants";

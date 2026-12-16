@@ -12,6 +12,11 @@ import {
 import { XdrReader, XdrWriter } from "./xdr";
 
 const MIN_FRAME = VIR_NET_MESSAGE_LEN_MAX + VIR_NET_MESSAGE_HEADER_MAX;
+/**
+ * libvirt's VIR_NET_MESSAGE_MAX excludes the length word
+ * (virNetMessageDecodeLength), so a frame may be that much longer.
+ */
+const MAX_FRAME = VIR_NET_MESSAGE_LEN_MAX + VIR_NET_MESSAGE_MAX;
 
 export interface Frame {
   header: NetMessageHeader;
@@ -49,9 +54,12 @@ export class FrameDecoder {
   #frame: Buffer | null = null;
   #frameFilled = 0;
 
-  /** Returns the complete frames in `chunk`; throws ProtocolError on a bad length. */
-  push(chunk: Buffer): Buffer[] {
-    const frames: Buffer[] = [];
+  /**
+   * Yields the complete frames in `chunk` as it is iterated, so frames
+   * before a bad length are delivered first; throws ProtocolError when it
+   * reaches the bad length.
+   */
+  *push(chunk: Buffer): Generator<Buffer, void> {
     let offset = 0;
     while (offset < chunk.length) {
       if (this.#frame === null) {
@@ -69,9 +77,9 @@ export class FrameDecoder {
         offset += take;
         if (this.#lengthFilled < VIR_NET_MESSAGE_LEN_MAX) break;
         const length = this.#lengthBytes.readUInt32BE(0);
-        if (length < MIN_FRAME || length > VIR_NET_MESSAGE_MAX) {
+        if (length < MIN_FRAME || length > MAX_FRAME) {
           throw new ProtocolError(
-            `frame length ${length} is outside ${MIN_FRAME}..${VIR_NET_MESSAGE_MAX}`,
+            `frame length ${length} is outside ${MIN_FRAME}..${MAX_FRAME}`,
           );
         }
         this.#frame = Buffer.allocUnsafe(length);
@@ -87,11 +95,11 @@ export class FrameDecoder {
       this.#frameFilled += take;
       offset += take;
       if (this.#frameFilled === this.#frame.length) {
-        frames.push(this.#frame);
+        const frame = this.#frame;
         this.#frame = null;
+        yield frame;
       }
     }
-    return frames;
   }
 }
 

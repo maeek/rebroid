@@ -7,6 +7,8 @@ type Primitive =
 
 export type TypeSpec =
   | { kind: "primitive"; primitive: Primitive }
+  /** A signed `char`: four bytes on the wire like `int`, a byte of text in a fixed array. */
+  | { kind: "char" }
   | { kind: "string" }
   | { kind: "opaque" }
   | { kind: "named"; name: string };
@@ -263,8 +265,9 @@ class Parser {
         }
         return { kind: "primitive", primitive: "uint" };
       }
-      case "int":
       case "char":
+        return { kind: "char" };
+      case "int":
       case "short":
         return { kind: "primitive", primitive: "int" };
       case "hyper":

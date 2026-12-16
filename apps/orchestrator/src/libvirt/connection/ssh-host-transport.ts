@@ -10,6 +10,7 @@ import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostKeyPinning } from '../hosts/host-key-pins';
 import { HostKeyUnavailableError } from '../hosts/host-private-keys';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
+import { isPackageTimeout } from './error-mapping';
 import { productionVersionPolicy } from './host-info';
 import { HostConnectError, safeReason } from './host-reasons';
 import type { HostTransport } from './host-transport';
@@ -199,9 +200,7 @@ export class SshHostTransport implements HostTransport {
     }
     if (error instanceof ConnectionClosedError) {
       const cause = (error as { cause?: unknown }).cause;
-      if (cause instanceof DOMException && cause.name === 'TimeoutError') {
-        return new LibvirtAdapterError('Timeout');
-      }
+      if (isPackageTimeout(error)) return new LibvirtAdapterError('Timeout');
       // A socket error such as ECONNREFUSED is classified from its errno.
       if (errnoOf(cause) !== undefined) return cause;
       return new LibvirtAdapterError('ConnectionLost');

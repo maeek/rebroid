@@ -100,7 +100,7 @@ struct remote_test_thing_args {
     );
   });
 
-  it("encodes fixed char arrays as four-byte integers", async () => {
+  it("decodes fixed char arrays to strings and keeps the four-byte wire encoding", async () => {
     const output = await protocolOf(
       program(`
 struct remote_test_thing_ret {
@@ -113,7 +113,7 @@ struct remote_test_thing_ret {
     assert.equal(
       block(output, "export interface TestThingRet"),
       `export interface TestThingRet {
-  model: number[];
+  model: string;
   flags: number[];
   uuid: Uint8Array;
 }
@@ -125,12 +125,7 @@ struct remote_test_thing_ret {
   writer: XdrWriter,
   value: TestThingRet,
 ): void {
-  if (value.model.length !== 32) {
-    throw new XdrEncodeError(
-      \`model needs 32 elements, got \${value.model.length}\`,
-    );
-  }
-  for (const item of value.model) writer.int(item);
+  encodeChars(writer, value.model, 32, "model");
   if (value.flags.length !== 2) {
     throw new XdrEncodeError(
       \`flags needs 2 elements, got \${value.flags.length}\`,
@@ -145,7 +140,7 @@ struct remote_test_thing_ret {
       block(output, "export function decodeTestThingRet"),
       `export function decodeTestThingRet(reader: XdrReader): TestThingRet {
   return {
-    model: Array.from({ length: 32 }, () => reader.int()),
+    model: decodeChars(reader, 32),
     flags: Array.from({ length: 2 }, () => reader.uint()),
     uuid: reader.fixedOpaque(16),
   };

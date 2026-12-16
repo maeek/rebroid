@@ -49,7 +49,7 @@ export class TcpTestTransport implements HostTransport {
         });
         socket.once('error', reject);
       });
-      return await connect(socket, options);
+      return await connect(socket, { ...options, signal });
     } catch (error) {
       socket.destroy();
       throw error;

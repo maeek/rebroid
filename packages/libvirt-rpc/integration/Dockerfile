@@ -20,7 +20,7 @@ RUN test -n "${LIBVIRT_VERSION}" && test -n "${LIBVIRT_URL}" && test -n "${LIBVI
   && echo "${LIBVIRT_SHA256}  /tmp/libvirt.tar.xz" | sha256sum --check - \
   && tar -xJf /tmp/libvirt.tar.xz -C /tmp \
   && cd "/tmp/libvirt-${LIBVIRT_VERSION}" \
-  && meson setup build --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+  && meson setup build --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var \
     --buildtype=release -Dinit_script=none -Ddocs=disabled -Dtests=disabled \
     -Dnls=disabled -Dexpensive_tests=disabled -Dbash_completion=disabled \
     -Dpolkit=disabled -Dsasl=disabled -Dnss=disabled -Dhost_validate=disabled \
@@ -40,7 +40,6 @@ RUN test -n "${LIBVIRT_VERSION}" && test -n "${LIBVIRT_URL}" && test -n "${LIBVI
     -Dstorage_vstorage=disabled \
   && ninja -C build install \
   && cd / && rm -rf /tmp/libvirt.tar.xz "/tmp/libvirt-${LIBVIRT_VERSION}" \
-  && echo /usr/lib64 > /etc/ld.so.conf.d/libvirt-lib64.conf \
   && ldconfig
 
 COPY libvirtd.conf /etc/libvirt/libvirtd.conf

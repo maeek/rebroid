@@ -13,12 +13,13 @@ import {
   type AddressInfo,
   createServer as createNetServer,
   type Server as NetServer,
-  type Socket,
+  Socket,
 } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, it } from "node:test";
-import { type Connection, type ParsedKey, Server, utils } from "ssh2";
+import { once } from "node:events";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
+import { Client, type Connection, type ParsedKey, Server, utils } from "ssh2";
 import {
   ConnectionClosedError,
   connectSsh,
@@ -68,6 +69,8 @@ const parsed = (key: string): ParsedKey => {
 };
 
 const hostKeys = utils.generateKeyPairSync("ed25519");
+const ecdsaHostKeys = utils.generateKeyPairSync("ecdsa", { bits: 256 });
+const rsaHostKeys = utils.generateKeyPairSync("rsa", { bits: 2048 });
 const clientKeys = utils.generateKeyPairSync("ed25519");
 
 describe("connectSsh", () => {
@@ -81,6 +84,7 @@ describe("connectSsh", () => {
   let children: ChildProcess[];
   let sshConnections: Connection[];
   let authenticationAttempts: number;
+  let onExec: (() => void) | undefined;
 
   beforeEach(async () => {
     directory = mkdtempSync(join(tmpdir(), "libvirt-ssh-"));
@@ -90,6 +94,7 @@ describe("connectSsh", () => {
     children = [];
     sshConnections = [];
     authenticationAttempts = 0;
+    onExec = undefined;
     daemon = ReplayDaemon.fromFixture("handshake-none");
     unixServer = createNetServer((socket) => {
       socket.pipe(daemon.duplex).pipe(socket);
@@ -102,51 +107,61 @@ describe("connectSsh", () => {
     // request with `/bin/sh -c`, as sshd does, on a PATH that holds only the
     // fake remote tools of the test.
     const allowed = parsed(clientKeys.public);
-    sshServer = new Server({ hostKeys: [hostKeys.private] }, (connection) => {
-      sshConnections.push(connection);
-      connection.on("error", () => undefined);
-      connection.on("authentication", (context) => {
-        authenticationAttempts += 1;
-        if (
-          context.method !== "publickey" ||
-          context.username !== USERNAME ||
-          context.key.algo !== allowed.type ||
-          !context.key.data.equals(allowed.getPublicSSH())
-        ) {
-          context.reject(["publickey"]);
-          return;
-        }
-        if (
-          context.signature === undefined ||
-          (context.blob !== undefined &&
-            allowed.verify(context.blob, context.signature, context.hashAlgo))
-        ) {
-          context.accept();
-        } else {
-          context.reject(["publickey"]);
-        }
-      });
-      connection.on("ready", () => {
-        connection.on("session", (acceptSession) => {
-          acceptSession().on("exec", (acceptExec, _reject, info) => {
-            const channel = acceptExec();
-            const child = spawn("/bin/sh", ["-c", info.command], {
-              env: { PATH: `${remoteBin}:/usr/bin:/bin` },
-            });
-            children.push(child);
-            // sshd reports the exit status before closing the channel.
-            child.stdout.pipe(channel, { end: false });
-            child.stderr.pipe(channel.stderr, { end: false });
-            channel.pipe(child.stdin);
-            child.stdin.on("error", () => undefined);
-            child.on("close", (code) => {
-              channel.exit(code ?? 255);
-              channel.end();
+    sshServer = new Server(
+      {
+        hostKeys: [
+          hostKeys.private,
+          ecdsaHostKeys.private,
+          rsaHostKeys.private,
+        ],
+      },
+      (connection) => {
+        sshConnections.push(connection);
+        connection.on("error", () => undefined);
+        connection.on("authentication", (context) => {
+          authenticationAttempts += 1;
+          if (
+            context.method !== "publickey" ||
+            context.username !== USERNAME ||
+            context.key.algo !== allowed.type ||
+            !context.key.data.equals(allowed.getPublicSSH())
+          ) {
+            context.reject(["publickey"]);
+            return;
+          }
+          if (
+            context.signature === undefined ||
+            (context.blob !== undefined &&
+              allowed.verify(context.blob, context.signature, context.hashAlgo))
+          ) {
+            context.accept();
+          } else {
+            context.reject(["publickey"]);
+          }
+        });
+        connection.on("ready", () => {
+          connection.on("session", (acceptSession) => {
+            acceptSession().on("exec", (acceptExec, _reject, info) => {
+              const channel = acceptExec();
+              onExec?.();
+              const child = spawn("/bin/sh", ["-c", info.command], {
+                env: { PATH: `${remoteBin}:/usr/bin:/bin` },
+              });
+              children.push(child);
+              // sshd reports the exit status before closing the channel.
+              child.stdout.pipe(channel, { end: false });
+              child.stderr.pipe(channel.stderr, { end: false });
+              channel.pipe(child.stdin);
+              child.stdin.on("error", () => undefined);
+              child.on("close", (code) => {
+                channel.exit(code ?? 255);
+                channel.end();
+              });
             });
           });
         });
-      });
-    });
+      },
+    );
     await new Promise<void>((resolve) =>
       sshServer.listen(0, "127.0.0.1", resolve),
     );
@@ -199,6 +214,149 @@ describe("connectSsh", () => {
     await daemon.done();
 
     assert.deepEqual(readLog(join(directory, "nc.json")), ["-U", socketPath]);
+  });
+
+  describe("with a server that holds several host keys", () => {
+    const pins: Record<string, string> = {
+      "an ed25519 public key": hostKeys.public,
+      "an ECDSA public key": ecdsaHostKeys.public,
+      "an RSA public key": rsaHostKeys.public,
+      "an ed25519 fingerprint": fingerprintOf(hostKeys.public),
+      "an ECDSA fingerprint": fingerprintOf(ecdsaHostKeys.public),
+      "an RSA fingerprint": fingerprintOf(rsaHostKeys.public),
+    };
+    for (const [name, hostKey] of Object.entries(pins)) {
+      it(`accepts the key pinned as ${name}`, async () => {
+        writeExecutable(
+          join(remoteBin, "virt-ssh-helper"),
+          stubRelay(join(directory, "helper.json"), socketPath),
+        );
+
+        const client = await connectSsh(target({ hostKey }), {
+          uri: "test:///default",
+        });
+        await client.close();
+        await daemon.done();
+      });
+    }
+
+    it("reports the preferred key's fingerprint when no key matches", async () => {
+      const other = utils.generateKeyPairSync("ed25519");
+      for (const hostKey of [other.public, fingerprintOf(other.public)]) {
+        await assert.rejects(
+          connectSsh(target({ hostKey }), { uri: "test:///default" }),
+          (error: unknown) => {
+            assert.ok(error instanceof SshHostKeyMismatchError);
+            assert.equal(error.fingerprint, fingerprintOf(hostKeys.public));
+            return true;
+          },
+        );
+      }
+      assert.equal(authenticationAttempts, 0);
+    });
+  });
+
+  it("passes -r and the read-only socket when connecting read-only", async () => {
+    writeExecutable(
+      join(remoteBin, "virt-ssh-helper"),
+      stubRelay(join(directory, "helper.json"), socketPath),
+    );
+    daemon = ReplayDaemon.fromFixture("handshake-polkit");
+    const client = await connectSsh(target(), {
+      uri: "qemu:///system",
+      readOnly: true,
+      keepalive: false,
+    });
+    await client.close();
+    await daemon.done();
+    assert.deepEqual(readLog(join(directory, "helper.json")), [
+      "-r",
+      "qemu:///system",
+    ]);
+  });
+
+  it("uses the read-only daemon socket for the nc fallback", async () => {
+    writeExecutable(
+      join(remoteBin, "nc"),
+      stubRelay(join(directory, "nc.json"), null),
+    );
+    await assert.rejects(
+      connectSsh(target(), {
+        uri: "qemu:///system",
+        readOnly: true,
+        keepalive: false,
+        timeout: 5_000,
+      }),
+      ConnectionClosedError,
+    );
+    assert.deepEqual(readLog(join(directory, "nc.json")), [
+      "-U",
+      "/var/run/libvirt/libvirt-sock-ro",
+    ]);
+  });
+
+  it("asks ssh2 for keepalive probes", async () => {
+    writeExecutable(
+      join(remoteBin, "virt-ssh-helper"),
+      stubRelay(join(directory, "helper.json"), socketPath),
+    );
+    const connectSpy = mock.method(Client.prototype, "connect");
+    try {
+      const client = await connectSsh(target(), { uri: "test:///default" });
+      await client.close();
+      await daemon.done();
+      const config = connectSpy.mock.calls[0]?.arguments[0];
+      assert.ok((config?.keepaliveInterval ?? 0) > 0);
+      assert.ok((config?.keepaliveCountMax ?? 0) > 0);
+    } finally {
+      connectSpy.mock.restore();
+    }
+  });
+
+  it("drops the TCP connection when the peer stops answering after a failed attempt", async () => {
+    writeExecutable(
+      join(remoteBin, "virt-ssh-helper"),
+      `#!/bin/sh\nexec sleep 30\n`,
+    );
+    const proxied: Socket[] = [];
+    let frozen = false;
+    const proxy = createNetServer({ allowHalfOpen: true }, (downstream) => {
+      proxied.push(downstream);
+      const upstream = new Socket();
+      upstream.connect(port, "127.0.0.1");
+      downstream.on("data", (chunk) => !frozen && upstream.write(chunk));
+      upstream.on("data", (chunk) => !frozen && downstream.write(chunk));
+      downstream.on("error", () => undefined);
+      upstream.on("error", () => undefined);
+      downstream.on("close", () => upstream.destroy());
+    });
+    await new Promise<void>((resolve) => proxy.listen(0, "127.0.0.1", resolve));
+    // Freeze once the exec confirmation is through, so the attempt is in the
+    // libvirt handshake when the peer goes silent.
+    onExec = () => {
+      setTimeout(() => {
+        frozen = true;
+      }, 50);
+    };
+    const destroy = mock.method(Client.prototype, "destroy");
+    try {
+      await assert.rejects(
+        connectSsh(target({ port: (proxy.address() as AddressInfo).port }), {
+          uri: "test:///default",
+          timeout: 300,
+        }),
+        ConnectionClosedError,
+      );
+      // The goodbye never gets an answer, so the socket must be dropped.
+      for (let waited = 0; destroy.mock.callCount() === 0; waited += 50) {
+        if (waited >= 5_000) assert.fail("ssh socket stayed open");
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    } finally {
+      destroy.mock.restore();
+      for (const socket of proxied) socket.destroy();
+      await new Promise((resolve) => proxy.close(resolve));
+    }
   });
 
   it("refuses a different host key before authenticating", async () => {

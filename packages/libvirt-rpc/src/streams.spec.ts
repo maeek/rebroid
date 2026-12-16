@@ -16,6 +16,7 @@ import {
   LibvirtError,
   type LibvirtClient,
   openDedicatedStream,
+  StreamOverflowError,
 } from "./index";
 import { ReplayDaemon } from "./testing/fixture-replay";
 
@@ -39,6 +40,26 @@ const CONTINUE = 2;
 
 const fixtureText = (name: string): string =>
   readFileSync(join(__dirname, "..", "fixtures", `${name}.fixture`), "utf8");
+
+/** A keepalive PING as the client sends it (serial 0). */
+const PING =
+  "0000001c6b6565700000000100000001000000020000000000000000 # client PING";
+
+/** The first line of `text` that matches `pattern`. */
+function lineMatching(text: string, pattern: RegExp): string {
+  const line = text.split("\n").find((candidate) => pattern.test(candidate));
+  if (line === undefined) throw new Error(`no fixture line matches ${pattern}`);
+  return line;
+}
+
+/** The fixture's lines before the first one that matches `pattern`. */
+function linesBefore(text: string, pattern: RegExp): string[] {
+  const lines = text.split("\n");
+  return lines.slice(
+    0,
+    lines.findIndex((line) => pattern.test(line)),
+  );
+}
 
 /** One STREAM frame as fixture hex, built by hand from the RPC header layout. */
 function streamFrame(
@@ -174,20 +195,31 @@ describe("streams", () => {
     await daemon.done();
   });
 
-  it("a download paused far longer than the keepalive timeout keeps its connection", async (t) => {
+  it("a paused download keeps pinging so the daemon does not drop the connection", async (t) => {
     t.mock.timers.enable({ apis: ["setInterval"] });
     const keepalive = { interval: 1_000, count: 3 };
+    const pings = 8;
     const chunks = [1, 2, 3, 4].map((n) => Buffer.alloc(256 * 1024, n));
+    const base = fixtureText("download-finish");
+    // The daemon drops a client that sends nothing for `count` intervals
+    // (virkeepalive.c), so a paused client has to ping on its own: more
+    // intervals pass than the daemon tolerates silence.
+    const finish = lineMatching(
+      base,
+      /^tx \S+ # STREAM STORAGE_VOL_DOWNLOAD serial 5 status 0$/,
+    );
     const daemon = ReplayDaemon.fromText(
-      fixtureText("download-finish").replace(
-        /^rx \S+ # STREAM \S+ serial 5 status 2$/m,
-        chunks
-          .map(
-            (chunk) =>
-              `rx ${streamFrame(STORAGE_VOL_DOWNLOAD, 5, CONTINUE, chunk)}`,
-          )
-          .join("\n"),
-      ),
+      base
+        .replace(
+          /^rx \S+ # STREAM \S+ serial 5 status 2$/m,
+          chunks
+            .map(
+              (chunk) =>
+                `rx ${streamFrame(STORAGE_VOL_DOWNLOAD, 5, CONTINUE, chunk)}`,
+            )
+            .join("\n"),
+        )
+        .replace(finish, `${`tx ${PING}\n`.repeat(pings)}${finish}`),
     );
     const client = await connect(daemon.duplex, {
       uri: "qemu:///session",
@@ -204,8 +236,8 @@ describe("streams", () => {
     });
     await tick();
     assert.equal(daemon.duplex.isPaused(), true);
-    // A minute of silence while the reader is behind: no pings, no timeout.
-    for (let second = 0; second < 60; second += 1) {
+    assert.ok(pings > keepalive.count);
+    for (let second = 0; second < pings; second += 1) {
       t.mock.timers.tick(keepalive.interval);
     }
     await tick();
@@ -215,6 +247,178 @@ describe("streams", () => {
     await daemon.reached("finishing");
     daemon.resume();
     assert.ok((await download).equals(Buffer.concat(chunks)));
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("close resolves while a download holds the transport paused", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const chunks = [1, 2, 3, 4].map((n) => Buffer.alloc(256 * 1024, n));
+    const base = fixtureText("download-finish");
+    const daemon = ReplayDaemon.fromText(
+      [
+        ...linesBefore(base, /# REPLY STORAGE_VOL_DOWNLOAD/),
+        lineMatching(base, /# REPLY STORAGE_VOL_DOWNLOAD/),
+        ...chunks.map(
+          (chunk) =>
+            `rx ${streamFrame(STORAGE_VOL_DOWNLOAD, 5, CONTINUE, chunk)}`,
+        ),
+        lineMatching(base, /# CALL CONNECT_CLOSE/),
+      ].join("\n"),
+    );
+    const client = await openSession(daemon);
+    const { stream } = await client.storageVolDownload({
+      vol,
+      offset: 0n,
+      length: 14n,
+      flags: 0,
+    });
+    stream.on("error", () => {});
+    await tick();
+    assert.equal(daemon.duplex.isPaused(), true);
+
+    const closing = client.close();
+    t.mock.timers.tick(60_000);
+    await closing;
+
+    const closed = await client.closed;
+    assert.equal(closed.reason, "local-close");
+    assert.equal(daemon.duplex.destroyed, true);
+    await daemon.done();
+  });
+
+  it("close resolves when the daemon never answers CONNECT_CLOSE", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const base = fixtureText("handshake-none");
+    const daemon = ReplayDaemon.fromText(
+      base
+        .split("\n")
+        .filter((line) => !/^rx .*# REPLY CONNECT_CLOSE/.test(line))
+        .join("\n"),
+    );
+    const client = await connect(daemon.duplex, { uri: "test:///default" });
+
+    const closing = client.close();
+    await tick();
+    t.mock.timers.tick(60_000);
+    await closing;
+
+    assert.equal((await client.closed).reason, "local-close");
+    assert.equal(daemon.duplex.destroyed, true);
+    await daemon.done();
+  });
+
+  it("a download's data may arrive before the call's reply", async () => {
+    const base = fixtureText("download-finish");
+    const lines = base.split("\n");
+    const reply = lines.findIndex((line) =>
+      /# REPLY STORAGE_VOL_DOWNLOAD/.test(line),
+    );
+    // libvirt queues read-stream data ahead of the reply (virnetserverprogram.c).
+    [lines[reply], lines[reply + 1]] = [lines[reply + 1]!, lines[reply]!];
+    const daemon = ReplayDaemon.fromText(lines.join("\n"));
+    const client = await openSession(daemon);
+
+    const { stream } = await client.storageVolDownload({
+      vol,
+      offset: 0n,
+      length: 14n,
+      flags: 0,
+    });
+    const download = buffer(stream);
+    await daemon.reached("finishing");
+    daemon.resume();
+    assert.equal((await download).toString(), "hello libvirt\n");
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("destroying an upload stops a write that is waiting for the transport to drain", async () => {
+    const data = Buffer.alloc(300 * 1024, 0xab);
+    const base = fixtureText("upload-abort");
+    const daemon = ReplayDaemon.fromText(
+      [
+        ...linesBefore(base, /# STREAM STORAGE_VOL_UPLOAD serial 5 status 2/),
+        `tx ${streamFrame(STORAGE_VOL_UPLOAD, 5, CONTINUE, data.subarray(0, 256 * 1024))}`,
+        lineMatching(base, /# STREAM STORAGE_VOL_UPLOAD serial 5 status 1/),
+        lineMatching(
+          base,
+          /^rx \S+ # STREAM STORAGE_VOL_UPLOAD serial 5 status 0/,
+        ),
+        lineMatching(base, /# CALL CONNECT_CLOSE/),
+        lineMatching(base, /# REPLY CONNECT_CLOSE/),
+      ].join("\n"),
+    );
+    const client = await openSession(daemon);
+    const { stream } = await client.storageVolUpload({
+      vol,
+      offset: 0n,
+      length: 0n,
+      flags: 0,
+    });
+
+    // The transport asks for a drain after every frame, as a socket does.
+    const write = daemon.duplex.write.bind(daemon.duplex) as (
+      ...args: unknown[]
+    ) => boolean;
+    daemon.duplex.write = ((...args: unknown[]) => {
+      write(...args);
+      setImmediate(() => daemon.duplex.emit("drain"));
+      return false;
+    }) as typeof daemon.duplex.write;
+    stream.write(data);
+    stream.destroy();
+    await once(stream, "close");
+    await tick();
+    await tick();
+    await tick();
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("destroys a console whose unread output outgrows the buffer cap", async () => {
+    const base = fixtureText("console-duplex");
+    const chunk = Buffer.alloc(256 * 1024, 0x41);
+    const daemon = ReplayDaemon.fromText(
+      [
+        ...linesBefore(
+          base,
+          /# STREAM DOMAIN_OPEN_CONSOLE serial 4 status 2 guest output/,
+        ),
+        "@ output",
+        // The 17th chunk takes the unread output past 4 MiB.
+        ...Array.from(
+          { length: 17 },
+          () => `rx ${streamFrame(201, 4, CONTINUE, chunk)}`,
+        ),
+        // The abort the client sends once it destroys the stream.
+        `tx ${streamFrame(201, 4, 1)}`,
+        // Output already in flight is dropped.
+        ...Array.from(
+          { length: 3 },
+          () => `rx ${streamFrame(201, 4, CONTINUE, chunk)}`,
+        ),
+        `rx ${streamFrame(201, 4, 0)}`,
+        lineMatching(base, /# CALL CONNECT_CLOSE/),
+        lineMatching(base, /# REPLY CONNECT_CLOSE/),
+      ].join("\n"),
+    );
+    const client = await open(daemon);
+    const { stream } = await client.domainOpenConsole({
+      dom,
+      devName: null,
+      flags: 0,
+    });
+
+    await daemon.reached("output");
+    const overflow = once(stream, "error");
+    daemon.resume();
+    const [error] = (await overflow) as [unknown];
+    assert.ok(error instanceof StreamOverflowError);
+    assert.equal(error.limit, 4 * 1024 * 1024);
 
     await client.close();
     await daemon.done();
