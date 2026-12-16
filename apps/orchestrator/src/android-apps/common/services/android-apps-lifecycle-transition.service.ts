@@ -1,5 +1,8 @@
-import { OpenMachineLedger } from '../../../open-machine-ledger/open-machine-ledger';
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import {
+  OPEN_MACHINE_LEDGER,
+  type OpenMachineLedgerPort,
+} from '../../../open-machine-ledger/contracts/open-machine-ledger.port';
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import { openDeviceQuotaError } from './open-device-quota';
 import { AndroidApplication } from '../../android-application.entity';
@@ -110,7 +113,8 @@ export class AndroidAppsLifecycleTransitionService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly logs: AndroidAppsLogService,
-    private readonly ledger: OpenMachineLedger,
+    @Inject(OPEN_MACHINE_LEDGER)
+    private readonly ledger: OpenMachineLedgerPort,
     private readonly snapshots: AndroidAppRuntimeSnapshotsRepository,
     private readonly applications: AndroidApplicationsRepository,
     private readonly jobs: LifecycleJobsRepository,

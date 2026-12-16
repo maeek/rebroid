@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
+import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
+import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import { genericFailureMessage } from '../../common/errors/public-failure-message';
 import { SerializedSqliteDataSource } from '../../database/serialized-sqlite-data-source';
 import {
@@ -71,7 +73,7 @@ describe('scheduled task execution reservation', () => {
       );
       const service = new ScheduledTasksService(
         tasks,
-        {} as never,
+        { isListed: () => true } as never,
         {} as never,
         {} as never,
         runner,
@@ -322,5 +324,112 @@ describe('scheduled task execution reservation', () => {
       isCurrent: () => true,
     });
     expect(run).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a task of a feature-gated action', () => {
+  let database: SerializedSqliteDataSource;
+  let tasks: ScheduledTasksRepository;
+  let service: ScheduledTasksService;
+  let runner: ScheduledTaskRunnerService;
+  let enabled: boolean;
+  const gatedRun = jest.fn();
+  const tick = { cronExpression: '0 3 * * *', isCurrent: () => true };
+
+  beforeEach(async () => {
+    enabled = false;
+    gatedRun.mockReset().mockResolvedValue(undefined);
+    database = await new SerializedSqliteDataSource({
+      type: 'better-sqlite3',
+      database: ':memory:',
+      entities: [ScheduledTask],
+      synchronize: true,
+    }).initialize();
+    tasks = new ScheduledTasksRepository(database.getRepository(ScheduledTask));
+    const actions = new ScheduledTaskActionsService({
+      isEnabled: () => enabled,
+      assertEnabled: () => {
+        if (!enabled) throw new FeatureDisabledException('feature.ocr');
+      },
+    } as unknown as FeatureFlagsService);
+    actions.register({
+      type: 'gated',
+      label: 'Gated',
+      description: 'A gated action.',
+      featureFlag: 'feature.ocr',
+      run: gatedRun,
+    });
+    runner = new ScheduledTaskRunnerService(tasks, actions, {
+      unregisterTask: jest.fn(),
+    } as unknown as ScheduledTaskCronRegistryService);
+    service = new ScheduledTasksService(
+      tasks,
+      actions,
+      {} as never,
+      {} as never,
+      runner,
+    );
+    for (const id of ['gated-task', 'plain-task']) {
+      await tasks.save(
+        tasks.create({
+          id,
+          name: id,
+          kind: ScheduledTaskKind.Custom,
+          enabled: true,
+          cronExpression: '0 3 * * *',
+          actionType:
+            id === 'gated-task'
+              ? 'gated'
+              : ScheduledTaskActionType.CleanOrphanedApkFiles,
+          payloadJson: null,
+        }),
+      );
+    }
+  });
+
+  afterEach(async () => {
+    await database.destroy();
+  });
+
+  it('is hidden from the task list while the flag is off', async () => {
+    await expect(
+      service.list().then((list) => list.map(({ id }) => id)),
+    ).resolves.toEqual(['plain-task']);
+    enabled = true;
+    await expect(
+      service.list().then((list) => list.map(({ id }) => id).sort()),
+    ).resolves.toEqual(['gated-task', 'plain-task']);
+  });
+
+  it('skips a cron run silently: nothing runs and no status is recorded', async () => {
+    await runner.runTask('gated-task', tick);
+    expect(gatedRun).not.toHaveBeenCalled();
+    await expect(tasks.findById('gated-task')).resolves.toMatchObject({
+      lastStatus: ScheduledTaskLastStatus.NeverRun,
+      lastError: null,
+      lastRunAt: null,
+    });
+    enabled = true;
+    await runner.runTask('gated-task', tick);
+    expect(gatedRun).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails Run now as feature disabled without running the action', async () => {
+    await expect(service.runNow('gated-task')).rejects.toBeInstanceOf(
+      FeatureDisabledException,
+    );
+    expect(gatedRun).not.toHaveBeenCalled();
+    await expect(tasks.findById('gated-task')).resolves.toMatchObject({
+      lastStatus: ScheduledTaskLastStatus.NeverRun,
+    });
+  });
+
+  it('still records an action failure that is not about the flag', async () => {
+    enabled = true;
+    gatedRun.mockRejectedValue(new FeatureDisabledException('feature.ocr'));
+    await runner.runTask('gated-task', tick);
+    await expect(tasks.findById('gated-task')).resolves.toMatchObject({
+      lastStatus: ScheduledTaskLastStatus.Failed,
+    });
   });
 });

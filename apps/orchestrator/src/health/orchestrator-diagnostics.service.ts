@@ -97,6 +97,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     private readonly firewallAgent: FirewallAgentClientService,
     private readonly ocrSidecar: OcrSidecarHealthService,
     settings: SettingsService,
+    // Optional so the existing diagnostics spec can construct the service without it.
     @Optional() private readonly contributions?: HealthContributionRegistry,
   ) {
     this.unsubscribe = settings.subscribeDiagnosticInputs(() => {
@@ -104,9 +105,16 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
       this.firewall.invalidate();
       this.ocr.invalidate();
     });
-    this.unsubscribeFeatures = contributions?.onFeatureChange(() => {
+    const unsubscribeFeatures = contributions?.onFeatureChange(() => {
       for (const probe of this.contributionProbes.values()) probe.invalidate();
     });
+    const unsubscribeRemoved = contributions?.onUnregister((key) => {
+      this.contributionProbes.delete(key);
+    });
+    this.unsubscribeFeatures = () => {
+      unsubscribeFeatures?.();
+      unsubscribeRemoved?.();
+    };
   }
 
   onModuleDestroy() {
@@ -131,6 +139,9 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
   }
 
   private async collect(summary: boolean) {
+    // Started with the built-in probes so a slow contribution adds no latency
+    // of its own; it never rejects and carries its own deadline.
+    const contributions = this.collectContributions(summary);
     const [docker, display, firewall, ocr] = await Promise.all([
       this.dockerAvailability.read(summary, () =>
         this.docker.dockerHealth(this.summaryDeadline(summary)),
@@ -154,7 +165,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
             'Docker is unavailable, so runtime suitability cannot be inspected.',
         };
 
-    const contributed = await this.collectContributions(summary);
+    const contributed = await contributions;
 
     return {
       ok: docker.ok && runtime.ok && display.ok && firewall.ok && ocr.ok,
@@ -202,8 +213,12 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
       probe = new SummaryProbe(contribution.freshnessMs);
       this.contributionProbes.set(contribution.key, probe);
     }
+    // A summary never waits longer than the Docker summary deadline.
     const timeoutMs = summary
-      ? (contribution.deadlineMs?.summary ?? SUMMARY_DOCKER_DEADLINE_MS)
+      ? Math.min(
+          contribution.deadlineMs?.summary ?? SUMMARY_DOCKER_DEADLINE_MS,
+          SUMMARY_DOCKER_DEADLINE_MS,
+        )
       : (contribution.deadlineMs?.full ?? FULL_CONTRIBUTION_DEADLINE_MS);
     return probe.read(summary, () =>
       this.runContribution(contribution, summary, timeoutMs),

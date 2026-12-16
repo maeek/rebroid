@@ -1,4 +1,4 @@
-import { deviceLedger } from '../../common/services/open-device-quota';
+import { deviceLedger } from '../../testing/device-ledger';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';

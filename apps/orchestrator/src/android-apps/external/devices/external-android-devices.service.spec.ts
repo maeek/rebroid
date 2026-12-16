@@ -1,4 +1,4 @@
-import { deviceLedger } from '../../common/services/open-device-quota';
+import { deviceLedger } from '../../testing/device-ledger';
 import { ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';

@@ -1,22 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
-
-/**
- * Counts one owner's open machines. It runs on the caller's transaction
- * manager, so the count and the admission that follows share one transaction.
- */
-export type OpenMachineCounter = (
-  manager: EntityManager,
-  ownerUserId: string | null,
-) => Promise<number>;
-
-/**
- * Builds the conflict a domain raises when its owner has no free slot, from
- * the open count and the limit. Each domain keeps its own code and message,
- * for example `open_app_quota_exceeded` or `open_machine_quota_exceeded`.
- */
-export type OpenMachineQuotaError = (open: number, limit: number) => Error;
+import type {
+  OpenMachineCounter,
+  OpenMachineLedgerPort,
+  OpenMachineQuotaError,
+} from './contracts/open-machine-ledger.port';
 
 /**
  * The owner's open-machine limit, shared by every domain that admits machines.
@@ -24,7 +13,7 @@ export type OpenMachineQuotaError = (open: number, limit: number) => Error;
  * the transaction that admits the machine. The ledger imports no domain.
  */
 @Injectable()
-export class OpenMachineLedger {
+export class OpenMachineLedger implements OpenMachineLedgerPort {
   private readonly counters = new Map<string, OpenMachineCounter>();
 
   constructor(

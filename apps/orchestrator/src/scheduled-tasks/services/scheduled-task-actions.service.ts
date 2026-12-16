@@ -12,6 +12,12 @@ export type PredefinedScheduledTask = PredefinedScheduledTaskContribution & {
   actionType: string;
 };
 
+const unavailableErrors = new WeakSet<object>();
+
+/** Whether an error came from running an action whose feature is off or unsupported. */
+export const isActionUnavailableError = (error: unknown) =>
+  typeof error === 'object' && error !== null && unavailableErrors.has(error);
+
 /** The actions owning modules registered, and the rules for listing and running them. */
 @Injectable()
 export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryPort {
@@ -40,6 +46,12 @@ export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryP
     return [...this.actions.values()]
       .filter((action) => this.isAvailable(action))
       .map(({ type, label, description }) => ({ type, label, description }));
+  }
+
+  /** Whether saved tasks of this type are shown: false only for a gated action whose feature is off. */
+  isListed(type: string) {
+    const action = this.actions.get(type);
+    return !action || this.isAvailable(action);
   }
 
   /**
@@ -89,6 +101,13 @@ export class ScheduledTaskActionsService implements ScheduledTaskActionRegistryP
   }
 
   private assertAvailable(action: ScheduledTaskActionContribution) {
-    if (action.featureFlag) this.features.assertEnabled(action.featureFlag);
+    if (!action.featureFlag) return;
+    try {
+      this.features.assertEnabled(action.featureFlag);
+    } catch (error) {
+      if (typeof error === 'object' && error !== null)
+        unavailableErrors.add(error);
+      throw error;
+    }
   }
 }
