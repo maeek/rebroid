@@ -4,22 +4,32 @@
 //
 // The client runs a scripted scenario over a tap on the Unix socket; every
 // frame either side sends becomes a `tx`/`rx` line with a short description.
-// The output defaults to fixtures/<scenario>.fixture.
+// The output defaults to fixtures/<scenario>.fixture. Event scenarios
+// trigger changes with `virsh` (on PATH) over a second, unrecorded
+// connection to the same daemon.
 //
 // Most scenarios open test:///default. The stream scenarios open
 // qemu:///session and need a started directory pool named "rpc" holding a
 // raw volume "disk.img" of at least 4 KiB.
+import { execFile } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { join } from "node:path";
 import { Duplex, Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { pipeline } from "node:stream/promises";
+import { promisify } from "node:util";
 import { connect, type LibvirtClient } from "../client";
+import {
+  DomainEventID,
+  NetworkEventID,
+  StoragePoolEventID,
+} from "../generated/constants";
 import { decodeFrame, FrameDecoder } from "../framing";
 import {
   KEEPALIVE_PROGRAM,
   NetMessageType,
+  remoteEvents,
   remoteProcedures,
 } from "../generated/protocol";
 
@@ -28,13 +38,31 @@ interface Recording {
   mark(label: string): void;
 }
 
-type Run = (client: LibvirtClient, recording: Recording) => Promise<void>;
+interface Daemon {
+  /** Runs `virsh` against the daemon's `test:///default` driver. */
+  virsh(...args: string[]): Promise<void>;
+}
+
+type Run = (
+  client: LibvirtClient,
+  recording: Recording,
+  daemon: Daemon,
+) => Promise<void>;
 type Scenario = Run | { uri: string; run: Run };
 
 /** The pool and name select the volume; the daemon ignores the key. */
 const vol = { pool: "rpc", name: "disk.img", key: "/pool/disk.img" };
 
 const session = (run: Run): Scenario => ({ uri: "qemu:///session", run });
+
+/** Reads `count` events, then leaves the loop (which unsubscribes). */
+async function take(events: AsyncIterable<unknown>, count: number) {
+  let seen = 0;
+  for await (const _event of events) {
+    seen += 1;
+    if (seen === count) break;
+  }
+}
 
 const scenarios: Record<string, Scenario> = {
   "handshake-none": async () => {},
@@ -88,16 +116,85 @@ const scenarios: Record<string, Scenario> = {
     stream.destroy();
     await client.connectGetType();
   }),
+  "domain-events-lifecycle": async (client, recording, daemon) => {
+    const events = await client.domainEvents(DomainEventID.LIFECYCLE);
+    recording.mark("registered");
+    await daemon.virsh("suspend", "test");
+    await daemon.virsh("resume", "test");
+    await take(events, 2);
+  },
+  "domain-events-fan-out": async (client, recording, daemon) => {
+    const first = await client.domainEvents(DomainEventID.LIFECYCLE);
+    const second = await client.domainEvents(DomainEventID.LIFECYCLE);
+    const { dom } = await client.domainLookupByName({ name: "test" });
+    const filtered = await client.domainEvents(DomainEventID.LIFECYCLE, {
+      dom,
+    });
+    recording.mark("registered");
+    await daemon.virsh("suspend", "test");
+    await Promise.all([first.next(), second.next(), filtered.next()]);
+    await first.return();
+    await filtered.return();
+    await settle();
+    recording.mark("first-left");
+    await daemon.virsh("resume", "test");
+    await second.next();
+    await second.return();
+  },
+  "domain-events-abort": async (client, recording) => {
+    const listening = new AbortController();
+    const events = await client.domainEvents(DomainEventID.LIFECYCLE, {
+      signal: listening.signal,
+    });
+    const waiting = events.next();
+    listening.abort();
+    await waiting.catch(() => {});
+    const registering = new AbortController();
+    const subscribing = client.domainEvents(DomainEventID.REBOOT, {
+      signal: registering.signal,
+    });
+    registering.abort();
+    await subscribing.catch(() => {});
+    await settle();
+    recording.mark("aborted");
+  },
+  "domain-events-overflow": async (client, recording, daemon) => {
+    const events = await client.domainEvents(DomainEventID.LIFECYCLE, {
+      bufferSize: 1,
+    });
+    recording.mark("registered");
+    await daemon.virsh("suspend", "test");
+    await daemon.virsh("resume", "test");
+    await settle();
+    await events.next();
+    await events.next().catch(() => {});
+  },
+  "network-and-pool-events": async (client, recording, daemon) => {
+    const network = await client.networkEvents(NetworkEventID.LIFECYCLE);
+    const refresh = await client.storagePoolEvents(StoragePoolEventID.REFRESH);
+    recording.mark("registered");
+    await daemon.virsh("net-destroy", "default");
+    await daemon.virsh("pool-refresh", "default-pool");
+    await daemon.virsh("net-start", "default");
+    await take(network, 2);
+    await take(refresh, 1);
+  },
 };
+
+/** Lets in-flight replies arrive so they land before the next mark. */
+const settle = (): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, 200));
 
 const typeNames = Object.fromEntries(
   Object.entries(NetMessageType).map(([name, value]) => [value, name]),
 );
 const procedureNames = new Map<number, string>(
-  Object.values(remoteProcedures).map((procedure) => [
-    procedure.number,
-    procedure.name.replace("REMOTE_PROC_", ""),
-  ]),
+  [...Object.values(remoteProcedures), ...Object.values(remoteEvents)].map(
+    (procedure) => [
+      procedure.number,
+      procedure.name.replace("REMOTE_PROC_", ""),
+    ],
+  ),
 );
 
 const describe = (frame: Buffer): string => {
@@ -158,7 +255,12 @@ async function main(): Promise<void> {
       ? { uri: "test:///default", run: scenario }
       : scenario;
   const client = await connect(tap(socketPath, recording), { uri });
-  await run(client, recording);
+  const virshUri = `test+unix:///default?socket=${socketPath}`;
+  await run(client, recording, {
+    virsh: async (...args) => {
+      await promisify(execFile)("virsh", ["-c", virshUri, ...args]);
+    },
+  });
   await client.close();
   const version = [1_000_000, 1_000, 1]
     .map((unit) => Math.floor(client.libVersion / unit) % 1_000)

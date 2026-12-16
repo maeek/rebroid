@@ -33,6 +33,13 @@ export interface LogEntry {
 
 export type Logger = (entry: LogEntry) => void;
 
+/**
+ * Receives REMOTE MESSAGE packets (events). Returns false for a packet it
+ * does not handle, which the connection then ignores. Throwing closes the
+ * connection as a protocol violation.
+ */
+export type MessageHandler = (procedure: number, payload: Buffer) => boolean;
+
 interface PendingCall {
   readonly procedure: ProcedureInfo;
   /** Decodes the reply payload; throws on a malformed payload. */
@@ -61,6 +68,7 @@ export class Connection implements ProcedureTransport {
   #keepaliveTimer: NodeJS.Timeout | null = null;
   #receivedSinceTick = false;
   #closedError: ConnectionClosedError | null = null;
+  #messageHandler: MessageHandler | null = null;
   #resolveClosed!: (error: ConnectionClosedError) => void;
 
   constructor(duplex: Duplex, logger?: Logger) {
@@ -189,6 +197,11 @@ export class Connection implements ProcedureTransport {
       }
     }, interval);
     this.#keepaliveTimer.unref();
+  }
+
+  /** Routes REMOTE MESSAGE packets to `handler`; there is one per connection. */
+  setMessageHandler(handler: MessageHandler): void {
+    this.#messageHandler = handler;
   }
 
   /** Fails every pending call with a local-close error and ends the transport. */
@@ -343,6 +356,7 @@ export class Connection implements ProcedureTransport {
         this.#dispatchReply(header, payload);
         return;
       case NetMessageType.MESSAGE:
+        if (this.#messageHandler?.(header.proc, payload)) return;
         this.#log(
           "debug",
           `ignoring MESSAGE for procedure ${header.proc} with no subscriber`,

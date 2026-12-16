@@ -1,6 +1,19 @@
 import type { Duplex } from "node:stream";
 import { Connection, type Logger } from "./connection";
 import {
+  type DomainEventOptions,
+  type DomainEventPayloads,
+  EventHub,
+  type EventSubscription,
+  type NetworkEventOptions,
+  type NetworkEventPayloads,
+  type StoragePoolEventOptions,
+  type StoragePoolEventPayloads,
+  type SupportedDomainEventID,
+  type SupportedNetworkEventID,
+  type SupportedStoragePoolEventID,
+} from "./events";
+import {
   AuthenticationNotSupportedError,
   type ConnectionClosedError,
 } from "./errors";
@@ -44,13 +57,45 @@ export class LibvirtClient extends RemoteCalls {
   /** Resolves with the error that ended the connection, whatever the cause. */
   readonly closed: Promise<ConnectionClosedError>;
   readonly #connection: Connection;
+  readonly #events: EventHub;
   #closing: Promise<void> | null = null;
 
-  constructor(connection: Connection, libVersion: number) {
+  constructor(connection: Connection, libVersion: number, logger?: Logger) {
     super(connection);
     this.#connection = connection;
     this.libVersion = libVersion;
     this.closed = connection.closed;
+    this.#events = new EventHub(connection, logger);
+  }
+
+  /**
+   * Subscribes to one domain event ID, optionally for one domain. Resolves
+   * once the daemon has registered the callback, so no event sent after
+   * that is missed. Subscriptions with the same event ID and filter share
+   * one daemon callback; the last one to end deregisters it. Ends with the
+   * connection's `ConnectionClosedError` when the connection is lost.
+   */
+  domainEvents<K extends SupportedDomainEventID>(
+    eventID: K,
+    options?: DomainEventOptions,
+  ): Promise<EventSubscription<DomainEventPayloads[K]>> {
+    return this.#events.domain(eventID, options);
+  }
+
+  /** Subscribes to one network event ID; see `domainEvents`. */
+  networkEvents<K extends SupportedNetworkEventID>(
+    eventID: K,
+    options?: NetworkEventOptions,
+  ): Promise<EventSubscription<NetworkEventPayloads[K]>> {
+    return this.#events.network(eventID, options);
+  }
+
+  /** Subscribes to one storage pool event ID; see `domainEvents`. */
+  storagePoolEvents<K extends SupportedStoragePoolEventID>(
+    eventID: K,
+    options?: StoragePoolEventOptions,
+  ): Promise<EventSubscription<StoragePoolEventPayloads[K]>> {
+    return this.#events.storagePool(eventID, options);
   }
 
   /** Sends CONNECT_CLOSE, then releases the transport. Safe to call twice. */
@@ -94,7 +139,7 @@ export async function connect(
     if (keepalive !== null && daemonKeepalive) {
       connection.startKeepalive(keepalive.interval, keepalive.count);
     }
-    return new LibvirtClient(connection, Number(libVer));
+    return new LibvirtClient(connection, Number(libVer), options.logger);
   } catch (error) {
     connection.shutdown();
     throw error;

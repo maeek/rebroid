@@ -7,11 +7,27 @@ export {
 } from "./client";
 export type { LogEntry, Logger } from "./connection";
 export { openDedicatedStream } from "./dedicated";
+export { connectSsh, type SshTarget } from "./ssh";
+export { connectTls, type TlsOptions } from "./tls";
 export { connectUnix } from "./unix";
+export type {
+  DomainEventOptions,
+  DomainEventPayloads,
+  EventOptions,
+  EventSubscription,
+  NetworkEventOptions,
+  NetworkEventPayloads,
+  StoragePoolEventOptions,
+  StoragePoolEventPayloads,
+  SupportedDomainEventID,
+  SupportedNetworkEventID,
+  SupportedStoragePoolEventID,
+} from "./events";
 export {
   AuthenticationNotSupportedError,
   ConnectionClosedError,
   type ConnectionClosedReason,
+  EventOverflowError,
   LibvirtError,
   ProtocolError,
   UnknownProcedureError,

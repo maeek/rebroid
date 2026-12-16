@@ -1,0 +1,513 @@
+// Event subscriptions: one daemon callback per connection, event ID and
+// object filter, fanned out to every subscriber's bounded buffer.
+import type { Connection, Logger } from "./connection";
+import { EventOverflowError } from "./errors";
+import {
+  DomainEventID,
+  NetworkEventID,
+  StoragePoolEventID,
+} from "./generated/constants";
+import {
+  decodeConnectDomainEventCallbackRegisterAnyRet,
+  decodeConnectNetworkEventRegisterAnyRet,
+  decodeConnectStoragePoolEventRegisterAnyRet,
+  encodeConnectDomainEventCallbackDeregisterAnyArgs,
+  encodeConnectDomainEventCallbackRegisterAnyArgs,
+  encodeConnectNetworkEventDeregisterAnyArgs,
+  encodeConnectNetworkEventRegisterAnyArgs,
+  encodeConnectStoragePoolEventDeregisterAnyArgs,
+  encodeConnectStoragePoolEventRegisterAnyArgs,
+  type EventInfo,
+  type NonnullDomain,
+  type NonnullNetwork,
+  type NonnullStoragePool,
+  type ProcedureInfo,
+  remoteEvents,
+  remoteProcedures,
+} from "./generated/protocol";
+import { XdrReader, type XdrWriter } from "./xdr";
+
+/** Events buffered per subscription between `next()` calls by default. */
+const DEFAULT_EVENT_BUFFER = 1000;
+
+interface EventDefinition<P> {
+  readonly info: EventInfo<unknown>;
+  /** Splits a decoded message into the daemon's callback ID and the event. */
+  readonly unwrap: (message: never) => { callbackID: number; event: P };
+}
+
+/** `*_EVENT_CALLBACK_*` messages wrap the legacy message in `msg`. */
+const wrapped = <P>(
+  info: EventInfo<{ callbackID: number; msg: P }>,
+): EventDefinition<P> => ({
+  info,
+  unwrap: (message: { callbackID: number; msg: P }) => ({
+    callbackID: message.callbackID,
+    event: message.msg,
+  }),
+});
+
+/** Newer messages carry the callback ID next to the event fields. */
+const flat = <M extends { callbackID: number }>(
+  info: EventInfo<M>,
+): EventDefinition<Omit<M, "callbackID">> => ({
+  info,
+  unwrap: ({ callbackID, ...event }: M) => ({ callbackID, event }),
+});
+
+const domainEventDefinitions = {
+  [DomainEventID.LIFECYCLE]: wrapped(remoteEvents.domainEventCallbackLifecycle),
+  [DomainEventID.REBOOT]: wrapped(remoteEvents.domainEventCallbackReboot),
+  [DomainEventID.TRAY_CHANGE]: wrapped(
+    remoteEvents.domainEventCallbackTrayChange,
+  ),
+  [DomainEventID.DEVICE_REMOVED]: wrapped(
+    remoteEvents.domainEventCallbackDeviceRemoved,
+  ),
+  [DomainEventID.BLOCK_JOB_2]: flat(remoteEvents.domainEventBlockJob2),
+  [DomainEventID.AGENT_LIFECYCLE]: flat(
+    remoteEvents.domainEventCallbackAgentLifecycle,
+  ),
+  [DomainEventID.DEVICE_ADDED]: flat(
+    remoteEvents.domainEventCallbackDeviceAdded,
+  ),
+  [DomainEventID.JOB_COMPLETED]: flat(
+    remoteEvents.domainEventCallbackJobCompleted,
+  ),
+  [DomainEventID.DEVICE_REMOVAL_FAILED]: flat(
+    remoteEvents.domainEventCallbackDeviceRemovalFailed,
+  ),
+  [DomainEventID.METADATA_CHANGE]: flat(
+    remoteEvents.domainEventCallbackMetadataChange,
+  ),
+};
+
+const networkEventDefinitions = {
+  [NetworkEventID.LIFECYCLE]: flat(remoteEvents.networkEventLifecycle),
+};
+
+const storagePoolEventDefinitions = {
+  [StoragePoolEventID.LIFECYCLE]: flat(remoteEvents.storagePoolEventLifecycle),
+  [StoragePoolEventID.REFRESH]: flat(remoteEvents.storagePoolEventRefresh),
+};
+
+type PayloadOf<D> = D extends EventDefinition<infer P> ? P : never;
+
+/** The `DomainEventID` values this client can subscribe to. */
+export type SupportedDomainEventID = keyof typeof domainEventDefinitions;
+/** The `NetworkEventID` values this client can subscribe to. */
+export type SupportedNetworkEventID = keyof typeof networkEventDefinitions;
+/** The `StoragePoolEventID` values this client can subscribe to. */
+export type SupportedStoragePoolEventID =
+  keyof typeof storagePoolEventDefinitions;
+
+/** What a domain subscription yields, by event ID. */
+export type DomainEventPayloads = {
+  [K in SupportedDomainEventID]: PayloadOf<(typeof domainEventDefinitions)[K]>;
+};
+/** What a network subscription yields, by event ID. */
+export type NetworkEventPayloads = {
+  [K in SupportedNetworkEventID]: PayloadOf<
+    (typeof networkEventDefinitions)[K]
+  >;
+};
+/** What a storage pool subscription yields, by event ID. */
+export type StoragePoolEventPayloads = {
+  [K in SupportedStoragePoolEventID]: PayloadOf<
+    (typeof storagePoolEventDefinitions)[K]
+  >;
+};
+
+export interface EventOptions {
+  /** Ends the subscription: the iterator throws `signal.reason`. */
+  signal?: AbortSignal;
+  /**
+   * Events kept between `next()` calls. One more ends the iterator with an
+   * `EventOverflowError` after the buffered events. Defaults to 1000.
+   */
+  bufferSize?: number;
+}
+
+export interface DomainEventOptions extends EventOptions {
+  /** Only events for this domain. */
+  dom?: NonnullDomain;
+}
+
+export interface NetworkEventOptions extends EventOptions {
+  /** Only events for this network. */
+  net?: NonnullNetwork;
+}
+
+export interface StoragePoolEventOptions extends EventOptions {
+  /** Only events for this storage pool. */
+  pool?: NonnullStoragePool;
+}
+
+interface EventFamily<F extends { uuid: Uint8Array }> {
+  readonly name: string;
+  readonly definitions: Readonly<Record<number, EventDefinition<unknown>>>;
+  readonly register: ProcedureInfo & { readonly stream: "none" };
+  readonly deregister: ProcedureInfo & { readonly stream: "none" };
+  // Method syntax keeps the filter parameter bivariant, so every family
+  // fits `EventFamily<Filter>`.
+  encodeRegister(writer: XdrWriter, eventID: number, filter: F | null): void;
+  readonly decodeRegister: (reader: XdrReader) => { callbackID: number };
+  readonly encodeDeregister: (
+    writer: XdrWriter,
+    value: { callbackID: number },
+  ) => void;
+}
+
+const domainFamily: EventFamily<NonnullDomain> = {
+  name: "domain",
+  definitions: domainEventDefinitions,
+  register: remoteProcedures.connectDomainEventCallbackRegisterAny,
+  deregister: remoteProcedures.connectDomainEventCallbackDeregisterAny,
+  encodeRegister: (writer, eventID, dom) =>
+    encodeConnectDomainEventCallbackRegisterAnyArgs(writer, { eventID, dom }),
+  decodeRegister: decodeConnectDomainEventCallbackRegisterAnyRet,
+  encodeDeregister: encodeConnectDomainEventCallbackDeregisterAnyArgs,
+};
+
+const networkFamily: EventFamily<NonnullNetwork> = {
+  name: "network",
+  definitions: networkEventDefinitions,
+  register: remoteProcedures.connectNetworkEventRegisterAny,
+  deregister: remoteProcedures.connectNetworkEventDeregisterAny,
+  encodeRegister: (writer, eventID, net) =>
+    encodeConnectNetworkEventRegisterAnyArgs(writer, { eventID, net }),
+  decodeRegister: decodeConnectNetworkEventRegisterAnyRet,
+  encodeDeregister: encodeConnectNetworkEventDeregisterAnyArgs,
+};
+
+const storagePoolFamily: EventFamily<NonnullStoragePool> = {
+  name: "storage pool",
+  definitions: storagePoolEventDefinitions,
+  register: remoteProcedures.connectStoragePoolEventRegisterAny,
+  deregister: remoteProcedures.connectStoragePoolEventDeregisterAny,
+  encodeRegister: (writer, eventID, pool) =>
+    encodeConnectStoragePoolEventRegisterAnyArgs(writer, { eventID, pool }),
+  decodeRegister: decodeConnectStoragePoolEventRegisterAnyRet,
+  encodeDeregister: encodeConnectStoragePoolEventDeregisterAnyArgs,
+};
+
+const families: readonly EventFamily<{ uuid: Uint8Array }>[] = [
+  domainFamily,
+  networkFamily,
+  storagePoolFamily,
+];
+
+/**
+ * One subscriber's view of a registration: an async iterator over a bounded
+ * buffer. Breaking out of `for await` (or calling `return()`) unsubscribes.
+ * Events are shared between subscribers of the same registration: do not
+ * mutate them.
+ */
+export class EventSubscription<T> implements AsyncIterableIterator<T> {
+  readonly #limit: number;
+  readonly #buffer: T[] = [];
+  readonly #onEnd: () => void;
+  #ended = false;
+  /** Thrown by the next `next()` once the buffer is empty, then cleared. */
+  #error: unknown = null;
+  #waiter: {
+    resolve: (result: IteratorResult<T>) => void;
+    reject: (error: unknown) => void;
+  } | null = null;
+
+  /** @internal */
+  constructor(limit: number, onEnd: () => void) {
+    this.#limit = limit;
+    this.#onEnd = onEnd;
+  }
+
+  [Symbol.asyncIterator](): this {
+    return this;
+  }
+
+  next(): Promise<IteratorResult<T>> {
+    const value = this.#buffer.shift();
+    if (value !== undefined) return Promise.resolve({ value, done: false });
+    if (this.#ended) {
+      const error = this.#error;
+      this.#error = null;
+      return error === null
+        ? Promise.resolve({ value: undefined, done: true })
+        : Promise.reject(error);
+    }
+    return new Promise((resolve, reject) => {
+      this.#waiter = { resolve, reject };
+    });
+  }
+
+  /** Unsubscribes; buffered events are dropped. */
+  return(): Promise<IteratorResult<T>> {
+    this.#buffer.length = 0;
+    this.end(null);
+    return Promise.resolve({ value: undefined, done: true });
+  }
+
+  /** @internal */
+  push(event: T): void {
+    if (this.#ended) return;
+    if (this.#waiter) {
+      const waiter = this.#waiter;
+      this.#waiter = null;
+      waiter.resolve({ value: event, done: false });
+    } else if (this.#buffer.length >= this.#limit) {
+      this.end(new EventOverflowError(this.#limit));
+    } else {
+      this.#buffer.push(event);
+    }
+  }
+
+  /**
+   * @internal Ends the subscription. Buffered events are still delivered,
+   * then `error` (if any) is thrown once.
+   */
+  end(error: unknown): void {
+    if (this.#ended) return;
+    this.#ended = true;
+    this.#error = error;
+    this.#onEnd();
+    if (this.#waiter) {
+      const waiter = this.#waiter;
+      this.#waiter = null;
+      this.#error = null;
+      if (error === null) waiter.resolve({ value: undefined, done: true });
+      else waiter.reject(error);
+    }
+  }
+
+  /** @internal Ends at once, dropping buffered events (abort). */
+  abort(reason: unknown): void {
+    this.#buffer.length = 0;
+    this.end(reason);
+  }
+}
+
+interface Registration {
+  readonly family: EventFamily<{ uuid: Uint8Array }>;
+  readonly key: string;
+  /** The MESSAGE procedure that carries this registration's events. */
+  readonly procedure: number;
+  readonly subscribers: Set<EventSubscription<unknown>>;
+  callbackID: number | null;
+  released: boolean;
+  ready: Promise<void>;
+}
+
+/** Owns the event registrations of one connection. */
+export class EventHub {
+  readonly #connection: Connection;
+  readonly #logger: Logger | undefined;
+  /** Live registrations by family, event ID and filter. */
+  readonly #byKey = new Map<string, Registration>();
+  /** Registrations the daemon confirmed, by family and callback ID. */
+  readonly #byCallback = new Map<string, Registration>();
+  /** Event message procedure number to its family and definition. */
+  readonly #byProcedure = new Map<
+    number,
+    {
+      family: EventFamily<{ uuid: Uint8Array }>;
+      definition: EventDefinition<unknown>;
+    }
+  >();
+  #closed = false;
+
+  constructor(connection: Connection, logger?: Logger) {
+    this.#connection = connection;
+    this.#logger = logger;
+    for (const family of families) {
+      for (const definition of Object.values(family.definitions)) {
+        this.#byProcedure.set(definition.info.number, { family, definition });
+      }
+    }
+    connection.setMessageHandler((procedure, payload) =>
+      this.#dispatch(procedure, payload),
+    );
+    void connection.closed.then((error) => {
+      this.#closed = true;
+      const registrations = [...this.#byKey.values()];
+      this.#byKey.clear();
+      this.#byCallback.clear();
+      for (const registration of registrations) {
+        registration.released = true;
+        for (const subscriber of registration.subscribers)
+          subscriber.end(error);
+      }
+    });
+  }
+
+  domain<K extends SupportedDomainEventID>(
+    eventID: K,
+    options: DomainEventOptions = {},
+  ): Promise<EventSubscription<DomainEventPayloads[K]>> {
+    return this.#subscribe(domainFamily, eventID, options.dom ?? null, options);
+  }
+
+  network<K extends SupportedNetworkEventID>(
+    eventID: K,
+    options: NetworkEventOptions = {},
+  ): Promise<EventSubscription<NetworkEventPayloads[K]>> {
+    return this.#subscribe(
+      networkFamily,
+      eventID,
+      options.net ?? null,
+      options,
+    );
+  }
+
+  storagePool<K extends SupportedStoragePoolEventID>(
+    eventID: K,
+    options: StoragePoolEventOptions = {},
+  ): Promise<EventSubscription<StoragePoolEventPayloads[K]>> {
+    return this.#subscribe(
+      storagePoolFamily,
+      eventID,
+      options.pool ?? null,
+      options,
+    );
+  }
+
+  async #subscribe<F extends { uuid: Uint8Array }, T>(
+    family: EventFamily<F>,
+    eventID: number,
+    filter: F | null,
+    options: EventOptions,
+  ): Promise<EventSubscription<T>> {
+    if (family.definitions[eventID] === undefined) {
+      throw new RangeError(
+        `${family.name} event ID ${eventID} is not supported by this client`,
+      );
+    }
+    const limit = options.bufferSize ?? DEFAULT_EVENT_BUFFER;
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      throw new RangeError("bufferSize must be a positive integer");
+    }
+    const { signal } = options;
+    signal?.throwIfAborted();
+
+    const key = `${family.name}:${eventID}:${
+      filter === null ? "*" : Buffer.from(filter.uuid).toString("hex")
+    }`;
+    const registration =
+      this.#byKey.get(key) ?? this.#register(family, key, eventID, filter);
+    const onAbort = (): void => subscription.abort(signal?.reason);
+    const subscription = new EventSubscription<T>(limit, () => {
+      signal?.removeEventListener("abort", onAbort);
+      this.#detach(registration, subscription as EventSubscription<unknown>);
+    });
+    registration.subscribers.add(subscription as EventSubscription<unknown>);
+    signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      await registration.ready;
+    } catch (error) {
+      signal?.removeEventListener("abort", onAbort);
+      registration.subscribers.delete(
+        subscription as EventSubscription<unknown>,
+      );
+      throw error;
+    }
+    if (signal?.aborted) throw signal.reason;
+    return subscription;
+  }
+
+  #register(
+    family: EventFamily<{ uuid: Uint8Array }>,
+    key: string,
+    eventID: number,
+    filter: { uuid: Uint8Array } | null,
+  ): Registration {
+    const registration: Registration = {
+      family,
+      key,
+      procedure: family.definitions[eventID]!.info.number,
+      subscribers: new Set(),
+      callbackID: null,
+      released: false,
+      ready: Promise.resolve(),
+    };
+    this.#byKey.set(key, registration);
+    // Not abortable: an abandoned registration would leave a callback
+    // registered in the daemon. Subscribers leave on abort instead.
+    registration.ready = this.#connection
+      .call(
+        family.register,
+        (writer) => family.encodeRegister(writer, eventID, filter),
+        (reader) => {
+          // Bound while the reply is dispatched, so an event that follows
+          // the reply in the same read is not missed.
+          const { callbackID } = family.decodeRegister(reader);
+          registration.callbackID = callbackID;
+          this.#byCallback.set(`${family.name}:${callbackID}`, registration);
+        },
+      )
+      .then(
+        () => {
+          if (registration.subscribers.size === 0) this.#release(registration);
+        },
+        (error: unknown) => {
+          registration.released = true;
+          if (this.#byKey.get(key) === registration) this.#byKey.delete(key);
+          throw error;
+        },
+      );
+    return registration;
+  }
+
+  #detach(
+    registration: Registration,
+    subscription: EventSubscription<unknown>,
+  ): void {
+    registration.subscribers.delete(subscription);
+    if (
+      registration.subscribers.size === 0 &&
+      registration.callbackID !== null
+    ) {
+      this.#release(registration);
+    }
+  }
+
+  #release(registration: Registration): void {
+    if (registration.released) return;
+    registration.released = true;
+    if (this.#byKey.get(registration.key) === registration) {
+      this.#byKey.delete(registration.key);
+    }
+    const { callbackID, family } = registration;
+    if (callbackID === null || this.#closed) return;
+    this.#byCallback.delete(`${family.name}:${callbackID}`);
+    this.#connection
+      .call(
+        family.deregister,
+        (writer) => family.encodeDeregister(writer, { callbackID }),
+        () => undefined,
+      )
+      .catch((error: unknown) => {
+        this.#logger?.({
+          level: "debug",
+          message: `deregistering ${family.name} event callback ${callbackID} failed: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        });
+      });
+  }
+
+  #dispatch(procedure: number, payload: Buffer): boolean {
+    const known = this.#byProcedure.get(procedure);
+    if (known === undefined) return false;
+    const reader = new XdrReader(payload);
+    const message = known.definition.info.decode(reader);
+    reader.done();
+    const { callbackID, event } = known.definition.unwrap(message as never);
+    const registration = this.#byCallback.get(
+      `${known.family.name}:${callbackID}`,
+    );
+    if (registration?.procedure !== procedure) return false;
+    for (const subscriber of [...registration.subscribers]) {
+      subscriber.push(event);
+    }
+    return true;
+  }
+}
