@@ -58,13 +58,19 @@ describe("directory pool streams through libvirtd", () => {
 
   it("uploads and downloads a volume larger than one chunk", async () => {
     const data = randomBytes(volumeSize);
-    const upload = await openDedicatedStream(open, (dedicated) =>
-      dedicated.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
+    const upload = await openDedicatedStream(
+      daemon.connect,
+      { uri },
+      (dedicated) =>
+        dedicated.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
     );
     await pipeline(Readable.from([data]), upload.stream);
 
-    const download = await openDedicatedStream(open, (dedicated) =>
-      dedicated.storageVolDownload({ vol, offset: 0n, length: 0n, flags: 0 }),
+    const download = await openDedicatedStream(
+      daemon.connect,
+      { uri },
+      (dedicated) =>
+        dedicated.storageVolDownload({ vol, offset: 0n, length: 0n, flags: 0 }),
     );
     const received = await buffer(download.stream);
     assert.equal(received.length, data.length);
@@ -72,16 +78,22 @@ describe("directory pool streams through libvirtd", () => {
   });
 
   it("downloads a range of the volume", async () => {
-    const upload = await openDedicatedStream(open, (dedicated) =>
-      dedicated.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
+    const upload = await openDedicatedStream(
+      daemon.connect,
+      { uri },
+      (dedicated) =>
+        dedicated.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
     );
     await pipeline(
       Readable.from([Buffer.from("hello libvirt\n")]),
       upload.stream,
     );
 
-    const download = await openDedicatedStream(open, (dedicated) =>
-      dedicated.storageVolDownload({ vol, offset: 6n, length: 7n, flags: 0 }),
+    const download = await openDedicatedStream(
+      daemon.connect,
+      { uri },
+      (dedicated) =>
+        dedicated.storageVolDownload({ vol, offset: 6n, length: 7n, flags: 0 }),
     );
     assert.equal((await buffer(download.stream)).toString(), "libvirt");
   });

@@ -176,13 +176,17 @@ export class Connection implements ProcedureTransport {
   /**
    * Pings the daemon after each `interval` without incoming traffic and
    * closes the connection when `count` pings in a row go unanswered, as
-   * libvirt's own keepalive does.
+   * libvirt's own keepalive does. While a stream's reader is behind, the
+   * socket is paused and the daemon's replies cannot arrive, so the check is
+   * suspended until reading resumes.
    */
   startKeepalive(interval: number, count: number): void {
     if (this.#closedError || this.#keepaliveTimer) return;
     let unanswered = 0;
     this.#keepaliveTimer = setInterval(() => {
-      if (this.#receivedSinceTick) {
+      if (this.#pausedBy.size > 0) {
+        unanswered = 0;
+      } else if (this.#receivedSinceTick) {
         this.#receivedSinceTick = false;
         unanswered = 0;
       } else if (unanswered >= count) {
@@ -325,6 +329,8 @@ export class Connection implements ProcedureTransport {
 
   #resumeReadingFor(serial: number): void {
     if (!this.#pausedBy.delete(serial) || this.#pausedBy.size > 0) return;
+    // The pause counts as traffic, so the first interval after it sends nothing.
+    this.#receivedSinceTick = true;
     if (!this.#closedError) this.#duplex.resume();
   }
 

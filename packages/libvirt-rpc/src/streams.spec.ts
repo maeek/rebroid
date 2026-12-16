@@ -174,6 +174,52 @@ describe("streams", () => {
     await daemon.done();
   });
 
+  it("a download paused far longer than the keepalive timeout keeps its connection", async (t) => {
+    t.mock.timers.enable({ apis: ["setInterval"] });
+    const keepalive = { interval: 1_000, count: 3 };
+    const chunks = [1, 2, 3, 4].map((n) => Buffer.alloc(256 * 1024, n));
+    const daemon = ReplayDaemon.fromText(
+      fixtureText("download-finish").replace(
+        /^rx \S+ # STREAM \S+ serial 5 status 2$/m,
+        chunks
+          .map(
+            (chunk) =>
+              `rx ${streamFrame(STORAGE_VOL_DOWNLOAD, 5, CONTINUE, chunk)}`,
+          )
+          .join("\n"),
+      ),
+    );
+    const client = await connect(daemon.duplex, {
+      uri: "qemu:///session",
+      keepalive,
+    });
+    let closed = false;
+    void client.closed.then(() => (closed = true));
+
+    const { stream } = await client.storageVolDownload({
+      vol,
+      offset: 0n,
+      length: 14n,
+      flags: 0,
+    });
+    await tick();
+    assert.equal(daemon.duplex.isPaused(), true);
+    // A minute of silence while the reader is behind: no pings, no timeout.
+    for (let second = 0; second < 60; second += 1) {
+      t.mock.timers.tick(keepalive.interval);
+    }
+    await tick();
+    assert.equal(closed, false);
+
+    const download = buffer(stream);
+    await daemon.reached("finishing");
+    daemon.resume();
+    assert.ok((await download).equals(Buffer.concat(chunks)));
+
+    await client.close();
+    await daemon.done();
+  });
+
   it("destroying an upload aborts it on the daemon", async () => {
     const daemon = ReplayDaemon.fromFixture("upload-abort");
     const client = await openSession(daemon);
@@ -389,11 +435,29 @@ describe("streams", () => {
     await daemon.done();
   });
 
-  it("a dedicated stream connection closes when its stream ends", async () => {
+  it("a dedicated stream connection skips keepalive and closes when its stream ends", async () => {
+    const daemon = ReplayDaemon.fromFixture("dedicated-download");
+
+    const { stream } = await openDedicatedStream(
+      (options) => connect(daemon.duplex, options),
+      { uri: "qemu:///session" },
+      (client) =>
+        client.storageVolDownload({ vol, offset: 0n, length: 14n, flags: 0 }),
+    );
+    const download = buffer(stream);
+    await daemon.reached("finishing");
+    daemon.resume();
+    assert.equal((await download).toString(), "hello libvirt\n");
+
+    await daemon.done();
+  });
+
+  it("a dedicated stream connection opts in to keepalive when asked", async () => {
     const daemon = ReplayDaemon.fromFixture("download-finish");
 
     const { stream } = await openDedicatedStream(
-      () => openSession(daemon),
+      (options) => connect(daemon.duplex, options),
+      { uri: "qemu:///session", keepalive: { interval: 5_000, count: 5 } },
       (client) =>
         client.storageVolDownload({ vol, offset: 0n, length: 14n, flags: 0 }),
     );
@@ -410,7 +474,8 @@ describe("streams", () => {
 
     await assert.rejects(
       openDedicatedStream(
-        () => open(daemon),
+        (options) => connect(daemon.duplex, options),
+        { uri: "test:///default" },
         (client) =>
           client.storageVolDownload({
             vol: { pool: "rpc", name: "missing.img", key: "/pool/missing.img" },

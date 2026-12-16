@@ -1,5 +1,5 @@
 import type { Duplex, Readable, Writable } from "node:stream";
-import type { LibvirtClient } from "./client";
+import type { ConnectOptions, LibvirtClient } from "./client";
 
 /**
  * Runs one stream procedure on a connection of its own and closes that
@@ -11,9 +11,14 @@ import type { LibvirtClient } from "./client";
  * connection while the reader is behind. A dedicated connection keeps that
  * from stalling events, keepalives and other calls.
  *
+ * `open` receives `options` with `keepalive: false` unless they set
+ * `keepalive`. Without the keepalive opt-in the daemon never pings the
+ * connection, so it does not drop a download whose reader pauses for long.
+ *
  * ```ts
  * const { stream } = await openDedicatedStream(
- *   () => connectUnix(socketPath, { uri }),
+ *   (options) => connectUnix(socketPath, options),
+ *   { uri },
  *   (client) => client.storageVolDownload({ vol, offset: 0n, length: 0n, flags: 0 }),
  * );
  * await pipeline(stream, createWriteStream(path));
@@ -22,10 +27,14 @@ import type { LibvirtClient } from "./client";
 export async function openDedicatedStream<
   T extends { readonly stream: Readable | Writable | Duplex },
 >(
-  open: () => Promise<LibvirtClient>,
+  open: (options: ConnectOptions) => Promise<LibvirtClient>,
+  options: ConnectOptions,
   start: (client: LibvirtClient) => Promise<T>,
 ): Promise<T> {
-  const client = await open();
+  const client = await open({
+    ...options,
+    keepalive: options.keepalive ?? false,
+  });
   let result: T;
   try {
     result = await start(client);

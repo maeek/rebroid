@@ -35,7 +35,8 @@ Stream procedures resolve to `{ ret, stream }`: a `Writable` for `storageVolUplo
 
 ```ts
 const { stream } = await openDedicatedStream(
-  () => connectUnix(socketPath, { uri: "qemu:///system" }),
+  (options) => connectUnix(socketPath, options),
+  { uri: "qemu:///system" },
   (client) =>
     client.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
 );
@@ -46,7 +47,8 @@ await pipeline(createReadStream(isoPath), stream); // resolves after the daemon 
 - Downloads end after the daemon's EOF and the finish handshake. While the `Readable` buffer is full, the connection stops reading the socket.
 - The console carries data both ways and is allowed on a shared connection. Its output is buffered until read. It ends both ways after `end()` or when the guest side hangs up.
 - `destroy()` aborts the stream on the daemon. A daemon-side failure destroys the stream with a `LibvirtError`, and connection loss with the connection's `ConnectionClosedError`.
-- `openDedicatedStream(open, start)` opens a connection, starts one stream procedure on it and closes the connection when the stream closes.
+- `openDedicatedStream(open, options, start)` opens a connection with `open(options)`, starts one stream procedure on it and closes the connection when the stream closes. Unless `options` set `keepalive`, the connection does not opt in to keepalive, so the daemon never pings it and does not drop a download whose reader pauses for long.
+- While a download's reader is behind, the client suspends its own keepalive check on that connection: the daemon's answers cannot arrive while the socket is paused. A daemon still pings a shared connection that opted in to keepalive, and drops it when a paused download leaves those pings unanswered (`keepalive_interval` × `keepalive_count`, 30 s by default).
 
 Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know. When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
 
