@@ -96,6 +96,47 @@ export const fetchBytes: Download = async (url) => {
   return new Uint8Array(await response.arrayBuffer());
 };
 
+/**
+ * Downloads `url` and checks the bytes against `expectedSha256` when given.
+ * Returns the bytes with their SHA-256.
+ */
+export async function fetchVerified({
+  url,
+  expectedSha256,
+  download = fetchBytes,
+}: {
+  url: string;
+  expectedSha256?: string;
+  download?: Download;
+}): Promise<{ bytes: Uint8Array; sha256: string }> {
+  const bytes = await download(url);
+  const sha256 = sha256Of(bytes);
+  if (expectedSha256 !== undefined && sha256 !== expectedSha256) {
+    throw new Error(
+      `SHA-256 mismatch for ${url}: expected ${expectedSha256}, got ${sha256}`,
+    );
+  }
+  return { bytes, sha256 };
+}
+
+/** Writes a verified tarball into the cache by rename, so it is never partial. */
+export function storeTarball({
+  cacheDirectory,
+  version,
+  bytes,
+}: {
+  cacheDirectory: string;
+  version: string;
+  bytes: Uint8Array;
+}): string {
+  const path = join(cacheDirectory, `libvirt-${version}.tar.xz`);
+  mkdirSync(cacheDirectory, { recursive: true });
+  const partial = `${path}.partial`;
+  writeFileSync(partial, bytes);
+  renameSync(partial, path);
+  return path;
+}
+
 /** Returns the path of the verified tarball, downloading it when needed. */
 export async function ensureTarball({
   pin,
@@ -110,18 +151,12 @@ export async function ensureTarball({
   if (existsSync(path) && sha256Of(readFileSync(path)) === pin.sha256) {
     return path;
   }
-  const bytes = await download(pin.url);
-  const actual = sha256Of(bytes);
-  if (actual !== pin.sha256) {
-    throw new Error(
-      `SHA-256 mismatch for ${pin.url}: expected ${pin.sha256}, got ${actual}`,
-    );
-  }
-  mkdirSync(cacheDirectory, { recursive: true });
-  const partial = `${path}.partial`;
-  writeFileSync(partial, bytes);
-  renameSync(partial, path);
-  return path;
+  const { bytes } = await fetchVerified({
+    url: pin.url,
+    expectedSha256: pin.sha256,
+    download,
+  });
+  return storeTarball({ cacheDirectory, version: pin.version, bytes });
 }
 
 const ENVELOPES = [

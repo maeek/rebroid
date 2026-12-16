@@ -679,7 +679,7 @@ export function decodeConnectGetHostnameRet(
 }
 
 export interface NodeGetInfoRet {
-  model: number[];
+  model: string;
   memory: bigint;
   cpus: number;
   mhz: number;
@@ -693,12 +693,7 @@ export function encodeNodeGetInfoRet(
   writer: XdrWriter,
   value: NodeGetInfoRet,
 ): void {
-  if (value.model.length !== 32) {
-    throw new XdrEncodeError(
-      `model needs 32 elements, got ${value.model.length}`,
-    );
-  }
-  for (const item of value.model) writer.int(item);
+  encodeChars(writer, value.model, 32, "model");
   writer.uhyper(value.memory);
   writer.int(value.cpus);
   writer.int(value.mhz);
@@ -710,7 +705,7 @@ export function encodeNodeGetInfoRet(
 
 export function decodeNodeGetInfoRet(reader: XdrReader): NodeGetInfoRet {
   return {
-    model: Array.from({ length: 32 }, () => reader.int()),
+    model: decodeChars(reader, 32),
     memory: reader.uhyper(),
     cpus: reader.int(),
     mhz: reader.int(),
@@ -3795,3 +3790,29 @@ export class RemoteCalls {
 function encodeNothing(): void {}
 
 function decodeNothing(): void {}
+
+function encodeChars(
+  writer: XdrWriter,
+  value: string,
+  length: number,
+  name: string,
+): void {
+  const bytes = Buffer.from(value, "utf8");
+  if (bytes.length > length) {
+    throw new XdrEncodeError(
+      `${name} holds at most ${length} bytes, got ${bytes.length}`,
+    );
+  }
+  for (let index = 0; index < length; index += 1) {
+    writer.int(((bytes[index] ?? 0) << 24) >> 24);
+  }
+}
+
+function decodeChars(reader: XdrReader, length: number): string {
+  const bytes = Buffer.alloc(length);
+  for (let index = 0; index < length; index += 1) {
+    bytes[index] = reader.int() & 0xff;
+  }
+  const end = bytes.indexOf(0);
+  return bytes.toString("utf8", 0, end === -1 ? length : end);
+}
