@@ -3,11 +3,13 @@ import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
 import { Module } from '@nestjs/common';
 import { AppConfigModule } from '../../config/app-config.module';
 import { DockerModule } from '../../docker/docker.module';
+import { ScheduledTaskActionsModule } from '../../scheduled-tasks/scheduled-task-actions.module';
 import { NetworkPolicyModule } from '../../network-policy/network-policy.module';
 import { EgressGatewaysModule } from '../../egress-gateways/egress-gateways.module';
 import { AndroidAppsPersistenceModule } from '../persistence/android-apps-persistence.module';
 import { ANDROID_APPS_RUNTIME_LOG_MAINTENANCE } from '../contracts/android-apps-runtime-log-maintenance.port';
 import { LifecycleBackgroundJobRunner } from './services/lifecycle-background-job-runner.service';
+import { AndroidAppsScheduledTaskActions } from './services/android-apps-scheduled-task-actions';
 import { AndroidAppsLogService } from './services/android-apps-log.service';
 import { ProfileVolumeAccess } from './services/profile-volume-access.service';
 import { AndroidAppsPolicyGate } from './services/android-apps-policy-gate.service';
@@ -29,8 +31,10 @@ import { AndroidAppsTcpAdbService } from './services/android-apps-tcp-adb.servic
     DockerModule,
     NetworkPolicyModule,
     EgressGatewaysModule,
+    ScheduledTaskActionsModule,
   ],
   providers: [
+    AndroidAppsScheduledTaskActions,
     AndroidAppsLogService,
     AndroidAppsPolicyGate,
     ProfileVolumeAccess,

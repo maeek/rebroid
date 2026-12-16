@@ -6,6 +6,11 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
+/**
+ * Action types that shipped with the scheduler. Stored types are plain strings
+ * and each owning module registers its own, so this list is not exhaustive.
+ * @public
+ */
 export enum ScheduledTaskActionType {
   CleanOrphanedApkFiles = 'clean_orphaned_apk_files',
   PruneImages = 'prune_images',
@@ -52,7 +57,7 @@ export class ScheduledTask {
   cronExpression!: string;
 
   @Column()
-  actionType!: ScheduledTaskActionType;
+  actionType!: string;
 
   @Column({ type: 'text', nullable: true })
   payloadJson!: string | null;

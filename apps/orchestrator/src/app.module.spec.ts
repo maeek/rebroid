@@ -413,6 +413,48 @@ describe('AppModule', () => {
       headers: { 'x-orchestrator-secret': 'test-secret' },
     });
     expect(scheduledTasks.statusCode).toBe(200);
+    const seeded = scheduledTasks.json<ScheduledTaskDto[]>();
+    expect(
+      Object.fromEntries(
+        seeded.map((task) => [task.predefinedKey, task.actionType]),
+      ),
+    ).toEqual({
+      'clean-orphaned-apk-files': 'clean_orphaned_apk_files',
+      'prune-docker-images': 'prune_images',
+      'clean-runtime-logs': 'clean_runtime_logs',
+      'clean-workflow-history': 'clean_workflow_history',
+      'clean-interrupted-image-builds': 'clean_interrupted_image_builds',
+      'clean-image-build-history': 'clean_image_build_history',
+      'prune-stopped-containers': 'prune_containers',
+      'prune-unused-networks': 'prune_networks',
+      'prune-unused-volumes': 'prune_volumes',
+      'full-docker-cleanup': 'prune_all',
+    });
+    const actions = await app.inject({
+      method: 'GET',
+      url: '/api/v1/scheduled-tasks/actions',
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+    });
+    expect(
+      actions
+        .json<Array<{ type: string }>>()
+        .map(({ type }) => type)
+        .sort(),
+    ).toEqual(
+      [
+        'clean_orphaned_apk_files',
+        'prune_images',
+        'prune_containers',
+        'prune_networks',
+        'prune_volumes',
+        'prune_all',
+        'clean_runtime_logs',
+        'clean_workflow_history',
+        'clean_interrupted_image_builds',
+        'clean_image_build_history',
+        'measure_volume_sizes',
+      ].sort(),
+    );
     const historyTask = scheduledTasks
       .json<ScheduledTaskDto[]>()
       .find((task) => task.predefinedKey === 'clean-workflow-history');

@@ -6411,8 +6411,8 @@ export interface components {
             nextRunAt: string;
         };
         ScheduledTaskActionDto: {
-            /** @enum {string} */
-            type: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history" | "measure_volume_sizes";
+            /** @example prune_images */
+            type: string;
             label: string;
             description: string;
         };
@@ -6436,8 +6436,8 @@ export interface components {
             kind: "predefined" | "custom";
             predefinedKey: string | null;
             cronExpression: string;
-            /** @enum {string} */
-            actionType: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history" | "measure_volume_sizes";
+            /** @example prune_images */
+            actionType: string;
             payload: components["schemas"]["ScheduledTaskPayloadDto"] | null;
             lastRunAt: string | null;
             nextRunAt: string | null;
@@ -6457,8 +6457,8 @@ export interface components {
             enabled: boolean;
             /** @example 0 3 * * 0 */
             cronExpression: string;
-            /** @enum {string} */
-            actionType: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history" | "measure_volume_sizes";
+            /** @example prune_images */
+            actionType: string;
             payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
         };
         UpdateScheduledTaskDto: {
@@ -6471,8 +6471,8 @@ export interface components {
             enabled: boolean;
             /** @example 0 3 * * 0 */
             cronExpression?: string;
-            /** @enum {string} */
-            actionType?: "clean_orphaned_apk_files" | "prune_images" | "prune_containers" | "prune_networks" | "prune_volumes" | "prune_all" | "clean_runtime_logs" | "clean_workflow_history" | "clean_interrupted_image_builds" | "clean_image_build_history" | "measure_volume_sizes";
+            /** @example prune_images */
+            actionType?: string;
             payload?: components["schemas"]["ScheduledTaskPayloadDto"] | null;
         };
         SystemResourceCapacityDto: {

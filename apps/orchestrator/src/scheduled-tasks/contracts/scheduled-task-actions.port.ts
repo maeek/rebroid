@@ -1,0 +1,59 @@
+import type { FeatureFlagKey } from '../../feature-flags/feature-flag.registry';
+
+export const SCHEDULED_TASK_ACTIONS = Symbol('SCHEDULED_TASK_ACTIONS');
+
+export type ScheduledTaskActionPayload = Record<string, unknown> | null;
+
+/** What a run knows about the task that started it. */
+interface ScheduledTaskRunContext {
+  /** The task's name. Actions that write to the activity log use it as the actor. */
+  taskName: string;
+}
+
+/** A task the scheduler creates once, for an action, when it first starts. */
+export interface PredefinedScheduledTaskContribution {
+  /** Stable key. A task with this key is never created twice. */
+  key: string;
+  name: string;
+  enabled: boolean;
+  cronExpression: string;
+  /** Saved through the action's payload normalizer. */
+  payload: ScheduledTaskActionPayload;
+}
+
+export interface ScheduledTaskActionContribution {
+  /** Stored in the task row. Never rename it once released. */
+  type: string;
+  label: string;
+  description: string;
+  /**
+   * While the flag is off the action is not listed and its runs fail as
+   * "feature disabled". Saved tasks are kept.
+   */
+  featureFlag?: FeatureFlagKey;
+  /**
+   * Validates and completes a payload when a task is saved. Throw a
+   * BadRequestException for an invalid one. Without it the payload is dropped.
+   */
+  normalizePayload?: (
+    payload: Record<string, unknown> | null | undefined,
+  ) => ScheduledTaskActionPayload;
+  /**
+   * Receives the stored payload, which a task row can hold unnormalized, so
+   * validate it again. A thrown error fails the run with its public message.
+   */
+  run: (
+    payload: ScheduledTaskActionPayload,
+    context: ScheduledTaskRunContext,
+  ) => Promise<unknown>;
+  predefined?: readonly PredefinedScheduledTaskContribution[];
+}
+
+/**
+ * Owning modules register their actions from a provider constructor, so every
+ * action is known before the scheduler seeds its predefined tasks.
+ */
+export interface ScheduledTaskActionRegistryPort {
+  /** Throws on a duplicate type or predefined key. */
+  register(action: ScheduledTaskActionContribution): void;
+}

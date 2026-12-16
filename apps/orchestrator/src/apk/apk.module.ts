@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AndroidAppsPersistenceModule } from '../android-apps/persistence/android-apps-persistence.module';
+import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { SettingsModule } from '../settings/settings.module';
 import { ApkController } from './controllers/apk.controller';
 import { APK_PACKAGE_INSPECTION } from './contracts/apk-package-inspection.port';
@@ -17,6 +18,7 @@ import { ApkCatalogService } from './services/apk-catalog.service';
 import { ApkIconExtractorService } from './services/apk-icon-extractor.service';
 import { ApkGooglePlayServicesAnalyzerService } from './services/apk-google-play-services-analyzer.service';
 import { ApkManifestReaderService } from './services/apk-manifest-reader.service';
+import { ApkScheduledTaskActions } from './services/apk-scheduled-task-actions';
 import { ApkStorageService } from './services/apk-storage.service';
 
 @Module({
@@ -24,6 +26,7 @@ import { ApkStorageService } from './services/apk-storage.service';
     TypeOrmModule.forFeature([UploadedApk, ApkBlockRule]),
     AndroidAppsPersistenceModule,
     SettingsModule,
+    ScheduledTaskActionsModule,
   ],
   controllers: [ApkController],
   providers: [
@@ -37,6 +40,7 @@ import { ApkStorageService } from './services/apk-storage.service';
     ApkGooglePlayServicesAnalyzerService,
     ApkManifestReaderService,
     ApkStorageService,
+    ApkScheduledTaskActions,
     {
       provide: APK_PACKAGE_INSPECTION,
       useExisting: ApkIconExtractorService,

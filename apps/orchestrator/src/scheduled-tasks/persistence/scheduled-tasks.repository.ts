@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import {
-  ScheduledTask,
-  type ScheduledTaskActionType,
-} from '../entities/scheduled-task.entity';
+import { ScheduledTask } from '../entities/scheduled-task.entity';
 
 type ScheduledTaskConfigurationPatch = Partial<
   Pick<
@@ -46,11 +43,7 @@ export class ScheduledTasksRepository {
     });
   }
 
-  updatePayload(
-    id: string,
-    actionType: ScheduledTaskActionType,
-    payloadJson: string | null,
-  ) {
+  updatePayload(id: string, actionType: string, payloadJson: string | null) {
     return this.tasks.update({ id, actionType }, { payloadJson });
   }
 
@@ -75,7 +68,7 @@ export class ScheduledTasksRepository {
     );
   }
 
-  deleteMatchingAction(id: string, actionType: ScheduledTaskActionType) {
+  deleteMatchingAction(id: string, actionType: string) {
     return this.tasks.delete({ id, actionType });
   }
 

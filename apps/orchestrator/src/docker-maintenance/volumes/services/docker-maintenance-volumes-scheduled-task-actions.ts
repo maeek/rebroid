@@ -1,0 +1,28 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  DOCKER_VOLUME_SIZES,
+  type DockerVolumeSizesPort,
+} from '../../../docker/contracts/docker-volume-sizes.port';
+import {
+  SCHEDULED_TASK_ACTIONS,
+  type ScheduledTaskActionRegistryPort,
+} from '../../../scheduled-tasks/contracts/scheduled-task-actions.port';
+
+const measureVolumeSizesAction = 'measure_volume_sizes';
+
+@Injectable()
+export class DockerMaintenanceVolumesScheduledTaskActions {
+  constructor(
+    @Inject(SCHEDULED_TASK_ACTIONS)
+    registry: ScheduledTaskActionRegistryPort,
+    @Inject(DOCKER_VOLUME_SIZES) volumeSizes: DockerVolumeSizesPort,
+  ) {
+    registry.register({
+      type: measureVolumeSizesAction,
+      label: 'Measure Docker volume sizes',
+      description:
+        'Measure how much space every Docker volume uses, one batch at a time. Reads every file, so schedule it when the host is quiet.',
+      run: () => volumeSizes.measureAllVolumeSizes(),
+    });
+  }
+}

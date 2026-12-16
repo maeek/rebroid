@@ -64,6 +64,7 @@ export class ScheduledTaskRunnerService {
         await this.actions.run(
           task.actionType,
           requireScheduledTaskPayload(task.payloadJson),
+          task.name,
         );
       } catch (error) {
         lastStatus = ScheduledTaskLastStatus.Failed;
