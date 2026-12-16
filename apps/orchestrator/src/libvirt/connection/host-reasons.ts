@@ -18,6 +18,7 @@ const messages: Readonly<Record<HostReasonCode, string>> = {
   'version-unsupported': 'The host is older than Rebroid supports.',
   'protocol-error': 'The host sent an unexpected response.',
   'host-key-changed': "The host's key changed.",
+  key_unavailable: "The host's private key cannot be opened.",
   unknown: 'The host could not be reached.',
 };
 

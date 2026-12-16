@@ -8,6 +8,10 @@ import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { abortable } from './abortable';
 import { ConnectDeadlineError } from './host-reasons';
 import { productionVersionPolicy, type VersionPolicy } from './host-info';
+import {
+  SshHostTransport,
+  type SshHostTransportDependencies,
+} from './ssh-host-transport';
 
 /**
  * How one host is reached. The connection manager does everything else:
@@ -34,7 +38,7 @@ export interface HostTransport {
 /** Builds the transport for a host record. Bound to `LIBVIRT_HOST_TRANSPORTS`. */
 export type HostTransportFactory = (host: LibvirtHost) => HostTransport;
 
-/** Injection token for the transport factory. Ticket 06 adds `ssh` hosts here. */
+/** Injection token for the transport factory: the local socket and SSH hosts. */
 export const LIBVIRT_HOST_TRANSPORTS = Symbol('LIBVIRT_HOST_TRANSPORTS');
 
 /** The remote-protocol socket in the mounted directory; monolithic and modular daemons both serve it. */
@@ -52,10 +56,13 @@ class LocalSocketTransport implements HostTransport {
 }
 
 export const defaultHostTransports =
-  (socketDir: string): HostTransportFactory =>
+  (
+    socketDir: string,
+    ssh: SshHostTransportDependencies,
+  ): HostTransportFactory =>
   (host) => {
     if (host.kind === 'local') return new LocalSocketTransport(socketDir);
-    throw new Error(`No transport for ${host.kind} hosts.`);
+    return new SshHostTransport(host, ssh);
   };
 
 /**

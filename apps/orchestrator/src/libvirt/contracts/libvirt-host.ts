@@ -23,6 +23,7 @@ export type HostReasonCode =
   | 'version-unsupported'
   | 'protocol-error'
   | 'host-key-changed'
+  | 'key_unavailable'
   | 'unknown';
 
 /** A reason that never carries paths, addresses or raw libvirt and SSH output. */
@@ -50,9 +51,24 @@ export type HostState =
     }
   | { state: 'connected'; since: Date; info: HostInfo };
 
+/** What an admin sees of a remote host's record. Never the private key. */
+export interface RemoteHostDetails {
+  address: string;
+  port: number;
+  username: string;
+  enabled: boolean;
+  poolSize: number;
+  /** `SHA256:...` of the pinned host key, or null before the first connect pins one. */
+  pinnedFingerprint: string | null;
+  /** The key the host presented while its state is `host-key-changed`, for the admin to confirm. */
+  presentedFingerprint: string | null;
+}
+
 export interface HostSummary {
   id: HostId;
   name: string;
   kind: HostKind;
   state: HostState;
+  /** Present on remote (`ssh`) hosts only. */
+  remote?: RemoteHostDetails;
 }

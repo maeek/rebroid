@@ -6,6 +6,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { randomUUID } from 'node:crypto';
 import { SerialQueue } from '../../common/serial-queue';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
@@ -26,10 +27,23 @@ import { rawErrorDetail } from '../connection/error-mapping';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostId, HostState, HostSummary } from '../contracts/libvirt-host';
 import type { LibvirtHostsPort } from '../contracts/libvirt-hosts.port';
+import {
+  isHostKeyFingerprint,
+  type PublicKeyOptions,
+  type RemoteHostInput,
+  type RemoteHostPublicKey,
+  type RemoteHostUpdate,
+} from '../contracts/remote-host';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { LibvirtHostsRepository } from '../persistence/libvirt-hosts.repository';
+import { authorizedKeyLine } from './authorized-key';
+import { HostKeyPins } from './host-key-pins';
+import { HostPrivateKeys } from './host-private-keys';
 
 const VIRTUAL_MACHINES_FEATURE = 'feature.virtual-machines';
+
+const DEFAULT_SSH_PORT = 22;
+const DEFAULT_POOL_SIZE = 3;
 
 const configOf = (record: LibvirtHost): HostConnectionConfig => ({
   id: record.id,
@@ -60,6 +74,9 @@ export class LibvirtHostRegistry
   /** Loading hosts and starting or stopping their connections happens one step at a time. */
   private readonly queue = new SerialQueue();
   private unsubscribeFeatures: (() => void) | undefined;
+  private removeSupportSource: (() => void) | undefined;
+  /** Hosts whose connection must be rebuilt on the next refresh, whatever changed. */
+  private readonly rebuild = new Set<HostId>();
 
   constructor(
     private readonly config: ConfigService,
@@ -69,6 +86,8 @@ export class LibvirtHostRegistry
     private readonly metrics: LibvirtMetrics,
     @Inject(LIBVIRT_HOST_TRANSPORTS)
     private readonly transports: HostTransportFactory,
+    private readonly keys: HostPrivateKeys,
+    private readonly pins: HostKeyPins,
   ) {}
 
   /**
@@ -76,16 +95,24 @@ export class LibvirtHostRegistry
    * loaded their stored values and hooks have registered.
    */
   async onApplicationBootstrap() {
+    // A remote host that exists makes the feature supported even when the
+    // local host is off. The records are loaded before the answer is read.
+    this.removeSupportSource = this.features.registerSupportSource(
+      VIRTUAL_MACHINES_FEATURE,
+      () => this.remoteHostExists(),
+    );
     await this.refresh();
     this.unsubscribeFeatures = this.features.subscribe(() => {
       void this.reconcile().catch((error: unknown) =>
         this.logger.error(`Reconciling hosts failed: ${rawErrorDetail(error)}`),
       );
     });
+    this.features.refreshSupport();
   }
 
   async onModuleDestroy() {
     this.unsubscribeFeatures?.();
+    this.removeSupportSource?.();
     await this.queue.run(async () => {
       await Promise.all(
         [...this.connections.values()].map((connection) => connection.stop()),
@@ -96,12 +123,103 @@ export class LibvirtHostRegistry
   list(): HostSummary[] {
     return [...this.records.values()]
       .filter((record) => this.isConfigured(record))
-      .map((record) => ({
-        id: record.id,
-        name: record.name,
-        kind: record.kind,
-        state: this.connections.get(record.id)?.state ?? { state: 'disabled' },
-      }));
+      .map((record) => this.summaryOf(record));
+  }
+
+  async create(
+    input: RemoteHostInput,
+  ): Promise<HostSummary & RemoteHostPublicKey> {
+    const id = randomUUID();
+    const { publicKey, sealed } = this.keys.generate(id);
+    await this.repository.insertRemote({
+      id,
+      name: input.name,
+      enabled: input.enabled ?? true,
+      poolSize: input.poolSize ?? DEFAULT_POOL_SIZE,
+      address: input.address,
+      port: input.port ?? DEFAULT_SSH_PORT,
+      username: input.username,
+      pinnedFingerprint: input.hostKeyFingerprint ?? null,
+      publicKey,
+      sealedPrivateKey: sealed,
+    });
+    await this.changed();
+    const record = await this.remoteRecord(id);
+    return {
+      ...this.summaryOf(record),
+      ...this.publicKeyOf(record, publicKey, false),
+    };
+  }
+
+  async update(hostId: HostId, input: RemoteHostUpdate): Promise<HostSummary> {
+    await this.remoteRecord(hostId);
+    const pinned = input.hostKeyFingerprint;
+    await this.repository.updateRemote(hostId, {
+      ...(input.name !== undefined && { name: input.name }),
+      ...(input.enabled !== undefined && { enabled: input.enabled }),
+      ...(input.poolSize !== undefined && { poolSize: input.poolSize }),
+      ...(input.address !== undefined && { address: input.address }),
+      ...(input.port !== undefined && { port: input.port }),
+      ...(input.username !== undefined && { username: input.username }),
+      ...(pinned !== undefined && { pinnedFingerprint: pinned }),
+    });
+    if (pinned !== undefined) this.rebuild.add(hostId);
+    await this.changed();
+    return this.summaryOf(await this.remoteRecord(hostId));
+  }
+
+  async acceptHostKey(hostId: HostId, fingerprint: string): Promise<void> {
+    await this.remoteRecord(hostId);
+    if (!isHostKeyFingerprint(fingerprint)) {
+      throw new LibvirtAdapterError('Failed');
+    }
+    await this.repository.updateRemote(hostId, {
+      pinnedFingerprint: fingerprint,
+    });
+    this.pins.forget(hostId);
+    this.rebuild.add(hostId);
+    await this.changed();
+  }
+
+  async remove(hostId: HostId): Promise<void> {
+    await this.remoteRecord(hostId);
+    await this.repository.deleteRemote(hostId);
+    this.pins.forget(hostId);
+    await this.changed();
+  }
+
+  async getPublicKey(
+    hostId: HostId,
+    options?: PublicKeyOptions,
+  ): Promise<RemoteHostPublicKey> {
+    const record = await this.remoteRecord(hostId);
+    const pending = record.pendingPublicKey;
+    const publicKey = pending ?? record.publicKey;
+    if (publicKey === null) throw new LibvirtAdapterError('NotFound');
+    return this.publicKeyOf(record, publicKey, pending !== null, options);
+  }
+
+  async rekey(
+    hostId: HostId,
+    options?: PublicKeyOptions,
+  ): Promise<RemoteHostPublicKey> {
+    const record = await this.remoteRecord(hostId);
+    const { publicKey, sealed } = this.keys.generate(hostId);
+    await this.repository.setPendingKey(hostId, publicKey, sealed);
+    return this.publicKeyOf(record, publicKey, true, options);
+  }
+
+  private publicKeyOf(
+    record: LibvirtHost,
+    publicKey: string,
+    pending: boolean,
+    options?: PublicKeyOptions,
+  ): RemoteHostPublicKey {
+    return {
+      publicKey,
+      authorizedKey: authorizedKeyLine(publicKey, record.name, options),
+      pending,
+    };
   }
 
   subscribe(listener: (hostId: HostId, state: HostState) => void) {
@@ -121,7 +239,8 @@ export class LibvirtHostRegistry
       const ids = new Set(stored.map((record) => record.id));
       for (const [id, connection] of this.connections) {
         const record = stored.find((candidate) => candidate.id === id);
-        if (!record || record.poolSize !== this.records.get(id)?.poolSize) {
+        const previous = this.records.get(id);
+        if (!record || !previous || this.needsNewConnection(previous, record)) {
           await connection.stop();
           this.connections.delete(id);
           this.metrics.forget(id);
@@ -134,6 +253,7 @@ export class LibvirtHostRegistry
         this.records.set(record.id, record);
         if (!this.connections.has(record.id)) this.addConnection(record);
       }
+      this.rebuild.clear();
       await this.applyFeature();
     });
   }
@@ -155,6 +275,68 @@ export class LibvirtHostRegistry
     fn: HostCallFunction<T>,
   ): Promise<T> {
     return this.connection(hostId).call(options, fn);
+  }
+
+  /** After a host record changed: reload, rebuild what changed and re-read whether the feature is supported. */
+  private async changed() {
+    await this.refresh();
+    this.features.refreshSupport();
+  }
+
+  private async remoteRecord(hostId: HostId): Promise<LibvirtHost> {
+    const record = await this.repository.findById(hostId);
+    if (!record) throw new LibvirtAdapterError('NotFound');
+    if (record.kind !== 'ssh') throw new LibvirtAdapterError('Unsupported');
+    return record;
+  }
+
+  private remoteHostExists() {
+    return [...this.records.values()].some(({ kind }) => kind === 'ssh');
+  }
+
+  /**
+   * What a connection was built from. The first connect pins a fingerprint
+   * while the host stays connected, so a pin appearing is not a change.
+   */
+  private needsNewConnection(previous: LibvirtHost, next: LibvirtHost) {
+    if (this.rebuild.has(next.id)) return true;
+    const pinChanged =
+      previous.pinnedFingerprint !== null &&
+      previous.pinnedFingerprint !== next.pinnedFingerprint;
+    return (
+      pinChanged ||
+      previous.poolSize !== next.poolSize ||
+      previous.address !== next.address ||
+      previous.port !== next.port ||
+      previous.username !== next.username
+    );
+  }
+
+  private summaryOf(record: LibvirtHost): HostSummary {
+    const summary: HostSummary = {
+      id: record.id,
+      name: record.name,
+      kind: record.kind,
+      state: this.connections.get(record.id)?.state ?? { state: 'disabled' },
+    };
+    if (record.kind !== 'ssh') return summary;
+    const state = summary.state.state;
+    return {
+      ...summary,
+      remote: {
+        address: record.address ?? '',
+        port: record.port ?? DEFAULT_SSH_PORT,
+        username: record.username ?? '',
+        enabled: record.enabled,
+        poolSize: record.poolSize,
+        pinnedFingerprint:
+          record.pinnedFingerprint ?? this.pins.pinnedFingerprint(record.id),
+        presentedFingerprint:
+          state === 'host-key-changed'
+            ? this.pins.presentedFingerprint(record.id)
+            : null,
+      },
+    };
   }
 
   private reconcile(): Promise<void> {
