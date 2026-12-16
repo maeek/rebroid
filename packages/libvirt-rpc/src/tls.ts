@@ -5,6 +5,7 @@ import {
 } from "node:tls";
 import { connect, type ConnectOptions, type LibvirtClient } from "./client";
 import { ConnectionClosedError, ProtocolError } from "./errors";
+import { waitForConnect } from "./socket";
 
 /** libvirt's default TLS port (`qemu+tls://`). */
 const DEFAULT_TLS_PORT = 16514;
@@ -38,19 +39,7 @@ export async function connectTls(
     host,
     port: port ?? DEFAULT_TLS_PORT,
   });
-  try {
-    await new Promise<void>((resolve, reject) => {
-      socket.once("secureConnect", () => {
-        socket.off("error", reject);
-        resolve();
-      });
-      socket.once("error", reject);
-    });
-    await awaitCertificateAccepted(socket);
-  } catch (error) {
-    socket.destroy();
-    throw error;
-  }
+  await waitForConnect(socket, "secureConnect", awaitCertificateAccepted);
   return connect(socket, options);
 }
 

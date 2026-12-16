@@ -1,5 +1,6 @@
 import { createConnection } from "node:net";
 import { connect, type ConnectOptions, type LibvirtClient } from "./client";
+import { waitForConnect } from "./socket";
 
 /**
  * Connects to a libvirt daemon's Unix socket, such as
@@ -12,12 +13,6 @@ export async function connectUnix(
   options: ConnectOptions,
 ): Promise<LibvirtClient> {
   const socket = createConnection({ path });
-  await new Promise<void>((resolve, reject) => {
-    socket.once("connect", () => {
-      socket.off("error", reject);
-      resolve();
-    });
-    socket.once("error", reject);
-  });
+  await waitForConnect(socket, "connect");
   return connect(socket, options);
 }
