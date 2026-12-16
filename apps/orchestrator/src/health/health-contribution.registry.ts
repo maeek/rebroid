@@ -16,6 +16,7 @@ const RESERVED_KEYS = new Set([
 @Injectable()
 export class HealthContributionRegistry implements HealthContributionRegistryPort {
   private readonly contributions = new Map<string, HealthContribution>();
+  private readonly removedSubscribers = new Set<(key: string) => void>();
 
   constructor(private readonly features: FeatureFlagsService) {}
 
@@ -29,6 +30,7 @@ export class HealthContributionRegistry implements HealthContributionRegistryPor
     return () => {
       if (this.contributions.get(key) === contribution) {
         this.contributions.delete(key);
+        for (const subscriber of this.removedSubscribers) subscriber(key);
       }
     };
   }
@@ -36,6 +38,12 @@ export class HealthContributionRegistry implements HealthContributionRegistryPor
   /** Notifies when any feature flag changes, so cached samples can be dropped. */
   onFeatureChange(subscriber: () => void) {
     return this.features.subscribe(subscriber);
+  }
+
+  /** Notifies with the key of a contribution that unregisters, so its cached sample can go. */
+  onUnregister(subscriber: (key: string) => void) {
+    this.removedSubscribers.add(subscriber);
+    return () => this.removedSubscribers.delete(subscriber);
   }
 
   /** Contributions whose feature flag is currently on. */

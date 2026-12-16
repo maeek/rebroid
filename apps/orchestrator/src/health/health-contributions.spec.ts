@@ -34,7 +34,7 @@ const setup = () => {
     else enabled.delete(key);
     featureSubscribers.forEach((subscriber) => subscriber());
   };
-  return { diagnostics, registry, toggle };
+  return { diagnostics, registry, toggle, docker };
 };
 
 const contribution = (
@@ -155,4 +155,77 @@ it('refuses keys that collide with built-in services or another contribution', (
   expect(() => registry.register(contribution(probe))).toThrow();
   unregister();
   expect(() => registry.register(contribution(probe))).not.toThrow();
+});
+
+describe('latency', () => {
+  const builtInGate = () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    return { gate, release };
+  };
+
+  it('starts a contribution together with the built-in probes', async () => {
+    const { diagnostics, registry, docker } = setup();
+    const { gate, release } = builtInGate();
+    docker.dockerHealth.mockImplementation(async () => {
+      await gate;
+      return healthy;
+    });
+    const probe = jest.fn().mockResolvedValue({ one: healthy });
+    registry.register(contribution(probe));
+    const reading = diagnostics.read(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(probe).toHaveBeenCalledTimes(1);
+    release();
+    expect(contributed(await reading)).toEqual({ one: healthy });
+  });
+
+  it('does not delay the built-in result past the contribution deadline', async () => {
+    jest.useFakeTimers();
+    const { diagnostics, registry, docker } = setup();
+    docker.dockerHealth.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve(healthy), 200)),
+    );
+    registry.register(
+      contribution(() => new Promise(() => undefined), {
+        deadlineMs: { summary: 10_000 },
+      }),
+    );
+    let settled = false;
+    const reading = diagnostics.read(true).then((result) => {
+      settled = true;
+      return result;
+    });
+    await jest.advanceTimersByTimeAsync(2_999);
+    expect(settled).toBe(false);
+    await jest.advanceTimersByTimeAsync(1);
+    const result = await reading;
+    expect(result).toMatchObject({ docker: true, ok: true });
+    expect(contributed(result)).toMatchObject({
+      'test-backend': { status: 'offline' },
+    });
+  });
+
+  it('answers when the built-ins do, if the contribution is quick', async () => {
+    jest.useFakeTimers();
+    const { diagnostics, registry, docker } = setup();
+    docker.dockerHealth.mockImplementation(
+      () => new Promise((resolve) => setTimeout(() => resolve(healthy), 200)),
+    );
+    registry.register(contribution(async () => ({ one: healthy })));
+    const reading = diagnostics.read(true);
+    await jest.advanceTimersByTimeAsync(200);
+    expect(contributed(await reading)).toEqual({ one: healthy });
+  });
+
+  it('drops the cached sample when the contribution unregisters', async () => {
+    const { diagnostics, registry } = setup();
+    const probe = jest.fn().mockResolvedValue({ one: healthy });
+    registry.register(contribution(probe))();
+    await diagnostics.read(true);
+    const again = jest.fn().mockResolvedValue({ two: healthy });
+    registry.register(contribution(again));
+    expect(contributed(await diagnostics.read(true))).toEqual({ two: healthy });
+  });
 });
