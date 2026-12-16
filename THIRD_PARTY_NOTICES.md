@@ -8,7 +8,7 @@ Rebroid ships build tools and package checksums. The optional builder fetches pr
 
 ## Display sidecar
 
-- **scrcpy 5.0.1**, Copyright Genymobile and contributors, Apache License 2.0. The build verifies the official `linux-x86_64` release archive with SHA-256 `9f969d30cc574816077edecda65719c1c70b0aee1df1ba5fa00779ac07b8fd6e` and copies its Android server into the runtime image. [Source and license](https://github.com/Genymobile/scrcpy)
+- **scrcpy 5.1**, Copyright Genymobile and contributors, Apache License 2.0. The build verifies the official `linux-x86_64` release archive with SHA-256 `2baf9aa7ce484f23fea9acde48dc9d339a271c04ba36df301a6741ffa96e769e` and copies its Android server into the runtime image. [Source and license](https://github.com/Genymobile/scrcpy)
 - **Pion WebRTC**, Copyright Pion contributors, MIT License. It is compiled from the versions recorded in `apps/display-sidecar/webrtc-bridge/go.sum`. Source and license: <https://github.com/pion/webrtc>.
 - **Android Debug Bridge**, copied from the verified scrcpy release archive above and subject to the Android Open Source Project licenses. Source: <https://android.googlesource.com/platform/packages/modules/adb/>.
 
