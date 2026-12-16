@@ -1,0 +1,50 @@
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  PrimaryColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+
+/**
+ * What Rebroid records about a libvirt machine, keyed by host and UUID so it
+ * survives a rename or a redefine. A machine without a row has no owner, no
+ * tags and no note.
+ */
+@Entity({ name: 'virtual_machine_metadata' })
+export class MachineMetadata {
+  @PrimaryColumn({ type: 'varchar' })
+  hostId!: string;
+
+  @PrimaryColumn({ type: 'varchar' })
+  uuid!: string;
+
+  @Index('virtual_machine_metadata_owner_idx')
+  @Column({ type: 'varchar', nullable: true })
+  ownerUserId!: string | null;
+
+  @Column({ type: 'simple-json' })
+  tags!: string[];
+
+  @Column({ type: 'text' })
+  note!: string;
+
+  @CreateDateColumn({ type: 'datetime' })
+  createdAt!: Date;
+
+  @UpdateDateColumn({ type: 'datetime' })
+  updatedAt!: Date;
+
+  /** The last time a live snapshot of the host showed the machine. */
+  @Column({ type: 'datetime' })
+  lastSeenAt!: Date;
+
+  /** Time the machine has been missing from live snapshots. Reaching the grace period deletes the row. */
+  @Column({ type: 'integer', default: 0 })
+  unseenMs!: number;
+
+  /** Until when `unseenMs` has been counted. */
+  @Column({ type: 'datetime' })
+  checkedAt!: Date;
+}

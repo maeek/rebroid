@@ -3617,6 +3617,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces a machine’s tags and note. For its owner or `all`; the machine must be in a connected host’s snapshot. */
+        put: operations["MachinesController_putMetadata"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assigns, transfers or removes a machine’s owner. Only for `all`; the machine must be in a connected host’s snapshot. */
+        put: operations["MachinesController_putOwner"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/owners/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove the supplied deleted accounts as owner of their virtual machines. Tags and notes stay. */
+        post: operations["MachineOwnersController_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6903,6 +6954,10 @@ export interface components {
             /** @description The owning user; null for a machine nobody owns. */
             ownerUserId: string | null;
             warning?: components["schemas"]["InventoryWarningDto"];
+            /** @description Tags the owner or an administrator set. */
+            tags: string[];
+            /** @description A free text note. Empty when there is none. */
+            note: string;
         };
         MachineListDto: {
             hosts: components["schemas"]["HostReadStatusDto"][];
@@ -6973,6 +7028,10 @@ export interface components {
             disks: components["schemas"]["MachineDiskDto"][];
             interfaces: components["schemas"]["MachineInterfaceDto"][];
             graphics: components["schemas"]["MachineGraphicsDto"][];
+            /** @description Tags the owner or an administrator set. */
+            tags: string[];
+            /** @description A free text note. Empty when there is none. */
+            note: string;
         };
         MachineDetailResponseDto: {
             host: components["schemas"]["HostReadStatusDto"];
@@ -7074,6 +7133,30 @@ export interface components {
             event?: components["schemas"]["VirtualMachineStreamEventDto"];
             /** Format: date-time */
             at?: string;
+        };
+        UpdateMachineMetadataDto: {
+            /** @description Replaces the tags. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped. */
+            tags: string[];
+            /** @description Replaces the note. At most 2000 characters; an empty string clears it. */
+            note: string;
+        };
+        MachineAnnotationDto: {
+            hostId: string;
+            uuid: string;
+            ownerUserId: string | null;
+            tags: string[];
+            note: string;
+        };
+        AssignMachineOwnerDto: {
+            /** @description The user who owns the machine from now on, or null for no owner. */
+            ownerUserId: string | null;
+        };
+        ClearMachineOwnersDto: {
+            ownerUserIds: string[];
+        };
+        ClearedMachineOwnersDto: {
+            /** @description Machines that lost their owner. */
+            cleared: number;
         };
     };
     responses: never;
@@ -14052,6 +14135,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VirtualMachineStreamTokenDto"];
+                };
+            };
+        };
+    };
+    MachinesController_putMetadata: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMachineMetadataDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineAnnotationDto"];
+                };
+            };
+        };
+    };
+    MachinesController_putOwner: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignMachineOwnerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineAnnotationDto"];
+                };
+            };
+        };
+    };
+    MachineOwnersController_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearMachineOwnersDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClearedMachineOwnersDto"];
                 };
             };
         };

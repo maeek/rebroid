@@ -11,6 +11,7 @@ import type {
   MachineSummary,
   NetworkAttachment,
 } from '../../libvirt/contracts/libvirt-machine';
+import type { MachineAnnotation } from '../metadata/machine-metadata.rules';
 import { HostReadStatusDto } from './host-read-status.dto';
 
 const machineStates = [
@@ -99,6 +100,16 @@ export class MachineSummaryDto {
     description: 'The owning user; null for a machine nobody owns.',
   })
   ownerUserId!: string | null;
+
+  @ApiProperty({
+    type: String,
+    isArray: true,
+    description: 'Tags the owner or an administrator set.',
+  })
+  tags!: string[];
+
+  @ApiProperty({ description: 'A free text note. Empty when there is none.' })
+  note!: string;
 
   @ApiPropertyOptional({ type: InventoryWarningDto })
   warning?: InventoryWarningDto;
@@ -196,7 +207,7 @@ export class MachineXmlResponseDto {
 
 export const machineSummaryDto = (
   machine: MachineSummary,
-  ownerUserId: string | null,
+  { ownerUserId, tags, note }: MachineAnnotation,
 ): MachineSummaryDto => ({
   hostId: machine.hostId,
   uuid: machine.uuid,
@@ -209,6 +220,8 @@ export const machineSummaryDto = (
   autostart: machine.autostart,
   persistent: machine.persistent,
   ownerUserId,
+  tags: [...tags],
+  note,
   ...(machine.warning ? { warning: { ...machine.warning } } : {}),
 });
 
@@ -238,9 +251,9 @@ const graphicsDto = (graphics: MachineGraphics): MachineGraphicsDto => ({
 
 export const machineDetailDto = (
   machine: MachineDetail,
-  ownerUserId: string | null,
+  annotation: MachineAnnotation,
 ): MachineDetailDto => ({
-  ...machineSummaryDto(machine, ownerUserId),
+  ...machineSummaryDto(machine, annotation),
   disks: machine.disks.map((disk) => ({
     target: disk.target,
     bus: disk.bus,

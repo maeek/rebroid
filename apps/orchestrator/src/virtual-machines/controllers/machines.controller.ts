@@ -1,6 +1,19 @@
-import { Controller, Get, Param, UseInterceptors } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Put,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import {
+  AssignMachineOwnerDto,
+  MachineAnnotationDto,
+  machineAnnotationDto,
+  UpdateMachineMetadataDto,
+} from '../dto/machine-metadata.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import {
   MachineDetailResponseDto,
@@ -10,6 +23,7 @@ import {
   MachineXmlResponseDto,
 } from '../dto/machine.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import type { Caller } from '../scope/caller';
 import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
@@ -21,7 +35,10 @@ import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 @UseInterceptors(LibvirtErrorInterceptor)
 @ApiCallerHeaders()
 export class MachinesController {
-  constructor(private readonly model: InventoryReadModel) {}
+  constructor(
+    private readonly model: InventoryReadModel,
+    private readonly metadata: MachineMetadataService,
+  ) {}
 
   @Get('machines')
   @ApiOperation({
@@ -36,7 +53,10 @@ export class MachinesController {
       machines: machines.map((machine) =>
         machineSummaryDto(
           machine,
-          this.model.ownerOf({ hostId: machine.hostId, uuid: machine.uuid }),
+          this.model.annotationOf({
+            hostId: machine.hostId,
+            uuid: machine.uuid,
+          }),
         ),
       ),
     };
@@ -59,7 +79,10 @@ export class MachinesController {
     });
     return {
       host: hostReadStatusDto(host),
-      machine: machineDetailDto(machine, this.model.ownerOf({ hostId, uuid })),
+      machine: machineDetailDto(
+        machine,
+        this.model.annotationOf({ hostId, uuid }),
+      ),
     };
   }
 
@@ -79,5 +102,47 @@ export class MachinesController {
       uuid,
     });
     return { host: hostReadStatusDto(host), xml };
+  }
+
+  @Put('hosts/:hostId/machines/:uuid/metadata')
+  @ApiOperation({
+    summary:
+      'Replaces a machine’s tags and note. For its owner or `all`; the machine must be in a connected host’s snapshot.',
+  })
+  @ApiOkResponse({ type: MachineAnnotationDto })
+  async putMetadata(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('uuid') uuid: string,
+    @Body() dto: UpdateMachineMetadataDto,
+  ): Promise<MachineAnnotationDto> {
+    return machineAnnotationDto(
+      hostId,
+      uuid,
+      await this.metadata.updateMetadata(caller, { hostId, uuid }, dto),
+    );
+  }
+
+  @Put('hosts/:hostId/machines/:uuid/owner')
+  @ApiOperation({
+    summary:
+      'Assigns, transfers or removes a machine’s owner. Only for `all`; the machine must be in a connected host’s snapshot.',
+  })
+  @ApiOkResponse({ type: MachineAnnotationDto })
+  async putOwner(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('uuid') uuid: string,
+    @Body() dto: AssignMachineOwnerDto,
+  ): Promise<MachineAnnotationDto> {
+    return machineAnnotationDto(
+      hostId,
+      uuid,
+      await this.metadata.assignOwner(
+        caller,
+        { hostId, uuid },
+        dto.ownerUserId,
+      ),
+    );
   }
 }

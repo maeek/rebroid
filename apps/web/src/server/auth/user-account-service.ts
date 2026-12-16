@@ -193,7 +193,7 @@ const deleteUserIn = (file: UsersFile, id: string, requireAdminManagement: () =>
   if (user.groupIds.includes(administratorsGroupId)) requireAdminManagement()
   assertCanChangeAdministrator(file, user, { groupIds: [], disabled: true })
   file.users = file.users.filter(item => item.id !== id)
-  return { value: toPublicUser(file, user), affectedOwners: [id] }
+  return { value: toPublicUser(file, user), affectedOwners: [id], deletedOwners: [id] }
 }
 
 const updateUser = (id: string, input: UserEditorInput, administrator: DirectoryMutation) =>

@@ -55,6 +55,7 @@ export const orchestratorEnvironmentSchema = z.object({
       message: 'must not contain a null byte',
     })
     .optional(),
+  VM_ORPHAN_GRACE_DAYS: optionalInteger(1, 3_650),
   FIREWALL_POLICY_BOOTSTRAP: z.enum(['true', 'false']).optional(),
   GAPPS_PATCHER_IMAGE: z.string().min(1).optional(),
   GAPPS_PATCHER_BUILD_CONTEXT: z.string().min(1).optional(),

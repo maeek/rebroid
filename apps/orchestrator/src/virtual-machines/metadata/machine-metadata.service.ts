@@ -1,0 +1,258 @@
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
+import type { HostId, MachineRef } from '../../libvirt/contracts/libvirt-host';
+import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import type {
+  HostReadStatus,
+  InventoryReadEvent,
+} from '../inventory/inventory-read-types';
+import type { Caller } from '../scope/caller';
+import {
+  type MachineAnnotation,
+  newRecord,
+  normalizeNote,
+  normalizeTags,
+  seen,
+  unseen,
+} from './machine-metadata.rules';
+import { MachineMetadataStore } from './machine-metadata.store';
+
+const dayMs = 86_400_000;
+export const defaultOrphanGraceDays = 30;
+
+const isLive = (host: HostReadStatus) =>
+  host.state === 'connected' && host.available && !host.stale;
+
+/**
+ * Owner, tags and note of machines, and what keeps the table honest.
+ *
+ * Writes need the machine in a connected snapshot (`HostUnavailable` while the
+ * host is down, `NotFound` for a machine the host does not have or the caller
+ * may not see) and tell the read model, so streams show the change.
+ *
+ * Orphan clock. A row records when a live snapshot last showed its machine
+ * (`lastSeenAt`) and how long the machine has been missing from live
+ * snapshots (`unseenMs`). Time counts only between the later of the row's last
+ * count (`checkedAt`) and the moment its host's snapshot became live
+ * (`liveSince`, kept in memory), up to `now`. So an unreachable, disabled or
+ * removed host, a restart of the orchestrator and a host not yet read add
+ * nothing. A count is made when a host's snapshot is built, when it stops
+ * being live, when a machine disappears (its last sighting is that moment) and
+ * on every sweep. A row on a removed host never counts and is never deleted.
+ */
+@Injectable()
+export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(MachineMetadataService.name);
+  private readonly liveSince = new Map<HostId, Date>();
+  private stop: (() => void) | null = null;
+
+  constructor(
+    @Inject(MachineMetadataStore) private readonly store: MachineMetadataStore,
+    @Inject(InventoryReadModel) private readonly model: InventoryReadModel,
+    @Inject(ConfigService) private readonly config: ConfigService,
+  ) {}
+
+  onModuleInit() {
+    const now = new Date();
+    for (const hostId of this.model.liveHostIds()) {
+      this.liveSince.set(hostId, now);
+    }
+    this.stop = this.model.subscribe((event) => this.observe(event));
+  }
+
+  onModuleDestroy() {
+    this.stop?.();
+    this.stop = null;
+  }
+
+  /** The grace period of the orphan cleanup, from the app config. */
+  graceMs(): number {
+    const days = this.config.get<number>('app.virtualMachines.orphanGraceDays');
+    return (days ?? defaultOrphanGraceDays) * dayMs;
+  }
+
+  // ---- writes ----
+
+  /** Sets a machine's tags and note. For its owner or `all`. */
+  async updateMetadata(
+    caller: Caller,
+    ref: MachineRef,
+    input: { tags: readonly unknown[]; note: unknown },
+  ): Promise<MachineAnnotation> {
+    const tags = normalizeTags(input.tags);
+    const note = normalizeNote(input.note);
+    if (!this.model.isVisible(caller, ref)) {
+      throw new LibvirtAdapterError('NotFound');
+    }
+    this.assertInLiveSnapshot(ref);
+    const now = new Date();
+    await this.store.update([ref], (current) => ({
+      ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
+      tags,
+      note,
+      updatedAt: now,
+    }));
+    this.model.refreshMachineView(ref);
+    return this.model.annotationOf(ref);
+  }
+
+  /** Assigns, transfers or (with null) removes a machine's owner. For `all` only. */
+  async assignOwner(
+    caller: Caller,
+    ref: MachineRef,
+    ownerUserId: string | null,
+  ): Promise<MachineAnnotation> {
+    if (caller.scope !== 'all') {
+      throw new ForbiddenException({
+        code: 'scope_forbidden',
+        message: 'Only administrators can assign an owner.',
+      });
+    }
+    this.assertInLiveSnapshot(ref);
+    const now = new Date();
+    await this.store.update([ref], (current) => ({
+      ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
+      ownerUserId,
+      updatedAt: now,
+    }));
+    this.model.refreshMachineView(ref);
+    return this.model.annotationOf(ref);
+  }
+
+  /** A user was deleted: their machines have no owner. Tags and notes stay. Returns how many machines changed. */
+  async clearOwners(userIds: readonly string[]): Promise<number> {
+    const owners = new Set(userIds);
+    const now = new Date();
+    const changed = await this.store.updateWhere(
+      (record) => record.ownerUserId !== null && owners.has(record.ownerUserId),
+      (record) => record && { ...record, ownerUserId: null, updatedAt: now },
+    );
+    for (const ref of changed) this.model.refreshMachineView(ref);
+    return changed.length;
+  }
+
+  // ---- orphan cleanup ----
+
+  /**
+   * Counts every live host, then deletes the rows of machines that have been
+   * missing from live snapshots for the grace period. Rows of hosts that are
+   * not live are left alone. Returns the number of rows deleted.
+   */
+  async sweep(): Promise<{ deleted: number }> {
+    const now = new Date();
+    const grace = this.graceMs();
+    const present = new Map<HostId, ReadonlySet<string>>();
+    for (const hostId of this.model.liveHostIds()) {
+      const snapshot = this.model.snapshotOf(hostId);
+      if (!snapshot?.live) continue;
+      present.set(hostId, snapshot.machineIds);
+      const liveSince = this.liveSince.get(hostId) ?? now;
+      this.liveSince.set(hostId, liveSince);
+      await this.count(hostId, snapshot.machineIds, liveSince, now);
+    }
+    const deleted = await this.store.updateWhere(
+      (record) =>
+        record.unseenMs >= grace &&
+        present.get(record.hostId)?.has(record.uuid) === false,
+      () => null,
+    );
+    return { deleted: deleted.length };
+  }
+
+  // ---- observing the read model ----
+
+  private observe(event: InventoryReadEvent) {
+    switch (event.kind) {
+      case 'host-machines': {
+        const now = new Date();
+        const { hostId } = event.host;
+        this.liveSince.set(hostId, now);
+        this.run(
+          this.count(
+            hostId,
+            new Set(event.machines.map((machine) => machine.uuid)),
+            now,
+            now,
+          ),
+        );
+        return;
+      }
+      case 'host':
+        if (!isLive(event.host)) this.endLive(event.host.hostId);
+        return;
+      case 'machine': {
+        const ref = { hostId: event.machine.hostId, uuid: event.machine.uuid };
+        const now = new Date();
+        this.run(
+          this.store.update([ref], (record) =>
+            record && record.unseenMs > 0 ? seen(record, now) : undefined,
+          ),
+        );
+        return;
+      }
+      case 'machine-removed': {
+        const ref = { hostId: event.hostId, uuid: event.uuid };
+        const now = new Date();
+        // The machine was there until now, so now is the last sighting.
+        this.run(
+          this.store.update([ref], (record) =>
+            record ? seen(record, now) : undefined,
+          ),
+        );
+      }
+    }
+  }
+
+  /** The host's snapshot stopped following the host: count up to now, then stop counting. */
+  private endLive(hostId: HostId) {
+    const liveSince = this.liveSince.get(hostId);
+    if (!liveSince) return;
+    this.liveSince.delete(hostId);
+    const snapshot = this.model.snapshotOf(hostId);
+    if (!snapshot) return;
+    this.run(this.count(hostId, snapshot.machineIds, liveSince, new Date()));
+  }
+
+  /** Machines in `present` were seen now; the other rows of the host were not. */
+  private count(
+    hostId: HostId,
+    present: ReadonlySet<string>,
+    liveSince: Date,
+    now: Date,
+  ) {
+    return this.store.updateWhere(
+      (record) => record.hostId === hostId,
+      (record) => {
+        if (!record) return undefined;
+        return present.has(record.uuid)
+          ? seen(record, now)
+          : unseen(record, liveSince, now);
+      },
+    );
+  }
+
+  private run(work: Promise<unknown>) {
+    work.catch((error: unknown) =>
+      this.logger.warn(
+        `Updating the virtual machine metadata clock failed: ${String(error)}`,
+      ),
+    );
+  }
+
+  private assertInLiveSnapshot(ref: MachineRef) {
+    const snapshot = this.model.snapshotOf(ref.hostId);
+    if (!snapshot) throw new LibvirtAdapterError('NotFound');
+    if (!snapshot.live) throw new LibvirtAdapterError('HostUnavailable');
+    if (!snapshot.machineIds.has(ref.uuid)) {
+      throw new LibvirtAdapterError('NotFound');
+    }
+  }
+}

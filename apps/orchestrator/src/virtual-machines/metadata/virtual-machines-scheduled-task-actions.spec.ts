@@ -1,0 +1,57 @@
+import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { ScheduledTaskActionsService } from '../../scheduled-tasks/services/scheduled-task-actions.service';
+import type { MachineMetadataService } from './machine-metadata.service';
+import { VirtualMachinesScheduledTaskActions } from './virtual-machines-scheduled-task-actions';
+
+describe('VirtualMachinesScheduledTaskActions', () => {
+  const setup = (enabled = true) => {
+    const sweep = jest.fn().mockResolvedValue({ deleted: 3 });
+    const flags = {
+      isEnabled: () => enabled,
+      assertEnabled: () => {
+        if (!enabled) throw new Error('feature.virtual-machines is disabled.');
+      },
+    } as unknown as FeatureFlagsService;
+    const registry = new ScheduledTaskActionsService(flags);
+    new VirtualMachinesScheduledTaskActions(registry, {
+      sweep,
+    } as unknown as MachineMetadataService);
+    return { registry, sweep };
+  };
+
+  it('registers the cleanup with a predefined daily task', () => {
+    const { registry } = setup();
+
+    expect(registry.listActions().map(({ type }) => type)).toContain(
+      'clean_orphaned_vm_metadata',
+    );
+    expect(registry.predefinedTasks()).toEqual([
+      expect.objectContaining({
+        key: 'clean-orphaned-vm-metadata',
+        actionType: 'clean_orphaned_vm_metadata',
+        enabled: true,
+        cronExpression: '45 3 * * *',
+      }),
+    ]);
+  });
+
+  it('runs the sweep', async () => {
+    const { registry, sweep } = setup();
+
+    await registry.run('clean_orphaned_vm_metadata', null, 'Cleanup');
+
+    expect(sweep).toHaveBeenCalledTimes(1);
+  });
+
+  it('is gated by the virtual machines feature', async () => {
+    const { registry, sweep } = setup(false);
+
+    expect(registry.listActions().map(({ type }) => type)).not.toContain(
+      'clean_orphaned_vm_metadata',
+    );
+    await expect(
+      registry.run('clean_orphaned_vm_metadata', null, 'Cleanup'),
+    ).rejects.toThrow();
+    expect(sweep).not.toHaveBeenCalled();
+  });
+});

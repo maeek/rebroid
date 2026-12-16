@@ -10,6 +10,7 @@ import {
   retryWebMaintenance,
   type WebMaintenanceJob
 } from '@/server/persistence/web-maintenance-repository'
+import { clearVirtualMachineOwners } from '@/server/users/clear-virtual-machine-owners'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 
 interface MaintenanceState {
@@ -33,7 +34,12 @@ const finishJob = async (job: WebMaintenanceJob) => {
     }
     markViewerRevocationComplete(job.id, kind)
   }
-  const results = await Promise.allSettled([revoke('managed'), revoke('external')])
+  const clearVirtualMachines = async () => {
+    if (job.completed.includes('virtual-machines') || job.deletedUserIds.length === 0) return
+    await clearVirtualMachineOwners(job.deletedUserIds, signal)
+    markViewerRevocationComplete(job.id, 'virtual-machines')
+  }
+  const results = await Promise.allSettled([revoke('managed'), revoke('external'), clearVirtualMachines()])
   const failure = results.find(result => result.status === 'rejected')
   if (failure) throw failure.reason
   return true

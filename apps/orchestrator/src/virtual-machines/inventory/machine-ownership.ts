@@ -5,17 +5,20 @@ import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 export const MACHINE_OWNERSHIP = Symbol('MACHINE_OWNERSHIP');
 
 /**
- * Who owns a machine. Ownership is Rebroid's own record (ticket 10), not
- * libvirt's, so it is a separate seam: the read model asks, and the scope
- * rules decide from the answer. Synchronous because it runs for every machine
- * of every list and stream message; ticket 10 binds an in-memory view.
+ * What Rebroid records about a machine: its owner, tags and note. These are
+ * Rebroid's own records, not libvirt's, so they are a separate seam: the read
+ * model asks, and the scope rules decide from the owner. Synchronous because
+ * it runs for every machine of every list and stream message; the metadata
+ * store binds an in-memory view of its table.
  */
 export interface MachineOwnership {
   /** The owning user's id, or null for a machine nobody owns. */
   ownerOf(ref: MachineRef): string | null;
+  /** Tags and note. A binding without metadata shows every machine without them. */
+  metadataOf?(ref: MachineRef): { tags: string[]; note: string };
 }
 
-/** Until ticket 10 every machine is unowned, so only `all` sees machines. */
+/** Every machine is unowned, so only `all` sees machines. A default for tests. */
 @Injectable()
 export class UnownedMachines implements MachineOwnership {
   ownerOf(): null {
