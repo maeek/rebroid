@@ -64,7 +64,12 @@
       "entry": [
         "src/**/*.spec.ts",
         "src/**/*.integration.ts",
-        "scripts/**/*.spec.mts"
+        "scripts/**/*.spec.mts",
+        "scripts/libvirt-update.mts"
+      ],
+      "ignoreBinaries": [
+        "gpg",
+        "gpgconf"
       ],
       "project": [
         "src/**/*.ts",

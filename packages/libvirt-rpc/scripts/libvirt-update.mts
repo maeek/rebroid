@@ -34,14 +34,14 @@ import {
   type LibvirtPin,
 } from "./libvirt-release.mts";
 
-export const DOWNLOAD_BASE = "https://download.libvirt.org/";
+const DOWNLOAD_BASE = "https://download.libvirt.org/";
 
 /**
  * Primary fingerprints of the keys allowed to sign libvirt releases. The
  * public keys are in libvirt-signing-keys.asc; the README says where they
  * come from.
  */
-export const LIBVIRT_SIGNING_KEYS = [
+const LIBVIRT_SIGNING_KEYS = [
   "453B65310595562855471199CA68BE8010084C9C",
 ] as const;
 
@@ -56,7 +56,7 @@ export type LibvirtRelease = {
 };
 
 /** Orders `x.y.z` versions numerically. */
-export function compareVersions(left: string, right: string): number {
+function compareVersions(left: string, right: string): number {
   const a = left.split(".").map(Number);
   const b = right.split(".").map(Number);
   for (let index = 0; index < 3; index++) {
@@ -66,7 +66,7 @@ export function compareVersions(left: string, right: string): number {
   return 0;
 }
 
-export const releaseOf = (version: string): LibvirtRelease => ({
+const releaseOf = (version: string): LibvirtRelease => ({
   version,
   url: `${DOWNLOAD_BASE}libvirt-${version}.tar.xz`,
   signatureUrl: `${DOWNLOAD_BASE}libvirt-${version}.tar.xz.asc`,
@@ -235,7 +235,7 @@ export async function updatePin({
 }
 
 /** Envelope files and allowlisted procedures that encode differently. */
-export async function encodingDiff({
+async function encodingDiff({
   root,
   oldPin,
 }: {
