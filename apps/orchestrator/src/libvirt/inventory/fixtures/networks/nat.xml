@@ -1,0 +1,17 @@
+<network connections='2'>
+  <name>default</name>
+  <uuid>9a94b3d1-3c0b-4e0f-9c3a-64c9f6a1e7d2</uuid>
+  <forward mode='nat'>
+    <nat>
+      <port start='1024' end='65535'/>
+    </nat>
+  </forward>
+  <bridge name='virbr0' stp='on' delay='0'/>
+  <mac address='52:54:00:8f:1d:7a'/>
+  <ip address='192.168.122.1' netmask='255.255.255.0'>
+    <dhcp>
+      <range start='192.168.122.2' end='192.168.122.254'/>
+      <host mac='52:54:00:6e:1a:2b' name='fedora' ip='192.168.122.10'/>
+    </dhcp>
+  </ip>
+</network>

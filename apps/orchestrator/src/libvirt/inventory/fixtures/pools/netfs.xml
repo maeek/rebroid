@@ -1,0 +1,15 @@
+<pool type='netfs'>
+  <name>nas-isos</name>
+  <uuid>c3d4e5f6-0718-4293-a4b5-c6d7e8f90011</uuid>
+  <capacity unit='bytes'>4000787030016</capacity>
+  <allocation unit='bytes'>2000393515008</allocation>
+  <available unit='bytes'>2000393515008</available>
+  <source>
+    <host name='nas.lan'/>
+    <dir path='/export/isos'/>
+    <format type='nfs'/>
+  </source>
+  <target>
+    <path>/var/lib/libvirt/nas-isos</path>
+  </target>
+</pool>

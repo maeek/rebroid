@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!DOCTYPE domain [
+  <!ENTITY a "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa">
+  <!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">
+  <!ENTITY secret SYSTEM "file:///etc/passwd">
+]>
+<domain type='kvm'>
+  <name>&b;&secret;</name>
+  <uuid>00000000-0000-4000-8000-00000000beef</uuid>
+</domain>

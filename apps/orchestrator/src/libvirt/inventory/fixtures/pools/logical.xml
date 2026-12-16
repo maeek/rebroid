@@ -1,0 +1,15 @@
+<pool type='logical'>
+  <name>vg0</name>
+  <uuid>d4e5f607-1829-43a4-b5c6-d7e8f9001122</uuid>
+  <capacity unit='bytes'>2000398934016</capacity>
+  <allocation unit='bytes'>214748364800</allocation>
+  <available unit='bytes'>1785650569216</available>
+  <source>
+    <device path='/dev/sdb'/>
+    <name>vg0</name>
+    <format type='lvm2'/>
+  </source>
+  <target>
+    <path>/dev/vg0</path>
+  </target>
+</pool>

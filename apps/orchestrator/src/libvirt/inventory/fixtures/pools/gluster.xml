@@ -1,0 +1,12 @@
+<pool type='gluster'>
+  <name>gv0-pool</name>
+  <uuid>3a415263-7485-4aa1-8c3d-445566778899</uuid>
+  <capacity unit='bytes'>3221225472000</capacity>
+  <allocation unit='bytes'>322122547200</allocation>
+  <available unit='bytes'>2899102924800</available>
+  <source>
+    <host name='gluster-1'/>
+    <dir path='/'/>
+    <name>gv0</name>
+  </source>
+</pool>

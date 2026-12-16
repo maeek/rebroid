@@ -1,0 +1,12 @@
+<network>
+  <name>isolated-lab</name>
+  <uuid>4e5f6071-8293-4a4b-b526-d7e8f9001122</uuid>
+  <bridge name='virbr3' stp='on' delay='0'/>
+  <domain name='lab.test'/>
+  <ip address='192.168.200.1' netmask='255.255.255.128'>
+    <dhcp>
+      <range start='192.168.200.10' end='192.168.200.100'/>
+    </dhcp>
+  </ip>
+  <ip family='ipv6' address='fd00:200::1' prefix='64'/>
+</network>

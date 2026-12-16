@@ -1,0 +1,14 @@
+<network>
+  <name>routed</name>
+  <uuid>1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9</uuid>
+  <forward dev='eno1' mode='route'>
+    <interface dev='eno1'/>
+  </forward>
+  <bridge name='virbr1' stp='on' delay='0'/>
+  <ip address='10.20.0.1' prefix='24'>
+    <dhcp>
+      <range start='10.20.0.50' end='10.20.0.99'/>
+      <range start='10.20.0.150' end='10.20.0.199'/>
+    </dhcp>
+  </ip>
+</network>

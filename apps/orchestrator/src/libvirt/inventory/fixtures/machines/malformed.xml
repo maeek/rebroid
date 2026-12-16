@@ -1,0 +1,10 @@
+<domain type='kvm'>
+  <name>broken</name>
+  <uuid>00000000-0000-4000-8000-00000000dead</uuid>
+  <memory unit='KiB'>1048576</memory>
+  <devices>
+    <disk type='file' device='disk'>
+      <source file='/var/lib/libvirt/images/broken.qcow2'>
+      <target dev='vda' bus='virtio'/>
+    </disk>
+  </devices>

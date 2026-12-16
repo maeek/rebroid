@@ -1,0 +1,14 @@
+<pool type='rbd'>
+  <name>ceph-vms</name>
+  <uuid>29304152-6374-48f9-8a1b-223344556677</uuid>
+  <capacity unit='bytes'>10995116277760</capacity>
+  <allocation unit='bytes'>1099511627776</allocation>
+  <available unit='bytes'>9895604649984</available>
+  <source>
+    <name>vms</name>
+    <host name='ceph-mon-1' port='6789'/>
+    <auth type='ceph' username='libvirt'>
+      <secret uuid='3a415263-7485-49a0-9b2c-334455667788'/>
+    </auth>
+  </source>
+</pool>

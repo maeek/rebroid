@@ -1,0 +1,7 @@
+<network>
+  <name>macvtap-vepa</name>
+  <uuid>60718293-a4b5-4c6d-8748-f90011223344</uuid>
+  <forward dev='eno4' mode='vepa'>
+    <interface dev='eno4'/>
+  </forward>
+</network>

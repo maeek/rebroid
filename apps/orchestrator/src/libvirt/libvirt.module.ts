@@ -9,7 +9,9 @@ import {
 } from './connection/host-transport';
 import { LibvirtMetrics } from './connection/libvirt-metrics';
 import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
+import { LIBVIRT_INVENTORY } from './contracts/libvirt-inventory.port';
 import { LibvirtHostRegistry } from './hosts/libvirt-host-registry.service';
+import { LibvirtInventoryService } from './inventory/libvirt-inventory.service';
 import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.module';
 
 /**
@@ -23,6 +25,8 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     LibvirtMetrics,
     LibvirtHostRegistry,
     { provide: LIBVIRT_HOSTS, useExisting: LibvirtHostRegistry },
+    LibvirtInventoryService,
+    { provide: LIBVIRT_INVENTORY, useExisting: LibvirtInventoryService },
     {
       provide: LIBVIRT_HOST_TRANSPORTS,
       inject: [ConfigService],
@@ -32,6 +36,6 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
         ),
     },
   ],
-  exports: [LIBVIRT_HOSTS],
+  exports: [LIBVIRT_HOSTS, LIBVIRT_INVENTORY],
 })
 export class LibvirtModule {}

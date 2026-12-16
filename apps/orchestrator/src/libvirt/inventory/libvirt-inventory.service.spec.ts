@@ -1,0 +1,276 @@
+import {
+  ConnectListAllDomainsFlags,
+  DomainState,
+  ErrorNumber,
+  type LibvirtClient,
+  type NonnullDomain,
+} from '@rebroid/libvirt-rpc';
+import { mapLibvirtError } from '../connection/error-mapping';
+import type { HostCallFunction } from '../connection/host-call';
+import { libvirtError } from '../testing/fake-libvirt';
+import { readFixture } from '../testing/read-fixture';
+import { LibvirtInventoryService } from './libvirt-inventory.service';
+import { parseUuid } from './uuid';
+
+const WIN = 'e3a8c4d9-5b27-4f10-a6c3-9d8e7f6a5b40';
+const BROKEN = '00000000-0000-4000-8000-00000000dead';
+const POOL = '22222222-3333-4444-8555-666666666666';
+const GONE = '11111111-2222-4333-8444-555555555555';
+
+const domain = (name: string, uuid: string): NonnullDomain => ({
+  name,
+  uuid: parseUuid(uuid) as Uint8Array,
+  id: -1,
+});
+
+const domains = [
+  domain('win11-desktop', WIN),
+  domain('broken', BROKEN),
+  domain('gone', GONE),
+];
+
+describe('LibvirtInventoryService', () => {
+  const xmlFlags: number[] = [];
+  const client = {
+    connectListAllDomains: jest.fn(async ({ flags }: { flags: number }) => {
+      if (flags === ConnectListAllDomainsFlags.PERSISTENT) {
+        return { domains: domains.slice(0, 2), ret: 2 };
+      }
+      if (flags === ConnectListAllDomainsFlags.AUTOSTART) {
+        return { domains: [domains[1]], ret: 1 };
+      }
+      return { domains, ret: domains.length };
+    }),
+    domainGetState: jest.fn(async ({ dom }: { dom: NonnullDomain }) => {
+      if (dom.name === 'gone') throw libvirtError(ErrorNumber.ERR_NO_DOMAIN);
+      return dom.name === 'broken'
+        ? { state: DomainState.PAUSED, reason: 5 }
+        : { state: DomainState.RUNNING, reason: 1 };
+    }),
+    domainGetXmlDesc: jest.fn(
+      async ({ dom, flags }: { dom: NonnullDomain; flags: number }) => {
+        xmlFlags.push(flags);
+        return {
+          xml: readFixture(
+            dom.name === 'broken'
+              ? 'machines/malformed.xml'
+              : 'machines/windows-11-tpm-secure-boot.xml',
+          ),
+        };
+      },
+    ),
+    domainLookupByUuid: jest.fn(async ({ uuid }: { uuid: Uint8Array }) => {
+      const found = domains.find((dom) => Buffer.compare(dom.uuid, uuid) === 0);
+      if (!found) throw libvirtError(ErrorNumber.ERR_NO_DOMAIN);
+      return { dom: found };
+    }),
+    domainIsPersistent: jest.fn(async () => ({ persistent: 1 })),
+    domainGetAutostart: jest.fn(async () => ({ autostart: 0 })),
+    storagePoolLookupByUuid: jest.fn(async ({ uuid }: { uuid: Uint8Array }) => {
+      if (Buffer.compare(uuid, parseUuid(POOL) as Uint8Array) !== 0) {
+        throw libvirtError(ErrorNumber.ERR_NO_STORAGE_POOL);
+      }
+      return { pool: { name: 'images', uuid } };
+    }),
+    storagePoolListAllVolumes: jest.fn(async () => ({
+      vols: [
+        { pool: 'images', name: 'disk.qcow2', key: '/images/disk.qcow2' },
+        { pool: 'images', name: 'broken.img', key: '/images/broken.img' },
+      ],
+      ret: 2,
+    })),
+    storageVolGetXmlDesc: jest.fn(
+      async ({ vol }: { vol: { name: string } }) => ({
+        xml:
+          vol.name === 'broken.img'
+            ? '<volume><name>broken'
+            : readFixture('volumes/qcow2.xml'),
+      }),
+    ),
+    connectListAllNetworks: jest.fn(async () => ({
+      nets: [
+        { name: 'default', uuid: parseUuid(GONE) as Uint8Array },
+        { name: 'odd', uuid: parseUuid(BROKEN) as Uint8Array },
+      ],
+      ret: 2,
+    })),
+    networkIsActive: jest.fn(async () => ({ active: 1 })),
+    networkGetAutostart: jest.fn(async () => ({ autostart: 1 })),
+    networkGetXmlDesc: jest.fn(async ({ net }: { net: { name: string } }) => ({
+      xml: net.name === 'odd' ? 'nope' : readFixture('networks/nat.xml'),
+    })),
+    connectListAllStoragePools: jest.fn(async () => ({
+      pools: [{ name: 'images', uuid: parseUuid(POOL) as Uint8Array }],
+      ret: 1,
+    })),
+    storagePoolGetInfo: jest.fn(async () => ({
+      state: 2,
+      capacity: 100n,
+      allocation: 40n,
+      available: 60n,
+    })),
+    storagePoolGetAutostart: jest.fn(async () => ({ autostart: 0 })),
+    storagePoolGetXmlDesc: jest.fn(async () => ({ xml: '<pool type="x">' })),
+  };
+  const registry = {
+    // The real registry maps errors; so does this stand-in.
+    call: jest.fn(
+      async (
+        _hostId: string,
+        _options: unknown,
+        fn: HostCallFunction<unknown>,
+      ) => {
+        try {
+          return await fn(
+            client as unknown as LibvirtClient,
+            new AbortController().signal,
+          );
+        } catch (error) {
+          throw mapLibvirtError(error);
+        }
+      },
+    ),
+  };
+  const service = new LibvirtInventoryService(registry as never);
+
+  beforeEach(() => {
+    xmlFlags.length = 0;
+    registry.call.mockClear();
+  });
+
+  it('lists machines with their state, flags and XML facts', async () => {
+    const machines = await service.listMachines('h1');
+    expect(machines.map(({ uuid }) => uuid)).toEqual([WIN, BROKEN]);
+    expect(machines[0]).toEqual({
+      hostId: 'h1',
+      uuid: WIN,
+      name: 'win11-desktop',
+      state: 'running',
+      stateReason: 'booted',
+      vcpus: 8,
+      memoryBytes: 16 * 1024 ** 3,
+      firmware: { type: 'uefi', secureBoot: true },
+      autostart: false,
+      persistent: true,
+    });
+  });
+
+  it('lists a machine whose XML does not parse with its identity, state and a warning', async () => {
+    const machines = await service.listMachines('h1');
+    expect(machines[1]).toEqual({
+      hostId: 'h1',
+      uuid: BROKEN,
+      name: 'broken',
+      state: 'paused',
+      stateReason: 'io-error',
+      vcpus: null,
+      memoryBytes: null,
+      firmware: null,
+      autostart: true,
+      persistent: true,
+      warning: { code: 'xml-unreadable', message: expect.any(String) },
+    });
+  });
+
+  it('skips a machine that disappears between the list and its read', async () => {
+    const machines = await service.listMachines('h1');
+    expect(machines.map(({ name }) => name)).not.toContain('gone');
+  });
+
+  it('gives a detail with empty devices and a warning when the XML does not parse', async () => {
+    const detail = await service.getMachine({ hostId: 'h1', uuid: BROKEN });
+    expect(detail).toMatchObject({
+      name: 'broken',
+      state: 'paused',
+      disks: [],
+      interfaces: [],
+      graphics: [],
+      warning: { code: 'xml-unreadable' },
+    });
+  });
+
+  it('never asks libvirt for secure XML', async () => {
+    await service.listMachines('h1');
+    await service.getMachine({ hostId: 'h1', uuid: WIN });
+    await service.getMachineXml({ hostId: 'h1', uuid: WIN });
+    expect(xmlFlags).toHaveLength(4);
+    expect(xmlFlags.every((flags) => flags === 0)).toBe(true);
+  });
+
+  it('answers NotFound for a machine that does not exist or a UUID that is not one', async () => {
+    await expect(
+      service.getMachine({
+        hostId: 'h1',
+        uuid: '99999999-2222-4333-8444-555555555555',
+      }),
+    ).rejects.toMatchObject({ kind: 'NotFound' });
+    registry.call.mockClear();
+    await expect(
+      service.getMachineXml({ hostId: 'h1', uuid: 'not-a-uuid' }),
+    ).rejects.toMatchObject({ kind: 'NotFound' });
+    await expect(
+      service.listVolumes('h1', 'also-not-a-uuid'),
+    ).rejects.toMatchObject({ kind: 'NotFound' });
+    expect(registry.call).not.toHaveBeenCalled();
+  });
+
+  it('answers NotFound for a storage pool that does not exist', async () => {
+    await expect(service.listVolumes('h1', GONE)).rejects.toMatchObject({
+      kind: 'NotFound',
+    });
+  });
+
+  it('lists a network or pool whose XML does not parse with its state and a warning', async () => {
+    const networks = await service.listNetworks('h1');
+    expect(networks[0]).toMatchObject({
+      name: 'default',
+      state: 'active',
+      autostart: true,
+      forward: 'nat',
+      bridge: 'virbr0',
+    });
+    expect(networks[1]).toMatchObject({
+      name: 'odd',
+      state: 'active',
+      forward: null,
+      bridge: null,
+      ipRanges: [],
+      warning: { code: 'xml-unreadable' },
+    });
+    await expect(service.listStoragePools('h1')).resolves.toEqual([
+      expect.objectContaining({
+        name: 'images',
+        state: 'running',
+        capacityBytes: 100,
+        allocationBytes: 40,
+        availableBytes: 60,
+        type: null,
+        path: null,
+        warning: { code: 'xml-unreadable', message: expect.any(String) },
+      }),
+    ]);
+  });
+
+  it('lists volumes by pool UUID and name, with a warning for one whose XML does not parse', async () => {
+    const volumes = await service.listVolumes('h1', POOL.toUpperCase());
+    expect(volumes).toEqual([
+      {
+        hostId: 'h1',
+        poolUuid: POOL,
+        name: 'disk.qcow2',
+        format: 'qcow2',
+        capacityBytes: 107374182400,
+        allocationBytes: 21474836480,
+      },
+      {
+        hostId: 'h1',
+        poolUuid: POOL,
+        name: 'broken.img',
+        format: null,
+        capacityBytes: null,
+        allocationBytes: null,
+        warning: { code: 'xml-unreadable', message: expect.any(String) },
+      },
+    ]);
+  });
+});

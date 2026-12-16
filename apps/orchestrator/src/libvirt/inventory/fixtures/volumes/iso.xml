@@ -1,0 +1,10 @@
+<volume type='file'>
+  <name>Fedora-Workstation-Live-41.iso</name>
+  <key>/var/lib/libvirt/images/Fedora-Workstation-Live-41.iso</key>
+  <capacity unit='bytes'>2300000000</capacity>
+  <allocation unit='bytes'>2300000000</allocation>
+  <target>
+    <path>/var/lib/libvirt/images/Fedora-Workstation-Live-41.iso</path>
+    <format type='iso'/>
+  </target>
+</volume>

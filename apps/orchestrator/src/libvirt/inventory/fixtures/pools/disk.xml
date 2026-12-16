@@ -1,0 +1,16 @@
+<pool type='disk'>
+  <name>raw-disk</name>
+  <uuid>e5f60718-2930-44b5-86d7-e8f900112233</uuid>
+  <capacity unit='bytes'>500107862016</capacity>
+  <allocation unit='bytes'>0</allocation>
+  <available unit='bytes'>500107862016</available>
+  <source>
+    <device path='/dev/sdc'>
+      <freeExtent start='1048576' end='500107862016'/>
+    </device>
+    <format type='gpt'/>
+  </source>
+  <target>
+    <path>/dev</path>
+  </target>
+</pool>

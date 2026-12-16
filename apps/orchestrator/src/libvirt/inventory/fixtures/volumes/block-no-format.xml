@@ -1,0 +1,9 @@
+<volume type='block'>
+  <name>lv-data</name>
+  <key>Xk3Tz1-aBcD-1234-efGh-5678-ijKl-mNoPqR</key>
+  <capacity unit='bytes'>53687091200</capacity>
+  <allocation unit='bytes'>53687091200</allocation>
+  <target>
+    <path>/dev/vg0/lv-data</path>
+  </target>
+</volume>

@@ -1,0 +1,7 @@
+<network>
+  <name>sriov-pool</name>
+  <uuid>8293a4b5-c6d7-4e8f-9960-112233445566</uuid>
+  <forward mode='hostdev' managed='yes'>
+    <pf dev='enp5s0f0'/>
+  </forward>
+</network>
