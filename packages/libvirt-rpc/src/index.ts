@@ -6,6 +6,7 @@ export {
   LibvirtClient,
 } from "./client";
 export type { LogEntry, Logger } from "./connection";
+export { connectTls, type TlsOptions } from "./tls";
 export { connectUnix } from "./unix";
 export {
   AuthenticationNotSupportedError,
