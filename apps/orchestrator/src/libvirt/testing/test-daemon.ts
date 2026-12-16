@@ -53,10 +53,20 @@ const daemonScript = [
   'exec libvirtd --listen --config /tmp/libvirtd.conf',
 ].join(' && ');
 
-export const startTestDaemon = async (): Promise<TestDaemon> => {
+/**
+ * `label` goes into the container's name (`rebroid-libvirt-adapter-test-<label>-<random>`),
+ * so a leftover container can be traced to the suite that started it.
+ */
+export const startTestDaemon = async (label?: string): Promise<TestDaemon> => {
   const engine = required('LIBVIRT_TEST_CONTAINER_ENGINE');
   const image = required('LIBVIRT_TEST_DAEMON_IMAGE');
-  const name = `rebroid-libvirt-adapter-test-${randomBytes(4).toString('hex')}`;
+  const name = [
+    'rebroid-libvirt-adapter-test',
+    label,
+    randomBytes(4).toString('hex'),
+  ]
+    .filter(Boolean)
+    .join('-');
   const port = await freePort();
   const exec = async (...args: string[]) => (await run(engine, args)).stdout;
 
