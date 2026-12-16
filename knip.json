@@ -62,10 +62,15 @@
     },
     "packages/libvirt-rpc": {
       "entry": [
-        "src/**/*.spec.ts"
+        "src/**/*.spec.ts",
+        "scripts/**/*.spec.mts"
+      ],
+      "ignore": [
+        "src/generated/**"
       ],
       "project": [
-        "src/**/*.ts"
+        "src/**/*.ts",
+        "scripts/**/*.mts"
       ]
     },
     "packages/orchestrator-contracts": {
