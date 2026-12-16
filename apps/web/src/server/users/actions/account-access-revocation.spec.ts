@@ -9,6 +9,7 @@ import { runDueWebMaintenance } from '@/server/maintenance/web-maintenance'
 import { resetDatabaseForTests } from '@/server/persistence/database'
 import { writeUsersFileToDatabase } from '@/server/persistence/users-repository'
 import { hasPendingViewerRevocation, listDueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
+import { clearVirtualMachineOwners } from '@/server/users/clear-virtual-machine-owners'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
 import { createTestSessionIdentity } from '@/test/test-administrator'
 import { requireAdminUser } from '../shared'
@@ -20,12 +21,14 @@ import { updateUserGroupAction } from './update-user-group-action'
 vi.mock('../shared', () => ({ requireAdminUser: vi.fn(), revalidateUsersPage: vi.fn() }))
 vi.mock('@/server/audit/events', () => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/users/revoke-viewer-sessions', () => ({ revokeViewerSessionsForUsers: vi.fn() }))
+vi.mock('@/server/users/clear-virtual-machine-owners', () => ({ clearVirtualMachineOwners: vi.fn() }))
 vi.mock('@/server/persistence/users-repository', async importOriginal => {
   const actual = await importOriginal<typeof import('@/server/persistence/users-repository')>()
   return { ...actual, writeUsersFileToDatabase: vi.fn(actual.writeUsersFileToDatabase) }
 })
 
 const revoke = vi.mocked(revokeViewerSessionsForUsers)
+const clearVmOwners = vi.mocked(clearVirtualMachineOwners)
 const writes = vi.mocked(writeUsersFileToDatabase)
 const currentAdmin = async (id = 'admin') => {
   const user = await userService.getUserById(id)
@@ -48,12 +51,14 @@ describe('account access revocation', () => {
     await userService.completeRequiredPasswordChange('admin', 'initial-admin-password', 'replacement-password')
     vi.mocked(requireAdminUser).mockImplementation(() => currentAdmin())
     revoke.mockResolvedValue(undefined)
+    clearVmOwners.mockResolvedValue(undefined)
     const user = await userService.createUser(
       { username: 'tester', password: 'original-password' },
       await administrator()
     )
     userId = user.id
     revoke.mockClear()
+    clearVmOwners.mockClear()
     writes.mockClear()
   })
 
@@ -149,6 +154,31 @@ describe('account access revocation', () => {
     expect(revoke).toHaveBeenCalledTimes(2)
     expect(revoke).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal))
     expect(hasPendingViewerRevocation(userId)).toBe(false)
+  })
+
+  it('clears virtual machine ownership for a deleted account, and only then', async () => {
+    await setUsersDisabledAction([userId], true)
+    expect(clearVmOwners).not.toHaveBeenCalled()
+
+    await expect(deleteUsersAction([userId])).resolves.toMatchObject({ ok: true, data: [{ ok: true }] })
+    expect(clearVmOwners).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal))
+    expect((await readUsersFile()).users.some(user => user.id === userId)).toBe(false)
+  })
+
+  it('keeps the deleted account pending until the orchestrator clears its machines, without repeating viewer revocation', async () => {
+    clearVmOwners.mockRejectedValueOnce(new Error('unavailable'))
+    await expect(deleteUsersAction([userId])).resolves.toMatchObject({ ok: true })
+    expect(revoke).toHaveBeenCalledOnce()
+    expect(pendingJobs()).toHaveLength(1)
+
+    resetDatabaseForTests()
+    revoke.mockClear()
+    await runDueWebMaintenance(Date.now() + 60_000)
+
+    expect(clearVmOwners).toHaveBeenCalledTimes(2)
+    expect(clearVmOwners).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal))
+    expect(revoke).not.toHaveBeenCalled()
+    expect(pendingJobs()).toEqual([])
   })
 
   it('retries the external provider independently after managed revocation completes', async () => {

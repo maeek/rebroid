@@ -105,6 +105,8 @@ export const mutateUsersFile = async <Result>(
 type AdministratorMutationResult<Value> = {
   value: Value
   affectedOwners?: readonly string[]
+  /** Accounts removed by the mutation. Their owned resources outside the web app are cleared too. */
+  deletedOwners?: readonly string[]
 }
 
 export const mutateAdministratorUsersFile = async <Value>(
@@ -128,11 +130,11 @@ export const mutateAdministratorUsersFile = async <Value>(
         reauthorizeApiToken(actor.apiToken.ownerUserId, actor.apiToken.tokenId, 'users:manage-admins')
       }
     }
-    const { value, affectedOwners } = await mutation(file, requireAdminManagement)
+    const { value, affectedOwners, deletedOwners } = await mutation(file, requireAdminManagement)
     // The pending revocation commits in the same transaction as the access change. Viewer grants and viewer
     // authorization refuse an owner with a pending revocation, so the orchestrator call can run after the queue.
     const revocation: ViewerRevocationJob | undefined = affectedOwners?.length
-      ? createViewerRevocationJob([...new Set(affectedOwners)], actor.requestId)
+      ? createViewerRevocationJob([...new Set(affectedOwners)], actor.requestId, [...new Set(deletedOwners)])
       : undefined
     // Hashing passwords can yield while a token is revoked.
     recheckApiActor()
@@ -157,15 +159,17 @@ export const settleEachInDirectory = async <Value>(
 ): Promise<AdministratorMutationResult<BulkItemResult<Value>[]>> => {
   const results: BulkItemResult<Value>[] = []
   const affectedOwners = new Set<string>()
+  const deletedOwners = new Set<string>()
   for (const id of ids) {
     try {
-      const { value, affectedOwners: owners = [] } = await apply(id)
+      const { value, affectedOwners: owners = [], deletedOwners: deleted = [] } = await apply(id)
       owners.forEach(owner => affectedOwners.add(owner))
+      deleted.forEach(owner => deletedOwners.add(owner))
       results.push({ id, ok: true, value })
     } catch (error) {
       if (!(error instanceof PublicActionError)) throw error
       results.push({ id, ok: false, error })
     }
   }
-  return { value: results, affectedOwners: [...affectedOwners] }
+  return { value: results, affectedOwners: [...affectedOwners], deletedOwners: [...deletedOwners] }
 }
