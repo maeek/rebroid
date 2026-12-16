@@ -243,6 +243,14 @@ jobs:
       - name: Push the update branch
         run: |
           git apply --index "$RUNNER_TEMP/update/update.patch"
+          # The artifact comes from a job that ran workspace code, so it may
+          # touch only the package. Renames count as two paths.
+          outside=$(git diff --cached --no-renames --name-only -z | grep --null-data --invert-match --regexp '^packages/libvirt-rpc/' | tr '\0' '\n' || true)
+          if [[ -n "$outside" ]]; then
+            echo "::error::The update patch touches paths outside packages/libvirt-rpc/:"
+            echo "$outside"
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --create "$BRANCH"
