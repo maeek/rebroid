@@ -18,7 +18,7 @@
 // raw volume "disk.img" of at least 4 KiB. upload-daemon-error writes past
 // the requested length, which the daemon fails with a stream error.
 import { execFile } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createConnection, type Socket } from "node:net";
 import { join } from "node:path";
 import { Duplex, Readable } from "node:stream";
@@ -233,6 +233,23 @@ function openSocket(address: string): Socket {
   return createConnection({ host: hostname, port: Number(port) });
 }
 
+/**
+ * Replaces a recorded session start identical to shared-handshake.fixture
+ * with the `handshake` step. The handshake scenario itself stays explicit.
+ */
+function collapseSharedHandshake(lines: string[]): string[] {
+  const shared = readFileSync(
+    join(__dirname, "..", "..", "fixtures", "shared-handshake.fixture"),
+    "utf8",
+  )
+    .split("\n")
+    .filter((line) => line.startsWith("tx ") || line.startsWith("rx "));
+  const matches = shared.every((line, index) => lines[index] === line);
+  return matches && lines.length > shared.length
+    ? ["handshake", ...lines.slice(shared.length)]
+    : lines;
+}
+
 function tap(address: string, recording: Recording): Duplex {
   const socket = openSocket(address);
   const outgoing = new FrameDecoder();
@@ -298,10 +315,14 @@ async function main(): Promise<void> {
   const version = [1_000_000, 1_000, 1]
     .map((unit) => Math.floor(client.libVersion / unit) % 1_000)
     .join(".");
+  const lines =
+    name === "handshake-none"
+      ? recording.lines
+      : collapseSharedHandshake(recording.lines);
   const header = `# Recorded from libvirt ${version} (${uri}): ${name}.`;
   writeFileSync(
     output ?? join(__dirname, "..", "..", "fixtures", `${name}.fixture`),
-    `${header}\n${recording.lines.join("\n")}\n`,
+    `${header}\n${lines.join("\n")}\n`,
   );
 }
 
