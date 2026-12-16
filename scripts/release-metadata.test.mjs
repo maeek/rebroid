@@ -76,5 +76,8 @@ test("the committed changelog parses", () => {
     "utf8",
   );
   assert.match(changelog, /^## Unreleased$/m);
-  assert.doesNotThrow(() => releaseNotes("v0.0.0-check", changelog));
+  // Unreleased may be empty right after a release, so check the newest release.
+  const newest = /^## \[?(v\d[^\]\s]*)/m.exec(changelog)?.[1];
+  assert.ok(newest, "CHANGELOG.md lists a release");
+  assert.doesNotThrow(() => releaseNotes(newest, changelog));
 });

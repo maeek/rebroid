@@ -552,11 +552,13 @@ for (const [name, service] of Object.entries(composeDocument.services)) {
     name === "rebroid" ? "rebroid needs the optional .env file" : `${name} must not read all of .env`,
   );
 }
-// Without settings, rebroid needs only the optional services' wiring.
+// Without settings, rebroid needs only its default log level and the optional
+// services' wiring.
 assert.deepEqual(Object.keys(composeDocument.services.rebroid.environment).sort(), [
   "EXTERNAL_ADB_BROKER_URL",
   "FIREWALL_AGENT_SOCKET",
   "OCR_SIDECAR_BASE_URL",
+  "REBROID_LOG_LEVEL",
 ]);
 
 // Optional services: deleting each service and the rebroid environment line

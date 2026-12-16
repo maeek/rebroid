@@ -2,7 +2,9 @@
 
 Changes that matter to people running Rebroid. Each release lists its upgrade notes first. See [Updates](docs/deployment.md#updates) for how to upgrade and [Compatibility](docs/compatibility.md) for what stays stable between versions.
 
-## v0.8.0
+## Unreleased
+
+## v0.8.0 - 2026-12-16
 
 ### Upgrade notes
 
