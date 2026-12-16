@@ -126,8 +126,10 @@ export async function startDaemon(): Promise<TestDaemon> {
     );
     return daemon;
   } catch (error) {
+    // A container that exited has no published port: say why.
+    const logs = await exec(["logs", name]).catch(() => "");
     await stop();
-    throw error;
+    throw logs ? new Error(`${String(error)}\ncontainer log:\n${logs}`) : error;
   }
 }
 
