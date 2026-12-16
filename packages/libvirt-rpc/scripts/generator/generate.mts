@@ -4,6 +4,22 @@
 
 import { format, type Options } from "prettier";
 import { readApi, type LibvirtApi } from "./api.mts";
+import { parseAllowlist, type AllowlistEntry } from "./allowlist.mts";
+import {
+  GeneratorError,
+  UNBOUNDED,
+  type Procedure,
+  type Program,
+} from "./model.mts";
+import {
+  camel,
+  constantGroupName,
+  fieldName,
+  pascal,
+  stripSharedPrefix,
+  typeNameOf,
+} from "./names.mts";
+import { wireSignatures } from "./wire.mts";
 import {
   parseProtocol,
   type Declaration,
@@ -27,10 +43,6 @@ export type GeneratorInput = {
 
 export type GeneratedFile = { path: string; text: string };
 
-class GeneratorError extends Error {
-  override name = "GeneratorError";
-}
-
 /** Procedures whose `.x` annotation says read stream but which carry data both ways. */
 const DUPLEX_STREAMS = new Set([
   "REMOTE_PROC_DOMAIN_OPEN_CONSOLE",
@@ -43,88 +55,6 @@ const PROCEDURE_NOTES: Record<string, string> = {
     "Daemons before 1.2.6 swap `command` and `section` on the wire. Check" +
     " `CONNECT_SUPPORTS_FEATURE` for VIR_DRV_FEATURE_NETWORK_UPDATE_HAS_CORRECT_ORDER" +
     " (16) and swap the two arguments yourself when it is not supported.",
-};
-
-const UNBOUNDED = 0xffffffff;
-
-// ---------- allowlist ----------
-
-type AllowlistEntry = { name: string; since?: string | null };
-
-function parseAllowlist(text: string): AllowlistEntry[] {
-  const entries: AllowlistEntry[] = [];
-  const seen = new Set<string>();
-  text.split("\n").forEach((rawLine, index) => {
-    const line = rawLine.replace(/#.*/, "").trim();
-    if (!line) return;
-    const [name, ...options] = line.split(/\s+/);
-    const fail = (message: string): never => {
-      throw new GeneratorError(`allowlist line ${index + 1}: ${message}`);
-    };
-    if (!/^[A-Z][A-Z0-9_]*$/.test(name!)) fail(`invalid name ${name}`);
-    if (seen.has(name!)) fail(`duplicate ${name}`);
-    seen.add(name!);
-    const entry: AllowlistEntry = { name: name! };
-    for (const option of options) {
-      const match = /^since=(none|\d+\.\d+\.\d+)$/.exec(option);
-      if (!match) fail(`unknown option ${option}`);
-      entry.since = match![1] === "none" ? null : match![1]!;
-    }
-    entries.push(entry);
-  });
-  return entries;
-}
-
-// ---------- names ----------
-
-const camel = (snake: string): string =>
-  snake
-    .toLowerCase()
-    .replace(/_([a-z0-9])/g, (_, character: string) => character.toUpperCase());
-
-const pascal = (snake: string): string => {
-  const value = camel(snake);
-  return value[0]!.toUpperCase() + value.slice(1);
-};
-
-/** libvirt field names, camel-cased only where they contain underscores. */
-const fieldName = (name: string): string =>
-  name.includes("_") ? camel(name) : name;
-
-/** Keys of a constant group: members without their shared prefix. */
-function stripSharedPrefix(names: string[]): string[] {
-  const segments = names.map((name) => name.split("_"));
-  let shared = Math.min(...segments.map((parts) => parts.length - 1));
-  for (let index = 0; index < shared; index += 1) {
-    const part = segments[0]![index];
-    if (segments.some((parts) => parts[index] !== part)) shared = index;
-  }
-  while (
-    shared > 0 &&
-    segments.some((parts) => /^[0-9]/.test(parts[shared]!))
-  ) {
-    shared -= 1;
-  }
-  return segments.map((parts) => parts.slice(shared).join("_"));
-}
-
-// ---------- generation ----------
-
-type Procedure = {
-  key: string;
-  name: string;
-  number: number;
-  stream: "none" | "read" | "write" | "duplex";
-  since: string | null;
-  api: string | null;
-  args: string | null;
-  ret: string | null;
-  message: string | null;
-};
-
-type Program = {
-  prefix: string;
-  procedures: Procedure[];
 };
 
 class Generator {
@@ -293,9 +223,7 @@ class Generator {
     const since =
       entry.since !== undefined
         ? entry.since
-        : message
-          ? eventVersion
-          : api?.version;
+        : this.defaultSince(message !== null, eventVersion, api?.version);
     return {
       key: camel(base),
       name: value.name,
@@ -307,6 +235,15 @@ class Generator {
       ret,
       message,
     };
+  }
+
+  /** Events take the version of their event ID, calls that of their API function. */
+  private defaultSince(
+    isEvent: boolean,
+    eventVersion: string | undefined,
+    apiVersion: string | undefined,
+  ): string | undefined {
+    return isEvent ? eventVersion : apiVersion;
   }
 
   private apiFunctionOf(
@@ -340,102 +277,14 @@ class Generator {
     }
   }
 
-  // ---------- wire encodings ----------
-
-  /**
-   * One line per envelope file and allowlisted procedure describing exactly
-   * what goes on the wire: numbers, stream kind and the expanded argument,
-   * result and message types with resolved bounds. Names of types and fields
-   * are left out, so only encoding changes show.
-   */
+  /** See `wireSignatures`. */
   encodings(): Map<string, string> {
-    const result = new Map<string, string>();
-    const envelopeFiles = new Map<string, string[]>();
-    for (const { definition, envelope, file } of this.definitions) {
-      if (!envelope) continue;
-      const parts = envelopeFiles.get(file) ?? [];
-      if (definition.kind === "const") {
-        parts.push(`${definition.name}=${this.value(definition.value)}`);
-      } else if (definition.kind === "enum") {
-        const values = definition.values.map(
-          (value) => `${value.name}=${this.value(value.value)}`,
-        );
-        parts.push(`enum{${values.join(",")}}`);
-      } else {
-        parts.push(
-          this.wireOf(
-            definition.kind === "typedef"
-              ? definition.declaration.name
-              : definition.name,
-          ),
-        );
-      }
-      envelopeFiles.set(file, parts);
-    }
-    for (const [file, parts] of envelopeFiles)
-      result.set(file, parts.join(";"));
-    for (const program of this.programs) {
-      const upper = program.prefix.toUpperCase();
-      const header = `${this.value(`${upper}_PROGRAM`)}/${this.value(`${upper}_PROTOCOL_VERSION`)}`;
-      for (const procedure of program.procedures) {
-        const part = (name: string | null): string =>
-          name === null ? "void" : this.wireOf(name);
-        result.set(
-          procedure.name,
-          [
-            `${header}/${procedure.number}`,
-            procedure.stream,
-            `args=${part(procedure.args)}`,
-            `ret=${part(procedure.ret)}`,
-            `msg=${part(procedure.message)}`,
-          ].join(" "),
-        );
-      }
-    }
-    return result;
-  }
-
-  private wireOf(name: string, open = new Set<string>()): string {
-    const definition = this.types.get(name);
-    if (!definition) throw new GeneratorError(`unknown type ${name}`);
-    if (definition.kind === "enum") return "int";
-    if (open.has(name)) return `ref(${name})`;
-    open.add(name);
-    const declaration = (item: Declaration | null | undefined): string =>
-      item ? this.wireOfDeclaration(item, open) : "void";
-    let wire: string;
-    if (definition.kind === "typedef") {
-      wire = declaration(definition.declaration);
-    } else if (definition.kind === "struct") {
-      wire = `struct{${definition.members.map(declaration).join(",")}}`;
-    } else if (definition.kind === "union") {
-      const arms = definition.cases.map(
-        (arm) =>
-          `${arm.values.map((value) => this.value(value)).join("|")}:${declaration(arm.declaration)}`,
-      );
-      if (definition.defaultCase !== undefined) {
-        arms.push(`default:${declaration(definition.defaultCase)}`);
-      }
-      wire = `union(${declaration(definition.discriminant)}){${arms.join(",")}}`;
-    } else {
-      throw new GeneratorError(`${name} is not a type`);
-    }
-    open.delete(name);
-    return wire;
-  }
-
-  private wireOfDeclaration(
-    declaration: Declaration,
-    open: Set<string>,
-  ): string {
-    const { type, fixed, variable } = declaration;
-    let base: string;
-    if (type.kind === "primitive") base = type.primitive;
-    else if (type.kind === "named") base = this.wireOf(type.name, open);
-    else base = type.kind;
-    if (fixed !== undefined) base += `[${this.value(fixed)}]`;
-    else if (variable !== undefined) base += `<${this.maximum(variable)}>`;
-    return declaration.optional ? `*${base}` : base;
+    return wireSignatures({
+      definitions: this.definitions,
+      types: this.types,
+      programs: this.programs,
+      value: (text) => this.value(text),
+    });
   }
 
   // ---------- TypeScript for declarations ----------
@@ -923,34 +772,6 @@ function programPrefixOf(
   const prefix = procedures[0]!.kind === "enum" ? procedures[0]!.name : "";
   return prefix.replace(/_procedure$/, "");
 }
-
-/** `remote_domain_get_xml_desc_args` to `DomainGetXmlDescArgs`, `virNetMessageHeader` to `NetMessageHeader`. */
-function typeNameOf(name: string, prefix: string | null): string {
-  if (/^vir[A-Z]/.test(name)) return name.slice(3);
-  if (!prefix || !name.startsWith(`${prefix}_`)) return pascal(name);
-  const short = pascal(name.slice(prefix.length + 1));
-  return GLOBAL_NAMES.has(short) ? pascal(name) : short;
-}
-
-/** Names that would shadow a JavaScript global, e.g. `remote_string` or `remote_error`. */
-const GLOBAL_NAMES = new Set([
-  "Array",
-  "Boolean",
-  "Date",
-  "Error",
-  "Function",
-  "Map",
-  "Number",
-  "Object",
-  "Promise",
-  "Set",
-  "String",
-  "Symbol",
-]);
-
-/** `virDomainState` to `DomainState`. */
-const constantGroupName = (type: string): string =>
-  /^vir[A-Z]/.test(type) ? type.slice(3) : pascal(type);
 
 const exportedNames = (text: string): string[] =>
   [
