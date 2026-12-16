@@ -8,6 +8,7 @@ import {
 import { WsAdapter } from "@nestjs/platform-ws";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "@fastify/helmet";
+import { LogController } from "fastify";
 import { sidecarSecretHeader } from "@rebroid/core/access/headers";
 import { AppModule } from "./modules/app.module";
 import { SidecarConfigService } from "./modules/shared/sidecar-config.service";
@@ -24,7 +25,7 @@ async function bootstrap() {
   const level = startupLogLevel();
   // One line per completed request, at debug; Fastify's own request logging writes two at info.
   const adapter = new FastifyAdapter({
-    disableRequestLogging: true,
+    logController: new LogController({ disableRequestLogging: true }),
     logger: {
       level,
       // Every line names its service, as every Rebroid process does, in place of pid and hostname.

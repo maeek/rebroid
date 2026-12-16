@@ -27,7 +27,7 @@ catalog:
   better-sqlite3: 13.2.0
   eslint: ^10.17.0
   eslint-config-prettier: ^10.2.0
-  fastify: 5.12.9
+  fastify: 5.12.10
   next-intl: ^4.17.3
   prettier: 3.10.2
   qrcode.react: 4.2.0

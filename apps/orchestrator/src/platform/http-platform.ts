@@ -7,6 +7,7 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import fastifyHelmet from '@fastify/helmet';
+import { LogController } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { HttpErrorEnvelopeFilter } from './http-error-envelope.filter';
@@ -63,7 +64,7 @@ export const createFastifyAdapter = (
       const requestId = request.headers['x-request-id'];
       return typeof requestId === 'string' ? requestId : randomUUID();
     },
-    disableRequestLogging: true,
+    logController: new LogController({ disableRequestLogging: true }),
     logger: {
       level,
       stream,
