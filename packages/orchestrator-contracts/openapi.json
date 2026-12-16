@@ -23173,7 +23173,8 @@
               "restore_preflight_unavailable",
               "restore_requires_supervisor",
               "egress_gateway_in_use",
-              "egress_gateways_in_use"
+              "egress_gateways_in_use",
+              "open_machine_quota_exceeded"
             ]
           },
           "message": {
