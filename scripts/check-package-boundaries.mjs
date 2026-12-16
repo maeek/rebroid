@@ -8,12 +8,11 @@ const generatedContracts = new Set([
   "@rebroid/orchestrator-contracts",
 ]);
 // Libraries that implement an external protocol and contain no Rebroid
-// concepts. They may have a single consumer, or none while it is being built.
-const standaloneProtocolPackages = new Set(["@rebroid/libvirt-rpc"]);
-const exemptFromConsumerCount = new Set([
-  ...generatedContracts,
-  ...standaloneProtocolPackages,
+// concepts. Each has exactly one consumer, the app that adapts it to Rebroid.
+const standaloneProtocolPackages = new Map([
+  ["@rebroid/libvirt-rpc", "rebroid-orchestrator"],
 ]);
+const exemptFromConsumerCount = new Set(generatedContracts);
 
 const manifestDirectories = async (directory) =>
   (await readdir(resolve(root, directory), { withFileTypes: true }))
@@ -110,6 +109,17 @@ for (const { manifest } of packageManifests) {
     failures.push(`${manifest.name} must describe its ownership and purpose.`);
   }
   if (exemptFromConsumerCount.has(manifest.name)) {
+    continue;
+  }
+
+  const owner = standaloneProtocolPackages.get(manifest.name);
+  if (owner) {
+    const actual = [...consumers.get(manifest.name)].sort();
+    if (actual.length !== 1 || actual[0] !== owner) {
+      failures.push(
+        `${manifest.name} must have exactly one runtime app consumer, ${owner}; found ${actual.length ? actual.join(", ") : "none"}.`,
+      );
+    }
     continue;
   }
 

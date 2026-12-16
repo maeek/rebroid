@@ -23,7 +23,8 @@
     "apps/orchestrator": {
       "entry": [
         "src/main.ts",
-        "src/backups/restore/restore-main.ts"
+        "src/backups/restore/restore-main.ts",
+        "src/**/*.integration.ts"
       ],
       "ignoreDependencies": [
         "@types/ws"

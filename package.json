@@ -27,6 +27,7 @@
     "test:backend-services": "pnpm test:ocr && pnpm test:compose && pnpm test:release && pnpm test:supervisor && pnpm test:gapps-patcher && pnpm test:egress-adapter && pnpm test:volume-archive-helper",
     "migrations:check": "node scripts/check-released-migrations.mjs",
     "test:compose": "node scripts/check-compose-wiring.mjs",
+    "test:libvirt-adapter": "node scripts/test-libvirt-adapter.mjs",
     "test:release": "node --test scripts/release-metadata.test.mjs",
     "test:supervisor": "node --test deploy/app/supervisor.test.mjs deploy/app/log-lines.test.mjs",
     "test:gapps-patcher": "./scripts/test-gapps-patcher.sh",

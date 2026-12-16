@@ -1,0 +1,42 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import type { Repository } from 'typeorm';
+import { LibvirtHost } from './libvirt-host.entity';
+
+const LOCAL_HOST_ID = 'local';
+const LOCAL_HOST_NAME = 'This host';
+const DEFAULT_POOL_SIZE = 3;
+
+@Injectable()
+export class LibvirtHostsRepository {
+  constructor(
+    @InjectRepository(LibvirtHost)
+    private readonly hosts: Repository<LibvirtHost>,
+  ) {}
+
+  list() {
+    return this.hosts.find({ order: { kind: 'ASC', name: 'ASC', id: 'ASC' } });
+  }
+
+  /**
+   * Creates the local host record, or sets its enabled flag to match the
+   * deployment config. The record stays when the config turns it off, so the
+   * host keeps its id if the config turns it on again.
+   */
+  async syncLocalHost(enabled: boolean) {
+    const existing = await this.hosts.findOneBy({ id: LOCAL_HOST_ID });
+    if (!existing) {
+      if (!enabled) return null;
+      await this.hosts.insert({
+        id: LOCAL_HOST_ID,
+        kind: 'local',
+        name: LOCAL_HOST_NAME,
+        enabled: true,
+        poolSize: DEFAULT_POOL_SIZE,
+      });
+    } else if (existing.enabled !== enabled) {
+      await this.hosts.update({ id: LOCAL_HOST_ID }, { enabled });
+    }
+    return this.hosts.findOneByOrFail({ id: LOCAL_HOST_ID });
+  }
+}

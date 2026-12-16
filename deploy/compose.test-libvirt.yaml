@@ -1,0 +1,17 @@
+# Test stack only: manage VMs on this Linux machine's libvirt. Add it after
+# compose.test.yaml (see CONTRIBUTING.md, "Virtual machines"):
+#   docker compose -f deploy/compose.yaml -f deploy/compose.test.yaml -f deploy/compose.test-libvirt.yaml up -d --build
+services:
+  rebroid:
+    environment:
+      LIBVIRT_LOCAL_HOST_ENABLED: "true"
+      LIBVIRT_SOCKET_DIR: /var/run/libvirt
+    volumes:
+      # The directory, not the socket file, so the mount survives libvirtd
+      # recreating the socket when it restarts. Set TEST_LIBVIRT_DIR if your
+      # distribution keeps it elsewhere.
+      - type: bind
+        source: ${TEST_LIBVIRT_DIR:-/var/run/libvirt}
+        target: /var/run/libvirt
+        bind:
+          create_host_path: false

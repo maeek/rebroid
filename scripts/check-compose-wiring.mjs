@@ -24,6 +24,7 @@ for (const name of [
   "EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "TEST_EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "CONTAINER_ENGINE_SOCKET",
+  "TEST_LIBVIRT_DIR",
 ]) {
   delete defaultEnvironment[name];
 }
@@ -238,6 +239,25 @@ assert.equal(
   checkStack(test, "3001", "40101", dockerSocket),
   "shared-test-secrets",
 );
+// The libvirt override is test-stack only: it mounts the libvirt directory and
+// turns the local host on, and nothing else does.
+const testLibvirt = loadCompose([...testFiles, "compose.test-libvirt.yaml"], {
+  TEST_LIBVIRT_DIR: "/run/libvirt",
+});
+const libvirtMount = testLibvirt.services.rebroid.volumes.find(
+  ({ target }) => target === "/var/run/libvirt",
+);
+assert.equal(libvirtMount.type, "bind");
+assert.equal(libvirtMount.source, "/run/libvirt");
+assert(!libvirtMount.bind?.create_host_path);
+assert.equal(
+  testLibvirt.services.rebroid.environment.LIBVIRT_LOCAL_HOST_ENABLED,
+  "true",
+);
+for (const stack of [production, test]) {
+  assert(!stack.services.rebroid.volumes.some(({ target }) => target.includes("libvirt")));
+  assert.equal(stack.services.rebroid.environment.LIBVIRT_LOCAL_HOST_ENABLED, undefined);
+}
 const imageOf = {
   rebroid: "app",
   "firewall-agent": "app",

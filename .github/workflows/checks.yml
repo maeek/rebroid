@@ -277,6 +277,59 @@ jobs:
       - name: Run the libvirt daemon integration suite
         run: pnpm --filter @rebroid/libvirt-rpc test:integration --no-build
 
+  # The orchestrator's libvirt adapter (host registry and connections) against
+  # the same containerised libvirtd, with the same image and layer cache.
+  libvirt-adapter-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CONTAINER_ENGINE: docker
+    concurrency:
+      group: checks-libvirt-adapter-integration-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: libvirt-adapter-integration
+
+      - name: Read the pinned libvirt release
+        id: libvirt
+        run: |
+          jq -r '"version=\(.version)", "url=\(.url)", "sha256=\(.sha256)"' packages/libvirt-rpc/libvirt-release.json >> "$GITHUB_OUTPUT"
+
+      # The runner is discarded after the job, so skip removing the builder.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
+
+      # The cache scope is the libvirt-rpc job's, so one build serves both.
+      - name: Build the libvirt daemon image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: packages/libvirt-rpc/integration
+          tags: localhost/rebroid/libvirt-rpc-daemon:${{ steps.libvirt.outputs.version }}
+          build-args: |
+            LIBVIRT_VERSION=${{ steps.libvirt.outputs.version }}
+            LIBVIRT_URL=${{ steps.libvirt.outputs.url }}
+            LIBVIRT_SHA256=${{ steps.libvirt.outputs.sha256 }}
+          load: true
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=libvirt-rpc-daemon
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=libvirt-rpc-daemon,mode=min' || '' }}
+
+      - name: Run the libvirt adapter integration suite
+        run: pnpm test:libvirt-adapter --no-build
+
   # Builds the four release images (app, display-sidecar, ocr-sidecar,
   # egress-adapter) from the same bake group the publish workflow pushes, then
   # starts the stack from them, so a broken image fails here before a release

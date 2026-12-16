@@ -1,0 +1,89 @@
+import { join } from 'node:path';
+import {
+  connectUnix,
+  type ConnectOptions,
+  type LibvirtClient,
+} from '@rebroid/libvirt-rpc';
+import type { LibvirtHost } from '../persistence/libvirt-host.entity';
+import { abortable } from './abortable';
+import { ConnectDeadlineError } from './host-reasons';
+import { productionVersionPolicy, type VersionPolicy } from './host-info';
+
+/**
+ * How one host is reached. The connection manager does everything else:
+ * deadlines, the version gate, pools and reconnects. A transport only opens a
+ * handshaken client, so a new way to reach a host (SSH) is one more
+ * implementation and nothing in the pool or the state machine changes.
+ */
+export interface HostTransport {
+  /** The URI the daemon opens, for example `qemu:///system`. */
+  readonly uri: string;
+  readonly versionPolicy: VersionPolicy;
+  /**
+   * Opens a client with `options.uri` set to `uri`. `signal` aborts when the
+   * attempt's deadline passes or the host stops; a transport that can cancel
+   * (a socket, an SSH session) should. One that cannot may ignore it: the
+   * caller closes a client that arrives late.
+   * Throw a `HostConnectError` to decide the host's state yourself (for
+   * example `host-key-changed`); any other error is classified from its
+   * type or errno.
+   */
+  open(options: ConnectOptions, signal: AbortSignal): Promise<LibvirtClient>;
+}
+
+/** Builds the transport for a host record. Bound to `LIBVIRT_HOST_TRANSPORTS`. */
+export type HostTransportFactory = (host: LibvirtHost) => HostTransport;
+
+/** Injection token for the transport factory. Ticket 06 adds `ssh` hosts here. */
+export const LIBVIRT_HOST_TRANSPORTS = Symbol('LIBVIRT_HOST_TRANSPORTS');
+
+/** The remote-protocol socket in the mounted directory; monolithic and modular daemons both serve it. */
+const LOCAL_SOCKET_NAME = 'libvirt-sock';
+
+class LocalSocketTransport implements HostTransport {
+  readonly uri = 'qemu:///system';
+  readonly versionPolicy = productionVersionPolicy;
+
+  constructor(private readonly socketDir: string) {}
+
+  open(options: ConnectOptions): Promise<LibvirtClient> {
+    return connectUnix(join(this.socketDir, LOCAL_SOCKET_NAME), options);
+  }
+}
+
+export const defaultHostTransports =
+  (socketDir: string): HostTransportFactory =>
+  (host) => {
+    if (host.kind === 'local') return new LocalSocketTransport(socketDir);
+    throw new Error(`No transport for ${host.kind} hosts.`);
+  };
+
+/**
+ * Opens a client through `transport` within `deadlineMs` and `signal`. A
+ * client that finishes opening after the attempt gave up is closed.
+ */
+export const openClient = (
+  transport: HostTransport,
+  options: Omit<ConnectOptions, 'uri'>,
+  deadlineMs: number,
+  signal?: AbortSignal,
+): Promise<LibvirtClient> => {
+  const attempt = new AbortController();
+  const timer = setTimeout(
+    () => attempt.abort(new ConnectDeadlineError()),
+    deadlineMs,
+  );
+  const onOuterAbort = () => attempt.abort(signal?.reason);
+  if (signal?.aborted) onOuterAbort();
+  signal?.addEventListener('abort', onOuterAbort, { once: true });
+  const opening = transport.open(
+    { ...options, uri: transport.uri },
+    attempt.signal,
+  );
+  return abortable(opening, attempt.signal, (client) => {
+    void client.close().catch(() => undefined);
+  }).finally(() => {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onOuterAbort);
+  });
+};
