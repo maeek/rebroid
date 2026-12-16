@@ -1,3 +1,4 @@
+import { deviceLedger } from '../../common/services/open-device-quota';
 import { ConflictException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
@@ -97,7 +98,7 @@ describe('external device enrollment', () => {
       attempts,
       lock,
       remembered,
-      features as never,
+      deviceLedger(features),
     );
     unattended = new ExternalDeviceUnattendedConnect(
       devices,
@@ -470,7 +471,7 @@ describe('external device enrollment', () => {
     const transitions = new AndroidAppsLifecycleTransitionService(
       db,
       { appendLifecycle: jest.fn() } as never,
-      { isEnabled: () => true } as never,
+      deviceLedger({ isEnabled: () => true }),
       {} as never,
       new AndroidApplicationsRepository(db.getRepository(AndroidApplication)),
       new LifecycleJobsRepository(),

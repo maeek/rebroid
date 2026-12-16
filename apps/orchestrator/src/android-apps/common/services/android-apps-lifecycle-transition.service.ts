@@ -1,7 +1,7 @@
-import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
+import { OpenMachineLedger } from '../../../open-machine-ledger/open-machine-ledger';
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
-import { assertOpenDeviceSlot } from './open-device-quota';
+import { openDeviceQuotaError } from './open-device-quota';
 import { AndroidApplication } from '../../android-application.entity';
 import {
   AndroidApplicationLifecycleStage,
@@ -110,7 +110,7 @@ export class AndroidAppsLifecycleTransitionService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly logs: AndroidAppsLogService,
-    private readonly features: FeatureFlagsService,
+    private readonly ledger: OpenMachineLedger,
     private readonly snapshots: AndroidAppRuntimeSnapshotsRepository,
     private readonly applications: AndroidApplicationsRepository,
     private readonly jobs: LifecycleJobsRepository,
@@ -203,11 +203,11 @@ export class AndroidAppsLifecycleTransitionService {
 
   async createProvisionJob(app: AndroidApplication, maxOpenApps?: number) {
     return this.transaction(async (manager) => {
-      await assertOpenDeviceSlot(
+      await this.ledger.assertOpenMachineSlot(
         manager,
-        this.features,
         app.ownerUserId,
         maxOpenApps,
+        openDeviceQuotaError,
       );
       await this.applications.saveIn(manager, app);
       return this.jobs.insertPending(manager, {
@@ -260,11 +260,11 @@ export class AndroidAppsLifecycleTransitionService {
         patch.status === AndroidApplicationStatus.Provisioning &&
         !openStatuses.includes(app.status)
       ) {
-        await assertOpenDeviceSlot(
+        await this.ledger.assertOpenMachineSlot(
           manager,
-          this.features,
           app.ownerUserId,
           maxOpenApps,
+          openDeviceQuotaError,
         );
       }
       this.applyPatch(app, patch);

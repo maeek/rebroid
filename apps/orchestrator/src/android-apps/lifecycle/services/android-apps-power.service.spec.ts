@@ -1,3 +1,4 @@
+import { deviceLedger } from '../../common/services/open-device-quota';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { Logger } from '@nestjs/common';
 import { AndroidAppsPolicyGate } from '../../common/services/android-apps-policy-gate.service';
@@ -75,7 +76,7 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
       const transitions = new AndroidAppsLifecycleTransitionService(
         db,
         logs as never,
-        { isEnabled: () => true } as never,
+        deviceLedger({ isEnabled: () => true }),
         { deleteIfStale: jest.fn() } as never,
         new AndroidApplicationsRepository(apps),
         new LifecycleJobsRepository(),

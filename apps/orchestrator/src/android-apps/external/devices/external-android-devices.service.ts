@@ -26,8 +26,8 @@ import type {
   ExternalDeviceAvailabilityDto,
   ExternalDeviceTcpCheckDto,
 } from './external-android-device.dto';
-import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
-import { assertOpenDeviceSlot } from '../../common/services/open-device-quota';
+import { openDeviceQuotaError } from '../../common/services/open-device-quota';
+import { OpenMachineLedger } from '../../../open-machine-ledger/open-machine-ledger';
 import type { ExternalAttachmentReservationPort } from '../../contracts/external-attachment-reservation.port';
 import type { ExternalDeviceInventoryPort } from '../../contracts/external-device-inventory.port';
 import {
@@ -87,7 +87,7 @@ export class ExternalAndroidDevicesService
     private readonly attempts: ExternalDeviceAttempts,
     private readonly lock: ExternalDeviceOperationLock,
     private readonly remembered: ExternalDeviceRememberedVerification,
-    private readonly features: FeatureFlagsService,
+    private readonly ledger: OpenMachineLedger,
     @Optional() private readonly metrics?: MetricsService,
   ) {}
 
@@ -490,11 +490,11 @@ export class ExternalAndroidDevicesService
     };
     await this.devices
       .transaction(async (manager) => {
-        await assertOpenDeviceSlot(
+        await this.ledger.assertOpenMachineSlot(
           manager,
-          this.features,
           device.ownerUserId,
           limits.maxOpenDevices,
+          openDeviceQuotaError,
         );
         const admitted = await this.devices.reserveAttempt(manager, device.id, {
           selector,
