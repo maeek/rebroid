@@ -6,6 +6,8 @@ export {
   LibvirtClient,
 } from "./client";
 export type { LogEntry, Logger } from "./connection";
+export { connectSsh, type SshTarget } from "./ssh";
+export { connectTls, type TlsOptions } from "./tls";
 export { connectUnix } from "./unix";
 export type {
   DomainEventOptions,
