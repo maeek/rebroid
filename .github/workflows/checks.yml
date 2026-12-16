@@ -122,6 +122,10 @@ jobs:
       - name: Run the other workspace tests
         run: pnpm turbo run test --filter='!rebroid-web'
 
+      # Needs gpg, which this runner has; the package's `test` script skips it.
+      - name: Run the libvirt-rpc signature tests
+        run: pnpm --filter @rebroid/libvirt-rpc test:gpg
+
       - name: Save Turbo task results
         if: ${{ github.ref == 'refs/heads/main' }}
         uses: ./.github/actions/save-turbo-cache
