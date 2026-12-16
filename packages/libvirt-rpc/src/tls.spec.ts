@@ -1,6 +1,10 @@
 import { strict as assert } from "node:assert";
-import type { AddressInfo } from "node:net";
-import { after, before, describe, it } from "node:test";
+import {
+  type AddressInfo,
+  createServer as createNetServer,
+  Socket,
+} from "node:net";
+import { after, before, describe, it, mock } from "node:test";
 import { createServer, type Server, type TLSSocket } from "node:tls";
 import { ConnectionClosedError, connectTls } from "./index";
 import {
@@ -52,6 +56,80 @@ describe("connectTls", () => {
     await client.close();
     await daemon.done();
     assert.equal(peerName, "libvirt-client");
+  });
+
+  it("connects to an IP address host without setting a server name", async () => {
+    const daemon = ReplayDaemon.fromFixture("handshake-none");
+    onSecureConnection = (socket) => {
+      socket.write(Buffer.from([1]));
+      socket.pipe(daemon.duplex).pipe(socket);
+    };
+
+    const client = await connectTls(
+      { host: "127.0.0.1", port, ca: authority.cert, ...clientCertificate },
+      { uri: "test:///default" },
+    );
+    await client.close();
+    await daemon.done();
+  });
+
+  it("enables TCP keepalive on the connection", async () => {
+    const daemon = ReplayDaemon.fromFixture("handshake-none");
+    onSecureConnection = (socket) => {
+      socket.write(Buffer.from([1]));
+      socket.pipe(daemon.duplex).pipe(socket);
+    };
+    const setKeepAlive = mock.method(Socket.prototype, "setKeepAlive");
+    try {
+      const client = await connectTls(
+        { host: "localhost", port, ca: authority.cert, ...clientCertificate },
+        { uri: "test:///default" },
+      );
+      await client.close();
+      await daemon.done();
+      assert.ok(
+        setKeepAlive.mock.calls.some((call) => call.arguments[0] === true),
+      );
+    } finally {
+      setKeepAlive.mock.restore();
+    }
+  });
+
+  it("rejects when the TLS handshake does not finish before the timeout", async () => {
+    const accepted: Socket[] = [];
+    const silent = createNetServer((socket) => accepted.push(socket));
+    await new Promise<void>((resolve) =>
+      silent.listen(0, "127.0.0.1", resolve),
+    );
+    const silentPort = (silent.address() as AddressInfo).port;
+    try {
+      await assert.rejects(
+        connectTls(
+          { host: "localhost", port: silentPort, ca: authority.cert },
+          { uri: "test:///default", timeout: 100 },
+        ),
+        (error: unknown) => {
+          assert.ok(error instanceof ConnectionClosedError);
+          assert.equal((error.cause as Error).name, "TimeoutError");
+          return true;
+        },
+      );
+    } finally {
+      for (const socket of accepted) socket.destroy();
+      await new Promise((resolve) => silent.close(resolve));
+    }
+  });
+
+  it("rejects with the signal's reason when aborted while connecting", async () => {
+    onSecureConnection = (socket) => socket.end();
+    const reason = new Error("stop");
+    await assert.rejects(
+      connectTls(
+        { host: "localhost", port, ca: authority.cert },
+        { uri: "test:///default", signal: AbortSignal.abort(reason) },
+      ),
+      (error: unknown) => error === reason,
+    );
   });
 
   it("rejects when the daemon closes instead of accepting the certificate", async () => {

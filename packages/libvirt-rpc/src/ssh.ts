@@ -1,15 +1,34 @@
 import { createHash } from "node:crypto";
 import { Duplex } from "node:stream";
-import { type Channel, Client, type ClientChannel, utils } from "ssh2";
-import { connect, type ConnectOptions, type LibvirtClient } from "./client";
+import {
+  type Channel,
+  Client,
+  type ClientChannel,
+  type ServerHostKeyAlgorithm,
+  utils,
+} from "ssh2";
+import { type ConnectOptions, handshake, type LibvirtClient } from "./client";
 import {
   ConnectionClosedError,
   SshAuthenticationError,
   SshHostKeyMismatchError,
 } from "./errors";
+import { checkAddress, withAttempt } from "./socket";
 
 const DEFAULT_SSH_PORT = 22;
-const DEFAULT_TIMEOUT = 20_000;
+/** SSH-level liveness probes, so a vanished host ends the connection. */
+const KEEPALIVE_INTERVAL = 30_000;
+const KEEPALIVE_COUNT_MAX = 3;
+/** How long a graceful close waits for the peer before dropping the socket. */
+const CLOSE_GRACE = 1_000;
+/** Host key algorithm families, in the order a fingerprint-only pin tries them. */
+const HOST_KEY_FAMILIES = [
+  "ssh-ed25519",
+  "ecdsa-sha2-nistp256",
+  "ecdsa-sha2-nistp384",
+  "ecdsa-sha2-nistp521",
+  "rsa",
+];
 /** libvirt's default system socket, used by the `nc` fallback. */
 const DEFAULT_SOCKET = "/var/run/libvirt/libvirt-sock";
 const DEFAULT_READ_ONLY_SOCKET = "/var/run/libvirt/libvirt-sock-ro";
@@ -30,7 +49,10 @@ export interface SshTarget {
    * The host key the server must present: its OpenSSH fingerprint
    * (`SHA256:...`, as `ssh-keygen -lf` prints it) or its public key line
    * (`ssh-ed25519 AAAA...`). Any other key fails with
-   * `SshHostKeyMismatchError` before the client authenticates.
+   * `SshHostKeyMismatchError` before the client authenticates. A public key
+   * line makes the client accept only that key's algorithm. A fingerprint
+   * does not name an algorithm, so the client tries each key type the server
+   * may hold, with one more connection per mismatching type.
    */
   hostKey: string;
   /**
@@ -40,18 +62,18 @@ export interface SshTarget {
   socketPath?: string;
 }
 
-export interface SshConnectOptions extends ConnectOptions {
-  /**
-   * Milliseconds for the whole connection attempt: TCP, SSH handshake,
-   * authentication, the remote command and the libvirt handshake. Defaults
-   * to 20000.
-   */
-  timeout?: number;
-  /** Aborts the connection attempt; the promise rejects with its reason. */
-  signal?: AbortSignal;
-}
+/**
+ * `timeout` (20 s by default) covers the whole connection attempt: TCP, SSH
+ * handshake, authentication, the remote command and the libvirt handshake.
+ */
+export type SshConnectOptions = ConnectOptions;
 
-type HostKeyMatcher = (key: Buffer) => boolean;
+/** What a pinned host key accepts: its match test and, if known, its algorithms. */
+interface HostKeyPin {
+  matches: (key: Buffer) => boolean;
+  /** The host key algorithms to offer; `null` for a fingerprint-only pin. */
+  algorithms: string[] | null;
+}
 
 /**
  * Connects over SSH, as `qemu+ssh://` does: the remote host runs
@@ -71,67 +93,33 @@ export async function connectSsh(
   target: SshTarget,
   options: SshConnectOptions,
 ): Promise<LibvirtClient> {
-  const { timeout = DEFAULT_TIMEOUT, signal, ...connectOptions } = options;
-  const { host, port = DEFAULT_SSH_PORT } = target;
-  if (host === "" || /[\s\p{Cc}]/u.test(host)) {
-    throw new RangeError(`invalid ssh host ${JSON.stringify(host)}`);
-  }
-  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-    throw new RangeError(`invalid ssh port ${port}`);
-  }
-  if (!Number.isFinite(timeout) || timeout <= 0) {
-    throw new RangeError(`invalid ssh timeout ${timeout}`);
-  }
-  const matchesHostKey = hostKeyMatcher(target.hostKey);
+  const { host } = target;
+  const port = checkAddress("ssh", host, target.port, DEFAULT_SSH_PORT);
+  const pin = parseHostKey(target.hostKey);
   const privateKey = utils.parseKey(target.privateKey, target.passphrase);
   if (privateKey instanceof Error) {
     throw new RangeError(`invalid ssh private key: ${privateKey.message}`);
   }
-  signal?.throwIfAborted();
 
-  const attempt = new AbortController();
-  const timedOut = new DOMException(
-    `ssh connection to ${host}:${port} timed out after ${timeout} ms`,
-    "TimeoutError",
+  return withAttempt(
+    `ssh connection to ${host}:${port}`,
+    options,
+    async (signal) => {
+      const { ssh, channel } = await openPinned(
+        {
+          host,
+          port,
+          username: target.username,
+          privateKey: target.privateKey,
+          passphrase: target.passphrase,
+          command: `sh -c ${shellQuote(remoteScript(target, options))}`,
+        },
+        pin,
+        signal,
+      );
+      return handshake(new SshChannelDuplex(ssh, channel), options, signal);
+    },
   );
-  const timer = setTimeout(() => attempt.abort(timedOut), timeout);
-  const onAbort = () => attempt.abort(signal?.reason);
-  signal?.addEventListener("abort", onAbort, { once: true });
-  try {
-    const ssh = new Client();
-    const channel = await openChannel(
-      ssh,
-      {
-        host,
-        port,
-        username: target.username,
-        privateKey: target.privateKey,
-        passphrase: target.passphrase,
-        matchesHostKey,
-        command: `sh -c ${shellQuote(remoteScript(target, connectOptions))}`,
-      },
-      attempt.signal,
-    );
-    const duplex = new SshChannelDuplex(ssh, channel);
-    const abortHandshake = () => duplex.destroy(attempt.signal.reason);
-    attempt.signal.addEventListener("abort", abortHandshake, { once: true });
-    try {
-      return await connect(duplex, connectOptions);
-    } finally {
-      attempt.signal.removeEventListener("abort", abortHandshake);
-    }
-  } catch (error) {
-    if (signal?.aborted) throw signal.reason;
-    if (attempt.signal.aborted) {
-      throw new ConnectionClosedError("socket-closed", timedOut.message, {
-        cause: timedOut,
-      });
-    }
-    throw error;
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", onAbort);
-  }
 }
 
 interface ChannelRequest {
@@ -140,16 +128,77 @@ interface ChannelRequest {
   username: string;
   privateKey: string | Buffer;
   passphrase: string | Buffer | undefined;
-  matchesHostKey: HostKeyMatcher;
   command: string;
+}
+
+interface OpenChannel {
+  ssh: Client;
+  channel: ClientChannel;
+}
+
+/** The algorithm family of a host key algorithm or key type name. */
+const familyOf = (algorithm: string): string =>
+  algorithm === "ssh-rsa" || algorithm.startsWith("rsa-sha2-")
+    ? "rsa"
+    : algorithm;
+
+const algorithmsOf = (family: string): string[] =>
+  family === "rsa" ? ["rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"] : [family];
+
+/** The key type name at the start of a public key blob. */
+const blobType = (key: Buffer): string =>
+  key.subarray(4, 4 + key.readUInt32BE(0)).toString("latin1");
+
+/**
+ * Opens the channel offering only the pinned key's algorithms. A
+ * fingerprint-only pin names no algorithm, so when the server presents a
+ * key of another type, it retries with the types not yet seen. The first
+ * mismatch is the error when none matches.
+ */
+async function openPinned(
+  request: ChannelRequest,
+  pin: HostKeyPin,
+  signal: AbortSignal,
+): Promise<OpenChannel> {
+  const excluded = new Set<string>();
+  let first: SshHostKeyMismatchError | undefined;
+  for (;;) {
+    let presented: string | null = null;
+    const families = HOST_KEY_FAMILIES.filter((f) => !excluded.has(f));
+    try {
+      return await openChannel(
+        {
+          ...request,
+          hostVerifier: (key) => {
+            presented = blobType(key);
+            return pin.matches(key);
+          },
+          algorithms: pin.algorithms ?? families.flatMap(algorithmsOf),
+        },
+        signal,
+      );
+    } catch (error) {
+      if (!(error instanceof SshHostKeyMismatchError)) throw first ?? error;
+      first ??= error;
+      const family = presented === null ? null : familyOf(presented);
+      if (pin.algorithms !== null || family === null) throw first;
+      if (!families.includes(family) || families.length === 1) throw first;
+      excluded.add(family);
+    }
+  }
+}
+
+interface ChannelAttempt extends ChannelRequest {
+  hostVerifier: (key: Buffer) => boolean;
+  algorithms: string[];
 }
 
 /** Connects, verifies the host key, authenticates and starts the command. */
 function openChannel(
-  ssh: Client,
-  request: ChannelRequest,
+  request: ChannelAttempt,
   signal: AbortSignal,
-): Promise<ClientChannel> {
+): Promise<OpenChannel> {
+  const ssh = new Client();
   return new Promise((resolve, reject) => {
     let presentedKey: string | null = null;
     const cleanup = () => {
@@ -187,6 +236,10 @@ function openChannel(
           "ssh connection closed before the remote command started",
         ),
       );
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
     signal.addEventListener("abort", onAbort, { once: true });
     ssh.on("error", onError);
     ssh.once("close", onClose);
@@ -203,7 +256,7 @@ function openChannel(
           return;
         }
         cleanup();
-        resolve(channel);
+        resolve({ ssh, channel });
       });
     });
     ssh.connect({
@@ -214,8 +267,13 @@ function openChannel(
       passphrase: request.passphrase,
       // The attempt's own timer covers the whole connection.
       readyTimeout: 0,
+      keepaliveInterval: KEEPALIVE_INTERVAL,
+      keepaliveCountMax: KEEPALIVE_COUNT_MAX,
+      algorithms: {
+        serverHostKey: request.algorithms as ServerHostKeyAlgorithm[],
+      },
       hostVerifier: (key: Buffer) => {
-        if (request.matchesHostKey(key)) return true;
+        if (request.hostVerifier(key)) return true;
         presentedKey = fingerprint(key);
         return false;
       },
@@ -227,15 +285,18 @@ function openChannel(
 const fingerprint = (key: Buffer): string =>
   `SHA256:${createHash("sha256").update(key).digest("base64").replace(/=+$/, "")}`;
 
-function hostKeyMatcher(hostKey: string): HostKeyMatcher {
+function parseHostKey(hostKey: string): HostKeyPin {
   const value = hostKey.trim();
   if (/^SHA256:[A-Za-z0-9+/]{43}$/.test(value)) {
-    return (key) => fingerprint(key) === value;
+    return { matches: (key) => fingerprint(key) === value, algorithms: null };
   }
   const parsed = utils.parseKey(value);
   if (!(parsed instanceof Error) && parsed.getPrivatePEM() === null) {
     const expected = parsed.getPublicSSH();
-    return (key) => key.equals(expected);
+    return {
+      matches: (key) => key.equals(expected),
+      algorithms: algorithmsOf(familyOf(parsed.type)),
+    };
   }
   throw new RangeError(
     "invalid ssh host key: expected a SHA256 fingerprint or an OpenSSH public key",
@@ -327,7 +388,16 @@ class SshChannelDuplex extends Duplex {
     error: Error | null,
     callback: (error?: Error | null) => void,
   ): void {
-    this.#ssh.end();
+    if (error) {
+      // The peer is gone or unreachable: a graceful goodbye would wait for it.
+      this.#ssh.destroy();
+    } else {
+      this.#ssh.end();
+      // A dead peer never answers the goodbye, so drop the socket anyway.
+      const timer = setTimeout(() => this.#ssh.destroy(), CLOSE_GRACE);
+      timer.unref();
+      this.#ssh.once("close", () => clearTimeout(timer));
+    }
     callback(error);
   }
 }
