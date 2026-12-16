@@ -27,6 +27,45 @@ export type ProtocolInputs = {
 
 export type Download = (url: string) => Promise<Uint8Array>;
 
+/** The pin file, relative to the package root. */
+export const PIN_FILE = "libvirt-release.json";
+
+const STABLE_VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
+
+/**
+ * libvirt's LIBVIR_VERSION_NUMBER for a stable `x.y.z` release: major *
+ * 1,000,000 + minor * 1,000 + micro. Comparing these numbers orders releases.
+ */
+export function versionNumber(version: string): number {
+  const match = STABLE_VERSION.exec(version);
+  const [major, minor, micro] = (match?.slice(1) ?? []).map(Number);
+  if (
+    major === undefined ||
+    minor === undefined ||
+    micro === undefined ||
+    minor >= 1_000 ||
+    micro >= 1_000
+  ) {
+    throw new Error(`Not a stable libvirt version: ${JSON.stringify(version)}`);
+  }
+  return major * 1_000_000 + minor * 1_000 + micro;
+}
+
+/** Reads and validates the pin file in the package at `root`. */
+export function readPin(root: string): LibvirtPin {
+  return parsePin(readFileSync(join(root, PIN_FILE), "utf8"));
+}
+
+/** Whether `version` is a stable `x.y.z` release libvirt can number. */
+function isStableVersion(version: string): boolean {
+  try {
+    versionNumber(version);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function parsePin(text: string): LibvirtPin {
   const value: unknown = JSON.parse(text);
   const record =
@@ -34,7 +73,7 @@ export function parsePin(text: string): LibvirtPin {
       ? (value as Record<string, unknown>)
       : {};
   const { version, url, sha256 } = record;
-  if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)) {
+  if (typeof version !== "string" || !isStableVersion(version)) {
     throw new Error("libvirt pin: version must be <major>.<minor>.<micro>");
   }
   if (typeof url !== "string" || !url.startsWith("https://")) {
@@ -90,12 +129,6 @@ const ENVELOPES = [
   "src/rpc/virkeepaliveprotocol.x",
 ];
 const PROGRAMS = ["src/remote/remote_protocol.x"];
-
-/** libvirt's LIBVIR_VERSION_NUMBER: major * 1,000,000 + minor * 1,000 + micro. */
-const versionNumber = (version: string): number => {
-  const [major, minor, micro] = version.split(".").map(Number);
-  return major! * 1_000_000 + minor! * 1_000 + micro!;
-};
 
 /** Extracts the release and builds libvirt-api.xml, once per version. */
 function prepareRelease(

@@ -9,20 +9,12 @@
 // Pass --remove-image to remove the image afterwards, and --no-build to use an
 // image built beforehand under that tag (CI builds it with a layer cache).
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-
-interface Release {
-  version: string;
-  url: string;
-  sha256: string;
-}
+import { readPin } from "./libvirt-release.mts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const release = JSON.parse(
-  readFileSync(join(root, "libvirt-release.json"), "utf8"),
-) as Release;
+const release = readPin(root);
 const engine =
   process.env.CONTAINER_ENGINE ||
   (spawnSync("docker", ["--version"], { stdio: "ignore" }).error

@@ -26,10 +26,14 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { invokedDirectly } from "./invoked-directly.mts";
 import {
   fetchBytes,
   loadProtocolInputs,
   parsePin,
+  PIN_FILE,
+  readPin,
+  versionNumber,
   type Download,
   type LibvirtPin,
 } from "./libvirt-release.mts";
@@ -45,26 +49,13 @@ const LIBVIRT_SIGNING_KEYS = [
   "453B65310595562855471199CA68BE8010084C9C",
 ] as const;
 
-const PIN_FILE = "libvirt-release.json";
 const KEY_FILE = "libvirt-signing-keys.asc";
-const STABLE_VERSION = /^\d+\.\d+\.\d+$/;
 
 export type LibvirtRelease = {
   version: string;
   url: string;
   signatureUrl: string;
 };
-
-/** Orders `x.y.z` versions numerically. */
-function compareVersions(left: string, right: string): number {
-  const a = left.split(".").map(Number);
-  const b = right.split(".").map(Number);
-  for (let index = 0; index < 3; index++) {
-    const difference = (a[index] ?? 0) - (b[index] ?? 0);
-    if (difference !== 0) return Math.sign(difference);
-  }
-  return 0;
-}
 
 const releaseOf = (version: string): LibvirtRelease => ({
   version,
@@ -85,7 +76,7 @@ export function latestStableRelease(listing: string): LibvirtRelease {
     .map((file) => /^libvirt-(\d+\.\d+\.\d+)\.tar\.xz$/.exec(file)?.[1])
     .filter((version): version is string => version !== undefined)
     .filter((version) => files.has(`libvirt-${version}.tar.xz.asc`))
-    .sort(compareVersions);
+    .sort((left, right) => versionNumber(left) - versionNumber(right));
   const latest = versions.at(-1);
   if (!latest) {
     throw new Error(`${DOWNLOAD_BASE} lists no signed libvirt release`);
@@ -179,17 +170,15 @@ export async function updatePin({
   fingerprints?: readonly string[];
 }): Promise<UpdateResult> {
   const pinPath = join(root, PIN_FILE);
-  const current = parsePin(readFileSync(pinPath, "utf8")).version;
-  if (version !== undefined && !STABLE_VERSION.test(version)) {
-    throw new Error(`Not a stable libvirt version: ${JSON.stringify(version)}`);
-  }
+  const current = readPin(root).version;
+  if (version !== undefined) versionNumber(version);
   const release =
     version === undefined
       ? latestStableRelease(
           new TextDecoder().decode(await download(DOWNLOAD_BASE)),
         )
       : releaseOf(version);
-  if (compareVersions(release.version, current) <= 0) {
+  if (versionNumber(release.version) <= versionNumber(current)) {
     return { update: false, written: false, current, version: release.version };
   }
 
@@ -245,17 +234,13 @@ async function encodingDiff({
   const { encodingChanges } = await import("./generator/generate.mts");
   const cacheDirectory = join(root, ".cache");
   const allowlist = readFileSync(join(root, "scripts/allowlist.txt"), "utf8");
-  const pin = parsePin(readFileSync(join(root, PIN_FILE), "utf8"));
+  const pin = readPin(root);
   const before = await loadProtocolInputs({ pin: oldPin, cacheDirectory });
   const after = await loadProtocolInputs({ pin, cacheDirectory });
   return encodingChanges({ ...before, allowlist }, { ...after, allowlist });
 }
 
-const invokedDirectly =
-  process.argv[1] !== undefined &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (invokedDirectly) {
+if (invokedDirectly(import.meta.url)) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -269,7 +254,7 @@ if (invokedDirectly) {
   const print = (value: unknown): void =>
     console.log(JSON.stringify(value, null, 2));
   if (command === "current") {
-    print(parsePin(readFileSync(join(root, PIN_FILE), "utf8")));
+    print(readPin(root));
   } else if (command === "bump") {
     print(
       await updatePin({

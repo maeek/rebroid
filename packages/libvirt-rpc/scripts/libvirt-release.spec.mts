@@ -10,7 +10,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { ensureTarball, parsePin } from "./libvirt-release.mts";
+import {
+  ensureTarball,
+  parsePin,
+  readPin,
+  versionNumber,
+} from "./libvirt-release.mts";
 
 const tarball = Buffer.from("pretend this is libvirt-12.10.0.tar.xz");
 const sha256 = createHash("sha256").update(tarball).digest("hex");
@@ -40,6 +45,45 @@ describe("parsePin", () => {
         ),
       /url/,
     );
+  });
+});
+
+describe("readPin", () => {
+  let root: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "libvirt-pin-"));
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it("reads libvirt-release.json from the package root", () => {
+    writeFileSync(join(root, "libvirt-release.json"), JSON.stringify(pin));
+    assert.deepEqual(readPin(root), pin);
+  });
+
+  it("validates the pin it reads", () => {
+    writeFileSync(
+      join(root, "libvirt-release.json"),
+      JSON.stringify({ ...pin, version: "latest" }),
+    );
+    assert.throws(() => readPin(root), /version/);
+  });
+});
+
+describe("versionNumber", () => {
+  it("is libvirt's LIBVIR_VERSION_NUMBER", () => {
+    assert.equal(versionNumber("12.10.0"), 12_010_000);
+    assert.equal(versionNumber("9.0.3"), 9_000_003);
+  });
+
+  it("orders versions numerically, not as text", () => {
+    assert.ok(versionNumber("12.10.0") > versionNumber("12.9.0"));
+    assert.ok(versionNumber("12.0.0") > versionNumber("11.10.1"));
+  });
+
+  it("rejects anything but a stable x.y.z version libvirt can number", () => {
+    for (const bad of ["12.10", "12.10.0-rc1", "1.1000.0", "v12.10.0"]) {
+      assert.throws(() => versionNumber(bad), /version/, bad);
+    }
   });
 });
 

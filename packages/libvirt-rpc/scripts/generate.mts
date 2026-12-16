@@ -14,9 +14,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveConfig } from "prettier";
 import { generate } from "./generator/generate.mts";
+import { invokedDirectly } from "./invoked-directly.mts";
 import {
   loadProtocolInputs,
-  parsePin,
+  readPin,
   type ProtocolInputs,
 } from "./libvirt-release.mts";
 
@@ -67,15 +68,11 @@ export async function regenerate({
   return changed;
 }
 
-const invokedDirectly =
-  process.argv[1] !== undefined &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (invokedDirectly) {
+if (invokedDirectly(import.meta.url)) {
   const check = process.argv.includes("--check");
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const inputs = await loadProtocolInputs({
-    pin: parsePin(readFileSync(join(root, "libvirt-release.json"), "utf8")),
+    pin: readPin(root),
     cacheDirectory: join(root, ".cache"),
   });
   const changed = await regenerate({ root, inputs, check });
