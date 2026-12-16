@@ -15,7 +15,8 @@ const featureFlagKeyNames: Record<FeatureFlagKey, true> = {
   'feature.workflows': true,
   'feature.resource-quota': true,
   'feature.external-devices': true,
-  'feature.display-webrtc': true
+  'feature.display-webrtc': true,
+  'feature.virtual-machines': true
 }
 const featureFlagKey = z.enum(Object.keys(featureFlagKeyNames) as [FeatureFlagKey, ...FeatureFlagKey[]])
 

@@ -14,6 +14,7 @@
     "imageBuilder": "Image builder",
     "firewall": "Firewall enforcement",
     "egressGateways": "Egress gateways",
+    "virtualMachines": "Virtual machines",
     "resourceQuota": "Resource quota"
   },
   "groups": {
