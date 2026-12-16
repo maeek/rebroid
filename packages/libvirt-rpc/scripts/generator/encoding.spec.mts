@@ -119,4 +119,24 @@ describe("encodingChanges", () => {
     );
     assert.deepEqual(changes(PROGRAM, envelope), ["virnetprotocol.x"]);
   });
+
+  it("treats a fixed char array as the same wire encoding as int elements", () => {
+    const withChars = PROGRAM.replace(
+      "unsigned int flags;\n};",
+      "unsigned int flags;\n    char model[32];\n};",
+    );
+    const withInts = withChars.replace("char model[32]", "int model[32]");
+    assert.deepEqual(encodingChanges(input(withInts), input(withChars)), []);
+  });
+
+  it("reports a char array that changes length", () => {
+    const before = PROGRAM.replace(
+      "unsigned int flags;\n};",
+      "unsigned int flags;\n    char model[32];\n};",
+    );
+    assert.deepEqual(
+      encodingChanges(input(before), input(before.replace("[32]", "[64]"))),
+      ["REMOTE_PROC_DOMAIN_GET_XML_DESC"],
+    );
+  });
 });
