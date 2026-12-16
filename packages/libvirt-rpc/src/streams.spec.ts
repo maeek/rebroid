@@ -219,7 +219,7 @@ describe("streams", () => {
 
   it("upload fails with the daemon's stream error", async () => {
     const daemon = ReplayDaemon.fromFixture("upload-daemon-error");
-    const client = await open(daemon);
+    const client = await connect(daemon.duplex, { uri: "storage:///system" });
 
     const { stream } = await client.storageVolUpload({
       vol,
@@ -249,7 +249,7 @@ describe("streams", () => {
         int1: 28,
       },
     );
-    assert.deepEqual(await client.connectGetType(), { type: "TEST" });
+    assert.deepEqual(await client.connectGetType(), { type: "storage" });
 
     await client.close();
     await daemon.done();

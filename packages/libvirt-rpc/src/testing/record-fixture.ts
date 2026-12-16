@@ -1,8 +1,13 @@
 // Records a fixture from a real libvirt daemon:
 //
-//   pnpm --filter @rebroid/libvirt-rpc record <socket> <scenario> [output]
+//   pnpm --filter @rebroid/libvirt-rpc record <socket> <scenario> [output] [--uri <uri>]
 //
-// The client runs a scripted scenario over a tap on the Unix socket; every
+// <socket> is a Unix socket path or `tcp://<host>:<port>` for a daemon with
+// `listen_tcp` and `auth_tcp = "none"`, such as the integration image. `--uri`
+// replaces the scenario's URI, for example `storage:///system` for the stream
+// scenarios against the integration image.
+//
+// The client runs a scripted scenario over a tap on the socket; every
 // frame either side sends becomes a `tx`/`rx` line with a short description.
 // The output defaults to fixtures/<scenario>.fixture. Event scenarios
 // trigger changes with `virsh` (on PATH) over a second, unrecorded
@@ -10,10 +15,11 @@
 //
 // Most scenarios open test:///default. The stream scenarios open
 // qemu:///session and need a started directory pool named "rpc" holding a
-// raw volume "disk.img" of at least 4 KiB.
+// raw volume "disk.img" of at least 4 KiB. upload-daemon-error writes past
+// the requested length, which the daemon fails with a stream error.
 import { execFile } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { createConnection } from "node:net";
+import { createConnection, type Socket } from "node:net";
 import { join } from "node:path";
 import { Duplex, Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
@@ -95,6 +101,19 @@ const scenarios: Record<string, Scenario> = {
       flags: 0,
     });
     await pipeline(Readable.from([Buffer.from("hello libvirt\n")]), stream);
+  }),
+  "upload-daemon-error": session(async (client) => {
+    const { stream } = await client.storageVolUpload({
+      vol,
+      offset: 0n,
+      length: 4n,
+      flags: 0,
+    });
+    await pipeline(
+      Readable.from([Buffer.from("more than four bytes")]),
+      stream,
+    ).catch(() => {});
+    await client.connectGetType();
   }),
   "download-finish": session(async (client) => {
     const { stream } = await client.storageVolDownload({
@@ -207,8 +226,15 @@ const describe = (frame: Buffer): string => {
   return `${type} ${procedure} serial ${header.serial} status ${header.status}`;
 };
 
-function tap(path: string, recording: Recording): Duplex {
-  const socket = createConnection({ path });
+/** Opens a Unix socket path or a `tcp://<host>:<port>` address. */
+function openSocket(address: string): Socket {
+  if (!address.startsWith("tcp://")) return createConnection({ path: address });
+  const { hostname, port } = new URL(address);
+  return createConnection({ host: hostname, port: Number(port) });
+}
+
+function tap(address: string, recording: Recording): Duplex {
+  const socket = openSocket(address);
   const outgoing = new FrameDecoder();
   const incoming = new FrameDecoder();
   const record = (direction: "tx" | "rx", frames: Buffer[]): void => {
@@ -239,23 +265,30 @@ function tap(path: string, recording: Recording): Duplex {
 }
 
 async function main(): Promise<void> {
-  const [socketPath, name, output] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const uriFlag = args.indexOf("--uri");
+  const uriOverride = uriFlag === -1 ? undefined : args[uriFlag + 1];
+  if (uriFlag !== -1) args.splice(uriFlag, 2);
+  const [socketPath, name, output] = args;
   const scenario = name === undefined ? undefined : scenarios[name];
   if (socketPath === undefined || name === undefined || !scenario) {
     throw new Error(
-      `usage: record <socket> <${Object.keys(scenarios).join("|")}> [output]`,
+      `usage: record <socket|tcp://host:port> <${Object.keys(scenarios).join("|")}> [output] [--uri <uri>]`,
     );
   }
   const recording: Recording = {
     lines: [],
     mark: (label) => recording.lines.push(`@ ${label}`),
   };
-  const { uri, run } =
+  const { uri: scenarioUri, run } =
     typeof scenario === "function"
       ? { uri: "test:///default", run: scenario }
       : scenario;
+  const uri = uriOverride ?? scenarioUri;
   const client = await connect(tap(socketPath, recording), { uri });
-  const virshUri = `test+unix:///default?socket=${socketPath}`;
+  const virshUri = socketPath.startsWith("tcp://")
+    ? `test+tcp://${new URL(socketPath).host}/default`
+    : `test+unix:///default?socket=${socketPath}`;
   await run(client, recording, {
     virsh: async (...args) => {
       await promisify(execFile)("virsh", ["-c", virshUri, ...args]);
