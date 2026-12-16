@@ -27,11 +27,41 @@ const orchestratorDomains = [
   "docker-maintenance",
   "egress-gateways",
   "health",
+  "libvirt",
   "metrics",
   "network-policy",
   "scheduled-tasks",
   "settings",
   "system-resources",
+  "virtual-machines",
+];
+const deviceDomains = [
+  "android-apps",
+  "apk",
+  "container-images",
+  "device-runtime",
+  "display-sidecar-adb",
+  "docker",
+  "docker-maintenance",
+  "egress-gateways",
+  "network-policy",
+];
+const vmDomains = ["libvirt", "virtual-machines"];
+const orchestratorDomainPath = (domains) =>
+  `^apps/orchestrator/src/(?:${domains.join("|")})/`;
+const noDeviceVmImports = [
+  {
+    name: "no-orchestrator-vm-to-device-imports",
+    severity: "error",
+    from: { path: orchestratorDomainPath(vmDomains) },
+    to: { path: orchestratorDomainPath(deviceDomains) },
+  },
+  {
+    name: "no-orchestrator-device-to-vm-imports",
+    severity: "error",
+    from: { path: orchestratorDomainPath(deviceDomains) },
+    to: { path: orchestratorDomainPath(vmDomains) },
+  },
 ];
 const noCrossOrchestratorPersistenceImports = orchestratorDomains.flatMap(
   (fromDomain) =>
@@ -86,6 +116,7 @@ module.exports = {
     },
     ...noCrossWebFeatureImports,
     ...noCrossOrchestratorPersistenceImports,
+    ...noDeviceVmImports,
     {
       name: "orchestrator-ports-do-not-import-adapters",
       severity: "error",
@@ -118,6 +149,15 @@ module.exports = {
       from: { path: "^apps/orchestrator/src/(?!docker/)" },
       to: {
         path: "^apps/orchestrator/src/docker/(?!contracts/|docker\\.module\\.ts$|docker\\.types\\.ts$)",
+        dependencyTypesNot: ["type-only"],
+      },
+    },
+    {
+      name: "orchestrator-libvirt-only-through-public-surface",
+      severity: "error",
+      from: { path: "^apps/orchestrator/src/(?!libvirt/)" },
+      to: {
+        path: "^apps/orchestrator/src/libvirt/(?!contracts/|libvirt\\.module\\.ts$)",
         dependencyTypesNot: ["type-only"],
       },
     },

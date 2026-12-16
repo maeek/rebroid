@@ -363,6 +363,61 @@ describe('FeatureFlagsService', () => {
     ).toMatchObject({ supported: false, effective: false });
   });
 
+  describe('virtual machines', () => {
+    const virtualMachines = async (localHostEnabled: boolean) => {
+      const service = new FeatureFlagsService(
+        new SettingsStoreStub(settings()) as never,
+        {
+          get: (key: string) =>
+            key === 'app.libvirt.localHostEnabled'
+              ? localHostEnabled
+              : undefined,
+        } as never,
+      );
+      await service.onModuleInit();
+      return service;
+    };
+    const state = (service: FeatureFlagsService) =>
+      service
+        .getManifest()
+        .features.find(({ key }) => key === 'feature.virtual-machines');
+
+    it('is unsupported while the local host is disabled', async () => {
+      const service = await virtualMachines(false);
+      expect(state(service)).toMatchObject({
+        owner: 'virtual-machines',
+        control: 'runtime',
+        disablePolicy: 'block_new',
+        enabled: false,
+        supported: false,
+        effective: false,
+      });
+      await expect(
+        service.update({
+          revision: 0,
+          changes: [{ key: 'feature.virtual-machines', enabled: true }],
+        }),
+      ).rejects.toMatchObject({ response: { code: 'feature_unsupported' } });
+    });
+
+    it('is supported but off by default once the local host is enabled', async () => {
+      const service = await virtualMachines(true);
+      expect(state(service)).toMatchObject({
+        enabled: false,
+        supported: true,
+        effective: false,
+      });
+      expect(() => service.assertEnabled('feature.virtual-machines')).toThrow(
+        FeatureDisabledException,
+      );
+      await service.update({
+        revision: 0,
+        changes: [{ key: 'feature.virtual-machines', enabled: true }],
+      });
+      expect(state(service)).toMatchObject({ enabled: true, effective: true });
+    });
+  });
+
   describe('disable blockers', () => {
     const inUse = new ConflictException({ code: 'egress_gateways_in_use' });
 

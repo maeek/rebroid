@@ -8,6 +8,7 @@ export const featureOwners = [
   'container-images',
   'display',
   'android-apps',
+  'virtual-machines',
 ] as const;
 
 export interface FeatureFlagDefinition {
@@ -108,6 +109,15 @@ const definitions = {
     owner: 'display',
     defaultEnabled: true,
     disablePolicy: 'drain_active',
+  },
+  'feature.virtual-machines': {
+    ...permanentRuntimeFlag,
+    description: 'Virtual machines on libvirt hosts.',
+    owner: 'virtual-machines',
+    defaultEnabled: false,
+    disablePolicy: 'block_new',
+    // Only the local host counts until remote hosts exist.
+    supportConfigKey: 'app.libvirt.localHostEnabled',
   },
 } as const;
 

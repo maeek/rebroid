@@ -29,7 +29,7 @@ browser ──HTTPS──▶ edge (nginx)
 | `apps/egress-adapter`  | Shell                      | Forwards an egress gateway's traffic out of its VPN container's tunnel, never out of Docker networks. |
 | `deploy/edge`          | nginx                      | TLS termination and routing.                                                                          |
 | `deploy/app`           | Dockerfile, Node.js        | The app image and its supervisor: orchestrator, web and edge in one container, or the firewall agent. |
-| `packages/*`           | TypeScript                 | Shared code in `@rebroid/core` and generated, type-only API contracts.                                |
+| `packages/*`           | TypeScript                 | Shared code in `@rebroid/core`, standalone protocol libraries and generated, type-only API contracts. |
 
 ### Images and services
 
@@ -42,6 +42,8 @@ Services authenticate to each other with a shared secret that the orchestrator g
 ### Shared code
 
 `packages/core` (`@rebroid/core`) holds framework-neutral code shared by the apps, grouped into `android`, `automation` and `firewall`. Import it through public subpaths such as `@rebroid/core/automation/definition`; the package's `exports` map blocks internal modules. Type checks, the web build and the web and orchestrator tests resolve its TypeScript source through the `@rebroid/source` export condition, so they need no package build. Node service builds, the display sidecar and firewall agent tests, and the images run its compiled `dist`, which `pnpm build` produces first.
+
+A standalone protocol library, such as a client for an external service's wire protocol, gets its own package instead. It contains no Rebroid concepts (no NestJS, Rebroid logging, configuration, failure codes or feature flags), depends on as little as possible, owns its tests, and uses the same `exports` map and `@rebroid/source` condition as `@rebroid/core`. Its licence follows its upstream when it is derived from upstream files: a package generated from LGPL protocol definitions is LGPL-2.1-or-later. One consumer is enough; that app's module adapts it to Rebroid and translates its errors.
 
 ### Egress gateways
 
@@ -56,6 +58,23 @@ An egress gateway routes a device's internet traffic through a VPN container the
 - **Web** has the gateway admin page under Networking, the Internet route section of the device Network tab and the create form, with DTOs in `apps/web/src/shared/contracts/egress-gateways.ts`.
 
 Changes to the adapter's rules, the agent's routing rules, their install and removal order, or the health check need the adapter's [manual verification](apps/egress-adapter/README.md#manual-verification) on a native Linux host.
+
+### Virtual machines
+
+Virtual machines run on libvirt hosts, beside devices and not behind a shared backend interface. Two orchestrator modules own them:
+
+- **`libvirt`** is the adapter. It alone imports `@rebroid/libvirt-rpc` and handles libvirt XML and error numbers. Its `contracts` folder speaks Rebroid's language (hosts, machines, networks, storage), never libvirt domains.
+- **`virtual-machines`** is the domain and depends only on those contracts. Its own `contracts` folder holds what other modules may use later.
+
+`pnpm boundaries` enforces the rules:
+
+- Outside `libvirt`, code imports only `libvirt/contracts` and `libvirt.module.ts`. Type-only imports are exempt, as for `docker`.
+- Neither module imports device code (`android-apps`, `apk`, `docker`, `docker-maintenance`, `device-runtime`, `container-images`, `egress-gateways`, `network-policy`, `display-sidecar-adb`), and device code never imports them.
+- Both modules are in the cross-module persistence rule, so no module reads another's tables or entities.
+
+Platform modules (scheduled tasks, health) don't import domain modules. Each domain registers its scheduled-task actions and health checks through a small contribution port the platform module owns. The one shared concept is the owner's open-machine limit: a platform ledger module sums counters that `android-apps` and `virtual-machines` register, inside the reservation transaction. Neither domain reads the other's tables.
+
+`feature.virtual-machines` is owned by `virtual-machines`, runtime-controlled, off by default and `block_new`. It is supported only while the local host is enabled: set `LIBVIRT_LOCAL_HOST_ENABLED=true`, and mount the host's libvirt socket directory into the `rebroid` container at `LIBVIRT_SOCKET_DIR` (default `/var/run/libvirt`, an absolute path). The orchestrator validates both at startup. Remote hosts will also count as support once they exist.
 
 ### Console design
 
