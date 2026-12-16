@@ -62,6 +62,7 @@ export class Connection implements ProcedureTransport {
   readonly #decoder = new FrameDecoder();
   readonly #pending = new Map<number, PendingCall>();
   readonly #streams = new Map<number, OpenStream>();
+  #subscribed: () => boolean = () => false;
   /** Streams whose reader is behind; the transport stays paused for them. */
   readonly #pausedBy = new Set<number>();
   #serial = 0;
@@ -199,9 +200,16 @@ export class Connection implements ProcedureTransport {
     this.#keepaliveTimer.unref();
   }
 
-  /** Routes REMOTE MESSAGE packets to `handler`; there is one per connection. */
-  setMessageHandler(handler: MessageHandler): void {
+  /**
+   * Routes REMOTE MESSAGE packets to `handler`; there is one per connection.
+   * `subscribed` reports live subscriptions, which a read stream would stall.
+   */
+  setMessageHandler(
+    handler: MessageHandler,
+    subscribed: () => boolean = () => false,
+  ): void {
     this.#messageHandler = handler;
+    this.#subscribed = subscribed;
   }
 
   /** Fails every pending call with a local-close error and ends the transport. */
@@ -251,9 +259,11 @@ export class Connection implements ProcedureTransport {
     });
   }
 
-  /** Whether other work shares the connection: pending calls or open streams. */
+  /** Whether other work shares the connection: calls, streams or events. */
   #inUse(): boolean {
-    return this.#pending.size > 0 || this.#streams.size > 0;
+    return (
+      this.#pending.size > 0 || this.#streams.size > 0 || this.#subscribed()
+    );
   }
 
   /** Encodes a CALL frame; bad arguments throw a RangeError and use no serial. */

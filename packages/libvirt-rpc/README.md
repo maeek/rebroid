@@ -27,7 +27,7 @@ Protocol limits callers must plan for:
 
 - **Abort only stops waiting.** libvirt has no call cancellation. An aborted call still runs on the daemon, and its late reply is dropped. Reconcile state afterwards.
 - **The daemon limits concurrent calls per client** (`max_client_requests`, default 5). Keep slow calls off a connection that also carries events.
-- **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls or open streams unless the call passes `allowSharedConnection: true`. Use `openDedicatedStream` instead.
+- **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls, open streams or event subscriptions unless the call passes `allowSharedConnection: true`. Use `openDedicatedStream` instead.
 
 ## Streams
 

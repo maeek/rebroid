@@ -323,8 +323,9 @@ export class EventHub {
         this.#byProcedure.set(definition.info.number, { family, definition });
       }
     }
-    connection.setMessageHandler((procedure, payload) =>
-      this.#dispatch(procedure, payload),
+    connection.setMessageHandler(
+      (procedure, payload) => this.#dispatch(procedure, payload),
+      () => this.#byKey.size > 0,
     );
     void connection.closed.then((error) => {
       this.#closed = true;

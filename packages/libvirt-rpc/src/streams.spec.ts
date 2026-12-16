@@ -10,6 +10,7 @@ import { setImmediate as tick } from "node:timers/promises";
 import {
   connect,
   ConnectionClosedError,
+  DomainEventID,
   ErrorDomain,
   ErrorNumber,
   LibvirtError,
@@ -421,6 +422,27 @@ describe("streams", () => {
       { code: ErrorNumber.ERR_NO_STORAGE_VOL },
     );
 
+    await daemon.done();
+  });
+
+  it("refuses a download on a connection with event subscriptions", async () => {
+    const daemon = ReplayDaemon.fromFixture("domain-events-lifecycle");
+    const client = await connect(daemon.duplex, { uri: "test:///default" });
+
+    const events = await client.domainEvents(DomainEventID.LIFECYCLE);
+    await daemon.reached("registered");
+    await assert.rejects(
+      client.storageVolDownload({ vol, offset: 0n, length: 0n, flags: 0 }),
+      { message: /dedicated connection/ },
+    );
+    daemon.resume();
+    let received = 0;
+    for await (const _event of events) {
+      received += 1;
+      if (received === 2) break;
+    }
+
+    await client.close();
     await daemon.done();
   });
 });
