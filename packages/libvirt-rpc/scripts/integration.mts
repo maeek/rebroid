@@ -25,7 +25,9 @@ const image = `localhost/rebroid/libvirt-rpc-daemon:${release.version}`;
 const step = (command: string, args: string[], env = process.env): void => {
   const result = spawnSync(command, args, { cwd: root, env, stdio: "inherit" });
   if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
+  if (result.status !== 0) {
+    throw new Error(`${command} exited with ${result.status ?? result.signal}`);
+  }
 };
 
 if (process.argv.includes("--no-build")) {
@@ -44,6 +46,7 @@ if (process.argv.includes("--no-build")) {
     join(root, "integration"),
   ]);
 }
+
 try {
   step(
     process.execPath,
@@ -60,6 +63,9 @@ try {
       LIBVIRT_RPC_DAEMON_VERSION: release.version,
     },
   );
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
 } finally {
   if (process.argv.includes("--remove-image")) {
     spawnSync(engine, ["rmi", image], { stdio: "inherit" });
