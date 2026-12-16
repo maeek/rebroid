@@ -34,6 +34,7 @@ import type {
   StoragePoolSummary,
   VolumeSummary,
 } from '../../libvirt/contracts/libvirt-storage';
+import type { MachineAnnotation } from '../metadata/machine-metadata.rules';
 import { type Caller, canSeeMachine } from '../scope/caller';
 import { KeyedDebounce } from './keyed-debounce';
 import { MACHINE_OWNERSHIP, type MachineOwnership } from './machine-ownership';
@@ -130,7 +131,9 @@ const objectKey = (change: { kind: string; uuid: string }) =>
  * `all` only. Detail and XML are read from libvirt on request.
  *
  * Public surface: `listMachines`, `getMachine`, `getMachineXml`, `listNetworks`,
- * `listStoragePools`, `listVolumes`, `hostStatuses` and `subscribe`.
+ * `listStoragePools`, `listVolumes`, `hostStatuses`, `subscribe`, and for the
+ * metadata service `annotationOf`, `snapshotOf`, `liveHostIds` and
+ * `refreshMachineView`.
  */
 @Injectable()
 export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
@@ -211,6 +214,48 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
   /** The owner of a machine, for responses. */
   ownerOf(ref: MachineRef): string | null {
     return this.ownership.ownerOf(ref);
+  }
+
+  /** Owner, tags and note of a machine, for responses. */
+  annotationOf(ref: MachineRef): MachineAnnotation {
+    const { tags, note } = this.ownership.metadataOf?.(ref) ?? {
+      tags: [],
+      note: '',
+    };
+    return { ownerUserId: this.ownership.ownerOf(ref), tags, note };
+  }
+
+  /**
+   * What a host's snapshot says now: the machine ids it holds and whether it
+   * is live (connected and following events). Null before the host's first
+   * build, or for an unknown host.
+   */
+  snapshotOf(
+    hostId: HostId,
+  ): { live: boolean; machineIds: ReadonlySet<string> } | null {
+    const entry = this.entries.get(hostId);
+    if (!entry?.built) return null;
+    const host = this.hosts.list().find((candidate) => candidate.id === hostId);
+    return {
+      live: host?.state.state === 'connected' && entry.live,
+      machineIds: new Set(entry.machines.keys()),
+    };
+  }
+
+  /** Hosts whose snapshot is live. */
+  liveHostIds(): HostId[] {
+    return [...this.entries.keys()].filter(
+      (hostId) => this.snapshotOf(hostId)?.live,
+    );
+  }
+
+  /**
+   * Announces a machine again after its owner, tags or note changed, so
+   * streams show the new values (and drop it for a user who lost sight of it).
+   */
+  refreshMachineView(ref: MachineRef) {
+    const machine = this.entries.get(ref.hostId)?.machines.get(ref.uuid);
+    if (machine) this.emit({ kind: 'machine', machine });
   }
 
   /** `NotFound` for a machine outside the caller's scope, as for one that does not exist. */

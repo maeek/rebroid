@@ -113,6 +113,40 @@ describe('appConfig', () => {
     });
   });
 
+  describe('virtual machine record cleanup', () => {
+    const withGrace = (value: string | undefined, check: () => void) => {
+      const previous = process.env.VM_ORPHAN_GRACE_DAYS;
+      try {
+        if (value === undefined) delete process.env.VM_ORPHAN_GRACE_DAYS;
+        else process.env.VM_ORPHAN_GRACE_DAYS = value;
+        check();
+      } finally {
+        if (previous === undefined) delete process.env.VM_ORPHAN_GRACE_DAYS;
+        else process.env.VM_ORPHAN_GRACE_DAYS = previous;
+      }
+    };
+
+    it('waits 30 days by default and takes a configured number of days', () => {
+      withGrace(undefined, () =>
+        expect(load()).toMatchObject({
+          virtualMachines: { orphanGraceDays: 30 },
+        }),
+      );
+      withGrace('7', () =>
+        expect(load()).toMatchObject({
+          virtualMachines: { orphanGraceDays: 7 },
+        }),
+      );
+    });
+
+    it.each(['0', '-1', '3651', '1.5', 'soon'])(
+      'rejects %s at startup',
+      (value) => {
+        withGrace(value, () => expect(() => load()).toThrow());
+      },
+    );
+  });
+
   describe('Android container profile', () => {
     const keys = ['REDROID_CONTAINER_PROFILE', 'REDROID_PRIVILEGED'] as const;
     const withEnvironment = (

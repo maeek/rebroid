@@ -1,0 +1,412 @@
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
+import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
+import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
+import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import type { InventoryReadEvent } from '../inventory/inventory-read-types';
+import type { Caller } from '../scope/caller';
+import { openMetadataDatabase } from '../testing/metadata-database';
+import { machineMetadataLimits } from './machine-metadata.rules';
+import { MachineMetadataService } from './machine-metadata.service';
+import { MachineMetadataStore } from './machine-metadata.store';
+
+const [seedA, seedB] = seedHosts(['a', 'b']);
+const web = { hostId: 'a', uuid: seedA.machines[0].uuid };
+const db = { hostId: 'a', uuid: seedA.machines[1].uuid };
+const ci = { hostId: 'b', uuid: seedB.machines[0].uuid };
+
+const admin: Caller = { userId: 'admin', scope: 'all' };
+const alice: Caller = { userId: 'alice', scope: 'owner' };
+const bob: Caller = { userId: 'bob', scope: 'owner' };
+
+const day = 86_400_000;
+
+const flush = async () => {
+  for (let turn = 0; turn < 5; turn += 1) {
+    await jest.advanceTimersByTimeAsync(0);
+    await new Promise((resolve) => setImmediate(resolve));
+  }
+};
+const later = async (ms: number) => {
+  await jest.advanceTimersByTimeAsync(ms);
+  await flush();
+};
+
+const setup = async ({ graceDays = 30 }: { graceDays?: number } = {}) => {
+  const database = await openMetadataDatabase();
+  const fake = new InMemoryLibvirt([
+    { id: 'a', seed: seedA },
+    { id: 'b', seed: seedB },
+  ]);
+  const start = async () => {
+    const store = new MachineMetadataStore(database.repository);
+    await store.onModuleInit();
+    const model = new InventoryReadModel(
+      fake.hostsPort,
+      fake.inventoryPort,
+      fake.eventsPort,
+      store,
+    );
+    const service = new MachineMetadataService(store, model, {
+      get: () => graceDays,
+    } as unknown as ConfigService);
+    model.onModuleInit();
+    service.onModuleInit();
+    await flush();
+    return { store, model, service };
+  };
+  const parts = await start();
+  const events: InventoryReadEvent[] = [];
+  parts.model.subscribe((event) => events.push(event));
+  return { ...parts, fake, database, events, restart: start };
+};
+
+describe('MachineMetadataService', () => {
+  let open: Awaited<ReturnType<typeof setup>>;
+
+  beforeEach(() => {
+    jest.useFakeTimers({
+      doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+    });
+    jest.setSystemTime(new Date('2026-12-17T10:00:00.000Z'));
+  });
+
+  afterEach(async () => {
+    await open.database.db.destroy();
+    jest.useRealTimers();
+  });
+
+  describe('merging into reads and scoping by owner', () => {
+    it('gives a machine without a row no owner, tags or note', async () => {
+      open = await setup();
+
+      expect(open.model.annotationOf(web)).toEqual({
+        ownerUserId: null,
+        tags: [],
+        note: '',
+      });
+      expect(open.model.listMachines(alice).machines).toEqual([]);
+      expect(open.model.listMachines(admin).machines).toHaveLength(5);
+    });
+
+    it('shows an owner their machines with the tags and note', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+      await open.service.updateMetadata(alice, web, {
+        tags: ['prod', ' web '],
+        note: ' the front end ',
+      });
+
+      expect(open.model.annotationOf(web)).toEqual({
+        ownerUserId: 'alice',
+        tags: ['prod', 'web'],
+        note: 'the front end',
+      });
+      expect(
+        open.model.listMachines(alice).machines.map(({ uuid }) => uuid),
+      ).toEqual([web.uuid]);
+      expect(open.model.listMachines(bob).machines).toEqual([]);
+      await expect(open.model.getMachine(bob, web)).rejects.toMatchObject({
+        kind: 'NotFound',
+      });
+    });
+
+    it('moves a machine to its new owner and announces the change', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+      open.events.length = 0;
+
+      await open.service.assignOwner(admin, web, 'bob');
+
+      expect(open.model.isVisible(alice, web)).toBe(false);
+      expect(open.model.isVisible(bob, web)).toBe(true);
+      expect(open.events).toEqual([
+        expect.objectContaining({
+          kind: 'machine',
+          machine: expect.objectContaining({ uuid: web.uuid }),
+        }),
+      ]);
+    });
+
+    it('keeps rows across a restart of the service', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+      await open.service.updateMetadata(admin, web, {
+        tags: ['kept'],
+        note: 'n',
+      });
+
+      const again = await open.restart();
+
+      expect(again.model.annotationOf(web)).toEqual({
+        ownerUserId: 'alice',
+        tags: ['kept'],
+        note: 'n',
+      });
+    });
+
+    it('keeps a machine’s record through a rename and through a redefine with the same UUID', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+      await open.service.updateMetadata(alice, web, {
+        tags: ['prod'],
+        note: 'keep me',
+      });
+
+      open.fake.renameMachine('a', web.uuid, 'renamed');
+      await later(1_000);
+      expect(open.model.annotationOf(web).tags).toEqual(['prod']);
+
+      open.fake.undefineMachine('a', web.uuid);
+      await later(1_000);
+      open.fake.defineMachine('a', { name: 'redefined', uuid: web.uuid });
+      await later(1_000);
+
+      expect(open.model.annotationOf(web)).toEqual({
+        ownerUserId: 'alice',
+        tags: ['prod'],
+        note: 'keep me',
+      });
+      expect(open.model.listMachines(alice).machines).toEqual([
+        expect.objectContaining({ uuid: web.uuid, name: 'redefined' }),
+      ]);
+    });
+  });
+
+  describe('writes', () => {
+    it('lets the owner and `all` set tags and a note, and nobody else', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+
+      await expect(
+        open.service.updateMetadata(bob, web, { tags: ['x'], note: '' }),
+      ).rejects.toMatchObject({ kind: 'NotFound' });
+      await expect(
+        open.service.updateMetadata(alice, db, { tags: ['x'], note: '' }),
+      ).rejects.toMatchObject({ kind: 'NotFound' });
+      await open.service.updateMetadata(alice, web, { tags: ['a'], note: '' });
+      await open.service.updateMetadata(admin, db, { tags: ['b'], note: '' });
+
+      expect(open.model.annotationOf(web).tags).toEqual(['a']);
+      expect(open.model.annotationOf(db).tags).toEqual(['b']);
+    });
+
+    it('lets only `all` assign, transfer or remove an owner', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+
+      await expect(
+        open.service.assignOwner(alice, web, 'bob'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await open.service.assignOwner(admin, web, null);
+
+      expect(open.model.ownerOf(web)).toBeNull();
+    });
+
+    it('needs the machine in the snapshot of a connected host', async () => {
+      open = await setup();
+
+      await expect(
+        open.service.assignOwner(admin, { hostId: 'a', uuid: 'nope' }, 'x'),
+      ).rejects.toMatchObject({ kind: 'NotFound' });
+      await expect(
+        open.service.assignOwner(admin, { hostId: 'zz', uuid: web.uuid }, 'x'),
+      ).rejects.toMatchObject({ kind: 'NotFound' });
+
+      open.fake.drop('a');
+      await later(0);
+
+      const failure = open.service.updateMetadata(admin, web, {
+        tags: [],
+        note: 'n',
+      });
+      await expect(failure).rejects.toBeInstanceOf(LibvirtAdapterError);
+      await expect(failure).rejects.toMatchObject({ kind: 'HostUnavailable' });
+      await expect(
+        open.service.assignOwner(admin, web, 'alice'),
+      ).rejects.toMatchObject({ kind: 'HostUnavailable' });
+      expect(open.store.all()).toEqual([]);
+    });
+
+    it('bounds tags and the note, and trims and de-duplicates tags', async () => {
+      open = await setup();
+      const { maxTags, maxTagLength, maxNoteLength } = machineMetadataLimits;
+      const tooMany = Array.from({ length: maxTags + 1 }, (_, i) => `t${i}`);
+
+      for (const input of [
+        { tags: tooMany, note: '' },
+        { tags: ['x'.repeat(maxTagLength + 1)], note: '' },
+        { tags: [' '], note: '' },
+        { tags: ['bad\ttag'], note: '' },
+        { tags: [1], note: '' },
+        { tags: [], note: 'n'.repeat(maxNoteLength + 1) },
+      ]) {
+        await expect(
+          open.service.updateMetadata(admin, web, input),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      }
+      expect(open.store.all()).toEqual([]);
+
+      await open.service.updateMetadata(admin, web, {
+        tags: ['a', ' a ', 'b'],
+        note: 'n'.repeat(maxNoteLength),
+      });
+      expect(open.model.annotationOf(web).tags).toEqual(['a', 'b']);
+    });
+
+    it('keeps no row for a machine with no owner, tags or note', async () => {
+      open = await setup();
+      await open.service.updateMetadata(admin, web, { tags: ['a'], note: '' });
+      expect(open.store.all()).toHaveLength(1);
+
+      await open.service.updateMetadata(admin, web, { tags: [], note: '' });
+
+      expect(open.store.all()).toEqual([]);
+    });
+  });
+
+  describe('deleted users', () => {
+    it('removes the owner, keeps tags and notes, and drops the machine from the user’s view', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+      await open.service.updateMetadata(admin, web, {
+        tags: ['prod'],
+        note: 'n',
+      });
+      await open.service.assignOwner(admin, db, 'alice');
+      await open.service.assignOwner(admin, ci, 'bob');
+      open.events.length = 0;
+
+      const cleared = await open.service.clearOwners(['alice', 'ghost']);
+
+      expect(cleared).toBe(2);
+      expect(open.model.annotationOf(web)).toEqual({
+        ownerUserId: null,
+        tags: ['prod'],
+        note: 'n',
+      });
+      expect(open.model.annotationOf(db).ownerUserId).toBeNull();
+      expect(open.model.annotationOf(ci).ownerUserId).toBe('bob');
+      expect(open.model.listMachines(alice).machines).toEqual([]);
+      expect(open.events).toHaveLength(2);
+      // The row that said only "alice" is gone; the tagged one stays.
+      expect(
+        open.store
+          .all()
+          .map(({ uuid }) => uuid)
+          .sort(),
+      ).toEqual([web.uuid, ci.uuid].sort());
+    });
+  });
+
+  describe('last seen and the orphan clock', () => {
+    it('records the last time a live snapshot showed the machine', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+      await later(2 * day);
+      expect(
+        Date.now() - (open.store.get(web)?.lastSeenAt.getTime() ?? 0),
+      ).toBeGreaterThanOrEqual(2 * day);
+
+      open.fake.restart('a');
+      await later(5_000);
+
+      expect(
+        Date.now() - (open.store.get(web)?.lastSeenAt.getTime() ?? 0),
+      ).toBeLessThan(10_000);
+    });
+
+    it('deletes a row after the machine has been missing for the grace period, not before', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+      open.fake.undefineMachine('a', web.uuid);
+      await later(1_000);
+
+      await later(29 * day);
+      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(open.store.get(web)?.unseenMs).toBeGreaterThan(28 * day);
+
+      await later(2 * day);
+      expect(await open.service.sweep()).toEqual({ deleted: 1 });
+      expect(open.store.get(web)).toBeUndefined();
+      expect(await open.database.repository.list()).toEqual([]);
+    });
+
+    it('takes the grace period from the config', async () => {
+      open = await setup({ graceDays: 2 });
+      await open.service.assignOwner(admin, web, 'alice');
+      open.fake.undefineMachine('a', web.uuid);
+      await later(1_000);
+
+      await later(1 * day);
+      expect((await open.service.sweep()).deleted).toBe(0);
+      await later(2 * day);
+      expect((await open.service.sweep()).deleted).toBe(1);
+    });
+
+    it('does not advance while the host is unreachable', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+      open.fake.undefineMachine('a', web.uuid);
+      await later(1_000);
+      await later(10 * day);
+      await open.service.sweep();
+      const before = open.store.get(web)?.unseenMs ?? 0;
+      expect(before).toBeGreaterThan(9 * day);
+
+      open.fake.drop('a');
+      await later(1_000);
+      await later(60 * day);
+      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(open.store.get(web)?.unseenMs).toBeLessThan(before + 5_000);
+
+      open.fake.restore('a');
+      await later(1_000);
+      await later(19 * day);
+      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      await later(2 * day);
+      expect(await open.service.sweep()).toEqual({ deleted: 1 });
+    });
+
+    it('does not advance for a removed host and keeps its machines’ records', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, ci, 'bob');
+      open.fake.deleteHost('b');
+      await later(1_000);
+
+      await later(90 * day);
+
+      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(open.store.get(ci)).toMatchObject({
+        ownerUserId: 'bob',
+        unseenMs: 0,
+      });
+    });
+
+    it('starts over when the machine comes back', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, web, 'alice');
+      open.fake.undefineMachine('a', web.uuid);
+      await later(1_000);
+      await later(20 * day);
+      await open.service.sweep();
+      expect(open.store.get(web)?.unseenMs).toBeGreaterThan(19 * day);
+
+      open.fake.defineMachine('a', { name: 'back', uuid: web.uuid });
+      await later(1_000);
+
+      expect(open.store.get(web)?.unseenMs).toBe(0);
+    });
+
+    it('never deletes a machine that is in the snapshot', async () => {
+      open = await setup({ graceDays: 1 });
+      await open.service.assignOwner(admin, web, 'alice');
+
+      await later(10 * day);
+
+      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(open.store.get(web)?.unseenMs).toBe(0);
+    });
+  });
+});

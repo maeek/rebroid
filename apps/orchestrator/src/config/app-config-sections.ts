@@ -36,6 +36,7 @@ export const buildAppConfigSections = (
     exitIpUrl: env.EGRESS_EXIT_IP_URL?.trim() || 'https://ipinfo.io/json',
   },
   libvirt: libvirtSection(env),
+  virtualMachines: virtualMachinesSection(env),
   ocr: ocrSection(env),
   backups: backupsSection(env),
 });
@@ -175,6 +176,11 @@ const libvirtSection = (env: Environment) => ({
   // Off unless the operator mounts the host's libvirt socket directory.
   localHostEnabled: environmentBoolean(env.LIBVIRT_LOCAL_HOST_ENABLED, false),
   socketDir: env.LIBVIRT_SOCKET_DIR?.trim() || defaultLibvirtSocketDir,
+});
+
+const virtualMachinesSection = (env: Environment) => ({
+  // Days a machine can be missing from connected hosts before its owner, tags and note are deleted.
+  orphanGraceDays: environmentNumber(env.VM_ORPHAN_GRACE_DAYS, 30),
 });
 
 const ocrSection = (env: Environment) => ({

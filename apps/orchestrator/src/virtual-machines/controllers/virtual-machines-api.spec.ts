@@ -5,6 +5,7 @@ import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import {
@@ -19,9 +20,14 @@ import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
 import { seedHosts } from '../../libvirt/testing/inventory-seed';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { MACHINE_OWNERSHIP } from '../inventory/machine-ownership';
+import { newRecord } from '../metadata/machine-metadata.rules';
+import { MachineMetadataService } from '../metadata/machine-metadata.service';
+import { MachineMetadataStore } from '../metadata/machine-metadata.store';
+import { openMetadataDatabase } from '../testing/metadata-database';
 import { VirtualMachineEventStreamService } from '../stream/virtual-machine-event-stream.service';
 import { HostInventoryController } from './host-inventory.controller';
 import { HostsController } from './hosts.controller';
+import { MachineOwnersController } from './machine-owners.controller';
 import { MachinesController } from './machines.controller';
 import { VirtualMachineEventsController } from './events.controller';
 
@@ -39,6 +45,13 @@ const gatedControllers = [
   HostInventoryController,
   VirtualMachineEventsController,
 ];
+
+/** A valid body for the routes that take one. */
+const bodyOf = (url: string) => {
+  if (url.endsWith('/metadata')) return { tags: ['t'], note: 'n' };
+  if (url.endsWith('/owner')) return { ownerUserId: 'alice' };
+  return undefined;
+};
 
 interface Route {
   method: string;
@@ -70,7 +83,7 @@ describe('virtual machines read API', () => {
   let server: NestFastifyApplication;
   let fake: InMemoryLibvirt;
   let featureEnabled: boolean;
-  let owners: Record<string, string>;
+  let metadataDb: Awaited<ReturnType<typeof openMetadataDatabase>>;
 
   beforeAll(() => {
     Logger.overrideLogger(false);
@@ -78,29 +91,41 @@ describe('virtual machines read API', () => {
 
   beforeEach(async () => {
     featureEnabled = true;
-    owners = {
-      [`a/${web.uuid}`]: 'alice',
-      [`b/${seedB.machines[0].uuid}`]: 'bob',
-    };
+    metadataDb = await openMetadataDatabase();
+    const now = new Date();
+    await metadataDb.repository.apply(
+      [
+        {
+          ...newRecord('a', web.uuid, now),
+          ownerUserId: 'alice',
+          tags: ['prod'],
+          note: 'front end',
+        },
+        { ...newRecord('b', seedB.machines[0].uuid, now), ownerUserId: 'bob' },
+      ],
+      [],
+    );
     fake = new InMemoryLibvirt([
       { id: 'a', seed: seedA },
       { id: 'b', seed: seedB },
     ]);
     const module = await Test.createTestingModule({
-      controllers: [HostsController, ...gatedControllers],
+      controllers: [
+        HostsController,
+        MachineOwnersController,
+        ...gatedControllers,
+      ],
       providers: [
         InventoryReadModel,
         VirtualMachineEventStreamService,
         { provide: LIBVIRT_HOSTS, useValue: fake.hostsPort },
         { provide: LIBVIRT_INVENTORY, useValue: fake.inventoryPort },
         { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
-        {
-          provide: MACHINE_OWNERSHIP,
-          useValue: {
-            ownerOf: ({ hostId, uuid }: { hostId: string; uuid: string }) =>
-              owners[`${hostId}/${uuid}`] ?? null,
-          },
-        },
+        metadataDb.repositoryProvider,
+        MachineMetadataStore,
+        { provide: MACHINE_OWNERSHIP, useExisting: MachineMetadataStore },
+        MachineMetadataService,
+        { provide: ConfigService, useValue: { get: () => 30 } },
         {
           provide: FeatureFlagsService,
           useValue: {
@@ -130,11 +155,16 @@ describe('virtual machines read API', () => {
     );
     await server.init();
     await server.getHttpAdapter().getInstance().ready();
+    await module.get(MachineMetadataStore).onModuleInit();
+    module.get(MachineMetadataService).onModuleInit();
     module.get(InventoryReadModel).onModuleInit();
     await new Promise((resolve) => setTimeout(resolve, 20));
   });
 
-  afterEach(() => server.close());
+  afterEach(async () => {
+    await server.close();
+    await metadataDb.db.destroy();
+  });
 
   const get = (url: string, headers: Record<string, string> = admin) =>
     server.inject({ method: 'GET', url, headers });
@@ -414,6 +444,152 @@ describe('virtual machines read API', () => {
     });
   });
 
+  describe('owner, tags and note', () => {
+    const metadataUrl = (uuid = web.uuid, host = 'a') =>
+      `/virtual-machines/hosts/${host}/machines/${uuid}/metadata`;
+    const ownerUrl = (uuid = web.uuid) =>
+      `/virtual-machines/hosts/a/machines/${uuid}/owner`;
+    const put = (
+      url: string,
+      payload: unknown,
+      headers: Record<string, string> = admin,
+    ) =>
+      server.inject({
+        method: 'PUT',
+        url,
+        headers,
+        payload: payload as object,
+      });
+
+    it('shows tags and the note in the list and the detail', async () => {
+      const list = (await get('/virtual-machines/machines', alice)).json();
+      const detail = (
+        await get(`/virtual-machines/hosts/a/machines/${web.uuid}`, alice)
+      ).json();
+
+      expect(list.machines[0]).toMatchObject({
+        ownerUserId: 'alice',
+        tags: ['prod'],
+        note: 'front end',
+      });
+      expect(detail.machine).toMatchObject({
+        tags: ['prod'],
+        note: 'front end',
+      });
+      const unowned = (await get('/virtual-machines/machines')).json().machines;
+      expect(
+        unowned.find(({ uuid }: { uuid: string }) => uuid === db.uuid),
+      ).toMatchObject({ ownerUserId: null, tags: [], note: '' });
+    });
+
+    it('lets an owner and `all` replace tags and the note', async () => {
+      const own = await put(
+        metadataUrl(),
+        { tags: ['a', 'b'], note: 'x' },
+        alice,
+      );
+      const all = await put(metadataUrl(db.uuid), { tags: ['c'], note: '' });
+
+      expect(own.statusCode).toBe(200);
+      expect(own.json()).toEqual({
+        hostId: 'a',
+        uuid: web.uuid,
+        ownerUserId: 'alice',
+        tags: ['a', 'b'],
+        note: 'x',
+      });
+      expect(all.statusCode).toBe(200);
+      expect(all.json()).toMatchObject({ ownerUserId: null, tags: ['c'] });
+    });
+
+    it('answers 404 to someone who may not see the machine', async () => {
+      for (const [url, headers] of [
+        [metadataUrl(), bob],
+        [metadataUrl(db.uuid), alice],
+        [metadataUrl('00000000-0000-4000-8000-000000000000'), admin],
+        [metadataUrl(web.uuid, 'nope'), admin],
+      ] as const) {
+        const response = await put(url, { tags: [], note: '' }, headers);
+        expect([url, response.statusCode]).toEqual([url, 404]);
+      }
+    });
+
+    it('answers 503 while the machine’s host is down', async () => {
+      fake.drop('a');
+
+      const response = await put(metadataUrl(), { tags: [], note: 'n' });
+
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toMatchObject({ code: 'host_unavailable' });
+    });
+
+    it('refuses tags and a note outside the bounds with 400', async () => {
+      for (const payload of [
+        { tags: Array.from({ length: 21 }, (_, i) => `t${i}`), note: '' },
+        { tags: ['x'.repeat(33)], note: '' },
+        { tags: [''], note: '' },
+        { tags: ['ok'], note: 'n'.repeat(2_001) },
+        { tags: 'ok', note: '' },
+        { tags: [] },
+        { tags: [], note: '', owner: 'x' },
+      ]) {
+        const response = await put(metadataUrl(), payload);
+        expect([
+          JSON.stringify(payload).slice(0, 40),
+          response.statusCode,
+        ]).toEqual([JSON.stringify(payload).slice(0, 40), 400]);
+      }
+    });
+
+    it('lets only `all` assign, transfer or remove an owner', async () => {
+      const refused = await put(ownerUrl(), { ownerUserId: 'bob' }, alice);
+      expect(refused.statusCode).toBe(403);
+      expect(refused.json()).toMatchObject({ code: 'scope_forbidden' });
+
+      const transferred = await put(ownerUrl(), { ownerUserId: 'bob' });
+      expect(transferred.json()).toMatchObject({ ownerUserId: 'bob' });
+      expect(
+        (await get('/virtual-machines/machines', alice)).json().machines,
+      ).toEqual([]);
+      expect(
+        (await get(`/virtual-machines/hosts/a/machines/${web.uuid}`, bob))
+          .statusCode,
+      ).toBe(200);
+
+      const removed = await put(ownerUrl(), { ownerUserId: null });
+      expect(removed.json()).toMatchObject({
+        ownerUserId: null,
+        tags: ['prod'],
+      });
+      for (const payload of [{}, { ownerUserId: '' }, { ownerUserId: 5 }]) {
+        expect((await put(ownerUrl(), payload)).statusCode).toBe(400);
+      }
+    });
+
+    it('clears the owner of a deleted user, also while the feature is off', async () => {
+      featureEnabled = false;
+
+      const response = await server.inject({
+        method: 'POST',
+        url: '/virtual-machines/owners/clear',
+        payload: { ownerUserIds: ['alice', 'nobody'] },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ cleared: 1 });
+      featureEnabled = true;
+      expect(
+        (await get('/virtual-machines/machines', alice)).json().machines,
+      ).toEqual([]);
+      const refused = await server.inject({
+        method: 'POST',
+        url: '/virtual-machines/owners/clear',
+        payload: { ownerUserIds: [] },
+      });
+      expect(refused.statusCode).toBe(400);
+    });
+  });
+
   describe('feature guard', () => {
     it('covers every route of the read API and the stream token', () => {
       const routes = gatedControllers.flatMap(routesOf);
@@ -428,6 +604,8 @@ describe('virtual machines read API', () => {
           `GET /virtual-machines/hosts/a/networks`,
           `GET /virtual-machines/hosts/a/storage-pools`,
           `GET /virtual-machines/hosts/a/storage-pools/${images.uuid}/volumes`,
+          `PUT /virtual-machines/hosts/a/machines/${web.uuid}/metadata`,
+          `PUT /virtual-machines/hosts/a/machines/${web.uuid}/owner`,
           `POST /virtual-machines/events/token`,
         ].sort(),
       );
@@ -453,6 +631,7 @@ describe('virtual machines read API', () => {
           method: method as 'GET',
           url,
           headers: admin,
+          payload: bodyOf(url),
         });
         expect([method, url, response.statusCode < 300]).toEqual([
           method,

@@ -1,3 +1,4 @@
+import type { MachineAnnotation } from '../metadata/machine-metadata.rules';
 import type { Caller } from '../scope/caller';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import type { VirtualMachineStreamEventDto } from '../dto/inventory-stream.dto';
@@ -12,7 +13,7 @@ import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 /** What a scoped feed needs to know about the world. */
 export interface FeedSource {
   isVisible(caller: Caller, ref: MachineRef): boolean;
-  ownerOf(ref: MachineRef): string | null;
+  annotationOf(ref: MachineRef): MachineAnnotation;
 }
 
 const keyOf = (hostId: string, uuid: string) => `${hostId}/${uuid}`;
@@ -102,7 +103,7 @@ export class ScopedFeed {
   private dto(machine: MachineSummary) {
     return machineSummaryDto(
       machine,
-      this.source.ownerOf({ hostId: machine.hostId, uuid: machine.uuid }),
+      this.source.annotationOf({ hostId: machine.hostId, uuid: machine.uuid }),
     );
   }
 }

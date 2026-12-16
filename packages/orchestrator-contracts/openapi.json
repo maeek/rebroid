@@ -12758,6 +12758,180 @@
           "virtual-machines"
         ]
       }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/metadata": {
+      "put": {
+        "operationId": "MachinesController_putMetadata",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMachineMetadataDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineAnnotationDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replaces a machine’s tags and note. For its owner or `all`; the machine must be in a connected host’s snapshot.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/owner": {
+      "put": {
+        "operationId": "MachinesController_putOwner",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignMachineOwnerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineAnnotationDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assigns, transfers or removes a machine’s owner. Only for `all`; the machine must be in a connected host’s snapshot.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/owners/clear": {
+      "post": {
+        "operationId": "MachineOwnersController_clear",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearMachineOwnersDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearedMachineOwnersDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove the supplied deleted accounts as owner of their virtual machines. Tags and notes stay.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
     }
   },
   "info": {
@@ -24283,6 +24457,17 @@
           },
           "warning": {
             "$ref": "#/components/schemas/InventoryWarningDto"
+          },
+          "tags": {
+            "description": "Tags the owner or an administrator set.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string",
+            "description": "A free text note. Empty when there is none."
           }
         },
         "required": [
@@ -24296,7 +24481,9 @@
           "firmware",
           "autostart",
           "persistent",
-          "ownerUserId"
+          "ownerUserId",
+          "tags",
+          "note"
         ]
       },
       "MachineListDto": {
@@ -24596,6 +24783,17 @@
             "items": {
               "$ref": "#/components/schemas/MachineGraphicsDto"
             }
+          },
+          "tags": {
+            "description": "Tags the owner or an administrator set.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string",
+            "description": "A free text note. Empty when there is none."
           }
         },
         "required": [
@@ -24610,6 +24808,8 @@
           "autostart",
           "persistent",
           "ownerUserId",
+          "tags",
+          "note",
           "disks",
           "interfaces",
           "graphics"
@@ -25012,6 +25212,105 @@
         },
         "required": [
           "type"
+        ]
+      },
+      "UpdateMachineMetadataDto": {
+        "type": "object",
+        "properties": {
+          "tags": {
+            "maxItems": 20,
+            "description": "Replaces the tags. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Replaces the note. At most 2000 characters; an empty string clears it."
+          }
+        },
+        "required": [
+          "tags",
+          "note"
+        ]
+      },
+      "MachineAnnotationDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          },
+          "ownerUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid",
+          "ownerUserId",
+          "tags",
+          "note"
+        ]
+      },
+      "AssignMachineOwnerDto": {
+        "type": "object",
+        "properties": {
+          "ownerUserId": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The user who owns the machine from now on, or null for no owner."
+          }
+        },
+        "required": [
+          "ownerUserId"
+        ]
+      },
+      "ClearMachineOwnersDto": {
+        "type": "object",
+        "properties": {
+          "ownerUserIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 256,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "required": [
+          "ownerUserIds"
+        ]
+      },
+      "ClearedMachineOwnersDto": {
+        "type": "object",
+        "properties": {
+          "cleared": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Machines that lost their owner."
+          }
+        },
+        "required": [
+          "cleared"
         ]
       }
     }
