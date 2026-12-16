@@ -10,7 +10,7 @@ import {
   Gauge,
   Histogram,
   Registry,
-} from 'prom-client';
+} from '@prometheus-io/client';
 
 export type DockerOperationClass = 'read' | 'mutation' | 'long';
 type DockerOperationOutcome = 'success' | 'error' | 'timeout';
@@ -39,21 +39,29 @@ interface DockerOperationEvent {
 @Injectable()
 export class MetricsService {
   readonly registry = new Registry();
-  private readonly dockerOperations: Counter;
-  private readonly dockerDurations: Histogram;
-  private readonly dockerRetries: Counter;
-  private readonly dockerSlowOperations: Counter;
-  private readonly dockerInFlight: Gauge;
-  private readonly dockerQueued: Gauge;
-  private readonly automationRuns: Counter;
-  private readonly automationRunDurations: Histogram;
+  private readonly dockerOperations: Counter<'class' | 'operation' | 'outcome'>;
+  private readonly dockerDurations: Histogram<
+    'class' | 'operation' | 'outcome'
+  >;
+  private readonly dockerRetries: Counter<'operation' | 'error'>;
+  private readonly dockerSlowOperations: Counter<'class' | 'operation'>;
+  private readonly dockerInFlight: Gauge<'class'>;
+  private readonly dockerQueued: Gauge<'class'>;
+  private readonly automationRuns: Counter<'trigger' | 'outcome'>;
+  private readonly automationRunDurations: Histogram<'trigger' | 'outcome'>;
   private readonly automationActiveRuns: Gauge;
-  private readonly aiProviderRequests: Counter;
-  private readonly aiProviderDurations: Histogram;
-  private readonly automationEventDurations: Histogram;
-  private readonly externalAttachmentDurations: Histogram;
-  private readonly externalStaleRequests: Counter;
-  private readonly managedViewerAdmissions: Counter;
+  private readonly aiProviderRequests: Counter<
+    'operation' | 'role' | 'outcome'
+  >;
+  private readonly aiProviderDurations: Histogram<
+    'operation' | 'role' | 'outcome'
+  >;
+  private readonly automationEventDurations: Histogram<'outcome'>;
+  private readonly externalAttachmentDurations: Histogram<
+    'transport' | 'operation' | 'outcome'
+  >;
+  private readonly externalStaleRequests: Counter<'surface'>;
+  private readonly managedViewerAdmissions: Counter<'outcome'>;
   private readonly aggregates = new Map<string, DockerOperationAggregate>();
   private readonly inFlight = { read: 0, mutation: 0, long: 0 };
   private readonly queued = { read: 0, mutation: 0, long: 0 };

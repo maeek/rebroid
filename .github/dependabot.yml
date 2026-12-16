@@ -82,6 +82,9 @@ updates:
       # Keep the Node images on the Node 26 deployment runtime.
       - dependency-name: node
         versions: [">=27"]
+      # PaddlePaddle 3.2 and 3.3 publish wheels only up to CPython 3.13.
+      - dependency-name: python
+        versions: [">=3.14"]
   - package-ecosystem: gomod
     # The display sidecar's WebRTC bridge and audio encoder.
     directory: /apps/display-sidecar/webrtc-bridge
