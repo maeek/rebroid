@@ -29,7 +29,7 @@ browser ──HTTPS──▶ edge (nginx)
 | `apps/egress-adapter`  | Shell                      | Forwards an egress gateway's traffic out of its VPN container's tunnel, never out of Docker networks. |
 | `deploy/edge`          | nginx                      | TLS termination and routing.                                                                          |
 | `deploy/app`           | Dockerfile, Node.js        | The app image and its supervisor: orchestrator, web and edge in one container, or the firewall agent. |
-| `packages/*`           | TypeScript                 | Shared code in `@rebroid/core` and generated, type-only API contracts.                                |
+| `packages/*`           | TypeScript                 | Shared code in `@rebroid/core`, standalone protocol libraries and generated, type-only API contracts. |
 
 ### Images and services
 
@@ -42,6 +42,8 @@ Services authenticate to each other with a shared secret that the orchestrator g
 ### Shared code
 
 `packages/core` (`@rebroid/core`) holds framework-neutral code shared by the apps, grouped into `android`, `automation` and `firewall`. Import it through public subpaths such as `@rebroid/core/automation/definition`; the package's `exports` map blocks internal modules. Type checks, the web build and the web and orchestrator tests resolve its TypeScript source through the `@rebroid/source` export condition, so they need no package build. Node service builds, the display sidecar and firewall agent tests, and the images run its compiled `dist`, which `pnpm build` produces first.
+
+A standalone protocol library, such as a client for an external service's wire protocol, gets its own package instead. It contains no Rebroid concepts (no NestJS, Rebroid logging, configuration, failure codes or feature flags), depends on as little as possible, owns its tests, and uses the same `exports` map and `@rebroid/source` condition as `@rebroid/core`. Its licence follows its upstream when it is derived from upstream files: a package generated from LGPL protocol definitions is LGPL-2.1-or-later. One consumer is enough; that app's module adapts it to Rebroid and translates its errors.
 
 ### Egress gateways
 
