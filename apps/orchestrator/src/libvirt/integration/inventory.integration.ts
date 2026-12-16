@@ -6,6 +6,8 @@ import { noHostMetrics } from '../connection/libvirt-metrics';
 import type { HostState } from '../contracts/libvirt-host';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
 import { LibvirtInventoryService } from '../inventory/libvirt-inventory.service';
+import { HostKeyPins } from '../hosts/host-key-pins';
+import { HostPrivateKeys } from '../hosts/host-private-keys';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { seedDaemon } from '../testing/daemon-seed';
 import { describeInventoryContract } from '../testing/inventory-contract';
@@ -21,6 +23,14 @@ const record = (id: string, kind: 'local' | 'ssh'): LibvirtHost => ({
   name: id,
   enabled: true,
   poolSize: 3,
+  address: null,
+  port: null,
+  username: null,
+  pinnedFingerprint: null,
+  publicKey: null,
+  sealedPrivateKey: null,
+  pendingPublicKey: null,
+  pendingSealedPrivateKey: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
 });
@@ -50,10 +60,17 @@ const startRegistry = async (daemons: Record<string, TestDaemon>) => {
       syncLocalHost: async () => records[0],
       list: async () => records.map((entry) => ({ ...entry })),
     } as never,
-    { isEnabled: () => true, subscribe: () => () => undefined } as never,
+    {
+      isEnabled: () => true,
+      registerSupportSource: () => () => undefined,
+      refreshSupport: () => undefined,
+      subscribe: () => () => undefined,
+    } as never,
     new HostConnectionHooks(),
     noHostMetrics as never,
     (host: LibvirtHost) => daemons[host.id].transport(),
+    new HostPrivateKeys(),
+    new HostKeyPins({} as never),
   );
   await registry.onApplicationBootstrap();
   const stateOf = (id: string) =>

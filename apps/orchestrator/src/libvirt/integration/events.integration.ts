@@ -6,6 +6,8 @@ import { noHostMetrics } from '../connection/libvirt-metrics';
 import type { HostId } from '../contracts/libvirt-host';
 import { LibvirtInventoryEvents } from '../events/libvirt-inventory-events.service';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
+import { HostKeyPins } from '../hosts/host-key-pins';
+import { HostPrivateKeys } from '../hosts/host-private-keys';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import {
   describeInventoryEventsContract,
@@ -20,6 +22,14 @@ const hostRecord = (id: HostId): LibvirtHost => ({
   name: id,
   enabled: true,
   poolSize: 1,
+  address: null,
+  port: null,
+  username: null,
+  pinnedFingerprint: null,
+  publicKey: null,
+  sealedPrivateKey: null,
+  pendingPublicKey: null,
+  pendingSealedPrivateKey: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
 });
@@ -57,10 +67,17 @@ describeInventoryEventsContract(
           syncLocalHost: async () => records[0],
           list: async () => records.map((record) => ({ ...record })),
         } as never,
-        { isEnabled: () => true, subscribe: () => () => undefined } as never,
+        {
+          isEnabled: () => true,
+          registerSupportSource: () => () => undefined,
+          refreshSupport: () => undefined,
+          subscribe: () => () => undefined,
+        } as never,
         hooks,
         noHostMetrics as never,
         (record: LibvirtHost) => daemons.get(record.id)!.transport(),
+        new HostPrivateKeys(),
+        new HostKeyPins({} as never),
       );
       const resynced = new Set<HostId>();
       events.subscribe((change) => {

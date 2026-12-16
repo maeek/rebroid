@@ -19,11 +19,11 @@ import type {
 import {
   agentLifecycleChange,
   domainLifecycleChange,
-  formatUuid,
   networkLifecycleChange,
   storagePoolLifecycleChange,
   type MappedChange,
 } from './inventory-event-mapping';
+import { formatUuid } from '../inventory/uuid';
 
 type ObjectKind = 'machine' | 'network' | 'storage-pool';
 

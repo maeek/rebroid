@@ -9,10 +9,10 @@ import {
 import {
   agentLifecycleChange,
   domainLifecycleChange,
-  formatUuid,
   networkLifecycleChange,
   storagePoolLifecycleChange,
 } from './inventory-event-mapping';
+import { formatUuid } from '../inventory/uuid';
 
 describe('inventory event mapping', () => {
   it.each([
