@@ -11,6 +11,11 @@
     "types": ["node", "jest"],
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "jest.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "test/**/*.ts",
+    "jest.config.ts",
+    "jest.integration.config.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

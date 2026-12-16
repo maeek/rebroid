@@ -323,6 +323,9 @@ importers:
       '@rebroid/display-sidecar-contracts':
         specifier: workspace:*
         version: link:../../packages/display-sidecar-contracts
+      '@rebroid/libvirt-rpc':
+        specifier: workspace:*
+        version: link:../../packages/libvirt-rpc
       better-sqlite3:
         specifier: 'catalog:'
         version: 13.2.0
