@@ -26,7 +26,7 @@ import {
 import { MachineMetadataStore } from './machine-metadata.store';
 
 const dayMs = 86_400_000;
-export const defaultOrphanGraceDays = 30;
+const defaultOrphanGraceDays = 30;
 
 const isLive = (host: HostReadStatus) =>
   host.state === 'connected' && host.available && !host.stale;
