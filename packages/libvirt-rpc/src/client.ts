@@ -23,6 +23,7 @@ import {
   type ProcedureTransport,
   RemoteCalls,
 } from "./generated/protocol";
+import { type AttemptOptions, withAttempt } from "./socket";
 
 /** libvirt's internal VIR_DRV_FEATURE_PROGRAM_KEEPALIVE. */
 const FEATURE_PROGRAM_KEEPALIVE = 10;
@@ -34,9 +35,19 @@ export interface KeepaliveOptions {
   count: number;
 }
 
-export interface ConnectOptions {
+export interface ConnectOptions extends AttemptOptions {
   /** The connection URI opened inside the daemon, such as `qemu:///system`. */
   uri: string;
+  /**
+   * Milliseconds for the whole connection attempt, from the transport's
+   * connect through the libvirt handshake. Defaults to 20000; `Infinity`
+   * waits without limit. When it passes, the attempt rejects with a
+   * `ConnectionClosedError` whose cause is a `TimeoutError` and the
+   * transport is closed. It does not limit the connection afterwards.
+   */
+  timeout?: number;
+  /** Aborts the connection attempt; it rejects with the signal's reason. */
+  signal?: AbortSignal;
   /** Opens the connection read-only (`VIR_CONNECT_RO`). */
   readOnly?: boolean;
   /** Defaults to `{ interval: 5000, count: 5 }`; `false` disables keepalive. */
@@ -165,46 +176,79 @@ export class LibvirtClient extends ClientCalls {
 
 /**
  * Runs the libvirt handshake over an already connected byte stream and
- * returns the client. Unix sockets, TLS and SSH all end up here.
+ * returns the client. Unix sockets, TLS and SSH all end up here. The
+ * handshake is bounded by `options.timeout` and `options.signal`; when it
+ * fails, the stream is destroyed.
  */
 export async function connect(
   duplex: Duplex,
   options: ConnectOptions,
+): Promise<LibvirtClient> {
+  try {
+    return await withAttempt("libvirt handshake", options, (signal) =>
+      handshake(duplex, options, signal),
+    );
+  } catch (error) {
+    duplex.destroy();
+    throw error;
+  }
+}
+
+/**
+ * The handshake itself. Stops waiting and shuts the connection down when
+ * `signal` aborts.
+ */
+export async function handshake(
+  duplex: Duplex,
+  options: ConnectOptions,
+  signal: AbortSignal,
 ): Promise<LibvirtClient> {
   const connection = new Connection(duplex, {
     logger: options.logger,
     trace: options.trace,
   });
   const calls = new RemoteCalls(connection);
+  const onAbort = () => connection.shutdown();
+  signal.addEventListener("abort", onAbort, { once: true });
   try {
-    const keepalive =
-      options.keepalive === false
-        ? null
-        : (options.keepalive ?? DEFAULT_KEEPALIVE);
-    if (keepalive !== null)
-      assertKeepalive(keepalive.interval, keepalive.count);
-    // Same order as libvirt's remote driver: authenticate, probe keepalive, open.
-    await authenticate(calls);
-    const daemonKeepalive =
-      keepalive !== null &&
-      (
-        await calls.connectSupportsFeature({
-          feature: FEATURE_PROGRAM_KEEPALIVE,
-        })
-      ).supported !== 0;
-    await calls.connectOpen({
-      name: options.uri,
-      flags: options.readOnly ? ConnectFlags.RO : 0,
-    });
-    const { libVer } = await calls.connectGetLibVersion();
-    if (keepalive !== null && daemonKeepalive) {
-      connection.startKeepalive(keepalive.interval, keepalive.count);
-    }
-    return new LibvirtClient(connection, Number(libVer), options.logger);
+    if (signal.aborted) throw signal.reason;
+    return await openSession(connection, calls, options);
   } catch (error) {
     connection.shutdown();
-    throw error;
+    throw signal.aborted ? signal.reason : error;
+  } finally {
+    signal.removeEventListener("abort", onAbort);
   }
+}
+
+async function openSession(
+  connection: Connection,
+  calls: RemoteCalls,
+  options: ConnectOptions,
+): Promise<LibvirtClient> {
+  const keepalive =
+    options.keepalive === false
+      ? null
+      : (options.keepalive ?? DEFAULT_KEEPALIVE);
+  if (keepalive !== null) assertKeepalive(keepalive.interval, keepalive.count);
+  // Same order as libvirt's remote driver: authenticate, probe keepalive, open.
+  await authenticate(calls);
+  const daemonKeepalive =
+    keepalive !== null &&
+    (
+      await calls.connectSupportsFeature({
+        feature: FEATURE_PROGRAM_KEEPALIVE,
+      })
+    ).supported !== 0;
+  await calls.connectOpen({
+    name: options.uri,
+    flags: options.readOnly ? ConnectFlags.RO : 0,
+  });
+  const { libVer } = await calls.connectGetLibVersion();
+  if (keepalive !== null && daemonKeepalive) {
+    connection.startKeepalive(keepalive.interval, keepalive.count);
+  }
+  return new LibvirtClient(connection, Number(libVer), options.logger);
 }
 
 async function authenticate(calls: RemoteCalls): Promise<void> {

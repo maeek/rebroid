@@ -115,10 +115,7 @@ export async function startDaemon(): Promise<TestDaemon> {
       clientCertificate,
       connect: (options) => connectTcp(tcpPort, options),
       connectTls: (tls, options) =>
-        connectTls(
-          { host: "127.0.0.1", port: tlsPort, servername: "localhost", ...tls },
-          options,
-        ),
+        connectTls({ host: "127.0.0.1", port: tlsPort, ...tls }, options),
       virsh: (uri, ...args) =>
         exec(["exec", name, "virsh", "--quiet", "-c", uri, ...args]),
       shell: (script) => shell(script),

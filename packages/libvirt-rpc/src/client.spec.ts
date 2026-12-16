@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { Duplex } from "node:stream";
 import { describe, it } from "node:test";
 import {
   AuthenticationNotSupportedError,
@@ -78,5 +79,52 @@ describe("connect", () => {
 
     await client.close();
     await daemon.done();
+  });
+
+  describe("against a daemon that never answers", () => {
+    const silentDuplex = () =>
+      new Duplex({
+        read() {},
+        write(_chunk, _encoding, callback) {
+          callback();
+        },
+      });
+
+    it("rejects with ConnectionClosedError and destroys the transport when the timeout passes", async () => {
+      const duplex = silentDuplex();
+      await assert.rejects(
+        connect(duplex, { uri: "test:///default", timeout: 50 }),
+        (error: unknown) => {
+          assert.ok(error instanceof ConnectionClosedError);
+          assert.equal((error.cause as Error).name, "TimeoutError");
+          return true;
+        },
+      );
+      assert.ok(duplex.destroyed);
+    });
+
+    it("rejects with the signal's reason when aborted", async () => {
+      const duplex = silentDuplex();
+      const controller = new AbortController();
+      const reason = new Error("stop");
+      const connecting = connect(duplex, {
+        uri: "test:///default",
+        signal: controller.signal,
+      });
+      setTimeout(() => controller.abort(reason), 20);
+      await assert.rejects(connecting, (error: unknown) => error === reason);
+      assert.ok(duplex.destroyed);
+    });
+
+    it("rejects at once with an already aborted signal", async () => {
+      const reason = new Error("stop");
+      await assert.rejects(
+        connect(silentDuplex(), {
+          uri: "test:///default",
+          signal: AbortSignal.abort(reason),
+        }),
+        (error: unknown) => error === reason,
+      );
+    });
   });
 });
