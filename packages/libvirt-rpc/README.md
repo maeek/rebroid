@@ -1,0 +1,143 @@
+# @rebroid/libvirt-rpc
+
+A TypeScript client for libvirt's RPC protocol. It contains no Rebroid concepts and is licensed LGPL-2.1-or-later, like libvirt.
+
+## Usage
+
+```ts
+import { connectUnix, ErrorNumber, LibvirtError } from "@rebroid/libvirt-rpc";
+
+const client = await connectUnix("/run/libvirt/libvirt-sock", {
+  uri: "qemu:///system",
+  readOnly: false,
+  keepalive: { interval: 5_000, count: 5 },
+});
+const { domains } = await client.connectListAllDomains({
+  needResults: 1,
+  flags: 0,
+});
+client.libVersion; // e.g. 12010000 for 12.10.0
+client.closed; // resolves with the ConnectionClosedError that ended the connection
+await client.close();
+```
+
+`connect(duplex, options)` runs the same handshake over any connected `Duplex`. The handshake follows libvirt's remote driver: `AUTH_LIST`, `AUTH_POLKIT` when offered, the keepalive feature probe, `CONNECT_OPEN` and `CONNECT_GET_LIB_VERSION`. SASL is not implemented; a daemon that offers only SASL fails with `AuthenticationNotSupportedError`.
+
+Transports:
+
+- `connectUnix(path, options)` opens a local daemon socket, such as `/run/libvirt/libvirt-sock`.
+- `connectTls({ host, port, ca, cert, key, ...tls }, options)` connects to `listen_tls` (port 16514 by default) with a client certificate. The target takes Node's TLS options; `servername` defaults to `host`. An empty host, a host with whitespace or a port outside 1-65535 rejects with a `RangeError`.
+- `connectSsh({ host, port, user, identityFile, ... }, options)` runs the system `ssh` client, as `qemu+ssh://` does.
+
+Protocol limits callers must plan for:
+
+- **Abort only stops waiting.** libvirt has no call cancellation. An aborted call still runs on the daemon, and its late reply is dropped. Reconcile state afterwards.
+- **The daemon limits concurrent calls per client** (`max_client_requests`, default 5). Keep slow calls off a connection that also carries events.
+- **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls, open streams or event subscriptions unless the call passes `allowSharedConnection: true`. Use `openDedicatedStream` instead.
+
+## Streams
+
+Stream procedures resolve to `{ ret, stream }`: a `Writable` for `storageVolUpload`, a `Readable` for `storageVolDownload` and a `Duplex` for `domainOpenConsole`.
+
+```ts
+const { stream } = await openDedicatedStream(
+  (options) => connectUnix(socketPath, options),
+  { uri: "qemu:///system" },
+  (client) =>
+    client.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
+);
+await pipeline(createReadStream(isoPath), stream); // resolves after the daemon confirms the finish
+```
+
+- Uploads send chunks of at most 256 KiB and respect `write()` backpressure. `end()` completes after the daemon confirms the finish.
+- Downloads end after the daemon's EOF and the finish handshake. While the `Readable` buffer is full, the connection stops reading the socket.
+- The console carries data both ways and is allowed on a shared connection. Its output is buffered until read. It ends both ways after `end()` or when the guest side hangs up.
+- `destroy()` aborts the stream on the daemon. A daemon-side failure destroys the stream with a `LibvirtError`, and connection loss with the connection's `ConnectionClosedError`.
+- `openDedicatedStream(open, options, start)` opens a connection with `open(options)`, starts one stream procedure on it and closes the connection when the stream closes. Unless `options` set `keepalive`, the connection does not opt in to keepalive, so the daemon never pings it and does not drop a download whose reader pauses for long.
+- While a download's reader is behind, the client suspends its own keepalive check on that connection: the daemon's answers cannot arrive while the socket is paused. A daemon still pings a shared connection that opted in to keepalive, and drops it when a paused download leaves those pings unanswered (`keepalive_interval` × `keepalive_count`, 30 s by default).
+
+Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know. When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
+
+## Diagnostics
+
+`logger` receives protocol-level diagnostics (`{ level, message }`), such as dropped late replies and protocol violations. `trace: true` also logs every packet's header at `debug`: direction, program, procedure, type, serial, status and length. Tracing is off by default and never logs payloads, so stream data and call arguments stay out of logs.
+
+## Events
+
+```ts
+const events = await client.domainEvents(DomainEventID.LIFECYCLE, {
+  dom,
+  signal,
+});
+for await (const { dom, event, detail } of events) {
+  /* ... */
+}
+```
+
+`domainEvents`, `networkEvents` and `storagePoolEvents` resolve once the daemon has registered the callback, so nothing sent after that is missed; events wait in the subscription until `next()`. The optional `dom`, `net` or `pool` filter limits events to one object. Subscriptions on one connection with the same event ID and filter share one daemon callback; the last one to end deregisters it. Leaving the loop, calling `return()` or aborting `signal` ends a subscription. Each buffers up to `bufferSize` events (default 1000); one more ends it with `EventOverflowError` after the buffered events, so subscribe again and reconcile. Connection loss ends every subscription with the connection's `ConnectionClosedError`; re-registering after a reconnect is the caller's job. Events for procedures or callbacks the client does not know are ignored. Subscribers share event objects: do not mutate them.
+
+## Fixtures
+
+Connection tests replay sessions from `fixtures/*.fixture` against the client over a fake `Duplex` (`src/testing/fixture-replay.ts`). Each line is `tx <hex>` (a frame the client must write; serials may differ), `rx <hex>` (bytes the daemon sends), `@ <label>` (pause until the test resumes) or `close` (the daemon hangs up); `#` starts a comment. Recorded fixtures say so in their first line; the others are hand-built.
+
+To record a scenario from a daemon (scenarios are listed in `src/testing/record-fixture.ts`):
+
+```sh
+pnpm --filter @rebroid/libvirt-rpc record <socket> <scenario> [output]
+```
+
+Most scenarios open `test:///default`; the stream scenarios open `qemu:///session` and need a started directory pool `rpc` with a raw volume `disk.img` (for example `virsh pool-define-as rpc dir --target <dir>`, `pool-start rpc`, `vol-create-as rpc disk.img 4096`). The recorder writes `fixtures/<scenario>.fixture` by default. A Homebrew session daemon works: start `libvirtd` with every `XDG_*_HOME` and `XDG_RUNTIME_DIR` pointed at a scratch directory and use `$XDG_RUNTIME_DIR/libvirt/libvirt-sock`.
+
+The recorder also takes `tcp://<host>:<port>` for a daemon with `listen_tcp` and no authentication, such as the integration image below, and `--uri <uri>` to replace the scenario's URI (the image has no QEMU driver, so record stream scenarios there with `--uri storage:///system`).
+
+## Daemon integration suite
+
+`src/integration/*.integration.ts` drives the public client against a real libvirtd in a container. It is not part of `pnpm test`:
+
+```sh
+pnpm --filter @rebroid/libvirt-rpc test:integration                  # CONTAINER_ENGINE=podman on hosts without docker
+pnpm --filter @rebroid/libvirt-rpc test:integration --remove-image
+```
+
+`scripts/integration.mts` builds `integration/Dockerfile` from the release in `libvirt-release.json` (the tarball's SHA-256 is checked inside the build) as `localhost/rebroid/libvirt-rpc-daemon:<version>`, then runs the compiled suite. The image has the test driver, the storage driver with directory pools, the remote driver and `virsh`, and needs no KVM. Each suite file starts its own container, publishes libvirtd's TCP (no authentication) and TLS listeners on 127.0.0.1, copies in throwaway certificates and removes the container afterwards. The image is kept for the next run unless `--remove-image` is passed. CI runs the suite in the `libvirt-rpc-integration` job.
+
+## Generated code
+
+`src/generated/` is generated from libvirt's protocol definitions (`remote_protocol.x`, `virnetprotocol.x`, `virkeepaliveprotocol.x`) and API description (`libvirt-api.xml`). libvirt's files are not committed. `libvirt-release.json` pins the release tarball by version, URL and SHA-256.
+
+```sh
+pnpm --filter @rebroid/libvirt-rpc generate         # write src/generated/
+pnpm --filter @rebroid/libvirt-rpc generate:check   # fail if src/generated/ is out of date
+```
+
+The script downloads the tarball once, verifies its checksum and keeps it, the extracted sources and the built `libvirt-api.xml` in the git-ignored `.cache/`. It needs `tar` with xz support and `python3`, which runs libvirt's own `scripts/apibuild.py` because release tarballs do not ship `libvirt-api.xml`.
+
+- **Add a procedure**: add its `REMOTE_PROC_*` name to `scripts/allowlist.txt` and regenerate. The generator fails on names the protocol does not define and on procedures whose introducing libvirt version it cannot find; the allowlist header explains the `since=` override.
+- **Update libvirt**: see [Updating libvirt](#updating-libvirt).
+
+## Updating libvirt
+
+The [libvirt update workflow](../../.github/workflows/libvirt-update.yml) runs weekly and on demand (Actions, "libvirt update", with an optional version and a dry-run switch). It:
+
+1. finds the newest stable release on <https://download.libvirt.org/> (release candidates are skipped) and stops if it is not newer than the pin or a branch or pull request for it exists;
+2. downloads the tarball and its `.asc` and verifies the signature with `gpg` against `libvirt-signing-keys.asc` in a throwaway `GNUPGHOME`; the signing key's fingerprint must also be listed in `LIBVIRT_SIGNING_KEYS` in `scripts/libvirt-update.mts`;
+3. pins the release, then fails for manual review if any allowlisted procedure or the message envelope encodes differently from the previous release (procedure numbers, stream kind, argument, result and message types with their bounds);
+4. regenerates `src/generated/`, runs the typecheck and package tests, builds the daemon image from the new release and runs the integration suite;
+5. on the default branch, unless it is a dry run, pushes `deps/libvirt-v<version>` and opens a pull request, then starts the checks on it. Nothing merges automatically.
+
+The same steps run locally:
+
+```sh
+node scripts/libvirt-update.mts bump --dry-run                # find and verify the newest release, change nothing
+node scripts/libvirt-update.mts bump [--version <x.y.z>]      # pin it; the verified tarball goes to .cache/
+node scripts/libvirt-update.mts encoding-diff <old-pin.json>  # exit 1 when an allowlisted encoding changed
+pnpm --filter @rebroid/libvirt-rpc generate
+pnpm --filter @rebroid/libvirt-rpc test
+pnpm --filter @rebroid/libvirt-rpc test:integration
+```
+
+Save the old `libvirt-release.json` before `bump` to compare encodings. When the encoding check fails, read the `.x` diff between the two releases for the listed procedures and decide whether the client or its callers need changes before pinning the release by hand.
+
+**Signing key.** libvirt releases are signed by Jiří Denemark's key, fingerprint `453B 6531 0595 5628 5547 1199 CA68 BE80 1008 4C9C`. `libvirt-signing-keys.asc` is <https://download.libvirt.org/gpg_key.asc> as fetched on 2026-12-16; the fingerprint matches the one published under "Signing keys" on <https://libvirt.org/downloads.html>. The key expires on 2027-09-04, after which verification fails. When libvirt extends or replaces the key, fetch it again from both places, check the fingerprint on the downloads page, replace the file and update `LIBVIRT_SIGNING_KEYS`.
+
+**CI caches.** The checks cache `.cache/` keyed by `libvirt-release.json`, and build the daemon image with a GitHub Actions layer cache whose build arguments come from the pin. `test:integration --no-build` runs the suite against an image already built under the expected tag.

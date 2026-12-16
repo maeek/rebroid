@@ -662,6 +662,18 @@ importers:
         specifier: 'catalog:'
         version: 6.0.3
 
+  packages/libvirt-rpc:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.3
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+
   packages/orchestrator-contracts:
     devDependencies:
       prettier:

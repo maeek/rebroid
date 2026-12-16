@@ -68,6 +68,22 @@ module.exports = {
       from: { path: "^packages/" },
       to: { path: "^apps/" },
     },
+    {
+      // A standalone protocol library knows nothing about Rebroid.
+      name: "libvirt-rpc-is-standalone",
+      severity: "error",
+      from: { path: "^packages/libvirt-rpc/" },
+      to: { path: "^(?:apps/|packages/core/|@rebroid/core(?:/|$))" },
+    },
+    {
+      // The orchestrator libvirt module adapts the client to Rebroid contracts.
+      name: "libvirt-rpc-only-through-orchestrator-libvirt",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/libvirt/)|packages/(?!libvirt-rpc/))",
+      },
+      to: { path: "^(?:packages/libvirt-rpc/|@rebroid/libvirt-rpc(?:/|$))" },
+    },
     ...noCrossWebFeatureImports,
     ...noCrossOrchestratorPersistenceImports,
     {

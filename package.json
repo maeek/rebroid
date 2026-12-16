@@ -9,7 +9,7 @@
   "scripts": {
     "build": "turbo run build",
     "check": "pnpm check:static && pnpm test && pnpm build",
-    "check:static": "turbo run format:check lint typecheck && pnpm openapi:check && pnpm boundaries && pnpm packages:check && pnpm deadcode && pnpm migrations:check",
+    "check:static": "turbo run format:check lint typecheck && pnpm openapi:check && pnpm libvirt-rpc:check && pnpm boundaries && pnpm packages:check && pnpm deadcode && pnpm migrations:check",
     "deadcode": "knip",
     "deadcode:packages": "knip --workspace 'packages/*'",
     "dev": "turbo run dev --parallel",
@@ -22,6 +22,7 @@
     "jscpd:web": "corepack pnpm dlx jscpd@5.4.3 apps/web/src --min-lines 8 --min-tokens 50 --reporters console --mode mild",
     "lint": "turbo run lint",
     "openapi:check": "node scripts/openapi-generate.mjs --check",
+    "libvirt-rpc:check": "pnpm --filter @rebroid/libvirt-rpc generate:check",
     "openapi:generate": "node scripts/openapi-generate.mjs",
     "test:backend-services": "pnpm test:ocr && pnpm test:compose && pnpm test:release && pnpm test:supervisor && pnpm test:gapps-patcher && pnpm test:egress-adapter && pnpm test:volume-archive-helper",
     "migrations:check": "node scripts/check-released-migrations.mjs",

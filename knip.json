@@ -60,6 +60,22 @@
         "src/**/*.ts"
       ]
     },
+    "packages/libvirt-rpc": {
+      "entry": [
+        "src/**/*.spec.ts",
+        "src/**/*.integration.ts",
+        "scripts/**/*.spec.mts",
+        "scripts/libvirt-update.mts"
+      ],
+      "ignoreBinaries": [
+        "gpg",
+        "gpgconf"
+      ],
+      "project": [
+        "src/**/*.ts",
+        "scripts/**/*.mts"
+      ]
+    },
     "packages/orchestrator-contracts": {
       "ignore": [
         "src/schema.ts"
