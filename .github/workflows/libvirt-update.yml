@@ -1,0 +1,275 @@
+name: libvirt update
+
+# Finds a new stable libvirt release, checks its signature, pins it in
+# @rebroid/libvirt-rpc, regenerates the protocol code and runs the package
+# tests and the daemon integration suite against a libvirtd built from that
+# release. Only then does it open a pull request. A release that changes how
+# an allowlisted procedure is encoded fails the run for manual review.
+
+on:
+  schedule:
+    # Wednesdays at 03:41 UTC, outside peak runner hours.
+    - cron: "41 3 * * 3"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Stable libvirt version to test, such as 12.10.0. Empty means the latest release.
+        required: false
+        type: string
+      dry-run:
+        description: Test the release without pushing a branch or opening a pull request.
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: libvirt-update
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+  UPDATE_SCRIPT: packages/libvirt-rpc/scripts/libvirt-update.mts
+  PIN_FILE: packages/libvirt-rpc/libvirt-release.json
+
+jobs:
+  detect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      update: ${{ steps.decide.outputs.update }}
+      current: ${{ steps.decide.outputs.current }}
+      version: ${{ steps.decide.outputs.version }}
+      sha256: ${{ steps.decide.outputs.sha256 }}
+      fingerprint: ${{ steps.decide.outputs.fingerprint }}
+      branch: ${{ steps.decide.outputs.branch }}
+    steps:
+      - name: Check out the pin and the update script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            packages/libvirt-rpc/libvirt-release.json
+            packages/libvirt-rpc/libvirt-signing-keys.asc
+            packages/libvirt-rpc/scripts/libvirt-release.mts
+            packages/libvirt-rpc/scripts/libvirt-update.mts
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      # Downloads the release and verifies its checksum and signature without
+      # changing the pin.
+      - name: Find and verify the release to test
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          args=(bump --dry-run)
+          if [[ -n "$REQUESTED_VERSION" ]]; then
+            args+=(--version "$REQUESTED_VERSION")
+          fi
+          node "$UPDATE_SCRIPT" "${args[@]}" > "$RUNNER_TEMP/release.json"
+
+          current=$(jq -r .current "$RUNNER_TEMP/release.json")
+          version=$(jq -r .version "$RUNNER_TEMP/release.json")
+          branch="deps/libvirt-v$version"
+          # A scheduled run also skips versions whose pull request was closed.
+          pr_state=$([[ "$EVENT_NAME" == schedule ]] && echo all || echo open)
+          update=false
+          if [[ $(jq -r .update "$RUNNER_TEMP/release.json") != true ]]; then
+            reason="libvirt $version is not newer than the pinned $current."
+          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --silent 2>/dev/null; then
+            reason="Branch $branch already exists."
+          elif [[ -n $(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state "$pr_state" --json number --jq '.[].number') ]]; then
+            reason="A pull request for $branch already exists."
+          else
+            update=true
+            reason="libvirt $version is newer than the pinned $current."
+          fi
+          echo "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          {
+            echo "update=$update"
+            echo "current=$current"
+            echo "version=$version"
+            echo "branch=$branch"
+            jq -r '"sha256=\(.sha256 // "")", "fingerprint=\(.fingerprint // "")"' "$RUNNER_TEMP/release.json"
+          } >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: detect
+    if: needs.detect.outputs.update == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.detect.outputs.version }}
+      SHA256: ${{ needs.detect.outputs.sha256 }}
+      CONTAINER_ENGINE: docker
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: libvirt-update
+
+      # The generator inputs of the release pinned now, saved by the checks on
+      # main. The encoding comparison needs them.
+      - name: Restore the libvirt generator inputs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/libvirt-rpc/.cache
+          key: libvirt-rpc-inputs-${{ hashFiles('packages/libvirt-rpc/libvirt-release.json') }}
+
+      - name: Pin the new release
+        run: |
+          cp "$PIN_FILE" "$RUNNER_TEMP/old-pin.json"
+          node "$UPDATE_SCRIPT" bump --version "$VERSION" --sha256 "$SHA256"
+          git diff -- "$PIN_FILE"
+
+      - name: Compare the encoding of the allowlisted procedures
+        run: |
+          if ! node "$UPDATE_SCRIPT" encoding-diff "$RUNNER_TEMP/old-pin.json" > "$RUNNER_TEMP/encoding.json"; then
+            cat "$RUNNER_TEMP/encoding.json"
+            {
+              echo "libvirt $VERSION encodes these differently from the pinned release. Review them by hand:"
+              echo
+              jq -r '.changed[] | "- `\(.)`"' "$RUNNER_TEMP/encoding.json"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "::error::libvirt $VERSION changes the encoding of allowlisted procedures. See the job summary."
+            exit 1
+          fi
+          echo "No allowlisted procedure changes its encoding in libvirt $VERSION." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Regenerate the protocol code
+        run: |
+          pnpm --filter @rebroid/libvirt-rpc generate
+          git diff --stat
+
+      - name: Run the package checks and tests
+        run: |
+          pnpm --filter @rebroid/libvirt-rpc typecheck
+          pnpm --filter @rebroid/libvirt-rpc build
+          pnpm --filter @rebroid/libvirt-rpc test
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Layers are keyed by the release's build arguments, so later runs and
+      # the checks reuse them once the pin lands.
+      - name: Build the libvirt daemon image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: packages/libvirt-rpc/integration
+          tags: localhost/rebroid/libvirt-rpc-daemon:${{ env.VERSION }}
+          build-args: |
+            LIBVIRT_VERSION=${{ env.VERSION }}
+            LIBVIRT_URL=https://download.libvirt.org/libvirt-${{ env.VERSION }}.tar.xz
+            LIBVIRT_SHA256=${{ env.SHA256 }}
+          load: true
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=libvirt-rpc-daemon
+          cache-to: type=gha,scope=libvirt-rpc-daemon,mode=min
+
+      - name: Run the daemon integration suite
+        run: pnpm --filter @rebroid/libvirt-rpc test:integration --no-build
+
+      - name: Save the update
+        run: |
+          mkdir -p "$RUNNER_TEMP/update"
+          git add --all packages/libvirt-rpc
+          git diff --cached --binary > "$RUNNER_TEMP/update/update.patch"
+          git diff --cached --stat
+
+      - name: Upload the update
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libvirt-update-${{ env.VERSION }}
+          path: ${{ runner.temp }}/update/update.patch
+          retention-days: 7
+          if-no-files-found: error
+
+  open-pr:
+    needs: [detect, test]
+    # Branch only from the default branch, and never on a dry run.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && !inputs.dry-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      CURRENT: ${{ needs.detect.outputs.current }}
+      VERSION: ${{ needs.detect.outputs.version }}
+      SHA256: ${{ needs.detect.outputs.sha256 }}
+      FINGERPRINT: ${{ needs.detect.outputs.fingerprint }}
+      BRANCH: ${{ needs.detect.outputs.branch }}
+    steps:
+      # The job token pushes the branch; no workspace code runs with it.
+      - name: Check out the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the update
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: libvirt-update-${{ env.VERSION }}
+          path: ${{ runner.temp }}/update
+
+      - name: Push the update branch
+        run: |
+          git apply --index "$RUNNER_TEMP/update/update.patch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH"
+          git commit --message "chore(deps): update libvirt to $VERSION"
+          # Without --force, an existing branch makes this fail.
+          git push origin "HEAD:refs/heads/$BRANCH"
+
+      - name: Open the pull request
+        run: |
+          title="chore(deps): update libvirt to $VERSION"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          {
+            echo "Updates the libvirt release that \`@rebroid/libvirt-rpc\` is generated from and tested against, from $CURRENT to $VERSION ([news](https://libvirt.org/news.html))."
+            echo
+            echo "The tarball's SHA-256 is \`$SHA256\`, and its signature verifies with the pinned key \`$FINGERPRINT\`."
+            echo
+            echo "The [update run]($run_url) regenerated \`src/generated/\`, found no encoding change in the allowlisted procedures, and passed the package tests and the daemon integration suite against libvirtd $VERSION."
+            echo
+            echo "Opened by the libvirt update workflow. It never merges automatically."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+
+      # Pull requests opened with the job token do not trigger pull_request
+      # workflows, so start the checks on the branch directly.
+      - name: Run the checks on the update branch
+        run: |
+          if ! gh workflow run checks.yml --ref "$BRANCH"; then
+            echo "::error::Could not start checks.yml on $BRANCH. Run it from the Actions tab."
+            exit 1
+          fi

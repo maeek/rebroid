@@ -132,6 +132,7 @@ class Generator {
   private readonly definitions: {
     definition: Definition;
     envelope: boolean;
+    file: string;
   }[] = [];
   private readonly constants = new Map<string, string>();
   private readonly resolvedConstants = new Map<string, number>();
@@ -150,7 +151,7 @@ class Generator {
       const definitions = parseProtocol(source.text, source.file);
       const prefix = envelope ? null : programPrefixOf(definitions, source);
       for (const definition of definitions) {
-        this.definitions.push({ definition, envelope });
+        this.definitions.push({ definition, envelope, file: source.file });
         this.register(definition, prefix);
       }
     }
@@ -337,6 +338,104 @@ class Generator {
       for (const arm of definition.cases) visit(arm.declaration);
       visit(definition.defaultCase);
     }
+  }
+
+  // ---------- wire encodings ----------
+
+  /**
+   * One line per envelope file and allowlisted procedure describing exactly
+   * what goes on the wire: numbers, stream kind and the expanded argument,
+   * result and message types with resolved bounds. Names of types and fields
+   * are left out, so only encoding changes show.
+   */
+  encodings(): Map<string, string> {
+    const result = new Map<string, string>();
+    const envelopeFiles = new Map<string, string[]>();
+    for (const { definition, envelope, file } of this.definitions) {
+      if (!envelope) continue;
+      const parts = envelopeFiles.get(file) ?? [];
+      if (definition.kind === "const") {
+        parts.push(`${definition.name}=${this.value(definition.value)}`);
+      } else if (definition.kind === "enum") {
+        const values = definition.values.map(
+          (value) => `${value.name}=${this.value(value.value)}`,
+        );
+        parts.push(`enum{${values.join(",")}}`);
+      } else {
+        parts.push(
+          this.wireOf(
+            definition.kind === "typedef"
+              ? definition.declaration.name
+              : definition.name,
+          ),
+        );
+      }
+      envelopeFiles.set(file, parts);
+    }
+    for (const [file, parts] of envelopeFiles)
+      result.set(file, parts.join(";"));
+    for (const program of this.programs) {
+      const upper = program.prefix.toUpperCase();
+      const header = `${this.value(`${upper}_PROGRAM`)}/${this.value(`${upper}_PROTOCOL_VERSION`)}`;
+      for (const procedure of program.procedures) {
+        const part = (name: string | null): string =>
+          name === null ? "void" : this.wireOf(name);
+        result.set(
+          procedure.name,
+          [
+            `${header}/${procedure.number}`,
+            procedure.stream,
+            `args=${part(procedure.args)}`,
+            `ret=${part(procedure.ret)}`,
+            `msg=${part(procedure.message)}`,
+          ].join(" "),
+        );
+      }
+    }
+    return result;
+  }
+
+  private wireOf(name: string, open = new Set<string>()): string {
+    const definition = this.types.get(name);
+    if (!definition) throw new GeneratorError(`unknown type ${name}`);
+    if (definition.kind === "enum") return "int";
+    if (open.has(name)) return `ref(${name})`;
+    open.add(name);
+    const declaration = (item: Declaration | null | undefined): string =>
+      item ? this.wireOfDeclaration(item, open) : "void";
+    let wire: string;
+    if (definition.kind === "typedef") {
+      wire = declaration(definition.declaration);
+    } else if (definition.kind === "struct") {
+      wire = `struct{${definition.members.map(declaration).join(",")}}`;
+    } else if (definition.kind === "union") {
+      const arms = definition.cases.map(
+        (arm) =>
+          `${arm.values.map((value) => this.value(value)).join("|")}:${declaration(arm.declaration)}`,
+      );
+      if (definition.defaultCase !== undefined) {
+        arms.push(`default:${declaration(definition.defaultCase)}`);
+      }
+      wire = `union(${declaration(definition.discriminant)}){${arms.join(",")}}`;
+    } else {
+      throw new GeneratorError(`${name} is not a type`);
+    }
+    open.delete(name);
+    return wire;
+  }
+
+  private wireOfDeclaration(
+    declaration: Declaration,
+    open: Set<string>,
+  ): string {
+    const { type, fixed, variable } = declaration;
+    let base: string;
+    if (type.kind === "primitive") base = type.primitive;
+    else if (type.kind === "named") base = this.wireOf(type.name, open);
+    else base = type.kind;
+    if (fixed !== undefined) base += `[${this.value(fixed)}]`;
+    else if (variable !== undefined) base += `<${this.maximum(variable)}>`;
+    return declaration.optional ? `*${base}` : base;
   }
 
   // ---------- TypeScript for declarations ----------
@@ -857,6 +956,23 @@ const exportedNames = (text: string): string[] =>
   [
     ...text.matchAll(/^export (?:const|type|interface|function|class) (\w+)/gm),
   ].map((match) => match[1]!);
+
+/**
+ * Lists the envelope files and allowlisted procedures whose wire encoding
+ * differs between two protocol versions. Procedures allowlisted only in
+ * `after` are not changes.
+ */
+export function encodingChanges(
+  before: Omit<GeneratorInput, "prettier">,
+  after: Omit<GeneratorInput, "prettier">,
+): string[] {
+  const old = new Generator(before).encodings();
+  const current = new Generator(after).encodings();
+  return [...current]
+    .filter(([name, wire]) => old.has(name) && old.get(name) !== wire)
+    .map(([name]) => name)
+    .sort();
+}
 
 export async function generate(
   input: GeneratorInput,

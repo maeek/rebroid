@@ -25,7 +25,7 @@ export type ProtocolInputs = {
   apiXml: string;
 };
 
-type Download = (url: string) => Promise<Uint8Array>;
+export type Download = (url: string) => Promise<Uint8Array>;
 
 export function parsePin(text: string): LibvirtPin {
   const value: unknown = JSON.parse(text);
@@ -49,7 +49,7 @@ export function parsePin(text: string): LibvirtPin {
 const sha256Of = (bytes: Uint8Array): string =>
   createHash("sha256").update(bytes).digest("hex");
 
-const fetchBytes: Download = async (url) => {
+export const fetchBytes: Download = async (url) => {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Could not download ${url}: HTTP ${response.status}`);

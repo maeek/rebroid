@@ -43,8 +43,24 @@ jobs:
           turbo-scope: static-checks
           save-pnpm-store: ${{ github.ref == 'refs/heads/main' }}
 
+      # The libvirt release tarball and the generator inputs built from it,
+      # for the libvirt-rpc generated-output check. Keyed by the pin.
+      - name: Restore the libvirt generator inputs
+        id: libvirt-inputs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/libvirt-rpc/.cache
+          key: libvirt-rpc-inputs-${{ hashFiles('packages/libvirt-rpc/libvirt-release.json') }}
+
       - name: Run formatting, lint, type and repository checks
         run: pnpm check:static
+
+      - name: Save the libvirt generator inputs
+        if: ${{ github.ref == 'refs/heads/main' && steps.libvirt-inputs.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/libvirt-rpc/.cache
+          key: ${{ steps.libvirt-inputs.outputs.cache-primary-key }}
 
       - name: Save Turbo task results
         if: ${{ github.ref == 'refs/heads/main' }}
@@ -228,8 +244,38 @@ jobs:
         with:
           turbo-scope: libvirt-rpc-integration
 
+      - name: Read the pinned libvirt release
+        id: libvirt
+        run: |
+          jq -r '"version=\(.version)", "url=\(.url)", "sha256=\(.sha256)"' packages/libvirt-rpc/libvirt-release.json >> "$GITHUB_OUTPUT"
+
+      # The runner is discarded after the job, so skip removing the builder.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
+
+      # Building libvirt takes minutes; its layers are cached per release
+      # through the build arguments. Pull requests only read the cache.
+      - name: Build the libvirt daemon image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+        with:
+          context: packages/libvirt-rpc/integration
+          tags: localhost/rebroid/libvirt-rpc-daemon:${{ steps.libvirt.outputs.version }}
+          build-args: |
+            LIBVIRT_VERSION=${{ steps.libvirt.outputs.version }}
+            LIBVIRT_URL=${{ steps.libvirt.outputs.url }}
+            LIBVIRT_SHA256=${{ steps.libvirt.outputs.sha256 }}
+          load: true
+          push: false
+          provenance: false
+          cache-from: type=gha,scope=libvirt-rpc-daemon
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=libvirt-rpc-daemon,mode=min' || '' }}
+
       - name: Run the libvirt daemon integration suite
-        run: pnpm --filter @rebroid/libvirt-rpc test:integration
+        run: pnpm --filter @rebroid/libvirt-rpc test:integration --no-build
 
   # Builds the four release images (app, display-sidecar, ocr-sidecar,
   # egress-adapter) from the same bake group the publish workflow pushes, then

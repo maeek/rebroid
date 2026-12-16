@@ -6,7 +6,8 @@
 // CONTAINER_ENGINE picks docker or podman (default: docker if installed). The
 // image is tagged localhost/rebroid/libvirt-rpc-daemon:<version> and kept so
 // later runs reuse it; each suite file removes the container it started.
-// Pass --remove-image to remove the image afterwards.
+// Pass --remove-image to remove the image afterwards, and --no-build to use an
+// image built beforehand under that tag (CI builds it with a layer cache).
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -35,18 +36,22 @@ const step = (command: string, args: string[], env = process.env): void => {
   if (result.status !== 0) process.exit(result.status ?? 1);
 };
 
-step(engine, [
-  "build",
-  "--tag",
-  image,
-  "--build-arg",
-  `LIBVIRT_VERSION=${release.version}`,
-  "--build-arg",
-  `LIBVIRT_URL=${release.url}`,
-  "--build-arg",
-  `LIBVIRT_SHA256=${release.sha256}`,
-  join(root, "integration"),
-]);
+if (process.argv.includes("--no-build")) {
+  step(engine, ["image", "inspect", "--format", "{{.Id}}", image]);
+} else {
+  step(engine, [
+    "build",
+    "--tag",
+    image,
+    "--build-arg",
+    `LIBVIRT_VERSION=${release.version}`,
+    "--build-arg",
+    `LIBVIRT_URL=${release.url}`,
+    "--build-arg",
+    `LIBVIRT_SHA256=${release.sha256}`,
+    join(root, "integration"),
+  ]);
+}
 try {
   step(
     process.execPath,

@@ -101,4 +101,31 @@ pnpm --filter @rebroid/libvirt-rpc generate:check   # fail if src/generated/ is 
 The script downloads the tarball once, verifies its checksum and keeps it, the extracted sources and the built `libvirt-api.xml` in the git-ignored `.cache/`. It needs `tar` with xz support and `python3`, which runs libvirt's own `scripts/apibuild.py` because release tarballs do not ship `libvirt-api.xml`.
 
 - **Add a procedure**: add its `REMOTE_PROC_*` name to `scripts/allowlist.txt` and regenerate. The generator fails on names the protocol does not define and on procedures whose introducing libvirt version it cannot find; the allowlist header explains the `since=` override.
-- **Update libvirt**: change `libvirt-release.json` to a newer release from <https://download.libvirt.org/>, regenerate and review the diff.
+- **Update libvirt**: see [Updating libvirt](#updating-libvirt).
+
+## Updating libvirt
+
+The [libvirt update workflow](../../.github/workflows/libvirt-update.yml) runs weekly and on demand (Actions, "libvirt update", with an optional version and a dry-run switch). It:
+
+1. finds the newest stable release on <https://download.libvirt.org/> (release candidates are skipped) and stops if it is not newer than the pin or a branch or pull request for it exists;
+2. downloads the tarball and its `.asc` and verifies the signature with `gpg` against `libvirt-signing-keys.asc` in a throwaway `GNUPGHOME`; the signing key's fingerprint must also be listed in `LIBVIRT_SIGNING_KEYS` in `scripts/libvirt-update.mts`;
+3. pins the release, then fails for manual review if any allowlisted procedure or the message envelope encodes differently from the previous release (procedure numbers, stream kind, argument, result and message types with their bounds);
+4. regenerates `src/generated/`, runs the typecheck and package tests, builds the daemon image from the new release and runs the integration suite;
+5. on the default branch, unless it is a dry run, pushes `deps/libvirt-v<version>` and opens a pull request, then starts the checks on it. Nothing merges automatically.
+
+The same steps run locally:
+
+```sh
+node scripts/libvirt-update.mts bump --dry-run                # find and verify the newest release, change nothing
+node scripts/libvirt-update.mts bump [--version <x.y.z>]      # pin it; the verified tarball goes to .cache/
+node scripts/libvirt-update.mts encoding-diff <old-pin.json>  # exit 1 when an allowlisted encoding changed
+pnpm --filter @rebroid/libvirt-rpc generate
+pnpm --filter @rebroid/libvirt-rpc test
+pnpm --filter @rebroid/libvirt-rpc test:integration
+```
+
+Save the old `libvirt-release.json` before `bump` to compare encodings. When the encoding check fails, read the `.x` diff between the two releases for the listed procedures and decide whether the client or its callers need changes before pinning the release by hand.
+
+**Signing key.** libvirt releases are signed by Jiří Denemark's key, fingerprint `453B 6531 0595 5628 5547 1199 CA68 BE80 1008 4C9C`. `libvirt-signing-keys.asc` is <https://download.libvirt.org/gpg_key.asc> as fetched on 2026-12-16; the fingerprint matches the one published under "Signing keys" on <https://libvirt.org/downloads.html>. The key expires on 2027-09-04, after which verification fails. When libvirt extends or replaces the key, fetch it again from both places, check the fingerprint on the downloads page, replace the file and update `LIBVIRT_SIGNING_KEYS`.
+
+**CI caches.** The checks cache `.cache/` keyed by `libvirt-release.json`, and build the daemon image with a GitHub Actions layer cache whose build arguments come from the pin. `test:integration --no-build` runs the suite against an image already built under the expected tag.
