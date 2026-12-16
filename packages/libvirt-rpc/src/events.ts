@@ -467,10 +467,7 @@ export class EventHub {
     return registration;
   }
 
-  #detach(
-    registration: Registration,
-    subscription: Subscriber,
-  ): void {
+  #detach(registration: Registration, subscription: Subscriber): void {
     registration.subscribers.delete(subscription);
     if (
       registration.subscribers.size === 0 &&
