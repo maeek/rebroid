@@ -16,12 +16,14 @@ import {
   type ProcedureInfo,
   type ProcedureStreams,
   type ProcedureTransport,
+  type StreamCallOptions,
   KEEPALIVE_PROGRAM,
   KEEPALIVE_PROTOCOL_VERSION,
   KeepaliveProcedure,
   REMOTE_PROGRAM,
   REMOTE_PROTOCOL_VERSION,
 } from "./generated/protocol";
+import { openStream, type StreamChannel, type StreamSink } from "./streams";
 import { XdrReader, XdrWriter } from "./xdr";
 
 export interface LogEntry {
@@ -39,6 +41,11 @@ interface PendingCall {
   readonly reject: (error: Error) => void;
 }
 
+interface OpenStream {
+  readonly procedure: ProcedureInfo;
+  readonly sink: StreamSink;
+}
+
 const MAX_SERIAL = 0xffffffff;
 
 export class Connection implements ProcedureTransport {
@@ -47,6 +54,9 @@ export class Connection implements ProcedureTransport {
   readonly #logger: Logger | undefined;
   readonly #decoder = new FrameDecoder();
   readonly #pending = new Map<number, PendingCall>();
+  readonly #streams = new Map<number, OpenStream>();
+  /** Streams whose reader is behind; the transport stays paused for them. */
+  readonly #pausedBy = new Set<number>();
   #serial = 0;
   #keepaliveTimer: NodeJS.Timeout | null = null;
   #receivedSinceTick = false;
@@ -95,10 +105,52 @@ export class Connection implements ProcedureTransport {
 
   callStream<R, K extends keyof ProcedureStreams>(
     procedure: ProcedureInfo & { readonly stream: K },
+    encode: (writer: XdrWriter) => void,
+    decode: (reader: XdrReader) => R,
+    options?: StreamCallOptions,
   ): Promise<{ ret: R; stream: ProcedureStreams[K] }> {
-    return Promise.reject(
-      new Error(`${procedure.name}: stream procedures are not supported yet`),
+    if (this.#closedError) return Promise.reject(this.#closedError);
+    const signal = options?.signal;
+    if (signal?.aborted) return Promise.reject(signal.reason);
+    let call: { serial: number; frame: Buffer };
+    try {
+      call = this.#prepareCall(procedure, encode);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    const { serial, frame } = call;
+    // Registered before the call goes out, so no packet for it is missed.
+    const { stream, sink } = openStream(
+      procedure.stream,
+      this.#streamChannel(procedure, serial),
     );
+    this.#streams.set(serial, { procedure, sink });
+    return new Promise((resolve, reject) => {
+      let abandoned = false;
+      const onAbort = (): void => {
+        // Keep the call pending: if the daemon opens the stream anyway, it
+        // has to be aborted there too.
+        abandoned = true;
+        reject(signal?.reason);
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      this.#pending.set(serial, {
+        procedure,
+        decode: (payload) => decodeWhole(payload, decode),
+        resolve: (ret) => {
+          signal?.removeEventListener("abort", onAbort);
+          if (abandoned) stream.destroy();
+          else resolve({ ret: ret as R, stream });
+        },
+        reject: (error) => {
+          signal?.removeEventListener("abort", onAbort);
+          // The daemon never opened the stream; nobody holds it yet.
+          this.#releaseStream(serial);
+          reject(error);
+        },
+      });
+      this.#duplex.write(frame);
+    });
   }
 
   /**
@@ -144,29 +196,13 @@ export class Connection implements ProcedureTransport {
     if (this.#closedError) return Promise.reject(this.#closedError);
     const signal = options?.signal;
     if (signal?.aborted) return Promise.reject(signal.reason);
-    const writer = new XdrWriter();
+    let call: { serial: number; frame: Buffer };
     try {
-      encode(writer);
+      call = this.#prepareCall(procedure, encode);
     } catch (error) {
-      return Promise.reject(invalidArguments(procedure, error));
+      return Promise.reject(error);
     }
-    const serial = this.#nextSerial();
-    let frame: Buffer;
-    try {
-      frame = encodeFrame(
-        {
-          prog: procedure.program,
-          vers: procedure.version,
-          proc: procedure.number,
-          type: NetMessageType.CALL,
-          serial,
-          status: NetMessageStatus.OK,
-        },
-        writer.bytes(),
-      );
-    } catch (error) {
-      return Promise.reject(invalidArguments(procedure, error));
-    }
+    const { serial, frame } = call;
     return new Promise<R>((resolve, reject) => {
       const onAbort = (): void => {
         // The protocol cannot cancel a call: the daemon still completes it
@@ -191,9 +227,72 @@ export class Connection implements ProcedureTransport {
     });
   }
 
-  #nextSerial(): number {
-    this.#serial = this.#serial === MAX_SERIAL ? 1 : this.#serial + 1;
-    return this.#serial;
+  /** Encodes a CALL frame; bad arguments throw a RangeError and use no serial. */
+  #prepareCall(
+    procedure: ProcedureInfo,
+    encode: (writer: XdrWriter) => void,
+  ): { serial: number; frame: Buffer } {
+    const writer = new XdrWriter();
+    try {
+      encode(writer);
+    } catch (error) {
+      throw invalidArguments(procedure, error);
+    }
+    const header = {
+      prog: procedure.program,
+      vers: procedure.version,
+      proc: procedure.number,
+      type: NetMessageType.CALL,
+      serial: this.#serial === MAX_SERIAL ? 1 : this.#serial + 1,
+      status: NetMessageStatus.OK,
+    };
+    let frame: Buffer;
+    try {
+      frame = encodeFrame(header, writer.bytes());
+    } catch (error) {
+      throw invalidArguments(procedure, error);
+    }
+    this.#serial = header.serial;
+    return { serial: header.serial, frame };
+  }
+
+  #streamChannel(procedure: ProcedureInfo, serial: number): StreamChannel {
+    return {
+      send: (status, data) => {
+        if (this.#closedError) return true;
+        return this.#duplex.write(
+          encodeFrame(
+            {
+              prog: procedure.program,
+              vers: procedure.version,
+              proc: procedure.number,
+              type: NetMessageType.STREAM,
+              serial,
+              status,
+            },
+            data,
+          ),
+        );
+      },
+      onceDrain: (listener) => this.#duplex.once("drain", listener),
+      pauseReading: () => {
+        if (!this.#streams.has(serial)) return;
+        this.#pausedBy.add(serial);
+        this.#duplex.pause();
+      },
+      resumeReading: () => this.#resumeReadingFor(serial),
+    };
+  }
+
+  #resumeReadingFor(serial: number): void {
+    if (!this.#pausedBy.delete(serial) || this.#pausedBy.size > 0) return;
+    if (!this.#closedError) this.#duplex.resume();
+  }
+
+  /** Forgets a stream the daemon has closed or never opened. */
+  #releaseStream(serial: number): void {
+    this.#streams.delete(serial);
+    this.#resumeReadingFor(serial);
   }
 
   #onData(chunk: Buffer): void {
@@ -234,10 +333,7 @@ export class Connection implements ProcedureTransport {
         );
         return;
       case NetMessageType.STREAM:
-        this.#log(
-          "debug",
-          `ignoring STREAM packet for serial ${header.serial} with no stream`,
-        );
+        this.#dispatchStream(header, payload);
         return;
       default:
         // CALL, the *_WITH_FDS types and STREAM_HOLE are never valid here:
@@ -307,6 +403,40 @@ export class Connection implements ProcedureTransport {
     }
   }
 
+  #dispatchStream(header: NetMessageHeader, payload: Buffer): void {
+    const { serial } = header;
+    const open = this.#streams.get(serial);
+    if (open === undefined) {
+      this.#log(
+        "debug",
+        `dropping STREAM packet for serial ${serial} with no stream`,
+      );
+      return;
+    }
+    if (header.proc !== open.procedure.number || this.#pending.has(serial)) {
+      throw new ProtocolError(
+        `unexpected STREAM packet for serial ${serial} (procedure ${header.proc})`,
+      );
+    }
+    if (header.status === NetMessageStatus.CONTINUE) {
+      if (payload.length === 0) open.sink.eof();
+      else open.sink.data(payload);
+    } else if (header.status === NetMessageStatus.OK) {
+      this.#releaseStream(serial);
+      open.sink.confirmed();
+    } else if (header.status === NetMessageStatus.ERROR) {
+      const error = libvirtErrorFrom(
+        decodeWhole(payload, decodeNetMessageError),
+      );
+      this.#releaseStream(serial);
+      open.sink.failed(error);
+    } else {
+      throw new ProtocolError(
+        `STREAM packet for serial ${serial} has status ${header.status}`,
+      );
+    }
+  }
+
   #protocolViolation(cause: unknown): void {
     const error =
       cause instanceof ProtocolError
@@ -331,6 +461,9 @@ export class Connection implements ProcedureTransport {
     if (this.#keepaliveTimer) clearInterval(this.#keepaliveTimer);
     for (const pending of this.#pending.values()) pending.reject(error);
     this.#pending.clear();
+    const streams = [...this.#streams.values()];
+    this.#streams.clear();
+    for (const open of streams) open.sink.failed(error);
     this.#duplex.destroy();
     this.#resolveClosed(error);
   }

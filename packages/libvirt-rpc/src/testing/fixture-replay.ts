@@ -101,6 +101,11 @@ export class ReplayDaemon {
     return new ReplayDaemon(loadFixture(name));
   }
 
+  /** Replays fixture text built by a test, for sessions too large to commit. */
+  static fromText(text: string): ReplayDaemon {
+    return new ReplayDaemon(parseFixture(text));
+  }
+
   /** Resolves when the replay reaches `@ <label>`. */
   reached(label: string): Promise<void> {
     if (this.#pausedAt === label) return Promise.resolve();

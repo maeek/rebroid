@@ -5,10 +5,16 @@
 // The client runs a scripted scenario over a tap on the Unix socket; every
 // frame either side sends becomes a `tx`/`rx` line with a short description.
 // The output defaults to fixtures/<scenario>.fixture.
+//
+// Most scenarios open test:///default. The stream scenarios open
+// qemu:///session and need a started directory pool named "rpc" holding a
+// raw volume "disk.img" of at least 4 KiB.
 import { writeFileSync } from "node:fs";
 import { createConnection } from "node:net";
 import { join } from "node:path";
-import { Duplex } from "node:stream";
+import { Duplex, Readable } from "node:stream";
+import { buffer } from "node:stream/consumers";
+import { pipeline } from "node:stream/promises";
 import { connect, type LibvirtClient } from "../client";
 import { decodeFrame, FrameDecoder } from "../framing";
 import {
@@ -22,7 +28,13 @@ interface Recording {
   mark(label: string): void;
 }
 
-type Scenario = (client: LibvirtClient, recording: Recording) => Promise<void>;
+type Run = (client: LibvirtClient, recording: Recording) => Promise<void>;
+type Scenario = Run | { uri: string; run: Run };
+
+/** The pool and name select the volume; the daemon ignores the key. */
+const vol = { pool: "rpc", name: "disk.img", key: "/pool/disk.img" };
+
+const session = (run: Run): Scenario => ({ uri: "qemu:///session", run });
 
 const scenarios: Record<string, Scenario> = {
   "handshake-none": async () => {},
@@ -47,6 +59,35 @@ const scenarios: Record<string, Scenario> = {
     await new Promise((resolve) => setTimeout(resolve, 200));
     await client.connectGetType();
   },
+  "upload-finish": session(async (client) => {
+    const { stream } = await client.storageVolUpload({
+      vol,
+      offset: 0n,
+      length: 0n,
+      flags: 0,
+    });
+    await pipeline(Readable.from([Buffer.from("hello libvirt\n")]), stream);
+  }),
+  "download-finish": session(async (client) => {
+    const { stream } = await client.storageVolDownload({
+      vol,
+      offset: 0n,
+      length: 14n,
+      flags: 0,
+    });
+    await buffer(stream);
+  }),
+  "upload-abort": session(async (client) => {
+    const { stream } = await client.storageVolUpload({
+      vol,
+      offset: 0n,
+      length: 0n,
+      flags: 0,
+    });
+    stream.write(Buffer.from("partial"));
+    stream.destroy();
+    await client.connectGetType();
+  }),
 };
 
 const typeNames = Object.fromEntries(
@@ -112,15 +153,17 @@ async function main(): Promise<void> {
     lines: [],
     mark: (label) => recording.lines.push(`@ ${label}`),
   };
-  const client = await connect(tap(socketPath, recording), {
-    uri: "test:///default",
-  });
-  await scenario(client, recording);
+  const { uri, run } =
+    typeof scenario === "function"
+      ? { uri: "test:///default", run: scenario }
+      : scenario;
+  const client = await connect(tap(socketPath, recording), { uri });
+  await run(client, recording);
   await client.close();
   const version = [1_000_000, 1_000, 1]
     .map((unit) => Math.floor(client.libVersion / unit) % 1_000)
     .join(".");
-  const header = `# Recorded from libvirt ${version} (test:///default): ${name}.`;
+  const header = `# Recorded from libvirt ${version} (${uri}): ${name}.`;
   writeFileSync(
     output ?? join(__dirname, "..", "..", "fixtures", `${name}.fixture`),
     `${header}\n${recording.lines.join("\n")}\n`,
