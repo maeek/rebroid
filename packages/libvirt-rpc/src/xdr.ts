@@ -53,30 +53,36 @@ export class XdrWriter {
 
   int(value: number): void {
     requireInteger(value, INT_MIN, INT_MAX, "int");
-    this.buffer.writeInt32BE(value, this.claim(4));
+    const offset = this.claim(4);
+    this.buffer.writeInt32BE(value, offset);
   }
 
   uint(value: number): void {
     requireInteger(value, 0, UINT_MAX, "unsigned int");
-    this.buffer.writeUInt32BE(value, this.claim(4));
+    const offset = this.claim(4);
+    this.buffer.writeUInt32BE(value, offset);
   }
 
   hyper(value: bigint): void {
     requireBigInt(value, HYPER_MIN, HYPER_MAX, "hyper");
-    this.buffer.writeBigInt64BE(value, this.claim(8));
+    const offset = this.claim(8);
+    this.buffer.writeBigInt64BE(value, offset);
   }
 
   uhyper(value: bigint): void {
     requireBigInt(value, 0n, UHYPER_MAX, "unsigned hyper");
-    this.buffer.writeBigUInt64BE(value, this.claim(8));
+    const offset = this.claim(8);
+    this.buffer.writeBigUInt64BE(value, offset);
   }
 
   float(value: number): void {
-    this.buffer.writeFloatBE(value, this.claim(4));
+    const offset = this.claim(4);
+    this.buffer.writeFloatBE(value, offset);
   }
 
   double(value: number): void {
-    this.buffer.writeDoubleBE(value, this.claim(8));
+    const offset = this.claim(8);
+    this.buffer.writeDoubleBE(value, offset);
   }
 
   bool(value: boolean): void {
@@ -89,10 +95,11 @@ export class XdrWriter {
         `XDR fixed opaque needs ${length} bytes, got ${value.length}`,
       );
     }
-    this.buffer.set(value, this.claim(length));
+    const offset = this.claim(length);
+    this.buffer.set(value, offset);
     const padding = paddingOf(length);
-    const offset = this.claim(padding);
-    this.buffer.fill(0, offset, offset + padding);
+    const paddingOffset = this.claim(padding);
+    this.buffer.fill(0, paddingOffset, paddingOffset + padding);
   }
 
   opaque(value: Uint8Array, max: number): void {

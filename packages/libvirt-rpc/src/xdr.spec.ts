@@ -332,3 +332,22 @@ describe("XDR end of value", () => {
     assert.throws(() => input.done(), XdrDecodeError);
   });
 });
+
+describe("XDR writer growth", () => {
+  it("keeps every value written while the buffer grows", () => {
+    const writer = new XdrWriter();
+    for (let value = 0; value < 100; value += 1) {
+      writer.int(value);
+      writer.hyper(BigInt(value));
+      writer.string("x".repeat(value), 1000);
+    }
+
+    const input = new XdrReader(writer.bytes());
+    for (let value = 0; value < 100; value += 1) {
+      assert.equal(input.int(), value);
+      assert.equal(input.hyper(), BigInt(value));
+      assert.equal(input.string(1000), "x".repeat(value));
+    }
+    input.done();
+  });
+});
