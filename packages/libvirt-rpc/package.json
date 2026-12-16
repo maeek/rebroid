@@ -23,8 +23,12 @@
     "test:integration": "tsc -p tsconfig.json && node scripts/integration.mts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p scripts/tsconfig.json"
   },
+  "dependencies": {
+    "ssh2": "catalog:"
+  },
   "devDependencies": {
     "@types/node": "catalog:",
+    "@types/ssh2": "catalog:",
     "prettier": "catalog:",
     "typescript": "catalog:"
   }

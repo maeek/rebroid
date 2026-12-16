@@ -40,6 +40,9 @@ catalogs:
     '@types/node':
       specifier: ^26.6.12
       version: 26.6.12
+    '@types/ssh2':
+      specifier: 1.15.6
+      version: 1.15.6
     '@types/swagger-ui-react':
       specifier: 5.18.0
       version: 5.18.0
@@ -85,6 +88,9 @@ catalogs:
     rxjs:
       specifier: ^7.8.2
       version: 7.8.2
+    ssh2:
+      specifier: 1.17.0
+      version: 1.17.0
     swagger-ui-react:
       specifier: 5.36.0
       version: 5.36.0
@@ -663,10 +669,17 @@ importers:
         version: 6.0.3
 
   packages/libvirt-rpc:
+    dependencies:
+      ssh2:
+        specifier: 'catalog:'
+        version: 1.17.0
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      '@types/ssh2':
+        specifier: 'catalog:'
+        version: 1.15.6
       prettier:
         specifier: 'catalog:'
         version: 3.10.3
