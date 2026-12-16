@@ -7,7 +7,7 @@
 //                     finish or an abort and ends the stream
 //   ERROR             from the client: abort; from the daemon: the stream
 //                     failed, with a remote_error payload
-import { Readable, Writable } from "node:stream";
+import { Duplex, Readable, Writable } from "node:stream";
 import { NetMessageStatus, type ProcedureStreams } from "./generated/protocol";
 import { ProtocolError } from "./errors";
 
@@ -40,48 +40,112 @@ export interface StreamSink {
   failed(error: Error): void;
 }
 
-/** Open until the client finishes or aborts, then waiting for the daemon. */
-type StreamState = "open" | "finishing" | "aborting" | "closed";
+type Callback = (error?: Error | null) => void;
 
-/** Sends `chunk` as CONTINUE packets of at most STREAM_CHUNK_SIZE bytes. */
-function sendChunks(
-  channel: StreamChannel,
-  chunk: Buffer,
-  callback: (error?: Error | null) => void,
-): void {
-  let offset = 0;
-  const next = (): void => {
-    while (offset < chunk.length) {
-      const part = chunk.subarray(offset, offset + STREAM_CHUNK_SIZE);
-      offset += part.length;
-      if (!channel.send(NetMessageStatus.CONTINUE, part)) {
-        channel.onceDrain(next);
-        return;
-      }
+/**
+ * The protocol state of one stream, shared by the upload, download and
+ * console classes. "finishing" and "aborting" wait for the daemon's answer.
+ */
+class StreamControl {
+  readonly #channel: StreamChannel;
+  readonly #fail: (error: Error) => void;
+  #state: "open" | "finishing" | "aborting" | "closed" = "open";
+  #error: Error | null = null;
+  #finished: Callback | null = null;
+
+  /** `fail` destroys the owning stream with a daemon or connection error. */
+  constructor(channel: StreamChannel, fail: (error: Error) => void) {
+    this.#channel = channel;
+    this.#fail = fail;
+  }
+
+  get open(): boolean {
+    return this.#state === "open";
+  }
+
+  /** Whether daemon data is still wanted: not after an abort or the end. */
+  get receiving(): boolean {
+    return this.#state === "open" || this.#state === "finishing";
+  }
+
+  /** Sends `chunk` as CONTINUE packets of at most STREAM_CHUNK_SIZE bytes. */
+  write(chunk: Buffer, callback: Callback): void {
+    if (this.#state !== "open") {
+      callback(this.#error ?? new Error("the libvirt stream is closed"));
+      return;
     }
-    callback();
-  };
-  next();
+    let offset = 0;
+    const next = (): void => {
+      while (offset < chunk.length) {
+        const part = chunk.subarray(offset, offset + STREAM_CHUNK_SIZE);
+        offset += part.length;
+        if (!this.#channel.send(NetMessageStatus.CONTINUE, part)) {
+          this.#channel.onceDrain(next);
+          return;
+        }
+      }
+      callback();
+    };
+    next();
+  }
+
+  /** Sends the finish; `finished` runs when the daemon confirms or fails it. */
+  finish(finished: Callback): void {
+    if (this.#state !== "open") {
+      finished(this.#state === "closed" ? this.#error : null);
+      return;
+    }
+    this.#state = "finishing";
+    this.#finished = finished;
+    this.#channel.send(NetMessageStatus.OK);
+  }
+
+  /** Aborts on the daemon; whatever it still sends for the stream is dropped. */
+  abort(): void {
+    if (this.#state === "open") this.#channel.send(NetMessageStatus.ERROR);
+    if (this.#state !== "closed") this.#state = "aborting";
+  }
+
+  confirmed(): void {
+    const finished = this.#finished;
+    this.#state = "closed";
+    this.#finished = null;
+    finished?.();
+  }
+
+  failed(error: Error): void {
+    const finished = this.#finished;
+    const state = this.#state;
+    this.#state = "closed";
+    this.#error = error;
+    this.#finished = null;
+    if (finished) finished(error);
+    else if (state !== "aborting") {
+      // Errors can arrive in the same read as the call's reply, before the
+      // caller has the stream; give it a turn to attach its handlers.
+      setImmediate(() => this.#fail(error));
+    }
+  }
 }
 
 /** A volume upload. `end()` completes once the daemon confirms the finish. */
 class UploadStream extends Writable {
-  readonly #channel: StreamChannel;
-  #state: StreamState = "open";
-  #finish: ((error?: Error | null) => void) | null = null;
-  readonly #sink: StreamSink = {
-    data: () => {
-      throw new ProtocolError("the daemon sent data on an upload stream");
-    },
-    // The daemon saw its end hang up; its error or our finish follows.
-    eof: () => {},
-    confirmed: () => this.#confirmed(),
-    failed: (error) => this.#failed(error),
-  };
+  readonly #control: StreamControl;
+  readonly #sink: StreamSink;
 
   constructor(channel: StreamChannel) {
     super();
-    this.#channel = channel;
+    const control = new StreamControl(channel, (error) => this.destroy(error));
+    this.#control = control;
+    this.#sink = {
+      data: () => {
+        throw new ProtocolError("the daemon sent data on an upload stream");
+      },
+      // The daemon's end hung up; its error or our finish follows.
+      eof: () => {},
+      confirmed: () => control.confirmed(),
+      failed: (error) => control.failed(error),
+    };
   }
 
   static open(channel: StreamChannel): StreamEndpoint<Writable> {
@@ -92,62 +156,47 @@ class UploadStream extends Writable {
   override _write(
     chunk: Buffer,
     _encoding: BufferEncoding,
-    callback: (error?: Error | null) => void,
+    callback: Callback,
   ): void {
-    sendChunks(this.#channel, chunk, callback);
+    this.#control.write(chunk, callback);
   }
 
-  override _final(callback: (error?: Error | null) => void): void {
-    this.#state = "finishing";
-    this.#finish = callback;
-    this.#channel.send(NetMessageStatus.OK);
+  override _final(callback: Callback): void {
+    this.#control.finish(callback);
   }
 
-  override _destroy(
-    error: Error | null,
-    callback: (error?: Error | null) => void,
-  ): void {
-    if (this.#state === "open") {
-      this.#state = "aborting";
-      this.#channel.send(NetMessageStatus.ERROR);
-    }
+  override _destroy(error: Error | null, callback: Callback): void {
+    this.#control.abort();
     callback(error);
-  }
-
-  #confirmed(): void {
-    const finish = this.#finish;
-    this.#state = "closed";
-    this.#finish = null;
-    finish?.();
-  }
-
-  #failed(error: Error): void {
-    const finish = this.#finish;
-    const state = this.#state;
-    this.#state = "closed";
-    this.#finish = null;
-    if (finish) finish(error);
-    else if (state !== "aborting") this.destroy(error);
   }
 }
 
 /**
- * A volume download. It ends once the daemon confirms the finish that the
- * client sends after the daemon's read EOF.
+ * A volume download. When the daemon signals EOF the client finishes, and
+ * the stream ends once the daemon confirms.
  */
 class DownloadStream extends Readable {
   readonly #channel: StreamChannel;
-  #state: StreamState = "open";
-  readonly #sink: StreamSink = {
-    data: (chunk) => this.#data(chunk),
-    eof: () => this.#eof(),
-    confirmed: () => this.#confirmed(),
-    failed: (error) => this.#failed(error),
-  };
+  readonly #control: StreamControl;
+  readonly #sink: StreamSink;
 
   constructor(channel: StreamChannel) {
     super();
+    const control = new StreamControl(channel, (error) => this.destroy(error));
     this.#channel = channel;
+    this.#control = control;
+    this.#sink = {
+      data: (chunk) => {
+        if (control.receiving && !this.push(chunk)) channel.pauseReading();
+      },
+      eof: () =>
+        control.finish((error) => {
+          if (error) this.destroy(error);
+          else this.push(null);
+        }),
+      confirmed: () => control.confirmed(),
+      failed: (error) => control.failed(error),
+    };
   }
 
   static open(channel: StreamChannel): StreamEndpoint<Readable> {
@@ -159,39 +208,73 @@ class DownloadStream extends Readable {
     this.#channel.resumeReading();
   }
 
-  override _destroy(
-    error: Error | null,
-    callback: (error?: Error | null) => void,
-  ): void {
+  override _destroy(error: Error | null, callback: Callback): void {
     this.#channel.resumeReading();
-    if (this.#state === "open") this.#channel.send(NetMessageStatus.ERROR);
-    // Data still in flight and the daemon's confirmation are dropped.
-    if (this.#state !== "closed") this.#state = "aborting";
+    this.#control.abort();
     callback(error);
   }
+}
 
-  #data(chunk: Buffer): void {
-    if (this.#state === "open" && !this.push(chunk)) {
-      this.#channel.pauseReading();
-    }
+/**
+ * A console or channel: data flows both ways. Reading never pauses the
+ * transport, so console output is buffered until read. The stream ends both
+ * ways after a finish from either side: `end()` from the caller, or EOF
+ * when the guest side hangs up.
+ */
+class ConsoleStream extends Duplex {
+  readonly #control: StreamControl;
+  readonly #sink: StreamSink;
+
+  constructor(channel: StreamChannel) {
+    super();
+    const control = new StreamControl(channel, (error) => this.destroy(error));
+    this.#control = control;
+    this.#sink = {
+      data: (chunk) => {
+        if (control.receiving) this.push(chunk);
+      },
+      eof: () => {
+        if (!control.open) return;
+        control.finish((error) => {
+          if (error) {
+            this.destroy(error);
+            return;
+          }
+          this.push(null);
+          this.end();
+        });
+      },
+      confirmed: () => control.confirmed(),
+      failed: (error) => control.failed(error),
+    };
   }
 
-  #eof(): void {
-    if (this.#state !== "open") return;
-    this.#state = "finishing";
-    this.#channel.send(NetMessageStatus.OK);
+  static open(channel: StreamChannel): StreamEndpoint<Duplex> {
+    const stream = new ConsoleStream(channel);
+    return { stream, sink: stream.#sink };
   }
 
-  #confirmed(): void {
-    const state = this.#state;
-    this.#state = "closed";
-    if (state === "finishing") this.push(null);
+  override _read(): void {}
+
+  override _write(
+    chunk: Buffer,
+    _encoding: BufferEncoding,
+    callback: Callback,
+  ): void {
+    this.#control.write(chunk, callback);
   }
 
-  #failed(error: Error): void {
-    const state = this.#state;
-    this.#state = "closed";
-    if (state !== "aborting") this.destroy(error);
+  override _final(callback: Callback): void {
+    const wasOpen = this.#control.open;
+    this.#control.finish((error) => {
+      callback(error);
+      if (!error && wasOpen) this.push(null);
+    });
+  }
+
+  override _destroy(error: Error | null, callback: Callback): void {
+    this.#control.abort();
+    callback(error);
   }
 }
 
@@ -213,6 +296,6 @@ export function openStream<K extends keyof ProcedureStreams>(
         ProcedureStreams[K]
       >;
     default:
-      throw new Error(`${kind} streams are not supported yet`);
+      return ConsoleStream.open(channel) as StreamEndpoint<ProcedureStreams[K]>;
   }
 }

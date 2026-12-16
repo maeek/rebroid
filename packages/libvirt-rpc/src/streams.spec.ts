@@ -7,7 +7,14 @@ import { buffer } from "node:stream/consumers";
 import { finished, pipeline } from "node:stream/promises";
 import { once } from "node:events";
 import { setImmediate as tick } from "node:timers/promises";
-import { connect, type LibvirtClient } from "./index";
+import {
+  connect,
+  ConnectionClosedError,
+  ErrorDomain,
+  ErrorNumber,
+  LibvirtError,
+  type LibvirtClient,
+} from "./index";
 import { ReplayDaemon } from "./testing/fixture-replay";
 
 const open = (daemon: ReplayDaemon): Promise<LibvirtClient> =>
@@ -18,6 +25,11 @@ const openSession = (daemon: ReplayDaemon): Promise<LibvirtClient> =>
   connect(daemon.duplex, { uri: "qemu:///session" });
 
 const vol = { pool: "rpc", name: "disk.img", key: "/pool/disk.img" };
+const dom = {
+  name: "test",
+  uuid: Buffer.from("6695eb01f6a4830479aa97f2502e193f", "hex"),
+  id: 1,
+};
 
 const STORAGE_VOL_UPLOAD = 208;
 const STORAGE_VOL_DOWNLOAD = 209;
@@ -198,6 +210,178 @@ describe("streams", () => {
     const type = client.connectGetType();
     await finished(stream).catch(() => {});
     assert.deepEqual(await type, { type: "TEST" });
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("upload fails with the daemon's stream error", async () => {
+    const daemon = ReplayDaemon.fromFixture("upload-daemon-error");
+    const client = await open(daemon);
+
+    const { stream } = await client.storageVolUpload({
+      vol,
+      offset: 0n,
+      length: 4n,
+      flags: 0,
+    });
+    const error = await pipeline(
+      Readable.from([Buffer.from("more than four bytes")]),
+      stream,
+    ).then(
+      () => assert.fail("upload resolved"),
+      (reason: unknown) => reason,
+    );
+    assert.ok(error instanceof LibvirtError);
+    assert.deepEqual(
+      {
+        code: error.code,
+        domain: error.domain,
+        message: error.message,
+        int1: error.int1,
+      },
+      {
+        code: ErrorNumber.ERR_SYSTEM_ERROR,
+        domain: ErrorDomain.STREAMS,
+        message: "cannot write to stream: No space left on device",
+        int1: 28,
+      },
+    );
+    assert.deepEqual(await client.connectGetType(), { type: "TEST" });
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("download fails with the daemon's stream error", async () => {
+    const daemon = ReplayDaemon.fromFixture("download-daemon-error");
+    const client = await open(daemon);
+
+    const { stream } = await client.storageVolDownload({
+      vol,
+      offset: 0n,
+      length: 0n,
+      flags: 0,
+    });
+    const error = await buffer(stream).then(
+      () => assert.fail("download resolved"),
+      (reason: unknown) => reason,
+    );
+    assert.ok(error instanceof LibvirtError);
+    assert.equal(error.message, "cannot read from stream: Input/output error");
+    assert.deepEqual(await client.connectGetType(), { type: "TEST" });
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("console carries data both ways and ends when the client finishes", async () => {
+    const daemon = ReplayDaemon.fromFixture("console-duplex");
+    const client = await open(daemon);
+
+    const { stream } = await client.domainOpenConsole({
+      dom,
+      devName: null,
+      flags: 0,
+    });
+    await daemon.reached("prompt");
+    const received: string[] = [];
+    stream.on("data", (chunk: Buffer) => received.push(chunk.toString()));
+    await tick();
+    assert.deepEqual(received, ["login: "]);
+    daemon.resume();
+    stream.end("root\n");
+    await finished(stream);
+    assert.deepEqual(received, ["login: ", "root\r\n"]);
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("console ends both ways when the guest hangs up", async () => {
+    const daemon = ReplayDaemon.fromFixture("console-hangup");
+    const client = await open(daemon);
+
+    const { stream } = await client.domainOpenConsole({
+      dom,
+      devName: null,
+      flags: 0,
+    });
+    assert.equal((await buffer(stream)).toString(), "bye\r\n");
+    await finished(stream);
+    assert.equal(stream.writableFinished, true);
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("refuses a download on a busy connection unless the caller overrides it", async () => {
+    const daemon = ReplayDaemon.fromFixture("shared-connection");
+    const client = await open(daemon);
+    const download = { vol, offset: 0n, length: 0n, flags: 0 };
+
+    const hostname = client.connectGetHostname();
+    await assert.rejects(client.storageVolDownload(download), {
+      message: /dedicated connection/,
+    });
+    const consoleCall = client.domainOpenConsole({
+      dom,
+      devName: null,
+      flags: 0,
+    });
+    const downloadCall = client.storageVolDownload(download, {
+      allowSharedConnection: true,
+    });
+    assert.deepEqual(await hostname, { hostname: "host.example" });
+    const { stream: console } = await consoleCall;
+    const { stream } = await downloadCall;
+    await assert.rejects(client.storageVolDownload(download), {
+      message: /dedicated connection/,
+    });
+    assert.equal((await buffer(stream)).toString(), "hello libvirt\n");
+    console.destroy();
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("connection loss fails open streams and pending stream calls with one error", async () => {
+    const daemon = ReplayDaemon.fromFixture("stream-connection-loss");
+    const client = await open(daemon);
+    const args = { vol, offset: 0n, length: 0n, flags: 0 };
+
+    const { stream } = await client.storageVolUpload(args);
+    const streamError = once(stream, "error");
+    const download = client.storageVolDownload(args, {
+      allowSharedConnection: true,
+    });
+    const downloadError = download.then(
+      () => assert.fail("download resolved"),
+      (reason: unknown) => reason,
+    );
+    const closed = await client.closed;
+    assert.ok(closed instanceof ConnectionClosedError);
+    assert.equal(closed.reason, "socket-closed");
+    assert.deepEqual(await streamError, [closed]);
+    assert.equal(await downloadError, closed);
+
+    await daemon.done();
+  });
+
+  it("aborting a stream call stops waiting and aborts a stream opened late", async () => {
+    const daemon = ReplayDaemon.fromFixture("stream-call-aborted");
+    const client = await open(daemon);
+    const controller = new AbortController();
+
+    const download = client.storageVolDownload(
+      { vol, offset: 0n, length: 0n, flags: 0 },
+      { signal: controller.signal },
+    );
+    await daemon.reached("sent");
+    controller.abort();
+    await assert.rejects(download, { name: "AbortError" });
+    daemon.resume();
+    assert.deepEqual(await client.connectGetType(), { type: "TEST" });
 
     await client.close();
     await daemon.done();

@@ -112,6 +112,17 @@ export class Connection implements ProcedureTransport {
     if (this.#closedError) return Promise.reject(this.#closedError);
     const signal = options?.signal;
     if (signal?.aborted) return Promise.reject(signal.reason);
+    if (
+      procedure.stream === "read" &&
+      options?.allowSharedConnection !== true &&
+      this.#inUse()
+    ) {
+      return Promise.reject(
+        new Error(
+          `${procedure.name}: a read stream pauses the whole connection while its reader is behind; open it on a dedicated connection or pass allowSharedConnection`,
+        ),
+      );
+    }
     let call: { serial: number; frame: Buffer };
     try {
       call = this.#prepareCall(procedure, encode);
@@ -225,6 +236,11 @@ export class Connection implements ProcedureTransport {
       });
       this.#duplex.write(frame);
     });
+  }
+
+  /** Whether other work shares the connection: pending calls or open streams. */
+  #inUse(): boolean {
+    return this.#pending.size > 0 || this.#streams.size > 0;
   }
 
   /** Encodes a CALL frame; bad arguments throw a RangeError and use no serial. */
