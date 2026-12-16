@@ -102,6 +102,18 @@ const egressGatewayErrorCodes = [
   'egress_gateways_in_use',
 ] as const;
 
+/** Libvirt hosts: the adapter's closed error kinds and the sealed-key failure. */
+const libvirtErrorCodes = [
+  'invalid_state',
+  'unsupported',
+  'connection_lost',
+  'timeout',
+  'host_unavailable',
+  'denied',
+  'failed',
+  'host_key_unavailable',
+] as const;
+
 export const orchestratorErrorCodes = [
   ...statusErrorCodes,
   ...applicationErrorCodes,
@@ -112,6 +124,7 @@ export const orchestratorErrorCodes = [
   ...backupErrorCodes,
   ...egressGatewayErrorCodes,
   ...machineErrorCodes,
+  ...libvirtErrorCodes,
 ] as const;
 
 export type OrchestratorErrorCode = (typeof orchestratorErrorCodes)[number];

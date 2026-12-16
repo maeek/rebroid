@@ -4,6 +4,8 @@ import { noHostMetrics } from '../connection/libvirt-metrics';
 import type { HostState } from '../contracts/libvirt-host';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { FakeTransport } from '../testing/fake-libvirt';
+import { HostKeyPins } from './host-key-pins';
+import { HostPrivateKeys } from './host-private-keys';
 import { LibvirtHostRegistry } from './libvirt-host-registry.service';
 
 const localRecord = (overrides: Partial<LibvirtHost> = {}): LibvirtHost => ({
@@ -12,6 +14,14 @@ const localRecord = (overrides: Partial<LibvirtHost> = {}): LibvirtHost => ({
   name: 'This host',
   enabled: true,
   poolSize: 3,
+  address: null,
+  port: null,
+  username: null,
+  pinnedFingerprint: null,
+  publicKey: null,
+  sealedPrivateKey: null,
+  pendingPublicKey: null,
+  pendingSealedPrivateKey: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
   ...overrides,
@@ -40,6 +50,8 @@ const setup = (
   };
   const features = {
     isEnabled: () => featureOn,
+    registerSupportSource: () => () => undefined,
+    refreshSupport: () => undefined,
     subscribe: (subscriber: () => void) => {
       featureSubscribers.add(subscriber);
       return () => featureSubscribers.delete(subscriber);
@@ -52,6 +64,8 @@ const setup = (
     new HostConnectionHooks(),
     noHostMetrics as never,
     () => transport,
+    new HostPrivateKeys(),
+    new HostKeyPins(repository as never),
   );
   const setFeature = async (on: boolean) => {
     featureOn = on;

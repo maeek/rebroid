@@ -3411,6 +3411,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List libvirt hosts with their state. */
+        get: operations["HostsController_list"];
+        put?: never;
+        /** Add a remote host. Generates its key and returns the public key and a suggested authorized_keys line. */
+        post: operations["HostsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a remote host and close its connections. */
+        delete: operations["HostsController_remove"];
+        options?: never;
+        head?: never;
+        /** Rename, move, enable or disable a remote host. */
+        patch: operations["HostsController_update"];
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/public-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A remote host's newest public key and suggested authorized_keys line. */
+        get: operations["HostsController_publicKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/rekey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Generate a new key pair. The old key stays in use until a connect with the new one succeeds. */
+        post: operations["HostsController_rekey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/accept-host-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pin the host key the admin confirmed. */
+        post: operations["HostsController_acceptHostKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3832,9 +3919,9 @@ export interface components {
              * @example feature.ocr
              * @enum {string}
              */
-            key: "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc";
+            key: "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
             /** @enum {string} */
-            owner: "automations" | "network-policy" | "container-images" | "display" | "android-apps";
+            owner: "automations" | "network-policy" | "container-images" | "display" | "android-apps" | "virtual-machines";
             /** @example 3 */
             revision: number;
             /** @example OCR-backed automation perception. */
@@ -3856,8 +3943,8 @@ export interface components {
             /** @enum {string} */
             lifecycle: "permanent" | "rollout";
             removalCondition: string | null;
-            dependencies: ("feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc")[];
-            conflicts: ("feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc")[];
+            dependencies: ("feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
+            conflicts: ("feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines")[];
         };
         FeatureFlagManifestDto: {
             /** @example 3 */
@@ -3869,7 +3956,7 @@ export interface components {
              * @example feature.ocr
              * @enum {string}
              */
-            key: "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc";
+            key: "feature.ocr" | "feature.firewall" | "feature.egress-gateways" | "feature.image-builder" | "feature.display-virtual" | "feature.ai" | "feature.workflows" | "feature.resource-quota" | "feature.external-devices" | "feature.display-webrtc" | "feature.virtual-machines";
             /** @example false */
             enabled: boolean;
         };
@@ -6543,6 +6630,99 @@ export interface components {
             sources: components["schemas"]["ServiceLogSourceDto"][];
             /** @description The newest lines across the sources, oldest first. */
             entries: components["schemas"]["ServiceLogEntryDto"][];
+        };
+        HostReasonDto: {
+            /** @example connection-refused */
+            code: string;
+            message: string;
+        };
+        HostInfoDto: {
+            hostname: string;
+            /** @example 10.2.0 */
+            libvirtVersion: string;
+            /** @example 8.2.0 */
+            qemuVersion: string;
+            kvm: boolean;
+        };
+        HostStateDto: {
+            /** @enum {string} */
+            state: "disabled" | "connecting" | "connected" | "unreachable" | "unsupported" | "host-key-changed";
+            /** Format: date-time */
+            since?: string;
+            reason?: components["schemas"]["HostReasonDto"];
+            info?: components["schemas"]["HostInfoDto"];
+        };
+        RemoteHostDetailsDto: {
+            address: string;
+            port: number;
+            username: string;
+            enabled: boolean;
+            poolSize: number;
+            pinnedFingerprint: string | null;
+            /** @description The key the host presents while its state is host-key-changed. */
+            presentedFingerprint: string | null;
+        };
+        HostDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "local" | "ssh";
+            state: components["schemas"]["HostStateDto"];
+            remote?: components["schemas"]["RemoteHostDetailsDto"];
+        };
+        CreateRemoteHostDto: {
+            name: string;
+            /** @example kvm1.example.com */
+            address: string;
+            /** @default 22 */
+            port: number;
+            /** @example root */
+            username: string;
+            /** @default true */
+            enabled: boolean;
+            /** @default 3 */
+            poolSize: number;
+            /**
+             * @description The host key fingerprint, when known. Without it the first connect pins the key the host presents.
+             * @example SHA256:...
+             */
+            hostKeyFingerprint?: string;
+        };
+        CreatedHostDto: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "local" | "ssh";
+            state: components["schemas"]["HostStateDto"];
+            remote?: components["schemas"]["RemoteHostDetailsDto"];
+            publicKey: string;
+            authorizedKey: string;
+            pending: boolean;
+        };
+        UpdateRemoteHostDto: {
+            name?: string;
+            address?: string;
+            port?: number;
+            username?: string;
+            enabled?: boolean;
+            poolSize?: number;
+            /** @description Pins this host key fingerprint. */
+            hostKeyFingerprint?: string;
+        };
+        HostPublicKeyDto: {
+            /** @example ssh-ed25519 AAAA... */
+            publicKey: string;
+            /** @description A suggested authorized_keys line: restrict, an optional from= list and the forced virt-ssh-helper command. */
+            authorizedKey: string;
+            /** @description True for a re-keyed key that has not connected yet; the old key stays in use until it does. */
+            pending: boolean;
+        };
+        AcceptHostKeyDto: {
+            /**
+             * @description The fingerprint the admin confirmed.
+             * @example SHA256:...
+             */
+            fingerprint: string;
         };
         OrchestratorErrorResponseDto: {
             /** @example 409 */
@@ -13199,6 +13379,163 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ServiceLogsDto"];
                 };
+            };
+        };
+    };
+    HostsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostDto"][];
+                };
+            };
+        };
+    };
+    HostsController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRemoteHostDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedHostDto"];
+                };
+            };
+        };
+    };
+    HostsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    HostsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRemoteHostDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostDto"];
+                };
+            };
+        };
+    };
+    HostsController_publicKey: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated addresses for from= in the suggested line. Never detected. */
+                from?: string[];
+            };
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostPublicKeyDto"];
+                };
+            };
+        };
+    };
+    HostsController_rekey: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated addresses for from= in the suggested line. Never detected. */
+                from?: string[];
+            };
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostPublicKeyDto"];
+                };
+            };
+        };
+    };
+    HostsController_acceptHostKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptHostKeyDto"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

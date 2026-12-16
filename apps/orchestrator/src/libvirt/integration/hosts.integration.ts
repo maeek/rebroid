@@ -7,6 +7,8 @@ import type { LibvirtClient } from '@rebroid/libvirt-rpc';
 import { HostConnectionHooks } from '../connection/host-connection-hooks';
 import { noHostMetrics } from '../connection/libvirt-metrics';
 import type { HostState } from '../contracts/libvirt-host';
+import { HostKeyPins } from '../hosts/host-key-pins';
+import { HostPrivateKeys } from '../hosts/host-private-keys';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { startTestDaemon, type TestDaemon } from '../testing/test-daemon';
@@ -18,6 +20,14 @@ const record: LibvirtHost = {
   name: 'This host',
   enabled: true,
   poolSize: 3,
+  address: null,
+  port: null,
+  username: null,
+  pinnedFingerprint: null,
+  publicKey: null,
+  sealedPrivateKey: null,
+  pendingPublicKey: null,
+  pendingSealedPrivateKey: null,
   createdAt: new Date(0),
   updatedAt: new Date(0),
 };
@@ -60,6 +70,8 @@ describe('libvirt hosts against a libvirtd container', () => {
       } as never,
       {
         isEnabled: () => on,
+        registerSupportSource: () => () => undefined,
+        refreshSupport: () => undefined,
         subscribe: (subscriber: () => void) => {
           featureSubscribers.add(subscriber);
           return () => featureSubscribers.delete(subscriber);
@@ -68,6 +80,8 @@ describe('libvirt hosts against a libvirtd container', () => {
       new HostConnectionHooks(),
       noHostMetrics as never,
       transport,
+      new HostPrivateKeys(),
+      new HostKeyPins({} as never),
     );
     return {
       registry,

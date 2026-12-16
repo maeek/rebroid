@@ -11,7 +11,10 @@ import { LibvirtMetrics } from './connection/libvirt-metrics';
 import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import { LIBVIRT_INVENTORY_EVENTS } from './contracts/libvirt-inventory-events.port';
 import { LibvirtInventoryEvents } from './events/libvirt-inventory-events.service';
+import { HostKeyPins } from './hosts/host-key-pins';
+import { HostPrivateKeys } from './hosts/host-private-keys';
 import { LibvirtHostRegistry } from './hosts/libvirt-host-registry.service';
+import { LibvirtHostsRepository } from './persistence/libvirt-hosts.repository';
 import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.module';
 
 /**
@@ -23,16 +26,41 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
   providers: [
     HostConnectionHooks,
     LibvirtMetrics,
+    HostPrivateKeys,
+    HostKeyPins,
     LibvirtHostRegistry,
     { provide: LIBVIRT_HOSTS, useExisting: LibvirtHostRegistry },
     LibvirtInventoryEvents,
     { provide: LIBVIRT_INVENTORY_EVENTS, useExisting: LibvirtInventoryEvents },
     {
       provide: LIBVIRT_HOST_TRANSPORTS,
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) =>
+      inject: [
+        ConfigService,
+        HostPrivateKeys,
+        HostKeyPins,
+        LibvirtHostsRepository,
+      ],
+      useFactory: (
+        config: ConfigService,
+        keys: HostPrivateKeys,
+        pins: HostKeyPins,
+        hosts: LibvirtHostsRepository,
+      ) =>
         defaultHostTransports(
           config.getOrThrow<string>('app.libvirt.socketDir'),
+          {
+            pins,
+            storedKeys: async (hostId) => {
+              const host = await hosts.findById(hostId);
+              return {
+                current: host?.sealedPrivateKey ?? null,
+                pending: host?.pendingSealedPrivateKey ?? null,
+              };
+            },
+            openKey: (hostId, sealed) => keys.open(hostId, sealed),
+            promote: (hostId, sealedPending) =>
+              hosts.promotePendingKey(hostId, sealedPending),
+          },
         ),
     },
   ],

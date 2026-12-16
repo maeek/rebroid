@@ -1,0 +1,36 @@
+import { authorizedKeyLine } from './authorized-key';
+
+describe('authorizedKeyLine', () => {
+  it('restricts the key to the forced libvirt helper', () => {
+    expect(authorizedKeyLine('ssh-ed25519 AAAA', 'KVM 1')).toBe(
+      'restrict,command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-KVM-1',
+    );
+  });
+
+  it('adds from= only for the given addresses', () => {
+    expect(
+      authorizedKeyLine('ssh-ed25519 AAAA', 'kvm', {
+        from: ['10.0.0.1', '10.1.0.0/16'],
+      }),
+    ).toBe(
+      'restrict,from="10.0.0.1,10.1.0.0/16",command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-kvm',
+    );
+    expect(
+      authorizedKeyLine('ssh-ed25519 AAAA', 'kvm', { from: [] }),
+    ).not.toContain('from=');
+  });
+
+  it('refuses an address that could break out of the option', () => {
+    expect(() =>
+      authorizedKeyLine('ssh-ed25519 AAAA', 'kvm', {
+        from: ['1.2.3.4",command="x'],
+      }),
+    ).toThrow(RangeError);
+  });
+
+  it('reduces the host name in the comment to safe characters', () => {
+    expect(authorizedKeyLine('k', ' Lab "one"\n#2 ')).toMatch(
+      / rebroid-Lab-one-2$/,
+    );
+  });
+});
