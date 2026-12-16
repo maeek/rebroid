@@ -2,10 +2,14 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { accentColorPresets, defaultAccentColor } from '@/shared/model/theme/accent-color'
 
-export const dynamic = 'force-static'
-export const dynamicParams = false
-
-export const generateStaticParams = () => accentColorPresets.map(({ id }) => ({ accent: id }))
+// Rendered per request rather than prerendered: Next.js would otherwise write its
+// prerender cache under .next/server, which the production image keeps read-only.
+let iconSource: Promise<string> | undefined
+const readIcon = () =>
+  (iconSource ??= readFile(join(process.cwd(), 'public', 'rebroid-icon.svg'), 'utf8').catch((error: unknown) => {
+    iconSource = undefined
+    throw error
+  }))
 
 export const GET = async (_request: Request, { params }: { params: Promise<{ accent: string }> }) => {
   const { accent } = await params
@@ -20,9 +24,9 @@ export const GET = async (_request: Request, { params }: { params: Promise<{ acc
     `--icon-ink: hsl(${hue} 29% 7%)`
   ].join('; ')
 
-  const svg = await readFile(join(process.cwd(), 'public', 'rebroid-icon.svg'), 'utf8')
+  const svg = await readIcon()
   const icon = accent === defaultAccentColor ? svg : svg.replace('<svg ', `<svg style="${colors}" `)
   return new Response(icon, {
-    headers: { 'Content-Type': 'image/svg+xml' }
+    headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' }
   })
 }
