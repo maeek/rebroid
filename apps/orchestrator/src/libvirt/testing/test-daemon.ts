@@ -25,6 +25,19 @@ export interface TestDaemon {
   /** Starts a paused daemon again. */
   resume(): Promise<void>;
   stop(): Promise<void>;
+  /**
+   * Runs `virsh` inside the container against this daemon's `test:///default`,
+   * through the daemon's own TCP listener, so it changes the same state the
+   * adapter observes. Resolves to stdout; rejects when virsh fails.
+   */
+  virsh(...args: string[]): Promise<string>;
+  /** Defines a minimal persistent domain called `name` and returns its UUID. */
+  defineDomain(name: string): Promise<string>;
+}
+
+export interface TestDaemonOptions {
+  /** Goes into the container name, so a suite's containers are recognisable (for example a ticket number). */
+  label?: string;
 }
 
 const required = (name: string): string => {
@@ -53,10 +66,13 @@ const daemonScript = [
   'exec libvirtd --listen --config /tmp/libvirtd.conf',
 ].join(' && ');
 
-export const startTestDaemon = async (): Promise<TestDaemon> => {
+export const startTestDaemon = async (
+  options: TestDaemonOptions = {},
+): Promise<TestDaemon> => {
   const engine = required('LIBVIRT_TEST_CONTAINER_ENGINE');
   const image = required('LIBVIRT_TEST_DAEMON_IMAGE');
-  const name = `rebroid-libvirt-adapter-test-${randomBytes(4).toString('hex')}`;
+  const label = options.label ? `${options.label}-` : '';
+  const name = `rebroid-libvirt-adapter-test-${label}${randomBytes(4).toString('hex')}`;
   const port = await freePort();
   const exec = async (...args: string[]) => (await run(engine, args)).stdout;
 
@@ -107,10 +123,36 @@ export const startTestDaemon = async (): Promise<TestDaemon> => {
     await stop();
     throw error;
   }
+  const virsh = (...args: string[]) =>
+    exec(
+      'exec',
+      name,
+      'virsh',
+      '--connect',
+      'test+tcp://127.0.0.1/default',
+      ...args,
+    );
   return {
     name,
     port,
     transport,
+    virsh,
+    defineDomain: async (domainName) => {
+      const xml = `<domain type="test"><name>${domainName}</name><memory>65536</memory><os><type>hvm</type></os></domain>`;
+      const file = `/tmp/define-${randomBytes(4).toString('hex')}.xml`;
+      await exec(
+        'exec',
+        name,
+        'sh',
+        '-c',
+        'printf "%s" "$1" > "$2"',
+        'sh',
+        xml,
+        file,
+      );
+      await virsh('define', file);
+      return (await virsh('domuuid', domainName)).trim();
+    },
     restart: async () => {
       await exec('restart', '--time', '0', name);
       await waitUntilReady();
