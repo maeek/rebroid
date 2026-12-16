@@ -1,4 +1,6 @@
 import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
 import {
   connect,
@@ -106,6 +108,55 @@ describe("calls", () => {
       assert.ok(error instanceof UnknownProcedureError);
       assert.equal(error.code, ErrorNumber.ERR_RPC);
       assert.equal(error.domain, ErrorDomain.RPC);
+      return true;
+    });
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("recognises an unknown procedure whatever language the daemon translated the message to", async () => {
+    const english = readFileSync(
+      join(__dirname, "..", "fixtures", "unknown-procedure.fixture"),
+      "utf8",
+    );
+    const hex = (text: string): string => Buffer.from(text).toString("hex");
+    // Same length as the English text, so the XDR framing stays valid.
+    const daemon = ReplayDaemon.fromText(
+      english.replaceAll(
+        hex("unknown procedure: 59"),
+        hex("procedure inconnue 59"),
+      ),
+    );
+    const client = await open(daemon);
+
+    await assert.rejects(client.connectGetHostname(), (error: unknown) => {
+      assert.ok(error instanceof UnknownProcedureError);
+      assert.equal(error.message, "procedure inconnue 59");
+      return true;
+    });
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("reports another RPC error as a plain LibvirtError", async () => {
+    const english = readFileSync(
+      join(__dirname, "..", "fixtures", "unknown-procedure.fixture"),
+      "utf8",
+    );
+    const hex = (text: string): string => Buffer.from(text).toString("hex");
+    const daemon = ReplayDaemon.fromText(
+      english.replaceAll(
+        hex("unknown procedure: 59"),
+        hex("client not authorized"),
+      ),
+    );
+    const client = await open(daemon);
+
+    await assert.rejects(client.connectGetHostname(), (error: unknown) => {
+      assert.ok(error instanceof LibvirtError);
+      assert.ok(!(error instanceof UnknownProcedureError));
       return true;
     });
 

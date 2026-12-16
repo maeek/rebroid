@@ -1,5 +1,5 @@
 import type { Duplex } from "node:stream";
-import { Connection, type Logger } from "./connection";
+import { assertKeepalive, Connection, type Logger } from "./connection";
 import {
   type DomainEventOptions,
   type DomainEventPayloads,
@@ -18,7 +18,11 @@ import {
   type ConnectionClosedError,
 } from "./errors";
 import { ConnectFlags } from "./generated/constants";
-import { AuthType, RemoteCalls } from "./generated/protocol";
+import {
+  AuthType,
+  type ProcedureTransport,
+  RemoteCalls,
+} from "./generated/protocol";
 
 /** libvirt's internal VIR_DRV_FEATURE_PROGRAM_KEEPALIVE. */
 const FEATURE_PROGRAM_KEEPALIVE = 10;
@@ -49,6 +53,30 @@ export interface ConnectOptions {
 
 const DEFAULT_KEEPALIVE: KeepaliveOptions = { interval: 5_000, count: 5 };
 
+/** How long `close()` waits for the daemon to answer CONNECT_CLOSE. */
+const CLOSE_TIMEOUT = 2_000;
+
+/** Calls that `connect()`, `close()` and the event subscriptions own. */
+type HandshakeCalls =
+  | "authList"
+  | "authPolkit"
+  | "connectOpen"
+  | "connectClose"
+  | "connectDomainEventCallbackRegisterAny"
+  | "connectDomainEventCallbackDeregisterAny"
+  | "connectNetworkEventRegisterAny"
+  | "connectNetworkEventDeregisterAny"
+  | "connectStoragePoolEventRegisterAny"
+  | "connectStoragePoolEventDeregisterAny";
+
+/**
+ * The generated calls without the ones above: they stay on the runtime
+ * object, but calling them directly would corrupt the connection state.
+ */
+const ClientCalls = RemoteCalls as new (
+  transport: ProcedureTransport,
+) => Omit<RemoteCalls, HandshakeCalls>;
+
 /**
  * A connection to a libvirt daemon with one typed method per allowlisted
  * procedure. Calls may overlap; replies are matched by serial.
@@ -57,18 +85,20 @@ const DEFAULT_KEEPALIVE: KeepaliveOptions = { interval: 5_000, count: 5 };
  * cannot cancel a call, so the daemon still completes the operation.
  * Reconcile state afterwards instead of assuming nothing happened.
  */
-export class LibvirtClient extends RemoteCalls {
+export class LibvirtClient extends ClientCalls {
   /** The daemon's library version, `major * 1_000_000 + minor * 1_000 + release`. */
   readonly libVersion: number;
   /** Resolves with the error that ended the connection, whatever the cause. */
   readonly closed: Promise<ConnectionClosedError>;
   readonly #connection: Connection;
   readonly #events: EventHub;
+  readonly #calls: RemoteCalls;
   #closing: Promise<void> | null = null;
 
   constructor(connection: Connection, libVersion: number, logger?: Logger) {
     super(connection);
     this.#connection = connection;
+    this.#calls = new RemoteCalls(connection);
     this.libVersion = libVersion;
     this.closed = connection.closed;
     this.#events = new EventHub(connection, logger);
@@ -104,12 +134,32 @@ export class LibvirtClient extends RemoteCalls {
     return this.#events.storagePool(eventID, options);
   }
 
-  /** Sends CONNECT_CLOSE, then releases the transport. Safe to call twice. */
+  /**
+   * Sends CONNECT_CLOSE, then releases the transport. Does not wait longer
+   * than a couple of seconds for the daemon's answer, which cannot arrive
+   * while a download holds the transport paused or the daemon is silent.
+   * Safe to call twice.
+   */
   close(): Promise<void> {
-    this.#closing ??= this.connectClose()
-      .catch(() => undefined)
-      .then(() => this.#connection.shutdown());
+    this.#closing ??= this.#sendClose();
     return this.#closing;
+  }
+
+  async #sendClose(): Promise<void> {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, CLOSE_TIMEOUT);
+    });
+    try {
+      await Promise.race([
+        this.#calls.connectClose().catch(() => undefined),
+        this.closed,
+        timeout,
+      ]);
+    } finally {
+      clearTimeout(timer);
+      this.#connection.shutdown();
+    }
   }
 }
 
@@ -127,12 +177,14 @@ export async function connect(
   });
   const calls = new RemoteCalls(connection);
   try {
-    // Same order as libvirt's remote driver: authenticate, probe keepalive, open.
-    await authenticate(calls);
     const keepalive =
       options.keepalive === false
         ? null
         : (options.keepalive ?? DEFAULT_KEEPALIVE);
+    if (keepalive !== null)
+      assertKeepalive(keepalive.interval, keepalive.count);
+    // Same order as libvirt's remote driver: authenticate, probe keepalive, open.
+    await authenticate(calls);
     const daemonKeepalive =
       keepalive !== null &&
       (

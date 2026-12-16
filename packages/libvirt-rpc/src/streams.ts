@@ -9,10 +9,13 @@
 //                     failed, with a remote_error payload
 import { Duplex, Readable, Writable } from "node:stream";
 import { NetMessageStatus, type ProcedureStreams } from "./generated/protocol";
-import { ProtocolError } from "./errors";
+import { ProtocolError, StreamOverflowError } from "./errors";
 
 /** Largest data payload the client sends in one STREAM packet. */
 const STREAM_CHUNK_SIZE = 256 * 1024;
+
+/** Unread console output beyond which the stream is destroyed. */
+const CONSOLE_BUFFER_LIMIT = 4 * 1024 * 1024;
 
 /** What a stream needs from its connection. */
 export interface StreamChannel {
@@ -76,6 +79,11 @@ class StreamControl {
     }
     let offset = 0;
     const next = (): void => {
+      // A drain can arrive after the stream was destroyed or finished.
+      if (this.#state !== "open") {
+        callback(this.#error ?? new Error("the libvirt stream is closed"));
+        return;
+      }
       while (offset < chunk.length) {
         const part = chunk.subarray(offset, offset + STREAM_CHUNK_SIZE);
         offset += part.length;
@@ -217,7 +225,9 @@ class DownloadStream extends Readable {
 
 /**
  * A console or channel: data flows both ways. Reading never pauses the
- * transport, so console output is buffered until read. The stream ends both
+ * transport, so console output is buffered until read, up to
+ * CONSOLE_BUFFER_LIMIT bytes; beyond that the stream is destroyed with a
+ * StreamOverflowError. The stream ends both
  * ways after a finish from either side: `end()` from the caller, or EOF
  * when the guest side hangs up.
  */
@@ -231,7 +241,11 @@ class ConsoleStream extends Duplex {
     this.#control = control;
     this.#sink = {
       data: (chunk) => {
-        if (control.receiving) this.push(chunk);
+        if (!control.receiving) return;
+        this.push(chunk);
+        if (this.readableLength > CONSOLE_BUFFER_LIMIT) {
+          this.destroy(new StreamOverflowError(CONSOLE_BUFFER_LIMIT));
+        }
       },
       eof: () => {
         if (!control.open) return;

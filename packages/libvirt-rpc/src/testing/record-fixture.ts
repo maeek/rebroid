@@ -247,7 +247,7 @@ function tap(address: string, recording: Recording): Duplex {
   const duplex = new Duplex({
     read: () => {},
     write: (chunk: Buffer, _encoding, callback) => {
-      record("tx", outgoing.push(chunk));
+      record("tx", [...outgoing.push(chunk)]);
       socket.write(chunk, callback);
     },
     destroy: (error, callback) => {
@@ -256,7 +256,7 @@ function tap(address: string, recording: Recording): Duplex {
     },
   });
   socket.on("data", (chunk: Buffer) => {
-    record("rx", incoming.push(chunk));
+    record("rx", [...incoming.push(chunk)]);
     duplex.push(chunk);
   });
   socket.on("end", () => duplex.push(null));

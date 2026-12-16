@@ -51,10 +51,10 @@ await pipeline(createReadStream(isoPath), stream); // resolves after the daemon 
 
 - Uploads send chunks of at most 256 KiB and respect `write()` backpressure. `end()` completes after the daemon confirms the finish.
 - Downloads end after the daemon's EOF and the finish handshake. While the `Readable` buffer is full, the connection stops reading the socket.
-- The console carries data both ways and is allowed on a shared connection. Its output is buffered until read. It ends both ways after `end()` or when the guest side hangs up.
+- The console carries data both ways and is allowed on a shared connection. Its output is buffered until read; more than 4 MiB unread destroys the stream with a `StreamOverflowError` and aborts it on the daemon. It ends both ways after `end()` or when the guest side hangs up.
 - `destroy()` aborts the stream on the daemon. A daemon-side failure destroys the stream with a `LibvirtError`, and connection loss with the connection's `ConnectionClosedError`.
 - `openDedicatedStream(open, options, start)` opens a connection with `open(options)`, starts one stream procedure on it and closes the connection when the stream closes. Unless `options` set `keepalive`, the connection does not opt in to keepalive, so the daemon never pings it and does not drop a download whose reader pauses for long.
-- While a download's reader is behind, the client suspends its own keepalive check on that connection: the daemon's answers cannot arrive while the socket is paused. A daemon still pings a shared connection that opted in to keepalive, and drops it when a paused download leaves those pings unanswered (`keepalive_interval` × `keepalive_count`, 30 s by default).
+- While a download's reader is behind, the client suspends its own keepalive check on that connection, since the daemon's answers cannot arrive while the socket is paused, and keeps sending pings so the daemon sees a live client and does not drop the connection (`keepalive_interval` × `keepalive_count`, 30 s by default). `client.close()` waits only about two seconds for the daemon to answer `CONNECT_CLOSE` before it releases the transport.
 
 Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know. When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
 

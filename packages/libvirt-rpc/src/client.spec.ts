@@ -60,4 +60,23 @@ describe("connect", () => {
     await daemon.done();
     assert.ok(daemon.duplex.destroyed);
   });
+
+  it("hides the calls connect() and close() own from the typed client", async () => {
+    const daemon = ReplayDaemon.fromFixture("handshake-none");
+    const client = await connect(daemon.duplex, { uri: "test:///default" });
+
+    // @ts-expect-error opened by connect()
+    void client.connectOpen;
+    // @ts-expect-error probed by connect()
+    void client.authList;
+    // @ts-expect-error sent by close()
+    void client.connectClose;
+    // @ts-expect-error owned by the event subscriptions
+    void client.connectDomainEventCallbackRegisterAny;
+    // @ts-expect-error owned by the event subscriptions
+    void client.connectNetworkEventDeregisterAny;
+
+    await client.close();
+    await daemon.done();
+  });
 });
