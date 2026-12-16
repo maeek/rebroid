@@ -196,6 +196,40 @@ jobs:
         with:
           persist-credentials: false
 
+      # Android 16 falls back to /dev/ashmem when the kernel lacks ashmem
+      # ioctls on memfd, and mainline kernels dropped ashmem in 5.18. Build the
+      # last C driver from the Android Common Kernel for the runner's kernel.
+      - name: Load the ashmem kernel module
+        env:
+          ACK_COMMIT: 8f90953c578d4685cfb005db6a4770ad7aee6b24
+        run: |
+          if [[ ! -e /dev/ashmem ]]; then
+            if [[ ! -d "/lib/modules/$(uname -r)/build" ]]; then
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq --no-install-recommends "linux-headers-$(uname -r)"
+            fi
+            src="$RUNNER_TEMP/ashmem"
+            mkdir -p "$src/uapi"
+            base="https://android.googlesource.com/kernel/common/+/$ACK_COMMIT/drivers/staging/android"
+            for file in ashmem.c ashmem.h uapi/ashmem.h; do
+              curl -fsSL --retry 3 "$base/$file?format=TEXT" | base64 -d > "$src/$file"
+            done
+            sha256sum -c - <<EOF_SUMS
+          84d62fe0286680ecdb474f3ba1a9a51f3f25da096a0302a7b0d49156b4266f17  $src/ashmem.c
+          86f0d36ea8cd927acdce79a4e5262bc24bcdc1fa2416bff2a165cc50029ccd98  $src/ashmem.h
+          99834c16bacd58c19d2e4f37abf729e45e505afbef0e236389a891751d12c95c  $src/uapi/ashmem.h
+          EOF_SUMS
+            cp .github/redroid-ashmem/compat.h .github/redroid-ashmem/Kbuild "$src/"
+            patch -d "$src" -p1 < .github/redroid-ashmem/ashmem.patch
+            make -s -C "/lib/modules/$(uname -r)/build" M="$src" modules
+            sudo insmod "$src/ashmem_linux.ko"
+          fi
+          if [[ ! -e /dev/ashmem ]]; then
+            echo "::error::ashmem is unavailable on kernel $(uname -r), so ReDroid 16 cannot boot on this runner."
+            exit 1
+          fi
+          sudo chmod 0666 /dev/ashmem
+
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
