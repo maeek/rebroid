@@ -8,12 +8,14 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import {
   ensureTarball,
+  fetchVerified,
   parsePin,
   readPin,
+  storeTarball,
   versionNumber,
 } from "./libvirt-release.mts";
 
@@ -131,5 +133,55 @@ describe("ensureTarball", () => {
 
     assert.deepEqual(readFileSync(path), tarball);
     assert.equal(downloads.length, 2);
+  });
+});
+
+describe("fetchVerified", () => {
+  const download = async (): Promise<Uint8Array> => tarball;
+
+  it("returns the bytes and their SHA-256", async () => {
+    const result = await fetchVerified({ url: pin.url, download });
+    assert.deepEqual(result, { bytes: tarball, sha256 });
+  });
+
+  it("accepts the expected checksum and rejects another", async () => {
+    await fetchVerified({ url: pin.url, expectedSha256: sha256, download });
+    await assert.rejects(
+      fetchVerified({ url: pin.url, expectedSha256: "0".repeat(64), download }),
+      /SHA-256 mismatch for https:\/\/download\.libvirt\.org/,
+    );
+  });
+});
+
+describe("storeTarball", () => {
+  let cacheDirectory: string;
+  beforeEach(() => {
+    cacheDirectory = join(mkdtempSync(join(tmpdir(), "libvirt-store-")), "new");
+  });
+  afterEach(() =>
+    rmSync(dirname(cacheDirectory), { recursive: true, force: true }),
+  );
+
+  it("writes the tarball where ensureTarball looks, leaving no partial file", async () => {
+    const path = storeTarball({
+      cacheDirectory,
+      version: "12.10.0",
+      bytes: tarball,
+    });
+
+    assert.equal(path, join(cacheDirectory, "libvirt-12.10.0.tar.xz"));
+    assert.deepEqual(readFileSync(path), tarball);
+    assert.ok(!existsSync(`${path}.partial`));
+    const downloads: string[] = [];
+    const reused = await ensureTarball({
+      pin,
+      cacheDirectory,
+      download: async (url) => {
+        downloads.push(url);
+        return tarball;
+      },
+    });
+    assert.equal(reused, path);
+    assert.deepEqual(downloads, []);
   });
 });

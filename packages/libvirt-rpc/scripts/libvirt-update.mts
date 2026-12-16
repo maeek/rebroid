@@ -12,16 +12,7 @@
 // the pinned release than in the old one.
 
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import {
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,10 +20,12 @@ import { parseArgs } from "node:util";
 import { invokedDirectly } from "./invoked-directly.mts";
 import {
   fetchBytes,
+  fetchVerified,
   loadProtocolInputs,
   parsePin,
   PIN_FILE,
   readPin,
+  storeTarball,
   versionNumber,
   type Download,
   type LibvirtPin,
@@ -182,13 +175,11 @@ export async function updatePin({
     return { update: false, written: false, current, version: release.version };
   }
 
-  const tarball = await download(release.url);
-  const actual = createHash("sha256").update(tarball).digest("hex");
-  if (sha256 !== undefined && actual !== sha256) {
-    throw new Error(
-      `SHA-256 mismatch for ${release.url}: expected ${sha256}, got ${actual}`,
-    );
-  }
+  const { bytes: tarball, sha256: actual } = await fetchVerified({
+    url: release.url,
+    expectedSha256: sha256,
+    download,
+  });
   const scratch = mkdtempSync(join(tmpdir(), "lvu-"));
   let fingerprint: string;
   try {
@@ -209,12 +200,11 @@ export async function updatePin({
       }),
     );
     if (!dryRun) {
-      const cache = join(root, ".cache");
-      mkdirSync(cache, { recursive: true });
-      // Copy, then rename within the cache: tmpdir may be another file system.
-      const cached = join(cache, `libvirt-${release.version}.tar.xz`);
-      copyFileSync(file, `${cached}.partial`);
-      renameSync(`${cached}.partial`, cached);
+      storeTarball({
+        cacheDirectory: join(root, ".cache"),
+        version: release.version,
+        bytes: tarball,
+      });
       writeFileSync(pinPath, `${JSON.stringify(pin, null, 2)}\n`);
     }
     return { update: true, written: !dryRun, current, ...pin, fingerprint };

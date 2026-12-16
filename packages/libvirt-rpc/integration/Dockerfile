@@ -20,7 +20,7 @@ RUN test -n "${LIBVIRT_VERSION}" && test -n "${LIBVIRT_URL}" && test -n "${LIBVI
   && echo "${LIBVIRT_SHA256}  /tmp/libvirt.tar.xz" | sha256sum --check - \
   && tar -xJf /tmp/libvirt.tar.xz -C /tmp \
   && cd "/tmp/libvirt-${LIBVIRT_VERSION}" \
-  && meson setup build --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
+  && meson setup build --prefix=/usr --libdir=lib --sysconfdir=/etc --localstatedir=/var \
     --buildtype=release -Dinit_script=none -Ddocs=disabled -Dtests=disabled \
     -Dnls=disabled -Dexpensive_tests=disabled -Dbash_completion=disabled \
     -Dpolkit=disabled -Dsasl=disabled -Dnss=disabled -Dhost_validate=disabled \

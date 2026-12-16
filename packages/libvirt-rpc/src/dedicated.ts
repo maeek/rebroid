@@ -14,6 +14,8 @@ import type { ConnectOptions, LibvirtClient } from "./client";
  * `open` receives `options` with `keepalive: false` unless they set
  * `keepalive`. Without the keepalive opt-in the daemon never pings the
  * connection, so it does not drop a download whose reader pauses for long.
+ * TLS and SSH transports still probe their peer (TCP and SSH keepalive), so
+ * a vanished host ends the stream; a Unix socket needs no probe.
  *
  * ```ts
  * const { stream } = await openDedicatedStream(

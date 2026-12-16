@@ -44,11 +44,20 @@ export class UnknownProcedureError extends LibvirtError {
   override name = "UnknownProcedureError";
 }
 
-export function libvirtErrorFrom(error: NetMessageError): LibvirtError {
+/**
+ * `procedure` is the number of the call the error answers. The daemon words
+ * "unknown procedure: N" in its own locale, so an RPC error is recognised by
+ * naming that number rather than by its English text.
+ */
+export function libvirtErrorFrom(
+  error: NetMessageError,
+  procedure?: number,
+): LibvirtError {
   const unknownProcedure =
+    procedure !== undefined &&
     error.code === ErrorNumber.ERR_RPC &&
     error.domain === ErrorDomain.RPC &&
-    (error.message ?? "").includes("unknown procedure");
+    new RegExp(`(?<!\\d)${procedure}(?!\\d)`).test(error.message ?? "");
   return unknownProcedure
     ? new UnknownProcedureError(error)
     : new LibvirtError(error);
@@ -57,6 +66,24 @@ export function libvirtErrorFrom(error: NetMessageError): LibvirtError {
 /** The daemon sent something that is not valid libvirt RPC. Closes the connection. */
 export class ProtocolError extends Error {
   override name = "ProtocolError";
+}
+
+/**
+ * A console or channel stream buffered more unread output than its limit,
+ * so the client destroyed it and aborted it on the daemon. Console output
+ * cannot be paused: libvirt has no per-stream flow control.
+ */
+export class StreamOverflowError extends Error {
+  override name = "StreamOverflowError";
+  /** The buffer limit in bytes that was exceeded. */
+  readonly limit: number;
+
+  constructor(limit: number) {
+    super(
+      `more than ${limit} bytes of stream output buffered; the stream was destroyed`,
+    );
+    this.limit = limit;
+  }
 }
 
 export type ConnectionClosedReason =

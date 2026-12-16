@@ -115,10 +115,7 @@ export async function startDaemon(): Promise<TestDaemon> {
       clientCertificate,
       connect: (options) => connectTcp(tcpPort, options),
       connectTls: (tls, options) =>
-        connectTls(
-          { host: "127.0.0.1", port: tlsPort, servername: "localhost", ...tls },
-          options,
-        ),
+        connectTls({ host: "127.0.0.1", port: tlsPort, ...tls }, options),
       virsh: (uri, ...args) =>
         exec(["exec", name, "virsh", "--quiet", "-c", uri, ...args]),
       shell: (script) => shell(script),
@@ -129,8 +126,10 @@ export async function startDaemon(): Promise<TestDaemon> {
     );
     return daemon;
   } catch (error) {
+    // A container that exited has no published port: say why.
+    const logs = await exec(["logs", name]).catch(() => "");
     await stop();
-    throw error;
+    throw logs ? new Error(`${String(error)}\ncontainer log:\n${logs}`) : error;
   }
 }
 

@@ -6,6 +6,9 @@
 //   rx <hex>    the daemon sends these bytes (serial mapped to the client's)
 //   @ <label>   pause until the test calls `resume()`
 //   close       the daemon closes the connection
+//   handshake   the steps of shared-handshake.fixture: a plain session start
+//               (no auth, keepalive supported, test:///default). Fixtures that
+//               test the handshake itself spell theirs out.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Duplex } from "node:stream";
@@ -19,6 +22,8 @@ const fixturesDirectory = join(__dirname, "..", "..", "fixtures");
 const SERIAL_OFFSET = 20;
 const HEADER_END = 28;
 
+const SHARED_HANDSHAKE = "shared-handshake";
+
 function parseFixture(text: string): FixtureStep[] {
   const steps: FixtureStep[] = [];
   text.split("\n").forEach((raw, index) => {
@@ -26,7 +31,9 @@ function parseFixture(text: string): FixtureStep[] {
     const content = raw.trim();
     if (content === "" || content.startsWith("#")) return;
     const [kind, argument] = content.split(/\s+/);
-    if ((kind === "tx" || kind === "rx") && argument !== undefined) {
+    if (kind === "handshake" && argument === undefined) {
+      steps.push(...loadFixture(SHARED_HANDSHAKE));
+    } else if ((kind === "tx" || kind === "rx") && argument !== undefined) {
       if (!/^([0-9a-f]{2})+$/.test(argument)) {
         throw new Error(`fixture line ${line}: invalid hex`);
       }
