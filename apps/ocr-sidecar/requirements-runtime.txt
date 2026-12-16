@@ -6,4 +6,3 @@ paddleocr==3.8.0
 paddlepaddle==3.2.2
 paddlex[ocr-core]==3.8.0
 setuptools==84.2.1
-uvicorn[standard]==0.56.0

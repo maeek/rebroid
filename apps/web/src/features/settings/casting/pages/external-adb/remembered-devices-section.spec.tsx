@@ -26,7 +26,7 @@ it('asks before turning remembered devices off', async () => {
 
   expect(updatePolicy).toHaveBeenCalledWith({ enabled: false, days: 30 })
   await vi.waitFor(() => expect(toggle).not.toBeChecked())
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 })
 
 it('turns remembered devices on without a confirmation and reports failures', async () => {
