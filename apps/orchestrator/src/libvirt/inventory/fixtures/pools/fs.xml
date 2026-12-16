@@ -1,0 +1,14 @@
+<pool type='fs'>
+  <name>fast-ssd</name>
+  <uuid>b2c3d4e5-f607-4182-93a4-b5c6d7e8f900</uuid>
+  <capacity unit='bytes'>1000204886016</capacity>
+  <allocation unit='bytes'>5368709120</allocation>
+  <available unit='bytes'>994836176896</available>
+  <source>
+    <device path='/dev/nvme0n1p1'/>
+    <format type='ext4'/>
+  </source>
+  <target>
+    <path>/mnt/fast-ssd</path>
+  </target>
+</pool>

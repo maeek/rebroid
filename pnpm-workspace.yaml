@@ -23,6 +23,7 @@ catalog:
   "@types/ws": ^8.18.2
   "@typescript-eslint/eslint-plugin": ^8.76.0
   "@typescript-eslint/parser": ^8.76.0
+  "@xmldom/xmldom": ^0.9.12
   "@xyflow/react": ^13.1.0
   anser: 2.4.0
   better-sqlite3: 13.2.0

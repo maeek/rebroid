@@ -1,0 +1,13 @@
+<pool type='zfs'>
+  <name>tank</name>
+  <uuid>4b526374-8596-4bb2-9d4e-5566778899aa</uuid>
+  <capacity unit='bytes'>7999415652352</capacity>
+  <allocation unit='bytes'>1099511627776</allocation>
+  <available unit='bytes'>6899904024576</available>
+  <source>
+    <name>tank</name>
+  </source>
+  <target>
+    <path>/dev/zvol/tank</path>
+  </target>
+</pool>

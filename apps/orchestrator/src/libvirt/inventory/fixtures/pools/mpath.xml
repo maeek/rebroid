@@ -1,0 +1,12 @@
+<pool type='mpath'>
+  <name>multipath</name>
+  <uuid>18293041-5263-47e8-b90a-112233445566</uuid>
+  <capacity unit='bytes'>0</capacity>
+  <allocation unit='bytes'>0</allocation>
+  <available unit='bytes'>0</available>
+  <source>
+  </source>
+  <target>
+    <path>/dev/mapper</path>
+  </target>
+</pool>

@@ -1,0 +1,7 @@
+<network>
+  <name>macvtap-private</name>
+  <uuid>5f607182-93a4-4b5c-8637-e8f900112233</uuid>
+  <forward dev='eno3' mode='private'>
+    <interface dev='eno3'/>
+  </forward>
+</network>

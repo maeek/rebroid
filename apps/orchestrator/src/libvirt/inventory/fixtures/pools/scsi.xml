@@ -1,0 +1,13 @@
+<pool type='scsi'>
+  <name>hba-luns</name>
+  <uuid>07182930-4152-46d7-a8f9-001122334455</uuid>
+  <capacity unit='bytes'>0</capacity>
+  <allocation unit='bytes'>0</allocation>
+  <available unit='bytes'>0</available>
+  <source>
+    <adapter type='scsi_host' name='scsi_host3'/>
+  </source>
+  <target>
+    <path>/dev/disk/by-path</path>
+  </target>
+</pool>

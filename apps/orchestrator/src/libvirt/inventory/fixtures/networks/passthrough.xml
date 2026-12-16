@@ -1,0 +1,8 @@
+<network>
+  <name>macvtap-passthrough</name>
+  <uuid>718293a4-b5c6-4d7e-8859-001122334455</uuid>
+  <forward mode='passthrough'>
+    <interface dev='eno5'/>
+    <interface dev='eno6'/>
+  </forward>
+</network>

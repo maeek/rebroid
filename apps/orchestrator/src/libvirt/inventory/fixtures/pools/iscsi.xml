@@ -1,0 +1,14 @@
+<pool type='iscsi'>
+  <name>san-luns</name>
+  <uuid>f6071829-3041-45c6-97e8-f90011223344</uuid>
+  <capacity unit='bytes'>0</capacity>
+  <allocation unit='bytes'>0</allocation>
+  <available unit='bytes'>0</available>
+  <source>
+    <host name='san.lan' port='3260'/>
+    <device path='iqn.2024-01.lan.san:storage'/>
+  </source>
+  <target>
+    <path>/dev/disk/by-path</path>
+  </target>
+</pool>
