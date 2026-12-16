@@ -6,6 +6,7 @@ export {
   LibvirtClient,
 } from "./client";
 export type { LogEntry, Logger } from "./connection";
+export { openDedicatedStream } from "./dedicated";
 export { connectUnix } from "./unix";
 export {
   AuthenticationNotSupportedError,

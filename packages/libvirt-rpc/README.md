@@ -27,6 +27,25 @@ Protocol limits callers must plan for:
 
 - **Abort only stops waiting.** libvirt has no call cancellation. An aborted call still runs on the daemon, and its late reply is dropped. Reconcile state afterwards.
 - **The daemon limits concurrent calls per client** (`max_client_requests`, default 5). Keep slow calls off a connection that also carries events.
+- **Streams have no flow control of their own.** A download pauses its whole connection while the reader is behind, so read streams are refused on a connection with pending calls or open streams unless the call passes `allowSharedConnection: true`. Use `openDedicatedStream` instead.
+
+## Streams
+
+Stream procedures resolve to `{ ret, stream }`: a `Writable` for `storageVolUpload`, a `Readable` for `storageVolDownload` and a `Duplex` for `domainOpenConsole`.
+
+```ts
+const { stream } = await openDedicatedStream(
+  () => connectUnix(socketPath, { uri: "qemu:///system" }),
+  (client) => client.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
+);
+await pipeline(createReadStream(isoPath), stream); // resolves after the daemon confirms the finish
+```
+
+- Uploads send chunks of at most 256 KiB and respect `write()` backpressure. `end()` completes after the daemon confirms the finish.
+- Downloads end after the daemon's EOF and the finish handshake. While the `Readable` buffer is full, the connection stops reading the socket.
+- The console carries data both ways and is allowed on a shared connection. Its output is buffered until read. It ends both ways after `end()` or when the guest side hangs up.
+- `destroy()` aborts the stream on the daemon. A daemon-side failure destroys the stream with a `LibvirtError`, and connection loss with the connection's `ConnectionClosedError`.
+- `openDedicatedStream(open, start)` opens a connection, starts one stream procedure on it and closes the connection when the stream closes.
 
 Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know. When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
 
@@ -40,7 +59,7 @@ To record a scenario from a daemon (scenarios are listed in `src/testing/record-
 pnpm --filter @rebroid/libvirt-rpc record <socket> <scenario> [output]
 ```
 
-The recorder opens `test:///default` and writes `fixtures/<scenario>.fixture` by default. A Homebrew session daemon works: start `libvirtd` with every `XDG_*_HOME` and `XDG_RUNTIME_DIR` pointed at a scratch directory and use `$XDG_RUNTIME_DIR/libvirt/libvirt-sock`.
+Most scenarios open `test:///default`; the stream scenarios open `qemu:///session` and need a started directory pool `rpc` with a raw volume `disk.img` (for example `virsh pool-define-as rpc dir --target <dir>`, `pool-start rpc`, `vol-create-as rpc disk.img 4096`). The recorder writes `fixtures/<scenario>.fixture` by default. A Homebrew session daemon works: start `libvirtd` with every `XDG_*_HOME` and `XDG_RUNTIME_DIR` pointed at a scratch directory and use `$XDG_RUNTIME_DIR/libvirt/libvirt-sock`.
 
 ## Generated code
 

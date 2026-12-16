@@ -12,7 +12,7 @@ import { NetMessageStatus, type ProcedureStreams } from "./generated/protocol";
 import { ProtocolError } from "./errors";
 
 /** Largest data payload the client sends in one STREAM packet. */
-export const STREAM_CHUNK_SIZE = 256 * 1024;
+const STREAM_CHUNK_SIZE = 256 * 1024;
 
 /** What a stream needs from its connection. */
 export interface StreamChannel {

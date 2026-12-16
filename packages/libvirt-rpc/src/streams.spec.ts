@@ -14,6 +14,7 @@ import {
   ErrorNumber,
   LibvirtError,
   type LibvirtClient,
+  openDedicatedStream,
 } from "./index";
 import { ReplayDaemon } from "./testing/fixture-replay";
 
@@ -384,6 +385,42 @@ describe("streams", () => {
     assert.deepEqual(await client.connectGetType(), { type: "TEST" });
 
     await client.close();
+    await daemon.done();
+  });
+
+  it("a dedicated stream connection closes when its stream ends", async () => {
+    const daemon = ReplayDaemon.fromFixture("download-finish");
+
+    const { stream } = await openDedicatedStream(
+      () => openSession(daemon),
+      (client) =>
+        client.storageVolDownload({ vol, offset: 0n, length: 14n, flags: 0 }),
+    );
+    const download = buffer(stream);
+    await daemon.reached("finishing");
+    daemon.resume();
+    assert.equal((await download).toString(), "hello libvirt\n");
+
+    await daemon.done();
+  });
+
+  it("a dedicated stream connection closes when the stream call fails", async () => {
+    const daemon = ReplayDaemon.fromFixture("dedicated-stream-error");
+
+    await assert.rejects(
+      openDedicatedStream(
+        () => open(daemon),
+        (client) =>
+          client.storageVolDownload({
+            vol: { pool: "rpc", name: "missing.img", key: "/pool/missing.img" },
+            offset: 0n,
+            length: 0n,
+            flags: 0,
+          }),
+      ),
+      { code: ErrorNumber.ERR_NO_STORAGE_VOL },
+    );
+
     await daemon.done();
   });
 });
