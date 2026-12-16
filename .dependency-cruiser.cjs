@@ -114,6 +114,15 @@ module.exports = {
       },
       to: { path: "^(?:packages/libvirt-rpc/|@rebroid/libvirt-rpc(?:/|$))" },
     },
+    {
+      // The open-machine ledger is shared by every domain and imports none.
+      name: "open-machine-ledger-imports-no-domain",
+      severity: "error",
+      from: { path: "^apps/orchestrator/src/open-machine-ledger/" },
+      to: {
+        path: "^apps/orchestrator/src/(?!open-machine-ledger/|common/|database/|feature-flags/)",
+      },
+    },
     ...noCrossWebFeatureImports,
     ...noCrossOrchestratorPersistenceImports,
     ...noDeviceVmImports,

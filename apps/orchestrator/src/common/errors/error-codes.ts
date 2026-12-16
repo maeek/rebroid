@@ -43,6 +43,9 @@ const applicationErrorCodes = [
   'control_outcome_unknown',
 ] as const;
 
+/** Virtual machines. */
+const machineErrorCodes = ['open_machine_quota_exceeded'] as const;
+
 /** Container engine and platform services. */
 const platformErrorCodes = [
   'container_engine_unavailable',
@@ -108,6 +111,7 @@ export const orchestratorErrorCodes = [
   ...workflowErrorCodes,
   ...backupErrorCodes,
   ...egressGatewayErrorCodes,
+  ...machineErrorCodes,
 ] as const;
 
 export type OrchestratorErrorCode = (typeof orchestratorErrorCodes)[number];

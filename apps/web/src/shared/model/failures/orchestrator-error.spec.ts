@@ -21,6 +21,7 @@ describe('orchestrator error catalog', () => {
       'external_adb_endpoint_forbidden',
       'network_egress_forbidden',
       'open_app_quota_exceeded',
+      'open_machine_quota_exceeded',
       'runtime_file_exists'
     ])
   })

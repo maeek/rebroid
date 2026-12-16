@@ -1,3 +1,4 @@
+import { deviceLedger } from './open-device-quota';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { ConflictException } from '@nestjs/common';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
@@ -60,7 +61,7 @@ describe('committed application changes', () => {
     transitions = new AndroidAppsLifecycleTransitionService(
       database,
       { appendLifecycle } as never,
-      { isEnabled: () => false } as never,
+      deviceLedger({ isEnabled: () => false }),
       { deleteIfStale: async () => {} } as never,
       new AndroidApplicationsRepository(rows),
       new LifecycleJobsRepository(),
@@ -450,7 +451,7 @@ describe('open application admission', () => {
       const job = new AndroidAppsLifecycleTransitionService(
         database,
         { appendLifecycle: jest.fn() } as never,
-        { isEnabled: quotaEnabled } as never,
+        deviceLedger({ isEnabled: quotaEnabled }),
         { deleteIfStale: jest.fn() } as never,
         new AndroidApplicationsRepository(apps),
         new LifecycleJobsRepository(),
@@ -602,7 +603,7 @@ describe('AndroidAppsLifecycleTransitionService', () => {
     const service = new AndroidAppsLifecycleTransitionService(
       dataSource as never,
       logs as never,
-      { isEnabled: () => true } as never,
+      deviceLedger({ isEnabled: () => true }),
       snapshots as never,
       new AndroidApplicationsRepository(applicationRepository as never),
       new LifecycleJobsRepository(),

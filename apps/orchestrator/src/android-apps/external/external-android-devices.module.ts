@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
+import { OpenMachineLedgerModule } from '../../open-machine-ledger/open-machine-ledger.module';
 import { MetricsModule } from '../../metrics/metrics.module';
 import { SettingsModule } from '../../settings/settings.module';
 import { LoggingModule } from '../../logging/logging.module';
@@ -26,6 +27,7 @@ import { ExternalViewerAdministrationController } from './devices/external-viewe
     FeatureFlagsModule,
     LoggingModule,
     MetricsModule,
+    OpenMachineLedgerModule,
     SettingsModule,
   ],
   controllers: [

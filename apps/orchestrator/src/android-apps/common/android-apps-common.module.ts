@@ -10,6 +10,8 @@ import { AndroidAppsPersistenceModule } from '../persistence/android-apps-persis
 import { ANDROID_APPS_RUNTIME_LOG_MAINTENANCE } from '../contracts/android-apps-runtime-log-maintenance.port';
 import { LifecycleBackgroundJobRunner } from './services/lifecycle-background-job-runner.service';
 import { AndroidAppsScheduledTaskActions } from './services/android-apps-scheduled-task-actions';
+import { OpenMachineLedgerModule } from '../../open-machine-ledger/open-machine-ledger.module';
+import { AndroidAppsOpenMachineCounter } from './services/android-apps-open-machine-counter.service';
 import { AndroidAppsLogService } from './services/android-apps-log.service';
 import { ProfileVolumeAccess } from './services/profile-volume-access.service';
 import { AndroidAppsPolicyGate } from './services/android-apps-policy-gate.service';
@@ -26,6 +28,7 @@ import { AndroidAppsTcpAdbService } from './services/android-apps-tcp-adb.servic
   imports: [
     ApkModule,
     FeatureFlagsModule,
+    OpenMachineLedgerModule,
     AppConfigModule,
     AndroidAppsPersistenceModule,
     DockerModule,
@@ -35,6 +38,7 @@ import { AndroidAppsTcpAdbService } from './services/android-apps-tcp-adb.servic
   ],
   providers: [
     AndroidAppsScheduledTaskActions,
+    AndroidAppsOpenMachineCounter,
     AndroidAppsLogService,
     AndroidAppsPolicyGate,
     ProfileVolumeAccess,
