@@ -97,6 +97,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     private readonly firewallAgent: FirewallAgentClientService,
     private readonly ocrSidecar: OcrSidecarHealthService,
     settings: SettingsService,
+    // Optional so the existing diagnostics spec can construct the service without it.
     @Optional() private readonly contributions?: HealthContributionRegistry,
   ) {
     this.unsubscribe = settings.subscribeDiagnosticInputs(() => {

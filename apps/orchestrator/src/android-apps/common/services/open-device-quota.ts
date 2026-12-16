@@ -1,10 +1,10 @@
 import { ConflictException } from '@nestjs/common';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
-import {
-  OpenMachineLedger,
-  type OpenMachineCounter,
-  type OpenMachineQuotaError,
-} from '../../../open-machine-ledger/open-machine-ledger';
+import type {
+  OpenMachineCounter,
+  OpenMachineLedgerPort,
+  OpenMachineQuotaError,
+} from '../../../open-machine-ledger/contracts/open-machine-ledger.port';
 
 type QuotaFeatures = Pick<FeatureFlagsService, 'isEnabled'>;
 
@@ -36,5 +36,5 @@ export const openDeviceQuotaError: OpenMachineQuotaError = (open, limit) =>
   });
 
 /** Registers the device counter in the ledger. */
-export const registerOpenDeviceCounter = (ledger: OpenMachineLedger) =>
+export const registerOpenDeviceCounter = (ledger: OpenMachineLedgerPort) =>
   ledger.register(OPEN_DEVICE_COUNTER_KEY, countOpenDevices);

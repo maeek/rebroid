@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { FeatureFlagsService } from '../feature-flags/feature-flags.service';
 import type { HealthContribution } from './contracts/health-contribution';
+import type { HealthContributionRegistryPort } from './contracts/health-contribution-registry.port';
 
 const RESERVED_KEYS = new Set([
   'orchestrator',
@@ -13,7 +14,7 @@ const RESERVED_KEYS = new Set([
 
 /** Domains register optional backend health checks here; diagnostics never imports them. */
 @Injectable()
-export class HealthContributionRegistry {
+export class HealthContributionRegistry implements HealthContributionRegistryPort {
   private readonly contributions = new Map<string, HealthContribution>();
 
   constructor(private readonly features: FeatureFlagsService) {}

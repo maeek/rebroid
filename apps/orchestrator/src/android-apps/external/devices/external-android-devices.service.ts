@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  Inject,
   Injectable,
   NotFoundException,
   Optional,
@@ -27,7 +28,10 @@ import type {
   ExternalDeviceTcpCheckDto,
 } from './external-android-device.dto';
 import { openDeviceQuotaError } from '../../common/services/open-device-quota';
-import { OpenMachineLedger } from '../../../open-machine-ledger/open-machine-ledger';
+import {
+  OPEN_MACHINE_LEDGER,
+  type OpenMachineLedgerPort,
+} from '../../../open-machine-ledger/contracts/open-machine-ledger.port';
 import type { ExternalAttachmentReservationPort } from '../../contracts/external-attachment-reservation.port';
 import type { ExternalDeviceInventoryPort } from '../../contracts/external-device-inventory.port';
 import {
@@ -87,7 +91,8 @@ export class ExternalAndroidDevicesService
     private readonly attempts: ExternalDeviceAttempts,
     private readonly lock: ExternalDeviceOperationLock,
     private readonly remembered: ExternalDeviceRememberedVerification,
-    private readonly ledger: OpenMachineLedger,
+    @Inject(OPEN_MACHINE_LEDGER)
+    private readonly ledger: OpenMachineLedgerPort,
     @Optional() private readonly metrics?: MetricsService,
   ) {}
 
