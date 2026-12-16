@@ -59,6 +59,23 @@ An egress gateway routes a device's internet traffic through a VPN container the
 
 Changes to the adapter's rules, the agent's routing rules, their install and removal order, or the health check need the adapter's [manual verification](apps/egress-adapter/README.md#manual-verification) on a native Linux host.
 
+### Virtual machines
+
+Virtual machines run on libvirt hosts, beside devices and not behind a shared backend interface. Two orchestrator modules own them:
+
+- **`libvirt`** is the adapter. It alone imports `@rebroid/libvirt-rpc` and handles libvirt XML and error numbers. Its `contracts` folder speaks Rebroid's language (hosts, machines, networks, storage), never libvirt domains.
+- **`virtual-machines`** is the domain and depends only on those contracts. Its own `contracts` folder holds what other modules may use later.
+
+`pnpm boundaries` enforces the rules:
+
+- Outside `libvirt`, code imports only `libvirt/contracts` and `libvirt.module.ts`. Type-only imports are exempt, as for `docker`.
+- Neither module imports device code (`android-apps`, `apk`, `docker`, `docker-maintenance`, `device-runtime`, `container-images`, `egress-gateways`, `network-policy`, `display-sidecar-adb`), and device code never imports them.
+- Both modules are in the cross-module persistence rule, so no module reads another's tables or entities.
+
+Platform modules (scheduled tasks, health) don't import domain modules. Each domain registers its scheduled-task actions and health checks through a small contribution port the platform module owns. The one shared concept is the owner's open-machine limit: a platform ledger module sums counters that `android-apps` and `virtual-machines` register, inside the reservation transaction. Neither domain reads the other's tables.
+
+`feature.virtual-machines` is owned by `virtual-machines`, runtime-controlled, off by default and `block_new`. It is supported only while the local host is enabled: set `LIBVIRT_LOCAL_HOST_ENABLED=true`, and mount the host's libvirt socket directory into the `rebroid` container at `LIBVIRT_SOCKET_DIR` (default `/var/run/libvirt`, an absolute path). The orchestrator validates both at startup. Remote hosts will also count as support once they exist.
+
 ### Console design
 
 UI work in `apps/web` follows [`apps/web/DESIGN.md`](apps/web/DESIGN.md) for tokens, components and visual rules, and [`apps/web/PRODUCT.md`](apps/web/PRODUCT.md) for who the console serves and the scenes it must work in. Tokens live in `apps/web/src/app/globals.css` and shared primitives in `apps/web/src/components/ui`. Update `DESIGN.md` when you change a token or a shared component's look. Check UI changes in light, dark and OLED themes, with a non-default accent, and on a phone-width viewport.

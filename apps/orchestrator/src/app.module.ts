@@ -11,6 +11,7 @@ import { DockerModule } from './docker/docker.module';
 import { DockerMaintenanceModule } from './docker-maintenance/docker-maintenance.module';
 import { EgressGatewaysModule } from './egress-gateways/egress-gateways.module';
 import { HealthModule } from './health/health.module';
+import { LibvirtModule } from './libvirt/libvirt.module';
 import { LoggingModule } from './logging/logging.module';
 import { ServiceLogsModule } from './logging/service-logs.module';
 import { InstanceAdmissionModule } from './instance-admission/instance-admission.module';
@@ -20,6 +21,7 @@ import { ScheduledTasksModule } from './scheduled-tasks/scheduled-tasks.module';
 import { SecurityModule } from './security/security.module';
 import { SettingsModule } from './settings/settings.module';
 import { SystemResourcesModule } from './system-resources/system-resources.module';
+import { VirtualMachinesModule } from './virtual-machines/virtual-machines.module';
 import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 
 @Module({
@@ -46,6 +48,8 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     ServiceLogsModule,
     MetricsModule,
     SecurityModule,
+    LibvirtModule,
+    VirtualMachinesModule,
   ],
 })
 export class AppModule {}

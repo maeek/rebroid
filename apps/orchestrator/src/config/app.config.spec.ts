@@ -54,6 +54,65 @@ describe('appConfig', () => {
     }
   });
 
+  describe('libvirt local host', () => {
+    const keys = ['LIBVIRT_LOCAL_HOST_ENABLED', 'LIBVIRT_SOCKET_DIR'] as const;
+    const withEnvironment = (
+      values: Partial<Record<(typeof keys)[number], string>>,
+      check: () => void,
+    ) => {
+      const previous = keys.map((key) => process.env[key]);
+      try {
+        for (const key of keys) {
+          if (values[key] === undefined) delete process.env[key];
+          else process.env[key] = values[key];
+        }
+        check();
+      } finally {
+        keys.forEach((key, index) => {
+          if (previous[index] === undefined) delete process.env[key];
+          else process.env[key] = previous[index];
+        });
+      }
+    };
+
+    it('is off and uses the mounted run directory by default', () => {
+      withEnvironment({}, () =>
+        expect(load()).toMatchObject({
+          libvirt: { localHostEnabled: false, socketDir: '/var/run/libvirt' },
+        }),
+      );
+    });
+
+    it('enables the host and takes an optional socket directory', () => {
+      withEnvironment(
+        {
+          LIBVIRT_LOCAL_HOST_ENABLED: 'true',
+          LIBVIRT_SOCKET_DIR: ' /run/libvirt-host ',
+        },
+        () =>
+          expect(load()).toMatchObject({
+            libvirt: {
+              localHostEnabled: true,
+              socketDir: '/run/libvirt-host',
+            },
+          }),
+      );
+      withEnvironment({ LIBVIRT_SOCKET_DIR: '' }, () =>
+        expect(load()).toMatchObject({
+          libvirt: { socketDir: '/var/run/libvirt' },
+        }),
+      );
+    });
+
+    it.each([
+      [{ LIBVIRT_LOCAL_HOST_ENABLED: 'yes' }],
+      [{ LIBVIRT_SOCKET_DIR: 'run/libvirt' }],
+      [{ LIBVIRT_SOCKET_DIR: '/run/libvirt\0' }],
+    ])('rejects an invalid setting at startup %#', (values) => {
+      withEnvironment(values, () => expect(() => load()).toThrow());
+    });
+  });
+
   describe('Android container profile', () => {
     const keys = ['REDROID_CONTAINER_PROFILE', 'REDROID_PRIVILEGED'] as const;
     const withEnvironment = (

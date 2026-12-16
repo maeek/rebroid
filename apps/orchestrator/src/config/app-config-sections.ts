@@ -35,6 +35,7 @@ export const buildAppConfigSections = (
     // Asked only when an admin tests a gateway.
     exitIpUrl: env.EGRESS_EXIT_IP_URL?.trim() || 'https://ipinfo.io/json',
   },
+  libvirt: libvirtSection(env),
   ocr: ocrSection(env),
   backups: backupsSection(env),
 });
@@ -167,6 +168,14 @@ const egressAdapterSection = (env: Environment) => {
       `ghcr.io/maeek/rebroid/egress-adapter:${tag}`,
   };
 };
+
+const defaultLibvirtSocketDir = '/var/run/libvirt';
+
+const libvirtSection = (env: Environment) => ({
+  // Off unless the operator mounts the host's libvirt socket directory.
+  localHostEnabled: environmentBoolean(env.LIBVIRT_LOCAL_HOST_ENABLED, false),
+  socketDir: env.LIBVIRT_SOCKET_DIR?.trim() || defaultLibvirtSocketDir,
+});
 
 const ocrSection = (env: Environment) => ({
   baseUrl: env.OCR_SIDECAR_BASE_URL?.replace(/\/$/, '') || '',

@@ -1,3 +1,4 @@
+import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { logLevels } from '@rebroid/core/logging/log-level';
 import { redroidContainerProfiles } from './redroid-container-profile';
@@ -43,6 +44,17 @@ export const orchestratorEnvironmentSchema = z.object({
   OCR_MIN_CONFIDENCE: optionalNumber(0, 1),
   OCR_LANGUAGE: z.string().trim().min(1).max(16).optional(),
   ENABLE_API_DOCS: z.enum(['true', 'false']).optional(),
+  LIBVIRT_LOCAL_HOST_ENABLED: z.enum(['true', 'false']).optional(),
+  LIBVIRT_SOCKET_DIR: z
+    .string()
+    .trim()
+    .refine((value) => value === '' || isAbsolute(value), {
+      message: 'must be an absolute path',
+    })
+    .refine((value) => !value.includes('\0'), {
+      message: 'must not contain a null byte',
+    })
+    .optional(),
   FIREWALL_POLICY_BOOTSTRAP: z.enum(['true', 'false']).optional(),
   GAPPS_PATCHER_IMAGE: z.string().min(1).optional(),
   GAPPS_PATCHER_BUILD_CONTEXT: z.string().min(1).optional(),
