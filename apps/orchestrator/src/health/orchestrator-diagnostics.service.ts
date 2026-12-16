@@ -1,6 +1,8 @@
 import {
   Inject,
   Injectable,
+  Logger,
+  Optional,
   OnModuleDestroy,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -14,13 +16,19 @@ import {
 } from '../network-policy/services/firewall-agent-client.service';
 import { SettingsService } from '../settings/settings.service';
 import { OperationDeadline } from '../common/operation-deadline';
+import type {
+  HealthContribution,
+  HealthContributionEntries,
+} from './contracts/health-contribution';
 import type { ServiceHealthDto } from './dto/health-response.dto';
+import { HealthContributionRegistry } from './health-contribution.registry';
 import { OcrSidecarHealthService } from './ocr-sidecar-health.service';
 
 const SUMMARY_PROBE_FRESHNESS_MS = 5_000;
 const RUNTIME_PROBE_FRESHNESS_MS = 60_000;
 /** Summary probes back the shell and page gates, so a stalled Docker must not hold them. */
 const SUMMARY_DOCKER_DEADLINE_MS = 3_000;
+const FULL_CONTRIBUTION_DEADLINE_MS = 10_000;
 
 class SummaryProbe<T> {
   private pending?: Promise<T>;
@@ -75,7 +83,13 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
   private readonly display = new SummaryProbe<ServiceHealthDto>();
   private readonly firewall = new SummaryProbe<FirewallAgentResponse>();
   private readonly ocr = new SummaryProbe<ServiceHealthDto>();
+  private readonly contributionProbes = new Map<
+    string,
+    SummaryProbe<HealthContributionEntries>
+  >();
+  private readonly logger = new Logger(OrchestratorDiagnosticsService.name);
   private readonly unsubscribe: () => void;
+  private readonly unsubscribeFeatures?: () => void;
   private summarySettingsRevision = 0;
 
   constructor(
@@ -83,16 +97,21 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
     private readonly firewallAgent: FirewallAgentClientService,
     private readonly ocrSidecar: OcrSidecarHealthService,
     settings: SettingsService,
+    @Optional() private readonly contributions?: HealthContributionRegistry,
   ) {
     this.unsubscribe = settings.subscribeDiagnosticInputs(() => {
       this.summarySettingsRevision += 1;
       this.firewall.invalidate();
       this.ocr.invalidate();
     });
+    this.unsubscribeFeatures = contributions?.onFeatureChange(() => {
+      for (const probe of this.contributionProbes.values()) probe.invalidate();
+    });
   }
 
   onModuleDestroy() {
     this.unsubscribe();
+    this.unsubscribeFeatures?.();
   }
 
   async read(summary: boolean) {
@@ -135,6 +154,8 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
             'Docker is unavailable, so runtime suitability cannot be inspected.',
         };
 
+    const contributed = await this.collectContributions(summary);
+
     return {
       ok: docker.ok && runtime.ok && display.ok && firewall.ok && ocr.ok,
       docker: docker.ok,
@@ -143,6 +164,7 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
       firewall: Boolean(firewall.ok),
       ocr: ocr.ok,
       services: {
+        ...contributed,
         orchestrator: {
           ok: true,
           status: 'healthy',
@@ -155,6 +177,78 @@ export class OrchestratorDiagnosticsService implements OnModuleDestroy {
         ocr,
       },
     };
+  }
+
+  private async collectContributions(summary: boolean) {
+    const active = this.contributions?.enabled() ?? [];
+    const results = await Promise.all(
+      active.map(
+        async (contribution) =>
+          [
+            contribution.key,
+            await this.contribute(contribution, summary),
+          ] as const,
+      ),
+    );
+    return Object.fromEntries(results);
+  }
+
+  private contribute(
+    contribution: HealthContribution,
+    summary: boolean,
+  ): Promise<HealthContributionEntries> {
+    let probe = this.contributionProbes.get(contribution.key);
+    if (!probe) {
+      probe = new SummaryProbe(contribution.freshnessMs);
+      this.contributionProbes.set(contribution.key, probe);
+    }
+    const timeoutMs = summary
+      ? (contribution.deadlineMs?.summary ?? SUMMARY_DOCKER_DEADLINE_MS)
+      : (contribution.deadlineMs?.full ?? FULL_CONTRIBUTION_DEADLINE_MS);
+    return probe.read(summary, () =>
+      this.runContribution(contribution, summary, timeoutMs),
+    );
+  }
+
+  /** Never rejects: a throwing or slow probe becomes an offline entry with a safe message. */
+  private async runContribution(
+    contribution: HealthContribution,
+    summary: boolean,
+    timeoutMs: number,
+  ): Promise<HealthContributionEntries> {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('Health probe deadline exceeded.')),
+          timeoutMs,
+        );
+      });
+      const probe = Promise.resolve().then(() =>
+        contribution.probe({
+          summary,
+          deadline: new OperationDeadline(timeoutMs),
+        }),
+      );
+      // A probe that settles after its deadline must not become an unhandled rejection.
+      probe.catch(() => undefined);
+      return await Promise.race([probe, timeout]);
+    } catch (error) {
+      this.logger.warn(
+        `Health contribution ${contribution.key} failed: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      );
+      return {
+        [contribution.key]: {
+          ok: false,
+          status: 'offline',
+          message: contribution.unavailableMessage,
+        },
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private summaryDeadline(summary: boolean) {

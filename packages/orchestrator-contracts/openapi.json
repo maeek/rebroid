@@ -22997,7 +22997,27 @@
             "type": "boolean"
           },
           "services": {
-            "$ref": "#/components/schemas/OrchestratorDiagnosticsServicesDto"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrchestratorDiagnosticsServicesDto"
+              },
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ServiceHealthDto"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "$ref": "#/components/schemas/ServiceHealthDto"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
           }
         },
         "required": [
