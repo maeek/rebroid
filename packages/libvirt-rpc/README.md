@@ -30,6 +30,20 @@ Protocol limits callers must plan for:
 
 Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know. When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
 
+## Events
+
+```ts
+const events = await client.domainEvents(DomainEventID.LIFECYCLE, {
+  dom,
+  signal,
+});
+for await (const { dom, event, detail } of events) {
+  /* ... */
+}
+```
+
+`domainEvents`, `networkEvents` and `storagePoolEvents` resolve once the daemon has registered the callback, so nothing sent after that is missed; events wait in the subscription until `next()`. The optional `dom`, `net` or `pool` filter limits events to one object. Subscriptions on one connection with the same event ID and filter share one daemon callback; the last one to end deregisters it. Leaving the loop, calling `return()` or aborting `signal` ends a subscription. Each buffers up to `bufferSize` events (default 1000); one more ends it with `EventOverflowError` after the buffered events, so subscribe again and reconcile. Connection loss ends every subscription with the connection's `ConnectionClosedError`; re-registering after a reconnect is the caller's job. Events for procedures or callbacks the client does not know are ignored. Subscribers share event objects: do not mutate them.
+
 ## Fixtures
 
 Connection tests replay sessions from `fixtures/*.fixture` against the client over a fake `Duplex` (`src/testing/fixture-replay.ts`). Each line is `tx <hex>` (a frame the client must write; serials may differ), `rx <hex>` (bytes the daemon sends), `@ <label>` (pause until the test resumes) or `close` (the daemon hangs up); `#` starts a comment. Recorded fixtures say so in their first line; the others are hand-built.

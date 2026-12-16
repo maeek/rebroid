@@ -7,10 +7,24 @@ export {
 } from "./client";
 export type { LogEntry, Logger } from "./connection";
 export { connectUnix } from "./unix";
+export type {
+  DomainEventOptions,
+  DomainEventPayloads,
+  EventOptions,
+  EventSubscription,
+  NetworkEventOptions,
+  NetworkEventPayloads,
+  StoragePoolEventOptions,
+  StoragePoolEventPayloads,
+  SupportedDomainEventID,
+  SupportedNetworkEventID,
+  SupportedStoragePoolEventID,
+} from "./events";
 export {
   AuthenticationNotSupportedError,
   ConnectionClosedError,
   type ConnectionClosedReason,
+  EventOverflowError,
   LibvirtError,
   ProtocolError,
   UnknownProcedureError,

@@ -93,3 +93,19 @@ export class AuthenticationNotSupportedError extends Error {
     this.offered = offered;
   }
 }
+
+/**
+ * The consumer fell behind: more events arrived between `next()` calls than
+ * the subscription buffers. The iterator ends after the buffered events;
+ * subscribe again and reconcile, since events were dropped.
+ */
+export class EventOverflowError extends Error {
+  override name = "EventOverflowError";
+  /** The buffer limit that was exceeded. */
+  readonly limit: number;
+
+  constructor(limit: number) {
+    super(`more than ${limit} libvirt events buffered; the subscription ended`);
+    this.limit = limit;
+  }
+}
