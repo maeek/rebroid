@@ -14,6 +14,7 @@
     "imageBuilder": "Kreator obrazów",
     "firewall": "Egzekwowanie zapory",
     "egressGateways": "Bramy wyjściowe",
+    "virtualMachines": "Maszyny wirtualne",
     "resourceQuota": "Limity zasobów"
   },
   "groups": {

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import {
   IconBrandDocker,
   IconCast,
+  IconDeviceDesktop,
   IconDeviceMobileShare,
   IconShield,
   IconGauge,
@@ -24,6 +25,7 @@ const featureNamesInDisplayOrder = {
   'feature.display-virtual': 'displayVirtual',
   'feature.display-webrtc': 'displayWebrtc',
   'feature.external-devices': 'externalDevices',
+  'feature.virtual-machines': 'virtualMachines',
   'feature.image-builder': 'imageBuilder',
   'feature.firewall': 'firewall',
   'feature.egress-gateways': 'egressGateways',
@@ -32,7 +34,10 @@ const featureNamesInDisplayOrder = {
 
 const featureGroups = [
   { id: 'automation', keys: ['feature.workflows', 'feature.ai', 'feature.ocr'] },
-  { id: 'devices', keys: ['feature.display-virtual', 'feature.display-webrtc', 'feature.external-devices'] },
+  {
+    id: 'devices',
+    keys: ['feature.display-virtual', 'feature.display-webrtc', 'feature.external-devices', 'feature.virtual-machines']
+  },
   {
     id: 'platform',
     keys: ['feature.image-builder', 'feature.firewall', 'feature.egress-gateways', 'feature.resource-quota']
@@ -46,6 +51,7 @@ const featureIcons = {
   'feature.display-virtual': IconCast,
   'feature.display-webrtc': IconVideo,
   'feature.external-devices': IconDeviceMobileShare,
+  'feature.virtual-machines': IconDeviceDesktop,
   'feature.image-builder': IconBrandDocker,
   'feature.firewall': IconShield,
   'feature.egress-gateways': IconWorldShare,

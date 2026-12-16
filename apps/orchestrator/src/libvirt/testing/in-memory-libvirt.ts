@@ -1,0 +1,830 @@
+import { randomUUID } from 'node:crypto';
+import { LibvirtAdapterError } from '../contracts/libvirt-error';
+import type {
+  HostId,
+  HostKind,
+  HostState,
+  HostSummary,
+  MachineRef,
+} from '../contracts/libvirt-host';
+import type { LibvirtHostsPort } from '../contracts/libvirt-hosts.port';
+import type {
+  InventoryChange,
+  LibvirtInventoryEventsPort,
+} from '../contracts/libvirt-inventory-events.port';
+import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
+import type {
+  MachineDetail,
+  MachineState,
+  MachineStateReason,
+} from '../contracts/libvirt-machine';
+import type { NetworkSummary } from '../contracts/libvirt-network';
+import type {
+  StoragePoolSummary,
+  VolumeSummary,
+} from '../contracts/libvirt-storage';
+import type {
+  PublicKeyOptions,
+  RemoteHostInput,
+  RemoteHostPublicKey,
+  RemoteHostUpdate,
+} from '../contracts/remote-host';
+import type {
+  SeedHost,
+  SeedMachine,
+  SeedNetwork,
+  SeedPool,
+} from './inventory-seed';
+
+const MIB = 1024 * 1024;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The ports of the libvirt adapter, the way a test can name a call to fail or hold. */
+export type InMemoryLibvirtCall =
+  | 'listMachines'
+  | 'getMachine'
+  | 'getMachineXml'
+  | 'listNetworks'
+  | 'listStoragePools'
+  | 'listVolumes';
+
+interface StoredMachine {
+  detail: MachineDetail;
+  title: string;
+}
+
+interface StoredPool {
+  summary: StoragePoolSummary;
+  volumes: VolumeSummary[];
+}
+
+interface StoredHost {
+  id: HostId;
+  name: string;
+  kind: HostKind;
+  state: HostState;
+  machines: Map<string, StoredMachine>;
+  networks: Map<string, NetworkSummary>;
+  pools: Map<string, StoredPool>;
+}
+
+interface InjectedFailure {
+  call: InMemoryLibvirtCall | '*';
+  hostId: HostId | undefined;
+  error: LibvirtAdapterError;
+  remaining: number;
+}
+
+interface Hold {
+  call: InMemoryLibvirtCall;
+  hostId: HostId | undefined;
+  gate: Promise<void>;
+}
+
+export interface InMemoryHostOptions {
+  id: HostId;
+  name?: string;
+  kind?: HostKind;
+  /** Defaults to true: the host starts connected. False starts it `connecting`. */
+  connected?: boolean;
+  /** What the host holds. Defaults to nothing. */
+  seed?: SeedHost;
+}
+
+/** One recorded read, for tests that count calls (debounce, caching). */
+export interface InMemoryLibvirtCallRecord {
+  call: InMemoryLibvirtCall;
+  hostId: HostId;
+  uuid?: string;
+}
+
+const info = (id: HostId) => ({
+  hostname: `${id}.test`,
+  libvirtVersion: '12.10.0',
+  qemuVersion: '9.2.0',
+  kvm: true,
+});
+
+const stateReasonOf = (state: MachineState): MachineStateReason => {
+  if (state === 'running') return 'booted';
+  if (state === 'paused') return 'user';
+  return 'unknown';
+};
+
+const machineOf = (hostId: HostId, seed: SeedMachine): StoredMachine => ({
+  title: '',
+  detail: {
+    hostId,
+    uuid: seed.uuid,
+    name: seed.name,
+    state: seed.state,
+    stateReason: stateReasonOf(seed.state),
+    vcpus: seed.vcpus,
+    memoryBytes: seed.memoryMiB * MIB,
+    firmware: { type: 'bios', secureBoot: false },
+    autostart: seed.autostart,
+    persistent: seed.persistent,
+    disks: seed.disks.map((disk) => ({
+      target: disk.target,
+      bus: disk.bus,
+      device: disk.device,
+      source: { kind: 'file', path: disk.file },
+    })),
+    interfaces: seed.interfaces.map((nic) => ({
+      mac: nic.mac,
+      model: nic.model,
+      attachment: { kind: 'network', network: nic.network },
+    })),
+    graphics: seed.graphics.map((graphics) => ({
+      type: graphics.type,
+      listen: { kind: 'address', address: graphics.address, port: 5900 },
+    })),
+  },
+});
+
+const networkOf = (hostId: HostId, seed: SeedNetwork): NetworkSummary => ({
+  hostId,
+  uuid: seed.uuid,
+  name: seed.name,
+  state: seed.active ? 'active' : 'inactive',
+  autostart: seed.autostart,
+  forward: seed.forward,
+  bridge: seed.bridge,
+  ipRanges: seed.ip
+    ? [
+        {
+          family: 'ipv4',
+          address: seed.ip.address,
+          prefix: seed.ip.prefix,
+          dhcpRanges: seed.ip.dhcp ? [seed.ip.dhcp] : [],
+        },
+      ]
+    : [],
+});
+
+const poolOf = (hostId: HostId, seed: SeedPool): StoredPool => {
+  const volumes: VolumeSummary[] = seed.volumes.map((volume) => ({
+    hostId,
+    poolUuid: seed.uuid,
+    name: volume.name,
+    format: volume.format,
+    capacityBytes: volume.capacityBytes,
+    allocationBytes: Math.floor(volume.capacityBytes / 4),
+  }));
+  const allocationBytes = volumes.reduce(
+    (sum, volume) => sum + (volume.allocationBytes ?? 0),
+    0,
+  );
+  const capacityBytes = 100 * MIB;
+  return {
+    volumes,
+    summary: {
+      hostId,
+      uuid: seed.uuid,
+      name: seed.name,
+      state: seed.active ? 'running' : 'inactive',
+      autostart: seed.autostart,
+      capacityBytes,
+      allocationBytes,
+      availableBytes: capacityBytes - allocationBytes,
+      type: seed.type,
+      path: seed.path,
+    },
+  };
+};
+
+/**
+ * The state of a fresh libvirt `test:///default`: one running machine, one
+ * active network and one active storage pool. The event contract's actions
+ * address these.
+ */
+export const freshHostSeed = (id: HostId): SeedHost => ({
+  id,
+  machines: [
+    {
+      name: 'test',
+      uuid: '6695eb01-f6a4-8304-79aa-97f2502e193f',
+      vcpus: 2,
+      memoryMiB: 8,
+      state: 'running',
+      autostart: false,
+      persistent: true,
+      disks: [],
+      interfaces: [],
+      graphics: [],
+    },
+  ],
+  networks: [
+    {
+      name: 'default',
+      uuid: 'dd8fe884-6c02-601e-7551-cca97df1c5df',
+      forward: 'nat',
+      bridge: 'virbr0',
+      ip: {
+        address: '192.168.122.1',
+        prefix: 24,
+        dhcp: { start: '192.168.122.2', end: '192.168.122.254' },
+      },
+      active: true,
+      autostart: false,
+    },
+  ],
+  pools: [
+    {
+      name: 'default-pool',
+      uuid: 'dfe224cb-28fb-8dd0-a4cd-b4f1f1ba5f3b',
+      type: 'dir',
+      path: '/default-pool',
+      active: true,
+      autostart: false,
+      volumes: [],
+    },
+  ],
+});
+
+/**
+ * An in-memory libvirt for domain tests: it implements every libvirt contract
+ * token (`LIBVIRT_HOSTS` as `hostsPort`, `LIBVIRT_INVENTORY` as
+ * `inventoryPort`, `LIBVIRT_INVENTORY_EVENTS` as `eventsPort`) over several
+ * hosts. A test scripts it: change objects the way virt-manager
+ * or virsh would (each change sends its event), drop and restore a host, fail
+ * a call, or hold one until the test lets it go. The same contract suites that
+ * run against real daemons run against it, so it cannot drift from the adapter.
+ *
+ * Reads are not delayed and events are delivered before the scripting call
+ * returns. Not shipped (the build excludes `testing/`).
+ */
+export class InMemoryLibvirt implements LibvirtInventoryPort {
+  /** Every read that reached a connected host, oldest first. */
+  readonly calls: InMemoryLibvirtCallRecord[] = [];
+  readonly #hosts = new Map<HostId, StoredHost>();
+  readonly #stateListeners = new Set<
+    (hostId: HostId, state: HostState) => void
+  >();
+  readonly #changeListeners = new Set<(change: InventoryChange) => void>();
+  readonly #failures: InjectedFailure[] = [];
+  readonly #holds = new Set<Hold>();
+
+  constructor(hosts: readonly InMemoryHostOptions[] = []) {
+    for (const host of hosts) this.addHost(host);
+  }
+
+  // ---- scripting: hosts ----
+
+  addHost(options: InMemoryHostOptions): void {
+    const connected = options.connected ?? true;
+    const host: StoredHost = {
+      id: options.id,
+      name: options.name ?? options.id,
+      kind: options.kind ?? 'ssh',
+      state: connected
+        ? { state: 'connected', since: new Date(), info: info(options.id) }
+        : { state: 'connecting', since: new Date() },
+      machines: new Map(),
+      networks: new Map(),
+      pools: new Map(),
+    };
+    this.#hosts.set(host.id, host);
+    if (options.seed) this.loadSeed(options.seed);
+  }
+
+  /** Replaces what a host holds with the seed's objects. The host must exist. */
+  loadSeed(seed: SeedHost): void {
+    const host = this.#host(seed.id);
+    host.machines = new Map(
+      seed.machines.map((machine) => [
+        machine.uuid,
+        machineOf(host.id, machine),
+      ]),
+    );
+    host.networks = new Map(
+      seed.networks.map((network) => [
+        network.uuid,
+        networkOf(host.id, network),
+      ]),
+    );
+    host.pools = new Map(
+      seed.pools.map((pool) => [pool.uuid, poolOf(host.id, pool)]),
+    );
+  }
+
+  /** Sets a host's state and notifies state listeners. No inventory event is sent. */
+  setHostState(hostId: HostId, state: HostState): void {
+    this.#host(hostId).state = state;
+    for (const listener of [...this.#stateListeners]) listener(hostId, state);
+  }
+
+  /** The host becomes connected, subscribed again and resynced. */
+  connect(hostId: HostId): void {
+    this.setHostState(hostId, {
+      state: 'connected',
+      since: new Date(),
+      info: info(hostId),
+    });
+    this.emit({ hostId, kind: 'resynced' });
+  }
+
+  /** The connection to the host is lost: reads fail until `restore`. */
+  drop(hostId: HostId): void {
+    this.setHostState(hostId, {
+      state: 'unreachable',
+      since: new Date(),
+      reason: {
+        code: 'connection-lost',
+        message: 'The connection to the host was lost.',
+      },
+    });
+    this.emit({ hostId, kind: 'disconnected' });
+  }
+
+  /** The host is reachable again: connected, then `resynced`. */
+  restore(hostId: HostId): void {
+    this.connect(hostId);
+  }
+
+  /** Like restarting libvirtd: the connection drops and the host comes back with a fresh state. */
+  restart(hostId: HostId): void {
+    this.drop(hostId);
+    this.loadSeed(freshHostSeed(hostId));
+    this.restore(hostId);
+  }
+
+  /** Disables the host the way turning the feature off does. */
+  disable(hostId: HostId): void {
+    this.setHostState(hostId, { state: 'disabled' });
+    this.emit({ hostId, kind: 'disconnected' });
+  }
+
+  /** Removes the host entirely. */
+  deleteHost(hostId: HostId): void {
+    this.#host(hostId);
+    this.#hosts.delete(hostId);
+    this.emit({ hostId, kind: 'disconnected' });
+  }
+
+  /** Sends an event as it stands. */
+  emit(change: InventoryChange): void {
+    for (const listener of [...this.#changeListeners]) {
+      try {
+        listener(change);
+      } catch {
+        // The real port logs a throwing listener and carries on.
+      }
+    }
+  }
+
+  // ---- scripting: outside changes (virt-manager, virsh) ----
+
+  startMachine(hostId: HostId, uuid: string): void {
+    const machine = this.#machine(hostId, uuid);
+    this.#expectState(machine, ['shutoff', 'crashed']);
+    this.#setState(machine, 'running');
+    this.#emitMachine(hostId, uuid, 'started');
+  }
+
+  forceOffMachine(hostId: HostId, uuid: string): void {
+    const machine = this.#machine(hostId, uuid);
+    this.#expectState(machine, ['running', 'paused', 'blocked']);
+    this.#setState(machine, 'shutoff');
+    this.#emitMachine(hostId, uuid, 'stopped');
+    if (!machine.detail.persistent) {
+      this.#host(hostId).machines.delete(uuid);
+      this.#emitMachine(hostId, uuid, 'undefined');
+    }
+  }
+
+  pauseMachine(hostId: HostId, uuid: string): void {
+    const machine = this.#machine(hostId, uuid);
+    this.#expectState(machine, ['running']);
+    this.#setState(machine, 'paused');
+    this.#emitMachine(hostId, uuid, 'paused');
+  }
+
+  resumeMachine(hostId: HostId, uuid: string): void {
+    const machine = this.#machine(hostId, uuid);
+    this.#expectState(machine, ['paused']);
+    this.#setState(machine, 'running');
+    this.#emitMachine(hostId, uuid, 'resumed');
+  }
+
+  /** Defines a stopped, persistent machine and returns its UUID. */
+  defineMachine(
+    hostId: HostId,
+    spec: { name: string; uuid?: string; vcpus?: number; memoryMiB?: number },
+  ): string {
+    const uuid = spec.uuid ?? randomUUID();
+    const host = this.#host(hostId);
+    host.machines.set(
+      uuid,
+      machineOf(hostId, {
+        name: spec.name,
+        uuid,
+        vcpus: spec.vcpus ?? 1,
+        memoryMiB: spec.memoryMiB ?? 128,
+        state: 'shutoff',
+        autostart: false,
+        persistent: true,
+        disks: [],
+        interfaces: [],
+        graphics: [],
+      }),
+    );
+    this.#emitMachine(hostId, uuid, 'defined');
+    return uuid;
+  }
+
+  undefineMachine(hostId: HostId, uuid: string): void {
+    this.#machine(hostId, uuid);
+    this.#host(hostId).machines.delete(uuid);
+    this.#emitMachine(hostId, uuid, 'undefined');
+  }
+
+  /** Renames a machine, a configuration change that keeps its UUID. */
+  renameMachine(hostId: HostId, uuid: string, name: string): void {
+    this.#machine(hostId, uuid).detail.name = name;
+    this.#emitMachine(hostId, uuid, 'config');
+  }
+
+  setMachineTitle(hostId: HostId, uuid: string, title: string): void {
+    this.#machine(hostId, uuid).title = title;
+    this.#emitMachine(hostId, uuid, 'config');
+  }
+
+  setMachineAutostart(hostId: HostId, uuid: string, autostart: boolean): void {
+    this.#machine(hostId, uuid).detail.autostart = autostart;
+    this.#emitMachine(hostId, uuid, 'config');
+  }
+
+  /** Changes a machine without sending its event, so a test can see a snapshot patched only by an event it sends itself. */
+  changeMachineQuietly(
+    hostId: HostId,
+    uuid: string,
+    change: (detail: MachineDetail) => void,
+  ): void {
+    change(this.#machine(hostId, uuid).detail);
+  }
+
+  /** Removes a machine without sending its event. */
+  removeMachineQuietly(hostId: HostId, uuid: string): void {
+    this.#machine(hostId, uuid);
+    this.#host(hostId).machines.delete(uuid);
+  }
+
+  startNetwork(hostId: HostId, uuid: string): void {
+    this.#network(hostId, uuid).state = 'active';
+    this.#emitObject(hostId, 'network', uuid, 'started');
+  }
+
+  stopNetwork(hostId: HostId, uuid: string): void {
+    this.#network(hostId, uuid).state = 'inactive';
+    this.#emitObject(hostId, 'network', uuid, 'stopped');
+  }
+
+  startPool(hostId: HostId, uuid: string): void {
+    this.#pool(hostId, uuid).summary.state = 'running';
+    this.#emitObject(hostId, 'storage-pool', uuid, 'started');
+  }
+
+  stopPool(hostId: HostId, uuid: string): void {
+    this.#pool(hostId, uuid).summary.state = 'inactive';
+    this.#emitObject(hostId, 'storage-pool', uuid, 'stopped');
+  }
+
+  refreshPool(hostId: HostId, uuid: string): void {
+    this.#pool(hostId, uuid);
+    this.#emitObject(hostId, 'storage-pool', uuid, 'config');
+  }
+
+  addVolume(
+    hostId: HostId,
+    poolUuid: string,
+    name: string,
+    capacityBytes: number,
+  ): void {
+    const pool = this.#pool(hostId, poolUuid);
+    pool.volumes.push({
+      hostId,
+      poolUuid,
+      name,
+      format: 'qcow2',
+      capacityBytes,
+      allocationBytes: 0,
+    });
+    this.#emitObject(hostId, 'storage-pool', poolUuid, 'config');
+  }
+
+  // ---- scripting: failures and holds ----
+
+  /**
+   * Makes the next `times` calls of `call` (any read when `'*'`) fail with
+   * `error`, on `hostId` or on any host. Injected failures win over a host
+   * being down.
+   */
+  failNext(
+    call: InMemoryLibvirtCall | '*',
+    error: LibvirtAdapterError,
+    options: { hostId?: HostId; times?: number } = {},
+  ): void {
+    this.#failures.push({
+      call,
+      hostId: options.hostId,
+      error,
+      remaining: options.times ?? 1,
+    });
+  }
+
+  /** Stops injecting failures. */
+  clearFailures(): void {
+    this.#failures.length = 0;
+  }
+
+  /** Holds every later call of `call` on a connected host until the returned function is called. */
+  hold(call: InMemoryLibvirtCall, hostId?: HostId): () => void {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const hold: Hold = { call, hostId, gate };
+    this.#holds.add(hold);
+    return () => {
+      this.#holds.delete(hold);
+      release();
+    };
+  }
+
+  /** How many reads of `call` reached a connected host, optionally for one host. */
+  callCount(call: InMemoryLibvirtCall, hostId?: HostId): number {
+    return this.calls.filter(
+      (record) =>
+        record.call === call &&
+        (hostId === undefined || record.hostId === hostId),
+    ).length;
+  }
+
+  // ---- the three ports: one view for each token, since the hosts port and the
+  // events port are both named `subscribe` ----
+
+  list(): HostSummary[] {
+    return [...this.#hosts.values()].map((host) => this.#summary(host));
+  }
+
+  /** The `LIBVIRT_HOSTS` view of the fake. */
+  get hostsPort(): LibvirtHostsPort {
+    return {
+      list: () => this.list(),
+      subscribe: (listener) => {
+        this.#stateListeners.add(listener);
+        return () => {
+          this.#stateListeners.delete(listener);
+        };
+      },
+      create: (input) => this.#create(input),
+      update: async (hostId, input) => this.#update(hostId, input),
+      acceptHostKey: async (hostId) => {
+        this.#host(hostId);
+      },
+      remove: async (hostId) => {
+        this.deleteHost(hostId);
+      },
+      getPublicKey: async (hostId, options) =>
+        this.#publicKey(hostId, false, options),
+      rekey: async (hostId, options) => this.#publicKey(hostId, true, options),
+    };
+  }
+
+  /** The `LIBVIRT_INVENTORY_EVENTS` view of the fake. */
+  get eventsPort(): LibvirtInventoryEventsPort {
+    return {
+      subscribe: (listener) => {
+        this.#changeListeners.add(listener);
+        return () => {
+          this.#changeListeners.delete(listener);
+        };
+      },
+    };
+  }
+
+  /** The `LIBVIRT_INVENTORY` view of the fake. */
+  get inventoryPort(): LibvirtInventoryPort {
+    return this;
+  }
+
+  // ---- LIBVIRT_INVENTORY ----
+
+  async listMachines(hostId: HostId, signal?: AbortSignal) {
+    const host = await this.#read('listMachines', hostId, undefined, signal);
+    return [...host.machines.values()].map(({ detail }) => summaryOf(detail));
+  }
+
+  async getMachine(ref: MachineRef, signal?: AbortSignal) {
+    const host = await this.#read('getMachine', ref.hostId, ref.uuid, signal);
+    return structuredClone(this.#storedMachine(host, ref.uuid).detail);
+  }
+
+  async getMachineXml(ref: MachineRef, signal?: AbortSignal) {
+    const host = await this.#read(
+      'getMachineXml',
+      ref.hostId,
+      ref.uuid,
+      signal,
+    );
+    const { detail, title } = this.#storedMachine(host, ref.uuid);
+    // Never carries a console password, like the adapter's XML.
+    return [
+      `<domain type='kvm'>`,
+      `  <name>${detail.name}</name>`,
+      `  <uuid>${detail.uuid}</uuid>`,
+      title ? `  <title>${title}</title>` : '',
+      `  <vcpu>${detail.vcpus ?? 1}</vcpu>`,
+      `</domain>`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  async listNetworks(hostId: HostId, signal?: AbortSignal) {
+    const host = await this.#read('listNetworks', hostId, undefined, signal);
+    return structuredClone([...host.networks.values()]);
+  }
+
+  async listStoragePools(hostId: HostId, signal?: AbortSignal) {
+    const host = await this.#read(
+      'listStoragePools',
+      hostId,
+      undefined,
+      signal,
+    );
+    return structuredClone(
+      [...host.pools.values()].map((pool) => pool.summary),
+    );
+  }
+
+  async listVolumes(hostId: HostId, poolUuid: string, signal?: AbortSignal) {
+    const host = await this.#read('listVolumes', hostId, poolUuid, signal);
+    const pool = UUID.test(poolUuid)
+      ? host.pools.get(poolUuid.toLowerCase())
+      : undefined;
+    if (!pool) throw new LibvirtAdapterError('NotFound');
+    if (pool.summary.state !== 'running') {
+      throw new LibvirtAdapterError('InvalidState');
+    }
+    return structuredClone(pool.volumes);
+  }
+
+  // ---- internals ----
+
+  async #read(
+    call: InMemoryLibvirtCall,
+    hostId: HostId,
+    uuid: string | undefined,
+    signal: AbortSignal | undefined,
+  ): Promise<StoredHost> {
+    signal?.throwIfAborted();
+    const host = this.#hosts.get(hostId);
+    if (!host) throw new LibvirtAdapterError('NotFound');
+    const failure = this.#failures.find(
+      (candidate) =>
+        candidate.remaining > 0 &&
+        (candidate.call === '*' || candidate.call === call) &&
+        (candidate.hostId === undefined || candidate.hostId === hostId),
+    );
+    if (failure) {
+      failure.remaining -= 1;
+      throw failure.error;
+    }
+    if (host.state.state !== 'connected') {
+      throw new LibvirtAdapterError('HostUnavailable');
+    }
+    this.calls.push({ call, hostId, ...(uuid ? { uuid } : {}) });
+    for (const hold of [...this.#holds]) {
+      if (hold.call === call && (!hold.hostId || hold.hostId === hostId)) {
+        await hold.gate;
+      }
+    }
+    signal?.throwIfAborted();
+    return host;
+  }
+
+  #host(hostId: HostId): StoredHost {
+    const host = this.#hosts.get(hostId);
+    if (!host) throw new LibvirtAdapterError('NotFound');
+    return host;
+  }
+
+  #storedMachine(host: StoredHost, uuid: string): StoredMachine {
+    const machine = UUID.test(uuid)
+      ? host.machines.get(uuid.toLowerCase())
+      : undefined;
+    if (!machine) throw new LibvirtAdapterError('NotFound');
+    return machine;
+  }
+
+  #machine(hostId: HostId, uuid: string): StoredMachine {
+    return this.#storedMachine(this.#host(hostId), uuid);
+  }
+
+  #network(hostId: HostId, uuid: string): NetworkSummary {
+    const network = this.#host(hostId).networks.get(uuid);
+    if (!network) throw new LibvirtAdapterError('NotFound');
+    return network;
+  }
+
+  #pool(hostId: HostId, uuid: string): StoredPool {
+    const pool = this.#host(hostId).pools.get(uuid);
+    if (!pool) throw new LibvirtAdapterError('NotFound');
+    return pool;
+  }
+
+  #expectState(machine: StoredMachine, allowed: MachineState[]): void {
+    if (!allowed.includes(machine.detail.state)) {
+      throw new LibvirtAdapterError('InvalidState');
+    }
+  }
+
+  #setState(machine: StoredMachine, state: MachineState): void {
+    machine.detail.state = state;
+    machine.detail.stateReason = stateReasonOf(state);
+  }
+
+  #emitMachine(
+    hostId: HostId,
+    uuid: string,
+    change:
+      | 'defined'
+      | 'undefined'
+      | 'started'
+      | 'stopped'
+      | 'paused'
+      | 'resumed'
+      | 'config',
+  ): void {
+    this.#emitObject(hostId, 'machine', uuid, change);
+  }
+
+  #emitObject(
+    hostId: HostId,
+    kind: 'machine' | 'network' | 'storage-pool',
+    uuid: string,
+    change:
+      | 'defined'
+      | 'undefined'
+      | 'started'
+      | 'stopped'
+      | 'paused'
+      | 'resumed'
+      | 'config',
+  ): void {
+    this.emit({ hostId, kind, uuid, change });
+  }
+
+  #summary(host: StoredHost): HostSummary {
+    return structuredClone({
+      id: host.id,
+      name: host.name,
+      kind: host.kind,
+      state: host.state,
+    });
+  }
+
+  async #create(
+    input: RemoteHostInput,
+  ): Promise<HostSummary & RemoteHostPublicKey> {
+    const id = randomUUID();
+    this.addHost({ id, name: input.name, kind: 'ssh', connected: false });
+    return {
+      ...this.#summary(this.#host(id)),
+      ...this.#publicKey(id, false),
+    };
+  }
+
+  #update(hostId: HostId, input: RemoteHostUpdate): HostSummary {
+    const host = this.#host(hostId);
+    if (input.name) host.name = input.name;
+    return this.#summary(host);
+  }
+
+  #publicKey(
+    hostId: HostId,
+    pending: boolean,
+    options?: PublicKeyOptions,
+  ): RemoteHostPublicKey {
+    const host = this.#host(hostId);
+    const from = options?.from?.length
+      ? `from="${options.from.join(',')}",`
+      : '';
+    const publicKey = `ssh-ed25519 AAAAFAKE${host.id}`;
+    return {
+      publicKey,
+      authorizedKey: `restrict,${from}command="virt-ssh-helper qemu:///system" ${publicKey} rebroid-${host.name}`,
+      pending,
+    };
+  }
+}
+
+const summaryOf = (detail: MachineDetail) => {
+  const { disks, interfaces, graphics, ...summary } = structuredClone(detail);
+  void disks;
+  void interfaces;
+  void graphics;
+  return summary;
+};

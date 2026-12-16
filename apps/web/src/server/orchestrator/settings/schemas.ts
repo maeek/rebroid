@@ -21,7 +21,8 @@ const featureKeySchema = z.enum([
   'feature.workflows',
   'feature.resource-quota',
   'feature.external-devices',
-  'feature.display-webrtc'
+  'feature.display-webrtc',
+  'feature.virtual-machines'
 ])
 const aiProviderKindSchema = z.enum(['openai', 'openai-compatible', 'ollama'])
 const aiProviderProtocolSchema = z.enum(['openai-chat-completions', 'ollama-native-chat'])
@@ -30,7 +31,7 @@ const aiModelRolesSchema = z.array(z.enum(['controller', 'planner', 'vision']))
 
 const featureFlagStateSchema = contractObject<FeatureFlagState>()({
   key: featureKeySchema,
-  owner: z.enum(['automations', 'network-policy', 'container-images', 'display', 'android-apps']),
+  owner: z.enum(['automations', 'network-policy', 'container-images', 'display', 'android-apps', 'virtual-machines']),
   revision: z.number(),
   description: z.string(),
   control: z.enum(['runtime', 'deployment']),

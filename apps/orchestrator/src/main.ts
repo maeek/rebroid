@@ -18,6 +18,8 @@ import {
   createOrchestratorApplication,
 } from './platform/http-platform';
 import { secretHeaderName } from './security/shared-secret.guard';
+import { VirtualMachineStreamMessageDto } from './virtual-machines/dto/inventory-stream.dto';
+import { VirtualMachineEventStreamService } from './virtual-machines/stream/virtual-machine-event-stream.service';
 
 async function bootstrap() {
   const app = await createOrchestratorApplication(AppModule);
@@ -47,6 +49,8 @@ async function bootstrap() {
     .addTag('platform-docker')
     .addTag('platform-container-images')
     .addTag('platform-display-sidecar')
+    .addTag('virtual-machines')
+    .addTag('virtual-machines-hosts')
     .addTag('platform-system-resources')
     .addTag('settings')
     .addTag('features')
@@ -66,7 +70,10 @@ async function bootstrap() {
 
   if (config.get<boolean>('app.enableApiDocs')) {
     const document = SwaggerModule.createDocument(app, swaggerConfig, {
-      extraModels: [OrchestratorErrorResponseDto],
+      extraModels: [
+        OrchestratorErrorResponseDto,
+        VirtualMachineStreamMessageDto,
+      ],
     });
     SwaggerModule.setup('docs', app, document, {
       swaggerOptions: {
@@ -80,6 +87,7 @@ async function bootstrap() {
     options: { maxPayload: terminalFrameLimit },
   });
   app.get(AutomationRunEventStreamService).register(fastify);
+  app.get(VirtualMachineEventStreamService).register(fastify);
   registerDockerTerminalWebSocket(
     fastify,
     app.get(DockerTerminalAuthorizationService),

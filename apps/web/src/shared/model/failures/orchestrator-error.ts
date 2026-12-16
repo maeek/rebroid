@@ -96,7 +96,16 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
     'This deployment cannot restore from the console. Use the command-line restore against a stopped stack.',
   egress_gateway_in_use: passthrough,
   egress_gateways_in_use: passthrough,
-  open_machine_quota_exceeded: passthrough
+  open_machine_quota_exceeded: passthrough,
+  scope_forbidden: passthrough,
+  invalid_state: passthrough,
+  unsupported: passthrough,
+  connection_lost: passthrough,
+  timeout: passthrough,
+  host_unavailable: passthrough,
+  denied: passthrough,
+  failed: passthrough,
+  host_key_unavailable: passthrough
 }
 
 const knownCodes = new Set<string>(Object.keys(orchestratorErrors))
