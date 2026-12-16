@@ -12139,6 +12139,246 @@
           "logging"
         ]
       }
+    },
+    "/api/v1/virtual-machines/hosts": {
+      "get": {
+        "operationId": "HostsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HostDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List libvirt hosts with their state.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      },
+      "post": {
+        "operationId": "HostsController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRemoteHostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedHostDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a remote host. Generates its key and returns the public key and a suggested authorized_keys line.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}": {
+      "patch": {
+        "operationId": "HostsController_update",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRemoteHostDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Rename, move, enable or disable a remote host.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      },
+      "delete": {
+        "operationId": "HostsController_remove",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Remove a remote host and close its connections.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/public-key": {
+      "get": {
+        "operationId": "HostsController_publicKey",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated addresses for from= in the suggested line. Never detected.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "example": "192.0.2.10,198.51.100.0/24"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostPublicKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A remote host's newest public key and suggested authorized_keys line.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/rekey": {
+      "post": {
+        "operationId": "HostsController_rekey",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated addresses for from= in the suggested line. Never detected.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "example": "192.0.2.10,198.51.100.0/24"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostPublicKeyDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Generate a new key pair. The old key stays in use until a connect with the new one succeeds.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/accept-host-key": {
+      "post": {
+        "operationId": "HostsController_acceptHostKey",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptHostKeyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Pin the host key the admin confirmed.",
+        "tags": [
+          "virtual-machines-hosts"
+        ]
+      }
     }
   },
   "info": {
@@ -13526,7 +13766,8 @@
               "feature.workflows",
               "feature.resource-quota",
               "feature.external-devices",
-              "feature.display-webrtc"
+              "feature.display-webrtc",
+              "feature.virtual-machines"
             ],
             "example": "feature.ocr"
           },
@@ -13537,7 +13778,8 @@
               "network-policy",
               "container-images",
               "display",
-              "android-apps"
+              "android-apps",
+              "virtual-machines"
             ]
           },
           "revision": {
@@ -13615,7 +13857,8 @@
                 "feature.workflows",
                 "feature.resource-quota",
                 "feature.external-devices",
-                "feature.display-webrtc"
+                "feature.display-webrtc",
+                "feature.virtual-machines"
               ]
             }
           },
@@ -13633,7 +13876,8 @@
                 "feature.workflows",
                 "feature.resource-quota",
                 "feature.external-devices",
-                "feature.display-webrtc"
+                "feature.display-webrtc",
+                "feature.virtual-machines"
               ]
             }
           }
@@ -13691,7 +13935,8 @@
               "feature.workflows",
               "feature.resource-quota",
               "feature.external-devices",
-              "feature.display-webrtc"
+              "feature.display-webrtc",
+              "feature.virtual-machines"
             ],
             "example": "feature.ocr"
           },
@@ -23072,6 +23317,298 @@
           "collectedAt",
           "sources",
           "entries"
+        ]
+      },
+      "HostReasonDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "connection-refused"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "HostInfoDto": {
+        "type": "object",
+        "properties": {
+          "hostname": {
+            "type": "string"
+          },
+          "libvirtVersion": {
+            "type": "string",
+            "example": "10.2.0"
+          },
+          "qemuVersion": {
+            "type": "string",
+            "example": "8.2.0"
+          },
+          "kvm": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hostname",
+          "libvirtVersion",
+          "qemuVersion",
+          "kvm"
+        ]
+      },
+      "HostStateDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "disabled",
+              "connecting",
+              "connected",
+              "unreachable",
+              "unsupported",
+              "host-key-changed"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/HostReasonDto"
+          },
+          "info": {
+            "$ref": "#/components/schemas/HostInfoDto"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "RemoteHostDetailsDto": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "port": {
+            "type": "number"
+          },
+          "username": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "poolSize": {
+            "type": "number"
+          },
+          "pinnedFingerprint": {
+            "type": "string",
+            "nullable": true
+          },
+          "presentedFingerprint": {
+            "type": "string",
+            "nullable": true,
+            "description": "The key the host presents while its state is host-key-changed."
+          }
+        },
+        "required": [
+          "address",
+          "port",
+          "username",
+          "enabled",
+          "poolSize",
+          "pinnedFingerprint",
+          "presentedFingerprint"
+        ]
+      },
+      "HostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "local",
+              "ssh"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/HostStateDto"
+          },
+          "remote": {
+            "$ref": "#/components/schemas/RemoteHostDetailsDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "state"
+        ]
+      },
+      "CreateRemoteHostDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "address": {
+            "type": "string",
+            "example": "kvm1.example.com"
+          },
+          "port": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 65535,
+            "default": 22
+          },
+          "username": {
+            "type": "string",
+            "example": "root"
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true
+          },
+          "poolSize": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4,
+            "default": 3
+          },
+          "hostKeyFingerprint": {
+            "type": "string",
+            "description": "The host key fingerprint, when known. Without it the first connect pins the key the host presents.",
+            "example": "SHA256:..."
+          }
+        },
+        "required": [
+          "name",
+          "address",
+          "username"
+        ]
+      },
+      "CreatedHostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "local",
+              "ssh"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/HostStateDto"
+          },
+          "remote": {
+            "$ref": "#/components/schemas/RemoteHostDetailsDto"
+          },
+          "publicKey": {
+            "type": "string"
+          },
+          "authorizedKey": {
+            "type": "string"
+          },
+          "pending": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "state",
+          "publicKey",
+          "authorizedKey",
+          "pending"
+        ]
+      },
+      "UpdateRemoteHostDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "address": {
+            "type": "string"
+          },
+          "port": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "username": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "poolSize": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "hostKeyFingerprint": {
+            "type": "string",
+            "description": "Pins this host key fingerprint."
+          }
+        }
+      },
+      "HostPublicKeyDto": {
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": "string",
+            "example": "ssh-ed25519 AAAA..."
+          },
+          "authorizedKey": {
+            "type": "string",
+            "description": "A suggested authorized_keys line: restrict, an optional from= list and the forced virt-ssh-helper command."
+          },
+          "pending": {
+            "type": "boolean",
+            "description": "True for a re-keyed key that has not connected yet; the old key stays in use until it does."
+          }
+        },
+        "required": [
+          "publicKey",
+          "authorizedKey",
+          "pending"
+        ]
+      },
+      "AcceptHostKeyDto": {
+        "type": "object",
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "description": "The fingerprint the admin confirmed.",
+            "example": "SHA256:..."
+          }
+        },
+        "required": [
+          "fingerprint"
         ]
       },
       "OrchestratorErrorResponseDto": {

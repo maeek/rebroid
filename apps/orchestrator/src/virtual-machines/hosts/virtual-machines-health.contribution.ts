@@ -28,7 +28,8 @@ export class VirtualMachinesHealthContribution
   constructor(
     @Inject(HEALTH_CONTRIBUTIONS)
     private readonly registry: HealthContributionRegistryPort,
-    @Inject(LIBVIRT_HOSTS) private readonly hosts: LibvirtHostsPort,
+    @Inject(LIBVIRT_HOSTS)
+    private readonly hosts: Pick<LibvirtHostsPort, 'list' | 'subscribe'>,
   ) {}
 
   onModuleInit() {

@@ -1,0 +1,127 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseInterceptors,
+} from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import {
+  LIBVIRT_HOSTS,
+  type LibvirtHostsPort,
+} from '../../libvirt/contracts/libvirt-hosts.port';
+import {
+  AcceptHostKeyDto,
+  CreatedHostDto,
+  CreateRemoteHostDto,
+  HostDto,
+  hostDto,
+  HostPublicKeyDto,
+  PublicKeyQueryDto,
+  UpdateRemoteHostDto,
+} from '../dto/host.dto';
+import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+
+/**
+ * Libvirt hosts and the admin operations on remote hosts. The orchestrator
+ * does not check who calls: the BFF limits these routes to admins.
+ *
+ * These routes are not behind `RequiresFeature('feature.virtual-machines')`.
+ * The feature is supported only while the local host is enabled or a remote
+ * host exists, so a guard would make the first remote host impossible to add.
+ */
+@ApiTags('virtual-machines-hosts')
+@Controller('virtual-machines/hosts')
+@UseInterceptors(LibvirtErrorInterceptor)
+export class HostsController {
+  constructor(
+    @Inject(LIBVIRT_HOSTS) private readonly hosts: LibvirtHostsPort,
+  ) {}
+
+  @Get()
+  @ApiOperation({ summary: 'List libvirt hosts with their state.' })
+  @ApiOkResponse({ type: [HostDto] })
+  list(): HostDto[] {
+    return this.hosts.list().map(hostDto);
+  }
+
+  @Post()
+  @ApiOperation({
+    summary:
+      'Add a remote host. Generates its key and returns the public key and a suggested authorized_keys line.',
+  })
+  @ApiCreatedResponse({ type: CreatedHostDto })
+  async create(@Body() dto: CreateRemoteHostDto): Promise<CreatedHostDto> {
+    const { publicKey, authorizedKey, pending, ...host } =
+      await this.hosts.create(dto);
+    return { ...hostDto(host), publicKey, authorizedKey, pending };
+  }
+
+  @Patch(':hostId')
+  @ApiOperation({ summary: 'Rename, move, enable or disable a remote host.' })
+  @ApiOkResponse({ type: HostDto })
+  async update(
+    @Param('hostId') hostId: string,
+    @Body() dto: UpdateRemoteHostDto,
+  ): Promise<HostDto> {
+    return hostDto(await this.hosts.update(hostId, dto));
+  }
+
+  @Delete(':hostId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Remove a remote host and close its connections.' })
+  @ApiNoContentResponse()
+  async remove(@Param('hostId') hostId: string): Promise<void> {
+    await this.hosts.remove(hostId);
+  }
+
+  @Get(':hostId/public-key')
+  @ApiOperation({
+    summary:
+      "A remote host's newest public key and suggested authorized_keys line.",
+  })
+  @ApiOkResponse({ type: HostPublicKeyDto })
+  publicKey(
+    @Param('hostId') hostId: string,
+    @Query() query: PublicKeyQueryDto,
+  ): Promise<HostPublicKeyDto> {
+    return this.hosts.getPublicKey(hostId, { from: query.from });
+  }
+
+  @Post(':hostId/rekey')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Generate a new key pair. The old key stays in use until a connect with the new one succeeds.',
+  })
+  @ApiOkResponse({ type: HostPublicKeyDto })
+  rekey(
+    @Param('hostId') hostId: string,
+    @Query() query: PublicKeyQueryDto,
+  ): Promise<HostPublicKeyDto> {
+    return this.hosts.rekey(hostId, { from: query.from });
+  }
+
+  @Post(':hostId/accept-host-key')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Pin the host key the admin confirmed.' })
+  @ApiNoContentResponse()
+  async acceptHostKey(
+    @Param('hostId') hostId: string,
+    @Body() dto: AcceptHostKeyDto,
+  ): Promise<void> {
+    await this.hosts.acceptHostKey(hostId, dto.fingerprint);
+  }
+}
