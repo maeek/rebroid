@@ -58,7 +58,9 @@ export class ScheduledTasksService implements OnModuleInit {
   }
 
   async list() {
-    return (await this.tasks.listForDisplay()).map(this.toDto);
+    return (await this.tasks.listForDisplay())
+      .filter((task) => this.actions.isListed(task.actionType))
+      .map(this.toDto);
   }
 
   async get(id: string) {
