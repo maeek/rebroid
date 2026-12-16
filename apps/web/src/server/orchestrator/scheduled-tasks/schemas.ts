@@ -2,19 +2,8 @@ import { z } from 'zod'
 import { contractObject, jsonObject } from '../response-schema'
 import type { SchedulePreview, ScheduledTask, ScheduledTaskAction } from '@/shared/contracts/scheduled-task'
 
-const actionTypeSchema = z.enum([
-  'clean_orphaned_apk_files',
-  'prune_images',
-  'prune_containers',
-  'prune_networks',
-  'prune_volumes',
-  'prune_all',
-  'clean_runtime_logs',
-  'clean_workflow_history',
-  'clean_interrupted_image_builds',
-  'clean_image_build_history',
-  'measure_volume_sizes'
-])
+// Owning modules register their own action types, so the BFF accepts any bounded string.
+const actionTypeSchema = z.string().min(1).max(80)
 
 export const schedulePreviewSchema = contractObject<SchedulePreview>()({
   nextRunAt: z.iso.datetime(),
