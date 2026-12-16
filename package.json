@@ -45,9 +45,9 @@
   },
   "devDependencies": {
     "dependency-cruiser": "^18.9.1",
-    "knip": "^6.55.0",
+    "knip": "^6.56.2",
     "openapi-typescript": "^7.13.0",
-    "turbo": "^2.11.14",
+    "turbo": "^2.11.16",
     "typescript": "catalog:",
     "yaml": "catalog:"
   },
@@ -79,7 +79,7 @@
       "brace-expansion@2": "2.1.8",
       "cross-spawn@7": "7.1.2",
       "terser@5": "5.51.4",
-      "vite@8": "8.4.2"
+      "vite@8": "8.4.4"
     }
   }
 }
