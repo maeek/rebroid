@@ -1,12 +1,29 @@
+import type { EntityManager } from 'typeorm';
+import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
 import { orchestratorMigrations } from '../../../database/migrations';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
 } from '../../contracts/android-application-status';
-import { assertOpenDeviceSlot } from './open-device-quota';
+import { deviceLedger } from '../../testing/device-ledger';
+import { openDeviceQuotaError } from './open-device-quota';
 
 const enforced = { isEnabled: () => true };
+
+/** Asks a ledger that counts devices only, with the production error. */
+const assertOpenDeviceSlot = (
+  manager: EntityManager,
+  features: Pick<FeatureFlagsService, 'isEnabled'>,
+  ownerUserId: string | null,
+  limit?: number,
+) =>
+  deviceLedger(features).assertOpenMachineSlot(
+    manager,
+    ownerUserId,
+    limit,
+    openDeviceQuotaError,
+  );
 
 it('counts open devices once per owner across every managed status and stage', async () => {
   const db = await new SerializedSqliteDataSource({

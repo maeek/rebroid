@@ -1,5 +1,4 @@
 import { ConflictException } from '@nestjs/common';
-import type { EntityManager } from 'typeorm';
 import type { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   OpenMachineLedger,
@@ -39,29 +38,3 @@ export const openDeviceQuotaError: OpenMachineQuotaError = (open, limit) =>
 /** Registers the device counter in the ledger. */
 export const registerOpenDeviceCounter = (ledger: OpenMachineLedger) =>
   ledger.register(OPEN_DEVICE_COUNTER_KEY, countOpenDevices);
-
-/** A ledger with only the device counter, for tests that have no other domain. */
-export function deviceLedger(features: QuotaFeatures) {
-  const ledger = new OpenMachineLedger(features);
-  registerOpenDeviceCounter(ledger);
-  return ledger;
-}
-
-/**
- * Asks a ledger that counts devices only. Production call sites use the shared
- * ledger and `openDeviceQuotaError` so other domains' machines count too; this
- * is the device-only form for tests that have no other domain.
- */
-export function assertOpenDeviceSlot(
-  manager: EntityManager,
-  features: QuotaFeatures,
-  ownerUserId: string | null,
-  limit?: number,
-) {
-  return deviceLedger(features).assertOpenMachineSlot(
-    manager,
-    ownerUserId,
-    limit,
-    openDeviceQuotaError,
-  );
-}

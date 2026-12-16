@@ -1,4 +1,4 @@
-import { deviceLedger } from './open-device-quota';
+import { deviceLedger } from '../../testing/device-ledger';
 import { InstanceAdmissionService } from '../../../instance-admission/instance-admission.service';
 import { ConflictException } from '@nestjs/common';
 import { SerializedSqliteDataSource } from '../../../database/serialized-sqlite-data-source';
