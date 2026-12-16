@@ -306,6 +306,8 @@ class Generator {
           return "bigint";
         }
         return type.primitive === "bool" ? "boolean" : "number";
+      case "char":
+        return "number";
       case "string":
         return "string";
       case "opaque":
@@ -316,6 +318,7 @@ class Generator {
   }
 
   private declarationType(declaration: Declaration): string {
+    if (isCharArray(declaration)) return "string";
     let type = this.baseType(declaration.type);
     const bytes =
       declaration.type.kind === "string" || declaration.type.kind === "opaque";
@@ -336,6 +339,7 @@ class Generator {
 
   private encodeBase(type: TypeSpec, value: string): string {
     if (type.kind === "primitive") return `writer.${type.primitive}(${value});`;
+    if (type.kind === "char") return `writer.int(${value});`;
     if (this.isEnum(type)) return `writer.int(${value});`;
     if (type.kind !== "named") {
       throw new GeneratorError(`${type.kind} needs a length`);
@@ -345,6 +349,7 @@ class Generator {
 
   private decodeBase(type: TypeSpec): string {
     if (type.kind === "primitive") return `reader.${type.primitive}()`;
+    if (type.kind === "char") return "reader.int()";
     if (this.isEnum(type)) return "reader.int()";
     if (type.kind !== "named") {
       throw new GeneratorError(`${type.kind} needs a length`);
@@ -361,6 +366,8 @@ class Generator {
       statement = `writer.fixedOpaque(${value}, ${this.value(fixed)});`;
     } else if (type.kind === "opaque") {
       statement = `writer.opaque(${value}, ${this.maximum(variable)});`;
+    } else if (isCharArray(declaration)) {
+      statement = `encodeChars(writer, ${value}, ${this.value(fixed!)}, "${declaration.name}");`;
     } else if (fixed !== undefined) {
       const length = this.value(fixed);
       statement = [
@@ -397,6 +404,8 @@ class Generator {
       expression = `reader.fixedOpaque(${this.value(fixed)})`;
     } else if (type.kind === "opaque") {
       expression = `reader.opaque(${this.maximum(variable)})`;
+    } else if (isCharArray(declaration)) {
+      expression = `decodeChars(reader, ${this.value(fixed!)})`;
     } else if (fixed !== undefined) {
       expression = `Array.from({ length: ${this.value(fixed)} }, () => ${this.decodeBase(type)})`;
     } else if (variable !== undefined) {
@@ -671,6 +680,8 @@ class Generator {
       body.push("function encodeNothing(): void {}");
     if (/\bdecodeNothing\b/.test(text))
       body.push("function decodeNothing(): void {}");
+    if (/\bencodeChars\b/.test(text)) body.push(CHARS_ENCODER);
+    if (/\bdecodeChars\b/.test(text)) body.push(CHARS_DECODER);
     const errors = ["XdrDecodeError", "XdrEncodeError"].filter((name) =>
       text.includes(`new ${name}(`),
     );
@@ -703,6 +714,35 @@ class Generator {
     return `${header}\n${blocks.join("\n\n")}\n`;
   }
 }
+
+/** A fixed `char` array holds text: a C string in a NUL-padded buffer. */
+const isCharArray = (declaration: Declaration): boolean =>
+  declaration.type.kind === "char" && declaration.fixed !== undefined;
+
+/** Each char travels as a four-byte integer; text is UTF-8, NUL-padded. */
+const CHARS_ENCODER = `function encodeChars(
+writer: XdrWriter,
+value: string,
+length: number,
+name: string,
+): void {
+const bytes = Buffer.from(value, "utf8");
+if (bytes.length > length) {
+throw new XdrEncodeError(\`\${name} holds at most \${length} bytes, got \${bytes.length}\`);
+}
+for (let index = 0; index < length; index += 1) {
+writer.int(((bytes[index] ?? 0) << 24) >> 24);
+}
+}`;
+
+const CHARS_DECODER = `function decodeChars(reader: XdrReader, length: number): string {
+const bytes = Buffer.alloc(length);
+for (let index = 0; index < length; index += 1) {
+bytes[index] = reader.int() & 0xff;
+}
+const end = bytes.indexOf(0);
+return bytes.toString("utf8", 0, end === -1 ? length : end);
+}`;
 
 const PROCEDURE_TYPES = [
   `export type StreamKind = "none" | "read" | "write" | "duplex";`,

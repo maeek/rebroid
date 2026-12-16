@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
 import {
   decodeNodeGetInfoRet,
+  encodeNodeGetInfoRet,
   decodeTypedParam,
   encodeNetMessageHeader,
   encodeTypedParam,
@@ -39,7 +40,7 @@ describe("generated protocol codecs", () => {
     );
   });
 
-  it("decode NODE_GET_INFO's char model[32] as 32 four-byte integers", () => {
+  it("decode NODE_GET_INFO's char model[32] as a string from 32 four-byte integers", () => {
     const model = Buffer.alloc(32 * 4);
     [..."x86_64"].forEach((character, index) =>
       model.writeInt32BE(character.charCodeAt(0), index * 4),
@@ -56,11 +57,38 @@ describe("generated protocol codecs", () => {
     const info = decodeNodeGetInfoRet(reader);
     reader.done();
 
-    assert.equal(String.fromCharCode(...info.model.filter(Boolean)), "x86_64");
+    assert.equal(info.model, "x86_64");
     assert.equal(info.memory, 16_777_216n);
     assert.deepEqual(
       [info.cpus, info.mhz, info.nodes, info.sockets, info.cores, info.threads],
       [8, 2400, 1, 1, 4, 2],
+    );
+  });
+
+  it("encode a char array as NUL-padded four-byte integers and refuse one that is too long", () => {
+    const info = {
+      model: "h\u00e9llo",
+      memory: 1n,
+      cpus: 1,
+      mhz: 1,
+      nodes: 1,
+      sockets: 1,
+      cores: 1,
+      threads: 1,
+    };
+    const bytes = encode((writer) => encodeNodeGetInfoRet(writer, info));
+    assert.equal(bytes.length, 32 * 4 + 8 + 6 * 4);
+    assert.deepEqual(
+      [...Array(7).keys()].map((index) => bytes.readInt32BE(index * 4)),
+      [0x68, -61, -87, 0x6c, 0x6c, 0x6f, 0],
+    );
+    assert.deepEqual(decodeNodeGetInfoRet(new XdrReader(bytes)), info);
+    assert.throws(
+      () =>
+        encode((writer) =>
+          encodeNodeGetInfoRet(writer, { ...info, model: "x".repeat(33) }),
+        ),
+      /model/,
     );
   });
 

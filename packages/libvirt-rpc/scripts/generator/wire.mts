@@ -108,6 +108,7 @@ function wireOfDeclaration(
   const { type, fixed, variable } = declaration;
   let base: string;
   if (type.kind === "primitive") base = type.primitive;
+  else if (type.kind === "char") base = "int";
   else if (type.kind === "named") base = wireOf(model, type.name, open);
   else base = type.kind;
   if (fixed !== undefined) base += `[${model.value(fixed)}]`;
