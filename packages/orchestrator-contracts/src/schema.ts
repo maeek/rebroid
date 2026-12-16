@@ -3498,6 +3498,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller’s machines on every host, with each host’s availability and freshness. */
+        get: operations["MachinesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A machine with its disks, interfaces and graphics, read from the host. Not found when the machine is outside the caller’s scope. */
+        get: operations["MachinesController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A machine’s XML without secrets such as console passwords, read from the host. */
+        get: operations["MachinesController_xml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A host’s networks. */
+        get: operations["HostInventoryController_networks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A host’s storage pools. */
+        get: operations["HostInventoryController_pools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/volumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The volumes of a pool, read from the host on first request and kept current by pool events. */
+        get: operations["HostInventoryController_volumes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/events/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does. */
+        post: operations["VirtualMachineEventsController_createToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6728,7 +6847,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -6738,6 +6857,223 @@ export interface components {
              */
             fields?: string[];
             retryable?: boolean;
+        };
+        HostReadStatusDto: {
+            hostId: string;
+            name: string;
+            /** @enum {string} */
+            kind: "local" | "ssh";
+            /** @enum {string} */
+            state: "disabled" | "connecting" | "connected" | "unreachable" | "unsupported" | "host-key-changed";
+            /** @description False until the host has been read once since Rebroid started (and after it is disabled): an empty list then means "not known yet", not "no machines". */
+            available: boolean;
+            /** @description True when the inventory is the last known one, because the host is down or is being read again. */
+            stale: boolean;
+            /**
+             * Format: date-time
+             * @description When the inventory was last known to be current.
+             */
+            refreshedAt: string | null;
+        };
+        MachineFirmwareDto: {
+            /** @enum {string} */
+            type: "bios" | "uefi";
+            secureBoot: boolean;
+        };
+        InventoryWarningDto: {
+            /** @enum {string} */
+            code: "xml-unreadable";
+            message: string;
+        };
+        MachineSummaryDto: {
+            hostId: string;
+            /** @description The libvirt UUID. With the host id it identifies the machine. */
+            uuid: string;
+            name: string;
+            /** @enum {string} */
+            state: "running" | "blocked" | "paused" | "shutting-down" | "shutoff" | "crashed" | "suspended" | "unknown";
+            /** @enum {string} */
+            stateReason: "unknown" | "booted" | "migrated" | "restored" | "from-snapshot" | "unpaused" | "migration-canceled" | "save-canceled" | "wakeup" | "crashed" | "postcopy" | "postcopy-failed" | "user" | "migration" | "save" | "dump" | "io-error" | "watchdog" | "shutting-down" | "snapshot" | "starting-up" | "api-error" | "shutdown" | "destroyed" | "failed" | "daemon" | "panicked";
+            vcpus: number | null;
+            memoryBytes: number | null;
+            firmware: components["schemas"]["MachineFirmwareDto"] | null;
+            autostart: boolean;
+            /** @description False for a transient machine. */
+            persistent: boolean;
+            /** @description The owning user; null for a machine nobody owns. */
+            ownerUserId: string | null;
+            warning?: components["schemas"]["InventoryWarningDto"];
+        };
+        MachineListDto: {
+            hosts: components["schemas"]["HostReadStatusDto"][];
+            /** @description The machines the caller may see, on every host. */
+            machines: components["schemas"]["MachineSummaryDto"][];
+        };
+        DiskSourceDto: {
+            /** @enum {string} */
+            kind: "file" | "block" | "directory" | "volume" | "network" | "other";
+            path?: string;
+            pool?: string;
+            volume?: string;
+            protocol?: string;
+            name?: string | null;
+        };
+        MachineDiskDto: {
+            target: string;
+            bus: string | null;
+            /** @enum {string} */
+            device: "disk" | "cdrom" | "floppy" | "lun";
+            source: components["schemas"]["DiskSourceDto"] | null;
+        };
+        NetworkAttachmentDto: {
+            /** @enum {string} */
+            kind: "network" | "bridge" | "direct" | "other";
+            network?: string;
+            bridge?: string;
+            device?: string;
+            /** @description libvirt's interface type for kind other. */
+            type?: string;
+        };
+        MachineInterfaceDto: {
+            mac: string;
+            model: string | null;
+            attachment: components["schemas"]["NetworkAttachmentDto"];
+        };
+        GraphicsListenDto: {
+            /** @enum {string} */
+            kind: "address" | "socket" | "network" | "none";
+            address?: string;
+            port?: number | null;
+            path?: string | null;
+            network?: string;
+        };
+        MachineGraphicsDto: {
+            /** @example vnc */
+            type: string;
+            listen: components["schemas"]["GraphicsListenDto"];
+        };
+        MachineDetailDto: {
+            hostId: string;
+            /** @description The libvirt UUID. With the host id it identifies the machine. */
+            uuid: string;
+            name: string;
+            /** @enum {string} */
+            state: "running" | "blocked" | "paused" | "shutting-down" | "shutoff" | "crashed" | "suspended" | "unknown";
+            /** @enum {string} */
+            stateReason: "unknown" | "booted" | "migrated" | "restored" | "from-snapshot" | "unpaused" | "migration-canceled" | "save-canceled" | "wakeup" | "crashed" | "postcopy" | "postcopy-failed" | "user" | "migration" | "save" | "dump" | "io-error" | "watchdog" | "shutting-down" | "snapshot" | "starting-up" | "api-error" | "shutdown" | "destroyed" | "failed" | "daemon" | "panicked";
+            vcpus: number | null;
+            memoryBytes: number | null;
+            firmware: components["schemas"]["MachineFirmwareDto"] | null;
+            autostart: boolean;
+            /** @description False for a transient machine. */
+            persistent: boolean;
+            /** @description The owning user; null for a machine nobody owns. */
+            ownerUserId: string | null;
+            warning?: components["schemas"]["InventoryWarningDto"];
+            disks: components["schemas"]["MachineDiskDto"][];
+            interfaces: components["schemas"]["MachineInterfaceDto"][];
+            graphics: components["schemas"]["MachineGraphicsDto"][];
+        };
+        MachineDetailResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            machine: components["schemas"]["MachineDetailDto"];
+        };
+        MachineXmlResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The domain XML without secrets such as console passwords. */
+            xml: string;
+        };
+        DhcpRangeDto: {
+            start: string;
+            end: string;
+        };
+        NetworkIpRangeDto: {
+            /** @enum {string} */
+            family: "ipv4" | "ipv6";
+            address: string;
+            prefix: number | null;
+            dhcpRanges: components["schemas"]["DhcpRangeDto"][];
+        };
+        NetworkDto: {
+            hostId: string;
+            uuid: string;
+            name: string;
+            /** @enum {string} */
+            state: "active" | "inactive";
+            autostart: boolean;
+            /** @enum {string|null} */
+            forward: "isolated" | "nat" | "route" | "open" | "bridge" | "private" | "vepa" | "passthrough" | "hostdev" | "other" | null;
+            bridge: string | null;
+            ipRanges: components["schemas"]["NetworkIpRangeDto"][];
+            warning?: components["schemas"]["InventoryWarningDto"];
+        };
+        NetworkListDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            networks: components["schemas"]["NetworkDto"][];
+        };
+        StoragePoolDto: {
+            hostId: string;
+            uuid: string;
+            name: string;
+            /** @enum {string} */
+            state: "inactive" | "building" | "running" | "degraded" | "inaccessible";
+            autostart: boolean;
+            capacityBytes: number;
+            allocationBytes: number;
+            availableBytes: number;
+            /** @enum {string|null} */
+            type: "dir" | "fs" | "netfs" | "logical" | "disk" | "iscsi" | "iscsi-direct" | "scsi" | "mpath" | "rbd" | "gluster" | "zfs" | "vstorage" | "other" | null;
+            path: string | null;
+            warning?: components["schemas"]["InventoryWarningDto"];
+        };
+        StoragePoolListDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            pools: components["schemas"]["StoragePoolDto"][];
+        };
+        VolumeDto: {
+            hostId: string;
+            poolUuid: string;
+            name: string;
+            format: string | null;
+            capacityBytes: number | null;
+            allocationBytes: number | null;
+            warning?: components["schemas"]["InventoryWarningDto"];
+        };
+        VolumeListDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            poolUuid: string;
+            volumes: components["schemas"]["VolumeDto"][];
+            /**
+             * Format: date-time
+             * @description When these volumes were read from the host.
+             */
+            refreshedAt: string | null;
+        };
+        VirtualMachineStreamTokenDto: {
+            /** @description Single-use token for the WebSocket at /api/v1/virtual-machines/events/ws?token=... */
+            token: string;
+            /**
+             * Format: date-time
+             * @description When the token stops working. A stream that is open then ends too: ask for a new token and reconnect.
+             */
+            expiresAt: string;
+        };
+        VirtualMachineStreamEventDto: {
+            /** @enum {string} */
+            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed";
+            hosts?: components["schemas"]["HostReadStatusDto"][];
+            host?: components["schemas"]["HostReadStatusDto"];
+            machines?: components["schemas"]["MachineSummaryDto"][];
+            machine?: components["schemas"]["MachineSummaryDto"];
+            hostId?: string;
+            uuid?: string;
+        };
+        VirtualMachineStreamMessageDto: {
+            /** @enum {string} */
+            type: "event" | "heartbeat";
+            event?: components["schemas"]["VirtualMachineStreamEventDto"];
+            /** Format: date-time */
+            at?: string;
         };
     };
     responses: never;
@@ -13536,6 +13872,187 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    MachinesController_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineListDto"];
+                };
+            };
+        };
+    };
+    MachinesController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDetailResponseDto"];
+                };
+            };
+        };
+    };
+    MachinesController_xml: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineXmlResponseDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_networks: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkListDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_pools: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoragePoolListDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_volumes: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumeListDto"];
+                };
+            };
+        };
+    };
+    VirtualMachineEventsController_createToken: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VirtualMachineStreamTokenDto"];
+                };
             };
         };
     };

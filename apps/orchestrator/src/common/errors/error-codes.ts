@@ -44,7 +44,10 @@ const applicationErrorCodes = [
 ] as const;
 
 /** Virtual machines. */
-const machineErrorCodes = ['open_machine_quota_exceeded'] as const;
+const machineErrorCodes = [
+  'open_machine_quota_exceeded',
+  'scope_forbidden',
+] as const;
 
 /** Container engine and platform services. */
 const platformErrorCodes = [
