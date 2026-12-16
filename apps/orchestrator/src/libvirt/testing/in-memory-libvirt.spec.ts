@@ -7,6 +7,7 @@ import {
   type InventoryEventActions,
 } from './inventory-events.contract';
 import { seedHosts } from './inventory-seed';
+import { describeLifecycleContract } from './lifecycle-contract';
 
 // The same suites that run against two libvirt daemons in the integration
 // script, bound to the in-memory fake.
@@ -16,6 +17,20 @@ describeInventoryContract('the in-memory fake', async () => {
     hosts.map((seed) => ({ id: seed.id, seed })),
   );
   return { inventory: fake.inventoryPort, hosts, unknownHostId: 'nope' };
+});
+
+describeLifecycleContract('the in-memory fake', async () => {
+  const fake = new InMemoryLibvirt([
+    { id: 'h1', seed: freshHostSeed('h1') },
+    { id: 'h2', seed: freshHostSeed('h2') },
+  ]);
+  return {
+    lifecycle: fake.lifecyclePort,
+    inventory: fake.inventoryPort,
+    hostId: 'h1',
+    unknownHostId: 'nope',
+    defineMachine: async (name) => fake.defineMachine('h1', { name }),
+  };
 });
 
 const actionsFor = (
@@ -144,5 +159,65 @@ describe('InMemoryLibvirt scripting', () => {
     fake.forceOffMachine('a', seed.machines[0].uuid);
     expect(changes).toEqual(['stopped', 'undefined']);
     await expect(fake.inventoryPort.listMachines('a')).resolves.toEqual([]);
+  });
+
+  describe('lifecycle scripting', () => {
+    it('accepts a shutdown request a guest ignores and leaves the machine running', async () => {
+      const fake = build();
+      const [machine] = freshHostSeed('a').machines;
+      fake.ignoreShutdownRequests('a', machine.uuid);
+      await fake.lifecyclePort.shutdown({ hostId: 'a', uuid: machine.uuid });
+      await expect(
+        fake.inventoryPort.getMachine({ hostId: 'a', uuid: machine.uuid }),
+      ).resolves.toMatchObject({ state: 'running' });
+    });
+
+    it('sends the events an action causes, and none for autostart', async () => {
+      const fake = build();
+      const [machine] = freshHostSeed('a').machines;
+      const ref = { hostId: 'a', uuid: machine.uuid };
+      const changes: string[] = [];
+      fake.eventsPort.subscribe((change) => {
+        if ('change' in change) changes.push(change.change);
+      });
+      await fake.lifecyclePort.pause(ref);
+      await fake.lifecyclePort.resume(ref);
+      await fake.lifecyclePort.setAutostart(ref, true);
+      await fake.lifecyclePort.forceOff(ref);
+      await fake.lifecyclePort.start(ref);
+      expect(changes).toEqual(['paused', 'resumed', 'stopped', 'started']);
+    });
+
+    it('fails a lifecycle call the test names, and holds one until released', async () => {
+      const fake = build();
+      const [machine] = freshHostSeed('a').machines;
+      const ref = { hostId: 'a', uuid: machine.uuid };
+      fake.failNext('pause', new LibvirtAdapterError('Timeout'));
+      await expect(fake.lifecyclePort.pause(ref)).rejects.toMatchObject({
+        kind: 'Timeout',
+      });
+      const release = fake.hold('reboot', 'a');
+      let done = false;
+      const reboot = fake.lifecyclePort.reboot(ref).then(() => {
+        done = true;
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(done).toBe(false);
+      release();
+      await reboot;
+      expect(fake.callCount('reboot', 'a')).toBe(1);
+    });
+
+    it('removes a transient machine that is shut down', async () => {
+      const fake = build();
+      const seed = freshHostSeed('a');
+      seed.machines[0].persistent = false;
+      fake.loadSeed(seed);
+      await fake.lifecyclePort.shutdown({
+        hostId: 'a',
+        uuid: seed.machines[0].uuid,
+      });
+      await expect(fake.inventoryPort.listMachines('a')).resolves.toEqual([]);
+    });
   });
 });
