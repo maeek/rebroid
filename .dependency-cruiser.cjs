@@ -105,6 +105,15 @@ module.exports = {
       },
     },
     {
+      // Domains register their scheduled-task actions; the scheduler knows none of them.
+      name: "scheduled-tasks-import-no-domain-module",
+      severity: "error",
+      from: { path: "^apps/orchestrator/src/scheduled-tasks/" },
+      to: {
+        path: "^apps/orchestrator/src/(?!scheduled-tasks/|common/|database/|feature-flags/)",
+      },
+    },
+    {
       name: "no-orchestrator-http-from-domain",
       severity: "error",
       from: {
