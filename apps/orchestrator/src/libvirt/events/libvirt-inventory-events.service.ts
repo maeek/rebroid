@@ -1,0 +1,276 @@
+import { Injectable, Logger } from '@nestjs/common';
+import {
+  ConnectionClosedError,
+  DomainEventID,
+  NetworkEventID,
+  StoragePoolEventID,
+  type LibvirtClient,
+} from '@rebroid/libvirt-rpc';
+import { rawErrorDetail } from '../connection/error-mapping';
+import {
+  HostConnectionHooks,
+  type EventConnectionSession,
+} from '../connection/host-connection-hooks';
+import type { HostId } from '../contracts/libvirt-host';
+import type {
+  InventoryChange,
+  LibvirtInventoryEventsPort,
+} from '../contracts/libvirt-inventory-events.port';
+import {
+  agentLifecycleChange,
+  domainLifecycleChange,
+  formatUuid,
+  networkLifecycleChange,
+  storagePoolLifecycleChange,
+  type MappedChange,
+} from './inventory-event-mapping';
+
+type ObjectKind = 'machine' | 'network' | 'storage-pool';
+
+interface MappedEvent {
+  kind: ObjectKind;
+  uuid: Uint8Array;
+  change: MappedChange;
+}
+
+/** One event stream of the event connection, already reduced to a change. */
+interface Source {
+  name: string;
+  subscribe(
+    client: LibvirtClient,
+    signal: AbortSignal,
+    bufferSize: number | undefined,
+  ): Promise<AsyncIterable<MappedEvent>>;
+}
+
+const options = (signal: AbortSignal, bufferSize: number | undefined) => ({
+  signal,
+  ...(bufferSize === undefined ? {} : { bufferSize }),
+});
+
+const fromDomain = <T extends { dom: { uuid: Uint8Array } }>(
+  events: AsyncIterable<T>,
+  change: (event: T) => MappedChange,
+) => mapEvents(events, 'machine', (event) => event.dom.uuid, change);
+
+async function* mapEvents<T>(
+  events: AsyncIterable<T>,
+  kind: ObjectKind,
+  uuid: (event: T) => Uint8Array,
+  change: (event: T) => MappedChange,
+) {
+  for await (const event of events) {
+    yield { kind, uuid: uuid(event), change: change(event) };
+  }
+}
+
+const sources: readonly Source[] = [
+  {
+    name: 'domain lifecycle',
+    subscribe: async (client, signal, size) =>
+      fromDomain(
+        await client.domainEvents(
+          DomainEventID.LIFECYCLE,
+          options(signal, size),
+        ),
+        (event) => domainLifecycleChange(event.event, event.detail),
+      ),
+  },
+  {
+    name: 'domain reboot',
+    subscribe: async (client, signal, size) =>
+      fromDomain(
+        await client.domainEvents(DomainEventID.REBOOT, options(signal, size)),
+        () => 'config',
+      ),
+  },
+  {
+    name: 'domain device added',
+    subscribe: async (client, signal, size) =>
+      fromDomain(
+        await client.domainEvents(
+          DomainEventID.DEVICE_ADDED,
+          options(signal, size),
+        ),
+        () => 'config',
+      ),
+  },
+  {
+    name: 'domain device removed',
+    subscribe: async (client, signal, size) =>
+      fromDomain(
+        await client.domainEvents(
+          DomainEventID.DEVICE_REMOVED,
+          options(signal, size),
+        ),
+        () => 'config',
+      ),
+  },
+  {
+    name: 'domain metadata change',
+    subscribe: async (client, signal, size) =>
+      fromDomain(
+        await client.domainEvents(
+          DomainEventID.METADATA_CHANGE,
+          options(signal, size),
+        ),
+        () => 'config',
+      ),
+  },
+  {
+    name: 'domain agent lifecycle',
+    subscribe: async (client, signal, size) =>
+      fromDomain(
+        await client.domainEvents(
+          DomainEventID.AGENT_LIFECYCLE,
+          options(signal, size),
+        ),
+        (event) => agentLifecycleChange(event.state),
+      ),
+  },
+  {
+    name: 'network lifecycle',
+    subscribe: async (client, signal, size) =>
+      mapEvents(
+        await client.networkEvents(
+          NetworkEventID.LIFECYCLE,
+          options(signal, size),
+        ),
+        'network',
+        (event) => event.net.uuid,
+        (event) => networkLifecycleChange(event.event),
+      ),
+  },
+  {
+    name: 'storage pool lifecycle',
+    subscribe: async (client, signal, size) =>
+      mapEvents(
+        await client.storagePoolEvents(
+          StoragePoolEventID.LIFECYCLE,
+          options(signal, size),
+        ),
+        'storage-pool',
+        (event) => event.pool.uuid,
+        (event) => storagePoolLifecycleChange(event.event),
+      ),
+  },
+  {
+    name: 'storage pool refresh',
+    subscribe: async (client, signal, size) =>
+      mapEvents(
+        await client.storagePoolEvents(
+          StoragePoolEventID.REFRESH,
+          options(signal, size),
+        ),
+        'storage-pool',
+        (event) => event.pool.uuid,
+        () => 'config',
+      ),
+  },
+];
+
+/**
+ * Inventory changes of every host, from the event connection's libvirt
+ * subscriptions. It hooks into each host's connection lifecycle:
+ *
+ * - On every connect it subscribes to the domain, network and storage pool
+ *   events, before the host is `connected`. A failed subscription fails the
+ *   attempt, which the connection retries with backoff.
+ * - Right after the host is `connected` it emits `resynced`: the consumer
+ *   rebuilds that host's snapshot then. Changes that arrive between
+ *   subscribing and `resynced` are emitted as usual and may precede it.
+ * - When a connected host's event connection ends it emits `disconnected`.
+ * - A subscription that overflows its buffer, or ends in any other way while
+ *   the connection is up, loses events. The event connection is closed, which
+ *   is a drop: `disconnected`, a reconnect with backoff, subscribe again,
+ *   `resynced`.
+ * - Events libvirt sends for types this mapping does not know are skipped.
+ */
+@Injectable()
+export class LibvirtInventoryEvents implements LibvirtInventoryEventsPort {
+  readonly #logger = new Logger(LibvirtInventoryEvents.name);
+  readonly #listeners = new Set<(change: InventoryChange) => void>();
+  /** The live event connection of each host: where its changes are valid. */
+  readonly #live = new Map<HostId, AbortSignal>();
+  /** Events kept per subscription before it overflows. Tests lower it. */
+  bufferSize: number | undefined;
+
+  constructor(hooks: HostConnectionHooks) {
+    hooks.add({
+      subscribe: (session) => this.#subscribeHost(session),
+      connected: (hostId) => {
+        const signal = this.#live.get(hostId);
+        // The event connection may have ended before this ran.
+        if (signal && !signal.aborted) this.#emit({ hostId, kind: 'resynced' });
+      },
+      disconnected: (hostId) => {
+        this.#live.delete(hostId);
+        this.#emit({ hostId, kind: 'disconnected' });
+      },
+    });
+  }
+
+  subscribe(listener: (change: InventoryChange) => void): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  async #subscribeHost(session: EventConnectionSession): Promise<void> {
+    const { hostId, client, signal } = session;
+    // One at a time: the event connection allows few concurrent calls.
+    const streams: { name: string; events: AsyncIterable<MappedEvent> }[] = [];
+    for (const source of sources) {
+      streams.push({
+        name: source.name,
+        events: await source.subscribe(client, signal, this.bufferSize),
+      });
+    }
+    this.#live.set(hostId, signal);
+    for (const { name, events } of streams) {
+      void this.#pump(session, name, events);
+    }
+  }
+
+  async #pump(
+    session: EventConnectionSession,
+    name: string,
+    events: AsyncIterable<MappedEvent>,
+  ): Promise<void> {
+    const { hostId, client, signal } = session;
+    try {
+      for await (const event of events) {
+        if (signal.aborted) return;
+        if (event.change === null) continue;
+        this.#emit({
+          hostId,
+          kind: event.kind,
+          uuid: formatUuid(event.uuid),
+          change: event.change,
+        });
+      }
+    } catch (error) {
+      // The connection layer reacts to a lost or stopped connection itself.
+      if (signal.aborted || error instanceof ConnectionClosedError) return;
+      this.#logger.warn(
+        `Host ${hostId} lost ${name} events (${rawErrorDetail(error)}); reconnecting.`,
+      );
+      await client.close().catch(() => undefined);
+      return;
+    }
+    if (signal.aborted) return;
+    this.#logger.warn(`Host ${hostId} ${name} events ended; reconnecting.`);
+    await client.close().catch(() => undefined);
+  }
+
+  #emit(change: InventoryChange) {
+    for (const listener of this.#listeners) {
+      try {
+        listener(change);
+      } catch (error) {
+        this.#logger.error(
+          `Inventory listener failed: ${rawErrorDetail(error)}`,
+        );
+      }
+    }
+  }
+}
