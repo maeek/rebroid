@@ -7,7 +7,7 @@ import { randomBytes } from "node:crypto";
 import { createConnection } from "node:net";
 import { promisify } from "node:util";
 import { connect, type ConnectOptions, type LibvirtClient } from "../client";
-import { connectTls, type TlsOptions } from "../tls";
+import { connectTls, type TlsTarget } from "../tls";
 import {
   createTestAuthority,
   type TestAuthority,
@@ -26,7 +26,10 @@ export interface TestDaemon {
   /** Opens a client over the daemon's TCP listener (no authentication). */
   connect(options: ConnectOptions): Promise<LibvirtClient>;
   /** Opens a client over the daemon's TLS listener. */
-  connectTls(tls: TlsOptions, options: ConnectOptions): Promise<LibvirtClient>;
+  connectTls(
+    tls: Omit<TlsTarget, "host" | "port">,
+    options: ConnectOptions,
+  ): Promise<LibvirtClient>;
   /** Runs `virsh` inside the container against the daemon. */
   virsh(uri: string, ...args: string[]): Promise<string>;
   /** Runs a shell command inside the container. */
@@ -113,9 +116,7 @@ export async function startDaemon(): Promise<TestDaemon> {
       connect: (options) => connectTcp(tcpPort, options),
       connectTls: (tls, options) =>
         connectTls(
-          "127.0.0.1",
-          tlsPort,
-          { servername: "localhost", ...tls },
+          { host: "127.0.0.1", port: tlsPort, servername: "localhost", ...tls },
           options,
         ),
       virsh: (uri, ...args) =>

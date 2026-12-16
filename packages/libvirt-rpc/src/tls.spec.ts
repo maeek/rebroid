@@ -45,9 +45,7 @@ describe("connectTls", () => {
     };
 
     const client = await connectTls(
-      "localhost",
-      port,
-      { ca: authority.cert, ...clientCertificate },
+      { host: "localhost", port, ca: authority.cert, ...clientCertificate },
       { uri: "test:///default" },
     );
     assert.equal(client.libVersion, 12_005_000);
@@ -61,9 +59,7 @@ describe("connectTls", () => {
 
     await assert.rejects(
       connectTls(
-        "localhost",
-        port,
-        { ca: authority.cert, ...clientCertificate },
+        { host: "localhost", port, ca: authority.cert, ...clientCertificate },
         { uri: "test:///default" },
       ),
       (error: unknown) => {
@@ -75,15 +71,42 @@ describe("connectTls", () => {
     );
   });
 
+  it("rejects a port outside 1-65535 before connecting", async () => {
+    for (const bad of [0, 65_536, 1.5, Number.NaN]) {
+      await assert.rejects(
+        connectTls(
+          { host: "localhost", port: bad, ca: authority.cert },
+          { uri: "test:///default" },
+        ),
+        RangeError,
+      );
+    }
+  });
+
+  it("rejects an empty host or one with whitespace before connecting", async () => {
+    for (const bad of ["", " localhost", "local host", "localhost\n"]) {
+      await assert.rejects(
+        connectTls(
+          { host: bad, port, ca: authority.cert },
+          { uri: "test:///default" },
+        ),
+        RangeError,
+      );
+    }
+  });
+
   it("rejects with the TLS error when the daemon's certificate is not trusted", async () => {
     onSecureConnection = (socket) => socket.end();
     const otherAuthority = createTestAuthority("Other CA");
 
     await assert.rejects(
       connectTls(
-        "localhost",
-        port,
-        { ca: otherAuthority.cert, ...clientCertificate },
+        {
+          host: "localhost",
+          port,
+          ca: otherAuthority.cert,
+          ...clientCertificate,
+        },
         { uri: "test:///default" },
       ),
       (error: unknown) => {

@@ -23,6 +23,12 @@ await client.close();
 
 `connect(duplex, options)` runs the same handshake over any connected `Duplex`. The handshake follows libvirt's remote driver: `AUTH_LIST`, `AUTH_POLKIT` when offered, the keepalive feature probe, `CONNECT_OPEN` and `CONNECT_GET_LIB_VERSION`. SASL is not implemented; a daemon that offers only SASL fails with `AuthenticationNotSupportedError`.
 
+Transports:
+
+- `connectUnix(path, options)` opens a local daemon socket, such as `/run/libvirt/libvirt-sock`.
+- `connectTls({ host, port, ca, cert, key, ...tls }, options)` connects to `listen_tls` (port 16514 by default) with a client certificate. The target takes Node's TLS options; `servername` defaults to `host`. An empty host, a host with whitespace or a port outside 1-65535 rejects with a `RangeError`.
+- `connectSsh({ host, port, user, identityFile, ... }, options)` runs the system `ssh` client, as `qemu+ssh://` does.
+
 Protocol limits callers must plan for:
 
 - **Abort only stops waiting.** libvirt has no call cancellation. An aborted call still runs on the daemon, and its late reply is dropped. Reconcile state afterwards.

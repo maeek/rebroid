@@ -11,34 +11,41 @@ import { waitForConnect } from "./socket";
 const DEFAULT_TLS_PORT = 16514;
 
 /**
- * Node's TLS options for the daemon connection: usually `ca` (the libvirt CA
- * certificate), `cert` and `key` (the client certificate). Host and port are
- * separate arguments.
+ * The daemon to connect to plus Node's TLS options: usually `ca` (the libvirt
+ * CA certificate), `cert` and `key` (the client certificate). `servername`
+ * defaults to `host`.
  */
-export type TlsOptions = Omit<
+export type TlsTarget = Omit<
   ConnectionOptions,
   "host" | "port" | "path" | "socket"
->;
+> & {
+  /** Host name or address of the daemon. */
+  host: string;
+  /** Defaults to 16514. */
+  port?: number;
+};
 
 /**
  * Connects to a libvirt daemon's TLS listener (`listen_tls`, port 16514) with
- * a client certificate. The daemon's certificate is verified against `ca` and
- * `host` as usual; a TLS failure rejects with Node's error. A daemon that
- * refuses the client certificate closes the connection, which rejects with
- * `ConnectionClosedError`.
+ * a client certificate, as `connectSsh(target, options)` does over ssh. The
+ * daemon's certificate is verified against `ca` and `host` as usual; a TLS
+ * failure rejects with Node's error. A daemon that refuses the client
+ * certificate closes the connection, which rejects with
+ * `ConnectionClosedError`. An empty host, a host with whitespace or a port
+ * outside 1-65535 rejects with a `RangeError` before connecting.
  */
 export async function connectTls(
-  host: string,
-  port: number | undefined,
-  tlsOptions: TlsOptions,
+  target: TlsTarget,
   options: ConnectOptions,
 ): Promise<LibvirtClient> {
-  const socket = tlsConnect({
-    servername: host,
-    ...tlsOptions,
-    host,
-    port: port ?? DEFAULT_TLS_PORT,
-  });
+  const { host, port = DEFAULT_TLS_PORT, ...tlsOptions } = target;
+  if (host === "" || /[\s\p{Cc}]/u.test(host)) {
+    throw new RangeError(`invalid TLS host ${JSON.stringify(host)}`);
+  }
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+    throw new RangeError(`invalid TLS port ${port}`);
+  }
+  const socket = tlsConnect({ servername: host, ...tlsOptions, host, port });
   await waitForConnect(socket, "secureConnect", awaitCertificateAccepted);
   return connect(socket, options);
 }
