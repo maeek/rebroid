@@ -56,14 +56,14 @@ const stateReasons = [
 
 // Fails to compile when a state or reason is added to the contract and not here.
 type Missing<T, U> = Exclude<T, U> extends never ? true : never;
-export const statesAreComplete: Missing<
-  MachineState,
-  (typeof machineStates)[number]
-> = true;
-export const reasonsAreComplete: Missing<
+const statesAreComplete: Missing<MachineState, (typeof machineStates)[number]> =
+  true;
+void statesAreComplete;
+const reasonsAreComplete: Missing<
   MachineStateReason,
   (typeof stateReasons)[number]
 > = true;
+void reasonsAreComplete;
 
 export class InventoryWarningDto {
   @ApiProperty({ enum: ['xml-unreadable'] }) code!: 'xml-unreadable';

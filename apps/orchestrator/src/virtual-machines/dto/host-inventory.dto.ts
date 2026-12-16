@@ -52,12 +52,12 @@ const poolStates = [
   'inaccessible',
 ] as const satisfies readonly StoragePoolState[];
 
-export class DhcpRangeDto {
+class DhcpRangeDto {
   @ApiProperty() start!: string;
   @ApiProperty() end!: string;
 }
 
-export class NetworkIpRangeDto {
+class NetworkIpRangeDto {
   @ApiProperty({ enum: ['ipv4', 'ipv6'] }) family!: 'ipv4' | 'ipv6';
   @ApiProperty() address!: string;
   @ApiProperty({ type: Number, nullable: true }) prefix!: number | null;

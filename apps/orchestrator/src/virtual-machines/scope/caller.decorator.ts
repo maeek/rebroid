@@ -7,8 +7,8 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiHeader } from '@nestjs/swagger';
 import type { Caller } from './caller';
 
-export const callerUserHeader = 'x-rebroid-vm-user';
-export const callerScopeHeader = 'x-rebroid-vm-scope';
+const callerUserHeader = 'x-rebroid-vm-user';
+const callerScopeHeader = 'x-rebroid-vm-scope';
 const maxUserIdLength = 200;
 
 type Headers = Record<string, string | string[] | undefined>;
@@ -18,7 +18,7 @@ type Headers = Record<string, string | string[] | undefined>;
  * account (the shared-secret guard has already admitted the BFF). A missing
  * scope means `owner`: only `all` widens what is visible.
  */
-export const callerFromHeaders = (headers: Headers): Caller => {
+const callerFromHeaders = (headers: Headers): Caller => {
   const userId = headers[callerUserHeader];
   if (
     typeof userId !== 'string' ||
