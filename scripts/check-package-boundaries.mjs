@@ -7,6 +7,13 @@ const generatedContracts = new Set([
   "@rebroid/display-sidecar-contracts",
   "@rebroid/orchestrator-contracts",
 ]);
+// Libraries that implement an external protocol and contain no Rebroid
+// concepts. They may have a single consumer, or none while it is being built.
+const standaloneProtocolPackages = new Set(["@rebroid/libvirt-rpc"]);
+const exemptFromConsumerCount = new Set([
+  ...generatedContracts,
+  ...standaloneProtocolPackages,
+]);
 
 const manifestDirectories = async (directory) =>
   (await readdir(resolve(root, directory), { withFileTypes: true }))
@@ -47,7 +54,7 @@ const packageManifests = await readManifests("packages");
 const appManifests = await readManifests("apps");
 const surfaces = new Map(
   packageManifests
-    .filter(({ manifest }) => !generatedContracts.has(manifest.name))
+    .filter(({ manifest }) => !exemptFromConsumerCount.has(manifest.name))
     .map(({ manifest }) => [manifest.name, surfacesOf(manifest)]),
 );
 const consumers = new Map(
@@ -102,7 +109,7 @@ for (const { manifest } of packageManifests) {
   if (!manifest.description) {
     failures.push(`${manifest.name} must describe its ownership and purpose.`);
   }
-  if (generatedContracts.has(manifest.name)) {
+  if (exemptFromConsumerCount.has(manifest.name)) {
     continue;
   }
 

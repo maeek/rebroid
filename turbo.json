@@ -32,6 +32,10 @@
       "dependsOn": ["build"],
       "outputs": []
     },
+    "@rebroid/libvirt-rpc#test": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
     "@rebroid/display-sidecar#test": {
       "dependsOn": ["^build", "build"],
       "outputs": []
