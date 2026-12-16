@@ -20,6 +20,7 @@
     "generate:check": "node scripts/generate.mts --check",
     "record": "tsc -p tsconfig.json && node dist/testing/record-fixture.js",
     "test": "node --test --test-timeout=30000 \"dist/**/*.spec.js\" \"scripts/**/*.spec.mts\"",
+    "test:integration": "tsc -p tsconfig.json && node scripts/integration.mts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p scripts/tsconfig.json"
   },
   "devDependencies": {

@@ -206,6 +206,31 @@ jobs:
           OCR_TEST_PYTHON: python
         run: pnpm test:backend-services
 
+  # @rebroid/libvirt-rpc against libvirtd in a container built from the pinned
+  # release (no KVM): calls, errors and events on test:///default, volume
+  # streams on a directory pool and the TLS listener.
+  libvirt-rpc-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CONTAINER_ENGINE: docker
+    concurrency:
+      group: checks-libvirt-rpc-integration-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: libvirt-rpc-integration
+
+      - name: Run the libvirt daemon integration suite
+        run: pnpm --filter @rebroid/libvirt-rpc test:integration
+
   # Builds the four release images (app, display-sidecar, ocr-sidecar,
   # egress-adapter) from the same bake group the publish workflow pushes, then
   # starts the stack from them, so a broken image fails here before a release

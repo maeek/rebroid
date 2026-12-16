@@ -36,7 +36,8 @@ Stream procedures resolve to `{ ret, stream }`: a `Writable` for `storageVolUplo
 ```ts
 const { stream } = await openDedicatedStream(
   () => connectUnix(socketPath, { uri: "qemu:///system" }),
-  (client) => client.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
+  (client) =>
+    client.storageVolUpload({ vol, offset: 0n, length: 0n, flags: 0 }),
 );
 await pipeline(createReadStream(isoPath), stream); // resolves after the daemon confirms the finish
 ```
@@ -74,6 +75,19 @@ pnpm --filter @rebroid/libvirt-rpc record <socket> <scenario> [output]
 ```
 
 Most scenarios open `test:///default`; the stream scenarios open `qemu:///session` and need a started directory pool `rpc` with a raw volume `disk.img` (for example `virsh pool-define-as rpc dir --target <dir>`, `pool-start rpc`, `vol-create-as rpc disk.img 4096`). The recorder writes `fixtures/<scenario>.fixture` by default. A Homebrew session daemon works: start `libvirtd` with every `XDG_*_HOME` and `XDG_RUNTIME_DIR` pointed at a scratch directory and use `$XDG_RUNTIME_DIR/libvirt/libvirt-sock`.
+
+The recorder also takes `tcp://<host>:<port>` for a daemon with `listen_tcp` and no authentication, such as the integration image below, and `--uri <uri>` to replace the scenario's URI (the image has no QEMU driver, so record stream scenarios there with `--uri storage:///system`).
+
+## Daemon integration suite
+
+`src/integration/*.integration.ts` drives the public client against a real libvirtd in a container. It is not part of `pnpm test`:
+
+```sh
+pnpm --filter @rebroid/libvirt-rpc test:integration                  # CONTAINER_ENGINE=podman on hosts without docker
+pnpm --filter @rebroid/libvirt-rpc test:integration --remove-image
+```
+
+`scripts/integration.mts` builds `integration/Dockerfile` from the release in `libvirt-release.json` (the tarball's SHA-256 is checked inside the build) as `localhost/rebroid/libvirt-rpc-daemon:<version>`, then runs the compiled suite. The image has the test driver, the storage driver with directory pools, the remote driver and `virsh`, and needs no KVM. Each suite file starts its own container, publishes libvirtd's TCP (no authentication) and TLS listeners on 127.0.0.1, copies in throwaway certificates and removes the container afterwards. The image is kept for the next run unless `--remove-image` is passed. CI runs the suite in the `libvirt-rpc-integration` job.
 
 ## Generated code
 

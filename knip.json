@@ -63,6 +63,7 @@
     "packages/libvirt-rpc": {
       "entry": [
         "src/**/*.spec.ts",
+        "src/**/*.integration.ts",
         "scripts/**/*.spec.mts"
       ],
       "project": [
