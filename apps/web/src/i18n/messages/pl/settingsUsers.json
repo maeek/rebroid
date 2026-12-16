@@ -342,7 +342,7 @@
     },
     "applications:change-container-args": {
       "name": "Zmiana argumentów kontenera",
-      "description": "Nadpisywanie argumentów polecenia kontenera. Gdy urządzenia działają w trybie uprzywilejowanym, tylko administratorzy mogą zmieniać argumenty inne niż ustawienia ekranu."
+      "description": "Nadpisywanie argumentów polecenia kontenera. Gdy urządzenia mają dostęp do hosta, tylko administratorzy mogą zmieniać argumenty inne niż ustawienia ekranu."
     },
     "applications:configure-egress": {
       "name": "Konfigurowanie ruchu wychodzącego",
@@ -366,7 +366,7 @@
     },
     "applications:transfer-files": {
       "name": "Przesyłanie plików",
-      "description": "Wysyłanie i pobieranie plików w obszarze roboczym podglądu na żywo. Gdy urządzenia działają w trybie uprzywilejowanym, tylko administratorzy mogą zmieniać pliki poza pamięcią współdzieloną."
+      "description": "Wysyłanie i pobieranie plików w obszarze roboczym podglądu na żywo. Gdy urządzenia mają dostęp do hosta, tylko administratorzy mogą zmieniać pliki poza pamięcią współdzieloną."
     },
     "applications:manage-files": {
       "name": "Zarządzanie plikami",
@@ -398,7 +398,7 @@
     },
     "automations:run-adb-shell": {
       "name": "Kroki powłoki ADB",
-      "description": "Zezwalanie na kroki automatyzacji uruchamiające polecenia powłoki Androida. Gdy urządzenia działają w trybie uprzywilejowanym, mogą z nich korzystać tylko administratorzy, ponieważ uprzywilejowana powłoka ma dostęp do hosta."
+      "description": "Zezwalanie na kroki automatyzacji uruchamiające polecenia powłoki Androida. Gdy urządzenia mają dostęp do hosta, mogą z nich korzystać tylko administratorzy, ponieważ powłoka roota w Androidzie również ma do niego dostęp."
     },
     "automations:manage-network": {
       "name": "Zarządzanie zasadami sieci w automatyzacjach",

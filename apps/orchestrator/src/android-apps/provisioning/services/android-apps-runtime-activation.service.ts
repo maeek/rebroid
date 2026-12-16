@@ -317,7 +317,7 @@ export class AndroidAppsRuntimeActivationService {
         image: app.containerImage,
         dataMountPath: this.redroidConfig.dataMountPath,
         adbPort: app.adbPort,
-        privileged: this.redroidConfig.privileged,
+        securityProfile: this.redroidConfig.containerProfile,
         persistentData: app.profileMode === ApplicationProfileMode.Persistent,
         memoryLimitMb: app.memoryLimitMb,
         cpuLimitCpus: app.cpuLimitCpus,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { logLevels } from '@rebroid/core/logging/log-level';
+import { redroidContainerProfiles } from './redroid-container-profile';
 
 const optionalInteger = (minimum: number, maximum: number) =>
   z.coerce.number().int().min(minimum).max(maximum).optional();
@@ -23,6 +24,12 @@ export const orchestratorEnvironmentSchema = z.object({
   MAX_CONCURRENT_LIFECYCLE_JOBS: optionalInteger(1, 32),
   REDROID_ADB_PORT: optionalInteger(1, 65_535),
   REDROID_BOOT_TIMEOUT_SECONDS: optionalInteger(1, 3_600),
+  REDROID_CONTAINER_PROFILE: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.enum(redroidContainerProfiles))
+    .optional(),
   REDROID_COLLECT_BOOT_EVENTS: z.enum(['true', 'false']).optional(),
   REDROID_ADB_TIMEOUT_SECONDS: optionalInteger(1, 3_600),
   REDROID_PROVISIONING_STALE_TIMEOUT_SECONDS: optionalInteger(1, 86_400),

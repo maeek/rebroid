@@ -47,6 +47,6 @@ export const assertContainerArgsAccess = (
     statusCode: 403,
     code: 'application_container_args_forbidden',
     message:
-      'Only administrators can change container arguments other than display settings while devices run privileged.',
+      'Only administrators can change container arguments other than display settings while devices can reach the host.',
   });
 };

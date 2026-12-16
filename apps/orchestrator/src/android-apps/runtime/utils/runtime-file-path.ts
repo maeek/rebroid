@@ -37,7 +37,7 @@ export function assertRuntimeFileWritable(
   throw new ForbiddenException({
     statusCode: 403,
     code: 'runtime_file_scope',
-    message: `Only administrators can change files outside ${root} while devices run privileged.`,
+    message: `Only administrators can change files outside ${root} while devices can reach the host.`,
   });
 }
 

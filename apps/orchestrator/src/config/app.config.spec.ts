@@ -54,6 +54,57 @@ describe('appConfig', () => {
     }
   });
 
+  describe('Android container profile', () => {
+    const keys = ['REDROID_CONTAINER_PROFILE', 'REDROID_PRIVILEGED'] as const;
+    const withEnvironment = (
+      values: Partial<Record<(typeof keys)[number], string>>,
+      check: () => void,
+    ) => {
+      const previous = keys.map((key) => process.env[key]);
+      try {
+        for (const key of keys) {
+          if (values[key] === undefined) delete process.env[key];
+          else process.env[key] = values[key];
+        }
+        check();
+      } finally {
+        keys.forEach((key, index) => {
+          if (previous[index] === undefined) delete process.env[key];
+          else process.env[key] = previous[index];
+        });
+      }
+    };
+
+    it.each([
+      [{}, 'privileged', true],
+      [{ REDROID_CONTAINER_PROFILE: 'restricted' }, 'restricted', true],
+      [{ REDROID_CONTAINER_PROFILE: 'Privileged' }, 'privileged', true],
+      [{ REDROID_PRIVILEGED: 'true' }, 'privileged', true],
+      [{ REDROID_PRIVILEGED: 'false' }, 'unprivileged', false],
+      [
+        { REDROID_CONTAINER_PROFILE: 'restricted', REDROID_PRIVILEGED: 'true' },
+        'restricted',
+        true,
+      ],
+    ])('reads %j as the %s profile', (values, containerProfile, privileged) => {
+      withEnvironment(values, () => {
+        expect(load()).toMatchObject({
+          redroid: { containerProfile, privileged },
+        });
+      });
+    });
+
+    it.each([
+      { REDROID_CONTAINER_PROFILE: 'unprivileged' },
+      { REDROID_CONTAINER_PROFILE: 'none' },
+      { REDROID_CONTAINER_PROFILE: 'restricted', REDROID_PRIVILEGED: 'false' },
+    ])('rejects %j', (values) => {
+      withEnvironment(values, () => {
+        expect(() => load()).toThrow();
+      });
+    });
+  });
+
   it('runs volume helpers from the orchestrator image unless BACKUP_HELPER_IMAGE is set', () => {
     const previous = process.env.BACKUP_HELPER_IMAGE;
     try {

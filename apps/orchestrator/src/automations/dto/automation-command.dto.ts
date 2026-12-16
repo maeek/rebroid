@@ -19,7 +19,7 @@ export class AutomationCommandDto {
 
   @ApiProperty({
     description:
-      'Whether only platform administrators may use this command, because it reaches root in a privileged device container.',
+      'Whether only platform administrators may use this command, because it runs as root in a device that can reach the host.',
   })
   administratorOnly!: boolean;
 

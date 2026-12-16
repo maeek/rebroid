@@ -4978,7 +4978,7 @@ export interface components {
             /** @example Sends a supported viewer control command. */
             description: string;
             requiredPermissions: string[];
-            /** @description Whether only platform administrators may use this command, because it reaches root in a privileged device container. */
+            /** @description Whether only platform administrators may use this command, because it runs as root in a device that can reach the host. */
             administratorOnly: boolean;
             inputSchema: Record<string, never>;
             outputs: Record<string, never>[];

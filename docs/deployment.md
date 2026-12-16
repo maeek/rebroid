@@ -14,7 +14,7 @@ Rebroid ships as a Docker Compose stack for a single Linux host. For settings no
 - Internet access for image pulls or builds, Android images and OCR models. OCR models (about 40 MB) download from Hugging Face on first start, with Baidu AI Studio, ModelScope and Baidu BOS as fallbacks.
 - For Google Play images: at least 10 GB free disk and 3 GB (4 GB recommended) of memory available to Docker.
 
-Rebroid starts privileged Android containers and controls the container engine through its socket. Treat administrator access to Rebroid as root access to the host.
+Rebroid starts privileged Android containers, or [restricted](#restricted-android-containers) ones that keep `SYS_ADMIN`, and controls the container engine through its socket. Treat administrator access to Rebroid as root access to the host.
 
 ## Install
 
@@ -258,8 +258,8 @@ Each device adds iptables rules inside Android that keep its own apps away from 
 
 | Module                                                         | Needed for                                                                                                                                                                   |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ip_tables`, `ip6_tables`, `iptable_filter`, `ip6table_filter` | Required. Without them, privileged devices fail to start with "Could not block apps on the device from connecting to it".                                                    |
-| `xt_owner`, `xt_addrtype`                                      | Recommended. Without them, privileged devices still start, but apps are blocked only from the ADB port rather than from every local port. **System health** shows a warning. |
+| `ip_tables`, `ip6_tables`, `iptable_filter`, `ip6table_filter` | Required. Without them, devices fail to start with "Could not block apps on the device from connecting to it".                                                    |
+| `xt_owner`, `xt_addrtype`                                      | Recommended. Without them, devices still start, but apps are blocked only from the ADB port rather than from every local port. **System health** shows a warning. |
 
 Load them and keep them loaded after a reboot:
 
@@ -273,6 +273,22 @@ Restart affected devices afterwards.
 If `modprobe` cannot find a module, install your distribution's extra kernel modules, such as `linux-modules-extra-$(uname -r)` on Ubuntu. On SELinux hosts, setting `CONTAINER_SECURITY_OPTS=label=disable` in `deploy/.env` may be required. Other runtime options are listed in [Configuration](configuration.md#android-runtime).
 
 Rebroid is tested with ReDroid 13 to 16 images. Other images may work.
+
+## Restricted Android containers
+
+By default Android containers start with `--privileged`. With `REDROID_CONTAINER_PROFILE=restricted` in `deploy/.env`, they start without it and get only this:
+
+- Capabilities: all are dropped, then `SYS_ADMIN`, `NET_ADMIN`, `NET_RAW`, `NET_BIND_SERVICE`, `SYS_PTRACE`, `SYS_NICE`, `SYS_RESOURCE`, `IPC_LOCK`, `KILL`, `CHOWN`, `FOWNER`, `FSETID`, `DAC_OVERRIDE`, `DAC_READ_SEARCH`, `SETUID`, `SETGID`, `SETPCAP`, `WAKE_ALARM`, `BLOCK_SUSPEND`, `AUDIT_CONTROL` and `SYSLOG` are added.
+- The host's `/sys`, mounted read-write.
+- Access to character devices the container creates, which Android's binder devices need.
+- `apparmor=unconfined` and `label=disable` security options, which `--privileged` also implies.
+- `/dev/dma_heap`, `/dev/uinput` and `/dev/fuse` when the host has them, besides `REDROID_DEVICES` and `REDROID_OPTIONAL_DEVICES`. The screen encoder of the live viewer needs `/dev/dma_heap`, which kernels built with `CONFIG_DMABUF_HEAPS` provide.
+
+Other host devices are not visible inside Android, unlike with `--privileged`. Map any that devices need with `REDROID_DEVICES`. **Host GPU** rendering maps its render node itself.
+
+The host needs the same binder support as for privileged containers: the kernel must offer the `binder` filesystem, listed in `/proc/filesystems`.
+
+A stopped device created with the other profile is replaced with a new container on its next start, so a change applies once each device is stopped and started again. Persistent profiles are kept. If Android does not finish booting with `restricted`, set `REDROID_CONTAINER_PROFILE=privileged` again and stop and start the device.
 
 ## Android GPU rendering on Linux
 

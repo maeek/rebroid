@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { RedroidContainerProfile } from './redroid-container-profile';
 
 @Injectable()
 export class RedroidRuntimeConfigService {
@@ -13,6 +14,13 @@ export class RedroidRuntimeConfigService {
     return this.config.getOrThrow<string>('app.redroid.dataMountPath');
   }
 
+  get containerProfile() {
+    return this.config.getOrThrow<RedroidContainerProfile>(
+      'app.redroid.containerProfile',
+    );
+  }
+
+  /** Whether Android can reach the host: true for the privileged and restricted profiles. */
   get privileged() {
     return this.config.getOrThrow<boolean>('app.redroid.privileged');
   }

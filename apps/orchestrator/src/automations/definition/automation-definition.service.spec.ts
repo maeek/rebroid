@@ -353,7 +353,7 @@ spec:
     );
   });
 
-  it('limits device root commands to administrators while devices run privileged', () => {
+  it('limits device root commands to administrators while devices can reach the host', () => {
     const administratorOnly = (privileged: boolean) => {
       const registry = new AutomationCommandRegistryService(
         new AndroidAutomationCommandsService(),

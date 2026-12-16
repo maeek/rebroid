@@ -8,12 +8,17 @@ import { withHostTimezoneEnv } from '../../utils/docker-container-env.utils';
 import type { DockerContainerProvisioningPort } from '../../contracts/docker-container-provisioning.port';
 
 import {
-  dockerDeviceMappingsMatch,
   parseDockerDeviceMappings,
   type DockerDeviceMapping,
 } from '../../contracts/docker-device-mapping';
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
+import {
+  redroidContainerProfileHostConfig,
+  redroidContainerProfileLabel,
+  redroidContainerProfileOf,
+  runtimeDeviceMappingsMatch,
+} from '../../contracts/docker-container-profile';
 
 @Injectable()
 export class DockerContainerProvisioningService implements DockerContainerProvisioningPort {
@@ -34,9 +39,10 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
       return this.reuseExistingContainer(existing.Id, spec);
     }
 
+    const profile = redroidContainerProfileHostConfig(spec.securityProfile);
     const hostConfig: import('dockerode').HostConfig = {
+      ...profile.hostConfig,
       NetworkMode: spec.networkName,
-      Privileged: spec.privileged,
       PublishAllPorts: false,
       AutoRemove: false,
       RestartPolicy: {
@@ -76,12 +82,15 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
       };
     }
 
-    if (spec.securityOptions?.length) {
-      hostConfig.SecurityOpt = spec.securityOptions;
+    const securityOptions = [
+      ...new Set([...profile.securityOptions, ...(spec.securityOptions ?? [])]),
+    ];
+    if (securityOptions.length) {
+      hostConfig.SecurityOpt = securityOptions;
     }
 
     const requiredDevices = parseDockerDeviceMappings(spec.devices);
-    const optionalDevices = parseDockerDeviceMappings(spec.optionalDevices);
+    let optionalDevices = this.optionalDevicesOf(spec);
     this.applyDevices(hostConfig, requiredDevices, optionalDevices);
 
     if (spec.cgroupnsMode?.trim()) {
@@ -92,31 +101,54 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
       ).CgroupnsMode = spec.cgroupnsMode.trim();
     }
 
-    try {
-      return await this.createContainer(spec, hostConfig);
-    } catch (error) {
-      if (
-        optionalDevices.length > 0 &&
-        this.isMissingOptionalDeviceError(error, optionalDevices)
-      ) {
-        this.applyDevices(hostConfig, requiredDevices, []);
-        return this.createContainer(spec, hostConfig);
-      }
+    for (;;) {
+      try {
+        return await this.createContainer(spec, hostConfig);
+      } catch (error) {
+        // Leave out the optional devices the host lacks and try again.
+        const missing = this.missingOptionalDevices(error, optionalDevices);
+        if (missing.length > 0) {
+          optionalDevices = optionalDevices.filter(
+            (device) => !missing.includes(device),
+          );
+          this.applyDevices(hostConfig, requiredDevices, optionalDevices);
+          continue;
+        }
 
-      if (!this.engine.isResourceAlreadyExists(error)) {
+        if (!this.engine.isResourceAlreadyExists(error)) {
+          throw error;
+        }
+
+        const duplicate = await this.lifecycle.findContainerByName(
+          spec.containerName,
+          spec.applicationId,
+        );
+        if (duplicate) {
+          return this.reuseExistingContainer(duplicate.Id, spec);
+        }
+
         throw error;
       }
-
-      const duplicate = await this.lifecycle.findContainerByName(
-        spec.containerName,
-        spec.applicationId,
-      );
-      if (duplicate) {
-        return this.reuseExistingContainer(duplicate.Id, spec);
-      }
-
-      throw error;
     }
+  }
+
+  private optionalDevicesOf(spec: ApplicationContainerSpec) {
+    const required = new Set(
+      parseDockerDeviceMappings(spec.devices).map(
+        (device) => device.PathOnHost,
+      ),
+    );
+    const seen = new Set<string>();
+    return parseDockerDeviceMappings([
+      ...(spec.optionalDevices ?? []),
+      ...redroidContainerProfileHostConfig(spec.securityProfile)
+        .optionalDevices,
+    ]).filter((device) => {
+      if (required.has(device.PathOnHost) || seen.has(device.PathOnHost))
+        return false;
+      seen.add(device.PathOnHost);
+      return true;
+    });
   }
 
   private async createContainer(
@@ -139,7 +171,10 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
           ExposedPorts: {
             [`${spec.adbPort}/tcp`]: {},
           },
-          Labels: this.engine.labels(spec.applicationId, 'runtime'),
+          Labels: {
+            ...this.engine.labels(spec.applicationId, 'runtime'),
+            [redroidContainerProfileLabel]: spec.securityProfile,
+          },
           HostConfig: hostConfig,
           NetworkingConfig: {
             EndpointsConfig: {
@@ -177,11 +212,15 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
         !expected.every((arg, index) => arg === command[index]) ||
         (spec.cgroupnsMode?.trim() &&
           cgroupnsMode !== spec.cgroupnsMode.trim()) ||
-        !dockerDeviceMappingsMatch(
+        !runtimeDeviceMappingsMatch(
           (inspect.HostConfig.Devices ?? []) as DockerDeviceMapping[],
-          parseDockerDeviceMappings(spec.devices),
-          parseDockerDeviceMappings(spec.optionalDevices),
+          {
+            devices: spec.devices,
+            optionalDevices: spec.optionalDevices,
+            profile: spec.securityProfile,
+          },
         ) ||
+        redroidContainerProfileOf(inspect) !== spec.securityProfile ||
         (spec.networkIpv4 &&
           inspect.NetworkSettings?.Networks?.[spec.networkName]?.IPAMConfig
             ?.IPv4Address !== spec.networkIpv4)
@@ -209,17 +248,19 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
     delete hostConfig.Devices;
   }
 
-  private isMissingOptionalDeviceError(
+  private missingOptionalDevices(
     error: unknown,
     optionalDevices: DockerDeviceMapping[],
   ) {
     const message = this.engine.errorMessage(error).toLowerCase();
-    return optionalDevices.some(
-      (device) =>
-        message.includes(device.PathOnHost.toLowerCase()) &&
-        (message.includes('no such file') ||
-          message.includes('not found') ||
-          message.includes('stat')),
+    if (
+      !message.includes('no such file') &&
+      !message.includes('not found') &&
+      !message.includes('stat')
+    )
+      return [];
+    return optionalDevices.filter((device) =>
+      message.includes(device.PathOnHost.toLowerCase()),
     );
   }
 }

@@ -2,6 +2,7 @@ import {
   GuestCommandFailedException,
   type GuestCommandResult,
 } from '../device-runtime/contracts/device-guest-shell.port';
+import type { RedroidContainerProfile } from '../config/redroid-container-profile';
 import type {
   RuntimeImageMetadata,
   RuntimeImageMetadataSource,
@@ -15,7 +16,7 @@ export interface ApplicationContainerSpec {
   image: string;
   dataMountPath: string;
   adbPort: number;
-  privileged: boolean;
+  securityProfile: RedroidContainerProfile;
   persistentData: boolean;
   memoryLimitMb?: number | null;
   cpuLimitCpus?: number | null;

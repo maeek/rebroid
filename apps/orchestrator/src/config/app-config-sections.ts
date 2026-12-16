@@ -5,6 +5,7 @@ import {
   environmentCsv,
   environmentNumber,
 } from './environment-values';
+import { redroidContainerProfileFromEnvironment } from './redroid-container-profile';
 
 type Environment = NodeJS.ProcessEnv;
 
@@ -72,29 +73,41 @@ const networkPolicySection = (env: Environment) => ({
   ),
 });
 
-const redroidSection = (env: Environment) => ({
-  dataMountPath: env.REDROID_DATA_MOUNT_PATH ?? '/data',
-  adbPort: environmentNumber(env.REDROID_ADB_PORT, 5555),
-  privileged: environmentBoolean(env.REDROID_PRIVILEGED, true),
-  bootTimeoutSeconds: environmentNumber(env.REDROID_BOOT_TIMEOUT_SECONDS, 300),
-  collectBootEvents: environmentBoolean(env.REDROID_COLLECT_BOOT_EVENTS, false),
-  adbTimeoutSeconds: environmentNumber(env.REDROID_ADB_TIMEOUT_SECONDS, 120),
-  cgroupnsMode: env.REDROID_CGROUPNS_MODE ?? 'private',
-  provisioningStaleTimeoutSeconds: environmentNumber(
-    env.REDROID_PROVISIONING_STALE_TIMEOUT_SECONDS,
-    600,
-  ),
-  defaultInactivityTimeoutSeconds: environmentNumber(
-    env.DEFAULT_INACTIVITY_TIMEOUT_SECONDS,
-    900,
-  ),
-  maxApkUploadSizeMb: environmentNumber(env.MAX_APK_UPLOAD_SIZE_MB, 100),
-  securityOptions: environmentCsv(env.CONTAINER_SECURITY_OPTS, []),
-  devices: environmentCsv(env.REDROID_DEVICES, []),
-  optionalDevices: environmentCsv(env.REDROID_OPTIONAL_DEVICES, [
-    '/dev/ashmem:/dev/ashmem:rwm',
-  ]),
-});
+const redroidSection = (env: Environment) => {
+  const containerProfile = redroidContainerProfileFromEnvironment(env);
+  return {
+    dataMountPath: env.REDROID_DATA_MOUNT_PATH ?? '/data',
+    adbPort: environmentNumber(env.REDROID_ADB_PORT, 5555),
+    containerProfile,
+    // Whether Android can reach the host. A restricted container keeps SYS_ADMIN and a writable
+    // /sys, so it counts as privileged for every permission check.
+    privileged: containerProfile !== 'unprivileged',
+    bootTimeoutSeconds: environmentNumber(
+      env.REDROID_BOOT_TIMEOUT_SECONDS,
+      300,
+    ),
+    collectBootEvents: environmentBoolean(
+      env.REDROID_COLLECT_BOOT_EVENTS,
+      false,
+    ),
+    adbTimeoutSeconds: environmentNumber(env.REDROID_ADB_TIMEOUT_SECONDS, 120),
+    cgroupnsMode: env.REDROID_CGROUPNS_MODE ?? 'private',
+    provisioningStaleTimeoutSeconds: environmentNumber(
+      env.REDROID_PROVISIONING_STALE_TIMEOUT_SECONDS,
+      600,
+    ),
+    defaultInactivityTimeoutSeconds: environmentNumber(
+      env.DEFAULT_INACTIVITY_TIMEOUT_SECONDS,
+      900,
+    ),
+    maxApkUploadSizeMb: environmentNumber(env.MAX_APK_UPLOAD_SIZE_MB, 100),
+    securityOptions: environmentCsv(env.CONTAINER_SECURITY_OPTS, []),
+    devices: environmentCsv(env.REDROID_DEVICES, []),
+    optionalDevices: environmentCsv(env.REDROID_OPTIONAL_DEVICES, [
+      '/dev/ashmem:/dev/ashmem:rwm',
+    ]),
+  };
+};
 
 const displaySidecarSection = (env: Environment, resourcePrefix: string) => {
   const containerName =

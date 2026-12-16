@@ -14,11 +14,13 @@ import {
 } from '../../../docker/contracts/docker-container-lifecycle.port';
 import {
   dockerDeviceMappingKey,
-  dockerDeviceMappingsMatch,
   parseDockerDeviceMapping,
-  parseDockerDeviceMappings,
   type DockerDeviceMapping,
 } from '../../../docker/contracts/docker-device-mapping';
+import {
+  redroidContainerProfileOf,
+  runtimeDeviceMappingsMatch,
+} from '../../../docker/contracts/docker-container-profile';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { SettingsService } from '../../../settings/settings.service';
 import type { AndroidApplication } from '../../android-application.entity';
@@ -106,11 +108,15 @@ export class AndroidAppsRuntimeConfigurationService {
       currentArgs.length === desiredArgs.length &&
       desiredArgs.every((argument) => currentArgs.includes(argument)) &&
       (!expectedCgroupnsMode || cgroupnsMode === expectedCgroupnsMode) &&
-      dockerDeviceMappingsMatch(
+      runtimeDeviceMappingsMatch(
         (inspect.HostConfig.Devices ?? []) as DockerDeviceMapping[],
-        parseDockerDeviceMappings(configuration.devices),
-        parseDockerDeviceMappings(configuration.optionalDevices),
-      )
+        {
+          devices: configuration.devices,
+          optionalDevices: configuration.optionalDevices,
+          profile: this.config.containerProfile,
+        },
+      ) &&
+      redroidContainerProfileOf(inspect) === this.config.containerProfile
     )
       return false;
 

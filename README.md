@@ -173,7 +173,7 @@ Not as the host. Android containers need a Linux kernel with binder support, so 
 <details>
 <summary><b>Why does it need root and privileged containers?</b></summary>
 
-Android runs in [ReDroid](https://github.com/remote-android/redroid-doc) containers, which need privileged access to the host. By default Rebroid also manages host firewall rules for each device; that part is [optional](docs/deployment.md#components). Treat a Rebroid administrator account like root on that machine, and only run Rebroid on a host you control.
+Android runs in [ReDroid](https://github.com/remote-android/redroid-doc) containers, which need privileged access to the host. By default they start with `--privileged`. A [restricted profile](docs/deployment.md#restricted-android-containers) starts them with a reduced set of capabilities instead, which still includes `SYS_ADMIN`. By default Rebroid also manages host firewall rules for each device; that part is [optional](docs/deployment.md#components). Treat a Rebroid administrator account like root on that machine, and only run Rebroid on a host you control.
 
 </details>
 

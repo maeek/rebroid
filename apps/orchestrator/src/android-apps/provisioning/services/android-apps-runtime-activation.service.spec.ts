@@ -34,6 +34,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
       devices: ['/dev/binder'],
       optionalDevices: ['/dev/ashmem:/dev/ashmem:rwm'],
       cgroupnsMode: 'private',
+      containerProfile: 'privileged',
     } as never;
     const lifecycle = {
       startContainer,
@@ -355,6 +356,7 @@ describe('AndroidAppsRuntimeActivationService', () => {
         ],
       },
       HostConfig: {
+        Privileged: true,
         CgroupnsMode: 'private',
         Devices: ['/dev/binder', '/dev/ashmem', '/dev/dri/renderD128'].map(
           (path) => ({

@@ -94,7 +94,7 @@ export class AndroidAppsTcpAdbService {
           if (partial) {
             this.logger.warn({
               message:
-                'A privileged device blocks apps from its ADB port only: the host lacks xt_owner or xt_addrtype.',
+                'A device that can reach the host blocks apps from its ADB port only: the host lacks xt_owner or xt_addrtype.',
               containerId: target.containerId,
             });
           }

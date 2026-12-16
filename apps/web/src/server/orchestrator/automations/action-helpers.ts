@@ -44,7 +44,7 @@ const canUseAutomationCommand = (
   )
 
 const administratorOnlyError = () =>
-  new PublicActionError('Android shell access is limited to administrators while devices run privileged.', {
+  new PublicActionError('Android shell access is limited to administrators while devices can reach the host.', {
     code: 'forbidden',
     status: 403
   })

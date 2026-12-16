@@ -16,6 +16,7 @@ it('retains a required GPU mapping when Docker rejects optional ashmem', async (
       mutate: (operation: () => Promise<unknown>) => operation(),
       labels: () => ({}),
       errorMessage: (error: Error) => error.message,
+      isResourceAlreadyExists: () => false,
     } as never,
     { ensureImage: jest.fn() } as never,
     { findContainerByName: jest.fn() } as never,
@@ -30,7 +31,7 @@ it('retains a required GPU mapping when Docker rejects optional ashmem', async (
       dataMountPath: '/data',
       image: 'redroid/redroid:16.0.0-latest',
       adbPort: 5555,
-      privileged: true,
+      securityProfile: 'privileged',
       persistentData: true,
       devices: ['/dev/dri/renderD128:/dev/dri/renderD128:rwm'],
       optionalDevices: ['/dev/ashmem'],
@@ -57,7 +58,7 @@ describe('fixed device addresses', () => {
     dataMountPath: '/data',
     image: 'redroid/redroid:16.0.0-latest',
     adbPort: 5555,
-    privileged: true,
+    securityProfile: 'privileged' as const,
     persistentData: false,
   };
   const provisioner = (
@@ -74,6 +75,7 @@ describe('fixed device addresses', () => {
         mutate: (operation: () => Promise<unknown>) => operation(),
         labels: () => ({}),
         errorMessage: (error: Error) => error.message,
+        isResourceAlreadyExists: () => false,
       } as never,
       { ensureImage: jest.fn() } as never,
       {
@@ -122,7 +124,7 @@ describe('fixed device addresses', () => {
     const createContainer = jest.fn();
     const inspect = (address: string) => ({
       Config: { Cmd: [] },
-      HostConfig: {},
+      HostConfig: { Privileged: true },
       NetworkSettings: {
         Networks: {
           'app-network': { IPAMConfig: { IPv4Address: address } },
@@ -153,4 +155,222 @@ describe('fixed device addresses', () => {
     ).resolves.toEqual({ id: 'existing' });
     expect(createContainer).not.toHaveBeenCalled();
   });
+});
+
+describe('container profiles', () => {
+  const spec = {
+    applicationId: 'app',
+    containerName: 'app-container',
+    networkName: 'app-network',
+    volumeName: 'saved-profile',
+    dataMountPath: '/data',
+    image: 'redroid/redroid:14.0.0-latest',
+    adbPort: 5555,
+    persistentData: false,
+    securityOptions: ['label=disable'],
+    optionalDevices: ['/dev/ashmem:/dev/ashmem:rwm'],
+  };
+  type Submitted = { HostConfig: import('dockerode').HostConfig };
+  const provisioner = (
+    createContainer: jest.Mock,
+    existing?: { Id: string },
+    inspect?: unknown,
+  ) =>
+    new DockerContainerProvisioningService(
+      {
+        docker: {
+          createContainer,
+          getContainer: jest.fn((id: string) => ({ id })),
+        },
+        mutate: (operation: () => Promise<unknown>) => operation(),
+        labels: () => ({}),
+        errorMessage: (error: Error) => error.message,
+        isResourceAlreadyExists: () => false,
+      } as never,
+      { ensureImage: jest.fn() } as never,
+      {
+        findContainerByName: jest.fn().mockResolvedValue(existing),
+        inspectContainer: jest.fn().mockResolvedValue(inspect),
+      } as never,
+    );
+  const mapping = (path: string) => ({
+    PathOnHost: path,
+    PathInContainer: path,
+    CgroupPermissions: 'rwm',
+  });
+  const submitted = (createContainer: jest.Mock, call = 0) =>
+    (createContainer.mock.calls[call] as [Submitted])[0].HostConfig;
+
+  it('runs a privileged device with --privileged and nothing else added', async () => {
+    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    await provisioner(createContainer).createApplicationContainer({
+      ...spec,
+      securityProfile: 'privileged',
+    });
+    const hostConfig = submitted(createContainer);
+    expect(hostConfig.Privileged).toBe(true);
+    expect(hostConfig.CapAdd).toBeUndefined();
+    expect(hostConfig.CapDrop).toBeUndefined();
+    expect(hostConfig.Binds).toBeUndefined();
+    expect(hostConfig.DeviceCgroupRules).toBeUndefined();
+    expect(hostConfig.SecurityOpt).toEqual(['label=disable']);
+    expect(hostConfig.Devices).toEqual([mapping('/dev/ashmem')]);
+  });
+
+  it('runs a restricted device with only the capabilities and devices ReDroid needs', async () => {
+    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    await provisioner(createContainer).createApplicationContainer({
+      ...spec,
+      securityProfile: 'restricted',
+    });
+    const hostConfig = submitted(createContainer);
+    expect(hostConfig.Privileged).toBe(false);
+    expect(hostConfig.CapDrop).toEqual(['ALL']);
+    expect(hostConfig.CapAdd).toEqual([
+      'SYS_ADMIN',
+      'NET_ADMIN',
+      'NET_RAW',
+      'NET_BIND_SERVICE',
+      'SYS_PTRACE',
+      'SYS_NICE',
+      'SYS_RESOURCE',
+      'IPC_LOCK',
+      'KILL',
+      'CHOWN',
+      'FOWNER',
+      'FSETID',
+      'DAC_OVERRIDE',
+      'DAC_READ_SEARCH',
+      'SETUID',
+      'SETGID',
+      'SETPCAP',
+      'WAKE_ALARM',
+      'BLOCK_SUSPEND',
+      'AUDIT_CONTROL',
+      'SYSLOG',
+    ]);
+    expect(hostConfig.Binds).toEqual(['/sys:/sys:rw']);
+    expect(hostConfig.DeviceCgroupRules).toEqual(['c *:* rwm']);
+    // The operator's label=disable is not repeated.
+    expect(hostConfig.SecurityOpt).toEqual([
+      'apparmor=unconfined',
+      'label=disable',
+    ]);
+    expect(
+      (createContainer.mock.calls[0] as [{ Labels: Record<string, string> }])[0]
+        .Labels,
+    ).toEqual({ 'com.rebroid.container-profile': 'restricted' });
+    expect(hostConfig.Devices).toEqual([
+      mapping('/dev/ashmem'),
+      mapping('/dev/dma_heap'),
+      mapping('/dev/uinput'),
+      mapping('/dev/fuse'),
+    ]);
+  });
+
+  it('keeps the profile when a device was already mapped as required', async () => {
+    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    await provisioner(createContainer).createApplicationContainer({
+      ...spec,
+      devices: ['/dev/fuse:/dev/fuse:rw'],
+      securityProfile: 'restricted',
+    });
+    expect(submitted(createContainer).Devices).toEqual([
+      { ...mapping('/dev/fuse'), CgroupPermissions: 'rw' },
+      mapping('/dev/ashmem'),
+      mapping('/dev/dma_heap'),
+      mapping('/dev/uinput'),
+    ]);
+  });
+
+  it('leaves out only the optional devices the host lacks', async () => {
+    const createContainer = jest
+      .fn()
+      .mockRejectedValueOnce(
+        new Error(
+          'error gathering device information while adding custom device "/dev/dma_heap": no such file or directory',
+        ),
+      )
+      .mockRejectedValueOnce(new Error('stat /dev/ashmem: no such file'))
+      .mockResolvedValue({ id: 'created' });
+    await expect(
+      provisioner(createContainer).createApplicationContainer({
+        ...spec,
+        securityProfile: 'restricted',
+      }),
+    ).resolves.toEqual({ id: 'created' });
+    expect(createContainer).toHaveBeenCalledTimes(3);
+    expect(submitted(createContainer, 2).Devices).toEqual([
+      mapping('/dev/uinput'),
+      mapping('/dev/fuse'),
+    ]);
+    expect(submitted(createContainer, 2).CapDrop).toEqual(['ALL']);
+  });
+
+  it('runs a device without added privileges for the legacy unprivileged setting', async () => {
+    const createContainer = jest.fn().mockResolvedValue({ id: 'created' });
+    await provisioner(createContainer).createApplicationContainer({
+      ...spec,
+      securityOptions: [],
+      securityProfile: 'unprivileged',
+    });
+    const hostConfig = submitted(createContainer);
+    expect(hostConfig.Privileged).toBe(false);
+    expect(hostConfig.CapAdd).toBeUndefined();
+    expect(hostConfig.SecurityOpt).toBeUndefined();
+    expect(hostConfig.Devices).toEqual([mapping('/dev/ashmem')]);
+  });
+
+  const restrictedOnPodman = {
+    Config: {
+      Cmd: [],
+      Labels: { 'com.rebroid.container-profile': 'restricted' },
+    },
+    // Podman reports capabilities against its defaults and expands /dev/dma_heap.
+    HostConfig: {
+      Privileged: false,
+      CapDrop: ['SETFCAP', 'SYS_CHROOT'],
+      Devices: [
+        { ...mapping('/dev/dma_heap/system'), CgroupPermissions: '' },
+        { ...mapping('/dev/fuse'), CgroupPermissions: '' },
+      ],
+    },
+  };
+
+  it.each([
+    [
+      'privileged',
+      { Config: { Cmd: [] }, HostConfig: { Privileged: true } },
+      'restricted',
+    ],
+    ['restricted', restrictedOnPodman, 'privileged'],
+    [
+      'unprivileged',
+      { Config: { Cmd: [] }, HostConfig: { Privileged: false } },
+      'restricted',
+    ],
+  ] as const)(
+    'refuses to reuse a %s runtime under another profile until it is recreated',
+    async (existingProfile, inspect, otherProfile) => {
+      const createContainer = jest.fn();
+      const request = (securityProfile: typeof existingProfile) =>
+        provisioner(
+          createContainer,
+          { Id: 'existing' },
+          inspect,
+        ).createApplicationContainer({
+          ...spec,
+          optionalDevices: [],
+          securityProfile,
+          requireMatchingConfiguration: true,
+        });
+      await expect(request(existingProfile)).resolves.toEqual({
+        id: 'existing',
+      });
+      await expect(request(otherProfile)).rejects.toThrow(
+        'different configuration',
+      );
+      expect(createContainer).not.toHaveBeenCalled();
+    },
+  );
 });

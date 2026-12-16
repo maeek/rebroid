@@ -28,7 +28,7 @@ const forbiddenMessages = new Map([
   ['application_image_forbidden', 'You do not have permission to use this runtime image.'],
   [
     'application_container_args_forbidden',
-    'Only administrators can change container arguments other than display settings while devices run privileged.'
+    'Only administrators can change container arguments other than display settings while devices can reach the host.'
   ]
 ])
 

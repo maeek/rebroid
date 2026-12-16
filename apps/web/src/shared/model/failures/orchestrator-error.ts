@@ -39,14 +39,14 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   application_name_taken: 'This owner already has an app with that name. Enter a different name.',
   application_image_forbidden: 'You do not have permission to use this runtime image.',
   application_container_args_forbidden:
-    'Only administrators can change container arguments other than display settings while devices run privileged.',
+    'Only administrators can change container arguments other than display settings while devices can reach the host.',
   apk_unavailable: 'The selected APK is unavailable for this app.',
   apk_blocked: passthrough,
   apk_package_unavailable: passthrough,
   open_app_quota_exceeded: passthrough,
   runtime_file_exists: passthrough,
   runtime_file_scope:
-    'Only administrators can change files outside shared storage (/data/media/0) while devices run privileged.',
+    'Only administrators can change files outside shared storage (/data/media/0) while devices can reach the host.',
   network_egress_forbidden: passthrough,
   control_rejected: 'The device did not accept that control. Try again.',
   control_not_dispatched: 'The control was not sent to the device. Try again.',

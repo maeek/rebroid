@@ -25,7 +25,7 @@ const suitabilityIssue = (
 };
 
 export const adbAppRuleWarning =
-  'Privileged devices run with reduced ADB protection because the host does not provide the xt_owner and xt_addrtype kernel modules. Load them on the host, then restart those devices.';
+  'Devices that can reach the host run with reduced ADB protection because the host does not provide the xt_owner and xt_addrtype kernel modules. Load them on the host, then restart those devices.';
 
 const adbProtection = (adbAppRule: boolean | null | undefined) => {
   if (adbAppRule === true) return 'full';

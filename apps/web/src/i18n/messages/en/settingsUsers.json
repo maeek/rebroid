@@ -342,7 +342,7 @@
     },
     "applications:change-container-args": {
       "name": "Change container arguments",
-      "description": "Override container command arguments. While devices run privileged, only administrators can change arguments other than display settings."
+      "description": "Override container command arguments. While devices can reach the host, only administrators can change arguments other than display settings."
     },
     "applications:configure-egress": {
       "name": "Configure egress",
@@ -366,7 +366,7 @@
     },
     "applications:transfer-files": {
       "name": "Transfer files",
-      "description": "Upload and download files through the live viewer workspace. While devices run privileged, only administrators can change files outside shared storage."
+      "description": "Upload and download files through the live viewer workspace. While devices can reach the host, only administrators can change files outside shared storage."
     },
     "applications:manage-files": {
       "name": "Manage files",
@@ -398,7 +398,7 @@
     },
     "automations:run-adb-shell": {
       "name": "Run ADB shell steps",
-      "description": "Allow automation steps that run Android shell commands. Only administrators can use them while devices run privileged, because a privileged shell can reach the host."
+      "description": "Allow automation steps that run Android shell commands. Only administrators can use them while devices can reach the host, because the root shell in Android can reach it too."
     },
     "automations:manage-network": {
       "name": "Manage automation network policy",

@@ -72,6 +72,7 @@ The orchestrator, the web console and nginx.
 
 | Variable                                     | Default                       | Values                                          | Description                                                                                   |
 | -------------------------------------------- | ----------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `REDROID_CONTAINER_PROFILE`                  | `privileged`                  | `privileged`, `restricted`                      | How Android containers start. `restricted` starts them without `--privileged`; see [Restricted Android containers](deployment.md#restricted-android-containers). A stopped device picks up a change on its next start. |
 | `REDROID_BOOT_TIMEOUT_SECONDS`               | `300`                         | `1` to `3600`                                   | How long to wait for Android to boot.                                                         |
 | `REDROID_ADB_TIMEOUT_SECONDS`                | `120`                         | `1` to `3600`                                   | How long to wait for ADB after boot.                                                          |
 | `REDROID_PROVISIONING_STALE_TIMEOUT_SECONDS` | `600`                         | `1` to `86400`                                  | How long a device may stay in provisioning before it is considered stuck.                     |

@@ -19,7 +19,7 @@ import type {
 export type RuntimeFileActor = { isPlatformAdmin: boolean }
 
 // Outside shared storage, files are read by root at boot. The orchestrator limits non-admins to shared
-// storage while devices run privileged.
+// storage while devices can reach the host.
 const runtimeFileScopeHeaders = ({ isPlatformAdmin }: RuntimeFileActor) => ({
   'x-rebroid-file-scope': isPlatformAdmin ? 'all' : 'shared-storage'
 })
@@ -31,7 +31,7 @@ const throwRuntimeFileScopeError = (error: unknown): never => {
     error.details?.code === 'runtime_file_scope'
   ) {
     throw new PublicActionError(
-      'Only administrators can change files outside shared storage (/data/media/0) while devices run privileged.',
+      'Only administrators can change files outside shared storage (/data/media/0) while devices can reach the host.',
       { code: 'forbidden', status: 403 }
     )
   }

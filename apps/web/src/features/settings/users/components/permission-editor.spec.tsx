@@ -78,7 +78,7 @@ describe('PermissionEditor', () => {
     await selectOption('Set Run ADB shell steps', 'Not set')
     expect(screen.getByTestId('payload')).not.toHaveTextContent('automations:run-adb-shell')
     expect(screen.getByRole('combobox', { name: 'Set Run ADB shell steps' })).toHaveAccessibleDescription(
-      'Allow automation steps that run Android shell commands. Only administrators can use them while devices run privileged, because a privileged shell can reach the host.'
+      'Allow automation steps that run Android shell commands. Only administrators can use them while devices can reach the host, because the root shell in Android can reach it too.'
     )
   })
 })
