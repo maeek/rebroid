@@ -2,6 +2,46 @@
 
 A TypeScript client for libvirt's RPC protocol. It contains no Rebroid concepts and is licensed LGPL-2.1-or-later, like libvirt.
 
+## Usage
+
+```ts
+import { connectUnix, ErrorNumber, LibvirtError } from "@rebroid/libvirt-rpc";
+
+const client = await connectUnix("/run/libvirt/libvirt-sock", {
+  uri: "qemu:///system",
+  readOnly: false,
+  keepalive: { interval: 5_000, count: 5 },
+});
+const { domains } = await client.connectListAllDomains({
+  needResults: 1,
+  flags: 0,
+});
+client.libVersion; // e.g. 12010000 for 12.10.0
+client.closed; // resolves with the ConnectionClosedError that ended the connection
+await client.close();
+```
+
+`connect(duplex, options)` runs the same handshake over any connected `Duplex`. The handshake follows libvirt's remote driver: `AUTH_LIST`, `AUTH_POLKIT` when offered, the keepalive feature probe, `CONNECT_OPEN` and `CONNECT_GET_LIB_VERSION`. SASL is not implemented; a daemon that offers only SASL fails with `AuthenticationNotSupportedError`.
+
+Protocol limits callers must plan for:
+
+- **Abort only stops waiting.** libvirt has no call cancellation. An aborted call still runs on the daemon, and its late reply is dropped. Reconcile state afterwards.
+- **The daemon limits concurrent calls per client** (`max_client_requests`, default 5). Keep slow calls off a connection that also carries events.
+
+Errors: `LibvirtError` carries every `remote_error` field (`code` is an `ErrorNumber`, `domain` an `ErrorDomain`); `UnknownProcedureError` marks a procedure an older daemon does not know. When the connection ends, every pending call and `closed` get one `ConnectionClosedError` whose `reason` is `socket-closed`, `keepalive-timeout`, `protocol-violation` (with a `ProtocolError` cause) or `local-close`.
+
+## Fixtures
+
+Connection tests replay sessions from `fixtures/*.fixture` against the client over a fake `Duplex` (`src/testing/fixture-replay.ts`). Each line is `tx <hex>` (a frame the client must write; serials may differ), `rx <hex>` (bytes the daemon sends), `@ <label>` (pause until the test resumes) or `close` (the daemon hangs up); `#` starts a comment. Recorded fixtures say so in their first line; the others are hand-built.
+
+To record a scenario from a daemon (scenarios are listed in `src/testing/record-fixture.ts`):
+
+```sh
+pnpm --filter @rebroid/libvirt-rpc record <socket> <scenario> [output]
+```
+
+The recorder opens `test:///default` and writes `fixtures/<scenario>.fixture` by default. A Homebrew session daemon works: start `libvirtd` with every `XDG_*_HOME` and `XDG_RUNTIME_DIR` pointed at a scratch directory and use `$XDG_RUNTIME_DIR/libvirt/libvirt-sock`.
+
 ## Generated code
 
 `src/generated/` is generated from libvirt's protocol definitions (`remote_protocol.x`, `virnetprotocol.x`, `virkeepaliveprotocol.x`) and API description (`libvirt-api.xml`). libvirt's files are not committed. `libvirt-release.json` pins the release tarball by version, URL and SHA-256.

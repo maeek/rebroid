@@ -1,4 +1,20 @@
-// Public entry point. The connect functions, client, generated procedure
-// types and error classes are exported here as later modules land. The XDR
-// codec and framing stay internal.
-export {};
+// Public entry point. The XDR codec and framing stay internal.
+export {
+  connect,
+  type ConnectOptions,
+  type KeepaliveOptions,
+  LibvirtClient,
+} from "./client";
+export type { LogEntry, Logger } from "./connection";
+export { connectUnix } from "./unix";
+export {
+  AuthenticationNotSupportedError,
+  ConnectionClosedError,
+  type ConnectionClosedReason,
+  LibvirtError,
+  ProtocolError,
+  UnknownProcedureError,
+} from "./errors";
+export * from "./generated/constants";
+export type * from "./generated/protocol";
+export { AuthType, remoteProcedures } from "./generated/protocol";

@@ -1,0 +1,95 @@
+import { ErrorDomain, ErrorNumber } from "./generated/constants";
+import type {
+  NetMessageDomain,
+  NetMessageError,
+  NetMessageNetwork,
+} from "./generated/protocol";
+
+/**
+ * An error reported by the daemon, with every field of libvirt's
+ * `remote_error`. `code` is a `virErrorNumber` (see `ErrorNumber`) and
+ * `domain` a `virErrorDomain` (see `ErrorDomain`). The message is passed
+ * through as libvirt sent it.
+ */
+export class LibvirtError extends Error {
+  override name = "LibvirtError";
+  readonly code: number;
+  readonly domain: number;
+  readonly level: number;
+  readonly dom: NetMessageDomain;
+  readonly net: NetMessageNetwork;
+  readonly str1: string | null;
+  readonly str2: string | null;
+  readonly str3: string | null;
+  readonly int1: number;
+  readonly int2: number;
+
+  constructor(error: NetMessageError) {
+    super(error.message ?? `libvirt error ${error.code}`);
+    this.code = error.code;
+    this.domain = error.domain;
+    this.level = error.level;
+    this.dom = error.dom;
+    this.net = error.net;
+    this.str1 = error.str1;
+    this.str2 = error.str2;
+    this.str3 = error.str3;
+    this.int1 = error.int1;
+    this.int2 = error.int2;
+  }
+}
+
+/** The daemon does not know the procedure, usually because it is older. */
+export class UnknownProcedureError extends LibvirtError {
+  override name = "UnknownProcedureError";
+}
+
+export function libvirtErrorFrom(error: NetMessageError): LibvirtError {
+  const unknownProcedure =
+    error.code === ErrorNumber.ERR_RPC &&
+    error.domain === ErrorDomain.RPC &&
+    (error.message ?? "").includes("unknown procedure");
+  return unknownProcedure
+    ? new UnknownProcedureError(error)
+    : new LibvirtError(error);
+}
+
+/** The daemon sent something that is not valid libvirt RPC. Closes the connection. */
+export class ProtocolError extends Error {
+  override name = "ProtocolError";
+}
+
+export type ConnectionClosedReason =
+  "socket-closed" | "keepalive-timeout" | "protocol-violation" | "local-close";
+
+/**
+ * The connection is gone. Every pending call fails with the same instance,
+ * which `client.closed` also resolves to.
+ */
+export class ConnectionClosedError extends Error {
+  override name = "ConnectionClosedError";
+  readonly reason: ConnectionClosedReason;
+
+  constructor(
+    reason: ConnectionClosedReason,
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+    this.reason = reason;
+  }
+}
+
+/** The daemon offers only authentication methods this client does not implement (SASL). */
+export class AuthenticationNotSupportedError extends Error {
+  override name = "AuthenticationNotSupportedError";
+  /** The `AuthType` values the daemon offered. */
+  readonly offered: readonly number[];
+
+  constructor(offered: readonly number[]) {
+    super(
+      `libvirt daemon offers only unsupported authentication (types ${offered.join(", ")}); SASL is not implemented`,
+    );
+    this.offered = offered;
+  }
+}
