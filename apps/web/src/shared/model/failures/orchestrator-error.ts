@@ -95,7 +95,8 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   restore_requires_supervisor:
     'This deployment cannot restore from the console. Use the command-line restore against a stopped stack.',
   egress_gateway_in_use: passthrough,
-  egress_gateways_in_use: passthrough
+  egress_gateways_in_use: passthrough,
+  open_machine_quota_exceeded: passthrough
 }
 
 const knownCodes = new Set<string>(Object.keys(orchestratorErrors))
