@@ -58,12 +58,20 @@ const kindOfLibvirtCode = (code: number): LibvirtErrorKind => {
   return 'Failed';
 };
 
+/** The package gave up an attempt at its own `timeout`: a `TimeoutError` cause. */
+export const isPackageTimeout = (error: unknown): boolean =>
+  error instanceof ConnectionClosedError &&
+  (error as { cause?: unknown }).cause instanceof DOMException &&
+  ((error as { cause?: unknown }).cause as DOMException).name ===
+    'TimeoutError';
+
 /** The libvirt and transport errors a call can fail with, as an adapter error kind. */
 export const libvirtErrorKind = (error: unknown): LibvirtErrorKind => {
   if (error instanceof LibvirtAdapterError) return error.kind;
   if (error instanceof UnknownProcedureError) return 'Unsupported';
   if (error instanceof LibvirtError) return kindOfLibvirtCode(error.code);
   if (error instanceof AuthenticationNotSupportedError) return 'Denied';
+  if (isPackageTimeout(error)) return 'Timeout';
   if (
     error instanceof ConnectionClosedError ||
     error instanceof ProtocolError ||

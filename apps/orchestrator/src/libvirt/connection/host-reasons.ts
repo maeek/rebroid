@@ -6,7 +6,7 @@ import {
 } from '@rebroid/libvirt-rpc';
 import type { HostReasonCode, SafeReason } from '../contracts/libvirt-host';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
-import { libvirtErrorKind } from './error-mapping';
+import { isPackageTimeout, libvirtErrorKind } from './error-mapping';
 
 const messages: Readonly<Record<HostReasonCode, string>> = {
   'socket-missing': 'The libvirt socket was not found.',
@@ -86,6 +86,7 @@ export const classifyConnectFailure = (
     );
   }
   if (error instanceof ProtocolError) return unreachable('protocol-error');
+  if (isPackageTimeout(error)) return unreachable('connect-timeout');
   if (error instanceof ConnectionClosedError)
     return unreachable('connection-lost');
   switch (errno(error)) {

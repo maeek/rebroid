@@ -25,9 +25,10 @@ export interface HostTransport {
   readonly versionPolicy: VersionPolicy;
   /**
    * Opens a client with `options.uri` set to `uri`. `signal` aborts when the
-   * attempt's deadline passes or the host stops; a transport that can cancel
-   * (a socket, an SSH session) should. One that cannot may ignore it: the
-   * caller closes a client that arrives late.
+   * attempt's deadline passes or the host stops. Pass it to the package's
+   * connect call (`{ ...options, signal }`) so the socket or SSH session is
+   * closed at once, handshake included. A transport that cannot cancel may
+   * ignore it: the caller closes a client that arrives late.
    * Throw a `HostConnectError` to decide the host's state yourself (for
    * example `host-key-changed`); any other error is classified from its
    * type or errno.
@@ -50,8 +51,11 @@ class LocalSocketTransport implements HostTransport {
 
   constructor(private readonly socketDir: string) {}
 
-  open(options: ConnectOptions): Promise<LibvirtClient> {
-    return connectUnix(join(this.socketDir, LOCAL_SOCKET_NAME), options);
+  open(options: ConnectOptions, signal: AbortSignal): Promise<LibvirtClient> {
+    return connectUnix(join(this.socketDir, LOCAL_SOCKET_NAME), {
+      ...options,
+      signal,
+    });
   }
 }
 
@@ -83,8 +87,10 @@ export const openClient = (
   const onOuterAbort = () => attempt.abort(signal?.reason);
   if (signal?.aborted) onOuterAbort();
   signal?.addEventListener('abort', onOuterAbort, { once: true });
+  // The deadline and abort signal above bound the attempt, so the package's
+  // own 20 s connect timeout is off: its timeout error would hide ours.
   const opening = transport.open(
-    { ...options, uri: transport.uri },
+    { timeout: Infinity, ...options, uri: transport.uri },
     attempt.signal,
   );
   return abortable(opening, attempt.signal, (client) => {
