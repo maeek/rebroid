@@ -6514,7 +6514,11 @@ export interface components {
             display: boolean;
             firewall: boolean;
             ocr: boolean;
-            services: components["schemas"]["OrchestratorDiagnosticsServicesDto"];
+            services: components["schemas"]["OrchestratorDiagnosticsServicesDto"] & {
+                [key: string]: components["schemas"]["ServiceHealthDto"] | {
+                    [key: string]: components["schemas"]["ServiceHealthDto"];
+                };
+            };
         };
         ServiceLogSourceDto: {
             /** @enum {string} */

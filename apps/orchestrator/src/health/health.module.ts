@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DockerModule } from '../docker/docker.module';
+import { HealthContributionsModule } from './health-contributions.module';
 import { NetworkPolicyModule } from '../network-policy/network-policy.module';
 import { OcrSidecarModule } from '../ocr-sidecar/ocr-sidecar.module';
 import { SettingsModule } from '../settings/settings.module';
@@ -10,6 +11,7 @@ import { OcrSidecarHealthService } from './ocr-sidecar-health.service';
 @Module({
   imports: [
     DockerModule,
+    HealthContributionsModule,
     NetworkPolicyModule,
     OcrSidecarModule,
     SettingsModule,
