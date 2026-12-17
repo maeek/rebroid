@@ -268,6 +268,9 @@ export const startConsoleHarness = async (): Promise<ConsoleHarness> => {
       unknownHostId: 'no-such-host',
       defineMachine: (name, spec) => define(name, spec),
       redefineMachine: redefine,
+      undefineWhileRunning: async (uuid) => {
+        await virsh(['undefine', uuid]);
+      },
     }),
     dispose,
   };

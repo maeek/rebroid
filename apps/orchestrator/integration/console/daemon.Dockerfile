@@ -92,6 +92,11 @@ RUN apt-get update \
     qemu-system-x86 openssh-server procps libglib2.0-0 libxml2 libgnutls30 \
     libtirpc3 libnl-3-200 libnl-route-3-200 libjson-c5 libcap-ng0 \
     libyajl2 libnuma1 \
+  # libvirt reports the QEMU version of the host's own architecture, so a build
+  # host that is not x86_64 needs that emulator too (the guest is always x86_64).
+  && if [ "$(dpkg --print-architecture)" != amd64 ]; then \
+       apt-get install --yes --no-install-recommends qemu-system-arm; \
+     fi \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=libvirt-build /out/ /
 COPY --from=guest /out/ /opt/console-guest/
@@ -99,6 +104,8 @@ COPY libvirtd.conf /etc/libvirt/libvirtd.conf
 COPY qemu.conf /etc/libvirt/qemu.conf
 COPY sshd_config /etc/ssh/sshd_config.d/10-console-harness.conf
 COPY start-daemon.sh /usr/local/bin/start-daemon
-RUN ldconfig && mkdir -p /run/sshd /etc/rebroid-console /var/run/libvirt /var/lib/libvirt/qemu \
+# The QEMU driver resolves its build-time default user even when qemu.conf names root.
+RUN groupadd --system libvirt-qemu && useradd --system --gid libvirt-qemu --no-create-home --shell /usr/sbin/nologin libvirt-qemu \
+  && ldconfig && mkdir -p /run/sshd /etc/rebroid-console /var/run/libvirt /var/lib/libvirt/qemu \
   && ldd /usr/sbin/libvirtd | grep "not found" && exit 1 || true
 CMD ["start-daemon"]
