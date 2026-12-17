@@ -2,6 +2,7 @@ export type RfbProtocolErrorCode =
   | "bad_length"
   | "malformed"
   | "over_limit"
+  | "unsupported_encoding"
   | "unknown_message_type"
   | "unknown_submessage_type"
   | "unsupported_version";
@@ -64,5 +65,38 @@ export class RfbStreamClosedError extends Error {
   constructor(options?: ErrorOptions) {
     super("The stream closed before the RFB exchange finished", options);
     this.name = "RfbStreamClosedError";
+  }
+}
+
+/** An RfbClient operation did not finish before its deadline. */
+export class RfbTimeoutError extends Error {
+  readonly operation: string;
+
+  constructor(operation: string, timeoutMs: number) {
+    super(`${operation} did not finish within ${timeoutMs} ms`);
+    this.name = "RfbTimeoutError";
+    this.operation = operation;
+  }
+}
+
+/** The server does not offer a feature the operation needs. */
+export class RfbUnsupportedError extends Error {
+  readonly feature: "extended_clipboard";
+
+  constructor(feature: "extended_clipboard") {
+    super(`The server does not support ${feature.replaceAll("_", " ")}`);
+    this.name = "RfbUnsupportedError";
+    this.feature = feature;
+  }
+}
+
+/** A key code has no scancode (and no keysym fallback was given). */
+export class RfbUnknownKeyError extends Error {
+  readonly code: string;
+
+  constructor(code: string) {
+    super(`Unknown key code ${JSON.stringify(code)}`);
+    this.name = "RfbUnknownKeyError";
+    this.code = code;
   }
 }

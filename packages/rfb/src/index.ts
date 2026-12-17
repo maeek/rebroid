@@ -1,4 +1,13 @@
 // Public entry point. The DES implementation and the stream reader stay internal.
+export {
+  clientPixelFormat,
+  RfbClient,
+  type ClipboardOptions,
+  type RfbClientOptions,
+  type SetDesktopSizeOptions,
+  type SetDesktopSizeResult,
+  type SettledOptions,
+} from "./client";
 export { ClientMessageParser, type ClientMessage } from "./client-parser";
 export {
   clientMessageType,
@@ -17,6 +26,9 @@ export {
   type RfbProtocolErrorCode,
   RfbRefusedError,
   RfbStreamClosedError,
+  RfbTimeoutError,
+  RfbUnknownKeyError,
+  RfbUnsupportedError,
   RfbUnsupportedSecurityError,
 } from "./errors";
 export {
@@ -24,6 +36,13 @@ export {
   type FilterPolicy,
   type FilterResult,
 } from "./filter";
+export {
+  keysymForCode,
+  qemuKeycode,
+  xtScancode,
+  xtScancodes,
+} from "./key-codes";
+export { encodePng } from "./png";
 export {
   downstreamHandshake,
   type DownstreamHandshakeOptions,
