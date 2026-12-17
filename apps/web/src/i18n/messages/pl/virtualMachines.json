@@ -286,7 +286,8 @@
         "clipboardReason": {
           "no-channel": "Maszyna nie ma kanału schowka.",
           "spice-agent-channel": "Kanał należy do agenta SPICE.",
-          "host-too-old": "Host jest zbyt stary."
+          "host-too-old": "Host jest zbyt stary.",
+          "copypaste-off": "Schowek jest wyłączony w kanale."
         },
         "automationState": {
           "idle": "Bezczynna",
@@ -649,6 +650,7 @@
         "no-channel": "Ta maszyna wirtualna nie ma kanału schowka.",
         "spice-agent-channel": "Ta maszyna wirtualna używa agenta SPICE do schowka.",
         "host-too-old": "Libvirt hosta jest starszy niż 8.4, więc schowek jest niedostępny.",
+        "copypaste-off": "Schowek jest wyłączony w kanale agenta tej maszyny. Konfiguracja konsoli go włącza.",
         "unavailable": "Schowek jest niedostępny dla tej maszyny wirtualnej."
       }
     },

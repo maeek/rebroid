@@ -12,7 +12,7 @@ export type ConsoleSession = {
 export type ConsoleSessionFactory = (signal: AbortSignal) => Promise<ConsoleSession>
 
 /** Why the clipboard cannot work on this machine, as the console info reports it. */
-export type ConsoleClipboardReason = 'no-channel' | 'spice-agent-channel' | 'host-too-old'
+export type ConsoleClipboardReason = 'no-channel' | 'spice-agent-channel' | 'host-too-old' | 'copypaste-off'
 
 const consoleCloseReasons = [
   'machine_stopped',

@@ -286,7 +286,8 @@
         "clipboardReason": {
           "no-channel": "The machine has no clipboard channel.",
           "spice-agent-channel": "The channel belongs to a SPICE agent.",
-          "host-too-old": "The host is too old."
+          "host-too-old": "The host is too old.",
+          "copypaste-off": "Clipboard is off in the channel."
         },
         "automationState": {
           "idle": "Idle",
@@ -649,6 +650,7 @@
         "no-channel": "This virtual machine has no clipboard channel.",
         "spice-agent-channel": "This virtual machine uses the SPICE agent for its clipboard.",
         "host-too-old": "The host's libvirt is older than 8.4, so the clipboard is unavailable.",
+        "copypaste-off": "The clipboard is switched off in this machine's agent channel. Console setup turns it on.",
         "unavailable": "The clipboard is unavailable for this virtual machine."
       }
     },

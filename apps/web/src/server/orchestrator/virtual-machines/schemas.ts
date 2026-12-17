@@ -145,7 +145,7 @@ export const machineConsoleInfoSchema = contractObject<VirtualMachineConsoleInfo
   pointer: z.enum(['tablet', 'relative-only']),
   clipboard: z.object({
     state: z.enum(['agent-connected', 'agent-disconnected', 'unavailable']),
-    reason: z.enum(['no-channel', 'spice-agent-channel', 'host-too-old']).nullable()
+    reason: z.enum(['no-channel', 'spice-agent-channel', 'host-too-old', 'copypaste-off']).nullable()
   }),
   keyboardLayout,
   automation: automationSchema
