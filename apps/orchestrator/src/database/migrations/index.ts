@@ -4,6 +4,7 @@ import { AddLibvirtHosts1800000011000 } from './1800000011000-add-libvirt-hosts'
 import { AddRemoteLibvirtHosts1800000012000 } from './1800000012000-add-remote-libvirt-hosts';
 import { AddVirtualMachineMetadata1800000013000 } from './1800000013000-add-virtual-machine-metadata';
 import { AddVirtualMachineClaims1800000014000 } from './1800000014000-add-virtual-machine-claims';
+import { AddVirtualMachineActivityOutbox1800000015000 } from './1800000015000-add-virtual-machine-activity-outbox';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -16,6 +17,7 @@ export const orchestratorMigrations = [
   AddRemoteLibvirtHosts1800000012000,
   AddVirtualMachineMetadata1800000013000,
   AddVirtualMachineClaims1800000014000,
+  AddVirtualMachineActivityOutbox1800000015000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */
