@@ -24,3 +24,14 @@ export type HostReadStatus = OrchestratorApiSchemas['HostReadStatusDto']
 export type VirtualMachineNetworkList = OrchestratorApiSchemas['NetworkListDto']
 export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']
 export type VirtualMachineVolumeList = OrchestratorApiSchemas['VolumeListDto']
+
+/** What a lifecycle action or an autostart change returns: the machine read again, with its host's freshness. */
+export type VirtualMachineActionResponse = OrchestratorApiSchemas['MachineActionResponseDto']
+export type VirtualMachineAnnotation = OrchestratorApiSchemas['MachineAnnotationDto']
+export type VirtualMachineConsoleSetupResult = OrchestratorApiSchemas['ConsoleSetupResponseDto']
+export type VirtualMachineConsoleSettings = OrchestratorApiSchemas['ConsoleSettingsDto']
+export type VirtualMachineKeyboardLayout = VirtualMachineConsoleSettings['keyboardLayout']
+export type VirtualMachineMetadataInput = OrchestratorApiSchemas['UpdateMachineMetadataDto']
+
+/** The lifecycle actions the orchestrator's action route takes. */
+export type VirtualMachineLifecycleAction = 'start' | 'shutdown' | 'force-off' | 'reboot' | 'reset' | 'pause' | 'resume'

@@ -19,5 +19,34 @@
     "host-key-changed": "Klucz hosta się zmienił.",
     "key_unavailable": "Nie można otworzyć klucza prywatnego hosta.",
     "unknown": "Nie udało się połączyć z hostem."
+  },
+  "action": {
+    "failure": {
+      "start": "Nie udało się uruchomić maszyny",
+      "resume": "Nie udało się wznowić maszyny",
+      "shutdown": "Nie udało się wyłączyć maszyny",
+      "force-off": "Nie udało się wymusić wyłączenia maszyny",
+      "pause": "Nie udało się wstrzymać maszyny",
+      "reboot": "Nie udało się zrestartować maszyny",
+      "reset": "Nie udało się zresetować maszyny",
+      "autostart": "Nie udało się zmienić autostartu",
+      "details": "Nie udało się zapisać szczegółów maszyny",
+      "consoleSetup": "Nie udało się skonfigurować konsoli",
+      "keyboardLayout": "Nie udało się zmienić układu klawiatury"
+    }
+  },
+  "confirm": {
+    "force-off": {
+      "title": "Wymusić wyłączenie {name}?",
+      "description": "Maszyna zostanie wyłączona natychmiast, jak po odłączeniu zasilania. Niezapisane dane w systemie gościa zostaną utracone.",
+      "confirm": "Wymuś wyłączenie",
+      "pending": "Wymuszanie wyłączenia"
+    },
+    "reset": {
+      "title": "Zresetować {name}?",
+      "description": "Maszyna uruchomi się ponownie natychmiast, bez zamykania systemu gościa. Niezapisane dane w systemie gościa zostaną utracone.",
+      "confirm": "Resetuj",
+      "pending": "Resetowanie"
+    }
   }
 }

@@ -1,7 +1,12 @@
+import { machineIconKeys } from '@rebroid/core/machines/icons'
 import { z } from 'zod'
 import { contractObject } from '../response-schema'
 import type {
   HostReadStatus,
+  VirtualMachineActionResponse,
+  VirtualMachineAnnotation,
+  VirtualMachineConsoleSettings,
+  VirtualMachineConsoleSetupResult,
   VirtualMachineConsoleInfo,
   VirtualMachineHost,
   VirtualMachineHostPublicKey,
@@ -45,7 +50,9 @@ const machineSummarySchema = contractObject<VirtualMachineSummary>()({
   ownerUserId: z.string().nullable(),
   warning: warningSchema.optional(),
   tags: z.array(z.string()),
-  note: z.string()
+  note: z.string(),
+  displayName: z.string().nullable(),
+  icon: z.enum(machineIconKeys).nullable()
 })
 
 export const machineListSchema = contractObject<VirtualMachineList>()({
@@ -100,7 +107,29 @@ export const machineDetailResponseSchema = contractObject<Schemas['MachineDetail
   )
 })
 
+export const machineActionResponseSchema = contractObject<VirtualMachineActionResponse>()({
+  host: hostReadStatusSchema,
+  machine: machineSummarySchema
+})
+
+export const machineAnnotationSchema = contractObject<VirtualMachineAnnotation>()({
+  hostId: z.string(),
+  uuid: z.string(),
+  ownerUserId: z.string().nullable(),
+  tags: z.array(z.string()),
+  note: z.string(),
+  displayName: z.string().nullable(),
+  icon: z.enum(machineIconKeys).nullable()
+})
+
 const keyboardLayout = z.enum(['us', 'gb', 'de', 'fr', 'es', 'it', 'pl', 'se', 'ch-de'])
+
+export const consoleSetupResultSchema = contractObject<VirtualMachineConsoleSetupResult>()({
+  appliesAt: z.enum(['next-start', 'already'])
+})
+
+export const consoleSettingsSchema = contractObject<VirtualMachineConsoleSettings>()({ keyboardLayout })
+
 const automationSchema = z.object({ automation: z.enum(['idle', 'active']), viewerInput: z.enum(['allow', 'block']) })
 
 export const machineConsoleInfoSchema = contractObject<VirtualMachineConsoleInfo>()({

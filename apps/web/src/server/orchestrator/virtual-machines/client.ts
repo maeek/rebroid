@@ -1,10 +1,15 @@
+import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
 import 'server-only'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest } from '../request'
+import { emptyRequest, jsonRequest } from '../request'
 import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
 import {
+  consoleSettingsSchema,
+  consoleSetupResultSchema,
   hostListSchema,
   hostPublicKeySchema,
+  machineActionResponseSchema,
+  machineAnnotationSchema,
   machineConsoleInfoSchema,
   machineDetailResponseSchema,
   machineListSchema,
@@ -13,6 +18,11 @@ import {
   storagePoolListSchema,
   volumeListSchema
 } from './schemas'
+import type {
+  VirtualMachineKeyboardLayout,
+  VirtualMachineLifecycleAction,
+  VirtualMachineMetadataInput
+} from '@/shared/contracts/virtual-machines'
 
 const machinePath = (hostId: string, uuid: string) =>
   `/virtual-machines/hosts/${encodePathSegment(hostId)}/machines/${encodePathSegment(uuid)}`
@@ -64,6 +74,60 @@ export const orchestratorVirtualMachinesClient = {
       `${hostPath(hostId)}/storage-pools/${encodePathSegment(poolUuid)}/volumes`,
       volumeListSchema,
       scoped(caller)
+    )
+  },
+
+  /** Starts and resumes carry the account's open-machine limit; the orchestrator refuses a start past it. */
+  runAction(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    uuid: string,
+    action: VirtualMachineLifecycleAction,
+    maxOpenMachines: number | null
+  ) {
+    const counted = action === 'start' || action === 'resume'
+    return emptyRequest(`${machinePath(hostId, uuid)}/actions/${action}`, machineActionResponseSchema, {
+      method: 'POST',
+      headers: {
+        ...virtualMachineCallerHeaders(caller),
+        ...(counted && runtimeQuotaHeaderValues({ maxOpenApps: maxOpenMachines }))
+      }
+    })
+  },
+
+  setAutostart(caller: VirtualMachineCaller, hostId: string, uuid: string, enabled: boolean) {
+    return jsonRequest(`${machinePath(hostId, uuid)}/autostart`, 'PUT', { enabled }, machineActionResponseSchema, {
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
+  updateMetadata(caller: VirtualMachineCaller, hostId: string, uuid: string, input: VirtualMachineMetadataInput) {
+    return jsonRequest(`${machinePath(hostId, uuid)}/metadata`, 'PUT', input, machineAnnotationSchema, {
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
+  setUpConsole(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${machinePath(hostId, uuid)}/console/setup`, consoleSetupResultSchema, {
+      method: 'POST',
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
+  setKeyboardLayout(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    uuid: string,
+    keyboardLayout: VirtualMachineKeyboardLayout
+  ) {
+    return jsonRequest(
+      `${machinePath(hostId, uuid)}/console/settings`,
+      'PUT',
+      { keyboardLayout },
+      consoleSettingsSchema,
+      {
+        headers: virtualMachineCallerHeaders(caller)
+      }
     )
   }
 }

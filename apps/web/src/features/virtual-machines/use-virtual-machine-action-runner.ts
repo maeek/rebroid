@@ -1,0 +1,222 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { useFailureText } from '@/hooks/use-failure-text'
+import {
+  forceOffVirtualMachineAction,
+  pauseVirtualMachineAction,
+  rebootVirtualMachineAction,
+  resetVirtualMachineAction,
+  resumeVirtualMachineAction,
+  setUpVirtualMachineConsoleAction,
+  setVirtualMachineAutostartAction,
+  setVirtualMachineKeyboardLayoutAction,
+  shutdownVirtualMachineAction,
+  startVirtualMachineAction,
+  updateVirtualMachineDetailsAction
+} from '@/server/orchestrator/virtual-machines/actions/machine-actions'
+import { ActionResultError, type ActionResult } from '@/shared/actions/action-result'
+import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import type {
+  VirtualMachineActionResponse,
+  VirtualMachineAnnotation,
+  VirtualMachineKeyboardLayout,
+  VirtualMachineLifecycleAction,
+  VirtualMachineList,
+  VirtualMachineMetadataInput
+} from '@/shared/contracts/virtual-machines'
+
+/** How long a shutdown shows as in flight when the stream never reports the machine stopped. */
+export const shutdownInFlightTimeoutMs = 120_000
+
+export type VirtualMachineTarget = { hostId: string; uuid: string }
+
+/** What a machine is busy with: a lifecycle action or one of the other changes. */
+export type VirtualMachineRequest =
+  VirtualMachineLifecycleAction | 'autostart' | 'details' | 'consoleSetup' | 'keyboardLayout'
+
+const lifecycleActions = {
+  start: startVirtualMachineAction,
+  resume: resumeVirtualMachineAction,
+  shutdown: shutdownVirtualMachineAction,
+  'force-off': forceOffVirtualMachineAction,
+  pause: pauseVirtualMachineAction,
+  reboot: rebootVirtualMachineAction,
+  reset: resetVirtualMachineAction
+} as const satisfies Record<VirtualMachineLifecycleAction, (hostId: string, uuid: string) => Promise<unknown>>
+
+const keyOf = ({ hostId, uuid }: VirtualMachineTarget) => `${hostId}/${uuid}`
+
+const stoppedStates = new Set<string>(['shutoff', 'crashed'])
+
+const isTarget = (target: VirtualMachineTarget) => (machine: VirtualMachineTarget) =>
+  machine.hostId === target.hostId && machine.uuid === target.uuid
+
+const patchMachine = (
+  list: VirtualMachineList | undefined,
+  target: VirtualMachineTarget,
+  patch: (machine: VirtualMachineList['machines'][number]) => VirtualMachineList['machines'][number]
+) => {
+  if (!list) return list
+  const matches = isTarget(target)
+  return { ...list, machines: list.machines.map(machine => (matches(machine) ? patch(machine) : machine)) }
+}
+
+/**
+ * Runs the machine Server Actions and keeps the cached machine list current: the summary an action returns replaces
+ * the cached one, and the live stream corrects it afterwards. A shutdown stays "in flight" until the stream reports
+ * the machine stopped or `shutdownInFlightTimeoutMs` pass, because libvirt accepts the request long before the guest
+ * stops. A failure shows a toast, and the result is returned either way.
+ */
+export const useVirtualMachineActionRunner = () => {
+  const queryClient = useQueryClient()
+  const failure = useFailureText()
+  const t = useTranslations('virtualMachines.action')
+  const [busy, setBusy] = useState<ReadonlyMap<string, VirtualMachineRequest>>(new Map())
+  const [shuttingDown, setShuttingDown] = useState<ReadonlySet<string>>(new Set())
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  const pendingShutdowns = useRef(new Map<string, VirtualMachineTarget>())
+
+  const endShutdown = useCallback((key: string) => {
+    clearTimeout(timers.current.get(key))
+    timers.current.delete(key)
+    pendingShutdowns.current.delete(key)
+    setShuttingDown(current => {
+      if (!current.has(key)) return current
+      const next = new Set(current)
+      next.delete(key)
+      return next
+    })
+  }, [])
+
+  const beginShutdown = useCallback(
+    (target: VirtualMachineTarget) => {
+      const key = keyOf(target)
+      clearTimeout(timers.current.get(key))
+      pendingShutdowns.current.set(key, target)
+      timers.current.set(
+        key,
+        setTimeout(() => endShutdown(key), shutdownInFlightTimeoutMs)
+      )
+      setShuttingDown(current => new Set(current).add(key))
+    },
+    [endShutdown]
+  )
+
+  // The stream patches the cache; a machine that reads as stopped ends its shutdown.
+  useEffect(() => {
+    const cache = queryClient.getQueryCache()
+    return cache.subscribe(() => {
+      if (pendingShutdowns.current.size === 0) return
+      const list = queryClient.getQueryData<VirtualMachineList>(virtualMachineListQueryKey)
+      for (const [key, target] of pendingShutdowns.current) {
+        const machine = list?.machines.find(isTarget(target))
+        if (machine && stoppedStates.has(machine.state)) endShutdown(key)
+      }
+    })
+  }, [endShutdown, queryClient])
+
+  useEffect(() => {
+    const active = timers.current
+    return () => {
+      for (const timer of active.values()) clearTimeout(timer)
+      active.clear()
+    }
+  }, [])
+
+  const track = useCallback(
+    async <T>(
+      target: VirtualMachineTarget,
+      request: VirtualMachineRequest,
+      operation: () => Promise<ActionResult<T>>,
+      onSuccess: (data: T) => void
+    ) => {
+      const key = keyOf(target)
+      setBusy(current => new Map(current).set(key, request))
+      try {
+        const result = await operation()
+        if (result.ok) onSuccess(result.data)
+        else failure.toast(t(`failure.${request}`), new ActionResultError(result.error))
+        return result
+      } finally {
+        setBusy(current => {
+          const next = new Map(current)
+          next.delete(key)
+          return next
+        })
+      }
+    },
+    [failure, t]
+  )
+
+  const applyResponse = useCallback(
+    ({ host, machine }: VirtualMachineActionResponse) => {
+      queryClient.setQueryData<VirtualMachineList>(virtualMachineListQueryKey, list =>
+        list
+          ? {
+              hosts: list.hosts.map(status => (status.hostId === host.hostId ? host : status)),
+              machines: list.machines.map(candidate =>
+                candidate.hostId === machine.hostId && candidate.uuid === machine.uuid ? machine : candidate
+              )
+            }
+          : list
+      )
+    },
+    [queryClient]
+  )
+
+  return useMemo(
+    () => ({
+      /** Runs a lifecycle action. A shutdown that libvirt accepts stays in flight until the machine stops. */
+      run: (target: VirtualMachineTarget, action: VirtualMachineLifecycleAction) =>
+        track(
+          target,
+          action,
+          () => lifecycleActions[action](target.hostId, target.uuid),
+          response => {
+            applyResponse(response)
+            if (action === 'shutdown' && !stoppedStates.has(response.machine.state)) beginShutdown(target)
+            else endShutdown(keyOf(target))
+          }
+        ),
+      setAutostart: (target: VirtualMachineTarget, enabled: boolean) =>
+        track(
+          target,
+          'autostart',
+          () => setVirtualMachineAutostartAction(target.hostId, target.uuid, enabled),
+          applyResponse
+        ),
+      updateDetails: (target: VirtualMachineTarget, details: VirtualMachineMetadataInput) =>
+        track(
+          target,
+          'details',
+          () => updateVirtualMachineDetailsAction(target.hostId, target.uuid, details),
+          ({ displayName, icon, tags, note }: VirtualMachineAnnotation) =>
+            queryClient.setQueryData<VirtualMachineList>(virtualMachineListQueryKey, list =>
+              patchMachine(list, target, machine => ({ ...machine, displayName, icon, tags, note }))
+            )
+        ),
+      setUpConsole: (target: VirtualMachineTarget) =>
+        track(
+          target,
+          'consoleSetup',
+          () => setUpVirtualMachineConsoleAction(target.hostId, target.uuid),
+          () => undefined
+        ),
+      setKeyboardLayout: (target: VirtualMachineTarget, keyboardLayout: VirtualMachineKeyboardLayout) =>
+        track(
+          target,
+          'keyboardLayout',
+          () => setVirtualMachineKeyboardLayoutAction(target.hostId, target.uuid, keyboardLayout),
+          () => undefined
+        ),
+      /** What the machine is busy with until its request returns, if anything. */
+      pending: (target: VirtualMachineTarget) => busy.get(keyOf(target)),
+      /** Whether a shutdown the machine accepted has yet to finish. */
+      shutdownInFlight: (target: VirtualMachineTarget) => shuttingDown.has(keyOf(target))
+    }),
+    [applyResponse, beginShutdown, busy, endShutdown, queryClient, shuttingDown, track]
+  )
+}

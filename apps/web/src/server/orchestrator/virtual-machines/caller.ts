@@ -30,11 +30,20 @@ type Options = {
 export const authorizeVirtualMachines = async (
   requirement: Requirement,
   { ignoreFeature = false }: Options = {}
-): Promise<{ caller: VirtualMachineCaller; abilities: VirtualMachineAbilities }> => {
+): Promise<{
+  caller: VirtualMachineCaller
+  abilities: VirtualMachineAbilities
+  /** The account's open-machine limit, which starts and resumes pass on. */
+  maxOpenMachines: number | null
+}> => {
   const user = await getCurrentUserContext('api')
   if (!ignoreFeature) await requireFeature('feature.virtual-machines', 'api')
   const abilities = virtualMachineAbilities(user.permissions, user.isPlatformAdmin)
   if (requirement === 'admin') assertPlatformAdmin(user)
   else if (!abilities[requirement]) throw forbiddenError('You do not have permission to do that.', 'errors.forbidden')
-  return { caller: { userId: user.ownerUserId, scope: user.isPlatformAdmin ? 'all' : 'owner' }, abilities }
+  return {
+    caller: { userId: user.ownerUserId, scope: user.isPlatformAdmin ? 'all' : 'owner' },
+    abilities,
+    maxOpenMachines: user.quotas.maxOpenApps
+  }
 }

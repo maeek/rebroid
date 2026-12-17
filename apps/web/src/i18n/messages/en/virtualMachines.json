@@ -19,5 +19,34 @@
     "host-key-changed": "The host's key changed.",
     "key_unavailable": "The host's private key cannot be opened.",
     "unknown": "The host could not be reached."
+  },
+  "action": {
+    "failure": {
+      "start": "Could not start the machine",
+      "resume": "Could not resume the machine",
+      "shutdown": "Could not shut down the machine",
+      "force-off": "Could not force off the machine",
+      "pause": "Could not pause the machine",
+      "reboot": "Could not reboot the machine",
+      "reset": "Could not reset the machine",
+      "autostart": "Could not change autostart",
+      "details": "Could not save the machine details",
+      "consoleSetup": "Could not set up the console",
+      "keyboardLayout": "Could not change the keyboard layout"
+    }
+  },
+  "confirm": {
+    "force-off": {
+      "title": "Force off {name}?",
+      "description": "The machine is powered off at once, like pulling the plug. Unsaved data in the guest is lost.",
+      "confirm": "Force off",
+      "pending": "Forcing off"
+    },
+    "reset": {
+      "title": "Reset {name}?",
+      "description": "The machine restarts at once, without shutting the guest down. Unsaved data in the guest is lost.",
+      "confirm": "Reset",
+      "pending": "Resetting"
+    }
   }
 }
