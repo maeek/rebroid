@@ -4,7 +4,11 @@ import {
   type OwnerOpenDeviceLimitPort,
 } from '../../open-machine-ledger/contracts/owner-open-device-limit.port';
 import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
-import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import {
+  isHostId,
+  isMachineUuid,
+  type MachineRef,
+} from '../../libvirt/contracts/libvirt-host';
 import {
   SCHEDULED_TASK_ACTIONS,
   type ScheduledTaskActionRegistryPort,
@@ -23,10 +27,6 @@ export const shutDownVirtualMachineAction = 'shut_down_virtual_machine';
 /** A scheduled task acts for no user, on every machine. */
 const schedulerCaller: Caller = { userId: 'scheduled-task', scope: 'all' };
 
-const uuidPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const hostIdPattern = /^[A-Za-z0-9_-]{1,80}$/;
-
 const invalid = (message: string) => new BadRequestException(message);
 
 /** The machine ref of a payload, by format only. The uuid is lower-cased. */
@@ -34,9 +34,9 @@ const parseMachineRef = (
   payload: Record<string, unknown> | null | undefined,
 ): MachineRef => {
   const { hostId, uuid } = payload ?? {};
-  if (typeof hostId !== 'string' || !hostIdPattern.test(hostId))
+  if (!isHostId(hostId))
     throw invalid('The payload needs the id of the host of the machine.');
-  if (typeof uuid !== 'string' || !uuidPattern.test(uuid))
+  if (!isMachineUuid(uuid))
     throw invalid('The payload needs the UUID of the machine.');
   return { hostId, uuid: uuid.toLowerCase() };
 };
@@ -109,7 +109,7 @@ export class VirtualMachinePowerScheduledTaskActions {
     const snapshot = this.model.snapshotOf(ref.hostId);
     if (snapshot?.live && !snapshot.machineIds.has(ref.uuid))
       throw invalid('The virtual machine was not found on its host.');
-    return ref as unknown as Record<string, unknown>;
+    return { hostId: ref.hostId, uuid: ref.uuid };
   }
 
   private async perform(

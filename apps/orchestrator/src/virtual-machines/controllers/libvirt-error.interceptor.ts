@@ -47,23 +47,21 @@ export class LibvirtErrorInterceptor implements NestInterceptor {
     _context: ExecutionContext,
     next: CallHandler,
   ): Observable<unknown> {
-    return next
-      .handle()
-      .pipe(
-        catchError((error: unknown) =>
-          throwError(() =>
-            error instanceof LibvirtAdapterError
-              ? new HttpException(
-                  {
-                    code: codeOf[error.kind],
-                    message: error.message,
-                    ...(retryable.has(error.kind) && { retryable: true }),
-                  },
-                  statusOf[error.kind],
-                )
-              : error,
-          ),
+    return next.handle().pipe(
+      catchError((error: unknown) =>
+        throwError(() =>
+          error instanceof LibvirtAdapterError
+            ? new HttpException(
+                {
+                  code: codeOf[error.kind],
+                  message: error.message,
+                  ...(retryable.has(error.kind) && { retryable: true }),
+                },
+                statusOf[error.kind],
+              )
+            : error,
         ),
-      );
+      ),
+    );
   }
 }

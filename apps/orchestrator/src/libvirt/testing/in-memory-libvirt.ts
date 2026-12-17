@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
-import type {
-  HostId,
-  HostKind,
-  HostState,
-  HostSummary,
-  MachineRef,
+import {
+  type HostId,
+  type HostKind,
+  type HostState,
+  type HostSummary,
+  isMachineUuid,
+  type MachineRef,
 } from '../contracts/libvirt-host';
 import type { LibvirtHostsPort } from '../contracts/libvirt-hosts.port';
 import type {
@@ -38,7 +39,6 @@ import type {
 } from './inventory-seed';
 
 const MIB = 1024 * 1024;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** The ports of the libvirt adapter, the way a test can name a call to fail or hold. */
 export type InMemoryLibvirtCall =
@@ -741,7 +741,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
 
   async listVolumes(hostId: HostId, poolUuid: string, signal?: AbortSignal) {
     const host = await this.#read('listVolumes', hostId, poolUuid, signal);
-    const pool = UUID.test(poolUuid)
+    const pool = isMachineUuid(poolUuid)
       ? host.pools.get(poolUuid.toLowerCase())
       : undefined;
     if (!pool) throw new LibvirtAdapterError('NotFound');
@@ -792,7 +792,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   }
 
   #storedMachine(host: StoredHost, uuid: string): StoredMachine {
-    const machine = UUID.test(uuid)
+    const machine = isMachineUuid(uuid)
       ? host.machines.get(uuid.toLowerCase())
       : undefined;
     if (!machine) throw new LibvirtAdapterError('NotFound');

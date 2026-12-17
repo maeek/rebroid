@@ -3,6 +3,19 @@ export type HostId = string;
 
 export type HostKind = 'local' | 'ssh';
 
+/** What a host id looks like: Rebroid's generated ids and `local`. */
+export const hostIdPattern = /^[A-Za-z0-9_-]{1,80}$/;
+
+/** A libvirt machine UUID in its canonical text form, in either case. */
+export const machineUuidPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const isHostId = (value: unknown): value is HostId =>
+  typeof value === 'string' && hostIdPattern.test(value);
+
+export const isMachineUuid = (value: unknown): value is string =>
+  typeof value === 'string' && machineUuidPattern.test(value);
+
 /**
  * A machine is identified by its host and its libvirt UUID.
  * @public

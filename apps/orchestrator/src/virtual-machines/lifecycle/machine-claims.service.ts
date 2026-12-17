@@ -6,6 +6,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
+import { getErrorMessage } from '../../common/error-message';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
@@ -195,7 +196,9 @@ export class MachineClaims implements OnModuleInit, OnModuleDestroy {
       work = this.release({ hostId: event.hostId, uuid: event.uuid });
     }
     work?.catch((error: unknown) =>
-      this.logger.warn(`Updating the machine claims failed: ${String(error)}`),
+      this.logger.warn(
+        `Updating the machine claims failed: ${getErrorMessage(error)}`,
+      ),
     );
   }
 
@@ -205,7 +208,7 @@ export class MachineClaims implements OnModuleInit, OnModuleDestroy {
       .run('claims', () => this.repository.deleteHost(hostId))
       .catch((error: unknown) =>
         this.logger.warn(
-          `Dropping the claims of a removed host failed: ${String(error)}`,
+          `Dropping the claims of a removed host failed: ${getErrorMessage(error)}`,
         ),
       );
   }
