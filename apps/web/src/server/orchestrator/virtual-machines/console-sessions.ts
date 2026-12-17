@@ -17,13 +17,18 @@ import type { VmConsoleCapabilities } from '@/shared/permissions/vm-console'
 const consoleSessionPath = /^\/console\/vm\/sessions\/[0-9a-f-]{36}$/
 
 const staleConsoleGrant = () =>
-  new PublicActionError('Console authorization changed. Refresh and try again.', { code: 'forbidden', status: 403 })
+  new PublicActionError('Console authorization changed. Refresh and try again.', {
+    code: 'forbidden',
+    status: 403,
+    messageKey: 'errors.virtualMachines.consoleAuthorizationChanged'
+  })
 
 const assertRevocationComplete = (userId: string) => {
   if (hasPendingViewerRevocation(userId, 'vm-console')) {
     throw new PublicActionError('Console access is being updated. Try again shortly.', {
       code: 'upstream_unavailable',
-      status: 503
+      status: 503,
+      messageKey: 'errors.virtualMachines.consoleAccessUpdating'
     })
   }
 }
@@ -40,9 +45,9 @@ export const mintConsoleSession = async (
   hostIdParam: string,
   uuidParam: string
 ): Promise<VirtualMachineConsoleSession> => {
+  const { caller, abilities } = await authorizeVirtualMachines('openConsole')
   const hostId = parseRouteInput(routeResourceId, hostIdParam, 'Invalid host.')
   const uuid = parseRouteInput(z.uuid(), uuidParam, 'Invalid machine.')
-  const { caller, abilities } = await authorizeVirtualMachines('openConsole')
   const identity = await getCurrentSessionIdentity()
   if (identity.userId !== caller.userId) throw staleConsoleGrant()
   assertRevocationComplete(caller.userId)
@@ -67,7 +72,11 @@ export const mintConsoleSession = async (
   }
 
   if (!consoleSessionPath.test(minted.path)) {
-    throw new PublicActionError('The console session is not available.', { code: 'upstream_error', status: 502 })
+    throw new PublicActionError('The console session is not available.', {
+      code: 'upstream_error',
+      status: 502,
+      messageKey: 'errors.virtualMachines.consoleSessionUnavailable'
+    })
   }
   return {
     url: await browserOriginSocketUrl(minted.path),

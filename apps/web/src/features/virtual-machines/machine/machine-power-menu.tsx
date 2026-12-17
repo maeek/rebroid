@@ -12,21 +12,21 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { MutationButton } from '@/components/ui/mutation-button'
-import {
-  useVirtualMachineActionLabels,
-  virtualMachineActionIcons
-} from '@/features/applications/pages/devices/virtual-machine-actions'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineFullPageHref } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
-import type { ConfirmedVirtualMachineAction } from '../confirm-virtual-machine-action-dialog'
-import type { VirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
+import {
+  useVirtualMachineActionLabels,
+  virtualMachineActionIcons
+} from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
+import type { VirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import type {
   HostReadStatus,
   VirtualMachineLifecycleAction,
   VirtualMachineSummary
 } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import type { ConfirmedVirtualMachineAction } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 
 /**
  * The header's power button and menu. The button is the one quick action (Start, Resume or Shut down); the menu holds

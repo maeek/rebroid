@@ -113,6 +113,14 @@ describe('lifecycle actions', () => {
     expect(await action(hostId, uuid)).toMatchObject({ ok: true })
   })
 
+  it.each(lifecycleCases)('%s checks the account before the input', async (_name, action, permission) => {
+    signIn({ permissions: permissionsFor('virtual-machines:view') })
+    expect(await action('bad host!', 'not-a-uuid')).toMatchObject({ ok: false, error: { code: 'forbidden' } })
+    signIn({ permissions: permissionsFor('virtual-machines:view', permission) })
+    expect(await action('bad host!', 'not-a-uuid')).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('grants an administrator every action without stored permissions', async () => {
     signIn({ admin: true, permissions: {} as PermissionMap })
     answerWithMachine()

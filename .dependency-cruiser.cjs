@@ -6,6 +6,7 @@ const webFeatureDomains = [
   "platform",
   "settings",
   "shell",
+  "virtual-machines",
 ];
 const noCrossWebFeatureImports = webFeatureDomains.flatMap((fromDomain) =>
   webFeatureDomains
@@ -158,7 +159,7 @@ module.exports = {
       name: "rfb-only-through-orchestrator-virtual-machines",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/src/(?:virtual-machines|libvirt/integration)/|web/src/shared/ui/console-player/console-test-socket\\.ts$)|packages/(?!rfb/))",
+        path: "^(?:apps/(?!orchestrator/src/(?:virtual-machines|libvirt/integration)/|web/src/shared/ui/console-player/[^/]+\\.test-support\\.ts$)|packages/(?!rfb/))",
       },
       to: { path: "^(?:packages/rfb/|@rebroid/rfb(?:/|$))" },
     },

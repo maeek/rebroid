@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
+import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { rememberRecentAppAction } from '@/server/recent-apps/actions'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
@@ -11,21 +12,22 @@ import {
   virtualMachineRecentId,
   type VirtualMachineView
 } from '@/shared/model/machines/virtual-machine-links'
+import { isVirtualMachineOn } from '@/shared/model/machines/virtual-machine-power-actions'
+import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
+import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
-import { AdoptMachineDialog } from '../admin/adopt-machine-dialog'
-import { ownerName } from '../admin/raw-machine-model'
-import { useMachineOwnership } from '../admin/use-machine-ownership'
-import { VirtualMachineStateBadge } from '../admin/use-machine-state-badge'
 import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
-} from '../confirm-virtual-machine-action-dialog'
+} from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import { AdoptMachineDialog } from '../admin/adopt-machine-dialog'
+import { ownerName } from '../admin/raw-machine-model'
+import { useMachineOwnership } from '../admin/use-machine-ownership'
 import { VmDockedConsole } from '../console/vm-docked-console'
-import { useVirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
 import { MachineDetailsDialog } from './machine-details-dialog'
 import { MachineLayout, type MachineIdentity } from './machine-layout'
 import { MachinePowerMenu } from './machine-power-menu'
@@ -36,12 +38,10 @@ import {
   MachineSettingsSection
 } from './machine-sections'
 import { useLiveMachine } from './use-live-machine'
-import type { RawMachineXml } from '../admin/raw-machine-page-client'
+import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
-
-const runningStates = new Set(['running', 'blocked', 'paused', 'shutting-down'])
 
 const RememberMachine = ({ hostId, uuid }: { hostId: string; uuid: string }) => {
   useEffect(() => {
@@ -97,7 +97,7 @@ const Content = ({
   const [changingOwner, setChangingOwner] = useState(false)
   const name = virtualMachineName(machine)
   const inFlight = runner.shutdownInFlight(machine)
-  const stuck = runner.shutdownExpired(machine) && runningStates.has(machine.state) && abilities.stop
+  const stuck = runner.shutdownExpired(machine) && isVirtualMachineOn(machine.state) && abilities.stop
   const busy = runner.pending(machine) !== undefined
 
   const identity: MachineIdentity = {
@@ -108,16 +108,12 @@ const Content = ({
     host: host.name,
     badge: (
       <VirtualMachineStateBadge
-        machine={machine}
-        inFlightShutdown={inFlight}
-        stale={host.stale}
+        state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}
       />
     ),
     textBadge: (
       <VirtualMachineStateBadge
-        machine={machine}
-        inFlightShutdown={inFlight}
-        stale={host.stale}
+        state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}
         variant='text'
         className='text-2xs/3'
       />

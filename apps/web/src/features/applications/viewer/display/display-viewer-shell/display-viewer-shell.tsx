@@ -14,9 +14,9 @@ import { MobileViewerControls } from '@/features/applications/viewer/display/vie
 import { ViewerControlProvider } from '@/features/applications/viewer/display/viewer-control-bar/viewer-control-context'
 import { usePinnedViewer } from '@/features/applications/viewer/mini-player/pinned-viewer-context'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { MobileViewerHeaderSlot } from '@/shared/ui/device-page/mobile-viewer-header-slot'
 import { DisplayViewerLayout } from './display-viewer-layout'
 import { useViewerMiniPlayer } from './hooks/use-viewer-mini-player'
-import { MobileViewerHeaderSlot } from './mobile-viewer-header-slot'
 import { ViewerClipboard } from './surface/viewer-clipboard'
 
 type DisplayViewerShellProps = {

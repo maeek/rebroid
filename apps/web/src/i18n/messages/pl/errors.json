@@ -110,7 +110,7 @@
     "restore_requires_supervisor": "Ta instalacja nie może być przywracana z konsoli. Użyj przywracania z wiersza poleceń na zatrzymanym stosie.",
     "upstream_error": "Usługa platformy jest niedostępna. Spróbuj ponownie lub poproś administratora platformy o sprawdzenie stanu usług.",
     "unavailable": "Usługa platformy jest niedostępna. Spróbuj ponownie lub poproś administratora platformy o sprawdzenie stanu usług.",
-    "open_machine_quota_exceeded": "Osiągnięto limit otwartych maszyn.",
+    "open_machine_quota_exceeded": "Osiągnięto limit otwartych maszyn. Uruchomione urządzenia wliczają się do limitu.",
     "console_unavailable_state": "Konsola jest niedostępna w obecnym stanie maszyny.",
     "console_setup_required": "Maszyna wymaga konfiguracji konsoli, zanim konsola się otworzy.",
     "console_restart_required": "Konfiguracja konsoli zaczyna działać przy następnym uruchomieniu maszyny.",
@@ -127,5 +127,11 @@
     "alreadyRegistered": "To urządzenie jest już zarejestrowane.",
     "notFound": "Nie znaleziono urządzenia zewnętrznego.",
     "connectionChanged": "Sprawdź bieżące połączenie z urządzeniem i szczegóły weryfikacji."
+  },
+  "virtualMachines": {
+    "consoleAuthorizationChanged": "Uprawnienia do konsoli uległy zmianie. Odśwież stronę i spróbuj ponownie.",
+    "consoleAccessUpdating": "Dostęp do konsoli jest aktualizowany. Spróbuj ponownie za chwilę.",
+    "consoleSessionUnavailable": "Sesja konsoli jest niedostępna.",
+    "hostNotFound": "Nie znaleziono hosta."
   }
 }

@@ -1,3 +1,4 @@
+import { isVirtualMachineOff } from './virtual-machine-power-actions'
 import type { MachineStateTone } from './machine-state-tone'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 
@@ -62,8 +63,7 @@ export const virtualMachineState = (
   summary: Pick<MachineSummary, 'state' | 'stateReason'>,
   { inFlightShutdown = false, stale = false }: { inFlightShutdown?: boolean; stale?: boolean } = {}
 ): VirtualMachineState => {
-  const stopped = summary.state === 'shutoff' || summary.state === 'crashed'
-  const labelKey = inFlightShutdown && !stopped ? 'shuttingDown' : stateKeys[summary.state]
+  const labelKey = inFlightShutdown && !isVirtualMachineOff(summary.state) ? 'shuttingDown' : stateKeys[summary.state]
   const reasonKey = labelKey === 'paused' && isPausedReason(summary.stateReason) ? summary.stateReason : undefined
   return { labelKey, tone: stale ? 'muted' : stateTones[labelKey], reasonKey, stale }
 }

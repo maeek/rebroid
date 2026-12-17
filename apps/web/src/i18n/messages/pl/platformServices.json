@@ -25,7 +25,7 @@
     },
     "firewall": {
       "title": "Agent zapory",
-      "description": "Egzekwowanie zasad dostępu do sieci.",
+      "description": "Egzekwowanie zasad dostępu do sieci. Obejmuje wyłącznie urządzenia wirtualne, nie maszyny wirtualne.",
       "summary": "Uzgadnianie zasad sieciowych"
     }
   },

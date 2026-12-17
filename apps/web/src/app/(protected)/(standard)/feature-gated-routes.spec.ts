@@ -5,18 +5,22 @@ import VirtualMachinePage from '@/app/(protected)/(standard)/machines/vm/[hostId
 import ExternalAdbPage from '@/app/(protected)/(standard)/platform/external-adb/page'
 import OcrPage from '@/app/(protected)/(standard)/platform/ocr/page'
 import FirewallPage from '@/app/(protected)/(standard)/security/firewall/page'
+import RawMachinePage from '@/app/(protected)/(standard)/virtual-machines/machines/[hostId]/[uuid]/page'
 import RawMachinesPage from '@/app/(protected)/(standard)/virtual-machines/machines/page'
 import NetworksPage from '@/app/(protected)/(standard)/virtual-machines/networks/page'
 import StoragePoolVolumesPage from '@/app/(protected)/(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]/page'
 import StoragePoolsPage from '@/app/(protected)/(standard)/virtual-machines/storage-pools/page'
+import VmViewerPage from '@/app/(protected)/viewer/vm/[hostId]/[uuid]/page'
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import { OcrPageEntry } from '@/features/platform/pages/ocr/page-entry'
 import { ExternalAdbPageEntry } from '@/features/settings/casting/pages/external-adb/page-entry'
 import { NetworksPageEntry } from '@/features/virtual-machines/admin/networks-page-entry'
+import { RawMachinePageEntry } from '@/features/virtual-machines/admin/raw-machine-page-entry'
 import { RawMachinesPageEntry } from '@/features/virtual-machines/admin/raw-machines-page-entry'
 import { StoragePoolsPageEntry } from '@/features/virtual-machines/admin/storage-pools-page-entry'
 import { VolumesPageEntry } from '@/features/virtual-machines/admin/volumes-page-entry'
 import { VirtualMachinePageEntry } from '@/features/virtual-machines/machine/machine-page-entry'
+import { getCurrentUser } from '@/server/auth/authorization'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
@@ -26,8 +30,10 @@ vi.mock('next/navigation', () => ({
   })
 }))
 vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
+vi.mock('@/server/auth/authorization', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('@/features/virtual-machines/machine/machine-page-entry', () => ({ VirtualMachinePageEntry: () => null }))
+vi.mock('@/features/virtual-machines/admin/raw-machine-page-entry', () => ({ RawMachinePageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/raw-machines-page-entry', () => ({ RawMachinesPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/networks-page-entry', () => ({ NetworksPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/storage-pools-page-entry', () => ({ StoragePoolsPageEntry: () => null }))
@@ -66,6 +72,17 @@ describe('feature-gated routes', () => {
       'Raw virtual machines',
       RawMachinesPage,
       RawMachinesPageEntry,
+      'feature.virtual-machines',
+      'virtual-machines',
+      'block_new'
+    ],
+    [
+      'Raw virtual machine',
+      () =>
+        RawMachinePage({
+          params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' })
+        }),
+      RawMachinePageEntry,
       'feature.virtual-machines',
       'virtual-machines',
       'block_new'
@@ -124,4 +141,12 @@ describe('feature-gated routes', () => {
       await expect(page()).resolves.toMatchObject({ type: entry })
     }
   )
+
+  it('blocks the full-page virtual machine console when the feature is absent', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValueOnce({ effectivePermissions: [], isPlatformAdmin: true } as never)
+    vi.mocked(orchestratorSettingsClient.getFeatures).mockResolvedValueOnce({ revision: 1, features: [] })
+    await expect(
+      VmViewerPage({ params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }) })
+    ).rejects.toThrow('not-found')
+  })
 })

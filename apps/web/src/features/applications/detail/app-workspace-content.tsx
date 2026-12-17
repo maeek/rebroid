@@ -5,7 +5,7 @@ import { AppViewerActions } from '@/features/applications/viewer/actions/app-vie
 import { AppViewerHeading } from '@/features/applications/viewer/components/heading'
 import { RuntimeToolsPanel } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tools-panel'
 import { hasPermission } from '@/shared/permissions/permissions'
-import { AppResourceLayout } from './app-resource-layout'
+import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { AppResourceNavigation } from './app-resource-navigation'
 import { useApplicationViewerApp } from './application-viewer-context'
 import type { RuntimeToolId } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tool-definitions'

@@ -22,33 +22,40 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { formatBytes } from '@/lib/format-bytes'
+import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { CodeViewer } from '@/shared/ui/code-viewer'
 import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
+import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
-} from '../confirm-virtual-machine-action-dialog'
-import { useVirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
+} from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
-import { hostName, lifecycleActionsFor, machineTitle, ownerName, quickActionFor } from './raw-machine-model'
+import {
+  hostName,
+  lifecycleActionsFor,
+  machineTitle,
+  ownerName,
+  quickActionFor,
+  type RawMachineXml
+} from './raw-machine-model'
 import { ConsoleReadinessSection, HardwareSection } from './raw-machine-sections'
 import { vmConsolePath, vmMachinePath } from './raw-machines-grid'
 import { ReleaseMachineDialog } from './release-machine-dialog'
 import { useMachineOwnership } from './use-machine-ownership'
-import { VirtualMachineStateBadge } from './use-machine-state-badge'
 import type {
   VirtualMachineDetailRead,
   VirtualMachineLifecycleAction,
-  VirtualMachineList,
-  VirtualMachineXml
+  VirtualMachineList
 } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 
@@ -70,9 +77,6 @@ const firmwareText = (
   if (firmware.type === 'bios') return t('bios')
   return t(firmware.secureBoot ? 'uefiSecure' : 'uefi')
 }
-
-/** The XML the server read for this page, or why there is none. */
-export type RawMachineXml = { xml: VirtualMachineXml } | { failed: true } | { restricted: true }
 
 const Content = ({
   detail,
@@ -129,9 +133,7 @@ const Content = ({
       label: tIdentity('state'),
       value: (
         <VirtualMachineStateBadge
-          machine={machine}
-          inFlightShutdown={inFlight}
-          stale={host.stale}
+          state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}
         />
       )
     },

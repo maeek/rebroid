@@ -11,7 +11,7 @@ import { actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { RawMachinePageClient } from './raw-machine-page-client'
 import { previewAccounts, previewDetail, previewList } from './raw-machines-preview'
-import type { RawMachineXml } from './raw-machine-page-client'
+import type { RawMachineXml } from './raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
 vi.mock('@/hooks/use-toast', async importOriginal => ({

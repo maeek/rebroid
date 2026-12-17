@@ -20,7 +20,7 @@ import {
   availableVirtualMachineActions,
   useVirtualMachineActionLabels,
   virtualMachineActionIcons
-} from './virtual-machine-actions'
+} from '@/shared/ui/virtual-machine-actions/virtual-machine-actions'
 import type { VirtualMachineSelection } from './virtual-machine-tile'
 import type { VirtualMachineLifecycleAction } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'

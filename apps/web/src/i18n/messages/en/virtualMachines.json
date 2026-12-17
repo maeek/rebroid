@@ -483,7 +483,7 @@
       "from": "From addresses",
       "fromDescription": "Optional. Source addresses allowed to use the key, separated by commas.",
       "sshd": "sshd_config block",
-      "sshdDescription": "Optional hardening for the host's SSH user.",
+      "sshdDescription": "Restricts the host's SSH user to the libvirt connection.",
       "copy": "Copy {what}",
       "loadFailed": "Could not load the key",
       "pending": "A new key is waiting for its first connection. The old key stays in use until a connection with the new key succeeds."

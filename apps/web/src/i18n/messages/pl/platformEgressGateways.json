@@ -20,7 +20,7 @@
   "page": {
     "section": "Sieć",
     "title": "Bramy wyjściowe",
-    "description": "Kieruj ruch internetowy urządzeń przez kontenery VPN, które już uruchamiasz.",
+    "description": "Kieruj ruch internetowy urządzeń przez kontenery VPN, które już uruchamiasz. Obejmuje wyłącznie urządzenia wirtualne, nie maszyny wirtualne.",
     "loadFailureTitle": "Nie udało się wczytać bram wyjściowych",
     "loadFailureDescription": "Spróbuj ponownie za chwilę. Jeśli usługa środowiska uruchomieniowego nadal nie działa, sprawdź stan systemu."
   },

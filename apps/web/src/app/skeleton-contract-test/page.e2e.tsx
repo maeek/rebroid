@@ -759,9 +759,17 @@ export default async function SkeletonContractPage({
     )
   if (editor === 'vm-mini-player') return <VmMiniPlayerPreview abilities={params.abilities} />
   if (editor?.startsWith('vm-inventory-'))
-    return <VmInventoryPreview variant={editor.slice('vm-inventory-'.length) as VmInventoryPreviewVariant} />
+    return (
+      <ConsoleShellPreview>
+        <VmInventoryPreview variant={editor.slice('vm-inventory-'.length) as VmInventoryPreviewVariant} />
+      </ConsoleShellPreview>
+    )
   if (editor?.startsWith('vm-hosts-'))
-    return <HostsPreview variant={editor.slice('vm-hosts-'.length) as HostsPreviewVariant} />
+    return (
+      <ConsoleShellPreview>
+        <HostsPreview variant={editor.slice('vm-hosts-'.length) as HostsPreviewVariant} />
+      </ConsoleShellPreview>
+    )
   if (editor === 'scheduler') return <ScheduledTasksPreview />
   if (editor === 'scheduler-machines') return <ScheduledTasksMachinesPreview />
   if (editor === 'scheduler-loading') return <ScheduledTasksPageSkeleton />

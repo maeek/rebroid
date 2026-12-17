@@ -4,14 +4,11 @@ import { useContext, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { createPortal } from 'react-dom'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AppIconSkeleton } from '@/features/applications/components/app-icon-skeleton'
-import { AppDeviceLayout } from '@/features/applications/detail/app-device-layout'
-import { AppResourceLayout } from '@/features/applications/detail/app-resource-layout'
-import {
-  MobileDeviceActionSlot,
-  MobileDeviceViewerButton
-} from '@/features/applications/detail/mobile-device-action-slot'
 import { virtualMachineViewHref, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
+import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
+import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
+import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
+import { MobileDeviceActionSlot, MobileDeviceViewerButton } from '@/shared/ui/device-page/mobile-device-action-slot'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
