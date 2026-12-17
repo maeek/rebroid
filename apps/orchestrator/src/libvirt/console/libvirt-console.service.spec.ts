@@ -32,7 +32,10 @@ const REF = { hostId: 'local', uuid: UUID };
 const FIXTURE_SOCKET = '/var/lib/libvirt/qemu/domain-3-console-test/vnc.sock';
 
 describe('LibvirtConsoleService', () => {
-  const root = mkdtempSync(join(tmpdir(), 'rb-'));
+  // macOS caps Unix socket paths at 104 bytes and its tmpdir is long, so use /tmp there.
+  const root = mkdtempSync(
+    join(process.platform === 'darwin' ? '/tmp' : tmpdir(), 'rb-'),
+  );
   const qemuDir = join(root, 'qemu');
   const runDir = join(qemuDir, 'domain-3-console-test');
   const socketPath = join(runDir, 'vnc.sock');
