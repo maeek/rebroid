@@ -266,6 +266,28 @@ describe('ConsolePlayer states', () => {
   })
 })
 
+describe('ConsolePlayer in the mini-player', () => {
+  it('shows only the screen, scaled to fit, and reports why it closed', async () => {
+    const onClosure = vi.fn()
+    const { player } = renderPlayer({ variant: 'mini', onClosure })
+    await connected(player)
+    expect(screen.queryByRole('button', { name: 'Send keys' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+    expect(onClosure).toHaveBeenLastCalledWith(null)
+    act(() => FakeConsoleSocket.last.serverClose(1000, 'machine_stopped'))
+    await screen.findByText('The virtual machine stopped.')
+    expect(onClosure).toHaveBeenLastCalledWith('machine_stopped')
+  })
+
+  it('offers the pin action in the toolbar only when the caller has a mini-player', async () => {
+    const onPin = vi.fn()
+    const { player } = renderPlayer({ onPin })
+    await connected(player)
+    fireEvent.click(screen.getByRole('button', { name: 'Show in mini-player' }))
+    expect(onPin).toHaveBeenCalledOnce()
+  })
+})
+
 describe('ConsolePlayer closes', () => {
   const closeWith = async (code: number, reason: string, props: Partial<ConsolePlayerProps> = {}) => {
     const rendered = renderPlayer(props)

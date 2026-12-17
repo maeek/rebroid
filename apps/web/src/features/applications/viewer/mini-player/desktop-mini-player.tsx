@@ -18,6 +18,8 @@ const headerButtonClassName = 'size-6 [&_svg]:size-3.5'
 
 type DesktopMiniPlayerProps = {
   name: string
+  /** Why the player shows nothing, such as a console that closed. It sits beside the name. */
+  status?: string
   expanded: boolean
   canExpand: boolean
   aspectRatio?: number
@@ -36,6 +38,7 @@ type DesktopMiniPlayerProps = {
 
 export const DesktopMiniPlayer = ({
   name,
+  status,
   expanded,
   canExpand,
   aspectRatio = 9 / 16,
@@ -186,6 +189,14 @@ export const DesktopMiniPlayer = ({
           >
             {name}
           </span>
+          {status ? (
+            <span
+              className='truncate text-xs text-foreground-muted'
+              title={status}
+            >
+              {status}
+            </span>
+          ) : null}
         </div>
         {!inlineStyle && expanded && expandedActions}
         {!inlineStyle && expanded && (

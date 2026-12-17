@@ -8,6 +8,7 @@ import {
   IconDotsVertical,
   IconExternalLink,
   IconKeyboard,
+  IconPictureInPicture,
   IconPlugConnectedX,
   IconCommand
 } from '@tabler/icons-react'
@@ -49,6 +50,7 @@ type ConsoleToolbarProps = {
   keyboardLayout?: string
   fullscreen: boolean
   fullPageHref?: string
+  onPin?: () => void
   onSendChord: (chord: ConsoleChord) => void
   onSendClipboard: (text: string) => void
   onScaling: (mode: ConsoleScalingMode) => void
@@ -98,6 +100,7 @@ export const ConsoleToolbar = ({
   keyboardLayout,
   fullscreen,
   fullPageHref,
+  onPin,
   onSendChord,
   onSendClipboard,
   onScaling,
@@ -207,6 +210,14 @@ export const ConsoleToolbar = ({
           >
             {fullscreen ? <IconArrowsMinimize /> : <IconArrowsMaximize />}
           </IconAction>
+          {onPin ? (
+            <IconAction
+              label={t('pin')}
+              onClick={onPin}
+            >
+              <IconPictureInPicture />
+            </IconAction>
+          ) : null}
           {fullPageHref ? (
             <Tooltip>
               <TooltipTrigger asChild>

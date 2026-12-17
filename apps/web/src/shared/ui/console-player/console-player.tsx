@@ -1,8 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  useCallback,
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { cn } from '@/lib/utils'
@@ -31,6 +41,36 @@ import type { ConsoleScreenHandle } from './console-screen'
 
 /** noVNC loads in the browser only, so it never reaches the server bundle. */
 const ConsoleScreen = dynamic(() => import('./console-screen'), { ssr: false })
+
+/** A state in the mini-player's small frame: the title, and the first action, which shows once the player expands. */
+const MiniState = ({ title, actions }: { title: ReactNode; actions?: StateViewAction[] }) => {
+  const action = actions?.[0]
+  return (
+    <div className='flex max-w-full flex-col items-center gap-2 p-2 text-center'>
+      <p className='text-xs text-balance text-foreground-muted'>{title}</p>
+      {action ? (
+        <Button
+          size='sm'
+          variant='outline'
+          disabled={action.pending}
+          onClick={action.onClick}
+        >
+          {action.label}
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+const StatePanel = ({ mini, ...props }: ComponentProps<typeof StateView> & { mini: boolean }) =>
+  mini ? (
+    <MiniState
+      title={props.title}
+      actions={props.actions}
+    />
+  ) : (
+    <StateView {...props} />
+  )
 
 /** The viewport height the player leaves for the page header. */
 const headerAllowance = 56
@@ -84,6 +124,12 @@ export type ConsolePlayerProps = {
   fullPageHref?: string
   /** Fill the parent's height, as the full-page route does, with no splitter. */
   fill?: boolean
+  /** `mini` shows only the screen, scaled to fit and filling its parent, for the mini-player. */
+  variant?: 'inline' | 'mini'
+  /** Moves the console to the mini-player. Omit it where there is none. */
+  onPin?: () => void
+  /** Tells the caller why the console is closed, or null while it is not. */
+  onClosure?: (closure: ConsoleClosure | null) => void
   className?: string
 }
 
@@ -103,8 +149,12 @@ export const ConsolePlayer = ({
   keyboardLayout,
   fullPageHref,
   fill = false,
+  variant = 'inline',
+  onPin,
+  onClosure,
   className
 }: ConsolePlayerProps) => {
+  const mini = variant === 'mini'
   const t = useTranslations('virtualMachines.console')
   const failureText = useFailureText()
   const [phase, setPhase] = useState<Phase>({ kind: 'minting' })
@@ -176,7 +226,7 @@ export const ConsolePlayer = ({
   const control = (session?.capabilities.control ?? capabilities.control) && !inputBlocked
   const viewOnly = !control
   const resizeDisabled = !(session?.capabilities.control ?? capabilities.control) || automation?.active === true
-  const effectiveScaling = scaling === 'resize' && resizeDisabled ? 'fit' : scaling
+  const effectiveScaling = mini || (scaling === 'resize' && resizeDisabled) ? 'fit' : scaling
   const shownHeight = clampConsoleHeight(height, max)
 
   const changeHeight = (next: number) => {
@@ -203,7 +253,8 @@ export const ConsolePlayer = ({
     if (shownBlock) {
       const own = blockActions?.[shownBlock] ?? []
       return (
-        <StateView
+        <StatePanel
+          mini={mini}
           scope='grid'
           kind={shownBlock === 'stopped' ? 'not-applicable' : 'unavailable'}
           title={t(`state.${shownBlock}.title`)}
@@ -214,7 +265,8 @@ export const ConsolePlayer = ({
     }
     if (phase.kind === 'failed') {
       return (
-        <StateView
+        <StatePanel
+          mini={mini}
           scope='grid'
           kind='error'
           title={t('state.failed.title')}
@@ -225,7 +277,8 @@ export const ConsolePlayer = ({
     }
     if (phase.kind === 'closed') {
       return (
-        <StateView
+        <StatePanel
+          mini={mini}
           scope='grid'
           kind={unavailableClosures.includes(phase.closure) ? 'unavailable' : 'not-applicable'}
           title={t(`closed.${phase.closure}`)}
@@ -235,7 +288,8 @@ export const ConsolePlayer = ({
     }
     if (phase.kind === 'disconnected') {
       return (
-        <StateView
+        <StatePanel
+          mini={mini}
           scope='grid'
           kind='not-applicable'
           title={t('state.disconnected.title')}
@@ -248,8 +302,11 @@ export const ConsolePlayer = ({
 
   const statePanel = stateContent()
   const connecting = !shownBlock && (phase.kind === 'minting' || phase.kind === 'connecting')
-  const fills = fill || fullscreen
+  const fills = fill || fullscreen || mini
   const phaseName = shownBlock ? 'blocked' : phase.kind
+  const closure = phase.kind === 'closed' && !shownBlock ? phase.closure : null
+  const reportClosure = useEffectEvent((value: ConsoleClosure | null) => onClosure?.(value))
+  useEffect(() => reportClosure(closure), [closure])
 
   return (
     <div
@@ -265,26 +322,29 @@ export const ConsolePlayer = ({
         className
       )}
     >
-      <ConsoleToolbar
-        connected={phase.kind === 'connected' && !shownBlock}
-        viewOnly={viewOnly}
-        control={session?.capabilities.control ?? capabilities.control}
-        clipboardCapability={session?.capabilities.clipboard ?? capabilities.clipboard}
-        clipboardInfo={session ? { ...clipboard, state: session.clipboard } : clipboard}
-        clipboardReceived={received}
-        scaling={effectiveScaling}
-        resizeDisabled={resizeDisabled}
-        keyboardLayout={keyboardLayout}
-        fullscreen={fullscreen}
-        fullPageHref={fullPageHref}
-        onSendChord={chord => screen.current?.sendChord(chord)}
-        onSendClipboard={text => screen.current?.pasteClipboard(text)}
-        onScaling={setScaling}
-        onToggleFullscreen={toggleFullscreen}
-        onKeyboard={() => keyboard.current?.focus()}
-        onDisconnect={() => setPhase({ kind: 'disconnected' })}
-      />
-      {automation?.active ? (
+      {mini ? null : (
+        <ConsoleToolbar
+          connected={phase.kind === 'connected' && !shownBlock}
+          viewOnly={viewOnly}
+          control={session?.capabilities.control ?? capabilities.control}
+          clipboardCapability={session?.capabilities.clipboard ?? capabilities.clipboard}
+          clipboardInfo={session ? { ...clipboard, state: session.clipboard } : clipboard}
+          clipboardReceived={received}
+          scaling={effectiveScaling}
+          resizeDisabled={resizeDisabled}
+          keyboardLayout={keyboardLayout}
+          fullscreen={fullscreen}
+          fullPageHref={fullPageHref}
+          onSendChord={chord => screen.current?.sendChord(chord)}
+          onSendClipboard={text => screen.current?.pasteClipboard(text)}
+          onScaling={setScaling}
+          onToggleFullscreen={toggleFullscreen}
+          onKeyboard={() => keyboard.current?.focus()}
+          onDisconnect={() => setPhase({ kind: 'disconnected' })}
+          onPin={onPin}
+        />
+      )}
+      {automation?.active && !mini ? (
         <Notice
           className='rounded-none border-x-0'
           description={inputBlocked ? t('automation.blocked') : t('automation.active')}
@@ -311,7 +371,8 @@ export const ConsolePlayer = ({
         ) : null}
         {connecting ? (
           <div className='absolute inset-0 flex items-center justify-center bg-surface/90'>
-            <StateView
+            <StatePanel
+              mini={mini}
               scope='grid'
               kind='loading'
               title={t('state.connecting.title')}

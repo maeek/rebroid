@@ -610,6 +610,7 @@
       "fullscreen": "Pełny ekran",
       "exitFullscreen": "Wyjdź z pełnego ekranu",
       "openFullPage": "Otwórz na całej stronie",
+      "pin": "Pokaż w miniodtwarzaczu",
       "disconnect": "Rozłącz",
       "more": "Więcej działań konsoli"
     },
@@ -692,6 +693,10 @@
       "tcp-listen": "Serwer VNC nasłuchuje na TCP.",
       "not-shared": "Gniazdo VNC nie jest udostępnione.",
       "outside-mounts": "Gniazdo VNC jest poza zamontowanymi katalogami."
+    },
+    "pinned": {
+      "title": "Konsola jest w miniodtwarzaczu",
+      "action": "Pokaż tutaj"
     },
     "closed": {
       "machine_stopped": "Maszyna wirtualna się zatrzymała.",

@@ -132,6 +132,7 @@ import {
 import { ReorderRefreshDisclosurePreview } from './reorder-refresh-disclosure-preview'
 import { SkeletonContractFixture } from './skeleton-contract-fixture'
 import { VmMachinePreview } from './vm-machine-preview'
+import { VmMiniPlayerPreview } from './vm-mini-player-preview'
 import { WorkspaceSearchPreview } from './workspace-search-preview'
 
 export const dynamic = 'force-dynamic'
@@ -756,6 +757,7 @@ export default async function SkeletonContractPage({
         />
       </ConsoleShellPreview>
     )
+  if (editor === 'vm-mini-player') return <VmMiniPlayerPreview abilities={params.abilities} />
   if (editor?.startsWith('vm-inventory-'))
     return <VmInventoryPreview variant={editor.slice('vm-inventory-'.length) as VmInventoryPreviewVariant} />
   if (editor?.startsWith('vm-hosts-'))

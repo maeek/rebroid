@@ -4,11 +4,14 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { MiniPlayerDisplay } from './mini-player-display'
 import { MiniPlayerLauncher } from './mini-player-launcher'
-import { PinnedViewerContext, type DockedViewer } from './pinned-viewer-context'
+import { PinnedViewerContext, type DockedViewer, type DockedVmConsole } from './pinned-viewer-context'
+import { VmMiniPlayerDisplay } from './vm-mini-player-display'
 
 type ViewerEntry = { registration: symbol; viewer: DockedViewer; attached: boolean; generationOffset: number }
+type VmEntry = { registration: symbol; vm: DockedVmConsole; attached: boolean }
 type ViewerState = {
   viewers: Record<string, ViewerEntry>
+  vms: Record<string, VmEntry>
   pinned?: string
   restoring?: string
   expanded: boolean
@@ -19,12 +22,13 @@ const closePlayer = (state: ViewerState) => ({
   pinned: undefined,
   restoring: undefined,
   expanded: false,
-  viewers: Object.fromEntries(Object.entries(state.viewers).filter(([, viewer]) => viewer.attached))
+  viewers: Object.fromEntries(Object.entries(state.viewers).filter(([, viewer]) => viewer.attached)),
+  vms: Object.fromEntries(Object.entries(state.vms).filter(([, entry]) => entry.attached))
 })
 
 export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
   const isDesktop = useDesktopViewport() === true
-  const [state, setState] = useState<ViewerState>({ viewers: {}, expanded: false })
+  const [state, setState] = useState<ViewerState>({ viewers: {}, vms: {}, expanded: false })
   const [hostElements] = useState(() => new Map<string, HTMLDivElement>())
   const currentState = useRef(state)
   useLayoutEffect(() => {
@@ -75,9 +79,28 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
     })
   }, [])
 
+  const registerVm = useCallback((registration: symbol, vm: DockedVmConsole) => {
+    setState(current => {
+      const next = { ...current, vms: { ...current.vms, [vm.id]: { registration, vm, attached: true } } }
+      return current.restoring === vm.id ? closePlayer(next) : next
+    })
+  }, [])
+
+  const unregisterVm = useCallback((registration: symbol) => {
+    setState(current => {
+      const entry = Object.entries(current.vms).find(([, value]) => value.registration === registration)
+      if (!entry) return current
+      const [id, value] = entry
+      const vms = { ...current.vms }
+      if (current.pinned === id) vms[id] = { ...value, attached: false }
+      else delete vms[id]
+      return { ...current, vms }
+    })
+  }, [])
+
   // Pins a registered viewer as the mini player on any screen size, for pages that ask for one explicitly.
   const pin = useCallback((id: string) => {
-    setState(current => (current.viewers[id] ? { ...closePlayer(current), pinned: id } : current))
+    setState(current => (current.viewers[id] || current.vms[id] ? { ...closePlayer(current), pinned: id } : current))
   }, [])
   const closePinned = useCallback(() => setState(closePlayer), [])
 
@@ -89,7 +112,9 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
   )
 
   const restore = useCallback((id: string) => {
-    setState(current => (current.viewers[id]?.attached ? closePlayer(current) : { ...current, restoring: id }))
+    setState(current =>
+      current.viewers[id]?.attached || current.vms[id]?.attached ? closePlayer(current) : { ...current, restoring: id }
+    )
   }, [])
 
   const requestFullscreen = useCallback(
@@ -109,12 +134,26 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
       getSession,
       register,
       unregister,
+      registerVm,
+      unregisterVm,
       minimize,
       restore,
       requestFullscreen,
       isFullscreenHost: (appId: string, element: Element) => hostElements.get(appId) === element
     }),
-    [isDesktop, activePin, getSession, hostElements, register, unregister, minimize, restore, requestFullscreen]
+    [
+      isDesktop,
+      activePin,
+      getSession,
+      hostElements,
+      register,
+      unregister,
+      registerVm,
+      unregisterVm,
+      minimize,
+      restore,
+      requestFullscreen
+    ]
   )
 
   return (
@@ -125,6 +164,23 @@ export const PinnedViewerProvider = ({ children }: { children: ReactNode }) => {
         pin={pin}
         closePinned={closePinned}
       />
+      {Object.entries(state.vms).map(([id, entry]) => {
+        const floating = activePin === id
+        if (!floating && !entry.attached) return null
+        return (
+          <VmMiniPlayerDisplay
+            key={id}
+            vm={entry.vm}
+            attached={entry.attached}
+            floating={floating}
+            expanded={floating && state.expanded}
+            onExpandedChange={expanded => setState(current => ({ ...current, expanded }))}
+            onRestore={() => restore(id)}
+            onClose={() => setState(closePlayer)}
+            onPin={isDesktop ? () => minimize(id) : undefined}
+          />
+        )
+      })}
       {Object.entries(state.viewers).map(([id, entry]) => {
         const floating = activePin === id
         if (!floating && !entry.attached) return null

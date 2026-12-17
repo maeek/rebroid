@@ -610,6 +610,7 @@
       "fullscreen": "Fullscreen",
       "exitFullscreen": "Exit fullscreen",
       "openFullPage": "Open full page",
+      "pin": "Show in mini-player",
       "disconnect": "Disconnect",
       "more": "More console actions"
     },
@@ -692,6 +693,10 @@
       "tcp-listen": "The VNC server listens on TCP.",
       "not-shared": "The VNC socket is not shared.",
       "outside-mounts": "The VNC socket is outside the mounted directories."
+    },
+    "pinned": {
+      "title": "The console is in the mini-player",
+      "action": "Show here"
     },
     "closed": {
       "machine_stopped": "The virtual machine stopped.",

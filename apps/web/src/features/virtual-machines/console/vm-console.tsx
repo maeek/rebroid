@@ -11,7 +11,7 @@ import {
   consoleAutomationQueryKey,
   readVirtualMachines
 } from '@/shared/model/virtual-machines/virtual-machine-cache'
-import { ConsolePlayer } from '@/shared/ui/console-player/console-player'
+import { ConsolePlayer, type ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
 import { useVirtualMachineConsoleInfo, virtualMachineRoute } from './use-console-info'
 import type { VirtualMachineConsoleSession, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { ConsoleAutomationStates } from '@/shared/model/virtual-machines/virtual-machine-cache'
@@ -33,6 +33,9 @@ type VmConsoleProps = {
   /** The host's page, which an administrator gets when the host refuses the console channel. */
   hostHref?: string
   fill?: boolean
+  variant?: ConsolePlayerProps['variant']
+  onPin?: () => void
+  onClosure?: ConsolePlayerProps['onClosure']
   className?: string
 }
 
@@ -48,6 +51,9 @@ export const VmConsole = ({
   fullPageHref,
   hostHref,
   fill,
+  variant,
+  onPin,
+  onClosure,
   className
 }: VmConsoleProps) => {
   const t = useTranslations('virtualMachines.console')
@@ -141,6 +147,9 @@ export const VmConsole = ({
       keyboardLayout={consoleInfo.keyboardLayout}
       fullPageHref={fullPageHref}
       fill={fill}
+      variant={variant}
+      onPin={onPin}
+      onClosure={onClosure}
       className={className}
     />
   )

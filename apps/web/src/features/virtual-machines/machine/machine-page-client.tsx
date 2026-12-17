@@ -24,7 +24,7 @@ import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
 } from '../confirm-virtual-machine-action-dialog'
-import { VmConsole } from '../console/vm-console'
+import { VmDockedConsole } from '../console/vm-docked-console'
 import { useVirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
 import { MachineDetailsDialog } from './machine-details-dialog'
 import { MachineLayout, type MachineIdentity } from './machine-layout'
@@ -127,7 +127,7 @@ const Content = ({
   let screen: ReactNode = viewer
   if (!screen && abilities.openConsole) {
     screen = (
-      <VmConsole
+      <VmDockedConsole
         hostId={machine.hostId}
         uuid={machine.uuid}
         initial={detail}

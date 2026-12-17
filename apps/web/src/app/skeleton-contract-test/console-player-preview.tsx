@@ -1,6 +1,7 @@
 'use client'
 
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { actionOk } from '@/shared/actions/action-result'
 import { ConsolePlayer, type ConsolePlayerProps } from '@/shared/ui/console-player/console-player'
 import type { ConsoleSession } from '@/shared/ui/console-player/console-session'
 
@@ -233,6 +234,20 @@ const installPreviewSocket = (state: PreviewState) => {
 const blockFor = (state: PreviewState) => {
   if (state === 'stopped') return 'stopped'
   return state === 'setup' ? 'setup-required' : null
+}
+
+/** Makes the console session mint of any machine answer with the preview guest, for pages that mint through the BFF. */
+export const installConsolePreviewMint = (closes?: 'idle' | 'revoked') => {
+  installPreviewSocket(closes ?? 'connected')
+  if ((window as { __previewMint?: boolean }).__previewMint) return
+  ;(window as { __previewMint?: boolean }).__previewMint = true
+  const original = window.fetch.bind(window)
+  window.fetch = (input, init) => {
+    const url = input instanceof Request ? input.url : String(input)
+    if (url.endsWith('/console/sessions'))
+      return Promise.resolve(Response.json(actionOk(session(closes ?? 'connected'))))
+    return original(input, init)
+  }
 }
 
 /** The console player against an in-browser guest, for browser previews and Playwright. */
