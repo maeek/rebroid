@@ -100,29 +100,26 @@ export interface VmConsoleAutomationPort {
   ): Promise<VmConsoleLease>;
 }
 
-export const vmConsoleAutomationErrorCodes = [
-  /** Another lease on the machine holds a different resolution. */
-  'console_resolution_conflict',
-  /** Some characters need the clipboard and it is unavailable. `characters` lists them. */
-  'text_untypable',
-  /** The machine is not running, or its console is not ready. */
-  'console_unavailable',
-  /** The most automation connections are open. */
-  'automation_limit',
-  /** Virtual machines are turned off. */
-  'feature_disabled',
-  /** The lease ended or was released. */
-  'lease_ended',
-  /** The key code is not one Rebroid can send. */
-  'unknown_key',
-  /** A resolution, coordinate or option is out of range. */
-  'invalid_argument',
-  /** The clipboard failed while it was in use. */
-  'clipboard_failed',
-] as const;
-
+/** Why the automation console refused. */
 export type VmConsoleAutomationErrorCode =
-  (typeof vmConsoleAutomationErrorCodes)[number];
+  /** Another lease on the machine holds a different resolution. */
+  | 'console_resolution_conflict'
+  /** Some characters need the clipboard and it is unavailable. `characters` lists them. */
+  | 'text_untypable'
+  /** The machine is not running, or its console is not ready. */
+  | 'console_unavailable'
+  /** The most automation connections are open. */
+  | 'automation_limit'
+  /** Virtual machines are turned off. */
+  | 'feature_disabled'
+  /** The lease ended or was released. */
+  | 'lease_ended'
+  /** The key code is not one Rebroid can send. */
+  | 'unknown_key'
+  /** A resolution, coordinate or option is out of range. */
+  | 'invalid_argument'
+  /** The clipboard failed while it was in use. */
+  | 'clipboard_failed';
 
 /** A refusal of the automation console. Messages never carry upstream text. */
 export class VmConsoleAutomationError extends Error {

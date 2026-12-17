@@ -6,7 +6,7 @@ import {
 import type { VmConsoleKeyEvent } from '../../contracts/vm-console-automation.port';
 
 /** What one piece of a text takes: some key events, or a run to paste. */
-export type TypingStep =
+type TypingStep =
   | { kind: 'keys'; events: VmConsoleKeyEvent[] }
   | { kind: 'paste'; text: string };
 

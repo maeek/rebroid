@@ -25630,7 +25630,8 @@
               "host",
               "host-machines",
               "machine",
-              "machine-removed"
+              "machine-removed",
+              "console"
             ]
           },
           "hosts": {
@@ -25656,6 +25657,16 @@
           },
           "uuid": {
             "type": "string"
+          },
+          "consoles": {
+            "description": "In a snapshot: the machines whose console an automation holds. Absent when none does.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VirtualMachineConsoleStateDto"
+            }
+          },
+          "console": {
+            "$ref": "#/components/schemas/ConsoleAutomationDto"
           }
         },
         "required": [
@@ -25878,13 +25889,22 @@
               "ch-de"
             ],
             "description": "The keyboard layout of the guest, which automations type with. `us` when none was set."
+          },
+          "automation": {
+            "description": "Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsoleAutomationDto"
+              }
+            ]
           }
         },
         "required": [
           "vnc",
           "pointer",
           "clipboard",
-          "keyboardLayout"
+          "keyboardLayout",
+          "automation"
         ]
       },
       "ConsoleSetupResponseDto": {
@@ -26101,6 +26121,50 @@
         },
         "required": [
           "revoked"
+        ]
+      },
+      "ConsoleAutomationDto": {
+        "type": "object",
+        "properties": {
+          "automation": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "active"
+            ],
+            "description": "`active` while an automation holds the console and its resolution: viewers cannot resize it."
+          },
+          "viewerInput": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block"
+            ],
+            "description": "`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
+          }
+        },
+        "required": [
+          "automation",
+          "viewerInput"
+        ]
+      },
+      "VirtualMachineConsoleStateDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          },
+          "console": {
+            "$ref": "#/components/schemas/ConsoleAutomationDto"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid",
+          "console"
         ]
       }
     }
