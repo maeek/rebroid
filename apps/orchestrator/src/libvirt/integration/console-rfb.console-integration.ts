@@ -6,12 +6,14 @@
 import { Logger } from '@nestjs/common';
 import {
   RfbAuthenticationError,
+  RfbClient,
   clipboardFlag,
   desktopSizeStatus,
   encodeFramebufferUpdateRequest,
   encodeKeyEvent,
   encodeSetDesktopSize,
   encodeSetEncodings,
+  encodeSetPixelFormat,
   encoding,
   upstreamHandshake,
   type UpstreamHandshakeResult,
@@ -30,10 +32,34 @@ import {
 } from '../testing/rfb-probe';
 
 const PASSWORD = 'secret12';
+
+/** What this QEMU was seen to do, for the notes and for ticket 10's fake (`facts.json` in the capture directory). */
+const facts: Record<string, unknown> = {};
+
+/** The 32-bit little-endian format `RfbClient` asks for, so the fixtures decode like its own frames. */
+const CLIENT_FORMAT = {
+  bitsPerPixel: 32,
+  depth: 24,
+  bigEndian: false,
+  trueColour: true,
+  redMax: 255,
+  greenMax: 255,
+  blueMax: 255,
+  redShift: 16,
+  greenShift: 8,
+  blueShift: 0,
+};
 const ENCODING_ZLIB = 6;
 const ENCODING_ZRLE = 16;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const outcomeOf = (promise: Promise<unknown>): Promise<string> =>
+  promise.then(
+    (value) => `resolved: ${JSON.stringify(value)}`,
+    (error: unknown) =>
+      `rejected: ${error instanceof Error ? error.name : String(error)}`,
+  );
 
 describe('RFB against QEMU through the console port', () => {
   let harness: ConsoleHarness;
@@ -44,6 +70,15 @@ describe('RFB against QEMU through the console port', () => {
   }, 180_000);
 
   afterAll(async () => {
+    console.info(`QEMU facts: ${JSON.stringify(facts)}`);
+    const dir = process.env.CONSOLE_CAPTURE_DIR;
+    if (dir) {
+      await mkdir(dir, { recursive: true });
+      await writeFile(
+        join(dir, 'qemu-facts.json'),
+        `${JSON.stringify(facts, null, 2)}\n`,
+      );
+    }
     await harness?.dispose();
   }, 120_000);
 
@@ -113,6 +148,23 @@ describe('RFB against QEMU through the console port', () => {
       expect(handshake.serverInit.width).toBeGreaterThan(0);
       stream.destroy();
     });
+
+    it('answers RfbClient clipboard calls on a machine without a clipboard channel', async () => {
+      const { stream, password } = await harness.console.openVnc(
+        ref,
+        await runOf(ref),
+      );
+      const client = await RfbClient.connect(stream, {
+        password: password ?? undefined,
+      });
+      facts.readTextWithoutGuest = await outcomeOf(
+        client.readText({ timeoutMs: 3_000 }),
+      );
+      facts.writeTextWithoutGuest = await outcomeOf(
+        client.writeText('hello', { timeoutMs: 3_000 }),
+      );
+      await client.close();
+    }, 60_000);
 
     it('rejects a wrong password', async () => {
       const { stream } = await harness.console.openVnc(ref, await runOf(ref));
@@ -228,12 +280,20 @@ describe('RFB against QEMU through the console port', () => {
       probe.write(
         encodeSetEncodings([encoding.raw, encoding.extendedClipboard]),
       );
-      const flags = await probe.until((message) =>
+      const caps = await probe.until((message) =>
         message.type === 'cutText' && message.extendedFlags !== null
-          ? message.extendedFlags
+          ? message
           : undefined,
       );
+      const flags = caps.type === 'cutText' ? (caps.extendedFlags ?? 0) : 0;
       expect(flags & clipboardFlag.caps).not.toBe(0);
+      // After the flags: one maximum size per format the server supports, lowest bit first.
+      const sizes: number[] = [];
+      for (let offset = 12; offset + 4 <= caps.raw.length; offset += 4) {
+        sizes.push(caps.raw.readUInt32BE(offset));
+      }
+      facts.clipboardCapsFlags = flags;
+      facts.clipboardCapsSizes = sizes;
       const notified = await probe.until((message) =>
         message.type === 'cutText' &&
         message.extendedFlags !== null &&
@@ -245,35 +305,77 @@ describe('RFB against QEMU through the console port', () => {
       stream.destroy();
     }, 60_000);
 
+    it('drives QEMU with RfbClient: screenshot, key, resize and clipboard', async () => {
+      const { stream, password } = await harness.console.openVnc(
+        ref,
+        await runOf(ref),
+      );
+      const client = await RfbClient.connect(stream, {
+        password: password ?? undefined,
+      });
+      expect(client.width).toBeGreaterThan(0);
+      expect(await client.settled({ quietMs: 1_000, timeoutMs: 20_000 })).toBe(
+        true,
+      );
+      expect(client.screenshot().subarray(1, 4).toString()).toBe('PNG');
+      facts.rfbClientQemuKeyEvents = client.qemuKeyEvents;
+      client.keyEvent('KeyA', true);
+      client.keyEvent('KeyA', false);
+      const resized = await client.setDesktopSize(1024, 768, {
+        timeoutMs: 30_000,
+      });
+      facts.rfbClientSetDesktopSize = resized;
+      expect(resized).toMatchObject({ width: 1024, height: 768 });
+      // The guest owns the clipboard (it grabs it every second) but never provides data.
+      facts.readTextWhileGuestOwnsClipboard = await outcomeOf(
+        client.readText({ timeoutMs: 4_000 }),
+      );
+      await client.close();
+    }, 120_000);
+
     const captureDir = process.env.CONSOLE_CAPTURE_DIR;
     (captureDir ? it : it.skip)(
       'records Raw, Zlib and ZRLE framebuffer updates for the automation client',
       async () => {
-        const version = await harness.virsh(['version']);
+        const recorded = [];
         for (const [name, code] of [
           ['raw', encoding.raw],
           ['zlib', ENCODING_ZLIB],
           ['zrle', ENCODING_ZRLE],
         ] as const) {
-          await recordEncoding(captureDir as string, name, code, version);
+          recorded.push(await recordEncoding(name, code));
         }
+        await writeCaptures(captureDir as string, recorded);
       },
       240_000,
     );
 
     const REGION = { x: 0, y: 0, width: 256, height: 80 };
 
+    interface Recorded {
+      name: string;
+      code: number;
+      handshake: UpstreamHandshakeResult;
+      messages: {
+        raw: Buffer;
+        checkpoint: string | null;
+        rects: ProbeRect[];
+      }[];
+    }
+
     const recordEncoding = async (
-      dir: string,
       name: string,
       code: number,
-      version: string,
-    ) => {
+    ): Promise<Recorded> => {
       const { stream, handshake, probe } = await connect(ref);
-      const received: { raw: Buffer; checkpoint: string | null }[] = [];
+      const messages: Recorded['messages'] = [];
       const read = async (timeoutMs: number): Promise<ProbeMessage> => {
         const message = await probe.next(timeoutMs);
-        received.push({ raw: message.raw, checkpoint: null });
+        messages.push({
+          raw: message.raw,
+          checkpoint: null,
+          rects: message.type === 'update' ? message.rects : [],
+        });
         return message;
       };
       const isRegion = (message: ProbeMessage) =>
@@ -290,7 +392,7 @@ describe('RFB against QEMU through the console port', () => {
         for (;;) {
           const message = await read(30_000);
           if (isRegion(message)) {
-            received[received.length - 1].checkpoint = label;
+            messages[messages.length - 1].checkpoint = label;
             return;
           }
         }
@@ -303,6 +405,7 @@ describe('RFB against QEMU through the console port', () => {
         }
       };
 
+      probe.write(encodeSetPixelFormat(CLIENT_FORMAT));
       probe.write(encodeSetEncodings([code]));
       await checkpoint('prompt');
       await type([0x61, 0x62, 0x63]);
@@ -311,46 +414,77 @@ describe('RFB against QEMU through the console port', () => {
       await type([0xff08, 0xff08, 0xff08]);
       await sleep(2_000);
       stream.destroy();
-
-      await mkdir(dir, { recursive: true });
-      await writeFile(
-        join(dir, `${name}.bin`),
-        Buffer.concat(received.map((entry) => entry.raw)),
-      );
-      let offset = 0;
-      const messages = received.map((entry) => {
-        const described = {
-          offset,
-          length: entry.raw.length,
-          checkpoint: entry.checkpoint,
-        };
-        offset += entry.raw.length;
-        return described;
-      });
-      await writeFile(
-        join(dir, `${name}.json`),
-        `${JSON.stringify(describeCapture(name, code, handshake, version, messages), null, 2)}\n`,
-      );
+      return { name, code, handshake, messages };
     };
 
-    const describeCapture = (
-      name: string,
-      code: number,
-      handshake: UpstreamHandshakeResult,
-      version: string,
-      messages: { offset: number; length: number; checkpoint: string | null }[],
-    ) => ({
-      file: `${name}.bin`,
-      encoding: code,
-      region: REGION,
-      serverInit: handshake.serverInit,
-      setEncodings: [code],
-      keysTyped: 'abc',
-      versions: version
+    /** The region the Raw capture ends with, as RGB: every Raw rectangle applied in order. */
+    const rawRegion = (recorded: Recorded): Buffer => {
+      const bgrx = Buffer.alloc(REGION.width * REGION.height * 4);
+      for (const { rects } of recorded.messages) {
+        for (const rect of rects) {
+          for (let row = 0; row < rect.height; row += 1) {
+            const target = ((rect.y + row) * REGION.width + rect.x) * 4;
+            rect.payload.copy(
+              bgrx,
+              target,
+              row * rect.width * 4,
+              (row + 1) * rect.width * 4,
+            );
+          }
+        }
+      }
+      const rgb = Buffer.alloc(REGION.width * REGION.height * 3);
+      for (let pixel = 0; pixel < REGION.width * REGION.height; pixel += 1) {
+        rgb[pixel * 3] = bgrx[pixel * 4 + 2];
+        rgb[pixel * 3 + 1] = bgrx[pixel * 4 + 1];
+        rgb[pixel * 3 + 2] = bgrx[pixel * 4];
+      }
+      return rgb;
+    };
+
+    const writeCaptures = async (dir: string, recorded: Recorded[]) => {
+      await mkdir(dir, { recursive: true });
+      const versions = (await harness.virsh(['version']))
         .split('\n')
         .map((line) => line.trim())
-        .filter((line) => /libvirt|QEMU|hypervisor/i.test(line)),
-      messages,
-    });
+        .filter((line) => /library|hypervisor/i.test(line));
+      const [raw] = recorded;
+      const description = {
+        desktop: {
+          width: raw.handshake.serverInit.width,
+          height: raw.handshake.serverInit.height,
+          name: raw.handshake.serverInit.name,
+        },
+        region: REGION,
+        pixelFormat: CLIENT_FORMAT,
+        keysTyped: 'abc',
+        versions,
+        captures: {} as Record<string, unknown>,
+      };
+      await writeFile(join(dir, 'qemu-region.rgb'), rawRegion(raw));
+      for (const entry of recorded) {
+        await writeFile(
+          join(dir, `qemu-${entry.name}.rfb`),
+          Buffer.concat(entry.messages.map((message) => message.raw)),
+        );
+        let offset = 0;
+        description.captures[entry.name] = {
+          encoding: entry.code,
+          messages: entry.messages.map((message) => {
+            const described = {
+              offset,
+              length: message.raw.length,
+              checkpoint: message.checkpoint,
+            };
+            offset += message.raw.length;
+            return described;
+          }),
+        };
+      }
+      await writeFile(
+        join(dir, 'qemu.json'),
+        `${JSON.stringify(description, null, 2)}\n`,
+      );
+    };
   });
 });

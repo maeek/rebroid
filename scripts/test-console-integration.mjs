@@ -140,6 +140,28 @@ try {
     throw new Error("libvirtd did not become ready");
   }
 
+  // libvirt probes QEMU on first use, which takes tens of seconds under TCG
+  // and would run into the adapter's call deadlines; probe before the tests.
+  if (
+    !quiet([
+      "exec",
+      daemon,
+      "virsh",
+      "--connect",
+      "qemu:///system",
+      "domcapabilities",
+      "--virttype",
+      "qemu",
+      "--arch",
+      "x86_64",
+      "--machine",
+      "q35",
+    ])
+  ) {
+    run(["logs", daemon]);
+    throw new Error("libvirt could not probe QEMU");
+  }
+
   const capture = flag("--capture-fixtures");
   const captureDir = join(root, "packages/rfb/fixtures/qemu");
   if (capture) mkdirSync(captureDir, { recursive: true });

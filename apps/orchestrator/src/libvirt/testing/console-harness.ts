@@ -89,6 +89,7 @@ export const consoleDomainXml = (
   <devices>
     <video><model type='virtio' heads='1' primary='yes'/></video>
     ${graphicsXml(spec)}
+    ${spec.clipboard === 'spicevmc' ? "<graphics type='spice'><listen type='socket'/></graphics>" : ''}
     ${spec.tablet ? "<input type='tablet' bus='usb'/>" : ''}
     ${channelXml(spec)}
   </devices>

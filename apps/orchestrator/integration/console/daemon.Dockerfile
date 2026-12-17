@@ -22,7 +22,7 @@ RUN KERNEL="$(apt-cache depends linux-image-amd64:amd64 | sed -n 's/^ *Depends: 
   && ln -s usr/lib root/lib \
   && VERSION="$(ls root/usr/lib/modules)" \
   && depmod -b root "$VERSION" \
-  && mkdir -p initramfs/bin initramfs/m /out \
+  && mkdir -p initramfs/bin initramfs/m initramfs/proc initramfs/sys initramfs/dev /out \
   && cp root/usr/bin/busybox initramfs/bin/busybox \
   && : > initramfs/modules.order \
   && for module in virtio_pci virtio_gpu virtio_console i8042 atkbd; do \
@@ -89,7 +89,7 @@ FROM docker.io/library/debian:trixie-slim AS daemon
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends \
-    qemu-system-x86 openssh-server procps libglib2.0-0 libxml2 libgnutls30 \
+    qemu-system-x86 qemu-system-modules-spice openssh-server procps libglib2.0-0 libxml2 libgnutls30 \
     libtirpc3 libnl-3-200 libnl-route-3-200 libjson-c5 libcap-ng0 \
     libyajl2 libnuma1 \
   # libvirt reports the QEMU version of the host's own architecture, so a build
