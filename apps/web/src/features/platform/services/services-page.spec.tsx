@@ -2,8 +2,10 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { renderWithLocale } from '@/test/i18n'
 import { PlatformServicesPage } from './services-page'
 import { servicesPreviewHealth } from './services-preview'
+import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagManifest, FeatureFlagState } from '@/shared/contracts/feature-flags'
 
 const navigation = vi.hoisted(() => ({
@@ -172,5 +174,102 @@ describe('PlatformServicesPage', () => {
     )
     expect(screen.queryByRole('row', { name: /OCR perception/ })).toBeNull()
     expect(screen.getByRole('row', { name: /Firewall agent/ })).toHaveTextContent('Offline')
+  })
+
+  describe('virtual machine hosts', () => {
+    const hostEntry = (
+      hostId: string,
+      name: string,
+      kind: 'local' | 'ssh',
+      state: string,
+      extra: Record<string, unknown> = {}
+    ): ServiceHealth => ({
+      ok: state === 'connected',
+      status: state === 'connected' ? 'healthy' : 'offline',
+      message: state === 'connected' ? 'Connected' : 'The host is unreachable.',
+      details: { hostId, name, kind, state, ...extra }
+    })
+    const withHosts: OrchestratorHealth = {
+      ...servicesPreviewHealth,
+      services: {
+        ...servicesPreviewHealth.services,
+        libvirt: {
+          local: hostEntry('local', 'This host', 'local', 'connected', {
+            console: { lastFailure: null, sshSession: 'n/a' }
+          }),
+          lab: hostEntry('lab', 'Lab server', 'ssh', 'unreachable', {
+            console: { lastFailure: null, sshSession: 'idle' }
+          }),
+          rack: hostEntry('rack', 'Rack server', 'ssh', 'connected', {
+            console: {
+              lastFailure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00Z' },
+              sshSession: 'open'
+            }
+          })
+        }
+      }
+    }
+    const renderPage = (health: OrchestratorHealth, locale?: 'pl') => {
+      const ui = (
+        <FeatureFlagsProvider manifest={manifest}>
+          <PlatformServicesPage
+            initialSettings={defaultOrchestratorUiSettings}
+            initialHealth={health}
+          />
+        </FeatureFlagsProvider>
+      )
+      return locale ? renderWithLocale(ui, locale) : render(ui)
+    }
+
+    it('lists one row per host with its state and console line', () => {
+      renderPage(withHosts)
+
+      const local = screen.getByRole('row', { name: 'View details for This host' })
+      expect(local).toHaveTextContent('Healthy')
+      expect(local).toHaveTextContent('Console: local socket')
+      expect(local).toHaveTextContent('Local host')
+      const lab = screen.getByRole('row', { name: 'View details for Lab server' })
+      expect(lab).toHaveTextContent('Offline')
+      expect(lab).toHaveTextContent('Console: SSH session idle')
+      expect(within(lab).getByRole('link', { name: 'Lab server' })).toHaveAttribute(
+        'href',
+        '/virtual-machines/hosts/lab'
+      )
+      const rack = screen.getByRole('row', { name: 'View details for Rack server' })
+      expect(rack).toHaveTextContent('Console: last channel was refused')
+      expect(rack).toHaveTextContent('Remote host')
+    })
+
+    it('lists them in Polish', () => {
+      renderPage(withHosts, 'pl')
+
+      const lab = screen.getByRole('row', { name: /Lab server/ })
+      expect(lab).toHaveTextContent('Konsola: sesja SSH bezczynna')
+      expect(lab).toHaveTextContent('Host zdalny')
+    })
+
+    it('shows one row for the backend when the hosts could not be read', () => {
+      renderPage({
+        ...withHosts,
+        services: {
+          ...withHosts.services,
+          libvirt: { ok: false, status: 'offline', message: 'Virtual machine hosts are unavailable.' }
+        }
+      })
+
+      const row = screen.getByRole('row', { name: 'View details for Virtual machine hosts' })
+      expect(row).toHaveTextContent('Offline')
+      expect(within(row).getByRole('link', { name: 'Virtual machine hosts' })).toHaveAttribute(
+        'href',
+        '/virtual-machines/hosts'
+      )
+    })
+
+    it('shows no host rows without the contribution', () => {
+      renderPage(servicesPreviewHealth)
+
+      expect(screen.queryByText('Console: local socket')).toBeNull()
+      expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(6)
+    })
   })
 })

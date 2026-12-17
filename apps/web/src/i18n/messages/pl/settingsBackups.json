@@ -187,6 +187,7 @@
     "keepPrivateDescription": "Hasło chroni tylko klucze. Każdy, kto ma plik, może odczytać konta, przepływy pracy, ustawienia i dane urządzeń.",
     "noPassphraseTitle": "Brak hasła: zachowaj plik kopii zapasowej w tajemnicy",
     "noPassphraseDescription": "Bez hasła klucze są przechowywane bez ochrony. Każdy, kto ma plik, uzyska też klucze, a także konta, przepływy pracy, ustawienia i dane urządzeń.",
+    "remoteHostKeys": "Pęk kluczy w kopii zapasowej otwiera także klucze zdalnych hostów maszyn wirtualnych.",
     "startFailedTitle": "Nie udało się rozpocząć tworzenia kopii zapasowej",
     "starting": "Rozpoczynanie…"
   },

@@ -79,6 +79,17 @@
     "emptyTitle": "No services available",
     "emptyDescription": "Services will appear here when they are available."
   },
+  "libvirt": {
+    "listTitle": "Virtual machine hosts",
+    "listDescription": "Hosts that run virtual machines.",
+    "local": "Local host",
+    "remote": "Remote host",
+    "consoleOpen": "Console: SSH session open",
+    "consoleIdle": "Console: SSH session idle",
+    "consoleLocal": "Console: local socket",
+    "consoleUnknown": "Console: no status reported",
+    "consoleRefused": "Console: last channel was refused"
+  },
   "containerLinks": {
     "loading": "Looking up Docker log links…",
     "failedTitle": "Docker log links could not be loaded",

@@ -115,12 +115,15 @@ export const CreateBackupDialog = ({
   open,
   onOpenChange,
   loadEstimate,
-  onCreate
+  onCreate,
+  remoteHostExists = false
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   loadEstimate: LoadBackupEstimate
   onCreate: (input: CreateBackupInput) => Promise<void>
+  /** Whether a remote virtual machine host exists; the keyring in the backup then also opens its key. */
+  remoteHostExists?: boolean
 }) => {
   const tBackups = useTranslations('settingsBackups')
   const t = useTranslations('settingsBackups.createDialog')
@@ -354,6 +357,12 @@ export const CreateBackupDialog = ({
                 tone='danger'
                 title={t('notEnoughSpace')}
                 description={errors.space}
+              />
+            ) : null}
+            {remoteHostExists ? (
+              <Notice
+                tone='info'
+                title={t('remoteHostKeys')}
               />
             ) : null}
             {form.passphrase ? (

@@ -79,6 +79,17 @@
     "emptyTitle": "Brak dostępnych usług",
     "emptyDescription": "Usługi pojawią się tutaj, gdy będą dostępne."
   },
+  "libvirt": {
+    "listTitle": "Hosty maszyn wirtualnych",
+    "listDescription": "Hosty, na których działają maszyny wirtualne.",
+    "local": "Host lokalny",
+    "remote": "Host zdalny",
+    "consoleOpen": "Konsola: sesja SSH otwarta",
+    "consoleIdle": "Konsola: sesja SSH bezczynna",
+    "consoleLocal": "Konsola: gniazdo lokalne",
+    "consoleUnknown": "Konsola: brak zgłoszonego stanu",
+    "consoleRefused": "Konsola: ostatni kanał został odrzucony"
+  },
   "containerLinks": {
     "loading": "Wyszukiwanie linków do logów Dockera…",
     "failedTitle": "Nie udało się wczytać linków do logów Dockera",

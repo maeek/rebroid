@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconCast, IconServer, IconBrandDocker } from '@tabler/icons-react'
+import { IconCast, IconServer, IconBrandDocker, IconDeviceDesktop } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
@@ -15,6 +15,7 @@ import { ServiceContainerLinksStatus, useServiceContainerLinks } from './service
 import { serviceDetails, serviceMeta, visibleOptionalServiceIds, type ServicesTranslator } from './service-definitions'
 import { ServicesGrid } from './services-grid'
 import { ServicesPageLayout, ServicesSection } from './services-page-layout'
+import { vmHostHealth, vmHostsUnavailable, type VmHostHealth } from './vm-host-health'
 import type { ServiceRow } from './service-row'
 import type { OrchestratorHealth, ServiceContainers } from '@/shared/contracts/diagnostics'
 import type { DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
@@ -28,6 +29,44 @@ const translatedHealthState = (
   const state = serviceHealthState(health)
   if (!health) return { ...state, status: 'unknown', label: t('health.unknown'), description: t('health.unchecked') }
   return { ...state, status: health.status, label: t(`health.${health.status}`) }
+}
+
+const vmConsoleLine = (host: VmHostHealth, t: ServicesTranslator) => {
+  if (host.consoleRefused) return t('libvirt.consoleRefused')
+  if (host.sshSession === 'open') return t('libvirt.consoleOpen')
+  if (host.sshSession === 'idle') return t('libvirt.consoleIdle')
+  if (host.sshSession === 'n/a') return t('libvirt.consoleLocal')
+  return t('libvirt.consoleUnknown')
+}
+
+/** One row per virtual machine host, or one for the whole backend when its hosts could not be read. */
+const virtualMachineRows = (contribution: unknown, t: ServicesTranslator): ServiceRow[] => {
+  const unavailable = vmHostsUnavailable(contribution)
+  if (unavailable)
+    return [
+      {
+        id: 'libvirt:all',
+        title: t('libvirt.listTitle'),
+        description: t('libvirt.listDescription'),
+        icon: <IconDeviceDesktop className='size-5' />,
+        endpoint: null,
+        timeoutMs: null,
+        settingsSummary: t('libvirt.listTitle'),
+        state: translatedHealthState(unavailable, t),
+        href: '/virtual-machines/hosts'
+      }
+    ]
+  return vmHostHealth(contribution).map(host => ({
+    id: `libvirt:${host.hostId}`,
+    title: host.name,
+    description: vmConsoleLine(host, t),
+    icon: <IconDeviceDesktop className='size-5' />,
+    endpoint: host.kind === 'local' ? t('libvirt.local') : t('libvirt.remote'),
+    timeoutMs: null,
+    settingsSummary: t('libvirt.listTitle'),
+    state: translatedHealthState(host.health, t),
+    href: `/virtual-machines/hosts/${encodeURIComponent(host.hostId)}`
+  }))
 }
 
 export const PlatformServicesPage = ({
@@ -97,6 +136,7 @@ export const PlatformServicesPage = ({
         href: '/runtime/docker'
       },
       ...configurableRows,
+      ...virtualMachineRows(initialHealth?.services.libvirt, t),
       {
         id: 'display',
         title: t('display.title'),

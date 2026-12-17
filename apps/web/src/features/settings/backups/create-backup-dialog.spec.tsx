@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { renderWithLocale } from '@/test/i18n'
 import { CreateBackupDialog, type LoadBackupEstimate } from './create-backup-dialog'
 import type { BackupEstimate } from '@/shared/contracts/backups'
 
@@ -13,7 +14,7 @@ const estimate: BackupEstimate = {
   ]
 }
 
-const renderDialog = (load: LoadBackupEstimate = vi.fn().mockResolvedValue(estimate)) => {
+const renderDialog = (load: LoadBackupEstimate = vi.fn().mockResolvedValue(estimate), remoteHostExists = false) => {
   const onCreate = vi.fn().mockResolvedValue(undefined)
   const onOpenChange = vi.fn()
   render(
@@ -22,6 +23,7 @@ const renderDialog = (load: LoadBackupEstimate = vi.fn().mockResolvedValue(estim
       onOpenChange={onOpenChange}
       loadEstimate={load}
       onCreate={onCreate}
+      remoteHostExists={remoteHostExists}
     />
   )
   return { onCreate, onOpenChange, load }
@@ -120,5 +122,40 @@ describe('CreateBackupDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create backup' }))
     expect(await screen.findByText('Another backup or restore is running.')).toBeInTheDocument()
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
+  })
+
+  it('says the keyring also opens remote host keys only while a remote host exists', () => {
+    const line = 'The keyring in a backup also opens the keys of remote virtual machine hosts.'
+    const { unmount } = render(
+      <CreateBackupDialog
+        open
+        onOpenChange={vi.fn()}
+        loadEstimate={vi.fn().mockResolvedValue(estimate)}
+        onCreate={vi.fn()}
+      />
+    )
+    expect(screen.queryByText(line)).toBeNull()
+    unmount()
+
+    renderDialog(undefined, true)
+    expect(screen.getByText(line)).toBeInTheDocument()
+    // The passphrase stays optional.
+    expect(screen.getByText('No passphrase: keep the backup file private')).toBeInTheDocument()
+  })
+
+  it('says it in Polish', () => {
+    renderWithLocale(
+      <CreateBackupDialog
+        open
+        onOpenChange={vi.fn()}
+        loadEstimate={vi.fn().mockResolvedValue(estimate)}
+        onCreate={vi.fn()}
+        remoteHostExists
+      />,
+      'pl'
+    )
+    expect(
+      screen.getByText('Pęk kluczy w kopii zapasowej otwiera także klucze zdalnych hostów maszyn wirtualnych.')
+    ).toBeInTheDocument()
   })
 })

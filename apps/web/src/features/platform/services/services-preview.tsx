@@ -6,7 +6,7 @@ import { OrchestratorServicePage } from './infrastructure-service-page'
 import { ServiceSettingsPage } from './service-settings-page'
 import { PlatformServicesPage } from './services-page'
 import { PlatformServicesPageSkeleton } from './services-page-skeleton'
-import type { OrchestratorHealth } from '@/shared/contracts/diagnostics'
+import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagState, FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 
 const previewFeature = (key: FeatureFlagState['key']): FeatureFlagState => ({
@@ -32,9 +32,21 @@ export const inventoryPreviewManifest: FeatureFlagManifest = {
   features: [{ ...previewFeature('feature.external-devices'), owner: 'android-apps' }]
 }
 
-export const servicesPreviewManifest = (all = false): FeatureFlagManifest => ({
+export const servicesPreviewManifest = (all = false, noVmHost = false): FeatureFlagManifest => ({
   revision: 1,
   features: [
+    ...(noVmHost
+      ? [
+          {
+            ...previewFeature('feature.virtual-machines'),
+            owner: 'virtual-machines' as const,
+            description: 'Virtual machines on libvirt hosts.',
+            enabled: false,
+            supported: false,
+            effective: false
+          }
+        ]
+      : []),
     {
       ...previewFeature('feature.ocr'),
       owner: 'automations',
@@ -96,9 +108,9 @@ export const servicesPreviewManifest = (all = false): FeatureFlagManifest => ({
   ]
 })
 
-export const FeaturesPreview = ({ loading = false }: { loading?: boolean }) => (
-  <FeatureFlagsProvider manifest={servicesPreviewManifest()}>
-    {loading ? <FeaturesPageLoading /> : <FeaturesPage initialManifest={servicesPreviewManifest()} />}
+export const FeaturesPreview = ({ loading = false, noVmHost = false }: { loading?: boolean; noVmHost?: boolean }) => (
+  <FeatureFlagsProvider manifest={servicesPreviewManifest(false, noVmHost)}>
+    {loading ? <FeaturesPageLoading /> : <FeaturesPage initialManifest={servicesPreviewManifest(false, noVmHost)} />}
   </FeatureFlagsProvider>
 )
 
@@ -126,18 +138,20 @@ export const InfrastructureServicePreview = ({
 export const ServicesPreview = ({
   all = false,
   loading = false,
-  unavailable = false
+  unavailable = false,
+  vmHosts = false
 }: {
   all?: boolean
   loading?: boolean
   unavailable?: boolean
+  vmHosts?: boolean
 }) => (
   <FeatureFlagsProvider manifest={servicesPreviewManifest(all)}>
     {loading ? (
       <PlatformServicesPageSkeleton />
     ) : (
       <PlatformServicesPage
-        initialHealth={unavailable ? null : servicesPreviewHealth}
+        initialHealth={servicesPreviewHealthFor(unavailable, vmHosts)}
         initialSettings={defaultOrchestratorUiSettings}
       />
     )}
@@ -170,4 +184,54 @@ export const servicesPreviewHealth: OrchestratorHealth = {
     firewall: { ok: false, status: 'offline', message: 'Firewall agent could not be reached.' },
     ocr: { ok: false, status: 'disabled', message: 'OCR is disabled.' }
   }
+}
+
+const vmHostEntry = (
+  hostId: string,
+  name: string,
+  kind: 'local' | 'ssh',
+  health: Pick<ServiceHealth, 'ok' | 'status' | 'message'>,
+  sshSession: 'open' | 'idle' | 'n/a',
+  refused = false
+): ServiceHealth => ({
+  ...health,
+  details: {
+    hostId,
+    name,
+    kind,
+    console: {
+      sshSession,
+      lastFailure: refused ? { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00.000Z' } : null
+    }
+  }
+})
+
+const servicesPreviewHealthWithHosts: OrchestratorHealth = {
+  ...servicesPreviewHealth,
+  services: {
+    ...servicesPreviewHealth.services,
+    libvirt: {
+      local: vmHostEntry('local', 'This host', 'local', { ok: true, status: 'healthy', message: 'Connected' }, 'n/a'),
+      lab: vmHostEntry(
+        'lab',
+        'Lab server',
+        'ssh',
+        { ok: false, status: 'offline', message: 'The host is unreachable.' },
+        'idle'
+      ),
+      rack: vmHostEntry(
+        'rack',
+        'Rack server',
+        'ssh',
+        { ok: true, status: 'healthy', message: 'Connected without KVM' },
+        'open',
+        true
+      )
+    }
+  }
+}
+
+function servicesPreviewHealthFor(unavailable: boolean, vmHosts: boolean) {
+  if (unavailable) return null
+  return vmHosts ? servicesPreviewHealthWithHosts : servicesPreviewHealth
 }

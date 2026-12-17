@@ -187,6 +187,7 @@
     "keepPrivateDescription": "The passphrase protects only the keys. Anyone with the file can read accounts, workflows, settings and device data.",
     "noPassphraseTitle": "No passphrase: keep the backup file private",
     "noPassphraseDescription": "Without a passphrase the keys are stored unprotected. Anyone with the file gets the keys too, along with accounts, workflows, settings and device data.",
+    "remoteHostKeys": "The keyring in a backup also opens the keys of remote virtual machine hosts.",
     "startFailedTitle": "Could not start the backup",
     "starting": "Starting…"
   },

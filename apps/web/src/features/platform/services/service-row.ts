@@ -3,7 +3,7 @@ import type { ServiceId } from './service-definitions'
 import type { BadgeTone } from '@/components/ui/badge'
 
 export type ServiceRow = {
-  id: ServiceId | 'display' | 'orchestrator' | 'docker'
+  id: ServiceId | 'display' | 'orchestrator' | 'docker' | `libvirt:${string}`
   title: string
   description: string
   icon: ReactNode

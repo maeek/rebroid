@@ -44,13 +44,15 @@
     "workflows": "Otwórz przepływy pracy",
     "externalDevices": "Otwórz urządzenia zewnętrzne",
     "users": "Zarządzaj użytkownikami",
-    "imageBuilder": "Otwórz kreator obrazów"
+    "imageBuilder": "Otwórz kreator obrazów",
+    "hosts": "Otwórz hosty"
   },
   "status": {
     "unavailable": {
       "label": "Niedostępna",
       "serviceMissing": "Jej usługa nie jest zainstalowana w tym wdrożeniu.",
-      "unsupported": "To wdrożenie jej nie obsługuje."
+      "unsupported": "To wdrożenie jej nie obsługuje.",
+      "noHost": "Nie skonfigurowano żadnego hosta."
     },
     "syncFailed": {
       "label": "Błąd synchronizacji",

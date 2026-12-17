@@ -17,15 +17,21 @@ const optionalServiceFeatures = new Set<FeatureFlagState['key']>([
   'feature.external-devices'
 ])
 
+const unavailableDescription = (feature: FeatureFlagState, t: FeaturesTranslator) => {
+  // Virtual machines become supported once a host is configured.
+  if (feature.key === 'feature.virtual-machines') return t('status.unavailable.noHost')
+  return optionalServiceFeatures.has(feature.key)
+    ? t('status.unavailable.serviceMissing')
+    : t('status.unavailable.unsupported')
+}
+
 export const getEffectiveFeatureStatus = (feature: FeatureFlagState, t: FeaturesTranslator): EffectiveFeatureStatus => {
   if (!feature.supported) {
     return {
       kind: 'unavailable',
       label: t('status.unavailable.label'),
       tone: 'neutral',
-      description: optionalServiceFeatures.has(feature.key)
-        ? t('status.unavailable.serviceMissing')
-        : t('status.unavailable.unsupported')
+      description: unavailableDescription(feature, t)
     }
   }
   if (feature.syncStatus === 'failed') {

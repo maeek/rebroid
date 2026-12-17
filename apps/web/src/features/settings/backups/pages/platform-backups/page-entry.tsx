@@ -1,10 +1,10 @@
 import { getTranslations } from 'next-intl/server'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
 import { BackupsPage } from '../../backups-page'
-import { loadPlatformBackupsPageData } from './page-data.server'
+import { loadPlatformBackupsPageData, loadRemoteHostExists } from './page-data.server'
 
 export async function PlatformBackupsPageEntry() {
-  const result = await loadPlatformBackupsPageData()
+  const [result, remoteHostExists] = await Promise.all([loadPlatformBackupsPageData(), loadRemoteHostExists()])
 
   if (!result.ok) {
     const t = await getTranslations('settingsBackups.page')
@@ -23,6 +23,7 @@ export async function PlatformBackupsPageEntry() {
       files={result.data.files}
       jobs={result.data.jobs}
       restoreResult={result.data.restoreResult}
+      remoteHostExists={remoteHostExists}
     />
   )
 }

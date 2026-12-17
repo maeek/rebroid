@@ -135,6 +135,11 @@ export const BackupsPreview = ({ state }: { state: string }) => {
         />
       </AuthPage>
     )
-  const overview = (overviews[state] ?? overviews.list)()
-  return <BackupsPage {...overview} />
+  const overview = (overviews[state === 'remote' ? 'list' : state] ?? overviews.list)()
+  return (
+    <BackupsPage
+      {...overview}
+      remoteHostExists={state === 'remote'}
+    />
+  )
 }

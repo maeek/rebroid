@@ -28,7 +28,11 @@ const loadEstimate: LoadBackupEstimate = (options, signal) =>
 /** After the restart every session is gone; sign-in returns here, where the restore result waits. */
 const signInAfterRestore = () => window.location.assign(authPageHref('/login', '/platform/backups'))
 
-export function BackupsPage({ loading = false, ...initial }: BackupsOverview & { loading?: boolean }) {
+export function BackupsPage({
+  loading = false,
+  remoteHostExists = false,
+  ...initial
+}: BackupsOverview & { loading?: boolean; remoteHostExists?: boolean }) {
   const t = useTranslations('settingsBackups.page')
   const controller = useBackupsController(initial)
   const { activeJob, upload } = controller
@@ -155,6 +159,7 @@ export function BackupsPage({ loading = false, ...initial }: BackupsOverview & {
         onOpenChange={setCreateOpen}
         loadEstimate={loadEstimate}
         onCreate={controller.createBackup}
+        remoteHostExists={remoteHostExists}
       />
       <RestoreBackupDialog
         open={restoreOpen}

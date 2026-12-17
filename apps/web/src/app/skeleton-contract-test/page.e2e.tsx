@@ -727,6 +727,8 @@ export default async function SkeletonContractPage({
   if (editor === 'service-ocr') return <OcrServiceSettingsPreview />
   if (editor === 'services' || editor === 'services-all') return <ServicesPreview all={editor === 'services-all'} />
   if (editor === 'features') return <FeaturesPreview />
+  if (editor === 'features-vm') return <FeaturesPreview noVmHost />
+  if (editor === 'services-vm') return <ServicesPreview vmHosts />
   if (editor === 'features-loading') return <FeaturesPreview loading />
   if (editor === 'service-route-loading') return <ServicesPreview loading />
   if (editor === 'services-loading') return <ServicesPreview loading />

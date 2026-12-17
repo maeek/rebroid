@@ -390,4 +390,47 @@ describe('FeaturesPage', () => {
       )
     })
   })
+
+  describe('virtual machines without a host', () => {
+    const unsupported = createFeature({
+      key: 'feature.virtual-machines',
+      supported: false,
+      enabled: false,
+      effective: false,
+      description: 'Virtual machines on libvirt hosts.'
+    })
+
+    it('says no host is configured and links to Hosts', () => {
+      render(<FeaturesPage initialManifest={{ ...manifest, features: [unsupported] }} />)
+
+      const row = screen.getByRole('region', { name: 'Devices and streaming' })
+      expect(within(row).getByText('Unavailable')).toBeVisible()
+      expect(within(row).getByText('No host is configured.')).toBeVisible()
+      expect(within(row).getByRole('link', { name: /Open hosts/ })).toHaveAttribute('href', '/virtual-machines/hosts')
+      expect(within(row).queryByRole('switch')).toBeNull()
+    })
+
+    it('says it in Polish', () => {
+      renderWithLocale(<FeaturesPage initialManifest={{ ...manifest, features: [unsupported] }} />, 'pl')
+
+      const row = screen.getByRole('region', { name: /Urządzenia/ })
+      expect(within(row).getByText('Nie skonfigurowano żadnego hosta.')).toBeVisible()
+      expect(within(row).getByRole('link', { name: /Otwórz hosty/ })).toHaveAttribute('href', '/virtual-machines/hosts')
+    })
+
+    it('shows the switch and no Hosts link once a host makes the feature supported', () => {
+      render(
+        <FeaturesPage
+          initialManifest={{
+            ...manifest,
+            features: [{ ...unsupported, supported: true, enabled: true, effective: true }]
+          }}
+        />
+      )
+
+      const row = screen.getByRole('region', { name: 'Devices and streaming' })
+      expect(within(row).getByRole('switch')).toBeChecked()
+      expect(within(row).queryByRole('link')).toBeNull()
+    })
+  })
 })
