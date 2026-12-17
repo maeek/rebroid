@@ -108,25 +108,15 @@ describe.each(routes)('GET $name', ({ call, permission }) => {
 })
 
 describe('feature flag', () => {
-  it('answers 404 for machine and inventory routes while the feature is off', async () => {
+  it('answers 404 for every route, hosts included, while the feature is off', async () => {
     vi.mocked(requireFeature).mockRejectedValue(
       new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
     )
-    for (const { name, call } of routes.filter(route => !/^host(s| public key)?$/.test(route.name))) {
+    for (const { name, call } of routes) {
       expect((await call()).status, name).toBe(404)
     }
     expect(requireFeature).toHaveBeenCalledWith('feature.virtual-machines', 'api')
     for (const read of Object.values(client)) expect(read).not.toHaveBeenCalled()
-  })
-
-  it('keeps the host routes working so the first remote host can be added', async () => {
-    vi.mocked(requireFeature).mockRejectedValue(
-      new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
-    )
-    expect((await get(getHosts as never)).status).toBe(200)
-    expect((await get(getHost as never, hostParams)).status).toBe(200)
-    expect((await get(getPublicKey as never, hostParams)).status).toBe(200)
-    expect(requireFeature).not.toHaveBeenCalled()
   })
 })
 

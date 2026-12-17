@@ -44,15 +44,13 @@
     "workflows": "Open workflows",
     "externalDevices": "Open external devices",
     "users": "Manage users",
-    "imageBuilder": "Open image builder",
-    "hosts": "Open hosts"
+    "imageBuilder": "Open image builder"
   },
   "status": {
     "unavailable": {
       "label": "Unavailable",
       "serviceMissing": "Its service is not installed in this deployment.",
-      "unsupported": "Not supported by this deployment.",
-      "noHost": "No host is configured."
+      "unsupported": "Not supported by this deployment."
     },
     "syncFailed": {
       "label": "Sync failed",

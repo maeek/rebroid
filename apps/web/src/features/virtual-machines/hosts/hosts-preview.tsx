@@ -10,8 +10,7 @@ import { HostsPageClient } from './hosts-page-client'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost, VirtualMachineList } from '@/shared/contracts/virtual-machines'
 
-export type HostsPreviewVariant =
-  'list' | 'list-feature-off' | 'host' | 'host-key-changed' | 'host-key-unavailable' | 'host-local'
+export type HostsPreviewVariant = 'list' | 'host' | 'host-key-changed' | 'host-key-unavailable' | 'host-local'
 
 const lab1 = sshHost('lab-1', connectedState, {}, 'Lab 1')
 const hosts: VirtualMachineHost[] = [
@@ -104,7 +103,6 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
     for (const host of hosts) queryClient.setQueryData(hostPublicKeyQueryKey(host.id, ''), hostKey)
     return queryClient
   })
-  const featureEnabled = variant !== 'list-feature-off'
   const hostId = { host: 'lab-1', 'host-key-changed': 'lab-2', 'host-key-unavailable': 'lab-3', 'host-local': 'local' }[
     variant as 'host' | 'host-key-changed' | 'host-key-unavailable' | 'host-local'
   ]
@@ -116,13 +114,13 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
             hostId={hostById(hostId).id}
             initialHosts={hosts}
             initialConsoles={consoles}
-            featureEnabled={featureEnabled}
+            featureEnabled
           />
         ) : (
           <HostsPageClient
             initialHosts={hosts}
             initialConsoles={consoles}
-            featureEnabled={featureEnabled}
+            featureEnabled
           />
         )}
       </QueryClientProvider>

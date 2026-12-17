@@ -723,7 +723,7 @@ describe('virtual machines read API', () => {
       }
     });
 
-    it('leaves the host routes reachable while the feature is off', async () => {
+    it('refuses the host routes while the feature is off', async () => {
       featureEnabled = false;
 
       const list = await server.inject({
@@ -735,9 +735,9 @@ describe('virtual machines read API', () => {
         url: '/virtual-machines/hosts/a/public-key',
       });
 
-      expect(list.statusCode).toBe(200);
-      expect(list.json()).toHaveLength(2);
-      expect(key.statusCode).not.toBe(409);
+      expect(list.statusCode).toBe(409);
+      expect(list.json()).toMatchObject({ code: 'feature_disabled' });
+      expect(key.statusCode).toBe(409);
     });
   });
 });

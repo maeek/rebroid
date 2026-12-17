@@ -44,13 +44,13 @@ export const readMachineXml = async (hostIdParam: string, uuidParam: string) => 
 }
 
 export const readHosts = async () => {
-  await authorizeVirtualMachines('admin', { ignoreFeature: true })
+  await authorizeVirtualMachines('admin')
   return client.listHosts()
 }
 
 /** The console channel state of each host, from the libvirt diagnostics. A read that fails leaves the states out. */
 export const readHostConsoleStates = async (): Promise<HostConsoleStates> => {
-  await authorizeVirtualMachines('admin', { ignoreFeature: true })
+  await authorizeVirtualMachines('admin')
   try {
     const summary = await orchestratorDiagnosticsClient.healthSummary()
     const contribution: unknown = (summary.services as Record<string, unknown>).libvirt
@@ -63,7 +63,7 @@ export const readHostConsoleStates = async (): Promise<HostConsoleStates> => {
 }
 
 export const readHost = async (hostIdParam: string) => {
-  await authorizeVirtualMachines('admin', { ignoreFeature: true })
+  await authorizeVirtualMachines('admin')
   const id = hostId(hostIdParam)
   const host = (await client.listHosts()).find(candidate => candidate.id === id)
   if (!host)
@@ -76,7 +76,7 @@ export const readHost = async (hostIdParam: string) => {
 }
 
 export const readHostPublicKey = async (hostIdParam: string, from: string | null) => {
-  await authorizeVirtualMachines('admin', { ignoreFeature: true })
+  await authorizeVirtualMachines('admin')
   const addresses = parseRouteInput(publicKeyFromSchema, from ?? undefined, 'Invalid address list.')
   return client.getHostPublicKey(hostId(hostIdParam), addresses)
 }

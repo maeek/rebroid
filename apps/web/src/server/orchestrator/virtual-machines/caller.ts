@@ -18,18 +18,12 @@ export const virtualMachineCallerHeaders = ({ userId, scope }: VirtualMachineCal
 /** What a read needs: a permission on the machines the account owns, or administrator access. */
 type Requirement = Exclude<keyof VirtualMachineAbilities, 'console'> | 'admin'
 
-type Options = {
-  /** Host routes work while the feature is off, so an administrator can add the first remote host. */
-  ignoreFeature?: boolean
-}
-
 /**
  * Authorizes a browser-facing read: the signed-in account, the feature flag, then the permission. Administrators
  * read with scope `all`; everyone else only reads machines they own.
  */
 export const authorizeVirtualMachines = async (
-  requirement: Requirement,
-  { ignoreFeature = false }: Options = {}
+  requirement: Requirement
 ): Promise<{
   caller: VirtualMachineCaller
   abilities: VirtualMachineAbilities
@@ -37,7 +31,7 @@ export const authorizeVirtualMachines = async (
   maxOpenMachines: number | null
 }> => {
   const user = await getCurrentUserContext('api')
-  if (!ignoreFeature) await requireFeature('feature.virtual-machines', 'api')
+  await requireFeature('feature.virtual-machines', 'api')
   const abilities = virtualMachineAbilities(user.permissions, user.isPlatformAdmin)
   if (requirement === 'admin') assertPlatformAdmin(user)
   else if (!abilities[requirement]) throw forbiddenError('You do not have permission to do that.', 'errors.forbidden')

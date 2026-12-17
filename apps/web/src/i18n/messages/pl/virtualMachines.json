@@ -450,10 +450,6 @@
     "add": "Dodaj hosta",
     "emptyTitle": "Brak hostów",
     "emptyDescription": "Dodaj zdalnego hosta, aby uruchamiać na nim maszyny wirtualne.",
-    "featureOff": {
-      "title": "Maszyny wirtualne są wyłączone",
-      "description": "Funkcję można włączyć we <link>flagach funkcji</link>, gdy host będzie skonfigurowany."
-    },
     "columns": {
       "name": "Nazwa",
       "kind": "Rodzaj",

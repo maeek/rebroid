@@ -266,8 +266,6 @@ const buildStack = async (
     } as never,
     {
       isEnabled: () => true,
-      registerSupportSource: () => () => undefined,
-      refreshSupport: () => undefined,
       subscribe: () => () => undefined,
     } as never,
     new HostConnectionHooks(),

@@ -57,10 +57,6 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
   );
   private readonly settings: PersistedSettingsSection<PersistedFeatureFlags>;
   private readonly disableBlockers = new Set<FeatureDisableBlocker>();
-  private readonly supportSources = new Map<
-    FeatureFlagKey,
-    Set<() => boolean>
-  >();
   /** Flag writes, with their disable blockers, and the work that must not slip between them. */
   private readonly stableFlags = new SerialQueue();
 
@@ -132,49 +128,6 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
    */
   runWithStableFlags<T>(operation: () => Promise<T>): Promise<T> {
     return this.stableFlags.run(operation);
-  }
-
-  /**
-   * Adds a second way for a feature to count as supported, beside its
-   * `supportConfigKey`: for example a remote libvirt host that exists. Call
-   * `refreshSupport` whenever the answer changes. Returns a function that
-   * removes the source.
-   */
-  registerSupportSource(key: FeatureFlagKey, source: () => boolean) {
-    const sources = this.supportSources.get(key) ?? new Set();
-    sources.add(source);
-    this.supportSources.set(key, sources);
-    return () => {
-      sources.delete(source);
-    };
-  }
-
-  /**
-   * Re-reads every feature's support, after a registered support source
-   * changed its answer, and notifies subscribers when a feature's support or
-   * effective state changed. Stored values and the revision stay as they are.
-   */
-  refreshSupport() {
-    const current = this.snapshot;
-    let changed = false;
-    const states = { ...current.states };
-    for (const definition of featureFlagDefinitions) {
-      const state = current.states[definition.key];
-      const supported = this.isSupported(definition.key);
-      if (supported === state.supported) continue;
-      changed = true;
-      states[definition.key] = Object.freeze({
-        ...state,
-        supported,
-        effective: state.enabled && supported && state.syncStatus === 'applied',
-      });
-    }
-    if (!changed) return;
-    this.snapshot = Object.freeze({
-      revision: current.revision,
-      states: Object.freeze(states),
-    });
-    this.subscribers.notify();
   }
 
   /** Adds a check that runs before any of its features is turned off. Returns a function that removes it. */
@@ -390,8 +343,7 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
   private isSupported(key: FeatureFlagKey) {
     const { supportConfigKey } = featureFlagRegistry[key];
     if (!supportConfigKey) return true;
-    if (this.config.get<string>(supportConfigKey)) return true;
-    return [...(this.supportSources.get(key) ?? [])].some((source) => source());
+    return Boolean(this.config.get<string>(supportConfigKey));
   }
 
   private validateRelationships(

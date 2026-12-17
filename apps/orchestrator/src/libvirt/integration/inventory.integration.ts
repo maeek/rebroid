@@ -62,8 +62,6 @@ const startRegistry = async (daemons: Record<string, TestDaemon>) => {
     } as never,
     {
       isEnabled: () => true,
-      registerSupportSource: () => () => undefined,
-      refreshSupport: () => undefined,
       subscribe: () => () => undefined,
     } as never,
     new HostConnectionHooks(),

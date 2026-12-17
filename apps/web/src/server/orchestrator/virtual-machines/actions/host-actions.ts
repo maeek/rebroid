@@ -52,8 +52,7 @@ const updateInput = z.strictObject({
 const acceptInput = z.strictObject({ hostId, fingerprint })
 const hostOnly = z.strictObject({ hostId })
 
-/** Hosts are managed while the feature is off too: the first remote host is what makes it available. */
-const authorizeAdmin = () => authorizeVirtualMachines('admin', { ignoreFeature: true })
+const authorizeAdmin = () => authorizeVirtualMachines('admin')
 
 /** Adds a remote host. The answer carries the new key, which the admin authorizes on the host. */
 export const createHostAction = async (input: CreateRemoteHostInput) =>

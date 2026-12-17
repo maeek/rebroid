@@ -69,8 +69,6 @@ describeInventoryEventsContract(
         } as never,
         {
           isEnabled: () => true,
-          registerSupportSource: () => () => undefined,
-          refreshSupport: () => undefined,
           subscribe: () => () => undefined,
         } as never,
         hooks,

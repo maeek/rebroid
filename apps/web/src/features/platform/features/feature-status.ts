@@ -18,8 +18,6 @@ const optionalServiceFeatures = new Set<FeatureFlagState['key']>([
 ])
 
 const unavailableDescription = (feature: FeatureFlagState, t: FeaturesTranslator) => {
-  // Virtual machines become supported once a host is configured.
-  if (feature.key === 'feature.virtual-machines') return t('status.unavailable.noHost')
   return optionalServiceFeatures.has(feature.key)
     ? t('status.unavailable.serviceMissing')
     : t('status.unavailable.unsupported')

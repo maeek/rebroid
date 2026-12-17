@@ -32,18 +32,17 @@ import {
   PublicKeyQueryDto,
   UpdateRemoteHostDto,
 } from '../dto/host.dto';
+import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
 
 /**
  * Libvirt hosts and the admin operations on remote hosts. The orchestrator
  * does not check who calls: the BFF limits these routes to admins.
- *
- * These routes are not behind `RequiresFeature('feature.virtual-machines')`.
- * The feature is supported only while the local host is enabled or a remote
- * host exists, so a guard would make the first remote host impossible to add.
  */
 @ApiTags('virtual-machines-hosts')
 @Controller('virtual-machines/hosts')
+@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 export class HostsController {
   constructor(

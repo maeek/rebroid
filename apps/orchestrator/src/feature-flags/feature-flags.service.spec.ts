@@ -365,15 +365,10 @@ describe('FeatureFlagsService', () => {
   });
 
   describe('virtual machines', () => {
-    const virtualMachines = async (localHostEnabled: boolean) => {
+    const virtualMachines = async () => {
       const service = new FeatureFlagsService(
         new SettingsStoreStub(settings()) as never,
-        {
-          get: (key: string) =>
-            key === 'app.libvirt.localHostEnabled'
-              ? localHostEnabled
-              : undefined,
-        } as never,
+        { get: () => undefined } as never,
       );
       await service.onModuleInit();
       return service;
@@ -383,27 +378,12 @@ describe('FeatureFlagsService', () => {
         .getManifest()
         .features.find(({ key }) => key === 'feature.virtual-machines');
 
-    it('is unsupported while the local host is disabled', async () => {
-      const service = await virtualMachines(false);
+    it('is a plain runtime flag: supported, off by default and manual', async () => {
+      const service = await virtualMachines();
       expect(state(service)).toMatchObject({
         owner: 'virtual-machines',
         control: 'runtime',
         disablePolicy: 'block_new',
-        enabled: false,
-        supported: false,
-        effective: false,
-      });
-      await expect(
-        service.update({
-          revision: 0,
-          changes: [{ key: 'feature.virtual-machines', enabled: true }],
-        }),
-      ).rejects.toMatchObject({ response: { code: 'feature_unsupported' } });
-    });
-
-    it('is supported but off by default once the local host is enabled', async () => {
-      const service = await virtualMachines(true);
-      expect(state(service)).toMatchObject({
         enabled: false,
         supported: true,
         effective: false,
@@ -416,43 +396,6 @@ describe('FeatureFlagsService', () => {
         changes: [{ key: 'feature.virtual-machines', enabled: true }],
       });
       expect(state(service)).toMatchObject({ enabled: true, effective: true });
-    });
-
-    it('counts a registered support source, such as a remote host, once it is refreshed', async () => {
-      const service = await virtualMachines(false);
-      let remoteHost = false;
-      const remove = service.registerSupportSource(
-        'feature.virtual-machines',
-        () => remoteHost,
-      );
-      const listener = jest.fn();
-      service.subscribe(listener);
-      expect(state(service)).toMatchObject({ supported: false });
-
-      remoteHost = true;
-      service.refreshSupport();
-      expect(state(service)).toMatchObject({ supported: true });
-      expect(listener).toHaveBeenCalledTimes(1);
-      await service.update({
-        revision: 0,
-        changes: [{ key: 'feature.virtual-machines', enabled: true }],
-      });
-      expect(state(service)).toMatchObject({ enabled: true, effective: true });
-
-      remoteHost = false;
-      service.refreshSupport();
-      expect(state(service)).toMatchObject({
-        enabled: true,
-        supported: false,
-        effective: false,
-      });
-      service.refreshSupport();
-      expect(listener).toHaveBeenCalledTimes(3);
-
-      remove();
-      remoteHost = true;
-      service.refreshSupport();
-      expect(state(service)).toMatchObject({ supported: false });
     });
   });
 

@@ -91,8 +91,6 @@ export const groupFeaturesForDisplay = (features: readonly FeatureFlagState[], t
 }
 
 export const featureDestination = (feature: FeatureFlagState, t: FeaturesTranslator) => {
-  if (feature.key === 'feature.virtual-machines' && !feature.supported)
-    return { label: t('destinations.hosts'), href: '/virtual-machines/hosts' }
   if (!feature.supported) return null
 
   if (feature.key === 'feature.ocr' && feature.enabled) return { label: t('destinations.ocr'), href: '/platform/ocr' }

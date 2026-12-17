@@ -15,6 +15,7 @@ import {
 import { NavigationRail } from './navigation-rail-group'
 import {
   administrationSections,
+  isRecentAppVisible,
   adminDestinationActive,
   isNavigationDestinationActive,
   variantStyles,
@@ -97,7 +98,7 @@ export function ProtectedNavigation({
       <ul className={styles.list}>
         {link({ ...items[0], name: labels.page('allMachines') }, pathname === '/machines')}
         {recentAppsQuery?.data
-          ?.filter(app => !app.connectionHref || isFeatureEnabled('feature.external-devices'))
+          ?.filter(app => isRecentAppVisible(app, isFeatureEnabled))
           .map(app => (
             <RecentAppLink
               key={app.href ?? app.id}

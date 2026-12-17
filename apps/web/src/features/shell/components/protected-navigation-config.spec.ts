@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { loadMessages } from '@/i18n/load-messages'
 import {
   administrationSections,
+  isRecentAppVisible,
   adminDestinationActive,
   workspaceDestinationActive,
   workspaceDestinations,
@@ -58,7 +59,7 @@ describe('workspace destinations', () => {
   })
   it('regroups administration by backend and concern', () => {
     const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => false, labels)
-    expect(sections.map(group => group.label)).toEqual(['Docker', 'Virtual machines', 'Android', 'System', 'Security'])
+    expect(sections.map(group => group.label)).toEqual(['Docker', 'Android', 'System', 'Security'])
     expect(sections.flatMap(group => group.items.map(item => item.href))).not.toContain('/security/firewall')
     const all = administrationSections({ ...operator, isPlatformAdmin: true }, () => true, labels)
     expect(all.map(group => group.label)).toEqual([
@@ -131,10 +132,10 @@ describe('workspace destinations', () => {
       administrationSections(user, feature => on || feature !== 'feature.virtual-machines', labels)
         .find(group => group.label === 'Virtual machines')
         ?.items.map(item => item.href)
-    it('shows Hosts to an admin whatever the flag says', () => {
-      expect(vm(admin, false)).toEqual(['/virtual-machines/hosts'])
+    it('hides the whole group, Hosts included, while the flag is off', () => {
+      expect(vm(admin, false)).toBeUndefined()
     })
-    it('adds Machines, Networks and Storage pools when the flag is on', () => {
+    it('shows Hosts, Machines, Networks and Storage pools when the flag is on', () => {
       expect(vm(admin, true)).toEqual([
         '/virtual-machines/hosts',
         '/virtual-machines/machines',
@@ -151,10 +152,21 @@ describe('workspace destinations', () => {
       expect(administrationSections(reviewer, () => true, labels).map(group => group.label)).toEqual(['Security'])
       expect(administrationSections(operator, () => true, labels)).toEqual([])
     })
-    it('keeps only Hosts while the flag is off', () => {
-      const sections = administrationSections(admin, feature => feature !== 'feature.virtual-machines', labels)
-      const group = sections.find(candidate => candidate.label === 'Virtual machines')
-      expect(group?.items.map(item => item.href)).toEqual(['/virtual-machines/hosts'])
-    })
+  })
+})
+
+describe('recent machines', () => {
+  const flags =
+    (...on: string[]) =>
+    (feature: string) =>
+      on.includes(feature)
+  it('hides recent virtual machines while the flag is off', () => {
+    expect(isRecentAppVisible({ vm: {} }, flags())).toBe(false)
+    expect(isRecentAppVisible({ vm: {} }, flags('feature.virtual-machines'))).toBe(true)
+  })
+  it('keeps the external device rule and plain machines', () => {
+    expect(isRecentAppVisible({}, flags())).toBe(true)
+    expect(isRecentAppVisible({ connectionHref: '/x' }, flags())).toBe(false)
+    expect(isRecentAppVisible({ connectionHref: '/x' }, flags('feature.external-devices'))).toBe(true)
   })
 })

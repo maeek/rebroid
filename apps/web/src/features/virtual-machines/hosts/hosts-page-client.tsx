@@ -2,9 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { IconPlus } from '@tabler/icons-react'
-import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Notice } from '@/components/ui/notice'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
 import { CompactPageHeader } from '@/shared/ui/page/page-header'
@@ -58,22 +56,6 @@ const HostsPage = ({
         }
       />
       <PageContent>
-        {featureEnabled ? null : (
-          <Notice
-            tone='info'
-            title={t('featureOff.title')}
-            description={t.rich('featureOff.description', {
-              link: chunks => (
-                <Link
-                  href='/platform/features'
-                  className='underline underline-offset-2'
-                >
-                  {chunks}
-                </Link>
-              )
-            })}
-          />
-        )}
         <HostsGrid
           hosts={hosts}
           machineCounts={machineCounts}

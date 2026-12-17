@@ -82,7 +82,7 @@ Two parts, shipped in this order.
 32. As an admin, I want to add a remote host by name, address, port and user, then be shown the public key, the suggested `authorized_keys` line with an optional `from=` address and the suggested `sshd_config` block, each with a copy button, so that I can authorize Rebroid on the host.
 33. As an admin, I want a host whose key changed to show the pinned and presented fingerprints with an Accept action, so that I can trust a reinstalled host deliberately.
 34. As an admin, I want to edit, disable, re-key and remove a remote host, and to see the local host read-only, so that I can manage hosts over time.
-35. As an admin, I want the Hosts page reachable while the VM feature is off, so that I can add the host that makes the feature available.
+35. As an admin, I want turning the VM feature off to hide every VM page, Hosts included, so that nothing VM-related shows or contradicts itself while the feature is off.
 36. As an admin, I want a raw **Machines** list under Administration → Virtual machines with every libvirt machine on every host, including unowned ones, so that nothing on a host is hidden from me.
 37. As an admin, I want to **adopt** an unowned VM by choosing its owner, name and icon, so that it appears in that user's Machines.
 38. As an admin, I want to transfer or release a VM's owner, so that I can hand machines over or take them back.
@@ -126,7 +126,7 @@ Two parts, shipped in this order.
   | Security | Users, Groups, Account policy, Audit log |
 
   - The "Review and audit" group goes away: APK review moves into Registry and the audit log into Security.
-  - In the Virtual machines group, Hosts is shown to admins whatever the flag says, because the host routes aren't feature-gated and a host is what makes the feature supported. The other VM items need `feature.virtual-machines`.
+  - Every item of the Virtual machines group, Hosts included, needs `feature.virtual-machines`; with the flag off the group, its search destinations and VM recents are hidden. The flag is a plain manual toggle with no computed support state.
   - Networking pages say which backends they cover. Firewall and Egress gateways cover Managed devices only until the parent spec's phase 9.
 - **Machine routes.**
 
@@ -346,7 +346,7 @@ All of these are admin-only (`requireAdmin()` in a `virtual-machines` admin layo
     - the `sshd_config` Match block;
 
     each with a copy button, and a "Waiting for the first connection" state fed by the stream.
-  - **When the feature is off,** the page shows a `Notice`: the feature can be turned on in Feature flags once a host is configured.
+  - **When the feature is off,** the page does not exist (404, like the other VM pages). With the feature on and no host, the page shows the empty state "No hosts" with the Add host action.
 - **Host page** (`/virtual-machines/hosts/[hostId]`).
   - **Sections:**
     - **Status:** state, since, reason. `host-key-changed` shows a danger `Notice` with the pinned and presented fingerprints and **Accept new key**, behind a confirm. `key_unavailable` shows a `Notice` with **Generate new key**.
@@ -375,7 +375,7 @@ All of these are admin-only (`requireAdmin()` in a `virtual-machines` admin layo
   - The action list already comes from the orchestrator. The form gains a payload field for the two VM actions: a **machine picker**, a searchable select over `GET machines` with scope `all` that shows display name, libvirt name, host and state. It stores `{ hostId, uuid }`.
   - The strict zod payload in `server/orchestrator/scheduled-tasks/actions.ts` gains that shape for those two types.
   - The task table shows the picked machine's name. A missing machine shows "Machine not found" in the danger tone.
-- **Feature flags page.** The `feature.virtual-machines` row already exists. While the feature is unsupported, it shows the reason "No host is configured" with a link to Hosts.
+- **Feature flags page.** The `feature.virtual-machines` row is a normal manual toggle. Its description says it adds the Virtual machines pages to Administration and Machines and where hosts are added.
 - **System metrics** (System health) shows the VM contribution: one row per host with its state and console line. It never changes the overall status.
 - **Backup dialog.** While at least one remote host exists, the create-backup dialog shows one info line: the keyring in a backup also opens remote host keys. The passphrase stays optional.
 

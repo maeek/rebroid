@@ -27,3 +27,7 @@ Done when: navigation config tests cover admin, a user with `apks:review` only, 
 - Docker's first item is labelled "Docker overview" (not "Overview") so search results do not show two "Overview" entries. Sidebar section "Devices" is now "Machines" ("All machines", "New machine"); links still go to `/devices`, `/devices/new` and `/apks`.
 - APK review stays linked: for a reviewer without admin it is the only item, for an admin who may review it is the last item of Security. Security audit sits in Security with Audit log.
 - "Feature management" keeps its label and moves to System. Page headings are unchanged; only navigation labels changed. Playwright specs that name sidebar labels were updated but not run.
+
+## Revision
+
+`feature.virtual-machines` is now a plain manual toggle. Hosts is behind the flag like the other VM items, so the whole Virtual machines group, its search destinations and VM recents are hidden while the flag is off.

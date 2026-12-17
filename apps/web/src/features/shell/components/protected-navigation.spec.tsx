@@ -25,6 +25,14 @@ const navigation = () => (
 const groupButton = (label: string) =>
   screen.getByRole('button', { name: new RegExp(`^(Expand|Collapse) ${label} menu$`) })
 
+describe('virtual machines navigation', () => {
+  it('has no Virtual machines group while the flag is off', () => {
+    render(navigation())
+    expect(screen.queryByRole('button', { name: /Virtual machines menu$/ })).toBeNull()
+    expect(screen.queryByText('Hosts')).toBeNull()
+  })
+})
+
 describe('administration navigation expansion', () => {
   afterEach(() => {
     vi.mocked(usePathname).mockReturnValue('/machines')

@@ -129,11 +129,11 @@ describe('host actions', () => {
     })
   })
 
-  it('works while the feature is off', async () => {
+  it('is refused while the feature is off', async () => {
     vi.mocked(requireFeature).mockRejectedValue(new Error('feature off'))
     answer(host)
-    expect(await updateHostAction('lab-1', { name: 'Lab 2' })).toMatchObject({ ok: true })
-    expect(requireFeature).not.toHaveBeenCalled()
+    expect(await updateHostAction('lab-1', { name: 'Lab 2' })).toMatchObject({ ok: false })
+    expect(requireFeature).toHaveBeenCalledWith('feature.virtual-machines', 'api')
   })
 })
 

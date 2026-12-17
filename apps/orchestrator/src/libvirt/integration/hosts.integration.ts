@@ -71,8 +71,6 @@ describe('libvirt hosts against a libvirtd container', () => {
       } as never,
       {
         isEnabled: () => on,
-        registerSupportSource: () => () => undefined,
-        refreshSupport: () => undefined,
         subscribe: (subscriber: () => void) => {
           featureSubscribers.add(subscriber);
           return () => featureSubscribers.delete(subscriber);

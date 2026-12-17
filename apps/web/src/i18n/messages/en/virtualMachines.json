@@ -450,10 +450,6 @@
     "add": "Add host",
     "emptyTitle": "No hosts",
     "emptyDescription": "Add a remote host to run virtual machines on it.",
-    "featureOff": {
-      "title": "Virtual machines are turned off",
-      "description": "The feature can be turned on in <link>Feature flags</link> once a host is configured."
-    },
     "columns": {
       "name": "Name",
       "kind": "Kind",

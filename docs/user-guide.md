@@ -62,7 +62,7 @@ Opening the viewer does not wake the screen or sync the clipboard. If the device
 
 ## Virtual machines
 
-An administrator first turns on virtual machines under **Administration → Features & integrations → Feature management** and adds a host: the libvirt server that runs them.
+An administrator first turns on virtual machines under **Administration → Features & integrations → Feature management**. Until it is on, no virtual machine pages appear. Then add a host: the libvirt server that runs them.
 
 1. Open **Administration → Virtual machines → Hosts** and choose **Add host**. Enter its address and SSH user.
 2. Copy the public key Rebroid shows and authorize it for that user on the host. Rebroid pins the host's key the first time it connects and asks you to confirm its fingerprint.

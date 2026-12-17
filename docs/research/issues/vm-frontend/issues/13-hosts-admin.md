@@ -29,3 +29,6 @@ Done when: component tests cover both add steps, each host state, the local host
 - **Preview.** No fake libvirt backend exists in the orchestrator (only unit test worlds), so the pages are previewed on fixtures: `/skeleton-contract-test?editor=vm-hosts-{list,list-feature-off,host,host-key-changed,host-key-unavailable,host-local}` (`hosts-preview.tsx`). The add dialog's second step is covered by component tests, not screenshots, because submitting would call a Server Action.
 - Added a `hosts` search scope to the data grid workspace (`sharedUi.dataGrid.scopes`).
 
+## Revision
+
+The Hosts pages and host routes are feature-gated like the other VM pages and the BFF and actions check the flag before permission. The "Virtual machines are turned off" Notice and the `list-feature-off` preview variant are gone; with the flag on and no host, the page shows the "No hosts" empty state with Add host.

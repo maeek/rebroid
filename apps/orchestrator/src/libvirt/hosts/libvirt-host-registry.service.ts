@@ -73,7 +73,6 @@ export class LibvirtHostRegistry
   /** Loading hosts and starting or stopping their connections happens one step at a time. */
   private readonly queue = new SerialQueue();
   private unsubscribeFeatures: (() => void) | undefined;
-  private removeSupportSource: (() => void) | undefined;
   /** Hosts whose connection must be rebuilt on the next refresh, whatever changed. */
   private readonly rebuild = new Set<HostId>();
 
@@ -94,24 +93,16 @@ export class LibvirtHostRegistry
    * loaded their stored values and hooks have registered.
    */
   async onApplicationBootstrap() {
-    // A remote host that exists makes the feature supported even when the
-    // local host is off. The records are loaded before the answer is read.
-    this.removeSupportSource = this.features.registerSupportSource(
-      VIRTUAL_MACHINES_FEATURE,
-      () => this.remoteHostExists(),
-    );
     await this.refresh();
     this.unsubscribeFeatures = this.features.subscribe(() => {
       void this.reconcile().catch((error: unknown) =>
         this.logger.error(`Reconciling hosts failed: ${rawErrorDetail(error)}`),
       );
     });
-    this.features.refreshSupport();
   }
 
   async onModuleDestroy() {
     this.unsubscribeFeatures?.();
-    this.removeSupportSource?.();
     await this.queue.run(async () => {
       await Promise.all(
         [...this.connections.values()].map((connection) => connection.stop()),
@@ -280,10 +271,9 @@ export class LibvirtHostRegistry
     return this.connection(hostId).call(options, fn);
   }
 
-  /** After a host record changed: reload, rebuild what changed and re-read whether the feature is supported. */
+  /** After a host record changed: reload and rebuild what changed. */
   private async changed() {
     await this.refresh();
-    this.features.refreshSupport();
   }
 
   private async remoteRecord(hostId: HostId): Promise<LibvirtHost> {
@@ -291,10 +281,6 @@ export class LibvirtHostRegistry
     if (!record) throw new LibvirtAdapterError('NotFound');
     if (record.kind !== 'ssh') throw new LibvirtAdapterError('Unsupported');
     return record;
-  }
-
-  private remoteHostExists() {
-    return [...this.records.values()].some(({ kind }) => kind === 'ssh');
   }
 
   /**

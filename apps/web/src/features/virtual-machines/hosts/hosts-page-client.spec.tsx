@@ -83,13 +83,10 @@ describe('HostsPageClient', () => {
     expect(unreachable).toHaveTextContent('The host refused the console channel.')
   })
 
-  it('shows a notice while the feature is off and none while it is on', () => {
-    const { unmount } = renderPage(false)
-    expect(screen.getByRole('status')).toHaveTextContent('Virtual machines are turned off')
-    expect(screen.getByRole('link', { name: 'Feature flags' })).toHaveAttribute('href', '/platform/features')
-    unmount()
+  it('shows no feature notice', () => {
     renderPage(true)
     expect(screen.queryByText('Virtual machines are turned off')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
   })
 
   it('says so when there are no hosts', () => {
@@ -101,12 +98,12 @@ describe('HostsPageClient', () => {
     renderWithLocale(
       <HostsPageClient
         initialHosts={hosts}
-        featureEnabled={false}
+        featureEnabled
       />,
       'pl',
       { wrapper: QueryClientWrapper }
     )
-    expect(screen.getByText('Maszyny wirtualne są wyłączone')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dodaj hosta' })).toBeInTheDocument()
     expect(row('Lab 2')).toHaveTextContent('Nieosiągalny')
   })
 })

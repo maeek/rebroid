@@ -140,8 +140,7 @@ const adminSections: NavigationGroupSource[] = [
     id: 'virtualMachines',
     Icon: IconDeviceDesktop,
     items: [
-      // Hosts has no feature: the host routes are not gated, and a host is what makes the feature supported.
-      { name: 'vmHosts', href: '/virtual-machines/hosts', Icon: IconServer2 },
+      { name: 'vmHosts', href: '/virtual-machines/hosts', Icon: IconServer2, feature: 'feature.virtual-machines' },
       {
         name: 'vmMachines',
         href: '/virtual-machines/machines',
@@ -329,3 +328,9 @@ export const variantStyles = {
 
 export const isNavigationDestinationActive = (pathname: string, href: string, exact = false) =>
   exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
+
+/** A recent machine shows only while the feature of its kind is on: external devices or virtual machines. */
+export const isRecentAppVisible = (
+  app: { connectionHref?: string | null; vm?: unknown },
+  enabled: (feature: FeatureFlagKey) => boolean
+) => (!app.connectionHref || enabled('feature.external-devices')) && (!app.vm || enabled('feature.virtual-machines'))

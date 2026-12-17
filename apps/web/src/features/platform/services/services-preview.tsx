@@ -32,6 +32,9 @@ export const inventoryPreviewManifest: FeatureFlagManifest = {
   features: [{ ...previewFeature('feature.external-devices'), owner: 'android-apps' }]
 }
 
+const vmDescription =
+  'Adds the Virtual machines pages to Administration and Machines. Hosts are added under Administration → Virtual machines → Hosts.'
+
 export const servicesPreviewManifest = (all = false, noVmHost = false): FeatureFlagManifest => ({
   revision: 1,
   features: [
@@ -40,9 +43,9 @@ export const servicesPreviewManifest = (all = false, noVmHost = false): FeatureF
           {
             ...previewFeature('feature.virtual-machines'),
             owner: 'virtual-machines' as const,
-            description: 'Virtual machines on libvirt hosts.',
+            description: vmDescription,
             enabled: false,
-            supported: false,
+            supported: true,
             effective: false
           }
         ]

@@ -64,8 +64,6 @@ describe('libvirt lifecycle against a libvirtd container', () => {
       } as never,
       {
         isEnabled: () => true,
-        registerSupportSource: () => () => undefined,
-        refreshSupport: () => undefined,
         subscribe: () => () => undefined,
       } as never,
       new HostConnectionHooks(),

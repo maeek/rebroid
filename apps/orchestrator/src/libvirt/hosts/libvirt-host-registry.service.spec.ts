@@ -50,8 +50,6 @@ const setup = (
   };
   const features = {
     isEnabled: () => featureOn,
-    registerSupportSource: () => () => undefined,
-    refreshSupport: () => undefined,
     subscribe: (subscriber: () => void) => {
       featureSubscribers.add(subscriber);
       return () => featureSubscribers.delete(subscriber);

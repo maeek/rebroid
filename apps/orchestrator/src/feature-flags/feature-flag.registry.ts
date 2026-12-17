@@ -112,13 +112,11 @@ const definitions = {
   },
   'feature.virtual-machines': {
     ...permanentRuntimeFlag,
-    description: 'Virtual machines on libvirt hosts.',
+    description:
+      'Adds the Virtual machines pages to Administration and Machines. Hosts are added under Administration → Virtual machines → Hosts.',
     owner: 'virtual-machines',
     defaultEnabled: false,
     disablePolicy: 'block_new',
-    // Also supported while a remote host exists: the libvirt adapter adds that
-    // through `FeatureFlagsService.registerSupportSource`.
-    supportConfigKey: 'app.libvirt.localHostEnabled',
   },
 } as const;
 

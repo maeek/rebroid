@@ -85,15 +85,9 @@ const setup = async () => {
   const keys = new HostPrivateKeys();
   const pins = new HostKeyPins(repository);
   const sshd = new FakeSshd();
-  const supportSources: Array<() => boolean> = [];
   const features = {
     isEnabled: () => true,
     subscribe: () => () => undefined,
-    registerSupportSource: (_key: string, source: () => boolean) => {
-      supportSources.push(source);
-      return () => undefined;
-    },
-    refreshSupport: jest.fn(),
   };
   const registry = new LibvirtHostRegistry(
     { get: () => false } as never,
@@ -129,7 +123,6 @@ const setup = async () => {
     sshd,
     features,
     settle,
-    supported: () => supportSources.some((source) => source()),
     stateOf: (id: string) =>
       registry.list().find((host) => host.id === id)?.state,
   };
@@ -150,9 +143,7 @@ afterEach(() => {
 
 describe('remote libvirt hosts', () => {
   it('creates a host, returns the public key and a restricted authorized_keys line, and counts the host as support for the feature', async () => {
-    const { registry, supported, features, db } = await setup();
-    expect(supported()).toBe(false);
-
+    const { registry, db } = await setup();
     const created = await registry.create({ ...hostInput, port: 2222 });
 
     expect(created).toMatchObject({
@@ -168,8 +159,6 @@ describe('remote libvirt hosts', () => {
     expect(created.suggestedSshdConfig).toBe(
       'Match User root\n  AllowTcpForwarding local\n  AllowStreamLocalForwarding local\n  PermitListen none\n  X11Forwarding no\n  PermitTTY no\n',
     );
-    expect(supported()).toBe(true);
-    expect(features.refreshSupport).toHaveBeenCalled();
     await registry.onModuleDestroy();
     await db.destroy();
   });
@@ -193,7 +182,7 @@ describe('remote libvirt hosts', () => {
   });
 
   it('updates, disables and removes a host, and refuses the local host and unknown ids', async () => {
-    const { registry, repository, supported, db, stateOf } = await setup();
+    const { registry, repository, db, stateOf } = await setup();
     const { id } = await registry.create({ ...hostInput, enabled: false });
     expect(stateOf(id)).toEqual({ state: 'disabled' });
 
@@ -215,7 +204,6 @@ describe('remote libvirt hosts', () => {
 
     await registry.remove(id);
     expect(registry.list()).toEqual([]);
-    expect(supported()).toBe(false);
     await expect(registry.getPublicKey(id)).rejects.toBeInstanceOf(
       LibvirtAdapterError,
     );
