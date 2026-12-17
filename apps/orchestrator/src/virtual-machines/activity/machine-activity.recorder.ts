@@ -220,6 +220,7 @@ export class MachineActivityRecorder
             hostName: this.hostName(ref.hostId),
             uuid: ref.uuid,
             name: await this.nameOf(ref),
+            ...this.recordLabels(ref),
           },
           ...(extra.enabled === undefined ? {} : { enabled: extra.enabled }),
           ...(extra.appliesAt === undefined
@@ -235,6 +236,15 @@ export class MachineActivityRecorder
           `Could not record virtual machine activity: ${String(error)}`,
         );
       });
+  }
+
+  /** The display name and icon of the machine's record, for the audit log. */
+  private recordLabels(ref: MachineRef) {
+    const { displayName, icon } = this.model.annotationOf(ref);
+    return {
+      ...(displayName === null ? {} : { displayName }),
+      ...(icon === null ? {} : { icon }),
+    };
   }
 
   private hostName(hostId: string): string {

@@ -26,6 +26,12 @@
       "types": "./dist/automation/*.d.ts",
       "default": "./dist/automation/*.js"
     },
+    "./machines/*.spec": null,
+    "./machines/*": {
+      "@rebroid/source": "./src/machines/*.ts",
+      "types": "./dist/machines/*.d.ts",
+      "default": "./dist/machines/*.js"
+    },
     "./logging/*.spec": null,
     "./logging/*": {
       "@rebroid/source": "./src/logging/*.ts",

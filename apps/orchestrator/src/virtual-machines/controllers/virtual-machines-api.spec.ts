@@ -499,6 +499,8 @@ describe('virtual machines read API', () => {
         ownerUserId: 'alice',
         tags: ['a', 'b'],
         note: 'x',
+        displayName: null,
+        icon: null,
       });
       expect(all.statusCode).toBe(200);
       expect(all.json()).toMatchObject({ ownerUserId: null, tags: ['c'] });
@@ -532,7 +534,16 @@ describe('virtual machines read API', () => {
         { tags: [''], note: '' },
         { tags: ['ok'], note: 'n'.repeat(2_001) },
         { tags: 'ok', note: '' },
-        { tags: [] },
+        { tags: null },
+        { note: null },
+        { displayName: '' },
+        { displayName: '   ' },
+        { displayName: 'n'.repeat(65) },
+        { displayName: 'a\nb' },
+        { displayName: 3 },
+        { icon: 'beos' },
+        { icon: 'Linux' },
+        { icon: 3 },
         { tags: [], note: '', owner: 'x' },
       ]) {
         const response = await put(metadataUrl(), payload);
@@ -541,6 +552,75 @@ describe('virtual machines read API', () => {
           response.statusCode,
         ]).toEqual([JSON.stringify(payload).slice(0, 40), 400]);
       }
+    });
+
+    it('sets, keeps and clears the display name and icon', async () => {
+      const set = await put(
+        metadataUrl(),
+        { displayName: '  Web front  ', icon: 'debian' },
+        alice,
+      );
+      expect(set.statusCode).toBe(200);
+      expect(set.json()).toMatchObject({
+        tags: ['prod'],
+        note: 'front end',
+        displayName: 'Web front',
+        icon: 'debian',
+      });
+
+      const tagsOnly = await put(metadataUrl(), { tags: ['x'] }, alice);
+      expect(tagsOnly.json()).toMatchObject({
+        tags: ['x'],
+        note: 'front end',
+        displayName: 'Web front',
+        icon: 'debian',
+      });
+
+      const iconOnly = await put(metadataUrl(), { icon: 'linux' }, alice);
+      expect(iconOnly.json()).toMatchObject({
+        displayName: 'Web front',
+        icon: 'linux',
+      });
+
+      const list = (await get('/virtual-machines/machines', alice)).json();
+      const detail = (
+        await get(`/virtual-machines/hosts/a/machines/${web.uuid}`, alice)
+      ).json();
+      expect(list.machines[0]).toMatchObject({
+        displayName: 'Web front',
+        icon: 'linux',
+      });
+      expect(detail.machine).toMatchObject({
+        displayName: 'Web front',
+        icon: 'linux',
+      });
+
+      const cleared = await put(
+        metadataUrl(),
+        { displayName: null, icon: null },
+        alice,
+      );
+      expect(cleared.json()).toMatchObject({
+        tags: ['x'],
+        displayName: null,
+        icon: null,
+      });
+    });
+
+    it('keeps the display name and icon through a libvirt rename', async () => {
+      await put(metadataUrl(), { displayName: 'Web', icon: 'ubuntu' });
+
+      fake.renameMachine('a', web.uuid, 'renamed-in-libvirt');
+      await new Promise((resolve) => setTimeout(resolve, 600));
+
+      const detail = (
+        await get(`/virtual-machines/hosts/a/machines/${web.uuid}`, alice)
+      ).json();
+      expect(detail.machine).toMatchObject({
+        name: 'renamed-in-libvirt',
+        displayName: 'Web',
+        icon: 'ubuntu',
+      });
     });
 
     it('lets only `all` assign, transfer or remove an owner', async () => {

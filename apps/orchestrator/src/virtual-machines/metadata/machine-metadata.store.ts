@@ -47,9 +47,13 @@ export class MachineMetadataStore implements MachineOwnership, OnModuleInit {
     return this.records.get(keyOf(ref))?.ownerUserId ?? null;
   }
 
-  metadataOf(ref: MachineRef): Pick<MachineAnnotation, 'tags' | 'note'> {
-    const { tags, note } = annotationOf(this.records.get(keyOf(ref)));
-    return { tags, note };
+  metadataOf(
+    ref: MachineRef,
+  ): Pick<MachineAnnotation, 'tags' | 'note' | 'displayName' | 'icon'> {
+    const { tags, note, displayName, icon } = annotationOf(
+      this.records.get(keyOf(ref)),
+    );
+    return { tags, note, displayName, icon };
   }
 
   /** The layout of the machine's guest keyboard, `us` when none is set. */

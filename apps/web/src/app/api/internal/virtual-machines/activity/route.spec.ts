@@ -48,6 +48,26 @@ beforeEach(() => {
 })
 
 describe('virtual machine activity from the orchestrator', () => {
+  it('keeps the machine record’s display name and icon in the audit details', async () => {
+    const base = report().machine
+    const response = await send(report({ machine: { ...base, displayName: 'Database', icon: 'debian' } }))
+
+    expect(response.status).toBe(200)
+    expect(mocks.recordAuditEventNow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceLabel: 'db',
+        details: expect.objectContaining({ displayName: 'Database', icon: 'debian' })
+      })
+    )
+  })
+
+  it('refuses an icon outside the icon set', async () => {
+    const base = report().machine
+    const response = await send(report({ machine: { ...base, icon: 'beos' } }))
+
+    expect(response.status).toBe(400)
+  })
+
   it('audits an action by the calling user, at the time it happened, and answers with the retention', async () => {
     const response = await send(report())
 

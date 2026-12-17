@@ -85,6 +85,8 @@ describe('MachineMetadataService', () => {
         ownerUserId: null,
         tags: [],
         note: '',
+        displayName: null,
+        icon: null,
       });
       expect(open.model.listMachines(alice).machines).toEqual([]);
       expect(open.model.listMachines(admin).machines).toHaveLength(5);
@@ -102,6 +104,8 @@ describe('MachineMetadataService', () => {
         ownerUserId: 'alice',
         tags: ['prod', 'web'],
         note: 'the front end',
+        displayName: null,
+        icon: null,
       });
       expect(
         open.model.listMachines(alice).machines.map(({ uuid }) => uuid),
@@ -143,6 +147,8 @@ describe('MachineMetadataService', () => {
         ownerUserId: 'alice',
         tags: ['kept'],
         note: 'n',
+        displayName: null,
+        icon: null,
       });
     });
 
@@ -167,6 +173,8 @@ describe('MachineMetadataService', () => {
         ownerUserId: 'alice',
         tags: ['prod'],
         note: 'keep me',
+        displayName: null,
+        icon: null,
       });
       expect(open.model.listMachines(alice).machines).toEqual([
         expect.objectContaining({ uuid: web.uuid, name: 'redefined' }),
@@ -266,6 +274,89 @@ describe('MachineMetadataService', () => {
     });
   });
 
+  describe('display name and icon', () => {
+    it('sets them, leaves omitted fields alone and clears them with null', async () => {
+      open = await setup();
+      await open.service.updateMetadata(admin, web, {
+        tags: ['t'],
+        note: 'n',
+      });
+
+      await open.service.updateMetadata(admin, web, {
+        displayName: '  Web  ',
+        icon: 'fedora',
+      });
+      expect(open.model.annotationOf(web)).toMatchObject({
+        tags: ['t'],
+        note: 'n',
+        displayName: 'Web',
+        icon: 'fedora',
+      });
+
+      await open.service.updateMetadata(admin, web, { icon: null });
+      expect(open.model.annotationOf(web)).toMatchObject({
+        displayName: 'Web',
+        icon: null,
+      });
+    });
+
+    it('refuses a bad name or icon and keeps the record as it was', async () => {
+      open = await setup();
+      await open.service.updateMetadata(admin, web, { displayName: 'Web' });
+
+      for (const input of [
+        { displayName: '' },
+        { displayName: 'x'.repeat(65) },
+        { displayName: 'a\u0000b' },
+        { icon: 'beos' },
+      ]) {
+        await expect(
+          open.service.updateMetadata(admin, web, input),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      }
+      expect(open.model.annotationOf(web).displayName).toBe('Web');
+    });
+
+    it('announces the change to streams and keeps no row once everything is cleared', async () => {
+      open = await setup();
+      await open.service.updateMetadata(admin, web, { displayName: 'Web' });
+      expect(open.events).toEqual([
+        expect.objectContaining({ kind: 'machine' }),
+      ]);
+
+      await open.service.updateMetadata(admin, web, { displayName: null });
+
+      expect(open.store.get(web)).toBeUndefined();
+    });
+
+    it('survives a restart, a libvirt rename and the grace period of an undefined machine', async () => {
+      open = await setup({ graceDays: 30 });
+      await open.service.updateMetadata(admin, web, {
+        displayName: 'Web',
+        icon: 'arch',
+      });
+
+      open.fake.renameMachine('a', web.uuid, 'renamed');
+      await later(1_000);
+      expect(open.model.annotationOf(web)).toMatchObject({
+        displayName: 'Web',
+        icon: 'arch',
+      });
+
+      open.fake.undefineMachine('a', web.uuid);
+      await later(29 * day);
+      await open.service.sweep();
+      open.fake.defineMachine('a', { name: 'again', uuid: web.uuid });
+      await later(1_000);
+
+      const again = await open.restart();
+      expect(again.model.annotationOf(web)).toMatchObject({
+        displayName: 'Web',
+        icon: 'arch',
+      });
+    });
+  });
+
   describe('deleted users', () => {
     it('removes the owner, keeps tags and notes, and drops the machine from the user’s view', async () => {
       open = await setup();
@@ -285,6 +376,8 @@ describe('MachineMetadataService', () => {
         ownerUserId: null,
         tags: ['prod'],
         note: 'n',
+        displayName: null,
+        icon: null,
       });
       expect(open.model.annotationOf(db).ownerUserId).toBeNull();
       expect(open.model.annotationOf(ci).ownerUserId).toBe('bob');

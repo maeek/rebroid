@@ -10,7 +10,7 @@ import {
 /**
  * What Rebroid records about a libvirt machine, keyed by host and UUID so it
  * survives a rename or a redefine. A machine without a row has no owner, no
- * tags, no note and the default keyboard layout.
+ * tags, no note, no display name, no icon and the default keyboard layout.
  */
 @Entity({ name: 'virtual_machine_metadata' })
 export class MachineMetadata {
@@ -33,6 +33,14 @@ export class MachineMetadata {
   /** The layout of the guest's keyboard. Null means the default, `us`. */
   @Column({ type: 'varchar', nullable: true })
   keyboardLayout!: string | null;
+
+  /** What the machine is called in Rebroid. Null means its libvirt name. */
+  @Column({ type: 'varchar', nullable: true })
+  displayName!: string | null;
+
+  /** A key of the machine icon set. Null means the generic desktop icon. */
+  @Column({ type: 'varchar', nullable: true })
+  icon!: string | null;
 
   @CreateDateColumn({ type: 'datetime' })
   createdAt!: Date;
