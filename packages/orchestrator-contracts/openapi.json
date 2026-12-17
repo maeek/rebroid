@@ -13355,6 +13355,38 @@
           "virtual-machines"
         ]
       }
+    },
+    "/api/v1/virtual-machines/console/sessions/revoke": {
+      "post": {
+        "operationId": "VmConsoleRevocationController_revoke",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeConsoleSessionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokedConsoleSessionsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Close the console sessions of the supplied accounts and refuse their sessions that are not open yet.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
     }
   },
   "info": {
@@ -26027,6 +26059,38 @@
           "clipboard",
           "pointer",
           "resizable"
+        ]
+      },
+      "RevokeConsoleSessionsDto": {
+        "type": "object",
+        "properties": {
+          "ownerUserIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 256,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Accounts whose open consoles close and whose unopened sessions and mints in flight are refused."
+          }
+        },
+        "required": [
+          "ownerUserIds"
+        ]
+      },
+      "RevokedConsoleSessionsDto": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Consoles closed and unopened sessions forgotten."
+          }
+        },
+        "required": [
+          "revoked"
         ]
       }
     }

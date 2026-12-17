@@ -19,7 +19,7 @@ export const revokeViewerSessionsForUsers = async (
   const owners = [...new Set(userIds)]
   for (let start = 0; start < owners.length; start += maxOwnersPerRequest) {
     signal?.throwIfAborted()
-    const input: OrchestratorApiSchemas['RevokeDockerSidecarSessionsDto'] = {
+    const input: OrchestratorApiSchemas['RevokeDockerSidecarSessionsDto' | 'RevokeConsoleSessionsDto'] = {
       ownerUserIds: owners.slice(start, start + maxOwnersPerRequest)
     }
     await jsonRequestVoid(revokePaths[kind], 'POST', input, { signal })

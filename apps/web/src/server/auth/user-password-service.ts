@@ -69,7 +69,7 @@ const completeRequiredPasswordChange = async (id: string, currentPassword: strin
     user.sessionVersion += 1
     user.updatedAt = nowIso()
     return toPublicUser(file, user)
-  })
+  }, id)
   await discardInitialAdminPasswordFile(id)
   return changed
 }

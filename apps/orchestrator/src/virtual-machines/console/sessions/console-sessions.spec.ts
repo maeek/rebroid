@@ -974,6 +974,54 @@ describe('console sessions (Seam 1)', () => {
       expect(admin.viewer.socket.readyState).toBe(1);
     });
 
+    it('forgets an owner’s unopened session when its machine changes owner, and keeps an administrator’s', async () => {
+      const owned = await w.mintOk(machines.web, consoleCallers.alice);
+      const admin = await w.mintOk(machines.web, consoleCallers.admin);
+
+      await w.world.own(ref, 'carol');
+      w.world.model.refreshMachineView(ref);
+      await w.flush();
+
+      await expect(w.connect(owned.sessionId)).rejects.toThrow(refused);
+      const viewer = await w.connect(admin.sessionId);
+      expect((await viewer.handshake()).length).toBeGreaterThan(0);
+    });
+
+    it('refuses an owner’s session at admission when the stored owner changed unnoticed', async () => {
+      const { sessionId } = await w.mintOk(machines.web, consoleCallers.alice);
+
+      // No change event: only the check at admission can notice.
+      await w.world.own(ref, 'carol');
+
+      await expect(w.connect(sessionId)).rejects.toThrow(refused);
+    });
+
+    it('closes an owner’s console at the next recheck when the stored owner changed unnoticed', async () => {
+      const owned = await w.openConsole(machines.web, consoleCallers.alice);
+      const admin = await w.openConsole(machines.web, consoleCallers.admin);
+
+      await w.world.own(ref, 'carol');
+      await advance(10_000);
+
+      expect(await closing(owned.viewer)).toEqual({
+        code: 1008,
+        reason: 'revoked',
+      });
+      expect(admin.viewer.socket.readyState).toBe(1);
+    });
+
+    it('forgets unopened sessions of a machine that is in another run after the host resynced', async () => {
+      const { sessionId } = await w.mintOk();
+
+      w.fake.drop('a');
+      w.fake.loadSeed(seedA);
+      makeConsoleReady(w.fake, ref);
+      w.fake.restore('a');
+      await w.flush();
+
+      await expect(w.connect(sessionId)).rejects.toThrow(refused);
+    });
+
     it('closes every console and refuses new ones when virtual machines are turned off', async () => {
       const first = await w.openConsole(machines.web);
       const pending = await w.mintOk(machines.web);
@@ -1002,6 +1050,77 @@ describe('console sessions (Seam 1)', () => {
       });
       await expect(w.connect(sessionId)).rejects.toThrow(refused);
       expect(bob.viewer.socket.readyState).toBe(1);
+    });
+
+    describe('POST /virtual-machines/console/sessions/revoke', () => {
+      const revoke = (payload: unknown) =>
+        w.app.inject({
+          method: 'POST',
+          url: '/virtual-machines/console/sessions/revoke',
+          payload: payload as object,
+        });
+
+      it('closes the consoles and forgets the sessions of the accounts, without caller headers', async () => {
+        const alice = await w.openConsole(machines.web, consoleCallers.alice);
+        const bob = await w.openConsole(machines.ci, consoleCallers.bob);
+        const { sessionId } = await w.mintOk(
+          machines.web,
+          consoleCallers.alice,
+        );
+
+        const response = await revoke({ ownerUserIds: ['alice'] });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ revoked: 2 });
+        expect(await closing(alice.viewer)).toEqual({
+          code: 1008,
+          reason: 'revoked',
+        });
+        await expect(w.connect(sessionId)).rejects.toThrow(refused);
+        expect(bob.viewer.socket.readyState).toBe(1);
+      });
+
+      it('works while virtual machines are turned off', async () => {
+        w.features.enabled = false;
+
+        const response = await revoke({ ownerUserIds: ['alice'] });
+
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toEqual({ revoked: 0 });
+      });
+
+      it('refuses a mint that was in flight when the account was revoked', async () => {
+        let release: () => void = () => undefined;
+        const gate = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        const getInfo = w.consolePort.getConsoleInfo.bind(w.consolePort);
+        jest
+          .spyOn(w.consolePort, 'getConsoleInfo')
+          .mockImplementationOnce(async (...args) => {
+            await gate;
+            return getInfo(...args);
+          });
+        const minting = w.mint(machines.web, consoleCallers.alice);
+        await w.flush();
+
+        await revoke({ ownerUserIds: ['alice'] });
+        release();
+
+        expect((await minting).statusCode).toBe(403);
+        const next = await w.mint(machines.web, consoleCallers.alice);
+        expect(next.statusCode).toBe(201);
+      });
+
+      it.each([
+        ['no accounts', { ownerUserIds: [] }],
+        ['a blank account', { ownerUserIds: [' '] }],
+        ['too many accounts', { ownerUserIds: Array(257).fill('alice') }],
+        ['another field', { ownerUserIds: ['alice'], reason: 'x' }],
+        ['no body', {}],
+      ])('answers 400 for %s', async (_name, payload) => {
+        expect((await revoke(payload)).statusCode).toBe(400);
+      });
     });
 
     it('closes the consoles of a machine or a host on request', async () => {

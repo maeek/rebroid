@@ -3770,6 +3770,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/console/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the console sessions of the supplied accounts and refuse their sessions that are not open yet. */
+        post: operations["VmConsoleRevocationController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7361,6 +7378,14 @@ export interface components {
              * @enum {string}
              */
             resizable: "unknown";
+        };
+        RevokeConsoleSessionsDto: {
+            /** @description Accounts whose open consoles close and whose unopened sessions and mints in flight are refused. */
+            ownerUserIds: string[];
+        };
+        RevokedConsoleSessionsDto: {
+            /** @description Consoles closed and unopened sessions forgotten. */
+            revoked: number;
         };
     };
     responses: never;
@@ -14601,6 +14626,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleSessionDto"];
+                };
+            };
+        };
+    };
+    VmConsoleRevocationController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeConsoleSessionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedConsoleSessionsDto"];
                 };
             };
         };
