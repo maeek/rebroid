@@ -38,7 +38,10 @@ const ActivityEventsContent = () => {
   const docked = !application && roomToDock
   const inspectHit = async (id: number) => {
     const params = new URLSearchParams({ id: String(id) })
-    if (application) params.set('deviceId', application.id)
+    if (application) {
+      params.set('deviceId', application.id)
+      if (application.resourceType) params.set('resourceType', application.resourceType)
+    }
     try {
       controller.setSelectedEvent(await getBff<AuditEvent>(`/api/bff/search/activity?${params}`))
     } catch {
@@ -77,7 +80,7 @@ const ActivityEventsContent = () => {
               const params = compactActivityParams({ ...filters, sort: serializeSortParam(sorting) })
               const rows = await sendBff<AuditSearchHit[]>(
                 '/api/bff/search/activity',
-                { q, deviceId: application?.id, params: params.toString() },
+                { q, deviceId: application?.id, resourceType: application?.resourceType, params: params.toString() },
                 'POST',
                 signal
               )

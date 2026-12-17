@@ -1,0 +1,337 @@
+'use client'
+
+import { useState } from 'react'
+import { IconEdit, IconUserCheck } from '@tabler/icons-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useLocale, useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { MutationButton } from '@/components/ui/mutation-button'
+import { MutationSwitch } from '@/components/ui/mutation-switch'
+import { Notice } from '@/components/ui/notice'
+import { Section } from '@/components/ui/section'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { formatBytes } from '@/lib/format-bytes'
+import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
+import { CodeViewer } from '@/shared/ui/code-viewer'
+import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { ConsoleReadinessSection, HardwareSection } from '../admin/raw-machine-sections'
+import { VirtualMachineStateBadge } from '../admin/use-machine-state-badge'
+import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
+import type { RawMachineXml } from '../admin/raw-machine-page-client'
+import type { VirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
+import type {
+  HostReadStatus,
+  VirtualMachineConsoleInfo,
+  VirtualMachineDetailRead,
+  VirtualMachineKeyboardLayout
+} from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+
+type Machine = VirtualMachineDetailRead['machine']
+
+const keyboardLayouts = [
+  'us',
+  'gb',
+  'de',
+  'fr',
+  'es',
+  'it',
+  'pl',
+  'se',
+  'ch-de'
+] as const satisfies readonly VirtualMachineKeyboardLayout[]
+
+const firmwareKey = (firmware: Machine['firmware']) => {
+  if (!firmware) return 'unknown'
+  if (firmware.type === 'bios') return 'bios'
+  return firmware.secureBoot ? 'uefiSecure' : 'uefi'
+}
+
+/** State and reason, sizing, firmware, autostart, host, owner (administrators), tags and note. */
+export const MachineOverviewSection = ({
+  machine,
+  host,
+  abilities,
+  inFlightShutdown,
+  ownerLabel,
+  onEdit,
+  onChangeOwner
+}: {
+  machine: Machine
+  host: HostReadStatus
+  abilities: VirtualMachineAbilities
+  inFlightShutdown: boolean
+  /** The owner's name, for administrators; null hides the row. */
+  ownerLabel: string | null | undefined
+  onEdit: () => void
+  /** Offered to administrators only. */
+  onChangeOwner?: () => void
+}) => {
+  const t = useTranslations('virtualMachines.machine.overview')
+  const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
+  const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
+  const locale = useLocale()
+  const yesNo = (value: boolean) => tIdentity(value ? 'yes' : 'no')
+  const fields: DetailField[] = [
+    {
+      label: tIdentity('state'),
+      value: (
+        <VirtualMachineStateBadge
+          machine={machine}
+          inFlightShutdown={inFlightShutdown}
+          stale={host.stale}
+        />
+      )
+    },
+    { label: tIdentity('host'), value: host.name },
+    { label: tIdentity('vcpus'), value: machine.vcpus === null ? null : String(machine.vcpus) },
+    {
+      label: tIdentity('memory'),
+      value: machine.memoryBytes === null ? null : formatBytes(machine.memoryBytes, { precision: 'compact', locale })
+    },
+    { label: tIdentity('firmware'), value: tFirmware(firmwareKey(machine.firmware)) },
+    { label: tIdentity('autostart'), value: yesNo(machine.autostart) },
+    { label: tIdentity('persistent'), value: yesNo(machine.persistent) },
+    ...(ownerLabel === undefined
+      ? []
+      : [{ label: tIdentity('owner'), value: ownerLabel ?? t('unowned') } satisfies DetailField]),
+    {
+      label: tIdentity('tags'),
+      value:
+        machine.tags.length === 0 ? (
+          tIdentity('none')
+        ) : (
+          <span className='flex flex-wrap gap-1'>
+            {machine.tags.map(tag => (
+              <Badge
+                key={tag}
+                className='max-w-full'
+              >
+                <span className='truncate'>{tag}</span>
+              </Badge>
+            ))}
+          </span>
+        ),
+      fullWidth: true
+    },
+    {
+      label: tIdentity('note'),
+      value: machine.note ? (
+        <span className='whitespace-pre-wrap [overflow-wrap:anywhere]'>{machine.note}</span>
+      ) : (
+        tIdentity('none')
+      ),
+      fullWidth: true
+    }
+  ]
+  return (
+    <Section
+      surface='panel'
+      title={t('title')}
+      actions={
+        <>
+          {onChangeOwner ? (
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={onChangeOwner}
+            >
+              <IconUserCheck className='size-4' />
+              {t('changeOwner')}
+            </Button>
+          ) : null}
+          {abilities.editDetails ? (
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={onEdit}
+            >
+              <IconEdit className='size-4' />
+              {t('edit')}
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      <DetailFields fields={fields} />
+    </Section>
+  )
+}
+
+/** Console readiness and clipboard state, with setup and the keyboard layout for those who may change them. */
+export const MachineConsoleSection = ({
+  runner,
+  machine,
+  host,
+  abilities,
+  initial
+}: {
+  runner: VirtualMachineActionRunner
+  machine: Pick<Machine, 'hostId' | 'uuid' | 'state'>
+  host: HostReadStatus
+  abilities: VirtualMachineAbilities
+  initial: VirtualMachineConsoleInfo
+}) => {
+  const t = useTranslations('virtualMachines.machine.console')
+  const tAction = useTranslations('virtualMachines.console.actions')
+  const queryClient = useQueryClient()
+  const { info, refetch } = useVirtualMachineConsoleInfo(machine.hostId, machine.uuid, initial, machine.state)
+  const [applied, setApplied] = useState<'next-start' | null>(null)
+  const current = isVirtualMachineHostCurrent(host)
+  const pending = runner.pending(machine)
+  const needsSetup = info.vnc.state === 'setup-required' && abilities.configureConsole
+  const needsRestart = info.vnc.state === 'restart-required' && abilities.restart && machine.state !== 'shutoff'
+
+  const setUp = async () => {
+    const result = await runner.setUpConsole(machine)
+    if (!result.ok) return
+    setApplied(result.data.appliesAt === 'next-start' ? 'next-start' : null)
+    await refetch()
+  }
+
+  const changeLayout = async (keyboardLayout: VirtualMachineKeyboardLayout) => {
+    const result = await runner.setKeyboardLayout(machine, keyboardLayout)
+    if (!result.ok) return
+    queryClient.setQueryData<VirtualMachineConsoleInfo>(consoleInfoQueryKey(machine.hostId, machine.uuid), previous =>
+      previous ? { ...previous, keyboardLayout: result.data.keyboardLayout } : previous
+    )
+  }
+
+  return (
+    <>
+      {applied ? (
+        <Notice
+          tone='info'
+          title={t('setupSaved')}
+          description={t('setupAppliesAtNextStart')}
+        />
+      ) : null}
+      <ConsoleReadinessSection
+        info={info}
+        actions={
+          <>
+            {needsSetup ? (
+              <MutationButton
+                size='sm'
+                pending={pending === 'consoleSetup'}
+                pendingLabel={t('settingUp')}
+                disabled={!current || pending !== undefined}
+                onClick={() => void setUp()}
+              >
+                {tAction('setUp')}
+              </MutationButton>
+            ) : null}
+            {needsRestart ? (
+              <MutationButton
+                size='sm'
+                variant='outline'
+                pending={pending === 'reboot'}
+                pendingLabel={tAction('reboot')}
+                disabled={!current || pending !== undefined}
+                onClick={() => void runner.run(machine, 'reboot')}
+              >
+                {tAction('reboot')}
+              </MutationButton>
+            ) : null}
+          </>
+        }
+      />
+      {abilities.configureConsole ? (
+        <SettingsSection
+          title={t('keyboardLayoutTitle')}
+          description={t('keyboardLayoutDescription')}
+        >
+          <SettingsField
+            label={t('keyboardLayout')}
+            description={t('keyboardLayoutHint')}
+          >
+            <Select
+              value={info.keyboardLayout}
+              disabled={!current || pending !== undefined}
+              onValueChange={value => void changeLayout(value)}
+            >
+              <SelectTrigger className='w-full sm:w-64'>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {keyboardLayouts.map(layout => (
+                  <SelectItem
+                    key={layout}
+                    value={layout}
+                  >
+                    {t(`layouts.${layout}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingsField>
+        </SettingsSection>
+      ) : null}
+    </>
+  )
+}
+
+/** Disks, interfaces and graphics, then the domain XML in the read-only viewer. */
+export const MachineHardwareSections = ({ machine, xml }: { machine: Machine; xml: RawMachineXml }) => {
+  const tMachine = useTranslations('virtualMachines.admin.machine')
+  const tXml = useTranslations('virtualMachines.admin.machine.xml')
+  return (
+    <>
+      <HardwareSection machine={machine} />
+      {'xml' in xml ? (
+        <CodeViewer
+          title={tXml('title')}
+          formatLabel={tXml('format')}
+          output={xml.xml.xml}
+        />
+      ) : (
+        <Section
+          surface='panel'
+          title={tMachine('sections.xml')}
+        >
+          <Notice
+            tone={'failed' in xml ? 'warning' : 'info'}
+            title={'failed' in xml ? tXml('unavailableTitle') : tXml('needsPermission')}
+            description={'failed' in xml ? tXml('unavailableDescription') : undefined}
+          />
+        </Section>
+      )}
+    </>
+  )
+}
+
+/** Autostart: whether the machine starts with its host. */
+export const MachineSettingsSection = ({
+  runner,
+  machine,
+  host,
+  abilities
+}: {
+  runner: VirtualMachineActionRunner
+  machine: Pick<Machine, 'hostId' | 'uuid' | 'autostart'>
+  host: HostReadStatus
+  abilities: VirtualMachineAbilities
+}) => {
+  const t = useTranslations('virtualMachines.machine.settings')
+  const pending = runner.pending(machine) === 'autostart'
+  return (
+    <SettingsSection title={t('title')}>
+      <SettingsField
+        label={t('autostart')}
+        description={t('autostartDescription')}
+      >
+        <MutationSwitch
+          checked={machine.autostart}
+          pending={pending}
+          disabled={
+            !abilities.changeAutostart || !isVirtualMachineHostCurrent(host) || runner.pending(machine) !== undefined
+          }
+          aria-label={t('autostart')}
+          onCheckedChange={enabled => void runner.setAutostart(machine, enabled)}
+        />
+      </SettingsField>
+    </SettingsSection>
+  )
+}

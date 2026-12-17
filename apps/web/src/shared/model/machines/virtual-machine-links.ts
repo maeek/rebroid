@@ -2,6 +2,19 @@
 export const virtualMachineHref = (hostId: string, uuid: string) =>
   `/machines/vm/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
 
+/** The sections of a machine's page, in tab order. Activity is for administrators. */
+export const virtualMachineViews = ['overview', 'console', 'hardware', 'activity', 'settings'] as const
+
+export type VirtualMachineView = (typeof virtualMachineViews)[number]
+
+/** One section of the machine page; the overview is the page itself. */
+export const virtualMachineViewHref = (hostId: string, uuid: string, view: VirtualMachineView = 'overview') =>
+  view === 'overview' ? virtualMachineHref(hostId, uuid) : `${virtualMachineHref(hostId, uuid)}?view=${view}`
+
+/** The full-page console of a machine, outside the shell. */
+export const virtualMachineFullPageHref = (hostId: string, uuid: string) =>
+  `/viewer/vm/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
+
 /**
  * The screen shape a virtual machine's tile takes, as the width and height `displaySize` carries. It matches the
  * desktop frame's ratio, so a recent machine reserves the room its monitor needs before it draws.

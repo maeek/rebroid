@@ -720,5 +720,92 @@
     "page": {
       "title": "Konsola {name}"
     }
+  },
+  "machine": {
+    "header": {
+      "host": "Host {name}",
+      "menu": "Więcej akcji maszyny",
+      "openFullPage": "Otwórz na całej stronie"
+    },
+    "layout": {
+      "sections": "Sekcje maszyny",
+      "console": "Konsola",
+      "openConsole": "Otwórz konsolę",
+      "backTo": "Wróć do sekcji: {view}",
+      "machine": "Maszyna"
+    },
+    "views": {
+      "overview": "Przegląd",
+      "console": "Konsola",
+      "hardware": "Sprzęt",
+      "activity": "Aktywność",
+      "settings": "Ustawienia"
+    },
+    "viewUnavailable": "Ta sekcja nie jest dostępna dla tej maszyny.",
+    "noConsole": {
+      "title": "Brak dostępu do konsoli",
+      "description": "Twoje konto nie może otwierać konsoli tej maszyny."
+    },
+    "shutdownStuck": {
+      "title": "Zamykanie nie zostało ukończone",
+      "description": "System gościa nie zatrzymał się w ciągu dwóch minut. Maszyna nadal działa."
+    },
+    "loadFailureTitle": "Nie udało się wczytać maszyny",
+    "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+    "backToMachines": "Wróć do maszyn",
+    "overview": {
+      "title": "Przegląd",
+      "edit": "Edytuj",
+      "changeOwner": "Zmień właściciela",
+      "unowned": "Bez właściciela"
+    },
+    "details": {
+      "title": "Edytuj maszynę",
+      "description": "Nazwa, ikona, tagi i notatka są zapisywane w Rebroid. Definicja libvirt maszyny nie zmienia się.",
+      "name": "Nazwa",
+      "nameDescription": "Zostaw puste, aby pokazać nazwę libvirt, {name}.",
+      "nameTooLong": "Nazwa może mieć najwyżej {max} znaków.",
+      "icon": "Ikona",
+      "tags": "Tagi",
+      "tagsDescription": "Do {count} tagów, każdy do {length} znaków. Naciśnij Enter lub przecinek, aby dodać tag.",
+      "tagsPlaceholder": "Dodaj tag",
+      "tagsMore": "Dodaj kolejny",
+      "removeTag": "Usuń tag {tag}",
+      "tagProblem": {
+        "tooLong": "Tag może mieć najwyżej 32 znaki.",
+        "tooMany": "Maszyna może mieć najwyżej 20 tagów."
+      },
+      "note": "Notatka",
+      "noteTooLong": "Notatka może mieć najwyżej {max} znaków.",
+      "noteCount": "{count} z {max}",
+      "submit": "Zapisz",
+      "pending": "Zapisywanie",
+      "failed": "Nie zapisano szczegółów"
+    },
+    "console": {
+      "setupSaved": "Zapisano konfigurację konsoli",
+      "setupAppliesAtNextStart": "Działająca maszyna zastosuje ją przy następnym uruchomieniu.",
+      "settingUp": "Konfigurowanie",
+      "keyboardLayoutTitle": "Klawiatura",
+      "keyboardLayoutDescription": "Układ, którego konsola używa do wpisywania w systemie gościa.",
+      "keyboardLayout": "Układ klawiatury",
+      "keyboardLayoutHint": "Dotyczy klawiszy wpisywanych w konsoli.",
+      "layouts": {
+        "us": "angielski (USA)",
+        "gb": "angielski (Wielka Brytania)",
+        "de": "niemiecki",
+        "fr": "francuski",
+        "es": "hiszpański",
+        "it": "włoski",
+        "pl": "polski",
+        "se": "szwedzki",
+        "ch-de": "szwajcarski niemiecki"
+      }
+    },
+    "settings": {
+      "title": "Ustawienia",
+      "autostart": "Autostart",
+      "autostartDescription": "Uruchamiaj maszynę, gdy startuje jej host."
+    }
   }
 }

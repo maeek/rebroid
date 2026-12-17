@@ -56,6 +56,32 @@ describe('audit search', () => {
   it('requires an event in the same scope when selected', async () => {
     mocks.read.mockReturnValue(undefined)
     await expect(GET(new Request(url + '?id=7&deviceId=this-device'))).rejects.toMatchObject({ status: 404 })
-    expect(mocks.read).toHaveBeenCalledWith(7, 'this-device')
+    expect(mocks.read).toHaveBeenCalledWith(7, 'this-device', undefined)
+  })
+  it('scopes a virtual machine by its host and UUID', async () => {
+    mocks.list.mockReturnValue({ events: [] })
+    await search({
+      deviceId: 'lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+      resourceType: 'virtual_machine',
+      params: 'resourceId=other&resourceType=user',
+      q: ''
+    })
+    expect(mocks.list).toHaveBeenCalledWith(
+      expect.objectContaining({
+        resourceId: 'lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+        resourceType: 'virtual_machine'
+      }),
+      expect.anything()
+    )
+    mocks.read.mockReturnValue(undefined)
+    await expect(GET(new Request(url + '?id=7&deviceId=lab-1%2Fx&resourceType=virtual_machine'))).rejects.toMatchObject(
+      { status: 404 }
+    )
+    expect(mocks.read).toHaveBeenCalledWith(7, 'lab-1/x', 'virtual_machine')
+  })
+  it('refuses a resource type it does not scope', async () => {
+    await expect(search({ deviceId: 'x', resourceType: 'user', params: '', q: '' })).rejects.toMatchObject({
+      status: 400
+    })
   })
 })

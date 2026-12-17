@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
+import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import type {
@@ -23,10 +24,12 @@ const keyboardLayouts = ['us', 'gb', 'de', 'fr', 'es', 'it', 'pl', 'se', 'ch-de'
 const metadataInput = target.extend({
   details: z
     .strictObject({
-      displayName: z.string().trim().min(1).max(64).nullable(),
+      displayName: z.string().trim().min(1).max(machineMetadataLimits.maxDisplayNameLength).nullable(),
       icon: z.enum(machineIconKeys).nullable(),
-      tags: z.array(z.string().trim().min(1).max(32)).max(20),
-      note: z.string().max(2000)
+      tags: z
+        .array(z.string().trim().min(1).max(machineMetadataLimits.maxTagLength))
+        .max(machineMetadataLimits.maxTags),
+      note: z.string().max(machineMetadataLimits.maxNoteLength)
     })
     .partial()
     .refine(details => Object.keys(details).length > 0)

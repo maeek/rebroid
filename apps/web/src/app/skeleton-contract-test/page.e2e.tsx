@@ -131,6 +131,7 @@ import {
 } from './preview-compositions'
 import { ReorderRefreshDisclosurePreview } from './reorder-refresh-disclosure-preview'
 import { SkeletonContractFixture } from './skeleton-contract-fixture'
+import { VmMachinePreview } from './vm-machine-preview'
 import { WorkspaceSearchPreview } from './workspace-search-preview'
 
 export const dynamic = 'force-dynamic'
@@ -165,6 +166,9 @@ export default async function SkeletonContractPage({
     workflows?: string
     display?: string
     workflowName?: string
+    state?: string
+    abilities?: string
+    host?: string
   }>
 }) {
   if (process.env.ENABLE_SKELETON_CONTRACT_ROUTE !== '1') notFound()
@@ -738,6 +742,18 @@ export default async function SkeletonContractPage({
     return (
       <ConsoleShellPreview>
         {editor === 'vm-raw-machines' ? <RawMachinesPreview /> : <RawMachinePreview />}
+      </ConsoleShellPreview>
+    )
+  if (editor === 'vm-machine' || editor === 'vm-machine-loading')
+    return (
+      <ConsoleShellPreview>
+        <VmMachinePreview
+          view={params.view}
+          state={params.state}
+          abilities={params.abilities}
+          host={params.host}
+          loading={editor === 'vm-machine-loading'}
+        />
       </ConsoleShellPreview>
     )
   if (editor?.startsWith('vm-inventory-'))

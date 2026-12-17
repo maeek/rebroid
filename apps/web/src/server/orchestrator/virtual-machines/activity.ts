@@ -89,7 +89,8 @@ export const recordVirtualMachineActivity = async (report: VirtualMachineReport)
       category: 'virtual_machine',
       action: `virtual_machine.${report.action.replaceAll('-', '_')}`,
       resourceType: 'virtual_machine',
-      resourceId: machine.uuid,
+      // The machine page filters by this id; a UUID alone is only unique within one host.
+      resourceId: `${machine.hostId}/${machine.uuid}`,
       resourceLabel: machine.name,
       outcome: report.outcome,
       details: {

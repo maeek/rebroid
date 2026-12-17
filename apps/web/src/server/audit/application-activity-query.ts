@@ -6,12 +6,16 @@ import { paginationFromSearchParams } from '@/shared/model/search-params'
 import { auditFiltersFromSearchParams, auditFilterValuesFromFilters, auditSortFromSearchParams } from './query'
 import type { AuditSearchParams } from '@/shared/contracts/audit'
 
-export const loadApplicationActivity = async (applicationId: string, searchParams: AuditSearchParams) => {
+export const loadApplicationActivity = async (
+  applicationId: string,
+  searchParams: AuditSearchParams,
+  resourceType: 'device' | 'virtual_machine' = 'device'
+) => {
   await requireAdmin()
   const settings = await getWebSettings()
   const filters = {
     ...auditFiltersFromSearchParams(searchParams),
-    resourceType: 'device',
+    resourceType,
     resourceId: applicationId
   }
   const sorting = auditSortFromSearchParams(searchParams)

@@ -31,6 +31,9 @@ import type {
 /** How long a shutdown shows as in flight when the stream never reports the machine stopped. */
 export const shutdownInFlightTimeoutMs = 120_000
 
+/** One runner serves a page: the in-flight shutdown and the busy requests are its state, so share it down the tree. */
+export type VirtualMachineActionRunner = ReturnType<typeof useVirtualMachineActionRunner>
+
 export type VirtualMachineTarget = { hostId: string; uuid: string }
 
 /** What a machine is busy with: a lifecycle action or one of the other changes. */
@@ -76,6 +79,7 @@ export const useVirtualMachineActionRunner = () => {
   const t = useTranslations('virtualMachines.action')
   const [busy, setBusy] = useState<ReadonlyMap<string, VirtualMachineRequest>>(new Map())
   const [shuttingDown, setShuttingDown] = useState<ReadonlySet<string>>(new Set())
+  const [expired, setExpired] = useState<ReadonlySet<string>>(new Set())
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const pendingShutdowns = useRef(new Map<string, VirtualMachineTarget>())
 
@@ -91,6 +95,15 @@ export const useVirtualMachineActionRunner = () => {
     })
   }, [])
 
+  const clearExpired = useCallback((key: string) => {
+    setExpired(current => {
+      if (!current.has(key)) return current
+      const next = new Set(current)
+      next.delete(key)
+      return next
+    })
+  }, [])
+
   const beginShutdown = useCallback(
     (target: VirtualMachineTarget) => {
       const key = keyOf(target)
@@ -98,11 +111,15 @@ export const useVirtualMachineActionRunner = () => {
       pendingShutdowns.current.set(key, target)
       timers.current.set(
         key,
-        setTimeout(() => endShutdown(key), shutdownInFlightTimeoutMs)
+        setTimeout(() => {
+          endShutdown(key)
+          setExpired(current => new Set(current).add(key))
+        }, shutdownInFlightTimeoutMs)
       )
+      clearExpired(key)
       setShuttingDown(current => new Set(current).add(key))
     },
-    [endShutdown]
+    [clearExpired, endShutdown]
   )
 
   // The stream patches the cache; a machine that reads as stopped ends its shutdown.
@@ -134,6 +151,7 @@ export const useVirtualMachineActionRunner = () => {
       onSuccess: (data: T) => void
     ) => {
       const key = keyOf(target)
+      clearExpired(key)
       setBusy(current => new Map(current).set(key, request))
       try {
         const result = await operation()
@@ -148,7 +166,7 @@ export const useVirtualMachineActionRunner = () => {
         })
       }
     },
-    [failure, t]
+    [clearExpired, failure, t]
   )
 
   const applyResponse = useCallback(
@@ -215,8 +233,10 @@ export const useVirtualMachineActionRunner = () => {
       /** What the machine is busy with until its request returns, if anything. */
       pending: (target: VirtualMachineTarget) => busy.get(keyOf(target)),
       /** Whether a shutdown the machine accepted has yet to finish. */
-      shutdownInFlight: (target: VirtualMachineTarget) => shuttingDown.has(keyOf(target))
+      shutdownInFlight: (target: VirtualMachineTarget) => shuttingDown.has(keyOf(target)),
+      /** Whether an accepted shutdown ran out `shutdownInFlightTimeoutMs` without the machine stopping. */
+      shutdownExpired: (target: VirtualMachineTarget) => expired.has(keyOf(target))
     }),
-    [applyResponse, beginShutdown, busy, endShutdown, queryClient, shuttingDown, track]
+    [applyResponse, beginShutdown, busy, endShutdown, expired, queryClient, shuttingDown, track]
   )
 }

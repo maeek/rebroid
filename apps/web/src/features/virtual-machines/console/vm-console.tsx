@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useVirtualMachineActionRunner } from '@/features/virtual-machines/use-virtual-machine-action-runner'
-import { getBff, sendBff } from '@/lib/http/bff'
+import { sendBff } from '@/lib/http/bff'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import {
   consoleAutomationKey,
@@ -12,11 +12,8 @@ import {
   readVirtualMachines
 } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { ConsolePlayer } from '@/shared/ui/console-player/console-player'
-import type {
-  VirtualMachineConsoleInfo,
-  VirtualMachineConsoleSession,
-  VirtualMachineDetailRead
-} from '@/shared/contracts/virtual-machines'
+import { useVirtualMachineConsoleInfo, virtualMachineRoute } from './use-console-info'
+import type { VirtualMachineConsoleSession, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { ConsoleAutomationStates } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { ConsoleBlockKind, ConsoleSession } from '@/shared/ui/console-player/console-session'
@@ -24,12 +21,6 @@ import type { StateViewAction } from '@/shared/ui/state-view'
 
 const stoppedStates = new Set<string>(['shutoff', 'crashed', 'suspended'])
 const runningStates = new Set<string>(['running', 'blocked', 'paused', 'shutting-down'])
-
-const machineRoute = (hostId: string, uuid: string) =>
-  `/api/bff/virtual-machines/machines/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
-
-const consoleInfoQueryKey = (hostId: string, uuid: string) =>
-  ['virtual-machines', 'console-info', hostId, uuid] as const
 
 type VmConsoleProps = {
   hostId: string
@@ -75,26 +66,21 @@ export const VmConsole = ({
   })
   const machine = list.data?.machines.find(item => item.hostId === hostId && item.uuid === uuid) ?? initial.machine
 
-  const info = useQuery({
-    queryKey: consoleInfoQueryKey(hostId, uuid),
-    queryFn: async ({ signal }) => (await getBff<VirtualMachineDetailRead>(machineRoute(hostId, uuid), signal)).console,
-    initialData: initial.console,
-    staleTime: 30_000
-  })
-  const consoleInfo: VirtualMachineConsoleInfo = info.data
-
-  // Console setup can change with the machine's state: a stop or start reads it again.
-  const refetchInfo = info.refetch
-  const lastState = useRef(machine.state)
-  useEffect(() => {
-    if (lastState.current === machine.state) return
-    lastState.current = machine.state
-    void refetchInfo()
-  }, [machine.state, refetchInfo])
+  const { info: consoleInfo, refetch: refetchInfo } = useVirtualMachineConsoleInfo(
+    hostId,
+    uuid,
+    initial.console,
+    machine.state
+  )
 
   const createSession = useCallback(
     async (signal: AbortSignal): Promise<ConsoleSession> =>
-      sendBff<VirtualMachineConsoleSession>(`${machineRoute(hostId, uuid)}/console/sessions`, {}, 'POST', signal),
+      sendBff<VirtualMachineConsoleSession>(
+        `${virtualMachineRoute(hostId, uuid)}/console/sessions`,
+        {},
+        'POST',
+        signal
+      ),
     [hostId, uuid]
   )
 
