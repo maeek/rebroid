@@ -63,6 +63,61 @@ describe('InventoryReadModel', () => {
     jest.useRealTimers();
   });
 
+  it('drops a host that was unreachable and then removed, with its machines', async () => {
+    const { fake, model, events } = await setup();
+    fake.drop('b');
+    await settle();
+    expect(
+      model.listMachines(admin).machines.map(({ hostId }) => hostId),
+    ).toContain('b');
+    events.length = 0;
+
+    fake.deleteHost('b');
+    await settle();
+
+    expect(
+      model.listMachines(admin).machines.some(({ hostId }) => hostId === 'b'),
+    ).toBe(false);
+    const kinds = events.map(({ kind }) => kind);
+    expect(new Set(kinds.slice(0, -1))).toEqual(new Set(['machine-removed']));
+    expect(kinds.at(-1)).toBe('host');
+  });
+
+  it('reads the lists of a full resync with the resync option', async () => {
+    const fake = new InMemoryLibvirt([{ id: 'a', seed: seedA }]);
+    const options: unknown[] = [];
+    const port = fake.inventoryPort;
+    const model = new InventoryReadModel(
+      fake.hostsPort,
+      {
+        ...port,
+        listMachines: (hostId, signal, option) => {
+          options.push(option);
+          return port.listMachines(hostId, signal, option);
+        },
+        listNetworks: (hostId, signal, option) => {
+          options.push(option);
+          return port.listNetworks(hostId, signal, option);
+        },
+        listStoragePools: (hostId, signal, option) => {
+          options.push(option);
+          return port.listStoragePools(hostId, signal, option);
+        },
+      } as typeof port,
+      fake.eventsPort,
+      { ownerOf: () => null },
+    );
+    model.onModuleInit();
+    await settle();
+
+    expect(options).toEqual([
+      { forResync: true },
+      { forResync: true },
+      { forResync: true },
+    ]);
+    model.onModuleDestroy();
+  });
+
   describe('before the first connect, while connected and stale', () => {
     it('says a host is not available yet rather than showing an empty list as fact', async () => {
       const { model } = await setup({ connected: false });

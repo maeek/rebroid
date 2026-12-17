@@ -62,6 +62,7 @@ describe('libvirt hosts against a libvirtd container', () => {
   const setup = (featureOn = true, transport = () => daemon.transport()) => {
     const featureSubscribers = new Set<() => void>();
     let on = featureOn;
+    const hooks = new HostConnectionHooks();
     const registry = new LibvirtHostRegistry(
       { get: () => true } as never,
       {
@@ -77,7 +78,7 @@ describe('libvirt hosts against a libvirtd container', () => {
           return () => featureSubscribers.delete(subscriber);
         },
       } as never,
-      new HostConnectionHooks(),
+      hooks,
       noHostMetrics as never,
       transport,
       new HostPrivateKeys(),
@@ -85,6 +86,7 @@ describe('libvirt hosts against a libvirtd container', () => {
     );
     return {
       registry,
+      hooks,
       setFeature: (value: boolean) => {
         on = value;
         featureSubscribers.forEach((subscriber) => subscriber());
@@ -206,9 +208,8 @@ describe('libvirt hosts against a libvirtd container', () => {
   });
 
   it('reconnects by itself after the daemon restarts and runs the connection hooks again', async () => {
-    const { registry, state } = setup();
+    const { registry, state, hooks } = setup();
     const events: string[] = [];
-    const hooks = (registry as unknown as { hooks: HostConnectionHooks }).hooks;
     hooks.add({
       subscribe: async () => void events.push('subscribe'),
       connected: () => void events.push('connected'),

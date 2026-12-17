@@ -251,6 +251,43 @@ describe('VirtualMachineLifecycleService', () => {
       await settle();
       expect(await world.claimed()).not.toContain(keyOf(machines.db));
     });
+
+    it('reads a machine again after an uncertain start and settles its claim', async () => {
+      world.fake.failNext('start', new LibvirtAdapterError('Timeout'));
+      await expect(run('start', machines.db)).rejects.toEqual(
+        adapterError('Timeout'),
+      );
+      expect(await world.claimed()).toContain(keyOf(machines.db));
+
+      await jest.advanceTimersByTimeAsync(3_000);
+      await world.flush();
+
+      expect(await world.claimed()).not.toContain(keyOf(machines.db));
+    });
+
+    it('stops reading again once the host is not connected', async () => {
+      world.fake.failNext('start', new LibvirtAdapterError('Timeout'));
+      await expect(run('start', machines.db)).rejects.toEqual(
+        adapterError('Timeout'),
+      );
+      world.fake.drop('a');
+      await jest.advanceTimersByTimeAsync(60_000);
+      await world.flush();
+
+      expect(await world.claimed()).toContain(keyOf(machines.db));
+    });
+
+    it('cancels the pending read when the service is destroyed', async () => {
+      world.fake.failNext('start', new LibvirtAdapterError('ConnectionLost'));
+      await expect(run('start', machines.db)).rejects.toEqual(
+        adapterError('ConnectionLost'),
+      );
+      world.lifecycle.onModuleDestroy();
+      await jest.advanceTimersByTimeAsync(60_000);
+      await world.flush();
+
+      expect(await world.claimed()).toContain(keyOf(machines.db));
+    });
   });
 
   describe('scope', () => {
@@ -455,6 +492,13 @@ describe('VirtualMachineLifecycleService', () => {
         keyOf(machines.web),
         'a/a0000000-0000-4000-8000-000000000003',
       ]);
+    });
+
+    it('keeps the claims of a host that is disabled, though its inventory is dropped', async () => {
+      world.fake.disable('b');
+      await settle();
+
+      expect(await world.claimed()).toContain(keyOf(machines.ci));
     });
 
     it('keeps the claims of a host that is only unreachable', async () => {

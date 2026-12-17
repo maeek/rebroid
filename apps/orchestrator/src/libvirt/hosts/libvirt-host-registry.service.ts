@@ -237,18 +237,21 @@ export class LibvirtHostRegistry
       await this.repository.syncLocalHost(this.localHostConfigured());
       const stored = await this.repository.list();
       const ids = new Set(stored.map((record) => record.id));
+      // Forget removed hosts first: stopping their connection runs the disconnect hooks, which must already see the host as gone.
+      const removed = [...this.records.keys()].filter((id) => !ids.has(id));
+      const previousRecords = new Map(this.records);
+      for (const id of removed) this.records.delete(id);
       for (const [id, connection] of this.connections) {
         const record = stored.find((candidate) => candidate.id === id);
-        const previous = this.records.get(id);
+        const previous = previousRecords.get(id);
         if (!record || !previous || this.needsNewConnection(previous, record)) {
           await connection.stop();
           this.connections.delete(id);
           this.metrics.forget(id);
         }
       }
-      for (const id of this.records.keys()) {
-        if (!ids.has(id)) this.records.delete(id);
-      }
+      // A connection that never was `connected` ends without a state change, so say it for them.
+      for (const id of removed) this.notify(id, { state: 'disabled' });
       for (const record of stored) {
         this.records.set(record.id, record);
         if (!this.connections.has(record.id)) this.addConnection(record);
@@ -357,16 +360,18 @@ export class LibvirtHostRegistry
       hooks: this.hooks,
       metrics: this.metrics,
     });
-    connection.subscribe((state) => {
-      for (const listener of this.stateListeners) {
-        try {
-          listener(record.id, state);
-        } catch (error) {
-          this.logger.error(`Host listener failed: ${rawErrorDetail(error)}`);
-        }
-      }
-    });
+    connection.subscribe((state) => this.notify(record.id, state));
     this.connections.set(record.id, connection);
+  }
+
+  private notify(hostId: HostId, state: HostState) {
+    for (const listener of this.stateListeners) {
+      try {
+        listener(hostId, state);
+      } catch (error) {
+        this.logger.error(`Host listener failed: ${rawErrorDetail(error)}`);
+      }
+    }
   }
 
   private localHostConfigured() {

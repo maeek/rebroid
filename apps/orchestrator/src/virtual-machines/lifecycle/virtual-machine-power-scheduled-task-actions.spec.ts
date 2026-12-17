@@ -7,6 +7,7 @@ import { ActivityOutboxSender } from '../activity/activity-outbox.sender';
 import type { ActivityReport } from '../activity/activity-rules';
 import { MachineActivityRecorder } from '../activity/machine-activity.recorder';
 import {
+  keyOf,
   lifecycleMachines as machines,
   openLifecycleWorld,
 } from '../testing/lifecycle-world';
@@ -65,6 +66,7 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
       world.lifecycle,
       world.model,
       limits,
+      { isEnabled: (key: string) => world.enabled.has(key) } as never,
     );
     await world.flush();
   });
@@ -183,6 +185,15 @@ describe('VirtualMachinePowerScheduledTaskActions', () => {
       ).rejects.toMatchObject({
         response: { code: 'open_machine_quota_exceeded' },
       });
+    });
+
+    it('does not ask for a limit while the resource quota is off', async () => {
+      world.enabled.delete('feature.resource-quota');
+
+      await registry.run(startVirtualMachineAction, machines.db, 'T');
+
+      expect(limits.openDeviceLimit).not.toHaveBeenCalled();
+      expect(await world.claimed()).toContain(keyOf(machines.db));
     });
 
     it('does not ask for a limit for an unowned machine, or on shutdown', async () => {

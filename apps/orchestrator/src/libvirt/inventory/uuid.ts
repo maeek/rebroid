@@ -1,3 +1,5 @@
+import { isMachineUuid } from '../contracts/libvirt-host';
+
 /** libvirt's 16 UUID bytes as the canonical lower-case string. */
 export const formatUuid = (bytes: Uint8Array): string => {
   const hex = Buffer.from(bytes).toString('hex');
@@ -10,11 +12,8 @@ export const formatUuid = (bytes: Uint8Array): string => {
   ].join('-');
 };
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 /** The 16 bytes of a canonical UUID string, or null when it is not one. */
 export const parseUuid = (text: string): Uint8Array | null =>
-  UUID_PATTERN.test(text)
+  isMachineUuid(text)
     ? new Uint8Array(Buffer.from(text.replaceAll('-', ''), 'hex'))
     : null;

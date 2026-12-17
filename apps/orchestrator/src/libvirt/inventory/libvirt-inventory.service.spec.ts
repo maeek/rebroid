@@ -155,6 +155,25 @@ describe('LibvirtInventoryService', () => {
     });
   });
 
+  it('reads on the event connection for a full resync and on the pool otherwise', async () => {
+    const lanes = () =>
+      registry.call.mock.calls.map(
+        ([, options]) => (options as { lane?: string }).lane,
+      );
+
+    await service.listMachines('h1');
+    await service.listNetworks('h1');
+    await service.listStoragePools('h1');
+    expect(new Set(lanes())).toEqual(new Set(['pool']));
+
+    registry.call.mockClear();
+    const resync = { forResync: true };
+    await service.listMachines('h1', undefined, resync);
+    await service.listNetworks('h1', undefined, resync);
+    await service.listStoragePools('h1', undefined, resync);
+    expect(new Set(lanes())).toEqual(new Set(['event']));
+  });
+
   it('lists a machine whose XML does not parse with its identity, state and a warning', async () => {
     const machines = await service.listMachines('h1');
     expect(machines[1]).toEqual({

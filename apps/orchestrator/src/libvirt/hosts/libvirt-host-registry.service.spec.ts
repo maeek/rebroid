@@ -57,11 +57,12 @@ const setup = (
       return () => featureSubscribers.delete(subscriber);
     },
   };
+  const hooks = new HostConnectionHooks();
   const registry = new LibvirtHostRegistry(
     config as never,
     repository as never,
     features as never,
-    new HostConnectionHooks(),
+    hooks,
     noHostMetrics as never,
     () => transport,
     new HostPrivateKeys(),
@@ -72,7 +73,7 @@ const setup = (
     featureSubscribers.forEach((subscriber) => subscriber());
     await jest.advanceTimersByTimeAsync(0);
   };
-  return { registry, transport, repository, setFeature, records };
+  return { registry, transport, repository, setFeature, records, hooks };
 };
 
 beforeEach(() => {
@@ -170,6 +171,33 @@ describe('LibvirtHostRegistry', () => {
     expect(() => registry.connection('unknown')).toThrow(
       expect.objectContaining({ kind: 'NotFound' }),
     );
+    await registry.onModuleDestroy();
+  });
+
+  it('has forgotten a removed host by the time its disconnect hook runs', async () => {
+    const { registry, records, hooks } = setup({ featureOn: true });
+    records.push(localRecord(), localRecord({ id: 'second', name: 'Second' }));
+    await registry.onApplicationBootstrap();
+    await jest.advanceTimersByTimeAsync(0);
+    const seen: Array<[string, HostState['state']]> = [];
+    registry.subscribe((hostId, state) => seen.push([hostId, state.state]));
+    const listedAtDisconnect: string[][] = [];
+    hooks.add({
+      disconnected: (hostId) => {
+        if (hostId === 'second') {
+          listedAtDisconnect.push(registry.list().map((host) => host.id));
+        }
+      },
+    });
+
+    records.splice(
+      records.findIndex(({ id }) => id === 'second'),
+      1,
+    );
+    await registry.refresh();
+
+    expect(listedAtDisconnect).toEqual([['local']]);
+    expect(seen).toContainEqual(['second', 'disabled']);
     await registry.onModuleDestroy();
   });
 });

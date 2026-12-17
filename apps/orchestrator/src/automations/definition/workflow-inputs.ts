@@ -1,5 +1,9 @@
 import { BadRequestException } from '@nestjs/common';
-import { sealSecret, openSecret, type SealedSecret } from './secret-envelope';
+import {
+  sealSecret,
+  openSecret,
+  type SealedSecret,
+} from '../../database/secret-envelope';
 import type {
   AutomationDefinition,
   WorkflowInputDeclaration,

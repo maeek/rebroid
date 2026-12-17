@@ -5,7 +5,7 @@ import {
   openSecret,
   sealedSecretSchema,
   sealSecret,
-} from '../definition/secret-envelope';
+} from '../../database/secret-envelope';
 import { loadWorkflowKeyring } from '../../database/workflow-keyring';
 import { hashWebhookValue } from '../webhooks/workflow-webhook';
 import { errorBody } from '../../common/errors/error-body';

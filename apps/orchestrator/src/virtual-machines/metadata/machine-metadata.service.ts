@@ -46,7 +46,9 @@ const isLive = (host: HostReadStatus) =>
  * removed host, a restart of the orchestrator and a host not yet read add
  * nothing. A count is made when a host's snapshot is built, when it stops
  * being live, when a machine disappears (its last sighting is that moment) and
- * on every sweep. A row on a removed host never counts and is never deleted.
+ * on every sweep. A row on a removed host never counts; it is deleted once the
+ * grace period has passed since its last count (a host added again within it
+ * keeps its rows).
  */
 @Injectable()
 export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
@@ -143,8 +145,11 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * Counts every live host, then deletes the rows of machines that have been
-   * missing from live snapshots for the grace period. Rows of hosts that are
-   * not live are left alone. Returns the number of rows deleted.
+   * missing from live snapshots for the grace period. Rows of hosts that exist
+   * but are not live are left alone. Rows of hosts that no longer exist are
+   * deleted once the grace period has passed since their last count: the clock
+   * stops advancing when the host stops being live, so that is the time since
+   * the removal. Returns the number of rows deleted.
    */
   async sweep(): Promise<{ deleted: number }> {
     const now = new Date();
@@ -158,10 +163,13 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
       this.liveSince.set(hostId, liveSince);
       await this.count(hostId, snapshot.machineIds, liveSince, now);
     }
+    const existing = new Set(this.model.hostStatuses().map((h) => h.hostId));
     const deleted = await this.store.updateWhere(
       (record) =>
-        record.unseenMs >= grace &&
-        present.get(record.hostId)?.has(record.uuid) === false,
+        (record.unseenMs >= grace &&
+          present.get(record.hostId)?.has(record.uuid) === false) ||
+        (!existing.has(record.hostId) &&
+          now.getTime() - record.checkedAt.getTime() >= grace),
       () => null,
     );
     return { deleted: deleted.length };
@@ -199,6 +207,8 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
         return;
       }
       case 'machine-removed': {
+        // A dropped host's machines are not gone: the clock stays as it is.
+        if (event.hostDropped) return;
         const ref = { hostId: event.hostId, uuid: event.uuid };
         const now = new Date();
         // The machine was there until now, so now is the last sighting.

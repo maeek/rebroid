@@ -124,6 +124,7 @@ export const openLifecycleWorld = async (
       }));
     },
     close: async () => {
+      lifecycle.onModuleDestroy();
       claims.onModuleDestroy();
       model.onModuleDestroy();
       await database.db.destroy();

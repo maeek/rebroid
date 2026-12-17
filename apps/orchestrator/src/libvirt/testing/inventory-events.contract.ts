@@ -9,7 +9,7 @@ import type {
  * objects of a fresh `test:///default`: one running machine, one active
  * network and one active storage pool, which `machineUuid`, `networkUuid` and
  * `poolUuid` return. A binding implements it however it can: the daemon
- * integration suite runs `virsh` in the container, the fake of ticket 09 calls
+ * integration suite runs `virsh` in the container, the in-memory fake calls
  * its own state.
  */
 export interface InventoryEventActions {
@@ -61,7 +61,7 @@ const TIMEOUT_MS = 60_000;
 /**
  * The event half of the binding-agnostic adapter contract. Run it against any
  * binding of `LibvirtInventoryEventsPort`: the real daemons (integration
- * suite) and the fake (ticket 09). `factory` builds a fresh harness for the
+ * suite) and the in-memory fake. `factory` builds a fresh harness for the
  * whole suite.
  */
 export const describeInventoryEventsContract = (

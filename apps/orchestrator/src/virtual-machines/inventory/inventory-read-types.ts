@@ -29,4 +29,14 @@ export type InventoryReadEvent =
   | { kind: 'host'; host: HostReadStatus }
   | { kind: 'host-machines'; host: HostReadStatus; machines: MachineSummary[] }
   | { kind: 'machine'; machine: MachineSummary }
-  | { kind: 'machine-removed'; hostId: HostId; uuid: string };
+  | {
+      kind: 'machine-removed';
+      hostId: HostId;
+      uuid: string;
+      /**
+       * Set when the host's inventory was dropped (the host was disabled or
+       * removed) and not because the machine is gone. Streams still announce
+       * it; claims and metadata must not treat the machine as gone.
+       */
+      hostDropped?: true;
+    };

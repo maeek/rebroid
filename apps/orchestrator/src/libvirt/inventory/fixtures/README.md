@@ -1,6 +1,6 @@
 # XML fixtures
 
-These documents are hand-written. None was captured from a live libvirt host: they follow what `virt-manager`, `virt-install`, `virsh` and libvirt's own network and pool formatters write (element names, attribute names, ordering, `unit` attributes, runtime-only `id`, `alias`, `address` and `index` entries), but nothing here proves it byte for byte. Replace a file with a real capture (`virsh dumpxml`, `net-dumpxml`, `pool-dumpxml`, `vol-dumpxml`) whenever one is available, and say so here. Ticket 14's Linux host verification is the natural time.
+These documents are hand-written. None was captured from a live libvirt host: they follow what `virt-manager`, `virt-install`, `virsh` and libvirt's own network and pool formatters write (element names, attribute names, ordering, `unit` attributes, runtime-only `id`, `alias`, `address` and `index` entries), but nothing here proves it byte for byte. Replace a file with a real capture (`virsh dumpxml`, `net-dumpxml`, `pool-dumpxml`, `vol-dumpxml`) whenever one is available, and say so here. A verification run on a Linux host is the natural time.
 
 - `machines/virt-manager-linux-uefi.xml`: a virt-manager Fedora guest on q35 with UEFI firmware (Secure Boot capable, keys not enrolled), SPICE, a virtio qcow2 disk, an ISO and an empty CD drive.
 - `machines/virsh-bios.xml`: a `virt-install`-style BIOS guest with a block disk, a pool volume, an RBD network disk, bridge, direct and user interfaces, and VNC and SPICE (socket) and unlistened graphics.

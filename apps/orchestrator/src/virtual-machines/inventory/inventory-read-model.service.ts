@@ -140,6 +140,8 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(InventoryReadModel.name);
   private readonly entries = new Map<HostId, HostEntry>();
   private readonly published = new Map<HostId, string>();
+  /** The last status published per host, so the removal of a host can still be announced with its name. */
+  private readonly lastStatus = new Map<HostId, HostReadStatus>();
   private readonly listeners = new Set<(event: InventoryReadEvent) => void>();
   private readonly refreshes = new KeyedDebounce(
     objectDebounceMs,
@@ -441,11 +443,12 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     const generation = entry.generation;
     const signal = entry.abort.signal;
     entry.changedDuringBuild = new Map();
+    const resync = { forResync: true };
     try {
       const [machines, networks, pools] = await Promise.all([
-        this.inventory.listMachines(hostId, signal),
-        this.inventory.listNetworks(hostId, signal),
-        this.inventory.listStoragePools(hostId, signal),
+        this.inventory.listMachines(hostId, signal, resync),
+        this.inventory.listNetworks(hostId, signal, resync),
+        this.inventory.listStoragePools(hostId, signal, resync),
       ]);
       if (entry.generation !== generation) return;
       entry.machines = new Map(
@@ -644,6 +647,10 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     this.release(entry);
     this.refreshes.cancel(`${hostId}/`);
     this.entries.delete(hostId);
+    // Streams drop what they showed of the host; its `host` event follows from the caller.
+    for (const uuid of entry.machines.keys()) {
+      this.emit({ kind: 'machine-removed', hostId, uuid, hostDropped: true });
+    }
   }
 
   // ---- status and publishing ----
@@ -677,9 +684,25 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     const host = this.hosts.list().find((candidate) => candidate.id === hostId);
     if (!host) {
       this.published.delete(hostId);
+      const last = this.lastStatus.get(hostId);
+      this.lastStatus.delete(hostId);
+      // A removed host: say it has no inventory any more.
+      if (last) {
+        this.emit({
+          kind: 'host',
+          host: {
+            ...last,
+            state: 'disabled',
+            available: false,
+            stale: false,
+            refreshedAt: null,
+          },
+        });
+      }
       return;
     }
     const status = this.statusOf(host);
+    this.lastStatus.set(hostId, status);
     const key = `${status.state}|${status.available}|${status.stale}`;
     const changed = this.published.get(hostId) !== key;
     this.published.set(hostId, key);

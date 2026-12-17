@@ -369,19 +369,47 @@ describe('MachineMetadataService', () => {
       expect(await open.service.sweep()).toEqual({ deleted: 1 });
     });
 
-    it('does not advance for a removed host and keeps its machines’ records', async () => {
+    it('keeps a removed host’s records for the grace period and then deletes them', async () => {
       open = await setup();
       await open.service.assignOwner(admin, ci, 'bob');
       open.fake.deleteHost('b');
       await later(1_000);
 
+      await later(29 * day);
+      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
+
+      await later(2 * day);
+      expect(await open.service.sweep()).toEqual({ deleted: 1 });
+      expect(open.store.get(ci)).toBeUndefined();
+    });
+
+    it('keeps the records of a host that is added again within the grace period', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, ci, 'bob');
+      open.fake.deleteHost('b');
+      await later(1_000);
+      await later(20 * day);
+      await open.service.sweep();
+
+      open.fake.addHost({ id: 'b', seed: seedB });
+      await later(1_000);
+      await later(20 * day);
+
+      expect(await open.service.sweep()).toEqual({ deleted: 0 });
+      expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
+    });
+
+    it('does not delete the records of a disabled or unreachable host that still exists', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, ci, 'bob');
+      open.fake.drop('b');
+      await later(1_000);
+
       await later(90 * day);
 
       expect(await open.service.sweep()).toEqual({ deleted: 0 });
-      expect(open.store.get(ci)).toMatchObject({
-        ownerUserId: 'bob',
-        unseenMs: 0,
-      });
+      expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
     });
 
     it('starts over when the machine comes back', async () => {
