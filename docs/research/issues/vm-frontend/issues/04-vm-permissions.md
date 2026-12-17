@@ -1,6 +1,6 @@
 # VM permission ids and abilities
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: none
 
@@ -15,3 +15,10 @@ Spec: ../spec.md (Permissions).
 - **Prerequisite check.** The permission editor flags a VM permission granted without `view`, using the mechanism existing prerequisite descriptions use. If there is no such mechanism, the description alone states the prerequisite.
 
 Done when: unit tests cover every id, the `view` prerequisite, and admins having all abilities. The editor lists the group in both languages. `pnpm check` passes.
+
+## Answer
+
+- The eight ids sit before the three console ids in both `permissionIds` and `permissionDefinitions` (the order test requires they match).
+- There is no prerequisite mechanism in the editor, so each description states it. The existing `open-console` description gained "Requires View virtual machines."
+- `virtualMachineAbilities` returns `view`, `start`, `stop`, `restart`, `changeAutostart`, `editDetails`, `configureConsole`, `viewBackendDetails`, `openConsole` and `console` (`control`, `clipboard`). Without `view` every ability is false, including the console ones. Admins get all true.
+- `ShellUser.canViewVirtualMachines` is optional, like the other flags.

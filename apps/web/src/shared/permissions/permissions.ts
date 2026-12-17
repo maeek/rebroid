@@ -224,10 +224,62 @@ export const permissionDefinitions = [
     description: 'Allow automation steps that use configured AI providers and tool calls.'
   },
   {
+    id: 'virtual-machines:view',
+    category: 'virtual-machines',
+    name: 'View virtual machines',
+    description:
+      'See the virtual machines you own in Machines and open their pages. Every other virtual machine permission requires it.'
+  },
+  {
+    id: 'virtual-machines:start',
+    category: 'virtual-machines',
+    name: 'Start virtual machines',
+    description: 'Start and resume owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:stop',
+    category: 'virtual-machines',
+    name: 'Stop virtual machines',
+    description: 'Shut down, force off and pause owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:restart',
+    category: 'virtual-machines',
+    name: 'Restart virtual machines',
+    description: 'Reboot and reset owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:change-autostart',
+    category: 'virtual-machines',
+    name: 'Change virtual machine autostart',
+    description: 'Turn autostart on or off for owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:edit-details',
+    category: 'virtual-machines',
+    name: 'Edit virtual machine details',
+    description:
+      'Change the display name, icon, tags and note of owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:configure-console',
+    category: 'virtual-machines',
+    name: 'Configure virtual machine consoles',
+    description:
+      'Set up the console and choose the keyboard layout of owned virtual machines. Requires View virtual machines.'
+  },
+  {
+    id: 'virtual-machines:view-backend-details',
+    category: 'virtual-machines',
+    name: 'View virtual machine backend details',
+    description:
+      'See the disks, network interfaces, graphics devices and XML of owned virtual machines. Requires View virtual machines.'
+  },
+  {
     id: 'virtual-machines:open-console',
     category: 'virtual-machines',
     name: 'Open virtual machine consoles',
-    description: 'Open the graphical console of a virtual machine you can see.'
+    description: 'Open the graphical console of a virtual machine you can see. Requires View virtual machines.'
   },
   {
     id: 'virtual-machines:control-console',

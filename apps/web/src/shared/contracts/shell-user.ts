@@ -11,4 +11,5 @@ export type ShellUser = Pick<PublicUser, 'avatarDataUrl' | 'name' | 'isPlatformA
   canInspectRuns?: boolean
   canBrowseApks?: boolean
   canReviewApks?: boolean
+  canViewVirtualMachines?: boolean
 }
