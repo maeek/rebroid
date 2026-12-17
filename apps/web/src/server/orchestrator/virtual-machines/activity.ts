@@ -15,9 +15,11 @@ const activityActions = [
   'pause',
   'resume',
   'autostart',
+  'console-setup',
   'stop',
   'define',
-  'undefine'
+  'undefine',
+  'console-opened'
 ] as const
 
 const text = (max: number) => z.string().trim().min(1).max(max)
@@ -39,7 +41,9 @@ const virtualMachineReport = z.strictObject({
     uuid: text(100),
     name: text(200)
   }),
-  enabled: z.boolean().optional()
+  enabled: z.boolean().optional(),
+  appliesAt: z.enum(['next-start', 'already']).optional(),
+  console: z.strictObject({ control: z.boolean(), clipboard: z.boolean() }).optional()
 })
 
 export type VirtualMachineReport = z.infer<typeof virtualMachineReport>
@@ -80,7 +84,7 @@ export const recordVirtualMachineActivity = async (report: VirtualMachineReport)
       ...actorOf(report),
       occurredAt,
       category: 'virtual_machine',
-      action: `virtual_machine.${report.action.replace('-', '_')}`,
+      action: `virtual_machine.${report.action.replaceAll('-', '_')}`,
       resourceType: 'virtual_machine',
       resourceId: machine.uuid,
       resourceLabel: machine.name,
@@ -90,6 +94,10 @@ export const recordVirtualMachineActivity = async (report: VirtualMachineReport)
         hostId: machine.hostId,
         hostName: machine.hostName,
         ...(report.enabled === undefined ? {} : { enabled: report.enabled }),
+        ...(report.appliesAt === undefined ? {} : { appliesAt: report.appliesAt }),
+        ...(report.console === undefined
+          ? {}
+          : { control: report.console.control, clipboard: report.console.clipboard }),
         ...(report.failure === undefined ? {} : { failure: report.failure })
       },
       retentionDays: auditRetentionDays

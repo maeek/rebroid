@@ -1,0 +1,10 @@
+# Console harness: key authentication for root only, on 127.0.0.1:22 of the
+# daemon container's network namespace (the runner shares it). Tickets that test
+# forwarding rules rewrite this file and restart sshd.
+Port 22
+ListenAddress 127.0.0.1
+PermitRootLogin prohibit-password
+PasswordAuthentication no
+AuthorizedKeysFile /etc/rebroid-console/authorized_keys
+AllowStreamLocalForwarding yes
+AllowTcpForwarding yes

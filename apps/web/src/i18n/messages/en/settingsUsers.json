@@ -269,7 +269,8 @@
     "network-access": "Network access",
     "profiles-diagnostics": "Profiles and diagnostics",
     "viewer-files": "Viewer and files",
-    "automations": "Automations"
+    "automations": "Automations",
+    "virtual-machines": "Virtual machines"
   },
   "permission": {
     "api-tokens:manage": {
@@ -407,6 +408,18 @@
     "automations:run-ai": {
       "name": "Run AI automations",
       "description": "Allow automation steps that use configured AI providers and tool calls."
+    },
+    "virtual-machines:open-console": {
+      "name": "Open virtual machine consoles",
+      "description": "Open the graphical console of a virtual machine you can see."
+    },
+    "virtual-machines:control-console": {
+      "name": "Control virtual machine consoles",
+      "description": "Send keyboard and pointer input from an open virtual machine console. Requires Open virtual machine consoles."
+    },
+    "virtual-machines:sync-console-clipboard": {
+      "name": "Sync virtual machine console clipboard",
+      "description": "Copy text between the browser and an open virtual machine console. Requires Open virtual machine consoles."
     }
   },
   "permissionEditor": {

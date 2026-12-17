@@ -10,6 +10,7 @@ import {
   LIBVIRT_MACHINE_LIFECYCLE,
   type LibvirtMachineLifecyclePort,
 } from '../../libvirt/contracts/libvirt-machine-lifecycle.port';
+import type { ConsoleSetupAppliesAt } from '../../libvirt/contracts/libvirt-console.port';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import {
   MACHINE_ACTION_JOURNAL,
@@ -121,12 +122,34 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
     );
   }
 
-  private async run(
+  private run(
     context: MachineActionContext,
-    given: MachineRef,
+    ref: MachineRef,
     what: Pick<MachineActionRecord, 'action' | 'enabled'>,
     work: (ref: MachineRef, signal?: AbortSignal) => Promise<void>,
   ): Promise<MachineActionResult> {
+    return this.runExclusive(context, ref, what, async (machine, signal) => {
+      await work(machine, signal);
+      const result = await this.model.readFresh(machine, signal);
+      await this.claims.observe(result.machine);
+      return result;
+    });
+  }
+
+  /**
+   * Runs a change of one machine: refused as `NotFound` outside the caller's
+   * scope, admitted as `vm_change` (a restore refuses it), queued behind the
+   * machine's other changes and reported to the journal with the context's
+   * actor. `work` gets the machine's reference in canonical form. `outcomeOf`
+   * adds details to the journal's entry for a success.
+   */
+  async runExclusive<T>(
+    context: MachineActionContext,
+    given: MachineRef,
+    what: Pick<MachineActionRecord, 'action' | 'enabled'>,
+    work: (ref: MachineRef, signal?: AbortSignal) => Promise<T>,
+    outcomeOf?: (value: T) => { appliesAt?: ConsoleSetupAppliesAt },
+  ): Promise<T> {
     const ref = lowerCased(given);
     if (!this.model.isVisible(context.caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
@@ -140,11 +163,9 @@ export class VirtualMachineLifecycleService implements OnModuleDestroy {
         });
         try {
           context.signal?.throwIfAborted();
-          await work(ref, context.signal);
-          const result = await this.model.readFresh(ref, context.signal);
-          await this.claims.observe(result.machine);
-          handle.finish({ ok: true });
-          return result;
+          const value = await work(ref, context.signal);
+          handle.finish({ ok: true, ...outcomeOf?.(value) });
+          return value;
         } catch (error) {
           handle.finish({ ok: false, error });
           throw error;

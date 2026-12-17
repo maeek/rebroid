@@ -12,12 +12,14 @@ import { AutomationRunEventStreamService } from './automations/events/automation
 import { registerDockerTerminalWebSocket } from './docker-maintenance/containers/controllers/docker-terminal-websocket';
 import { DockerTerminalAuthorizationService } from './docker-maintenance/containers/services/docker-terminal-authorization.service';
 import { DockerTerminalSessionService } from './docker-maintenance/containers/services/docker-terminal-session.service';
-import { terminalFrameLimit } from './docker-maintenance/containers/services/docker-terminal-stream';
+import { websocketMaxPayload } from './common/websocket-frame-limit';
 import {
   configureFastifyPlatform,
   createOrchestratorApplication,
 } from './platform/http-platform';
 import { secretHeaderName } from './security/shared-secret.guard';
+import { registerConsoleSessionWebSocket } from './virtual-machines/console/sessions/console-session-websocket';
+import { ConsoleSessionService } from './virtual-machines/console/sessions/console-session.service';
 import { VirtualMachineStreamMessageDto } from './virtual-machines/dto/inventory-stream.dto';
 import { VirtualMachineEventStreamService } from './virtual-machines/stream/virtual-machine-event-stream.service';
 
@@ -84,10 +86,11 @@ async function bootstrap() {
 
   const fastify = app.getHttpAdapter().getInstance();
   await fastify.register(websocket, {
-    options: { maxPayload: terminalFrameLimit },
+    options: { maxPayload: websocketMaxPayload },
   });
   app.get(AutomationRunEventStreamService).register(fastify);
   app.get(VirtualMachineEventStreamService).register(fastify);
+  registerConsoleSessionWebSocket(fastify, app.get(ConsoleSessionService));
   registerDockerTerminalWebSocket(
     fastify,
     app.get(DockerTerminalAuthorizationService),

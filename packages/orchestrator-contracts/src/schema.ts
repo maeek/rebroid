@@ -3685,6 +3685,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads what a machine’s console can do now and after its next start, from the machine’s live and stored definitions. Never includes the socket path or the password. Not found when the machine is outside the caller’s scope. */
+        get: operations["VmConsoleController_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edits the machine’s stored definition so the console works: VNC on a Unix socket, shared, a USB tablet and, where the host supports it, a clipboard channel. Everything else stays. It never restarts a running machine, which gets the change at its next start. Not found outside the caller’s scope; 409 during a restore; 422 for a transient machine, which has no stored definition. */
+        post: operations["VmConsoleController_setUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the keyboard layout of the machine’s guest, which automations type with. For the machine’s owner or `all`; the machine must be in a connected host’s snapshot. 400 for a layout that is not in the list; not found outside the caller’s scope. */
+        put: operations["VmConsoleController_putSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/owners/clear": {
         parameters: {
             query?: never;
@@ -3696,6 +3747,40 @@ export interface paths {
         put?: never;
         /** Remove the supplied deleted accounts as owner of their virtual machines. Tags and notes stay. */
         post: operations["MachineOwnersController_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding. */
+        post: operations["VmConsoleSessionsController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/console/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the console sessions of the supplied accounts and refuse their sessions that are not open yet. */
+        post: operations["VmConsoleRevocationController_revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6901,6 +6986,7 @@ export interface components {
             remote?: components["schemas"]["RemoteHostDetailsDto"];
             publicKey: string;
             authorizedKey: string;
+            suggestedSshdConfig: string;
             pending: boolean;
         };
         UpdateRemoteHostDto: {
@@ -6916,8 +7002,10 @@ export interface components {
         HostPublicKeyDto: {
             /** @example ssh-ed25519 AAAA... */
             publicKey: string;
-            /** @description A suggested authorized_keys line: restrict, an optional from= list and the forced virt-ssh-helper command. */
+            /** @description A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command. */
             authorizedKey: string;
+            /** @description A suggested sshd_config Match block for the host’s SSH user: local forwards only (consoles use Unix-socket channels), no reverse forwards, X11 or tty. */
+            suggestedSshdConfig: string;
             /** @description True for a re-keyed key that has not connected yet; the old key stays in use until it does. */
             pending: boolean;
         };
@@ -6932,7 +7020,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -7153,13 +7241,16 @@ export interface components {
         };
         VirtualMachineStreamEventDto: {
             /** @enum {string} */
-            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed";
+            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
             hosts?: components["schemas"]["HostReadStatusDto"][];
             host?: components["schemas"]["HostReadStatusDto"];
             machines?: components["schemas"]["MachineSummaryDto"][];
             machine?: components["schemas"]["MachineSummaryDto"];
             hostId?: string;
             uuid?: string;
+            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
+            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
+            console?: components["schemas"]["ConsoleAutomationDto"];
         };
         VirtualMachineStreamMessageDto: {
             /** @enum {string} */
@@ -7194,12 +7285,132 @@ export interface components {
             /** @description Whether libvirt starts the machine when its host starts. */
             enabled: boolean;
         };
+        ConsoleVncDto: {
+            /**
+             * @description `ready`: the console can open. `restart-required`: the machine’s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`.
+             * @enum {string}
+             */
+            state: "ready" | "restart-required" | "setup-required" | "unreachable";
+            /**
+             * @description Why a console that is not ready is not: `no-vnc`, `tcp-listen` and `not-shared` need a console setup; `outside-mounts` means the socket is outside the directories this orchestrator can reach. Null otherwise.
+             * @enum {string|null}
+             */
+            reason: "no-vnc" | "tcp-listen" | "not-shared" | "outside-mounts" | null;
+            /** @description Whether the machine has a VNC password set outside Rebroid. Null unless `state` is `ready`. The password itself is never returned. */
+            hasPassword: boolean | null;
+        };
+        ConsoleClipboardDto: {
+            /** @enum {string} */
+            state: "agent-connected" | "agent-disconnected" | "unavailable";
+            /**
+             * @description Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, or the host has libvirt older than 8.4 or QEMU older than 6.1. Null otherwise.
+             * @enum {string|null}
+             */
+            reason: "no-channel" | "spice-agent-channel" | "host-too-old" | null;
+        };
+        MachineConsoleInfoDto: {
+            vnc: components["schemas"]["ConsoleVncDto"];
+            /**
+             * @description `tablet` when the machine has an absolute pointer; `relative-only` otherwise, so a viewer has to capture the pointer.
+             * @enum {string}
+             */
+            pointer: "tablet" | "relative-only";
+            clipboard: components["schemas"]["ConsoleClipboardDto"];
+            /**
+             * @description The keyboard layout of the guest, which automations type with. `us` when none was set.
+             * @enum {string}
+             */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+            /** @description Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input. */
+            automation: components["schemas"]["ConsoleAutomationDto"];
+        };
+        ConsoleSetupResponseDto: {
+            /**
+             * @description `next-start`: the machine’s definition is set up (or was changed) and the console works from the next start; a running machine has to be restarted, which Rebroid never does itself. `already`: nothing to do.
+             * @enum {string}
+             */
+            appliesAt: "next-start" | "already";
+        };
+        ConsoleSettingsDto: {
+            /** @enum {string} */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+        };
+        UpdateConsoleSettingsDto: {
+            /**
+             * @description The keyboard layout of the guest.
+             * @enum {string}
+             */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+        };
         ClearMachineOwnersDto: {
             ownerUserIds: string[];
         };
         ClearedMachineOwnersDto: {
             /** @description Machines that lost their owner. */
             cleared: number;
+        };
+        ConsoleCapabilitiesDto: {
+            /** @description Send keyboard and pointer input. */
+            control: boolean;
+            /** @description Share the clipboard with the machine. */
+            clipboard: boolean;
+        };
+        CreateConsoleSessionDto: {
+            /** @description What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds. */
+            capabilities: components["schemas"]["ConsoleCapabilitiesDto"];
+        };
+        ConsoleSessionDto: {
+            /** Format: uuid */
+            sessionId: string;
+            /** @description The path of the browser WebSocket on the public host, `/console/vm/sessions/<sessionId>`. */
+            path: string;
+            /**
+             * Format: date-time
+             * @description The session can be opened once, until this time.
+             */
+            expiresAt: string;
+            /** @description What the console allows the viewer to do, which can be less than was asked for. */
+            capabilities: components["schemas"]["ConsoleCapabilitiesDto"];
+            /**
+             * @description The clipboard channel. `agent-disconnected` still counts as available: the guest agent may connect later.
+             * @enum {string}
+             */
+            clipboard: "agent-connected" | "agent-disconnected" | "unavailable";
+            /**
+             * @description Whether the machine has an absolute pointer.
+             * @enum {string}
+             */
+            pointer: "tablet" | "relative-only";
+            /**
+             * @description Whether the guest follows a resize; not known yet.
+             * @enum {string}
+             */
+            resizable: "unknown";
+        };
+        RevokeConsoleSessionsDto: {
+            /** @description Accounts whose open consoles close and whose unopened sessions and mints in flight are refused. */
+            ownerUserIds: string[];
+        };
+        RevokedConsoleSessionsDto: {
+            /** @description Consoles closed and unopened sessions forgotten. */
+            revoked: number;
+        };
+        ConsoleAutomationDto: {
+            /**
+             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
+             * @enum {string}
+             */
+            automation: "idle" | "active";
+            /**
+             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
+             * @enum {string}
+             */
+            viewerInput: "allow" | "block";
+        };
+        VirtualMachineConsoleStateDto: {
+            hostId: string;
+            uuid: string;
+            console: components["schemas"]["ConsoleAutomationDto"];
         };
     };
     responses: never;
@@ -14305,6 +14516,91 @@ export interface operations {
             };
         };
     };
+    VmConsoleController_info: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineConsoleInfoDto"];
+                };
+            };
+        };
+    };
+    VmConsoleController_setUp: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSetupResponseDto"];
+                };
+            };
+        };
+    };
+    VmConsoleController_putSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConsoleSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSettingsDto"];
+                };
+            };
+        };
+    };
     MachineOwnersController_clear: {
         parameters: {
             query?: never;
@@ -14324,6 +14620,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClearedMachineOwnersDto"];
+                };
+            };
+        };
+    };
+    VmConsoleSessionsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateConsoleSessionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSessionDto"];
+                };
+            };
+        };
+    };
+    VmConsoleRevocationController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeConsoleSessionsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedConsoleSessionsDto"];
                 };
             };
         };

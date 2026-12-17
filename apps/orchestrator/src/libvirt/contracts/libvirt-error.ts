@@ -32,7 +32,15 @@ export class LibvirtAdapterError extends Error {
   constructor(
     readonly kind: LibvirtErrorKind,
     message: string = safeMessages[kind],
+    /** A fixed code that says why, when the kind alone does not. */
+    readonly reason?: LibvirtErrorReason,
   ) {
     super(message);
   }
 }
+
+/**
+ * Why a `Denied` happened, when a caller reacts to it: the host's sshd refused
+ * the Unix-socket channel a console needs.
+ */
+export type LibvirtErrorReason = 'console_forwarding_refused';

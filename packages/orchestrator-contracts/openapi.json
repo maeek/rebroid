@@ -13060,6 +13060,199 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console": {
+      "get": {
+        "operationId": "VmConsoleController_info",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineConsoleInfoDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reads what a machine’s console can do now and after its next start, from the machine’s live and stored definitions. Never includes the socket path or the password. Not found when the machine is outside the caller’s scope.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/setup": {
+      "post": {
+        "operationId": "VmConsoleController_setUp",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleSetupResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Edits the machine’s stored definition so the console works: VNC on a Unix socket, shared, a USB tablet and, where the host supports it, a clipboard channel. Everything else stays. It never restarts a running machine, which gets the change at its next start. Not found outside the caller’s scope; 409 during a restore; 422 for a transient machine, which has no stored definition.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/settings": {
+      "put": {
+        "operationId": "VmConsoleController_putSettings",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConsoleSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sets the keyboard layout of the machine’s guest, which automations type with. For the machine’s owner or `all`; the machine must be in a connected host’s snapshot. 400 for a layout that is not in the list; not found outside the caller’s scope.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/owners/clear": {
       "post": {
         "operationId": "MachineOwnersController_clear",
@@ -13087,6 +13280,109 @@
           }
         },
         "summary": "Remove the supplied deleted accounts as owner of their virtual machines. Tags and notes stay.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/sessions": {
+      "post": {
+        "operationId": "VmConsoleSessionsController_create",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConsoleSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleSessionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/console/sessions/revoke": {
+      "post": {
+        "operationId": "VmConsoleRevocationController_revoke",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeConsoleSessionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokedConsoleSessionsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Close the console sessions of the supplied accounts and refuse their sessions that are not open yet.",
         "tags": [
           "virtual-machines"
         ]
@@ -24249,6 +24545,9 @@
           "authorizedKey": {
             "type": "string"
           },
+          "suggestedSshdConfig": {
+            "type": "string"
+          },
           "pending": {
             "type": "boolean"
           }
@@ -24260,6 +24559,7 @@
           "state",
           "publicKey",
           "authorizedKey",
+          "suggestedSshdConfig",
           "pending"
         ]
       },
@@ -24305,7 +24605,11 @@
           },
           "authorizedKey": {
             "type": "string",
-            "description": "A suggested authorized_keys line: restrict, an optional from= list and the forced virt-ssh-helper command."
+            "description": "A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command."
+          },
+          "suggestedSshdConfig": {
+            "type": "string",
+            "description": "A suggested sshd_config Match block for the host’s SSH user: local forwards only (consoles use Unix-socket channels), no reverse forwards, X11 or tty."
           },
           "pending": {
             "type": "boolean",
@@ -24315,6 +24619,7 @@
         "required": [
           "publicKey",
           "authorizedKey",
+          "suggestedSshdConfig",
           "pending"
         ]
       },
@@ -24405,6 +24710,12 @@
               "egress_gateways_in_use",
               "open_machine_quota_exceeded",
               "scope_forbidden",
+              "console_unavailable_state",
+              "console_setup_required",
+              "console_restart_required",
+              "console_unreachable",
+              "console_session_limit",
+              "console_forwarding_refused",
               "invalid_state",
               "unsupported",
               "connection_lost",
@@ -25319,7 +25630,8 @@
               "host",
               "host-machines",
               "machine",
-              "machine-removed"
+              "machine-removed",
+              "console"
             ]
           },
           "hosts": {
@@ -25345,6 +25657,16 @@
           },
           "uuid": {
             "type": "string"
+          },
+          "consoles": {
+            "description": "In a snapshot: the machines whose console an automation holds. Absent when none does.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VirtualMachineConsoleStateDto"
+            }
+          },
+          "console": {
+            "$ref": "#/components/schemas/ConsoleAutomationDto"
           }
         },
         "required": [
@@ -25473,6 +25795,179 @@
           "enabled"
         ]
       },
+      "ConsoleVncDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "restart-required",
+              "setup-required",
+              "unreachable"
+            ],
+            "description": "`ready`: the console can open. `restart-required`: the machine’s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no-vnc",
+              "tcp-listen",
+              "not-shared",
+              "outside-mounts"
+            ],
+            "nullable": true,
+            "description": "Why a console that is not ready is not: `no-vnc`, `tcp-listen` and `not-shared` need a console setup; `outside-mounts` means the socket is outside the directories this orchestrator can reach. Null otherwise."
+          },
+          "hasPassword": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the machine has a VNC password set outside Rebroid. Null unless `state` is `ready`. The password itself is never returned."
+          }
+        },
+        "required": [
+          "state",
+          "reason",
+          "hasPassword"
+        ]
+      },
+      "ConsoleClipboardDto": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "agent-connected",
+              "agent-disconnected",
+              "unavailable"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "no-channel",
+              "spice-agent-channel",
+              "host-too-old"
+            ],
+            "nullable": true,
+            "description": "Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, or the host has libvirt older than 8.4 or QEMU older than 6.1. Null otherwise."
+          }
+        },
+        "required": [
+          "state",
+          "reason"
+        ]
+      },
+      "MachineConsoleInfoDto": {
+        "type": "object",
+        "properties": {
+          "vnc": {
+            "$ref": "#/components/schemas/ConsoleVncDto"
+          },
+          "pointer": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "relative-only"
+            ],
+            "description": "`tablet` when the machine has an absolute pointer; `relative-only` otherwise, so a viewer has to capture the pointer."
+          },
+          "clipboard": {
+            "$ref": "#/components/schemas/ConsoleClipboardDto"
+          },
+          "keyboardLayout": {
+            "type": "string",
+            "enum": [
+              "us",
+              "gb",
+              "de",
+              "fr",
+              "es",
+              "it",
+              "pl",
+              "se",
+              "ch-de"
+            ],
+            "description": "The keyboard layout of the guest, which automations type with. `us` when none was set."
+          },
+          "automation": {
+            "description": "Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsoleAutomationDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "vnc",
+          "pointer",
+          "clipboard",
+          "keyboardLayout",
+          "automation"
+        ]
+      },
+      "ConsoleSetupResponseDto": {
+        "type": "object",
+        "properties": {
+          "appliesAt": {
+            "type": "string",
+            "enum": [
+              "next-start",
+              "already"
+            ],
+            "description": "`next-start`: the machine’s definition is set up (or was changed) and the console works from the next start; a running machine has to be restarted, which Rebroid never does itself. `already`: nothing to do."
+          }
+        },
+        "required": [
+          "appliesAt"
+        ]
+      },
+      "ConsoleSettingsDto": {
+        "type": "object",
+        "properties": {
+          "keyboardLayout": {
+            "type": "string",
+            "enum": [
+              "us",
+              "gb",
+              "de",
+              "fr",
+              "es",
+              "it",
+              "pl",
+              "se",
+              "ch-de"
+            ]
+          }
+        },
+        "required": [
+          "keyboardLayout"
+        ]
+      },
+      "UpdateConsoleSettingsDto": {
+        "type": "object",
+        "properties": {
+          "keyboardLayout": {
+            "type": "string",
+            "enum": [
+              "us",
+              "gb",
+              "de",
+              "fr",
+              "es",
+              "it",
+              "pl",
+              "se",
+              "ch-de"
+            ],
+            "description": "The keyboard layout of the guest."
+          }
+        },
+        "required": [
+          "keyboardLayout"
+        ]
+      },
       "ClearMachineOwnersDto": {
         "type": "object",
         "properties": {
@@ -25502,6 +25997,174 @@
         },
         "required": [
           "cleared"
+        ]
+      },
+      "ConsoleCapabilitiesDto": {
+        "type": "object",
+        "properties": {
+          "control": {
+            "type": "boolean",
+            "description": "Send keyboard and pointer input."
+          },
+          "clipboard": {
+            "type": "boolean",
+            "description": "Share the clipboard with the machine."
+          }
+        },
+        "required": [
+          "control",
+          "clipboard"
+        ]
+      },
+      "CreateConsoleSessionDto": {
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "description": "What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsoleCapabilitiesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "capabilities"
+        ]
+      },
+      "ConsoleSessionDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "string",
+            "description": "The path of the browser WebSocket on the public host, `/console/vm/sessions/<sessionId>`."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The session can be opened once, until this time."
+          },
+          "capabilities": {
+            "description": "What the console allows the viewer to do, which can be less than was asked for.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsoleCapabilitiesDto"
+              }
+            ]
+          },
+          "clipboard": {
+            "type": "string",
+            "enum": [
+              "agent-connected",
+              "agent-disconnected",
+              "unavailable"
+            ],
+            "description": "The clipboard channel. `agent-disconnected` still counts as available: the guest agent may connect later."
+          },
+          "pointer": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "relative-only"
+            ],
+            "description": "Whether the machine has an absolute pointer."
+          },
+          "resizable": {
+            "type": "string",
+            "enum": [
+              "unknown"
+            ],
+            "description": "Whether the guest follows a resize; not known yet."
+          }
+        },
+        "required": [
+          "sessionId",
+          "path",
+          "expiresAt",
+          "capabilities",
+          "clipboard",
+          "pointer",
+          "resizable"
+        ]
+      },
+      "RevokeConsoleSessionsDto": {
+        "type": "object",
+        "properties": {
+          "ownerUserIds": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 256,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": "Accounts whose open consoles close and whose unopened sessions and mints in flight are refused."
+          }
+        },
+        "required": [
+          "ownerUserIds"
+        ]
+      },
+      "RevokedConsoleSessionsDto": {
+        "type": "object",
+        "properties": {
+          "revoked": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Consoles closed and unopened sessions forgotten."
+          }
+        },
+        "required": [
+          "revoked"
+        ]
+      },
+      "ConsoleAutomationDto": {
+        "type": "object",
+        "properties": {
+          "automation": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "active"
+            ],
+            "description": "`active` while an automation holds the console and its resolution: viewers cannot resize it."
+          },
+          "viewerInput": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block"
+            ],
+            "description": "`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
+          }
+        },
+        "required": [
+          "automation",
+          "viewerInput"
+        ]
+      },
+      "VirtualMachineConsoleStateDto": {
+        "type": "object",
+        "properties": {
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
+          },
+          "console": {
+            "$ref": "#/components/schemas/ConsoleAutomationDto"
+          }
+        },
+        "required": [
+          "hostId",
+          "uuid",
+          "console"
         ]
       }
     }

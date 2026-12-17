@@ -7,7 +7,8 @@ const maxOwnersPerRequest = 256
 
 const revokePaths = {
   managed: '/platform/display-sidecar/sessions/revoke',
-  external: '/devices/external/viewer-sessions/revoke'
+  external: '/devices/external/viewer-sessions/revoke',
+  'vm-console': '/virtual-machines/console/sessions/revoke'
 } satisfies Record<ViewerRevocationKind, string>
 
 export const revokeViewerSessionsForUsers = async (
@@ -18,7 +19,7 @@ export const revokeViewerSessionsForUsers = async (
   const owners = [...new Set(userIds)]
   for (let start = 0; start < owners.length; start += maxOwnersPerRequest) {
     signal?.throwIfAborted()
-    const input: OrchestratorApiSchemas['RevokeDockerSidecarSessionsDto'] = {
+    const input: OrchestratorApiSchemas['RevokeDockerSidecarSessionsDto' | 'RevokeConsoleSessionsDto'] = {
       ownerUserIds: owners.slice(start, start + maxOwnersPerRequest)
     }
     await jsonRequestVoid(revokePaths[kind], 'POST', input, { signal })

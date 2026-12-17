@@ -1,3 +1,4 @@
+import type { ConfigService } from '@nestjs/config';
 import { InstanceAdmissionService } from '../../instance-admission/instance-admission.service';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import type { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
@@ -9,6 +10,7 @@ import {
 } from '../lifecycle/machine-actions';
 import { MachineClaims } from '../lifecycle/machine-claims.service';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
+import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { newRecord } from '../metadata/machine-metadata.rules';
 import { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import { openMetadataDatabase } from './metadata-database';
@@ -90,12 +92,18 @@ export const openLifecycleWorld = async (
     claims,
     journal,
   );
+  // Not initialised: it would observe the model and write orphan clocks. The
+  // writes of owner, tags, note and console settings do not need it.
+  const metadata = new MachineMetadataService(store, model, {
+    get: () => undefined,
+  } as unknown as ConfigService);
   model.onModuleInit();
   claims.onModuleInit();
   const world = {
     database,
     fake,
     store,
+    metadata,
     model,
     ledger,
     claims,

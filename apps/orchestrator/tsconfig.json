@@ -15,7 +15,8 @@
     "src/**/*.ts",
     "test/**/*.ts",
     "jest.config.ts",
-    "jest.integration.config.ts"
+    "jest.integration.config.ts",
+    "jest.console-integration.config.ts"
   ],
   "exclude": ["node_modules", "dist"]
 }

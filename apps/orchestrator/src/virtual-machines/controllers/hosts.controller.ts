@@ -64,9 +64,15 @@ export class HostsController {
   })
   @ApiCreatedResponse({ type: CreatedHostDto })
   async create(@Body() dto: CreateRemoteHostDto): Promise<CreatedHostDto> {
-    const { publicKey, authorizedKey, pending, ...host } =
+    const { publicKey, authorizedKey, suggestedSshdConfig, pending, ...host } =
       await this.hosts.create(dto);
-    return { ...hostDto(host), publicKey, authorizedKey, pending };
+    return {
+      ...hostDto(host),
+      publicKey,
+      authorizedKey,
+      suggestedSshdConfig,
+      pending,
+    };
   }
 
   @Patch(':hostId')

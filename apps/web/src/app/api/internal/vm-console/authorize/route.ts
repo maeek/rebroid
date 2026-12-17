@@ -1,0 +1,61 @@
+import { vmConsoleAuthorizationHeaders } from '@rebroid/core/access/headers'
+import { z } from 'zod'
+import { isCurrentAccountSession } from '@/server/auth/account-sessions'
+import { getCurrentSessionIdentity, getCurrentUser } from '@/server/auth/authorization'
+import {
+  internalOwnerUserId,
+  internalRouteHeaders,
+  internalStatus,
+  runInternalRoute
+} from '@/server/http/internal-route'
+import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { hasPendingViewerRevocation } from '@/server/persistence/web-maintenance-repository'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { canOpenVmConsole, vmConsoleCapabilitiesFor } from '@/shared/permissions/vm-console'
+
+const targetSchema = z.object({
+  userId: internalOwnerUserId,
+  hostId: z.string().min(1).max(200),
+  machineId: z.uuid()
+})
+
+/**
+ * The orchestrator asks, for a browser opening a virtual machine console, who the browser's session is and what
+ * it may do there. The orchestrator compares the answer with the session it minted.
+ */
+export const GET = (request: Request) =>
+  runInternalRoute(request, {
+    input: ({ headers }) => {
+      const target = targetSchema.safeParse({
+        userId: headers.get(vmConsoleAuthorizationHeaders.user),
+        hostId: headers.get(vmConsoleAuthorizationHeaders.host),
+        machineId: headers.get(vmConsoleAuthorizationHeaders.machine)
+      })
+      return target.success ? target.data : null
+    },
+    handle: async target => {
+      const current = await Promise.all([getCurrentUser(), getCurrentSessionIdentity()]).catch(() => null)
+      if (!current) return internalStatus(403)
+      const [account, identity] = current
+      if (
+        account.id !== target.userId ||
+        hasPendingViewerRevocation(account.id, 'vm-console') ||
+        !isCurrentAccountSession(account, identity) ||
+        !canOpenVmConsole(account.effectivePermissions)
+      ) {
+        return internalStatus(403)
+      }
+
+      const features = await loadFeatureFlags().catch(() => null)
+      if (!isFeatureEffective(features, 'feature.virtual-machines')) return internalStatus(403)
+
+      return Response.json(
+        {
+          userId: account.id,
+          accountSessionId: identity.sessionId,
+          capabilities: vmConsoleCapabilitiesFor(account.effectivePermissions)
+        },
+        { headers: internalRouteHeaders }
+      )
+    }
+  })

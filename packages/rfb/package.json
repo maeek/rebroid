@@ -1,0 +1,37 @@
+{
+  "name": "@rebroid/rfb",
+  "license": "AGPL-3.0-or-later",
+  "version": "0.1.0",
+  "description": "RFB (VNC) protocol library: handshakes, a streaming client-message parser and filter, and an in-memory fake server. Contains no Rebroid concepts.",
+  "private": true,
+  "type": "commonjs",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@rebroid/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./keyboard": {
+      "@rebroid/source": "./src/keyboard/index.ts",
+      "types": "./dist/keyboard/index.d.ts",
+      "default": "./dist/keyboard/index.js"
+    },
+    "./testing": {
+      "@rebroid/source": "./src/testing/index.ts",
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.mts\"",
+    "test": "node --test --test-timeout=30000 \"dist/**/*.spec.js\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p scripts/tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:"
+  }
+}

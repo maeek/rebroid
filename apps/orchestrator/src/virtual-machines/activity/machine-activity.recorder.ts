@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import type { ConsoleSetupAppliesAt } from '../../libvirt/contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
@@ -130,7 +131,7 @@ export class MachineActivityRecorder
             record.action,
             activityActorOf(record.actor),
             now,
-            { enabled: record.enabled },
+            { enabled: record.enabled, appliesAt: outcome.appliesAt },
           );
           return;
         }
@@ -145,6 +146,17 @@ export class MachineActivityRecorder
         );
       },
     };
+  }
+
+  /** A viewer's console opened; the entry belongs to the user who opened it. */
+  recordConsoleOpened(
+    ref: MachineRef,
+    userId: string,
+    capabilities: { control: boolean; clipboard: boolean },
+  ) {
+    this.add(ref, 'console-opened', { kind: 'user', userId }, Date.now(), {
+      console: capabilities,
+    });
   }
 
   private onChange(change: InventoryChange) {
@@ -186,7 +198,12 @@ export class MachineActivityRecorder
     action: ActivityAction,
     actor: ActivityActor,
     now: number,
-    extra: { enabled?: boolean; failure?: string },
+    extra: {
+      enabled?: boolean;
+      failure?: string;
+      appliesAt?: ConsoleSetupAppliesAt;
+      console?: { control: boolean; clipboard: boolean };
+    },
   ) {
     const occurredAt = new Date(now).toISOString();
     void this.queue
@@ -205,6 +222,10 @@ export class MachineActivityRecorder
             name: await this.nameOf(ref),
           },
           ...(extra.enabled === undefined ? {} : { enabled: extra.enabled }),
+          ...(extra.appliesAt === undefined
+            ? {}
+            : { appliesAt: extra.appliesAt }),
+          ...(extra.console === undefined ? {} : { console: extra.console }),
         };
         await this.outbox.add(occurredAt, JSON.stringify(report));
         this.sender.wake();

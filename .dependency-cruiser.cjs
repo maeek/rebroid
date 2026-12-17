@@ -64,6 +64,7 @@ const noDeviceVmImports = [
   },
 ];
 const vmPlatformModules = [
+  "browser-access",
   "common",
   "config",
   "database",
@@ -142,6 +143,23 @@ module.exports = {
       severity: "error",
       from: { path: "^packages/libvirt-rpc/" },
       to: { path: "^(?:apps/|packages/core/|@rebroid/core(?:/|$))" },
+    },
+    {
+      // A standalone protocol library knows nothing about Rebroid.
+      name: "rfb-is-standalone",
+      severity: "error",
+      from: { path: "^packages/rfb/" },
+      to: { path: "^(?:apps/|packages/core/|@rebroid/core(?:/|$))" },
+    },
+    {
+      // The VM domain owns the console pipe and its fake RFB server wiring; the
+      // console integration suites speak RFB to a real QEMU.
+      name: "rfb-only-through-orchestrator-virtual-machines",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/(?:virtual-machines|libvirt/integration)/)|packages/(?!rfb/))",
+      },
+      to: { path: "^(?:packages/rfb/|@rebroid/rfb(?:/|$))" },
     },
     {
       // The orchestrator libvirt module adapts the client to Rebroid contracts.

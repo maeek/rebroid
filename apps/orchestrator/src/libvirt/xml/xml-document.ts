@@ -3,6 +3,8 @@ import {
   XMLSerializer,
   type Document,
   type Element,
+  type Node,
+  type Text,
 } from '@xmldom/xmldom';
 
 /** The text is not XML this adapter accepts. The message is for the log only. */
@@ -13,9 +15,10 @@ export class XmlParseError extends Error {
 const ELEMENT_NODE = 1;
 
 /**
- * A parsed XML document. Reading uses the helpers below; writing (later
- * phases) edits the DOM and calls `serialize`, which keeps comments, CDATA,
- * attribute order and unknown elements as they were.
+ * A parsed XML document. Reading and editing use the helpers below; an edit
+ * changes the DOM and `serialize` writes it out, keeping comments, CDATA,
+ * attribute order and unknown elements as they were (attribute quotes become
+ * double quotes).
  */
 export class XmlDocument {
   constructor(private readonly document: Document) {}
@@ -24,6 +27,18 @@ export class XmlDocument {
     const root = this.document.documentElement;
     if (!root) throw new XmlParseError('The document has no root element.');
     return root;
+  }
+
+  /** A new element that is not in the tree yet; `attributes` keep their order. */
+  createElement(
+    name: string,
+    attributes: Readonly<Record<string, string>> = {},
+  ): Element {
+    const element = this.document.createElement(name);
+    for (const [key, value] of Object.entries(attributes)) {
+      element.setAttribute(key, value);
+    }
+    return element;
   }
 
   serialize(): string {
@@ -93,4 +108,60 @@ export const attribute = (element: Element, name: string): string | null =>
 export const textOf = (element: Element | null): string | null => {
   const text = element?.textContent?.trim();
   return text ? text : null;
+};
+
+const TEXT_NODE = 3;
+
+const isBlank = (node: Node | null): node is Text =>
+  node !== null &&
+  node.nodeType === TEXT_NODE &&
+  (node.nodeValue ?? '').trim() === '';
+
+/** The line break and indentation in front of `element`, or null when it has none. */
+const indentBefore = (element: Element): string | null => {
+  const previous = element.previousSibling;
+  if (!isBlank(previous)) return null;
+  const text = previous.nodeValue ?? '';
+  const lineStart = text.lastIndexOf('\n');
+  return lineStart === -1 ? null : text.slice(lineStart);
+};
+
+/**
+ * Inserts `element` into `parent` after the child element `after`, or after
+ * the last child element when `after` is null, and indents it like that
+ * sibling. A parent without child elements just gets the child appended.
+ */
+export const insertElementAfter = (
+  parent: Element,
+  element: Element,
+  after: Element | null,
+): void => {
+  const anchor = after ?? childElements(parent).at(-1) ?? null;
+  if (!anchor) {
+    parent.appendChild(element);
+    return;
+  }
+  const indent = indentBefore(anchor);
+  const next = anchor.nextSibling;
+  const owner = parent.ownerDocument;
+  if (indent !== null && owner) {
+    parent.insertBefore(owner.createTextNode(indent), next);
+  }
+  parent.insertBefore(element, next);
+};
+
+/** Removes a child element together with the indentation in front of it. */
+export const removeElement = (element: Element): void => {
+  const parent = element.parentNode;
+  if (!parent) return;
+  const previous = element.previousSibling;
+  if (isBlank(previous) && indentBefore(element) !== null) {
+    parent.removeChild(previous);
+  }
+  parent.removeChild(element);
+};
+
+/** Removes an attribute when it is present. */
+export const removeAttribute = (element: Element, name: string): void => {
+  if (element.hasAttribute(name)) element.removeAttribute(name);
 };

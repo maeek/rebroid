@@ -19,6 +19,13 @@ export const viewerAuthorizationHeaders = {
   kind: "x-rebroid-viewer-kind",
 } as const;
 
+/** Session the orchestrator asks the web to authorize a virtual machine console for. */
+export const vmConsoleAuthorizationHeaders = {
+  user: "x-rebroid-vm-console-user",
+  host: "x-rebroid-vm-console-host",
+  machine: "x-rebroid-vm-console-machine",
+} as const;
+
 /** Headers that carry secrets and must be redacted from logs. */
 export const secretHeaders = [
   orchestratorSecretHeader,

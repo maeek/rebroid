@@ -8,10 +8,13 @@ import {
   LIBVIRT_HOST_TRANSPORTS,
 } from './connection/host-transport';
 import { LibvirtMetrics } from './connection/libvirt-metrics';
+import { LIBVIRT_CONSOLE } from './contracts/libvirt-console.port';
 import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import { LIBVIRT_INVENTORY_EVENTS } from './contracts/libvirt-inventory-events.port';
 import { LIBVIRT_INVENTORY } from './contracts/libvirt-inventory.port';
 import { LIBVIRT_MACHINE_LIFECYCLE } from './contracts/libvirt-machine-lifecycle.port';
+import { LibvirtConsoleService } from './console/libvirt-console.service';
+import { SshConsoleSessions } from './console/ssh-console-sessions';
 import { LibvirtInventoryEvents } from './events/libvirt-inventory-events.service';
 import { HostKeyPins } from './hosts/host-key-pins';
 import { HostPrivateKeys } from './hosts/host-private-keys';
@@ -38,6 +41,14 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     { provide: LIBVIRT_INVENTORY_EVENTS, useExisting: LibvirtInventoryEvents },
     LibvirtInventoryService,
     { provide: LIBVIRT_INVENTORY, useExisting: LibvirtInventoryService },
+    {
+      provide: SshConsoleSessions,
+      inject: [LibvirtHostRegistry, LibvirtMetrics],
+      useFactory: (registry: LibvirtHostRegistry, metrics: LibvirtMetrics) =>
+        new SshConsoleSessions(registry, metrics),
+    },
+    LibvirtConsoleService,
+    { provide: LIBVIRT_CONSOLE, useExisting: LibvirtConsoleService },
     LibvirtMachineLifecycleService,
     {
       provide: LIBVIRT_MACHINE_LIFECYCLE,
@@ -76,6 +87,7 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     },
   ],
   exports: [
+    LIBVIRT_CONSOLE,
     LIBVIRT_HOSTS,
     LIBVIRT_INVENTORY,
     LIBVIRT_INVENTORY_EVENTS,

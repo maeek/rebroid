@@ -99,6 +99,17 @@ describe('virtual machine activity from the orchestrator', () => {
     )
   })
 
+  it('audits an opened console with what it allows', async () => {
+    await send(report({ action: 'console-opened', console: { control: false, clipboard: false } }))
+
+    expect(mocks.recordAuditEventNow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'virtual_machine.console_opened',
+        details: expect.objectContaining({ control: false, clipboard: false })
+      })
+    )
+  })
+
   it('keeps a failure and an autostart value in the details', async () => {
     await send(report({ outcome: 'failure', failure: 'InvalidState', action: 'autostart', enabled: false }))
 
@@ -106,6 +117,17 @@ describe('virtual machine activity from the orchestrator', () => {
       expect.objectContaining({
         outcome: 'failure',
         details: expect.objectContaining({ failure: 'InvalidState', enabled: false })
+      })
+    )
+  })
+
+  it('records a console setup with when it applies', async () => {
+    await send(report({ action: 'console-setup', appliesAt: 'next-start' }))
+
+    expect(mocks.recordAuditEventNow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'virtual_machine.console_setup',
+        details: expect.objectContaining({ appliesAt: 'next-start' })
       })
     )
   })

@@ -1,0 +1,48 @@
+#!/bin/busybox sh
+# The console harness guest: loads the virtio display, input and serial
+# drivers, shows a fixed screen, runs a shell on tty1 and, when a virtio-serial
+# port named com.redhat.spice.0 exists, plays the part of a SPICE guest agent
+# that announces its capabilities and then grabs the clipboard once a second.
+/bin/busybox --install -s /bin
+export PATH=/bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+for module in $(cat /modules.order); do
+  insmod "/m/$module"
+done
+# Wait for the DRM framebuffer console to take over tty1.
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  [ -e /dev/fb0 ] && break
+  sleep 0.5
+done
+printf '\033[2J\033[H' > /dev/tty1
+printf 'REBROID CONSOLE GUEST\nvirtio-gpu framebuffer console\n\n' > /dev/tty1
+
+# A shell on tty1 for typing through the VNC console.
+setsid cttyhack sh -c 'PS1="# "; exec sh' < /dev/tty1 > /dev/tty1 2>&1 &
+
+# The test-only agent: little-endian VDIChunkHeader (port, size) and
+# VDAgentMessage (protocol, type, opaque, size) from spice-protocol's vd_agent.h.
+# Types: announce capabilities 6, clipboard grab 7; capability 5 is
+# clipboard-by-demand; clipboard type 1 is UTF-8 text.
+agent_port() {
+  for port in /sys/class/virtio-ports/*; do
+    [ -r "$port/name" ] || continue
+    if [ "$(cat "$port/name")" = com.redhat.spice.0 ]; then
+      echo "/dev/$(basename "$port")"
+      return 0
+    fi
+  done
+  return 1
+}
+(
+  while ! device="$(agent_port)"; do sleep 0.5; done
+  exec 3<>"$device"
+  printf '\002\000\000\000\034\000\000\000\001\000\000\000\006\000\000\000\000\000\000\000\000\000\000\000\010\000\000\000\000\000\000\000\040\000\000\000' >&3
+  while :; do
+    printf '\002\000\000\000\030\000\000\000\001\000\000\000\007\000\000\000\000\000\000\000\000\000\000\000\004\000\000\000\001\000\000\000' >&3
+    sleep 1
+  done
+) &
+wait

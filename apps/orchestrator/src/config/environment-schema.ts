@@ -1,6 +1,7 @@
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { logLevels } from '@rebroid/core/logging/log-level';
+import { isConsoleSocketDirList } from './console-socket-dirs';
 import { redroidContainerProfiles } from './redroid-container-profile';
 
 const optionalInteger = (minimum: number, maximum: number) =>
@@ -55,7 +56,21 @@ export const orchestratorEnvironmentSchema = z.object({
       message: 'must not contain a null byte',
     })
     .optional(),
+  LIBVIRT_CONSOLE_SOCKET_DIRS: z
+    .string()
+    .refine(isConsoleSocketDirList, {
+      message:
+        'must be a comma-separated list of absolute directories other than /',
+    })
+    .optional(),
   VM_ORPHAN_GRACE_DAYS: optionalInteger(1, 3_650),
+  VM_CONSOLE_MAX_PER_VM: optionalInteger(1, 1_000),
+  VM_CONSOLE_MAX_PER_USER: optionalInteger(1, 1_000),
+  VM_CONSOLE_MAX_SESSIONS: optionalInteger(1, 10_000),
+  VM_CONSOLE_IDLE_MINUTES: optionalInteger(1, 10_080),
+  VM_CONSOLE_MAX_HOURS: optionalInteger(1, 720),
+  VM_CONSOLE_MAX_AUTOMATION: optionalInteger(1, 1_000),
+  VM_CONSOLE_KEY_PACING_MS: optionalInteger(0, 1_000),
   FIREWALL_POLICY_BOOTSTRAP: z.enum(['true', 'false']).optional(),
   GAPPS_PATCHER_IMAGE: z.string().min(1).optional(),
   GAPPS_PATCHER_BUILD_CONTEXT: z.string().min(1).optional(),

@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import {
   type AddressInfo,
+  createConnection,
   createServer as createNetServer,
   type Server as NetServer,
   Socket,
@@ -18,12 +19,15 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
+import type { Duplex } from "node:stream";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { Client, type Connection, type ParsedKey, Server, utils } from "ssh2";
 import {
   ConnectionClosedError,
   connectSsh,
+  openSshSession,
   SshAuthenticationError,
+  SshChannelRefusedError,
   SshHostKeyMismatchError,
   type SshTarget,
 } from "./index";
@@ -85,6 +89,13 @@ describe("connectSsh", () => {
   let sshConnections: Connection[];
   let authenticationAttempts: number;
   let onExec: (() => void) | undefined;
+  let onStreamLocal:
+    | ((
+        accept: () => Duplex,
+        reject: () => void,
+        info: { socketPath: string },
+      ) => void)
+    | undefined;
 
   beforeEach(async () => {
     directory = mkdtempSync(join(tmpdir(), "libvirt-ssh-"));
@@ -95,6 +106,7 @@ describe("connectSsh", () => {
     sshConnections = [];
     authenticationAttempts = 0;
     onExec = undefined;
+    onStreamLocal = undefined;
     daemon = ReplayDaemon.fromFixture("handshake-none");
     unixServer = createNetServer((socket) => {
       socket.pipe(daemon.duplex).pipe(socket);
@@ -140,6 +152,10 @@ describe("connectSsh", () => {
           }
         });
         connection.on("ready", () => {
+          connection.on("openssh.streamlocal", (accept, reject, info) => {
+            if (onStreamLocal) onStreamLocal(accept, reject, info);
+            else reject();
+          });
           connection.on("session", (acceptSession) => {
             acceptSession().on("exec", (acceptExec, _reject, info) => {
               const channel = acceptExec();
@@ -514,5 +530,396 @@ describe("connectSsh", () => {
       RangeError,
     );
     assert.equal(sshConnections.length, 0);
+  });
+
+  describe("the vendor check", () => {
+    const strictVendorOf = async (open: () => Promise<unknown>) => {
+      const seen: unknown[] = [];
+      const connect = Client.prototype.connect;
+      const spy = mock.method(
+        Client.prototype,
+        "connect",
+        function (this: Client, config: { strictVendor?: boolean }) {
+          seen.push(config.strictVendor);
+          return connect.call(this, config as never);
+        },
+      );
+      try {
+        const opened = await open();
+        if (opened && typeof opened === "object" && "close" in opened) {
+          await (opened as { close(): Promise<void> }).close();
+        }
+      } finally {
+        spy.mock.restore();
+      }
+      return seen;
+    };
+
+    it("is turned off for a session only", async () => {
+      assert.deepEqual(await strictVendorOf(() => openSshSession(target())), [
+        false,
+      ]);
+    });
+
+    it("keeps ssh2's default for the libvirt connection", async () => {
+      writeExecutable(
+        join(remoteBin, "virt-ssh-helper"),
+        stubRelay(join(directory, "helper.json"), socketPath),
+      );
+      assert.deepEqual(
+        await strictVendorOf(() =>
+          connectSsh(target(), { uri: "test:///default" }),
+        ),
+        [true],
+      );
+    });
+  });
+
+  describe("openSshSession", () => {
+    const relayTo = (accept: () => Duplex, path: string) => {
+      const channel = accept();
+      const upstream = createConnection(path);
+      channel.pipe(upstream).pipe(channel);
+      upstream.on("error", () => channel.destroy());
+      channel.on("close", () => upstream.destroy());
+    };
+
+    it("opens a channel to a Unix socket and relays both ways", async () => {
+      const seen: string[] = [];
+      onStreamLocal = (accept, _reject, info) => {
+        seen.push(info.socketPath);
+        const channel = accept();
+        channel.write("hello from the host");
+        channel.on("data", (chunk: Buffer) => channel.write(chunk));
+      };
+      const session = await openSshSession(target());
+      const stream = await session.openStreamLocal("/run/vm.sock");
+      const received = once(stream, "data");
+      stream.write("ping");
+      let text = "";
+      for (const chunk of (await received) as Buffer[]) text += chunk;
+      stream.destroy();
+      await session.close();
+
+      assert.deepEqual(seen, ["/run/vm.sock"]);
+      assert.match(text, /hello from the host/);
+    });
+
+    it("runs no command on the host", async () => {
+      let execs = 0;
+      onExec = () => {
+        execs += 1;
+      };
+      const session = await openSshSession(target());
+      await session.close();
+      assert.equal(execs, 0);
+    });
+
+    it("delivers writes made as soon as the channel is open, in order", async () => {
+      const clientSocket = join(directory, "echo-sock");
+      const received: Buffer[] = [];
+      const echo = createNetServer((socket) => {
+        socket.on("data", (chunk: Buffer) => {
+          received.push(chunk);
+          socket.write(chunk);
+        });
+      });
+      await new Promise<void>((resolve) => echo.listen(clientSocket, resolve));
+      onStreamLocal = (accept) => relayTo(accept, clientSocket);
+      const session = await openSshSession(target());
+      try {
+        const stream = await session.openStreamLocal(clientSocket);
+        const parts = Array.from({ length: 50 }, (_, i) => `frame-${i};`);
+        for (const part of parts) stream.write(part);
+        let echoed = "";
+        for await (const chunk of stream) {
+          echoed += chunk;
+          if (echoed.length >= parts.join("").length) break;
+        }
+        assert.equal(echoed, parts.join(""));
+        assert.equal(Buffer.concat(received).toString(), parts.join(""));
+      } finally {
+        await session.close();
+        await new Promise((resolve) => echo.close(resolve));
+      }
+    });
+
+    it("rejects a refusal with the reason code and not the server's text", async () => {
+      onStreamLocal = (_accept, reject) => reject();
+      const session = await openSshSession(target());
+      try {
+        await assert.rejects(
+          session.openStreamLocal("/run/vm.sock"),
+          (error: unknown) => {
+            assert.ok(error instanceof SshChannelRefusedError);
+            // ssh2's server answers a rejected channel with CONNECT_FAILED.
+            assert.equal(error.reason, 2);
+            assert.match(error.message, /reason code 2/);
+            return true;
+          },
+        );
+        // The session survives a refusal.
+        onStreamLocal = (accept) => {
+          accept();
+        };
+        const stream = await session.openStreamLocal("/run/vm.sock");
+        stream.destroy();
+      } finally {
+        await session.close();
+      }
+    });
+
+    it("refuses a server that does not know the channel type", async () => {
+      // No listener: ssh2's server rejects an unsupported channel itself.
+      const bare = new Server(
+        { hostKeys: [hostKeys.private] },
+        (connection) => {
+          connection.on("error", () => undefined);
+          connection.on("authentication", (context) => context.accept());
+        },
+      );
+      await new Promise<void>((resolve) =>
+        bare.listen(0, "127.0.0.1", resolve),
+      );
+      try {
+        const session = await openSshSession(
+          target({ port: (bare.address() as AddressInfo).port }),
+        );
+        await assert.rejects(
+          session.openStreamLocal("/run/vm.sock"),
+          (error: unknown) =>
+            error instanceof SshChannelRefusedError && error.reason === 1,
+        );
+        await session.close();
+      } finally {
+        await new Promise((resolve) => bare.close(resolve));
+      }
+    });
+
+    it("rejects with the signal's reason when aborted before the channel opens", async () => {
+      let pendingAccept: (() => Duplex) | undefined;
+      onStreamLocal = (accept) => {
+        pendingAccept = accept;
+      };
+      const session = await openSshSession(target());
+      try {
+        const controller = new AbortController();
+        const reason = new Error("stop");
+        const opening = session.openStreamLocal(
+          "/run/vm.sock",
+          controller.signal,
+        );
+        setTimeout(() => controller.abort(reason), 50);
+        await assert.rejects(opening, (error: unknown) => error === reason);
+
+        // The server confirms later; the channel is closed, not leaked.
+        const channel = pendingAccept?.();
+        assert.ok(channel);
+        channel.resume();
+        await once(channel, "end");
+      } finally {
+        await session.close();
+      }
+    });
+
+    it("rejects at once with a signal that is already aborted", async () => {
+      const session = await openSshSession(target());
+      try {
+        const reason = new Error("stop");
+        await assert.rejects(
+          session.openStreamLocal("/run/vm.sock", AbortSignal.abort(reason)),
+          (error: unknown) => error === reason,
+        );
+      } finally {
+        await session.close();
+      }
+    });
+
+    it("closes an open channel when the signal aborts", async () => {
+      let serverChannel: Duplex | undefined;
+      onStreamLocal = (accept) => {
+        serverChannel = accept();
+      };
+      const session = await openSshSession(target());
+      try {
+        const controller = new AbortController();
+        const stream = await session.openStreamLocal(
+          "/run/vm.sock",
+          controller.signal,
+        );
+        const closed = once(stream, "close");
+        controller.abort();
+        await closed;
+        assert.ok(stream.destroyed);
+        assert.ok(serverChannel);
+        serverChannel.resume();
+        await once(serverChannel, "end");
+      } finally {
+        await session.close();
+      }
+    });
+
+    it("closes every channel and the connection on close()", async () => {
+      onStreamLocal = (accept) => {
+        accept();
+      };
+      const session = await openSshSession(target());
+      const first = await session.openStreamLocal("/run/a.sock");
+      const second = await session.openStreamLocal("/run/b.sock");
+      const [connection] = sshConnections;
+      assert.ok(connection);
+      const serverSawClose = once(connection, "close");
+
+      await session.close();
+      await session.closed;
+      await serverSawClose;
+      assert.ok(first.destroyed);
+      assert.ok(second.destroyed);
+      await assert.rejects(
+        session.openStreamLocal("/run/a.sock"),
+        (error: unknown) =>
+          error instanceof ConnectionClosedError &&
+          error.reason === "local-close",
+      );
+      await session.close();
+    });
+
+    it("settles closed and ends the channels when the connection is lost", async () => {
+      onStreamLocal = (accept) => {
+        accept();
+      };
+      const session = await openSshSession(target());
+      const stream = await session.openStreamLocal("/run/vm.sock");
+      const streamClosed = once(stream, "close");
+
+      for (const connection of sshConnections) connection.end();
+      await session.closed;
+      await streamClosed;
+      await assert.rejects(
+        session.openStreamLocal("/run/vm.sock"),
+        (error: unknown) =>
+          error instanceof ConnectionClosedError &&
+          error.reason === "socket-closed",
+      );
+    });
+
+    it("rejects a pending open with ConnectionClosedError when the connection is lost", async () => {
+      onStreamLocal = () => undefined;
+      const session = await openSshSession(target());
+      const opening = session.openStreamLocal("/run/vm.sock");
+      setTimeout(() => {
+        for (const connection of sshConnections) connection.end();
+      }, 50);
+      await assert.rejects(
+        opening,
+        (error: unknown) =>
+          error instanceof ConnectionClosedError &&
+          error.reason === "socket-closed",
+      );
+      await session.closed;
+    });
+
+    it("refuses a different host key before authenticating", async () => {
+      const other = utils.generateKeyPairSync("ed25519");
+      for (const hostKey of [other.public, fingerprintOf(other.public)]) {
+        await assert.rejects(
+          openSshSession(target({ hostKey })),
+          (error: unknown) => {
+            assert.ok(error instanceof SshHostKeyMismatchError);
+            assert.equal(error.fingerprint, fingerprintOf(hostKeys.public));
+            return true;
+          },
+        );
+      }
+      assert.equal(authenticationAttempts, 0);
+    });
+
+    it("accepts a pinned key of any type the server holds", async () => {
+      for (const key of [
+        ecdsaHostKeys.public,
+        fingerprintOf(rsaHostKeys.public),
+      ]) {
+        const session = await openSshSession(target({ hostKey: key }));
+        await session.close();
+      }
+    });
+
+    it("rejects with SshAuthenticationError when the server refuses the key", async () => {
+      const otherClient = utils.generateKeyPairSync("ed25519");
+      await assert.rejects(
+        openSshSession(target({ privateKey: otherClient.private })),
+        SshAuthenticationError,
+      );
+    });
+
+    it("rejects with ConnectionClosedError when the timeout passes", async () => {
+      const held: Socket[] = [];
+      const silent = createNetServer((socket) => held.push(socket));
+      await new Promise<void>((resolve) =>
+        silent.listen(0, "127.0.0.1", resolve),
+      );
+      try {
+        await assert.rejects(
+          openSshSession(
+            target({ port: (silent.address() as AddressInfo).port }),
+            { timeout: 100 },
+          ),
+          (error: unknown) => {
+            assert.ok(error instanceof ConnectionClosedError);
+            assert.equal((error.cause as Error).name, "TimeoutError");
+            return true;
+          },
+        );
+      } finally {
+        for (const socket of held) socket.destroy();
+        await new Promise((resolve) => silent.close(resolve));
+      }
+    });
+
+    it("rejects with the signal's reason when the connection is aborted", async () => {
+      const held: Socket[] = [];
+      const silent = createNetServer((socket) => held.push(socket));
+      await new Promise<void>((resolve) =>
+        silent.listen(0, "127.0.0.1", resolve),
+      );
+      try {
+        const controller = new AbortController();
+        const reason = new Error("stop");
+        const opening = openSshSession(
+          target({ port: (silent.address() as AddressInfo).port }),
+          { signal: controller.signal },
+        );
+        setTimeout(() => controller.abort(reason), 50);
+        await assert.rejects(opening, (error: unknown) => error === reason);
+      } finally {
+        for (const socket of held) socket.destroy();
+        await new Promise((resolve) => silent.close(resolve));
+      }
+    });
+
+    it("asks ssh2 for keepalive probes", async () => {
+      const connectSpy = mock.method(Client.prototype, "connect");
+      try {
+        const session = await openSshSession(target());
+        await session.close();
+        const config = connectSpy.mock.calls[0]?.arguments[0];
+        assert.ok((config?.keepaliveInterval ?? 0) > 0);
+        assert.ok((config?.keepaliveCountMax ?? 0) > 0);
+      } finally {
+        connectSpy.mock.restore();
+      }
+    });
+
+    it("refuses an invalid host or host key before connecting", async () => {
+      await assert.rejects(
+        openSshSession(target({ host: "-oProxyCommand=x y" })),
+        RangeError,
+      );
+      await assert.rejects(
+        openSshSession(target({ hostKey: "not a key" })),
+        RangeError,
+      );
+      assert.equal(sshConnections.length, 0);
+    });
   });
 });

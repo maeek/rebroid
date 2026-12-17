@@ -19,6 +19,7 @@
     "test:unit": "pnpm test --testPathIgnorePatterns=app.module.spec.ts",
     "test:integration": "pnpm test app.module.spec.ts --runInBand",
     "test:libvirt-integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.integration.config.ts",
+    "test:console-integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config jest.console-integration.config.ts",
     "test:coverage": "pnpm test --runInBand --coverage --coverageReporters=text-summary",
     "typecheck": "tsc --noEmit"
   },
@@ -36,6 +37,7 @@
     "@rebroid/core": "workspace:*",
     "@rebroid/display-sidecar-contracts": "workspace:*",
     "@rebroid/libvirt-rpc": "workspace:*",
+    "@rebroid/rfb": "workspace:*",
     "@xmldom/xmldom": "catalog:",
     "better-sqlite3": "catalog:",
     "busboy": "^1.6.0",

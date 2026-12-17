@@ -3,15 +3,26 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { HealthContributionsModule } from '../health/health-contributions.module';
 import { LibvirtModule } from '../libvirt/libvirt.module';
+import { MetricsModule } from '../metrics/metrics.module';
 import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-ledger.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { ActivityOutboxSender } from './activity/activity-outbox.sender';
 import { MachineActivityRecorder } from './activity/machine-activity.recorder';
+import { ConsoleAutomationService } from './console/automation/console-automation.service';
+import { ConsoleAutomationState } from './console/automation/console-automation-state';
+import { VmConsoleService } from './console/vm-console.service';
+import { VM_CONSOLE_AUTOMATION } from './contracts/vm-console-automation.port';
+import { ConsoleAuthorizationClient } from './console/sessions/console-authorization.client';
+import { ConsoleMetrics } from './console/sessions/console-metrics';
+import { ConsoleSessionService } from './console/sessions/console-session.service';
 import { MachineActionsController } from './controllers/machine-actions.controller';
 import { MachineOwnersController } from './controllers/machine-owners.controller';
 import { HostInventoryController } from './controllers/host-inventory.controller';
 import { HostsController } from './controllers/hosts.controller';
+import { VmConsoleController } from './controllers/vm-console.controller';
 import { VirtualMachineEventsController } from './controllers/events.controller';
+import { VmConsoleRevocationController } from './controllers/vm-console-revocation.controller';
+import { VmConsoleSessionsController } from './controllers/vm-console-sessions.controller';
 import { MachinesController } from './controllers/machines.controller';
 import { VirtualMachinesHealthContribution } from './hosts/virtual-machines-health.contribution';
 import { InventoryReadModel } from './inventory/inventory-read-model.service';
@@ -37,6 +48,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     LibvirtModule,
     HealthContributionsModule,
     FeatureFlagsModule,
+    MetricsModule,
     ScheduledTaskActionsModule,
     OpenMachineLedgerModule,
     TypeOrmModule.forFeature([
@@ -49,9 +61,12 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     HostsController,
     MachinesController,
     MachineActionsController,
+    VmConsoleController,
     MachineOwnersController,
     HostInventoryController,
     VirtualMachineEventsController,
+    VmConsoleSessionsController,
+    VmConsoleRevocationController,
   ],
   providers: [
     VirtualMachinesHealthContribution,
@@ -68,8 +83,16 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     MachineActivityRecorder,
     { provide: MACHINE_ACTION_JOURNAL, useExisting: MachineActivityRecorder },
     VirtualMachineLifecycleService,
+    VmConsoleService,
     VirtualMachinePowerScheduledTaskActions,
     VirtualMachineEventStreamService,
+    ConsoleAuthorizationClient,
+    ConsoleMetrics,
+    ConsoleSessionService,
+    ConsoleAutomationState,
+    ConsoleAutomationService,
+    { provide: VM_CONSOLE_AUTOMATION, useExisting: ConsoleAutomationService },
   ],
+  exports: [VM_CONSOLE_AUTOMATION],
 })
 export class VirtualMachinesModule {}

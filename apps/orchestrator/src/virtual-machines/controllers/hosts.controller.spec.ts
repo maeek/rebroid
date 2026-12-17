@@ -36,7 +36,9 @@ const host: HostSummary = {
 const key = {
   publicKey: 'ssh-ed25519 AAAA',
   authorizedKey:
-    'restrict,command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-KVM-1',
+    'restrict,port-forwarding,command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-KVM-1',
+  suggestedSshdConfig:
+    'Match User root\n  AllowTcpForwarding local\n  AllowStreamLocalForwarding local\n  PermitListen none\n  X11Forwarding no\n  PermitTTY no\n',
   pending: false,
 };
 

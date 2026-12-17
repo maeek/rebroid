@@ -47,6 +47,12 @@ const applicationErrorCodes = [
 const machineErrorCodes = [
   'open_machine_quota_exceeded',
   'scope_forbidden',
+  'console_unavailable_state',
+  'console_setup_required',
+  'console_restart_required',
+  'console_unreachable',
+  'console_session_limit',
+  'console_forwarding_refused',
 ] as const;
 
 /** Container engine and platform services. */

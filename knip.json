@@ -24,7 +24,8 @@
       "entry": [
         "src/main.ts",
         "src/backups/restore/restore-main.ts",
-        "src/**/*.integration.ts"
+        "src/**/*.integration.ts",
+        "src/**/*.console-integration.ts"
       ],
       "ignoreDependencies": [
         "@types/ws"
@@ -71,6 +72,16 @@
       "ignoreBinaries": [
         "gpg",
         "gpgconf"
+      ],
+      "project": [
+        "src/**/*.ts",
+        "scripts/**/*.mts"
+      ]
+    },
+    "packages/rfb": {
+      "entry": [
+        "src/**/*.spec.ts",
+        "scripts/generate-keyboard-layouts.mts"
       ],
       "project": [
         "src/**/*.ts",

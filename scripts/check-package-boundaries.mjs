@@ -11,6 +11,7 @@ const generatedContracts = new Set([
 // concepts. Each has exactly one consumer, the app that adapts it to Rebroid.
 const standaloneProtocolPackages = new Map([
   ["@rebroid/libvirt-rpc", "rebroid-orchestrator"],
+  ["@rebroid/rfb", "rebroid-orchestrator"],
 ]);
 const exemptFromConsumerCount = new Set(generatedContracts);
 
@@ -54,7 +55,13 @@ const appManifests = await readManifests("apps");
 const surfaces = new Map(
   packageManifests
     .filter(({ manifest }) => !exemptFromConsumerCount.has(manifest.name))
-    .map(({ manifest }) => [manifest.name, surfacesOf(manifest)]),
+    .map(({ manifest }) => [
+      manifest.name,
+      // A standalone library counts as one surface, whatever its subpaths.
+      standaloneProtocolPackages.has(manifest.name)
+        ? [manifest.name]
+        : surfacesOf(manifest),
+    ]),
 );
 const consumers = new Map(
   [...surfaces.values()].flat().map((surface) => [surface, new Set()]),

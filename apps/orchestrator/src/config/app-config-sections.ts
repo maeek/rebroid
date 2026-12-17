@@ -5,6 +5,10 @@ import {
   environmentCsv,
   environmentNumber,
 } from './environment-values';
+import {
+  consoleSocketDirsOf,
+  defaultConsoleSocketDir,
+} from './console-socket-dirs';
 import { redroidContainerProfileFromEnvironment } from './redroid-container-profile';
 
 type Environment = NodeJS.ProcessEnv;
@@ -172,15 +176,38 @@ const egressAdapterSection = (env: Environment) => {
 
 const defaultLibvirtSocketDir = '/var/run/libvirt';
 
-const libvirtSection = (env: Environment) => ({
+const libvirtSection = (env: Environment) => {
   // Off unless the operator mounts the host's libvirt socket directory.
-  localHostEnabled: environmentBoolean(env.LIBVIRT_LOCAL_HOST_ENABLED, false),
-  socketDir: env.LIBVIRT_SOCKET_DIR?.trim() || defaultLibvirtSocketDir,
-});
+  const localHostEnabled = environmentBoolean(
+    env.LIBVIRT_LOCAL_HOST_ENABLED,
+    false,
+  );
+  const configured = consoleSocketDirsOf(env.LIBVIRT_CONSOLE_SOCKET_DIRS ?? '');
+  // The default applies only with the local host.
+  const defaults = localHostEnabled ? [defaultConsoleSocketDir] : [];
+  return {
+    localHostEnabled,
+    socketDir: env.LIBVIRT_SOCKET_DIR?.trim() || defaultLibvirtSocketDir,
+    // Where the local host's VNC sockets can be reached.
+    consoleSocketDirs: configured.length > 0 ? configured : defaults,
+  };
+};
 
 const virtualMachinesSection = (env: Environment) => ({
   // Days a machine can be missing from connected hosts before its owner, tags and note are deleted.
   orphanGraceDays: environmentNumber(env.VM_ORPHAN_GRACE_DAYS, 30),
+  console: {
+    // Viewer sessions that may be open at once: on one machine, for one user and in total.
+    maxPerMachine: environmentNumber(env.VM_CONSOLE_MAX_PER_VM, 4),
+    maxPerUser: environmentNumber(env.VM_CONSOLE_MAX_PER_USER, 4),
+    maxSessions: environmentNumber(env.VM_CONSOLE_MAX_SESSIONS, 64),
+    // A console closes after this long without keyboard, pointer or clipboard input, and after this long in all.
+    idleMinutes: environmentNumber(env.VM_CONSOLE_IDLE_MINUTES, 60),
+    maxHours: environmentNumber(env.VM_CONSOLE_MAX_HOURS, 8),
+    // Automation connections (one per machine, shared by its leases) that may be open at once, and the pause between an automation's key events.
+    maxAutomation: environmentNumber(env.VM_CONSOLE_MAX_AUTOMATION, 32),
+    keyPacingMs: environmentNumber(env.VM_CONSOLE_KEY_PACING_MS, 10),
+  },
 });
 
 const ocrSection = (env: Environment) => ({

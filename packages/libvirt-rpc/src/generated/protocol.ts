@@ -1085,6 +1085,47 @@ export function decodeDomainCreateWithFlagsRet(
   };
 }
 
+export interface DomainDefineXmlFlagsArgs {
+  xml: NonnullString;
+  flags: number;
+}
+
+export function encodeDomainDefineXmlFlagsArgs(
+  writer: XdrWriter,
+  value: DomainDefineXmlFlagsArgs,
+): void {
+  encodeNonnullString(writer, value.xml);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainDefineXmlFlagsArgs(
+  reader: XdrReader,
+): DomainDefineXmlFlagsArgs {
+  return {
+    xml: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainDefineXmlFlagsRet {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainDefineXmlFlagsRet(
+  writer: XdrWriter,
+  value: DomainDefineXmlFlagsRet,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainDefineXmlFlagsRet(
+  reader: XdrReader,
+): DomainDefineXmlFlagsRet {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
 export interface DomainGetAutostartArgs {
   dom: NonnullDomain;
 }
@@ -3225,6 +3266,14 @@ export const remoteProcedures = {
     stream: "none",
     since: "1.2.8",
   },
+  domainDefineXmlFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 350,
+    name: "REMOTE_PROC_DOMAIN_DEFINE_XML_FLAGS",
+    stream: "none",
+    since: "1.2.12",
+  },
   connectStoragePoolEventRegisterAny: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -4090,6 +4139,21 @@ export class RemoteCalls {
       remoteProcedures.connectGetAllDomainStats,
       (writer) => encodeConnectGetAllDomainStatsArgs(writer, args),
       decodeConnectGetAllDomainStatsRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_DEFINE_XML_FLAGS (virDomainDefineXMLFlags), since libvirt 1.2.12.
+   */
+  domainDefineXmlFlags(
+    args: DomainDefineXmlFlagsArgs,
+    options?: CallOptions,
+  ): Promise<DomainDefineXmlFlagsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainDefineXmlFlags,
+      (writer) => encodeDomainDefineXmlFlagsArgs(writer, args),
+      decodeDomainDefineXmlFlagsRet,
       options,
     );
   }

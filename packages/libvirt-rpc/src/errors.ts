@@ -146,6 +146,25 @@ export class SshAuthenticationError extends Error {
 }
 
 /**
+ * The SSH server refused to open a channel to a Unix socket, for instance
+ * because `port-forwarding` is missing from the key's `authorized_keys`
+ * options or `sshd_config` forbids stream-local forwarding. `reason` is the
+ * RFC 4254 reason code: 1 administratively prohibited, 2 connect failed
+ * (the socket is missing or refuses the connection), 3 unknown channel
+ * type, 4 resource shortage. The server's own description is dropped.
+ */
+export class SshChannelRefusedError extends Error {
+  override name = "SshChannelRefusedError";
+  /** The SSH_OPEN_* reason code from the server. */
+  readonly reason: number;
+
+  constructor(reason: number) {
+    super(`ssh server refused the channel (reason code ${reason})`);
+    this.reason = reason;
+  }
+}
+
+/**
  * The consumer fell behind: more events arrived between `next()` calls than
  * the subscription buffers. The iterator ends after the buffered events;
  * subscribe again and reconcile, since events were dropped.

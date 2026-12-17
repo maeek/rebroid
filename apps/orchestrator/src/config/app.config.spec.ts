@@ -55,7 +55,11 @@ describe('appConfig', () => {
   });
 
   describe('libvirt local host', () => {
-    const keys = ['LIBVIRT_LOCAL_HOST_ENABLED', 'LIBVIRT_SOCKET_DIR'] as const;
+    const keys = [
+      'LIBVIRT_LOCAL_HOST_ENABLED',
+      'LIBVIRT_SOCKET_DIR',
+      'LIBVIRT_CONSOLE_SOCKET_DIRS',
+    ] as const;
     const withEnvironment = (
       values: Partial<Record<(typeof keys)[number], string>>,
       check: () => void,
@@ -78,7 +82,11 @@ describe('appConfig', () => {
     it('is off and uses the mounted run directory by default', () => {
       withEnvironment({}, () =>
         expect(load()).toMatchObject({
-          libvirt: { localHostEnabled: false, socketDir: '/var/run/libvirt' },
+          libvirt: {
+            localHostEnabled: false,
+            socketDir: '/var/run/libvirt',
+            consoleSocketDirs: [],
+          },
         }),
       );
     });
@@ -104,7 +112,33 @@ describe('appConfig', () => {
       );
     });
 
+    it('reaches the VNC sockets in the QEMU state directory when the local host is on', () => {
+      withEnvironment({ LIBVIRT_LOCAL_HOST_ENABLED: 'true' }, () =>
+        expect(load()).toMatchObject({
+          libvirt: { consoleSocketDirs: ['/var/lib/libvirt/qemu'] },
+        }),
+      );
+    });
+
+    it('takes a list of console socket directories, normalized', () => {
+      withEnvironment(
+        {
+          LIBVIRT_LOCAL_HOST_ENABLED: 'true',
+          LIBVIRT_CONSOLE_SOCKET_DIRS: ' /srv/qemu/ , /run/vnc,/srv/qemu',
+        },
+        () =>
+          expect(load()).toMatchObject({
+            libvirt: { consoleSocketDirs: ['/srv/qemu', '/run/vnc'] },
+          }),
+      );
+    });
+
     it.each([
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: 'qemu' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/var/lib/libvirt/qemu,run' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/srv/../' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/srv\0' }],
       [{ LIBVIRT_LOCAL_HOST_ENABLED: 'yes' }],
       [{ LIBVIRT_SOCKET_DIR: 'run/libvirt' }],
       [{ LIBVIRT_SOCKET_DIR: '/run/libvirt\0' }],
@@ -145,6 +179,94 @@ describe('appConfig', () => {
         withGrace(value, () => expect(() => load()).toThrow());
       },
     );
+  });
+
+  describe('virtual machine console limits', () => {
+    const keys = [
+      'VM_CONSOLE_MAX_PER_VM',
+      'VM_CONSOLE_MAX_PER_USER',
+      'VM_CONSOLE_MAX_SESSIONS',
+      'VM_CONSOLE_IDLE_MINUTES',
+      'VM_CONSOLE_MAX_HOURS',
+      'VM_CONSOLE_MAX_AUTOMATION',
+      'VM_CONSOLE_KEY_PACING_MS',
+    ] as const;
+    const withConsole = (
+      values: Partial<Record<(typeof keys)[number], string>>,
+      check: () => void,
+    ) => {
+      const previous = keys.map((key) => process.env[key]);
+      try {
+        for (const key of keys) {
+          if (values[key] === undefined) delete process.env[key];
+          else process.env[key] = values[key];
+        }
+        check();
+      } finally {
+        keys.forEach((key, index) => {
+          if (previous[index] === undefined) delete process.env[key];
+          else process.env[key] = previous[index];
+        });
+      }
+    };
+
+    it('allows 4 per machine, 4 per user, 64 in all, 60 idle minutes and 8 hours by default', () => {
+      withConsole({}, () =>
+        expect(load()).toMatchObject({
+          virtualMachines: {
+            console: {
+              maxPerMachine: 4,
+              maxPerUser: 4,
+              maxSessions: 64,
+              idleMinutes: 60,
+              maxHours: 8,
+              maxAutomation: 32,
+              keyPacingMs: 10,
+            },
+          },
+        }),
+      );
+    });
+
+    it('takes configured limits', () => {
+      withConsole(
+        {
+          VM_CONSOLE_MAX_PER_VM: '2',
+          VM_CONSOLE_MAX_PER_USER: '3',
+          VM_CONSOLE_MAX_SESSIONS: '10',
+          VM_CONSOLE_IDLE_MINUTES: '15',
+          VM_CONSOLE_MAX_HOURS: '1',
+          VM_CONSOLE_MAX_AUTOMATION: '5',
+          VM_CONSOLE_KEY_PACING_MS: '0',
+        },
+        () =>
+          expect(load()).toMatchObject({
+            virtualMachines: {
+              console: {
+                maxPerMachine: 2,
+                maxPerUser: 3,
+                maxSessions: 10,
+                idleMinutes: 15,
+                maxHours: 1,
+                maxAutomation: 5,
+                keyPacingMs: 0,
+              },
+            },
+          }),
+      );
+    });
+
+    it.each([
+      [{ VM_CONSOLE_MAX_PER_VM: '0' }],
+      [{ VM_CONSOLE_MAX_PER_USER: '-1' }],
+      [{ VM_CONSOLE_MAX_SESSIONS: '1.5' }],
+      [{ VM_CONSOLE_IDLE_MINUTES: 'long' }],
+      [{ VM_CONSOLE_MAX_HOURS: '0' }],
+      [{ VM_CONSOLE_MAX_AUTOMATION: '0' }],
+      [{ VM_CONSOLE_KEY_PACING_MS: '-1' }],
+    ])('rejects an invalid limit at startup %#', (values) => {
+      withConsole(values, () => expect(() => load()).toThrow());
+    });
   });
 
   describe('Android container profile', () => {

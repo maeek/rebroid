@@ -163,7 +163,10 @@ describe('remote libvirt hosts', () => {
     });
     expect(created.publicKey).toMatch(/^ssh-ed25519 [A-Za-z0-9+/]+=*$/);
     expect(created.authorizedKey).toBe(
-      `restrict,command="virt-ssh-helper qemu:///system" ${created.publicKey} rebroid-KVM-1`,
+      `restrict,port-forwarding,command="virt-ssh-helper qemu:///system" ${created.publicKey} rebroid-KVM-1`,
+    );
+    expect(created.suggestedSshdConfig).toBe(
+      'Match User root\n  AllowTcpForwarding local\n  AllowStreamLocalForwarding local\n  PermitListen none\n  X11Forwarding no\n  PermitTTY no\n',
     );
     expect(supported()).toBe(true);
     expect(features.refreshSupport).toHaveBeenCalled();
@@ -183,7 +186,7 @@ describe('remote libvirt hosts', () => {
       from: ['192.0.2.10', '198.51.100.0/24'],
     });
     expect(authorizedKey).toBe(
-      `restrict,from="192.0.2.10,198.51.100.0/24",command="virt-ssh-helper qemu:///system" ${publicKey} rebroid-KVM-1`,
+      `restrict,port-forwarding,from="192.0.2.10,198.51.100.0/24",command="virt-ssh-helper qemu:///system" ${publicKey} rebroid-KVM-1`,
     );
     await registry.onModuleDestroy();
     await db.destroy();

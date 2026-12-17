@@ -1,10 +1,13 @@
 import {
   connectSsh,
   ConnectionClosedError,
+  openSshSession,
   SshAuthenticationError,
   SshHostKeyMismatchError,
   type ConnectOptions,
   type LibvirtClient,
+  type SshSession,
+  type SshTarget,
 } from '@rebroid/libvirt-rpc';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostKeyPinning } from '../hosts/host-key-pins';
@@ -42,7 +45,12 @@ export interface SshHostTransportDependencies {
   promote: (hostId: string, sealedPending: string) => Promise<void>;
   /** `connectSsh`, replaceable in tests. */
   connect?: typeof connectSsh;
+  /** `openSshSession`, replaceable in tests. */
+  session?: typeof openSshSession;
 }
+
+/** One way of reaching the host once its key and pin are settled. */
+type Attempt<T> = (target: SshTarget, signal: AbortSignal) => Promise<T>;
 
 const errnoOf = (error: unknown): string | undefined => {
   const code = (error as { code?: unknown } | null)?.code;
@@ -63,6 +71,7 @@ export class SshHostTransport implements HostTransport {
   readonly uri = 'qemu:///system';
   readonly versionPolicy = productionVersionPolicy;
   readonly #connect: typeof connectSsh;
+  readonly #session: typeof openSshSession;
   #pinned: string | null;
 
   constructor(
@@ -70,13 +79,31 @@ export class SshHostTransport implements HostTransport {
     private readonly deps: SshHostTransportDependencies,
   ) {
     this.#connect = deps.connect ?? connectSsh;
+    this.#session = deps.session ?? openSshSession;
     this.#pinned = host.pinnedFingerprint;
   }
 
-  async open(
-    options: ConnectOptions,
-    signal: AbortSignal,
-  ): Promise<LibvirtClient> {
+  open(options: ConnectOptions, signal: AbortSignal): Promise<LibvirtClient> {
+    return this.#establish(
+      (target, attemptSignal) =>
+        this.#connect(target, { ...options, signal: attemptSignal }),
+      signal,
+    );
+  }
+
+  /**
+   * Opens an SSH session without a command, for console channels, with the
+   * same key, pin, host-key handling and error mapping as `open`.
+   */
+  openSession(signal: AbortSignal): Promise<SshSession> {
+    return this.#establish(
+      (target, attemptSignal) =>
+        this.#session(target, { signal: attemptSignal }),
+      signal,
+    );
+  }
+
+  async #establish<T>(attempt: Attempt<T>, signal: AbortSignal): Promise<T> {
     const stored = await this.deps.storedKeys(this.host.id);
     const pending = this.#tryOpen(stored.pending);
     const current = pending === null ? this.#openCurrent(stored.current) : null;
@@ -84,7 +111,7 @@ export class SshHostTransport implements HostTransport {
     const hostKey = this.#pinned ?? (await this.#pinFirstKey(probeKey, signal));
     if (pending !== null && stored.pending !== null) {
       // The new key replaces the old one with the first connect it makes.
-      const client = await this.#tryConnect(pending, hostKey, options, signal);
+      const client = await this.#tryConnect(pending, hostKey, attempt, signal);
       if (client !== null) {
         // A failed write leaves the key pending; the next connect promotes it.
         await this.deps
@@ -94,18 +121,18 @@ export class SshHostTransport implements HostTransport {
       }
     }
     const key = current ?? this.#openCurrent(stored.current);
-    return this.#connectWith(key, hostKey, options, signal);
+    return this.#connectWith(key, hostKey, attempt, signal);
   }
 
   /** Connects with a re-keyed key; null when the host does not accept it yet. */
-  async #tryConnect(
+  async #tryConnect<T>(
     privateKey: string,
     hostKey: string,
-    options: ConnectOptions,
+    attempt: Attempt<T>,
     signal: AbortSignal,
-  ): Promise<LibvirtClient | null> {
+  ): Promise<T | null> {
     try {
-      return await this.#connectWith(privateKey, hostKey, options, signal);
+      return await this.#connectWith(privateKey, hostKey, attempt, signal);
     } catch (error) {
       if (error instanceof LibvirtAdapterError && error.kind === 'Denied') {
         return null;
@@ -114,17 +141,14 @@ export class SshHostTransport implements HostTransport {
     }
   }
 
-  async #connectWith(
+  async #connectWith<T>(
     privateKey: string,
     hostKey: string,
-    options: ConnectOptions,
+    attempt: Attempt<T>,
     signal: AbortSignal,
-  ): Promise<LibvirtClient> {
+  ): Promise<T> {
     try {
-      return await this.#connect(this.#target(privateKey, hostKey), {
-        ...options,
-        signal,
-      });
+      return await attempt(this.#target(privateKey, hostKey), signal);
     } catch (error) {
       throw this.#mapped(error);
     }
@@ -148,7 +172,7 @@ export class SshHostTransport implements HostTransport {
     }
   }
 
-  #target(privateKey: string, hostKey: string) {
+  #target(privateKey: string, hostKey: string): SshTarget {
     return {
       host: this.host.address ?? '',
       port: this.host.port ?? DEFAULT_PORT,
