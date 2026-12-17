@@ -179,6 +179,8 @@ describe('LibvirtHostRegistry', () => {
     records.push(localRecord(), localRecord({ id: 'second', name: 'Second' }));
     await registry.onApplicationBootstrap();
     await jest.advanceTimersByTimeAsync(0);
+    const seen: Array<[string, HostState['state']]> = [];
+    registry.subscribe((hostId, state) => seen.push([hostId, state.state]));
     const listedAtDisconnect: string[][] = [];
     hooks.add({
       disconnected: (hostId) => {
@@ -195,6 +197,7 @@ describe('LibvirtHostRegistry', () => {
     await registry.refresh();
 
     expect(listedAtDisconnect).toEqual([['local']]);
+    expect(seen).toContainEqual(['second', 'disabled']);
     await registry.onModuleDestroy();
   });
 });

@@ -371,6 +371,9 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   deleteHost(hostId: HostId): void {
     this.#host(hostId);
     this.#hosts.delete(hostId);
+    for (const listener of [...this.#stateListeners]) {
+      listener(hostId, { state: 'disabled' });
+    }
     this.emit({ hostId, kind: 'disconnected' });
   }
 

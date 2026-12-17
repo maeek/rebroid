@@ -63,6 +63,26 @@ describe('InventoryReadModel', () => {
     jest.useRealTimers();
   });
 
+  it('drops a host that was unreachable and then removed, with its machines', async () => {
+    const { fake, model, events } = await setup();
+    fake.drop('b');
+    await settle();
+    expect(
+      model.listMachines(admin).machines.map(({ hostId }) => hostId),
+    ).toContain('b');
+    events.length = 0;
+
+    fake.deleteHost('b');
+    await settle();
+
+    expect(
+      model.listMachines(admin).machines.some(({ hostId }) => hostId === 'b'),
+    ).toBe(false);
+    const kinds = events.map(({ kind }) => kind);
+    expect(new Set(kinds.slice(0, -1))).toEqual(new Set(['machine-removed']));
+    expect(kinds.at(-1)).toBe('host');
+  });
+
   it('reads the lists of a full resync with the resync option', async () => {
     const fake = new InMemoryLibvirt([{ id: 'a', seed: seedA }]);
     const options: unknown[] = [];
