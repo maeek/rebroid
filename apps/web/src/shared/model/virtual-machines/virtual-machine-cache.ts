@@ -14,7 +14,7 @@ export const consoleAutomationQueryKey = ['virtual-machines', 'console-automatio
 
 export type ConsoleAutomationStates = Readonly<Record<string, ConsoleAutomation>>
 
-const consoleAutomationKey = (hostId: string, uuid: string) => `${hostId}/${uuid}`
+export const consoleAutomationKey = (hostId: string, uuid: string) => `${hostId}/${uuid}`
 
 export const readVirtualMachines = (signal?: AbortSignal) =>
   getBff<VirtualMachineList>('/api/bff/virtual-machines/machines', signal)

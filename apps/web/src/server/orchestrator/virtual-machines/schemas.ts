@@ -9,6 +9,7 @@ import type {
   VirtualMachineConsoleSetupResult,
   VirtualMachineConsoleInfo,
   VirtualMachineCreatedHost,
+  VirtualMachineConsoleSessionMint,
   VirtualMachineHost,
   VirtualMachineHostPublicKey,
   VirtualMachineList,
@@ -282,4 +283,14 @@ export const volumeListSchema = contractObject<VirtualMachineVolumeList>()({
 export const virtualMachineStreamTokenSchema = contractObject<VirtualMachineStreamToken>()({
   token: z.string(),
   expiresAt: z.string()
+})
+
+export const consoleSessionMintSchema = contractObject<VirtualMachineConsoleSessionMint>()({
+  sessionId: z.string(),
+  path: z.string(),
+  expiresAt: z.string(),
+  capabilities: z.object({ control: z.boolean(), clipboard: z.boolean() }),
+  clipboard: z.enum(['agent-connected', 'agent-disconnected', 'unavailable']),
+  pointer: z.enum(['tablet', 'relative-only']),
+  resizable: z.literal('unknown')
 })

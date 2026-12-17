@@ -598,5 +598,127 @@
       "openHost": "Open host",
       "toastCreated": "Host {name} added"
     }
+  },
+  "console": {
+    "label": "Virtual machine console",
+    "toolbar": {
+      "viewOnly": "View only",
+      "keyboardLayout": "Keyboard layout: {layout}",
+      "sendKeys": "Send keys",
+      "clipboard": "Clipboard",
+      "keyboard": "Keyboard",
+      "fullscreen": "Fullscreen",
+      "exitFullscreen": "Exit fullscreen",
+      "openFullPage": "Open full page",
+      "disconnect": "Disconnect",
+      "more": "More console actions"
+    },
+    "scaling": {
+      "label": "Scaling",
+      "fit": "Fit",
+      "native": "1:1",
+      "resize": "Resize guest",
+      "resizeUnavailable": "Resizing the guest is unavailable while an automation holds the resolution or without control."
+    },
+    "keys": {
+      "ctrlAltDel": "Ctrl+Alt+Del",
+      "ctrlAltF": "Ctrl+Alt+F{number}",
+      "altTab": "Alt+Tab",
+      "super": "Super",
+      "printScreen": "Print Screen",
+      "custom": "Custom chord",
+      "key": "Key",
+      "sendChord": "Send chord",
+      "modifier": {
+        "ctrl": "Ctrl",
+        "alt": "Alt",
+        "shift": "Shift",
+        "super": "Super"
+      }
+    },
+    "clipboard": {
+      "sendLabel": "Text to send to the guest",
+      "send": "Send to guest",
+      "needsControl": "Sending needs keyboard and pointer control.",
+      "receivedLabel": "Last text received from the guest",
+      "receivedNone": "Nothing received yet.",
+      "block": {
+        "permission": "This account cannot use the clipboard of virtual machines.",
+        "agent-disconnected": "No clipboard agent is connected in the guest.",
+        "no-channel": "This virtual machine has no clipboard channel.",
+        "spice-agent-channel": "This virtual machine uses the SPICE agent for its clipboard.",
+        "host-too-old": "The host's libvirt is older than 8.4, so the clipboard is unavailable.",
+        "unavailable": "The clipboard is unavailable for this virtual machine."
+      }
+    },
+    "splitter": {
+      "label": "Console height"
+    },
+    "automation": {
+      "active": "An automation is using this virtual machine.",
+      "blocked": "An automation is using this virtual machine. Keyboard and pointer input are paused."
+    },
+    "state": {
+      "stopped": {
+        "title": "The virtual machine is stopped."
+      },
+      "setup-required": {
+        "title": "The console needs setup."
+      },
+      "restart-required": {
+        "title": "Console setup applies at the next start."
+      },
+      "unreachable": {
+        "title": "The console socket is outside the mounted directories."
+      },
+      "forwarding-refused": {
+        "title": "The host refused the console channel."
+      },
+      "session-limit": {
+        "title": "Too many open consoles."
+      },
+      "connecting": {
+        "title": "Connecting to the console"
+      },
+      "failed": {
+        "title": "The console could not be opened."
+      },
+      "disconnected": {
+        "title": "The console is disconnected."
+      }
+    },
+    "setupReason": {
+      "no-vnc": "The machine has no VNC graphics.",
+      "tcp-listen": "The VNC server listens on TCP.",
+      "not-shared": "The VNC socket is not shared.",
+      "outside-mounts": "The VNC socket is outside the mounted directories."
+    },
+    "closed": {
+      "machine_stopped": "The virtual machine stopped.",
+      "idle": "The console closed after being idle.",
+      "expired": "The console session reached its time limit.",
+      "closed": "The console was closed.",
+      "revoked": "Access to this console was withdrawn.",
+      "denied": "The console refused this connection.",
+      "upstream_failed": "The console of the virtual machine could not be reached.",
+      "console_auth_unsupported": "The console of the virtual machine uses an authentication Rebroid does not support.",
+      "protocol_error": "The console connection ended after a protocol error.",
+      "limit": "Too many consoles are open.",
+      "slow_client": "The console closed because the browser did not keep up with the screen.",
+      "lost": "The console connection was lost."
+    },
+    "actions": {
+      "start": "Start",
+      "setUp": "Set up console",
+      "reboot": "Reboot",
+      "host": "Open host",
+      "retry": "Retry",
+      "reconnect": "Reconnect",
+      "connect": "Connect",
+      "cancel": "Cancel"
+    },
+    "page": {
+      "title": "{name} console"
+    }
   }
 }

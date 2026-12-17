@@ -598,5 +598,127 @@
       "openHost": "Otwórz hosta",
       "toastCreated": "Dodano hosta {name}"
     }
+  },
+  "console": {
+    "label": "Konsola maszyny wirtualnej",
+    "toolbar": {
+      "viewOnly": "Tylko podgląd",
+      "keyboardLayout": "Układ klawiatury: {layout}",
+      "sendKeys": "Wyślij klawisze",
+      "clipboard": "Schowek",
+      "keyboard": "Klawiatura",
+      "fullscreen": "Pełny ekran",
+      "exitFullscreen": "Wyjdź z pełnego ekranu",
+      "openFullPage": "Otwórz na całej stronie",
+      "disconnect": "Rozłącz",
+      "more": "Więcej działań konsoli"
+    },
+    "scaling": {
+      "label": "Skalowanie",
+      "fit": "Dopasuj",
+      "native": "1:1",
+      "resize": "Zmień rozmiar gościa",
+      "resizeUnavailable": "Zmiana rozmiaru gościa jest niedostępna, gdy automatyzacja zajmuje rozdzielczość lub bez kontroli."
+    },
+    "keys": {
+      "ctrlAltDel": "Ctrl+Alt+Del",
+      "ctrlAltF": "Ctrl+Alt+F{number}",
+      "altTab": "Alt+Tab",
+      "super": "Super",
+      "printScreen": "Print Screen",
+      "custom": "Własna kombinacja",
+      "key": "Klawisz",
+      "sendChord": "Wyślij kombinację",
+      "modifier": {
+        "ctrl": "Ctrl",
+        "alt": "Alt",
+        "shift": "Shift",
+        "super": "Super"
+      }
+    },
+    "clipboard": {
+      "sendLabel": "Tekst do wysłania do gościa",
+      "send": "Wyślij do gościa",
+      "needsControl": "Wysyłanie wymaga kontroli klawiatury i wskaźnika.",
+      "receivedLabel": "Ostatni tekst otrzymany od gościa",
+      "receivedNone": "Nic jeszcze nie otrzymano.",
+      "block": {
+        "permission": "To konto nie może używać schowka maszyn wirtualnych.",
+        "agent-disconnected": "W gościu nie jest połączony żaden agent schowka.",
+        "no-channel": "Ta maszyna wirtualna nie ma kanału schowka.",
+        "spice-agent-channel": "Ta maszyna wirtualna używa agenta SPICE do schowka.",
+        "host-too-old": "Libvirt hosta jest starszy niż 8.4, więc schowek jest niedostępny.",
+        "unavailable": "Schowek jest niedostępny dla tej maszyny wirtualnej."
+      }
+    },
+    "splitter": {
+      "label": "Wysokość konsoli"
+    },
+    "automation": {
+      "active": "Automatyzacja używa tej maszyny wirtualnej.",
+      "blocked": "Automatyzacja używa tej maszyny wirtualnej. Wejście z klawiatury i wskaźnika jest wstrzymane."
+    },
+    "state": {
+      "stopped": {
+        "title": "Maszyna wirtualna jest zatrzymana."
+      },
+      "setup-required": {
+        "title": "Konsola wymaga konfiguracji."
+      },
+      "restart-required": {
+        "title": "Konfiguracja konsoli zadziała po następnym uruchomieniu."
+      },
+      "unreachable": {
+        "title": "Gniazdo konsoli jest poza zamontowanymi katalogami."
+      },
+      "forwarding-refused": {
+        "title": "Host odmówił kanału konsoli."
+      },
+      "session-limit": {
+        "title": "Zbyt wiele otwartych konsol."
+      },
+      "connecting": {
+        "title": "Łączenie z konsolą"
+      },
+      "failed": {
+        "title": "Nie udało się otworzyć konsoli."
+      },
+      "disconnected": {
+        "title": "Konsola jest rozłączona."
+      }
+    },
+    "setupReason": {
+      "no-vnc": "Maszyna nie ma grafiki VNC.",
+      "tcp-listen": "Serwer VNC nasłuchuje na TCP.",
+      "not-shared": "Gniazdo VNC nie jest udostępnione.",
+      "outside-mounts": "Gniazdo VNC jest poza zamontowanymi katalogami."
+    },
+    "closed": {
+      "machine_stopped": "Maszyna wirtualna się zatrzymała.",
+      "idle": "Konsola zamknęła się po bezczynności.",
+      "expired": "Sesja konsoli osiągnęła limit czasu.",
+      "closed": "Konsola została zamknięta.",
+      "revoked": "Dostęp do tej konsoli został cofnięty.",
+      "denied": "Konsola odrzuciła to połączenie.",
+      "upstream_failed": "Nie udało się połączyć z konsolą maszyny wirtualnej.",
+      "console_auth_unsupported": "Konsola maszyny wirtualnej używa uwierzytelniania, którego Rebroid nie obsługuje.",
+      "protocol_error": "Połączenie z konsolą zakończyło się błędem protokołu.",
+      "limit": "Otwartych jest zbyt wiele konsol.",
+      "slow_client": "Konsola zamknęła się, bo przeglądarka nie nadążała za ekranem.",
+      "lost": "Połączenie z konsolą zostało utracone."
+    },
+    "actions": {
+      "start": "Uruchom",
+      "setUp": "Skonfiguruj konsolę",
+      "reboot": "Uruchom ponownie",
+      "host": "Otwórz host",
+      "retry": "Spróbuj ponownie",
+      "reconnect": "Połącz ponownie",
+      "connect": "Połącz",
+      "cancel": "Anuluj"
+    },
+    "page": {
+      "title": "Konsola {name}"
+    }
   }
 }

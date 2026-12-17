@@ -12,7 +12,9 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } }
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    // The console player uses pointer events, ResizeObserver and fullscreen, so Firefox runs its spec too.
+    { name: 'firefox', testMatch: 'console-player.spec.ts', use: { ...devices['Desktop Firefox'] } }
   ],
   // Serves a build made with ENABLE_SKELETON_CONTRACT_ROUTE=1, which compiles the fixture route.
   webServer: {

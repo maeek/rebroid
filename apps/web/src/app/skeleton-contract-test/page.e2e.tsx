@@ -118,6 +118,7 @@ import { PageFailurePreview } from '@/shared/testing/page-failure-preview'
 import { ResourceNavigationPreview } from '@/shared/testing/resource-navigation-preview'
 import { SearchMenuLogPreview } from '@/shared/testing/search-menu-log-preview'
 import { BackupsPreview } from './backups-preview'
+import { ConsolePlayerPreview } from './console-player-preview'
 import { InteractionPolishPreview } from './interaction-polish-preview'
 import {
   AppActivityPreview,
@@ -138,6 +139,20 @@ const virtualMachinesPreview: Record<string, 'ready' | 'outage'> = {
   'device-inventory-vm': 'ready',
   'device-inventory-vm-outage': 'outage'
 }
+
+const consolePreviewStates = [
+  'connected',
+  'view-only',
+  'automation',
+  'automation-blocked',
+  'stopped',
+  'setup',
+  'idle',
+  'revoked'
+] as const
+
+const consolePreviewState = (value: string | undefined) =>
+  consolePreviewStates.find(state => state === value) ?? 'connected'
 
 export default async function SkeletonContractPage({
   searchParams
@@ -193,6 +208,13 @@ export default async function SkeletonContractPage({
   if (editor === 'immediate-feedback') return <ImmediateFeedbackPreview />
   if (editor === 'field-feedback') return <FieldFeedbackPreview />
   if (editor === 'interaction-polish') return <InteractionPolishPreview />
+  if (editor === 'console-player')
+    return (
+      <ConsolePlayerPreview
+        state={consolePreviewState(params.view)}
+        fullPage={display === 'full'}
+      />
+    )
   if (editor === 'services-unavailable') return <ServicesPreview unavailable />
   if (editor === 'resources-unavailable')
     return (
