@@ -17,7 +17,8 @@ const activityActions = [
   'autostart',
   'stop',
   'define',
-  'undefine'
+  'undefine',
+  'console-opened'
 ] as const
 
 const text = (max: number) => z.string().trim().min(1).max(max)
@@ -39,7 +40,8 @@ const virtualMachineReport = z.strictObject({
     uuid: text(100),
     name: text(200)
   }),
-  enabled: z.boolean().optional()
+  enabled: z.boolean().optional(),
+  console: z.strictObject({ control: z.boolean(), clipboard: z.boolean() }).optional()
 })
 
 export type VirtualMachineReport = z.infer<typeof virtualMachineReport>
@@ -90,6 +92,9 @@ export const recordVirtualMachineActivity = async (report: VirtualMachineReport)
         hostId: machine.hostId,
         hostName: machine.hostName,
         ...(report.enabled === undefined ? {} : { enabled: report.enabled }),
+        ...(report.console === undefined
+          ? {}
+          : { control: report.console.control, clipboard: report.console.clipboard }),
         ...(report.failure === undefined ? {} : { failure: report.failure })
       },
       retentionDays: auditRetentionDays

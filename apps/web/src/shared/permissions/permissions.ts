@@ -9,7 +9,8 @@ export const permissionCategories = {
   'network-access': 'Network access',
   'profiles-diagnostics': 'Profiles and diagnostics',
   'viewer-files': 'Viewer and files',
-  automations: 'Automations'
+  automations: 'Automations',
+  'virtual-machines': 'Virtual machines'
 } as const
 
 export const permissionDefinitions = [
@@ -221,6 +222,26 @@ export const permissionDefinitions = [
     category: 'automations',
     name: 'Run AI automations',
     description: 'Allow automation steps that use configured AI providers and tool calls.'
+  },
+  {
+    id: 'virtual-machines:open-console',
+    category: 'virtual-machines',
+    name: 'Open virtual machine consoles',
+    description: 'Open the graphical console of a virtual machine you can see.'
+  },
+  {
+    id: 'virtual-machines:control-console',
+    category: 'virtual-machines',
+    name: 'Control virtual machine consoles',
+    description:
+      'Send keyboard and pointer input from an open virtual machine console. Requires Open virtual machine consoles.'
+  },
+  {
+    id: 'virtual-machines:sync-console-clipboard',
+    category: 'virtual-machines',
+    name: 'Sync virtual machine console clipboard',
+    description:
+      'Copy text between the browser and an open virtual machine console. Requires Open virtual machine consoles.'
   }
 ] as const satisfies readonly {
   id: PermissionId

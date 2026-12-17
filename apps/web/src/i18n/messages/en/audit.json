@@ -248,7 +248,8 @@
       "autostart": "Change virtual machine autostart",
       "stop": "Stop virtual machine",
       "define": "Define virtual machine",
-      "undefine": "Undefine virtual machine"
+      "undefine": "Undefine virtual machine",
+      "console_opened": "Open virtual machine console"
     }
   },
   "value": {

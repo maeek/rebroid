@@ -13,7 +13,7 @@ export interface ViewerRevocationJob extends JobIdentity {
   deletedUserIds?: readonly string[]
 }
 
-export type ViewerRevocationKind = 'managed' | 'external'
+export type ViewerRevocationKind = 'managed' | 'external' | 'vm-console'
 
 /** A step of the job, each finished once: the two viewer revocations and clearing virtual machine owners. */
 export type ViewerRevocationStep = ViewerRevocationKind | 'virtual-machines'
