@@ -107,13 +107,6 @@ export class ConsoleSessionStore {
     return { machine, user, total };
   }
 
-  /** Drops every session that was never opened. */
-  clearPending() {
-    for (const session of this.sessions.values()) {
-      if (!session.open) this.sessions.delete(session.id);
-    }
-  }
-
   private purge(now: number) {
     for (const session of this.sessions.values()) {
       if (!session.open && now >= session.admitBy) {

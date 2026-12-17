@@ -73,6 +73,8 @@ interface FakeWebConsole {
   overrides: Partial<ConsoleIdentity>;
   /** Answer 403. */
   refuse: boolean;
+  /** When set, answers wait for it: a browser stays in admission until it settles. */
+  hold: Promise<void> | null;
   calls: {
     cookie: string | null;
     secret: string | null;
@@ -115,6 +117,8 @@ export interface MintedSession {
  */
 export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
   const world = await openLifecycleWorld(fake);
+  /** The one port object the service uses, so specs can spy on it. */
+  const consolePort = fake.consolePort;
   const rfb = useFakeRfbServers(fake);
   for (const ref of [
     consoleMachines.web,
@@ -159,7 +163,12 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     },
   });
 
-  const web: FakeWebConsole = { overrides: {}, refuse: false, calls: [] };
+  const web: FakeWebConsole = {
+    overrides: {},
+    refuse: false,
+    hold: null,
+    calls: [],
+  };
   const accountSessions = new Map<string, string>();
   const fetchSpy = jest
     .spyOn(globalThis, 'fetch')
@@ -185,11 +194,11 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
         capabilities: { control: true, clipboard: true },
         ...web.overrides,
       };
-      return Promise.resolve(
+      const answer = () =>
         web.refuse
           ? new Response(null, { status: 403 })
-          : Response.json(identity),
-      );
+          : Response.json(identity);
+      return web.hold ? web.hold.then(answer) : Promise.resolve(answer());
     });
 
   const metrics = new MetricsService();
@@ -213,7 +222,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       { provide: MetricsService, useValue: metrics },
       { provide: ConfigService, useValue: config },
       { provide: InventoryReadModel, useValue: world.model },
-      { provide: LIBVIRT_CONSOLE, useValue: fake.consolePort },
+      { provide: LIBVIRT_CONSOLE, useValue: consolePort },
       { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
       { provide: FeatureFlagsService, useValue: features },
       { provide: MachineActivityRecorder, useValue: recorder },
@@ -334,6 +343,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
 
   return {
     fake,
+    consolePort,
     world,
     rfb,
     features,

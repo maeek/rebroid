@@ -114,7 +114,7 @@ describe('console session store', () => {
     expect(store.openCounts(own)).toEqual({ machine: 1, user: 1, total: 3 });
   });
 
-  it('lists the sessions nobody took yet, and forgets the unopened ones', () => {
+  it('lists the sessions nobody took yet', () => {
     const waiting = mint('alice', 'm1');
     const taken = mint('alice', 'm2');
     store.claim(taken.id, 1);
@@ -124,9 +124,6 @@ describe('console session store', () => {
 
     expect(store.pending(() => true)).toEqual([waiting]);
 
-    store.clearPending();
-
-    expect(store.claim(waiting.id, 1)).toBeNull();
     expect(store.openCounts(waiting)).toEqual({
       machine: 0,
       user: 1,
