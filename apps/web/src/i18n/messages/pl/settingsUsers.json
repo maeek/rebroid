@@ -409,9 +409,41 @@
       "name": "Automatyzacje AI",
       "description": "Zezwalanie na kroki automatyzacji korzystające ze skonfigurowanych dostawców AI i wywołań narzędzi."
     },
+    "virtual-machines:view": {
+      "name": "Podgląd maszyn wirtualnych",
+      "description": "Wyświetlanie własnych maszyn wirtualnych w Maszynach i otwieranie ich stron. Każde inne uprawnienie do maszyn wirtualnych wymaga tego uprawnienia."
+    },
+    "virtual-machines:start": {
+      "name": "Uruchamianie maszyn wirtualnych",
+      "description": "Uruchamianie i wznawianie własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:stop": {
+      "name": "Zatrzymywanie maszyn wirtualnych",
+      "description": "Wyłączanie, wymuszone wyłączanie i wstrzymywanie własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:restart": {
+      "name": "Restartowanie maszyn wirtualnych",
+      "description": "Restartowanie i resetowanie własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:change-autostart": {
+      "name": "Zmiana autostartu maszyn wirtualnych",
+      "description": "Włączanie i wyłączanie autostartu własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:edit-details": {
+      "name": "Edycja szczegółów maszyn wirtualnych",
+      "description": "Zmiana wyświetlanej nazwy, ikony, tagów i notatki własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:configure-console": {
+      "name": "Konfiguracja konsol maszyn wirtualnych",
+      "description": "Konfigurowanie konsoli i wybór układu klawiatury własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
+    "virtual-machines:view-backend-details": {
+      "name": "Podgląd szczegółów zaplecza maszyn wirtualnych",
+      "description": "Wyświetlanie dysków, interfejsów sieciowych, urządzeń graficznych i XML własnych maszyn wirtualnych. Wymaga uprawnienia Podgląd maszyn wirtualnych."
+    },
     "virtual-machines:open-console": {
       "name": "Otwieranie konsol maszyn wirtualnych",
-      "description": "Otwieranie graficznej konsoli maszyny wirtualnej, którą widzisz."
+      "description": "Otwieranie graficznej konsoli maszyny wirtualnej, którą widzisz. Wymaga uprawnienia Podgląd maszyn wirtualnych."
     },
     "virtual-machines:control-console": {
       "name": "Sterowanie konsolami maszyn wirtualnych",
