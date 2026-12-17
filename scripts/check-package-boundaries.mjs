@@ -40,7 +40,10 @@ const readManifests = async (parent) => {
 
 // Each top-level export subpath of a handwritten package, such as
 // @rebroid/core/android, is a shared surface that needs its own consumers.
+// A standalone protocol package is one surface whatever its subpaths (such
+// as @rebroid/libvirt-rpc/ssh): it is checked for its single owner.
 const surfacesOf = (manifest) => {
+  if (standaloneProtocolPackages.has(manifest.name)) return [manifest.name];
   const domains = Object.entries(manifest.exports ?? {})
     .filter(([key, target]) => target !== null && key !== ".")
     .map(([key]) => key.split("/")[1]);

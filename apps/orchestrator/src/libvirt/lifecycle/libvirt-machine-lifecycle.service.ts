@@ -135,8 +135,18 @@ export class LibvirtMachineLifecycleService implements LibvirtMachineLifecyclePo
       ref,
       'domainSuspend',
       RUNNING,
-      (client, dom, callSignal) =>
-        client.domainSuspend({ dom }, { signal: callSignal }),
+      async (client, dom, callSignal) => {
+        // QEMU accepts suspending a paused domain as a no-op; the test driver
+        // refuses it. Refuse it here so both report InvalidState.
+        const { state, reason } = await client.domainGetState(
+          { dom, flags: 0 },
+          { signal: callSignal },
+        );
+        if (machineStateOf(state, reason).state === 'paused') {
+          throw new LibvirtAdapterError('InvalidState');
+        }
+        await client.domainSuspend({ dom }, { signal: callSignal });
+      },
       signal,
     );
   }

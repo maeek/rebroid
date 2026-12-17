@@ -1,5 +1,5 @@
+import { connectSsh } from '@rebroid/libvirt-rpc/ssh';
 import {
-  connectSsh,
   ConnectionClosedError,
   SshAuthenticationError,
   SshHostKeyMismatchError,

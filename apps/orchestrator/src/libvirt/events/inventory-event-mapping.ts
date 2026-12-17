@@ -8,7 +8,7 @@ import {
 } from '@rebroid/libvirt-rpc';
 import type { InventoryChange } from '../contracts/libvirt-inventory-events.port';
 
-type ObjectChange = Extract<InventoryChange, { uuid: string }>['change'];
+export type ObjectChange = Extract<InventoryChange, { uuid: string }>['change'];
 
 /** What an event means for the inventory, or `null` for an event the inventory skips. */
 export type MappedChange = ObjectChange | null;

@@ -15,6 +15,10 @@ import {
 } from "./errors";
 import { checkAddress, withAttempt } from "./socket";
 
+// The SSH errors live in the main entry too, so callers can check them
+// without loading ssh2; they are repeated here for convenience.
+export { SshAuthenticationError, SshHostKeyMismatchError } from "./errors";
+
 const DEFAULT_SSH_PORT = 22;
 /** SSH-level liveness probes, so a vanished host ends the connection. */
 const KEEPALIVE_INTERVAL = 30_000;
@@ -105,7 +109,7 @@ export async function connectSsh(
     `ssh connection to ${host}:${port}`,
     options,
     async (signal) => {
-      const { ssh, channel } = await openPinned(
+      const { ssh, channel, exit } = await openPinned(
         {
           host,
           port,
@@ -117,9 +121,24 @@ export async function connectSsh(
         pin,
         signal,
       );
-      return handshake(new SshChannelDuplex(ssh, channel), options, signal);
+      return handshake(
+        new SshChannelDuplex(ssh, channel, exit),
+        options,
+        signal,
+      );
     },
   );
+}
+
+/** The remote command's exit, recorded from the moment the channel opens. */
+interface ExitRecord {
+  status: string | null;
+}
+
+interface OpenChannel {
+  ssh: Client;
+  channel: ClientChannel;
+  exit: ExitRecord;
 }
 
 interface ChannelRequest {
@@ -129,11 +148,6 @@ interface ChannelRequest {
   privateKey: string | Buffer;
   passphrase: string | Buffer | undefined;
   command: string;
-}
-
-interface OpenChannel {
-  ssh: Client;
-  channel: ClientChannel;
 }
 
 /** The algorithm family of a host key algorithm or key type name. */
@@ -193,7 +207,12 @@ interface ChannelAttempt extends ChannelRequest {
   algorithms: string[];
 }
 
-/** Connects, verifies the host key, authenticates and starts the command. */
+/**
+ * Connects, verifies the host key, authenticates and starts the command.
+ * The exit status is recorded in the exec callback, before the promise
+ * settles: a command that fails at once sends it right after the exec
+ * reply, and ssh2 emits that `exit` event only once.
+ */
 function openChannel(
   request: ChannelAttempt,
   signal: AbortSignal,
@@ -256,7 +275,11 @@ function openChannel(
           return;
         }
         cleanup();
-        resolve({ ssh, channel });
+        const exit: ExitRecord = { status: null };
+        channel.on("exit", (code: number | null, exitSignal?: string) => {
+          exit.status = code === null ? `signal ${exitSignal}` : `code ${code}`;
+        });
+        resolve({ ssh, channel, exit });
       });
     });
     ssh.connect({
@@ -329,13 +352,14 @@ const shellQuote = (value: string): string =>
 class SshChannelDuplex extends Duplex {
   readonly #ssh: Client;
   readonly #channel: Channel;
+  readonly #exit: ExitRecord;
   #stderr = "";
-  #exit: string | null = null;
 
-  constructor(ssh: Client, channel: ClientChannel) {
+  constructor(ssh: Client, channel: ClientChannel, exit: ExitRecord) {
     super();
     this.#ssh = ssh;
     this.#channel = channel;
+    this.#exit = exit;
     channel.on("data", (chunk: Buffer) => {
       if (!this.push(chunk)) channel.pause();
     });
@@ -343,9 +367,6 @@ class SshChannelDuplex extends Duplex {
       this.#stderr = (this.#stderr + chunk.toString("utf8")).slice(
         -STDERR_LIMIT,
       );
-    });
-    channel.on("exit", (code: number | null, signal?: string) => {
-      this.#exit = code === null ? `signal ${signal}` : `code ${code}`;
     });
     // Channel errors are reported through 'close'.
     channel.on("error", () => undefined);
@@ -362,9 +383,9 @@ class SshChannelDuplex extends Duplex {
     if (this.destroyed) return;
     const stderr = this.#stderr.trim();
     const status =
-      this.#exit === null
+      this.#exit.status === null
         ? "ssh connection closed"
-        : `remote command exited with ${this.#exit}`;
+        : `remote command exited with ${this.#exit.status}`;
     this.destroy(new Error(stderr ? `${status}: ${stderr}` : status));
   }
 

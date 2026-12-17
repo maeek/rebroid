@@ -1,6 +1,6 @@
 # @rebroid/libvirt-rpc
 
-A TypeScript client for libvirt's RPC protocol. It contains no Rebroid concepts and is licensed LGPL-2.1-or-later, like libvirt.
+A TypeScript client for libvirt's RPC protocol. It contains no Rebroid concepts and is licensed LGPL-2.1-or-later, like libvirt. It runs on Node.js 20 or newer.
 
 ## Usage
 
@@ -27,7 +27,7 @@ Transports:
 
 - `connectUnix(path, options)` opens a local daemon socket, such as `/run/libvirt/libvirt-sock`.
 - `connectTls({ host, port, ca, cert, key, ...tls }, options)` connects to `listen_tls` (port 16514 by default) with a client certificate. The target takes Node's TLS options; `servername` defaults to `host` when that is a name. For an IP address host it is left unset and the daemon's certificate must list the address as a subject alternative name. TCP keepalive probes are on, so a vanished daemon ends the connection eventually. An empty host, a host with whitespace or a port outside 1-65535 rejects with a `RangeError`.
-- `connectSsh({ host, port, username, privateKey, passphrase, hostKey, socketPath }, options)` connects over SSH with the `ssh2` library, as `qemu+ssh://` does. The remote host runs `virt-ssh-helper <uri>` (`-r` when read-only) or, without it, `nc -U <socketPath>` (default `/var/run/libvirt/libvirt-sock`, or `libvirt-sock-ro` when read-only). Only the given key is used; nothing is read from `~/.ssh` or an SSH agent. `hostKey` is required and pins the server's key, as a `SHA256:...` fingerprint or an OpenSSH public key line. A public key line limits the handshake to that key's algorithm; a fingerprint names none, so a server presenting another key type costs one extra connection per type before the match. There is no way to skip host key checking: a different key fails with `SshHostKeyMismatchError` before authentication, and its `fingerprint` is the presented key's, for an operator to confirm. A rejected key fails with `SshAuthenticationError`. SSH keepalive probes (30 s, 3 misses) end a connection whose host vanished. Other SSH failures and a remote command that exits fail with `ConnectionClosedError`, whose message carries the exit status and the end of the command's stderr. Closing the client closes the SSH connection, and losing it ends the client with `ConnectionClosedError`.
+- `connectSsh({ host, port, username, privateKey, passphrase, hostKey, socketPath }, options)`, from `@rebroid/libvirt-rpc/ssh`, connects over SSH with the `ssh2` library, as `qemu+ssh://` does. `ssh2` is an optional peer dependency: install it to use this entry point. The main entry never loads it, and its `SshHostKeyMismatchError` and `SshAuthenticationError` are exported from both entries. The remote host runs `virt-ssh-helper <uri>` (`-r` when read-only) or, without it, `nc -U <socketPath>` (default `/var/run/libvirt/libvirt-sock`, or `libvirt-sock-ro` when read-only). Only the given key is used; nothing is read from `~/.ssh` or an SSH agent. `hostKey` is required and pins the server's key, as a `SHA256:...` fingerprint or an OpenSSH public key line. A public key line limits the handshake to that key's algorithm; a fingerprint names none, so a server presenting another key type costs one extra connection per type before the match. There is no way to skip host key checking: a different key fails with `SshHostKeyMismatchError` before authentication, and its `fingerprint` is the presented key's, for an operator to confirm. A rejected key fails with `SshAuthenticationError`. SSH keepalive probes (30 s, 3 misses) end a connection whose host vanished. Other SSH failures and a remote command that exits fail with `ConnectionClosedError`, whose message carries the exit status and the end of the command's stderr. Closing the client closes the SSH connection, and losing it ends the client with `ConnectionClosedError`.
 
 Every connect function takes `options.timeout` (20 s by default, `Infinity` for none) and `options.signal`. They cover the whole attempt, from the transport's connect through the libvirt handshake. A timeout rejects with a `ConnectionClosedError` whose cause is a `TimeoutError`; an abort rejects with the signal's reason. Both close the transport. Neither limits the connection afterwards.
 
@@ -77,6 +77,16 @@ for await (const { dom, event, detail } of events) {
 ```
 
 `domainEvents`, `networkEvents` and `storagePoolEvents` resolve once the daemon has registered the callback, so nothing sent after that is missed; events wait in the subscription until `next()`. The optional `dom`, `net` or `pool` filter limits events to one object. Subscriptions on one connection with the same event ID and filter share one daemon callback; the last one to end deregisters it. Leaving the loop, calling `return()` or aborting `signal` ends a subscription. Each buffers up to `bufferSize` events (default 1000); one more ends it with `EventOverflowError` after the buffered events, so subscribe again and reconcile. Connection loss ends every subscription with the connection's `ConnectionClosedError`; re-registering after a reconnect is the caller's job. Events for procedures or callbacks the client does not know are ignored. Subscribers share event objects: do not mutate them.
+
+Each subscription keeps the daemon's order, but separate subscriptions are read independently, so events that arrive together come out of them interleaved. `eventSequence(event)` returns an event's arrival position on its connection, counted across all subscriptions; sort by it to restore the daemon's order.
+
+## Package layout
+
+- `pnpm build` empties `dist/` and compiles only the library into it (`tsconfig.build.json`). Specs, `src/testing/` and `src/integration/` stay out.
+- The tests, the fixture recorder and the integration suite compile to `test-dist/` (`tsconfig.json`). `pnpm test`, `record` and `test:integration` compile them first.
+- The `@rebroid/source` export condition points the workspace at `src/` for type checks and Jest. `publishConfig.exports` drops it, so a packed or published copy resolves only `dist/`.
+- `pnpm pack:check` builds, packs the package as `pnpm publish` would, and fails if the tarball ships specs, test helpers, sources, fixtures or scripts, misses an export target, or keeps a `workspace:` or `catalog:` version. The root `pnpm libvirt-rpc:check` runs it.
+- The package stays `private` until a publishing policy is approved (`pnpm packages:check` enforces it). [The publishing review](../../docs/research/libvirt-rpc-publishing-review.md) lists what is still open before a first release.
 
 ## Fixtures
 

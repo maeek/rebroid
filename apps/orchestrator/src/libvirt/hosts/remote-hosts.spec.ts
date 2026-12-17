@@ -3,8 +3,8 @@ import {
   ConnectionClosedError,
   SshAuthenticationError,
   SshHostKeyMismatchError,
-  type connectSsh,
 } from '@rebroid/libvirt-rpc';
+import type { connectSsh } from '@rebroid/libvirt-rpc/ssh';
 import { DataSource } from 'typeorm';
 import { orchestratorMigrations } from '../../database/migrations';
 import { HostConnectionHooks } from '../connection/host-connection-hooks';

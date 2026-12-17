@@ -49,6 +49,7 @@
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
     "sharp": "0.35.6",
+    "ssh2": "catalog:",
     "tar-stream": "^3.3.0",
     "typeorm": "^1.1.4",
     "yaml": "catalog:",
@@ -72,7 +73,6 @@
     "eslint-config-prettier": "catalog:",
     "jest": "^30.5.2",
     "prettier": "catalog:",
-    "ssh2": "catalog:",
     "ts-jest": "^29.4.15",
     "ts-node": "catalog:",
     "typescript": "catalog:"

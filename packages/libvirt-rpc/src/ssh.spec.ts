@@ -3,10 +3,12 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import {
@@ -20,13 +22,13 @@ import { join } from "node:path";
 import { once } from "node:events";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { Client, type Connection, type ParsedKey, Server, utils } from "ssh2";
+import { ConnectionClosedError } from "./index";
 import {
-  ConnectionClosedError,
   connectSsh,
   SshAuthenticationError,
   SshHostKeyMismatchError,
   type SshTarget,
-} from "./index";
+} from "./ssh";
 import { ReplayDaemon } from "./testing/fixture-replay";
 
 const USERNAME = "libvirt";
@@ -50,6 +52,15 @@ socket.on("close", () => process.exit(0));
 const writeExecutable = (path: string, content: string) => {
   writeFileSync(path, content);
   chmodSync(path, 0o755);
+};
+
+/** The host's copy of a tool the remote script itself runs (`sh`, `grep`). */
+const hostTool = (name: string): string => {
+  const path = ["/bin", "/usr/bin"]
+    .map((directory) => join(directory, name))
+    .find((candidate) => existsSync(candidate));
+  if (!path) throw new Error(`${name} not found in /bin or /usr/bin`);
+  return path;
 };
 
 const readLog = (path: string): string[] =>
@@ -90,6 +101,9 @@ describe("connectSsh", () => {
     directory = mkdtempSync(join(tmpdir(), "libvirt-ssh-"));
     remoteBin = join(directory, "remote-bin");
     mkdirSync(remoteBin);
+    for (const tool of ["sh", "grep"]) {
+      symlinkSync(hostTool(tool), join(remoteBin, tool));
+    }
     socketPath = join(directory, "libvirt-sock");
     children = [];
     sshConnections = [];
@@ -105,7 +119,10 @@ describe("connectSsh", () => {
 
     // An sshd that accepts only the test's client key and runs each exec
     // request with `/bin/sh -c`, as sshd does, on a PATH that holds only the
-    // fake remote tools of the test.
+    // fake remote tools of the test, plus the `sh` and `grep` the remote
+    // script runs. Nothing else from the host is on it: a host with libvirt
+    // installed has a real virt-ssh-helper and nc, which would hide the
+    // fallback paths under test.
     const allowed = parsed(clientKeys.public);
     sshServer = new Server(
       {
@@ -145,7 +162,7 @@ describe("connectSsh", () => {
               const channel = acceptExec();
               onExec?.();
               const child = spawn("/bin/sh", ["-c", info.command], {
-                env: { PATH: `${remoteBin}:/usr/bin:/bin` },
+                env: { PATH: remoteBin },
               });
               children.push(child);
               // sshd reports the exit status before closing the channel.
@@ -276,9 +293,17 @@ describe("connectSsh", () => {
   });
 
   it("uses the read-only daemon socket for the nc fallback", async () => {
+    // Records the socket and fails without connecting: the default socket
+    // path may exist on the test host.
     writeExecutable(
       join(remoteBin, "nc"),
-      stubRelay(join(directory, "nc.json"), null),
+      `#!${process.execPath}
+const args = process.argv.slice(2);
+if (args.includes("-U")) {
+  require("node:fs").writeFileSync(${JSON.stringify(join(directory, "nc.json"))}, JSON.stringify(args));
+}
+process.exit(1);
+`,
     );
     await assert.rejects(
       connectSsh(target(), {
@@ -316,7 +341,7 @@ describe("connectSsh", () => {
   it("drops the TCP connection when the peer stops answering after a failed attempt", async () => {
     writeExecutable(
       join(remoteBin, "virt-ssh-helper"),
-      `#!/bin/sh\nexec sleep 30\n`,
+      `#!/bin/sh\nexec /bin/sleep 30\n`,
     );
     const proxied: Socket[] = [];
     let frozen = false;

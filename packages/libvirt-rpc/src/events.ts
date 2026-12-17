@@ -27,6 +27,27 @@ import {
 } from "./generated/protocol";
 import { XdrReader, type XdrWriter } from "./xdr";
 
+/**
+ * The key under which every event carries its arrival position on its
+ * connection. Read it with `eventSequence`.
+ */
+export const EVENT_SEQUENCE: unique symbol = Symbol(
+  "libvirt-rpc.eventSequence",
+);
+
+/**
+ * An event's arrival position on its connection: it rises by one for every
+ * event message the connection receives, across all subscriptions. Each
+ * subscription delivers its own events in order, but subscriptions are read
+ * independently, so events that arrive close together come out of separate
+ * subscriptions in no fixed order. Sort by this to get the daemon's order back.
+ * `undefined` for an object the client did not deliver.
+ */
+export const eventSequence = (event: object): number | undefined => {
+  const value = (event as { [EVENT_SEQUENCE]?: unknown })[EVENT_SEQUENCE];
+  return typeof value === "number" ? value : undefined;
+};
+
 /** Events buffered per subscription between `next()` calls by default. */
 const DEFAULT_EVENT_BUFFER = 1000;
 
@@ -326,6 +347,8 @@ export class EventHub {
     }
   >();
   #closed = false;
+  /** Event messages delivered on this connection so far. */
+  #sequence = 0;
 
   constructor(connection: Connection, logger?: Logger) {
     this.#connection = connection;
@@ -512,6 +535,9 @@ export class EventHub {
       `${known.family.name}:${callbackID}`,
     );
     if (registration?.procedure !== procedure) return false;
+    Object.defineProperty(event as object, EVENT_SEQUENCE, {
+      value: ++this.#sequence,
+    });
     for (const subscriber of [...registration.subscribers]) {
       subscriber.push(event);
     }

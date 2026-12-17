@@ -1,5 +1,6 @@
 import {
   ConnectionClosedError,
+  EVENT_SEQUENCE,
   EventOverflowError,
   type DomainEventPayloads,
   type NetworkEventPayloads,
@@ -115,6 +116,8 @@ export class FakeEventClient extends FakeLibvirtClient {
   /** Event IDs that fail to register, to script a daemon that refuses. */
   readonly refused = new Set<number>();
   bufferSize = 1000;
+  /** Events emitted so far: each is stamped with its position, like the real client does. */
+  #sequence = 0;
 
   #subscribe<T>(
     family: Subscription['family'],
@@ -154,7 +157,8 @@ export class FakeEventClient extends FakeLibvirtClient {
     ) => this.#subscribe<StoragePoolEventPayloads[K]>('pool', eventID, options),
   );
 
-  #emit(family: Subscription['family'], eventID: number, event: unknown) {
+  #emit(family: Subscription['family'], eventID: number, event: object) {
+    Object.defineProperty(event, EVENT_SEQUENCE, { value: ++this.#sequence });
     for (const subscription of [...this.subscriptions]) {
       if (subscription.family === family && subscription.eventID === eventID) {
         subscription.push(event);

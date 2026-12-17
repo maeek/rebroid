@@ -161,6 +161,52 @@ describe('LibvirtInventoryEvents', () => {
     await host.connection.stop();
   });
 
+  it('keeps the order the events arrived in when a burst spans several subscriptions', async () => {
+    const { changes, addHost } = setup();
+    const host = addHost('a');
+    host.connection.start();
+    await settle();
+    changes.length = 0;
+    const client = host.eventClient();
+    const dom = fakeObject(1);
+
+    // One burst, as from one socket read: the lifecycle subscription gets two
+    // events, so its second one waits in the buffer while the others are read.
+    client.emitDomain(DomainEventID.LIFECYCLE, {
+      dom,
+      event: DomainEventType.STARTED,
+      detail: 0,
+    });
+    client.emitDomain(DomainEventID.METADATA_CHANGE, {
+      dom,
+      type: 1,
+      nsuri: null,
+    });
+    client.emitDomain(DomainEventID.LIFECYCLE, {
+      dom,
+      event: DomainEventType.STOPPED,
+      detail: 0,
+    });
+    client.emitNetwork(NetworkEventID.LIFECYCLE, {
+      net: fakeObject(2),
+      event: NetworkEventLifecycleType.STARTED,
+      detail: 0,
+    });
+    await settle();
+
+    expect(
+      changes.map((change) =>
+        'change' in change ? `${change.kind}:${change.change}` : change.kind,
+      ),
+    ).toEqual([
+      'machine:started',
+      'machine:config',
+      'machine:stopped',
+      'network:started',
+    ]);
+    await host.connection.stop();
+  });
+
   it('skips events it has no mapping for and keeps going', async () => {
     const { changes, addHost } = setup();
     const host = addHost('a');
