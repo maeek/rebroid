@@ -5,6 +5,7 @@ import { DockerModule } from '../../docker/docker.module';
 import { NetworkPolicyModule } from '../../network-policy/network-policy.module';
 import { SettingsModule } from '../../settings/settings.module';
 import { FeatureFlagsModule } from '../../feature-flags/feature-flags.module';
+import { OpenMachineLedgerModule } from '../../open-machine-ledger/open-machine-ledger.module';
 import { EgressGatewaysModule } from '../../egress-gateways/egress-gateways.module';
 import { AndroidAppsCommonModule } from '../common/android-apps-common.module';
 import { AndroidAppsPersistenceModule } from '../persistence/android-apps-persistence.module';
@@ -22,10 +23,6 @@ import { AndroidAppsRemovalCleanupService } from './services/android-apps-remova
 import { AndroidAppsRemovalService } from './services/android-apps-removal.service';
 import { AndroidAppsRuntimePreparationService } from './services/android-apps-runtime-preparation.service';
 import { AndroidAppsStartLifecycleService } from './services/android-apps-start-lifecycle.service';
-import {
-  OWNER_OPEN_DEVICE_LIMIT,
-  OwnerOpenDeviceLimitService,
-} from './services/owner-open-device-limit.service';
 import { AndroidRuntimeImageResolverService } from './services/android-runtime-image-resolver.service';
 
 @Module({
@@ -38,6 +35,7 @@ import { AndroidRuntimeImageResolverService } from './services/android-runtime-i
     NetworkPolicyModule,
     SettingsModule,
     FeatureFlagsModule,
+    OpenMachineLedgerModule,
     AndroidAppsCommonModule,
     AndroidAppsRuntimeNetworkModule,
     AndroidAppsProvisioningModule,
@@ -56,11 +54,6 @@ import { AndroidRuntimeImageResolverService } from './services/android-runtime-i
     AndroidAppsRuntimePreparationService,
     AndroidAppsStartLifecycleService,
     AndroidRuntimeImageResolverService,
-    OwnerOpenDeviceLimitService,
-    {
-      provide: OWNER_OPEN_DEVICE_LIMIT,
-      useExisting: OwnerOpenDeviceLimitService,
-    },
   ],
   exports: [AndroidAppsLifecycleService, AndroidAppsBackupService],
 })
