@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="Rebroid fold">
+  <path fill="#07120d" d="M4.6 0h6.8Q16 0 16 4.6v6.8Q16 16 11.4 16H4.6Q0 16 0 11.4V4.6Q0 0 4.6 0Z"/>
+  <g transform="translate(0.60 0.60) scale(0.925)">
+    <path d="M3 11V5Q3 1.15 6.5 3.3L12.1 6.55Q14.55 8 12.1 9.45L6.5 12.7Q3 14.85 3 11Z" fill="none" stroke="#22b475" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M3 11Q3 8.9 5.29 7.59L9.34 4.93" fill="none" stroke="#91f3c8" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+</svg>

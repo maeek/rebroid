@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rebroid</title>
+  <link rel="icon" type="image/svg+xml" href="relay-favicon.svg">
+  <style>
+    * { box-sizing: border-box }
+    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background: #141518; color: #f5f5f7 }
+    body { margin: 0; min-height: 100vh; display: grid; align-content: center }
+    main { width: min(100% - 48px, 1000px); margin: 0 auto; padding: 32px 0 }
+    header, footer, #accents, .sizes, .links { display: flex; align-items: center }
+    header, footer { justify-content: space-between; gap: 20px; flex-wrap: wrap }
+    h1 { font-size: 24px; font-weight: 630; letter-spacing: -1px; margin: 0 }
+    #accents { gap: 10px }
+    button, a { color: inherit; font: inherit }
+    button { border: 0; cursor: pointer; background: transparent; padding: 0 }
+    :focus-visible { outline: 2px solid white; outline-offset: 4px }
+    #accents button { width: 30px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center }
+    #accents button[aria-pressed=true]::after { content: ''; width: 10px; height: 5px; border: solid #090a10; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg) }
+    #accents button:hover { box-shadow: 0 0 0 3px #ffffff42 }
+    #choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 29px 0 23px; border-block: 1px solid #303135; padding: 40px 0 34px; gap: 30px }
+    article { text-align: center }
+    .choose { width: 100%; font-size: 19px; font-weight: 550; letter-spacing: -.4px; border-radius: 12px }
+    .choose img { display: block; width: min(82%,232px); margin: 0 auto 22px; filter: drop-shadow(0 10px 12px #0002) }
+    .choose[aria-pressed=true] { color: var(--selection) }
+    .choose:hover { color: white }
+    .sizes { justify-content: space-between; margin: 24px auto 0; max-width: 216px; padding: 0 4px }
+    figure { margin: 0; display: grid; justify-items: center; align-content: end; height: 74px }
+    figcaption { margin-top: 12px; color: #b7b9bf; font: 12px ui-monospace, monospace }
+    footer { color: #b7b9bf; font-size: 14px; line-height: 1.5 }
+    .links { gap: 20px }
+    a { color: #f1f3f5; text-underline-offset: 4px; text-decoration-color: #72757c }
+    a:hover { color: var(--selection) }
+    @media (max-width: 730px) {
+      main { width: min(100% - 40px, 450px) }
+      #choices { grid-template-columns: 1fr; gap: 48px }
+      header { justify-content: center }
+      #accents { gap: 8px }
+      .choose img { width: 180px }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Rebroid</h1>
+      <div id="accents" role="group" aria-label="Accent color"></div>
+    </header>
+    <div id="choices"></div>
+    <footer>
+      <span>Pick an icon to try it in this tab.</span>
+      <div class="links"><a id="app">App SVG</a><a id="small">Favicon SVG</a></div>
+    </footer>
+  </main>
+  <script>
+    const tones = [["blue",206,100,48],["cyan",190,95,46],["green",154,68,42],["purple",262,76,58],["pink",330,78,56],["red",0,74,54],["amber",34,94,50]]
+    const shapes = {
+      "relay": "<g transform=\"rotate(-32 8 8)\">\n<path d=\"M2.4 8.9V7.45Q2.4 3.75 5.8 3.75H10.25\" fill=\"none\" stroke=\"MAIN\" stroke-width=\"3.1\" stroke-linecap=\"round\"/>\n<path d=\"M13.6 7.1V8.55Q13.6 12.25 10.2 12.25H5.75\" fill=\"none\" stroke=\"MAIN\" stroke-width=\"3.1\" stroke-linecap=\"round\"/>\n</g>\n<circle cx=\"8\" cy=\"8\" r=\"1.8\" fill=\"#87ffd1\"/>",
+      "cadence": "<g transform=\"rotate(26 8 8)\">\n<rect x=\"1.95\" y=\"6.2\" width=\"3.2\" height=\"6.4\" rx=\"1.6\" fill=\"MAIN\"/>\n<rect x=\"6.4\" y=\"2.3\" width=\"3.2\" height=\"11.4\" rx=\"1.6\" fill=\"MAIN\"/>\n<rect x=\"10.85\" y=\"3.35\" width=\"3.2\" height=\"5.05\" rx=\"1.6\" fill=\"MAIN\"/>\n<circle cx=\"12.45\" cy=\"11.34\" r=\"1.6\" fill=\"#87ffd1\"/></g>",
+      "fold": "<path d=\"M3 11V5Q3 1.15 6.5 3.3L12.1 6.55Q14.55 8 12.1 9.45L6.5 12.7Q3 14.85 3 11Z\" fill=\"none\" stroke=\"MAIN\" stroke-width=\"3.2\" stroke-linecap=\"round\"/>\n<path d=\"M3 11Q3 8.9 5.29 7.59L9.34 4.93\" fill=\"none\" stroke=\"#87ffd1\" stroke-width=\"3.2\" stroke-linecap=\"round\"/>"
+    }
+    function icon(name, tone, tiny = false) {
+      const [, hue, saturation, lightness] = tone
+      function tint(light, saturationLevel = saturation) {
+        const chroma = saturationLevel * Math.min(light, 100 - light) / 100
+        return '#' + [0, 8, 4].map(phase => {
+          const k = (phase + hue / 30) % 12
+          const value = light - chroma * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+          return Math.round(255 * value / 100).toString(16).padStart(2, '0')
+        }).join('')
+      }
+      const base = tint(lightness)
+      const shine = tint(76, 80)
+      const width = tiny ? 16 : 512
+      const factor = {relay: .79, cadence: .805, fold: .79}[name] + (tiny ? .135 : 0)
+      const pad = (8 - factor * 8).toFixed(2)
+      const path = shapes[name].replaceAll('MAIN', tiny ? base : 'url(#accent)')
+        .replaceAll('#87ffd1', name === 'fold' && !tiny ? 'url(#crease)' : shine)
+      const tile = tiny ? tint(5, 42) : 'url(#tile)'
+      const gradients = tiny ? '' : `
+      <defs>
+        <radialGradient id="tile" cx="4%" cy="-6%" r="126%">
+          <stop stop-color="${tint(23, 62)}"/>
+          <stop offset=".48" stop-color="${tint(9, 60)}"/>
+          <stop offset="1" stop-color="${tint(3.2, 45)}"/>
+        </radialGradient>
+        <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="5" y1="1" x2="11" y2="15">
+          <stop stop-color="${tint(74, 81)}"/>
+          <stop offset=".4" stop-color="${tint(lightness + 11, saturation + 4)}"/>
+          <stop offset=".8" stop-color="${base}"/>
+          <stop offset="1" stop-color="${tint(lightness - 8)}"/>
+        </linearGradient>${name !== 'fold' ? '' : `
+        <linearGradient id="crease" gradientUnits="userSpaceOnUse" x1="3" y1="11.5" x2="10" y2="4">
+          <stop stop-color="${base}"/>
+          <stop offset=".5" stop-color="${shine}"/>
+          <stop offset="1" stop-color="${tint(87, 81)}"/>
+        </linearGradient>`}
+      </defs>`
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${width}" viewBox="0 0 16 16" role="img" aria-label="Rebroid ${name}">${gradients}
+      <path fill="${tile}" d="M4.6 0h6.8Q16 0 16 4.6v6.8Q16 16 11.4 16H4.6Q0 16 0 11.4V4.6Q0 0 4.6 0Z"/>
+      <g transform="translate(${pad} ${pad}) scale(${factor.toFixed(3)})">
+        ${path.replaceAll('\n', '\n    ')}
+      </g>
+    </svg>`
+    }
+    let selected = 'relay'
+    let color = 2
+    const title = value => value[0].toUpperCase() + value.slice(1)
+    const source = (name, small) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(icon(name, tones[color], small))
+
+    for (const [i, [name,h,s,l]] of tones.entries()) {
+      const button = document.createElement('button')
+      button.style.background = 'hsl(' + h + ' ' + s + '% ' + l + '%)'
+      button.title = title(name)
+      button.setAttribute('aria-label', button.title)
+      button.onclick = () => { color = i; render() }
+      document.querySelector('#accents').append(button)
+    }
+    for (const name of Object.keys(shapes)) {
+      const article = document.createElement('article')
+      const button = document.createElement('button')
+      button.className = 'choose'
+      button.dataset.name = name
+      button.onclick = () => { selected = name; render() }
+      button.innerHTML = '<img alt="">' + title(name)
+      const sizes = document.createElement('div')
+      sizes.className = 'sizes'
+      for (const w of [48,32,24,16]) {
+        const fig = document.createElement('figure')
+        fig.innerHTML = '<img width="'+w+'" height="'+w+'" alt=""><figcaption>'+w+' px</figcaption>'
+        sizes.append(fig)
+      }
+      article.append(button,sizes)
+      document.querySelector('#choices').append(article)
+    }
+    function render() {
+      const [id,h,s,l] = tones[color]
+      document.documentElement.style.setProperty('--selection','hsl('+h+' 76% 74%)')
+      document.querySelectorAll('#accents button').forEach((button,i) => button.setAttribute('aria-pressed',String(color===i)))
+      for (const button of document.querySelectorAll('.choose')) {
+        const {name} = button.dataset
+        button.setAttribute('aria-pressed',String(selected===name))
+        for (const img of button.parentElement.querySelectorAll('img')) {
+          img.src = source(name, img.hasAttribute('width') && img.width <= 24)
+        }
+      }
+      document.querySelector('link[rel=icon]').href = source(selected,true)
+      for (const size of ['app','small']) {
+        const link = document.getElementById(size)
+        link.href = source(selected, size==='small')
+        link.download = selected + '-' + id + (size==='small' ? '-favicon' : '') + '.svg'
+        link.textContent = title(selected) + (size==='small' ? ' favicon' : ' app') + ' SVG'
+      }
+    }
+    render()
+  </script>
+</body>
+</html>

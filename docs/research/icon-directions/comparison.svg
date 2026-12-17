@@ -1,0 +1,421 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="618" viewBox="0 0 1000 618"><rect width="100%" height="100%" fill="#17181c"/><text x="143" y="53" font-family="Helvetica Neue, sans-serif" font-weight="500" font-size="21" fill="#fafafa" text-anchor="middle">Peek</text><g transform="translate(48 84) scale(0.37109375)"><defs>
+    <radialGradient id="peek-greentile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="peek-greenmark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="357">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#peek-greentile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#peek-greenmark)" d="M89 336C91 285 117 241 154 215Q164 208 158 198L139 166C122 136 162 114 179 143L200 180Q206 191 218 188Q251 180 281 187Q293 190 299 179L321 140C338 111 379 133 361 164L340 199Q334 209 344 217Q374 239 388 273C400 264 407 244 421 243C452 241 448 284 428 307C375 370 318 348 248 331C199 319 163 323 120 351Q87 372 89 336Z"/>
+    <circle cx="194" cy="265" r="20" fill="#01090d"/>
+    <circle cx="302" cy="265" r="20" fill="#01090d"/>
+</g><g transform="translate(63 530) scale(0.09375)"><defs>
+    <radialGradient id="peek-green48tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="peek-green48mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="357">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#peek-green48tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#peek-green48mark)" d="M89 336C91 285 117 241 154 215Q164 208 158 198L139 166C122 136 162 114 179 143L200 180Q206 191 218 188Q251 180 281 187Q293 190 299 179L321 140C338 111 379 133 361 164L340 199Q334 209 344 217Q374 239 388 273C400 264 407 244 421 243C452 241 448 284 428 307C375 370 318 348 248 331C199 319 163 323 120 351Q87 372 89 336Z"/>
+    <circle cx="194" cy="265" r="20" fill="#01090d"/>
+    <circle cx="302" cy="265" r="20" fill="#01090d"/>
+</g><g transform="translate(132 538) scale(0.0625)"><defs>
+    <radialGradient id="peek-green32tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="peek-green32mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="357">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#peek-green32tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#peek-green32mark)" d="M89 336C91 285 117 241 154 215Q164 208 158 198L139 166C122 136 162 114 179 143L200 180Q206 191 218 188Q251 180 281 187Q293 190 299 179L321 140C338 111 379 133 361 164L340 199Q334 209 344 217Q374 239 388 273C400 264 407 244 421 243C452 241 448 284 428 307C375 370 318 348 248 331C199 319 163 323 120 351Q87 372 89 336Z"/>
+    <circle cx="194" cy="265" r="20" fill="#01090d"/>
+    <circle cx="302" cy="265" r="20" fill="#01090d"/>
+</g><g transform="translate(184 546) scale(0.03125)"><defs>
+    <radialGradient id="peek-green16tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="peek-green16mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="357">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#peek-green16tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#peek-green16mark)" d="M89 336C91 285 117 241 154 215Q164 208 158 198L139 166C122 136 162 114 179 143L200 180Q206 191 218 188Q251 180 281 187Q293 190 299 179L321 140C338 111 379 133 361 164L340 199Q334 209 344 217Q374 239 388 273C400 264 407 244 421 243C452 241 448 284 428 307C375 370 318 348 248 331C199 319 163 323 120 351Q87 372 89 336Z"/>
+    <circle cx="194" cy="265" r="20" fill="#01090d"/>
+    <circle cx="302" cy="265" r="20" fill="#01090d"/>
+</g><g transform="translate(48 303) scale(0.37109375)"><defs>
+    <radialGradient id="peek-purpletile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#5b3789"/>
+      <stop offset=".46" stop-color="#2b134c"/>
+      <stop offset="1" stop-color="#060211"/>
+    </radialGradient>
+    <linearGradient id="peek-purplemark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="357">
+      <stop offset="0" stop-color="#ecd6ff"/>
+      <stop offset="0.5" stop-color="#c591ff"/>
+      <stop offset="1" stop-color="#853df3"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#peek-purpletile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#peek-purplemark)" d="M89 336C91 285 117 241 154 215Q164 208 158 198L139 166C122 136 162 114 179 143L200 180Q206 191 218 188Q251 180 281 187Q293 190 299 179L321 140C338 111 379 133 361 164L340 199Q334 209 344 217Q374 239 388 273C400 264 407 244 421 243C452 241 448 284 428 307C375 370 318 348 248 331C199 319 163 323 120 351Q87 372 89 336Z"/>
+    <circle cx="194" cy="265" r="20" fill="#060211"/>
+    <circle cx="302" cy="265" r="20" fill="#060211"/>
+</g><text x="381" y="53" font-family="Helvetica Neue, sans-serif" font-weight="500" font-size="21" fill="#fafafa" text-anchor="middle">Echo</text><g transform="translate(286 84) scale(0.37109375)"><defs>
+    <radialGradient id="echo-greentile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="echo-greenmark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+    <linearGradient id="echo-greenback" gradientUnits="userSpaceOnUse" x1="116" y1="135" x2="180" y2="380">
+      <stop offset="0" stop-color="#00cbb0"/>
+      <stop offset="1" stop-color="#11614e"/>
+    </linearGradient>
+    <linearGradient id="echo-greenmiddle" gradientUnits="userSpaceOnUse" x1="155" y1="142" x2="255" y2="381">
+      <stop offset="0" stop-color="#5af591"/>
+      <stop offset="0.5" stop-color="#00cbb0"/>
+      <stop offset="1" stop-color="#11614e"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#echo-greentile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(-18 232 368)">
+    <rect x="127" y="146" width="147" height="227" rx="45" fill="url(#echo-greenback)"/>
+  </g>
+  <g transform="rotate(-3 228 362)">
+    <rect x="164" y="119" width="154" height="262" rx="47" fill="url(#echo-greenmiddle)"/>
+  </g>
+  <g transform="rotate(14 310 256)">
+    <rect x="231" y="113" width="174" height="286" rx="50" fill="url(#echo-greenmark)"/>
+    <circle cx="283" cy="193" r="18" fill="#01090d"/>
+    <circle cx="353" cy="193" r="18" fill="#01090d"/>
+  </g>
+</g><g transform="translate(301 530) scale(0.09375)"><defs>
+    <radialGradient id="echo-green48tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="echo-green48mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+    <linearGradient id="echo-green48back" gradientUnits="userSpaceOnUse" x1="116" y1="135" x2="180" y2="380">
+      <stop offset="0" stop-color="#00cbb0"/>
+      <stop offset="1" stop-color="#11614e"/>
+    </linearGradient>
+    <linearGradient id="echo-green48middle" gradientUnits="userSpaceOnUse" x1="155" y1="142" x2="255" y2="381">
+      <stop offset="0" stop-color="#5af591"/>
+      <stop offset="0.5" stop-color="#00cbb0"/>
+      <stop offset="1" stop-color="#11614e"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#echo-green48tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(-18 232 368)">
+    <rect x="127" y="146" width="147" height="227" rx="45" fill="url(#echo-green48back)"/>
+  </g>
+  <g transform="rotate(-3 228 362)">
+    <rect x="164" y="119" width="154" height="262" rx="47" fill="url(#echo-green48middle)"/>
+  </g>
+  <g transform="rotate(14 310 256)">
+    <rect x="231" y="113" width="174" height="286" rx="50" fill="url(#echo-green48mark)"/>
+    <circle cx="283" cy="193" r="18" fill="#01090d"/>
+    <circle cx="353" cy="193" r="18" fill="#01090d"/>
+  </g>
+</g><g transform="translate(370 538) scale(0.0625)"><defs>
+    <radialGradient id="echo-green32tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="echo-green32mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+    <linearGradient id="echo-green32back" gradientUnits="userSpaceOnUse" x1="116" y1="135" x2="180" y2="380">
+      <stop offset="0" stop-color="#00cbb0"/>
+      <stop offset="1" stop-color="#11614e"/>
+    </linearGradient>
+    <linearGradient id="echo-green32middle" gradientUnits="userSpaceOnUse" x1="155" y1="142" x2="255" y2="381">
+      <stop offset="0" stop-color="#5af591"/>
+      <stop offset="0.5" stop-color="#00cbb0"/>
+      <stop offset="1" stop-color="#11614e"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#echo-green32tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(-18 232 368)">
+    <rect x="127" y="146" width="147" height="227" rx="45" fill="url(#echo-green32back)"/>
+  </g>
+  <g transform="rotate(-3 228 362)">
+    <rect x="164" y="119" width="154" height="262" rx="47" fill="url(#echo-green32middle)"/>
+  </g>
+  <g transform="rotate(14 310 256)">
+    <rect x="231" y="113" width="174" height="286" rx="50" fill="url(#echo-green32mark)"/>
+    <circle cx="283" cy="193" r="18" fill="#01090d"/>
+    <circle cx="353" cy="193" r="18" fill="#01090d"/>
+  </g>
+</g><g transform="translate(422 546) scale(0.03125)"><defs>
+    <radialGradient id="echo-green16tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="echo-green16mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+    <linearGradient id="echo-green16back" gradientUnits="userSpaceOnUse" x1="116" y1="135" x2="180" y2="380">
+      <stop offset="0" stop-color="#00cbb0"/>
+      <stop offset="1" stop-color="#11614e"/>
+    </linearGradient>
+    <linearGradient id="echo-green16middle" gradientUnits="userSpaceOnUse" x1="155" y1="142" x2="255" y2="381">
+      <stop offset="0" stop-color="#5af591"/>
+      <stop offset="0.5" stop-color="#00cbb0"/>
+      <stop offset="1" stop-color="#11614e"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#echo-green16tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(-18 232 368)">
+    <rect x="127" y="146" width="147" height="227" rx="45" fill="url(#echo-green16back)"/>
+  </g>
+  <g transform="rotate(-3 228 362)">
+    <rect x="164" y="119" width="154" height="262" rx="47" fill="url(#echo-green16middle)"/>
+  </g>
+  <g transform="rotate(14 310 256)">
+    <rect x="231" y="113" width="174" height="286" rx="50" fill="url(#echo-green16mark)"/>
+    <circle cx="283" cy="193" r="18" fill="#01090d"/>
+    <circle cx="353" cy="193" r="18" fill="#01090d"/>
+  </g>
+</g><g transform="translate(286 303) scale(0.37109375)"><defs>
+    <radialGradient id="echo-purpletile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#5b3789"/>
+      <stop offset=".46" stop-color="#2b134c"/>
+      <stop offset="1" stop-color="#060211"/>
+    </radialGradient>
+    <linearGradient id="echo-purplemark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#ecd6ff"/>
+      <stop offset="0.5" stop-color="#c591ff"/>
+      <stop offset="1" stop-color="#853df3"/>
+    </linearGradient>
+    <linearGradient id="echo-purpleback" gradientUnits="userSpaceOnUse" x1="116" y1="135" x2="180" y2="380">
+      <stop offset="0" stop-color="#853df3"/>
+      <stop offset="1" stop-color="#5b3789"/>
+    </linearGradient>
+    <linearGradient id="echo-purplemiddle" gradientUnits="userSpaceOnUse" x1="155" y1="142" x2="255" y2="381">
+      <stop offset="0" stop-color="#c591ff"/>
+      <stop offset="0.5" stop-color="#853df3"/>
+      <stop offset="1" stop-color="#5b3789"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#echo-purpletile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(-18 232 368)">
+    <rect x="127" y="146" width="147" height="227" rx="45" fill="url(#echo-purpleback)"/>
+  </g>
+  <g transform="rotate(-3 228 362)">
+    <rect x="164" y="119" width="154" height="262" rx="47" fill="url(#echo-purplemiddle)"/>
+  </g>
+  <g transform="rotate(14 310 256)">
+    <rect x="231" y="113" width="174" height="286" rx="50" fill="url(#echo-purplemark)"/>
+    <circle cx="283" cy="193" r="18" fill="#060211"/>
+    <circle cx="353" cy="193" r="18" fill="#060211"/>
+  </g>
+</g><text x="619" y="53" font-family="Helvetica Neue, sans-serif" font-weight="500" font-size="21" fill="#fafafa" text-anchor="middle">Swipe</text><g transform="translate(524 84) scale(0.37109375)"><defs>
+    <radialGradient id="swipe-greentile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="swipe-greenmark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#swipe-greentile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#swipe-greenmark)" fill-rule="evenodd" d="M116 343L139 196C148 135 183 111 247 111H305C375 111 405 155 393 215C385 259 356 278 324 285C308 289 312 301 325 311C343 325 365 328 386 338C434 361 401 427 343 403C296 383 276 351 248 314C232 293 207 296 202 322L195 363C184 422 104 416 116 343ZM214 214Q209 240 235 240H272Q312 240 318 207Q323 177 292 177H253Q221 177 214 214Z"/>
+</g><g transform="translate(539 530) scale(0.09375)"><defs>
+    <radialGradient id="swipe-green48tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="swipe-green48mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#swipe-green48tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#swipe-green48mark)" fill-rule="evenodd" d="M116 343L139 196C148 135 183 111 247 111H305C375 111 405 155 393 215C385 259 356 278 324 285C308 289 312 301 325 311C343 325 365 328 386 338C434 361 401 427 343 403C296 383 276 351 248 314C232 293 207 296 202 322L195 363C184 422 104 416 116 343ZM214 214Q209 240 235 240H272Q312 240 318 207Q323 177 292 177H253Q221 177 214 214Z"/>
+</g><g transform="translate(608 538) scale(0.0625)"><defs>
+    <radialGradient id="swipe-green32tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="swipe-green32mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#swipe-green32tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#swipe-green32mark)" fill-rule="evenodd" d="M116 343L139 196C148 135 183 111 247 111H305C375 111 405 155 393 215C385 259 356 278 324 285C308 289 312 301 325 311C343 325 365 328 386 338C434 361 401 427 343 403C296 383 276 351 248 314C232 293 207 296 202 322L195 363C184 422 104 416 116 343ZM214 214Q209 240 235 240H272Q312 240 318 207Q323 177 292 177H253Q221 177 214 214Z"/>
+</g><g transform="translate(660 546) scale(0.03125)"><defs>
+    <radialGradient id="swipe-green16tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="swipe-green16mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#swipe-green16tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#swipe-green16mark)" fill-rule="evenodd" d="M116 343L139 196C148 135 183 111 247 111H305C375 111 405 155 393 215C385 259 356 278 324 285C308 289 312 301 325 311C343 325 365 328 386 338C434 361 401 427 343 403C296 383 276 351 248 314C232 293 207 296 202 322L195 363C184 422 104 416 116 343ZM214 214Q209 240 235 240H272Q312 240 318 207Q323 177 292 177H253Q221 177 214 214Z"/>
+</g><g transform="translate(524 303) scale(0.37109375)"><defs>
+    <radialGradient id="swipe-purpletile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#5b3789"/>
+      <stop offset=".46" stop-color="#2b134c"/>
+      <stop offset="1" stop-color="#060211"/>
+    </radialGradient>
+    <linearGradient id="swipe-purplemark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#ecd6ff"/>
+      <stop offset="0.5" stop-color="#c591ff"/>
+      <stop offset="1" stop-color="#853df3"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#swipe-purpletile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <path fill="url(#swipe-purplemark)" fill-rule="evenodd" d="M116 343L139 196C148 135 183 111 247 111H305C375 111 405 155 393 215C385 259 356 278 324 285C308 289 312 301 325 311C343 325 365 328 386 338C434 361 401 427 343 403C296 383 276 351 248 314C232 293 207 296 202 322L195 363C184 422 104 416 116 343ZM214 214Q209 240 235 240H272Q312 240 318 207Q323 177 292 177H253Q221 177 214 214Z"/>
+</g><text x="857" y="53" font-family="Helvetica Neue, sans-serif" font-weight="500" font-size="21" fill="#fafafa" text-anchor="middle">Portal</text><g transform="translate(762 84) scale(0.37109375)"><defs>
+    <radialGradient id="portal-greentile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="portal-greenmark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#portal-greentile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(9 256 256)">
+    <path fill="url(#portal-greenmark)" fill-rule="evenodd" d="M219 91H293Q372 91 372 170V342Q372 421 293 421H219Q140 421 140 342V170Q140 91 219 91ZM224 132Q181 132 181 176V312Q192 292 207 282L196 263C188 247 210 235 219 251L231 271Q256 263 281 271L293 251C302 235 324 247 316 263L305 282Q320 292 331 312V176Q331 132 288 132Z"/>
+    <circle cx="219" cy="337" r="14" fill="#01090d"/>
+    <circle cx="293" cy="337" r="14" fill="#01090d"/>
+  </g>
+</g><g transform="translate(777 530) scale(0.09375)"><defs>
+    <radialGradient id="portal-green48tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="portal-green48mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#portal-green48tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(9 256 256)">
+    <path fill="url(#portal-green48mark)" fill-rule="evenodd" d="M219 91H293Q372 91 372 170V342Q372 421 293 421H219Q140 421 140 342V170Q140 91 219 91ZM224 132Q181 132 181 176V312Q192 292 207 282L196 263C188 247 210 235 219 251L231 271Q256 263 281 271L293 251C302 235 324 247 316 263L305 282Q320 292 331 312V176Q331 132 288 132Z"/>
+    <circle cx="219" cy="337" r="14" fill="#01090d"/>
+    <circle cx="293" cy="337" r="14" fill="#01090d"/>
+  </g>
+</g><g transform="translate(846 538) scale(0.0625)"><defs>
+    <radialGradient id="portal-green32tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="portal-green32mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#portal-green32tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(9 256 256)">
+    <path fill="url(#portal-green32mark)" fill-rule="evenodd" d="M219 91H293Q372 91 372 170V342Q372 421 293 421H219Q140 421 140 342V170Q140 91 219 91ZM224 132Q181 132 181 176V312Q192 292 207 282L196 263C188 247 210 235 219 251L231 271Q256 263 281 271L293 251C302 235 324 247 316 263L305 282Q320 292 331 312V176Q331 132 288 132Z"/>
+    <circle cx="219" cy="337" r="14" fill="#01090d"/>
+    <circle cx="293" cy="337" r="14" fill="#01090d"/>
+  </g>
+</g><g transform="translate(898 546) scale(0.03125)"><defs>
+    <radialGradient id="portal-green16tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#11614e"/>
+      <stop offset=".46" stop-color="#04302c"/>
+      <stop offset="1" stop-color="#01090d"/>
+    </radialGradient>
+    <linearGradient id="portal-green16mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#d5ffd9"/>
+      <stop offset="0.5" stop-color="#5af591"/>
+      <stop offset="1" stop-color="#00cbb0"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#portal-green16tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(9 256 256)">
+    <path fill="url(#portal-green16mark)" fill-rule="evenodd" d="M219 91H293Q372 91 372 170V342Q372 421 293 421H219Q140 421 140 342V170Q140 91 219 91ZM224 132Q181 132 181 176V312Q192 292 207 282L196 263C188 247 210 235 219 251L231 271Q256 263 281 271L293 251C302 235 324 247 316 263L305 282Q320 292 331 312V176Q331 132 288 132Z"/>
+    <circle cx="219" cy="337" r="14" fill="#01090d"/>
+    <circle cx="293" cy="337" r="14" fill="#01090d"/>
+  </g>
+</g><g transform="translate(762 303) scale(0.37109375)"><defs>
+    <radialGradient id="portal-purpletile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#5b3789"/>
+      <stop offset=".46" stop-color="#2b134c"/>
+      <stop offset="1" stop-color="#060211"/>
+    </radialGradient>
+    <linearGradient id="portal-purplemark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#ecd6ff"/>
+      <stop offset="0.5" stop-color="#c591ff"/>
+      <stop offset="1" stop-color="#853df3"/>
+    </linearGradient>
+
+  </defs>
+  <path fill="url(#portal-purpletile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <g transform="rotate(9 256 256)">
+    <path fill="url(#portal-purplemark)" fill-rule="evenodd" d="M219 91H293Q372 91 372 170V342Q372 421 293 421H219Q140 421 140 342V170Q140 91 219 91ZM224 132Q181 132 181 176V312Q192 292 207 282L196 263C188 247 210 235 219 251L231 271Q256 263 281 271L293 251C302 235 324 247 316 263L305 282Q320 292 331 312V176Q331 132 288 132Z"/>
+    <circle cx="219" cy="337" r="14" fill="#060211"/>
+    <circle cx="293" cy="337" r="14" fill="#060211"/>
+  </g>
+</g></svg>

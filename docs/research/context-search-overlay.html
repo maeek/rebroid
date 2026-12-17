@@ -1,0 +1,205 @@
+<div id="rebroid-search-study">
+  <div class="rs-location">
+    <span class="rs-brand">Rebroid</span><span aria-hidden="true">/</span>
+    <select aria-label="Preview current page"><option>Devices</option><option>Workflows</option></select>
+    <select class="rs-size" aria-label="Preview layout"><option>Desktop</option><option>Phone</option></select>
+  </div>
+  <div class="rs-stage viz-dotted-background">
+    <section class="rs-palette" aria-label="Workspace search preview">
+      <header><i data-lucide="search" aria-hidden="true"></i><input aria-label="Search Rebroid" placeholder="Search Rebroid…" value="scanner" autocomplete="off"><button type="button" class="rs-escape" aria-label="Close search">Esc</button></header>
+      <div class="rs-results"></div>
+      <footer><span class="rs-hint"><kbd>↑</kbd><kbd>↓</kbd> Select</span><button class="rs-apply" type="button"></button></footer>
+    </section>
+    <div class="rs-destination" hidden>
+      <div class="rs-cap"></div><strong></strong>
+      <div class="rs-tools"><button class="rs-reopen" type="button">Search</button><button class="rs-filters" type="button">Filters</button><button class="rs-back" type="button" hidden>Back to list</button></div>
+      <div class="rs-chips"></div><div class="rs-grid"></div>
+    </div>
+    <section class="rs-panel" aria-label="Grid filters" hidden>
+      <div class="rs-cap"></div><h3>Filters</h3>
+      <label>Contains text<input class="rs-text-filter" type="text" placeholder="Name, ID or package"></label>
+      <label class="rs-status-label">Status<select class="rs-status"><option>All statuses</option><option>Running</option><option>Stopped</option></select></label>
+      <p class="rs-count" role="status"></p>
+      <div class="rs-tools"><button class="rs-reset" type="button">Reset filters</button><button class="rs-done" type="button">Done</button></div>
+    </section>
+  </div>
+  <span class="sr-only rs-announcement" role="status"></span>
+</div>
+<style>
+#rebroid-search-study{--rs-surface:light-dark(#fff,#181a1d);--rs-stage:light-dark(#eff1f4,#121416);--rs-ink:light-dark(#1d2229,#f2f3f5);--rs-muted:light-dark(#566171,#adb4bf);--rs-line:light-dark(#dce0e5,#373b42);--rs-active:light-dark(#eaf0f9,#29313d);--rs-accent:light-dark(#305b91,#a7c7f5);color:var(--rs-ink);font:14px/1.35 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#rebroid-search-study *{box-sizing:border-box}
+#rebroid-search-study [hidden]{display:none!important}
+#rebroid-search-study .rs-location{display:flex;align-items:center;gap:12px;padding:8px 8px 10px;color:var(--rs-muted);font-size:13px}
+#rebroid-search-study .rs-brand{font-weight:680;letter-spacing:-.03em;color:var(--rs-ink)}
+#rebroid-search-study select{font:inherit;background:var(--rs-surface);color:var(--rs-ink);border:1px solid var(--rs-line);border-radius:6px;padding:5px 6px}
+#rebroid-search-study .rs-stage{padding:clamp(12px,4.5%,34px);background-color:var(--rs-stage);border-radius:12px;min-height:320px}
+#rebroid-search-study .rs-palette,#rebroid-search-study .rs-destination{background:var(--rs-surface);border:1px solid var(--rs-line);border-radius:14px;box-shadow:0 12px 32px rgb(0 0 0/.14);max-width:640px;margin:auto}
+#rebroid-search-study header,#rebroid-search-study footer{display:flex;align-items:center;gap:12px}
+#rebroid-search-study header{padding:14px 18px;border-bottom:1px solid var(--rs-line);color:var(--rs-muted)}
+#rebroid-search-study header svg{width:20px;height:20px;flex-shrink:0}
+#rebroid-search-study input{font-family:inherit;font-size:21px;font-weight:500;min-width:0;flex:1;background:transparent;color:var(--rs-ink);border:none;padding:4px 0}
+#rebroid-search-study button{font:inherit;color:inherit}
+#rebroid-search-study .rs-escape,#rebroid-search-study kbd{font:12px/1.25 ui-monospace,monospace;color:var(--rs-muted);border:1px solid var(--rs-line);border-radius:5px;background:var(--rs-surface);padding:3px 6px}
+#rebroid-search-study .rs-results{padding:0 8px 12px}
+#rebroid-search-study .rs-cap,#rebroid-search-study h4{font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.015em;color:var(--rs-muted)}
+#rebroid-search-study h4{margin:16px 10px 6px}
+#rebroid-search-study .rs-option{width:100%;background:transparent;border:0;border-radius:7px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;text-align:left}
+#rebroid-search-study .rs-option[aria-current=true]{background:var(--rs-active)}
+#rebroid-search-study .rs-icon{width:30px;height:30px;display:grid;place-items:center;background:var(--rs-stage);border:1px solid var(--rs-line);border-radius:7px;color:var(--rs-accent)}
+#rebroid-search-study .rs-icon svg{width:16px;height:16px}
+#rebroid-search-study .rs-copy{display:grid;gap:2px;overflow-wrap:anywhere}
+#rebroid-search-study .rs-title{font-size:14px;font-weight:550}
+#rebroid-search-study .rs-sub,#rebroid-search-study .rs-type,#rebroid-search-study .rs-hint{font-size:12px;color:var(--rs-muted)}
+#rebroid-search-study .rs-type{text-align:right}
+#rebroid-search-study footer{border-top:1px solid var(--rs-line);padding:10px 16px;justify-content:space-between;flex-wrap:wrap}
+#rebroid-search-study .rs-hint{display:flex;align-items:center;gap:4px}
+#rebroid-search-study .rs-apply,#rebroid-search-study .rs-reopen{border:1px solid var(--rs-line);border-radius:6px;color:var(--rs-ink);background:var(--rs-surface);padding:6px 10px;font-size:13px;overflow-wrap:anywhere}
+#rebroid-search-study .rs-none{margin:10px;color:var(--rs-muted)}
+#rebroid-search-study .rs-destination{padding:24px;display:grid;gap:10px;justify-items:start}
+#rebroid-search-study .rs-size{margin-left:auto}
+#rebroid-search-study .rs-panel{margin:auto;max-width:380px;padding:20px;background:var(--rs-surface);border:1px solid var(--rs-line);border-radius:14px;display:grid;gap:14px}
+#rebroid-search-study .rs-panel h3{margin:0;font-size:20px}
+#rebroid-search-study .rs-panel label{display:grid;gap:6px;color:var(--rs-ink);font-weight:550}
+#rebroid-search-study .rs-panel input,#rebroid-search-study .rs-panel select{width:100%;padding:9px;font-family:inherit;font-size:16px;border:1px solid var(--rs-line);border-radius:6px;color:var(--rs-ink)}
+#rebroid-search-study .rs-count{color:var(--rs-muted);margin:0}
+#rebroid-search-study .rs-tools,#rebroid-search-study .rs-chips{display:flex;flex-wrap:wrap;gap:8px}
+#rebroid-search-study .rs-tools button,#rebroid-search-study .rs-chips button{border:1px solid var(--rs-line);background:var(--rs-surface);border-radius:6px;padding:6px 12px}
+#rebroid-search-study .rs-chips button{color:var(--rs-accent);background:var(--rs-active);font-size:12px}
+#rebroid-search-study .rs-chips:empty,#rebroid-search-study .rs-grid:empty{display:none}
+#rebroid-search-study .rs-grid{width:100%}
+#rebroid-search-study .rs-grid p{padding:10px 0;margin:0;border-bottom:1px solid var(--rs-line)}
+#rebroid-search-study .rs-destination strong{font-size:20px}
+#rebroid-search-study .rs-panel .rs-tools{border-top:1px solid var(--rs-line);padding-top:12px;justify-content:space-between}
+#rebroid-search-study .rs-panel .rs-done{background:var(--rs-active);color:var(--rs-accent)}
+#rebroid-search-study.rs-phone .rs-stage{max-width:390px;padding:6px;margin:auto}
+#rebroid-search-study.rs-phone button,#rebroid-search-study.rs-phone select{min-height:44px}
+#rebroid-search-study.rs-phone .rs-hint{display:none}
+#rebroid-search-study.rs-phone footer{justify-content:flex-end}
+#rebroid-search-study.rs-phone .rs-palette{display:flex;flex-direction:column;max-height:min(480px,max(180px,calc(100dvh - 96px)))}
+#rebroid-search-study.rs-phone .rs-results{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#rebroid-search-study.rs-phone header,#rebroid-search-study.rs-phone footer{flex-shrink:0}
+@media(max-width:440px){#rebroid-search-study .rs-stage{padding:6px}#rebroid-search-study .rs-type{font-size:11px}#rebroid-search-study header{padding:10px}#rebroid-search-study .rs-hint{display:none}#rebroid-search-study .rs-option{gap:7px}#rebroid-search-study footer{justify-content:flex-end}}
+@media(pointer:coarse){#rebroid-search-study button,#rebroid-search-study select{min-height:44px}}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('rebroid-search-study');
+  const el = s => root.querySelector(s);
+  const page = el('select'), input = el('header input'), results = el('.rs-results'), apply = el('.rs-apply');
+  const palette = el('.rs-palette'), destination = el('.rs-destination'), reopen = el('.rs-reopen');
+  const records = [
+    {name:'Warehouse scanner',detail:'Managed by Rebroid · Running',area:'Devices',type:'Device',icon:'smartphone',status:'Running'},
+    {name:'Packing station',detail:'Matched APK · Scanner Client',area:'Devices',type:'Device',icon:'tablet-smartphone',status:'Stopped'},
+    {name:'Scanner smoke test',detail:'Workflows · Device checks',area:'Workflows',type:'Workflow',icon:'workflow'},
+    {name:'Scanner Client',detail:'APK library · com.example.scanner',area:'APK library',type:'APK',icon:'package'}
+  ];
+  let visible = [], selected = 0;
+  const filters = {Devices:{text:'',status:'All statuses'},Workflows:{text:'',status:'All statuses'}};
+  const panel = el('.rs-panel'), grid = el('.rs-grid'), chips = el('.rs-chips');
+  const criteria = () => filters[page.value];
+  const matches = (row, term) => (row.name+' '+row.detail).toLowerCase().includes(term.trim().toLowerCase());
+  const statusMatches = row => criteria().status==='All statuses' || row.status===criteria().status;
+  const gridRows = () => records.filter(row => row.area===page.value && statusMatches(row) && matches(row,criteria().text));
+  function showGrid(focus = reopen) {
+    close('Workspace',page.value); panel.hidden=true; el('.rs-filters').hidden=false; el('.rs-back').hidden=true;
+    for (const [key,label] of [['text',criteria().text],['status',criteria().status==='All statuses'?'':criteria().status]]) {
+      if (!label) continue;
+      const chip=element('button','',label+' ×'); chip.type='button'; chip.setAttribute('aria-label','Remove filter '+label);
+      chip.onclick=()=>{criteria()[key]=key==='text'?'':'All statuses';showGrid(el('.rs-filters'));}; chips.append(chip);
+    }
+    const rows=gridRows(); el('.rs-filters').textContent=chips.children.length?'Filters ('+chips.children.length+')':'Filters';
+    for (const row of rows) grid.append(element('p','',row.name));
+    if (!rows.length) grid.append(element('p','rs-sub','No matching '+page.value.toLowerCase()+'.'));
+    focus.focus();
+  }
+  function showFilters() {
+    destination.hidden=true;palette.hidden=true;panel.hidden=false;
+    el('.rs-panel .rs-cap').textContent=page.value;
+    el('.rs-text-filter').value=criteria().text; el('.rs-status').value=criteria().status;
+    el('.rs-text-filter').placeholder=page.value==='Devices'?'Name, ID or package':'Workflow name';
+    el('.rs-status-label').hidden=page.value!=='Devices'; updateCount(); el('.rs-text-filter').focus();
+  }
+  function updateCount() {
+    const count=gridRows().length;
+    el('.rs-count').textContent=count+' matching '+(count===1?(page.value==='Devices'?'device':'workflow'):page.value.toLowerCase());
+  }
+  function element(tag, cls, value) {
+    const node = document.createElement(tag); node.className = cls;
+    if (value) node.textContent = value; return node;
+  }
+  function mark() {
+    Array.from(results.querySelectorAll('button')).forEach((row,i) => {
+      row.setAttribute('aria-current',String(i===selected));
+      row.lastChild.textContent = i===selected ? (root.classList.contains('rs-phone')?'Open':'Open ↵') : visible[i].type;
+    });
+  }
+  function close(group, title) {
+    palette.hidden = true; destination.hidden = false; panel.hidden=true;
+    chips.replaceChildren(); grid.replaceChildren(); el('.rs-filters').hidden=true; el('.rs-back').hidden=false;
+    el('.rs-cap').textContent = group; el('.rs-destination strong').textContent = title;
+    reopen.focus();
+  }
+  function open() {
+    palette.hidden = false; destination.hidden = true; panel.hidden=true; render(); input.focus();
+  }
+  function render() {
+    const term = input.value.trim().toLowerCase();
+    const hits = records.filter(r => matches(r,term));
+    const here = hits.filter(r => r.area===page.value && statusMatches(r));
+    const elsewhere = term ? hits.filter(r => r.area!==page.value) : [];
+    visible = [...here,...elsewhere]; selected = 0; results.replaceChildren();
+    for (const [heading, rows] of [[(term?'In ':'Suggested in ')+page.value,here],['Elsewhere in Rebroid',elsewhere]]) {
+      if (!rows.length && heading==='Elsewhere in Rebroid') continue;
+      results.append(element('h4','',heading));
+      if (!rows.length) results.append(element('p','rs-none','No matches in '+page.value+'.'));
+      for (const record of rows) {
+        const row = element('button','rs-option'); row.type = 'button';
+        const idx = visible.indexOf(record);
+        const icon = element('span','rs-icon'), glyph = element('i','');
+        glyph.setAttribute('data-lucide',record.icon); glyph.setAttribute('aria-hidden','true'); icon.append(glyph);
+        const copy = element('span','rs-copy');
+        copy.append(element('span','rs-title',record.name),element('span','rs-sub',record.detail));
+        row.append(icon,copy,element('span','rs-type',record.type));
+        row.onfocus = () => { selected=idx; mark(); };
+        row.onclick = () => close(record.area, record.name);
+        results.append(row);
+      }
+    }
+    apply.hidden = !term;
+    apply.textContent = 'Filter '+page.value+' by “'+input.value.trim()+'”';
+    mark();
+    el('.rs-announcement').textContent = here.length+' in '+page.value+', '+elsewhere.length+' elsewhere.';
+    globalThis.lucide?.createIcons({attrs:{width:16,height:16}});
+  }
+  page.onchange = open; reopen.onclick = () => {input.value=criteria().text;open()}; input.oninput = render;
+  const small=window.matchMedia('(max-width:440px)');
+  function layout() {
+    const phone=el('.rs-size').value==='Phone'||small.matches;
+    root.classList.toggle('rs-phone',phone);el('.rs-escape').textContent=phone?'Close':'Esc';mark();
+  }
+  el('.rs-size').onchange=layout;small.addEventListener('change',layout);layout();
+  el('.rs-escape').onclick = () => showGrid();
+  apply.onclick = () => {criteria().text=input.value.trim();showGrid(el('.rs-filters'))};
+  el('.rs-filters').onclick=showFilters;
+  el('.rs-back').onclick=()=>showGrid();
+  el('.rs-text-filter').oninput=event=>{criteria().text=event.target.value;updateCount()};
+  el('.rs-status').onchange=event=>{criteria().status=event.target.value;updateCount()};
+  el('.rs-done').onclick=()=>showGrid(el('.rs-filters'));
+  panel.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();showGrid(el('.rs-filters'))}};
+  el('.rs-reset').onclick=()=>{criteria().text='';criteria().status='All statuses';showFilters()};
+  palette.onkeydown = event => {
+    if (event.isComposing) return;
+    if (event.key==='Escape') {event.preventDefault(); showGrid(); return;}
+    if (!visible.length || (event.target!==input && !event.target.closest('.rs-option'))) return;
+    if (['ArrowDown','ArrowUp'].includes(event.key)) {
+      event.preventDefault();
+      selected=(selected+(event.key==='ArrowDown'?1:-1)+visible.length)%visible.length;
+      mark(); const active=results.querySelectorAll('button')[selected];active.scrollIntoView({block:'nearest'});
+      if (event.target!==input) active.focus();
+    } else if (event.key==='Enter' && event.target===input) {
+      event.preventDefault(); close(visible[selected].area,visible[selected].name);
+    }
+  };
+  render();
+})();
+</script>

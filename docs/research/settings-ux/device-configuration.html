@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Device configuration: redesign</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="doc">
+  <nav class="doc-nav">
+    <a href="index.html">Overview</a>
+    <a href="android-defaults.html">Android defaults</a>
+    <a href="console-defaults.html">Console defaults</a>
+    <a href="feature-management.html">Feature management</a>
+    <a href="maintenance-tasks.html">Maintenance tasks</a>
+    <a href="create-virtual-device.html">Create virtual device</a>
+    <a class="on" href="device-configuration.html">Device configuration</a>
+  </nav>
+
+  <h1>Device configuration</h1>
+  <p class="lede">The Configuration tab edits what Create set up, but it looks like a different product. It uses a header Save instead of the unsaved-changes bar, two-column cards that wrap when the player is open, and read-only facts that look like settings. The redesign reuses the create form's rows, built for the 540px column beside the player.</p>
+
+  <div class="findings">
+    <div class="finding"><h2><span class="sev hi">High</span> A second save model</h2><p>Save is always visible in the header, next to the name, even with nothing to save. Every other form page shows the "Unsaved changes" bar only when something changed. The page never says what Save will do: the APK installs on next start, and the icon applies on save.</p></div>
+    <div class="finding"><h2><span class="sev hi">High</span> The failure is shown twice</h2><p>With the player open, "App failed" fills the player and also a 90px banner above the form, which pushes every setting down. The banner wraps to three lines in the narrow column.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Layouts that differ from Create</h2><p>The Name input spans the page. APK and Icon are side-by-side cards that become stacked cards beside the player. "Remove icon" floats under its card. Lifecycle uses label-left rows. Create now uses one row pattern for all of these.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Read-only facts look editable</h2><p>Runtime image and Configured display sit in a "Runtime settings" panel but can't be changed, and nothing says so. Outbound traffic, set on Create, isn't mentioned here at all; it lives on the Network tab.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Unclear APK actions</h2><p>"Upload APK" and "Change APK" sit side by side as text. One is a file and the other is the library, but the labels don't say which. Neither says that the change applies on the next start.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Different words for the same thing</h2><p>"Container arguments" here, "Runtime arguments" on Create. "Application" here, "Device" on Create. "900 sec" here, "Stops after 15 min idle" on Create.</p></div>
+  </div>
+
+  <!-- ================= With the player ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>1</span>Beside the player</h2>
+        <p class="tag">The usual desktop view. The form is a single 540px column beside the player, which isn't changing.</p>
+      </div>
+      <ul>
+        <li><b>Only the configuration column changes.</b> The player on the right stays exactly as it is.</li>
+        <li><b>The same sections as Create:</b> Device, App, Android environment, then Lifecycle and resources.</li>
+        <li><b>No Save in the header.</b> The header keeps only the ⋮ menu (Profiles, Delete). Save appears in the bar once something changes.</li>
+        <li><b>The failure becomes a one-line strip</b>, because the player already explains it. "Inspect failure" stays one click away.</li>
+        <li><b>Facts set at creation are rows with values, not controls.</b> The section says once that they were set at creation, and traffic links to the Network tab.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Devices › <b>abc</b></span></div>
+      <div class="app-shell with-player" style="min-width:1240px">
+        <div class="side">
+          <span><b style="color:var(--primary)">■ Rebroid</b></span>
+          <div class="grp">Devices</div>
+          <span>All devices</span>
+          <span class="on"><i class="dotico" style="background:hsl(330 75% 40%)"></i>abc</span>
+          <span><i class="dotico" style="background:hsl(220 8% 25%)"></i>Android physical device</span>
+          <span><i class="dotico" style="background:hsl(210 60% 70%)"></i>ooo</span>
+          <span><i class="dotico" style="background:hsl(145 50% 40%)"></i>Selgros test</span>
+          <span>APK library</span>
+          <div class="grp">Automations</div>
+          <span>Workflows</span><span>All triggers</span><span>Run history</span>
+        </div>
+
+        <div class="cfg rel">
+          <div class="dev-h">
+            <span class="icon lg" style="background:hsl(330 75% 40%)">hebe</span>
+            <div><h3 style="font-size:20px">abc</h3><span class="badge err">Error</span></div>
+            <span style="margin-left:auto" class="btn sm secondary">⋮</span>
+          </div>
+          <div class="tabs"><span>Overview</span><span>AI agent</span><span>Workflows</span><span>Files</span><span>Activity</span><span class="on">Configuration</span><span>Network</span></div>
+
+          <span class="pin" style="left:6px;top:118px">1</span>
+          <div class="strip"><span class="grow"><b>● Failed to start</b> · Persisted start job does not match…</span><span class="btn sm outline">Inspect failure</span></div>
+
+          <div class="eyebrow">Device</div>
+          <div class="panel rows rel">
+            <span class="pin" style="left:-10px;top:14px">2</span>
+            <div class="row tight stack">
+              <div class="flex"><span class="icon lg" style="background:hsl(330 75% 40%);font-size:12px;font-weight:600">hebe</span><div><div class="lbl">Name <span class="subtle">*</span></div><div class="help">Shown in the device list and the viewer.</div></div></div>
+              <div class="flex"><span class="input w-full">abc</span><span class="btn sm outline">Change icon</span><span class="btn sm tert">Reset icon</span></div>
+            </div>
+          </div>
+
+          <div class="eyebrow">App</div>
+          <div class="panel rows rel">
+            <span class="pin" style="left:-10px;top:14px">3</span>
+            <div class="row tight stack">
+              <div><div class="lbl">APK</div><div class="help">Installed on the next start. You can also install apps from the device.</div></div>
+              <div class="drop"><span class="icon">⬡</span><div class="grow"><b style="font-weight:500">hebe-5.12.0.apk</b><div class="small muted">pl.hebe.app · 5.12.0 · 42 MB</div></div><span class="btn sm outline">Replace</span><span class="btn sm tert">Remove</span></div>
+            </div>
+          </div>
+
+          <div class="eyebrow">Android environment<small>Set when the device was created. Changing them means recreating the device.</small></div>
+          <div class="panel rows rel">
+            <span class="pin" style="left:-10px;top:14px">4</span>
+            <div class="row tight"><div><div class="lbl">Android image</div><div class="help">Android 14 with Google Play services</div></div><div class="val mono">redroid:14.0.0-latest</div></div>
+            <div class="row tight"><div><div class="lbl">Display</div><div class="help">Phone · 440 dpi</div></div><div class="val">1080 × 2340</div></div>
+            <div class="row tight"><div><div class="lbl">Outbound traffic</div><div class="help">Approved only · 2 extra destinations</div></div><div class="ctl"><span class="btn sm outline">Network ›</span></div></div>
+          </div>
+
+          <div class="eyebrow">Lifecycle and resources</div>
+          <div class="panel rows rel">
+            <span class="pin" style="left:-10px;top:14px">5</span>
+            <div class="row tight"><div><div class="lbl">Inactivity timeout<span class="def">Default</span></div><div class="help">Stops after this long idle.</div></div><div class="ctl"><span class="input w-s">15</span><span class="unit">min</span></div></div>
+            <div class="row tight stack"><div class="flex between"><div><div class="lbl">RAM limit<span class="def">Default</span></div><div class="help">Host has 7.7 GB.</div></div><div class="flex"><span class="input w-s ph">Default</span><span class="unit">MB</span></div></div><div class="flex"><span class="small subtle">128 MB</span><div class="slider"><b style="width:0"></b><i style="left:0"></i></div><span class="small subtle">7,905 MB</span></div></div>
+            <div class="row tight stack"><div class="flex between"><div><div class="lbl">CPU limit<span class="def">Default</span></div><div class="help">Host has 7 logical CPUs.</div></div><div class="flex"><span class="input w-s ph">Default</span><span class="unit">cores</span></div></div><div class="flex"><span class="small subtle">0.1</span><div class="slider"><b style="width:0"></b><i style="left:0"></i></div><span class="small subtle">7 cores</span></div></div>
+            <div class="row tight"><div class="lbl muted">› Runtime arguments</div><div class="val muted small">None</div></div>
+          </div>
+        </div>
+
+        <div class="player unchanged"><div class="ph-label"><b>Player</b><span>Unchanged. Not part of this redesign.</span></div></div>
+      </div>
+    </div>
+    <div class="legend">
+      <div><span class="n">1</span><b>Status strip.</b> One line beside the player. With the player closed, or on phones, it's the full notice with error details.</div>
+      <div><span class="n">2</span><b>Name and icon in one row</b>, same as Create. In this narrow column the input drops under the label. Reset icon appears only after a change.</div>
+      <div><span class="n">3</span><b>The current APK as a file</b>, with Replace (outlined) and Remove (text). Replace offers Upload file or Choose from library. With no APK, this is the dashed drop zone from Create.</div>
+      <div><span class="n">4</span><b>Facts, not controls.</b> The value sits where a control would be. The section heading says once that these were set at creation. Traffic summarizes the Network tab and links to it.</div>
+      <div><span class="n">5</span><b>Lifecycle is open here.</b> Create folds it behind "Change" because defaults are fine on day one. Here, changing limits is a main reason to visit. Same Default tags, minutes instead of seconds, and sliders under the input in a narrow column.</div>
+    </div>
+  </section>
+
+  <!-- ================= Editing ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>2</span>After editing</h2>
+        <p class="tag">The same save model as the admin pages: the bar appears only when something changed, and it says what Save will do.</p>
+      </div>
+      <ul>
+        <li><b>Changed rows get the dot</b> and lose their Default tag, so you can scan what will be saved.</li>
+        <li><b>The bar names the consequence:</b> "APK installs on next start". If the device is running, it says "Restart to apply" and Save offers Save and restart.</li>
+        <li><b>Errors block Save in the bar</b> the way Create does ("Fix 1 field to save"), not with a silently disabled button.</li>
+        <li><b>Leaving the tab</b> with changes asks to save or discard, as today.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Devices › <b>Checkout testing</b></span></div>
+      <div class="app-shell with-player" style="min-width:1240px;min-height:760px">
+        <div class="side">
+          <span><b style="color:var(--primary)">■ Rebroid</b></span>
+          <div class="grp">Devices</div>
+          <span>All devices</span>
+          <span class="on"><i class="dotico" style="background:hsl(330 75% 40%)"></i>Checkout testing</span>
+          <span>APK library</span>
+        </div>
+        <div class="cfg">
+          <div class="dev-h">
+            <span class="icon lg" style="background:hsl(330 75% 40%)">hebe</span>
+            <div><h3 style="font-size:20px">Checkout testing</h3><span class="badge">Stopped</span></div>
+            <span style="margin-left:auto" class="btn sm secondary">⋮</span>
+          </div>
+          <div class="tabs"><span>Overview</span><span>AI agent</span><span>Workflows</span><span>Files</span><span>Activity</span><span class="on">Configuration</span><span>Network</span></div>
+
+          <div class="eyebrow" style="margin-top:4px">Device</div>
+          <div class="panel rows">
+            <div class="row tight stack">
+              <div class="flex"><span class="icon lg" style="background:hsl(330 75% 40%);font-size:12px;font-weight:600">hebe</span><div><div class="lbl"><span class="chg"></span>Name <span class="subtle">*</span></div><div class="help">Shown in the device list and the viewer.</div></div></div>
+              <div class="flex"><span class="input w-full">Checkout testing</span><span class="btn sm outline">Change icon</span></div>
+            </div>
+          </div>
+
+          <div class="eyebrow">App</div>
+          <div class="panel rows">
+            <div class="row tight stack">
+              <div><div class="lbl"><span class="chg"></span>APK</div><div class="help">Installed on the next start.</div></div>
+              <div class="drop"><span class="icon">⬡</span><div class="grow"><b style="font-weight:500">hebe-5.13.0.apk</b><div class="small muted">pl.hebe.app · 5.12.0 → <span class="ok-t">5.13.0</span> · 43 MB</div></div><span class="btn sm outline">Replace</span><span class="btn sm tert">Undo</span></div>
+              <div class="notebox"><b>Update, same package.</b> App data on the device is kept.</div>
+            </div>
+          </div>
+
+          <div class="eyebrow">Lifecycle and resources</div>
+          <div class="panel rows">
+            <div class="row tight"><div><div class="lbl">Inactivity timeout<span class="def">Default</span></div><div class="help">Stops after this long idle.</div></div><div class="ctl"><span class="input w-s">15</span><span class="unit">min</span></div></div>
+            <div class="row tight stack"><div class="flex between"><div><div class="lbl"><span class="chg"></span>RAM limit</div><div class="help">Host has 7.7 GB.</div></div><div class="flex"><span class="input w-s">4096</span><span class="unit">MB</span></div></div><div class="flex"><span class="small subtle">128 MB</span><div class="slider"><b style="width:51%"></b><i style="left:51%"></i></div><span class="small subtle">7,905 MB</span></div></div>
+          </div>
+
+          <div class="savebar inline"><span class="dot"></span><span>3 changes · <span class="muted">APK installs on next start</span></span><span class="btn sm ghost">Discard</span><span class="btn sm primary">Save</span></div>
+        </div>
+        <div class="player unchanged"><div class="ph-label"><b>Player</b><span>Unchanged. Not part of this redesign.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Player closed ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>3</span>Player closed</h2>
+        <p class="tag">With room to spare, the rows go back to label-left and control-right. That makes it the create form without the summary card.</p>
+      </div>
+      <ul>
+        <li><b>One full-width column</b>, like the settings pages. No card grid.</li>
+        <li><b>The failure returns as the full notice</b>, with error details, because nothing else shows it.</li>
+        <li><b>Built with the create form's components</b> (name row, APK row, settings rows), so both pages change together from now on.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Devices › <b>abc</b></span></div>
+      <div class="app-shell" style="min-width:1240px;min-height:0">
+        <div class="side">
+          <span><b style="color:var(--primary)">■ Rebroid</b></span>
+          <div class="grp">Devices</div>
+          <span>All devices</span>
+          <span class="on"><i class="dotico" style="background:hsl(330 75% 40%)"></i>abc</span>
+          <span>APK library</span>
+        </div>
+        <div class="cfg">
+          <div class="dev-h">
+            <span class="icon lg" style="background:hsl(330 75% 40%)">hebe</span>
+            <div><h3 style="font-size:20px">abc</h3><span class="badge err">Error</span></div>
+            <span style="margin-left:auto" class="btn sm secondary">⋮</span>
+          </div>
+          <div class="tabs"><span>Overview</span><span>AI agent</span><span>Workflows</span><span>Files</span><span>Activity</span><span>Diagnostics</span><span class="on">Configuration</span><span>Network</span></div>
+          <div class="panel tone-danger" style="padding:14px 16px"><div class="flex between"><div><b style="font-weight:500">⚠ App failed</b><div class="small muted">Persisted start job does not match application state error/error.</div><div class="small subtle mt8">▸ Error details</div></div><span class="btn sm outline">Inspect failure</span></div></div>
+
+          <div class="eyebrow">Device</div>
+          <div class="panel rows">
+            <div class="row tight"><div class="flex"><span class="icon lg" style="background:hsl(330 75% 40%);font-size:12px;font-weight:600">hebe</span><div><div class="lbl">Name <span class="subtle">*</span></div><div class="help">Shown in the device list and the viewer.</div></div></div><div class="ctl"><span class="input w-l">abc</span><span class="btn sm outline">Change icon</span></div></div>
+          </div>
+          <div class="eyebrow">App</div>
+          <div class="panel rows">
+            <div class="row tight stack"><div><div class="lbl">APK</div><div class="help">Installed on the next start. You can also install apps from the device.</div></div><div class="drop dashed"><span class="icon">⬡</span><div class="grow"><b style="font-weight:500">Drop an APK here</b><div class="small muted">or pick one</div></div><span class="btn sm outline"><span class="pi">⤒</span> Upload file</span><span class="btn sm outline">Choose from library</span></div></div>
+          </div>
+          <div class="eyebrow">Android environment<small>Set when the device was created. Changing them means recreating the device.</small></div>
+          <div class="panel rows">
+            <div class="row tight"><div><div class="lbl">Android image</div><div class="help">Android 14 with Google Play services</div></div><div class="val mono">redroid:14.0.0-latest</div></div>
+            <div class="row tight"><div><div class="lbl">Display</div><div class="help">Phone · 440 dpi</div></div><div class="val">1080 × 2340</div></div>
+            <div class="row tight"><div><div class="lbl">Outbound traffic</div><div class="help">Approved only · 2 extra destinations</div></div><div class="ctl"><span class="btn sm outline">Network ›</span></div></div>
+          </div>
+          <div class="eyebrow">Lifecycle and resources</div>
+          <div class="panel rows">
+            <div class="row tight"><div><div class="lbl">Inactivity timeout<span class="def">Default</span></div><div class="help">Stops after this long idle.</div></div><div class="ctl"><span class="input w-s">15</span><span class="unit">min</span></div></div>
+            <div class="row tight"><div><div class="lbl">RAM limit<span class="def">Default</span></div><div class="help">Host has 7.7 GB.</div></div><div class="ctl" style="width:520px"><div class="slider"><b style="width:0"></b><i style="left:0"></i></div><span class="input w-s ph">Default</span><span class="unit">MB</span></div></div>
+            <div class="row tight"><div><div class="lbl">CPU limit<span class="def">Default</span></div><div class="help">Host has 7 logical CPUs.</div></div><div class="ctl" style="width:520px"><div class="slider"><b style="width:0"></b><i style="left:0"></i></div><span class="input w-s ph">Default</span><span class="unit">cores</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Phones ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>4</span>On phones</h2>
+        <p class="tag">There's no player beside the form, so the tab is the form and its bar.</p>
+      </div>
+      <ul>
+        <li><b>The same rows as the create form on phones:</b> labels above full-width controls, short actions inline.</li>
+        <li><b>The bar sits above the bottom navigation</b>, exactly where Create puts its bar.</li>
+      </ul>
+    </div>
+    <div class="phones">
+      <figure>
+        <div class="mframe">
+          <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+          <div class="mhead"><span class="crumb">⌂ › Devices › <b>abc</b></span><span class="btn sm ghost">⋮</span></div>
+          <div class="mbody">
+            <div class="strip" style="border-radius:14px"><span class="grow"><b>● Failed to start</b></span><span class="btn sm outline">Inspect</span></div>
+            <div class="eyebrow">Device</div>
+            <div class="panel rows">
+              <div class="row"><div class="flex"><span class="icon" style="background:hsl(330 75% 40%);font-size:11px;font-weight:600">hebe</span><div><div class="lbl">Name</div></div><span class="btn sm outline" style="margin-left:auto">Icon</span></div><span class="input w-l">abc</span></div>
+            </div>
+            <div class="eyebrow">App</div>
+            <div class="panel rows">
+              <div class="row"><div><div class="lbl">APK</div><div class="help">Installed on the next start.</div></div><div class="drop"><span class="icon">⬡</span><div class="grow" style="font-size:12px"><b style="font-weight:500">hebe-5.12.0.apk</b><div class="muted">42 MB</div></div><span class="btn sm outline">Replace</span></div></div>
+            </div>
+            <div class="eyebrow">Android environment</div>
+            <div class="panel rows">
+              <div class="row inline"><div><div class="lbl">Android image</div><div class="help">Android 14 · set at creation</div></div></div>
+              <div class="row inline"><div><div class="lbl">Outbound traffic</div><div class="help">Approved only</div></div><span class="btn sm outline">Network ›</span></div>
+            </div>
+          </div>
+          <div class="mnav"><span><i></i>Devices</span><span><i></i>Workflows</span><span><i></i>Shortcuts</span><span><i></i>More</span></div>
+        </div>
+        <figcaption><b>Unchanged</b>No bar and no Save. The status strip is the only thing above the form.</figcaption>
+      </figure>
+      <figure>
+        <div class="mframe">
+          <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+          <div class="mhead"><span class="crumb">⌂ › Devices › <b>abc</b></span><span class="btn sm ghost">⋮</span></div>
+          <div class="mbody">
+            <div class="eyebrow">Lifecycle and resources</div>
+            <div class="panel rows">
+              <div class="row inline"><div><div class="lbl">Inactivity timeout</div><div class="help">Default</div></div><div class="flex"><span class="input w-s">15</span><span class="unit">min</span></div></div>
+              <div class="row"><div class="flex between"><div class="lbl"><span class="chg"></span>RAM limit</div><div class="flex"><span class="input w-s">4096</span><span class="unit">MB</span></div></div><div class="slider" style="flex:none"><b style="width:51%"></b><i style="left:51%"></i></div></div>
+              <div class="row"><div class="flex between"><div class="lbl">CPU limit</div><div class="flex"><span class="input w-s ph">Default</span><span class="unit">cores</span></div></div><div class="slider" style="flex:none"><b style="width:0"></b><i style="left:0"></i></div></div>
+              <div class="row inline"><div class="lbl muted">› Runtime arguments</div><span class="small muted">None</span></div>
+            </div>
+          </div>
+          <div class="mfoot"><div class="mbar"><span class="grow"><span class="warn-t">●</span> <b>1 change</b></span><span class="btn sm ghost">Discard</span><span class="btn sm primary">Save</span></div></div>
+          <div class="mnav"><span><i></i>Devices</span><span><i></i>Workflows</span><span><i></i>Shortcuts</span><span><i></i>More</span></div>
+        </div>
+        <figcaption><b>Changed, scrolled down</b>The bar appears above the navigation with Discard and Save.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div class="panel tone-info" style="margin-top:48px">
+    <div class="section-h">Open questions</div>
+    <ul class="small muted" style="margin:6px 0 0;padding-left:18px">
+      <li><b style="color:var(--fg);font-weight:500">Running devices.</b> Should Save on a running device offer "Save and restart", or save and show "Restart to apply" in the strip? The mockup assumes the second, since restarting a session someone is using is a bigger step than saving.</li>
+      <li><b style="color:var(--fg);font-weight:500">Image and display.</b> They're read-only because changing them means recreating the container. If we want them editable, it should be an explicit "Recreate with…" action in the ⋮ menu, not a field on this form.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

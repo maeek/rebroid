@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rebroid</title>
+  <link rel="icon" type="image/svg+xml" href="pointer-favicon.svg">
+  <style>
+    * { box-sizing: border-box }
+    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background: #141518; color: #f5f5f7 }
+    body { margin: 0; min-height: 100vh; display: grid; align-content: center }
+    main { width: min(100% - 48px, 1080px); margin: 0 auto; padding: 32px 0 }
+    header, footer, #accents, .sizes, .links { display: flex; align-items: center }
+    header, footer { justify-content: space-between; gap: 20px; flex-wrap: wrap }
+    h1 { font-size: 24px; font-weight: 630; letter-spacing: -1px; margin: 0 }
+    #accents { gap: 10px }
+    button, a { color: inherit; font: inherit }
+    button { border: 0; cursor: pointer; background: transparent; padding: 0 }
+    :focus-visible { outline: 2px solid white; outline-offset: 4px }
+    #accents button { width: 30px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center }
+    #accents button[aria-pressed=true]::after { content: ''; width: 10px; height: 5px; border: solid #090a10; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg) }
+    #accents button:hover { box-shadow: 0 0 0 3px #ffffff42 }
+    #choices { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 29px 0 23px; border-block: 1px solid #303135; padding: 40px 0 34px; gap: 30px }
+    article { text-align: center }
+    .choose { width: 100%; font-size: 19px; font-weight: 550; letter-spacing: -.4px; border-radius: 12px }
+    .choose img { display: block; width: min(95%,232px); margin: 0 auto 22px; filter: drop-shadow(0 10px 12px #0002) }
+    .choose[aria-pressed=true] { color: var(--selection) }
+    .choose:hover { color: white }
+    .sizes { justify-content: space-between; margin: 24px auto 0; max-width: 216px; padding: 0 4px }
+    figure { margin: 0; display: grid; justify-items: center; align-content: end; height: 74px }
+    figcaption { margin-top: 12px; color: #b7b9bf; font: 12px ui-monospace, monospace }
+    footer { color: #b7b9bf; font-size: 14px; line-height: 1.5 }
+    .links { gap: 20px }
+    a { color: #f1f3f5; text-underline-offset: 4px; text-decoration-color: #72757c }
+    a:hover { color: var(--selection) }
+    @media (max-width: 760px) {
+      main { width: min(100% - 40px, 450px) }
+      #choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px 16px }
+      header { justify-content: center }
+      #accents { gap: 8px }
+      figure:first-child { display: none }
+      .links { flex-wrap:wrap }
+      .choose img { width: 94% }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Rebroid</h1>
+      <div id="accents" role="group" aria-label="Accent color"></div>
+    </header>
+    <div id="choices"></div>
+    <footer>
+      <span>Pick an icon to try it in this tab.</span>
+      <div class="links"><a id="app">App SVG</a><a id="small">Favicon SVG</a></div>
+    </footer>
+  </main>
+  <script>
+    const tones = [["blue",206,100,48],["cyan",190,95,46],["green",154,68,42],["purple",262,76,58],["pink",330,78,56],["red",0,74,54],["amber",34,94,50]]
+    const shapes = {
+  "pointer": "<g transform=\"translate(-.78 -.65) rotate(-31 8 8)\">\n    <path d=\"M3.72 3.7L5.45 6.4 M12.28 3.7L10.55 6.4\" stroke=\"url(#wash)\" stroke-linecap=\"round\" stroke-width=\"1.36\"/>\n    <path d=\"M7.06 2.4Q8 .14 8.94 2.44L14.5 12.5C15.13 13.72 14.15 14.36 13.18 13.85C8.5 11.32 7.5 11.32 2.82 13.85C1.85 14.36 .87 13.72 1.5 12.5Z\"/>\n    <g fill=\"#0c1816\">\n    <circle cx=\"5.9\" cy=\"8.94\" r=\"1.02\"/>\n    <circle cx=\"10.1\" cy=\"8.94\" r=\"1.02\"/>\n    </g>\n    </g>",
+  "switchboard": "<path d=\"M2.5 1.72L3.54 3.2 M6.6 1.72L5.56 3.2\" stroke=\"url(#wash)\" stroke-linecap=\"round\" stroke-width=\"0.96\"/>\n    <path d=\"M1.63 5.33a2.92 2.92 0 0 1 5.84 0V6.22Q7.47 7.15 6.52 7.15H2.58Q1.63 7.15 1.63 6.22Z\"/>\n    <g fill=\"#0c1816\">\n    <circle cx=\"3.37\" cy=\"5.2\" r=\"0.68\"/>\n    <circle cx=\"5.73\" cy=\"5.2\" r=\"0.68\"/>\n    </g>\n    <path d=\"M2 11.4C2 8.82 3.75 8.27 5.37 8.27C7.68 8.27 8.27 7.68 8.27 5.37C8.27 3.75 8.82 2 11.4 2Q14 2 14 4.65Q14 7.73 11 7.73Q7.73 7.73 7.73 11Q7.73 14 4.65 14Q2 14 2 11.4\"/>\n    <path fill=\"#86f8cf\" d=\"M8.8 9.75C8.42 8.68 8.68 8.42 9.75 8.8L14.07 10.37Q15.24 10.85 14.06 11.32C12.22 12 12 12.22 11.32 14.06Q10.85 15.24 10.37 14.07Z\"/>",
+  "tap": "<g transform=\"rotate(-7 8 8)\">\n    <path d=\"M3.83 2.15L5.08 4.4 M12.17 2.15L10.92 4.4\" stroke=\"url(#wash)\" stroke-linecap=\"round\" stroke-width=\"1.4\"/>\n    <path d=\"M1.42 10A6.58 6.58 0 0 1 14.58 10Q14.58 11.2 13.45 11.2H2.55Q1.42 11.2 1.42 10Z\"/>\n    <g fill=\"#0c1816\">\n    <circle cx=\"5.36\" cy=\"7.27\" r=\"0.95\"/>\n    <circle cx=\"10.64\" cy=\"7.27\" r=\"0.95\"/>\n    </g>\n    </g>\n    <g transform=\"translate(-.58 .2)\">\n    <path fill=\"#86f8cf\" stroke=\"#0c1816\" stroke-width=\"1.7\" paint-order=\"stroke\" d=\"M8.8 9.75C8.42 8.68 8.68 8.42 9.75 8.8L14.07 10.37Q15.24 10.85 14.06 11.32C12.22 12 12 12.22 11.32 14.06Q10.85 15.24 10.37 14.07Z\"/>\n    </g>",
+  "split": "<path d=\"M3.4 1.9L4.7 4 M12.6 1.9L11.3 4\" stroke=\"url(#wash)\" stroke-linecap=\"round\" stroke-width=\"1.3\"/>\n    <path d=\"M2 6.46C2.5 3.95 4.93 2.45 8 2.45S13.5 3.95 14 6.46Q14.2 7.38 13.13 7.38H2.87Q1.8 7.38 2 6.46Z\"/>\n    <g fill=\"#0c1816\">\n    <circle cx=\"5.6\" cy=\"5.44\" r=\"0.85\"/>\n    <circle cx=\"10.4\" cy=\"5.44\" r=\"0.85\"/>\n    </g>\n    <path d=\"M2.08 10Q2.08 8.6 3.52 8.6H6.26Q7.74 8.6 7.74 10V11.24Q7.74 14 4.9 14T2.08 11.24Z\"/>\n    <path fill=\"#86f8cf\" d=\"M8.8 9.75C8.42 8.68 8.68 8.42 9.75 8.8L14.07 10.37Q15.24 10.85 14.06 11.32C12.22 12 12 12.22 11.32 14.06Q10.85 15.24 10.37 14.07Z\"/>"
+}
+    function icon(name, tone, tiny = false) {
+      const [color,h,s,l] = tone
+      const side = tiny ? 16 : 512
+      const scale = name === 'pointer' ? (tiny ? .91 : .755) : (tiny ? 1 : .86)
+      const pad = (8 - scale * 8).toFixed(2)
+      let mark = shapes[name]
+      if (tiny) {
+        mark = mark.replaceAll('r="0.68"', 'r=".81"').replaceAll('r="0.85"', 'r=".97"')
+          .replaceAll('r="0.95"', 'r="1.04"').replace('stroke-width="0.96"', 'stroke-width="1.19"')
+      }
+      const svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 16 16\" role=\"img\" aria-label=\"Rebroid NAME\">\n  <defs>\n    <linearGradient id=\"wash\" x1=\"4\" y1=\"2\" x2=\"11\" y2=\"14\" gradientUnits=\"userSpaceOnUse\">\n      <stop stop-color=\"#7af6bf\"/>\n      <stop offset=\"1\" stop-color=\"#22b475\"/>\n    </linearGradient>\n  </defs>\n  <rect width=\"16\" height=\"16\" rx=\"3.8\" fill=\"#0c1816\"/>\n  <g fill=\"url(#wash)\" transform=\"translate(1 1) scale(.86)\">\n    MARK\n  </g>\n</svg>".replace('MARK',mark).replace('NAME',name)
+        .replaceAll('512',String(side)).replace('translate(1 1) scale(.86)', 'translate('+pad+' '+pad+') scale('+scale+')')
+      if (color==='green') return svg
+      return svg.replaceAll('#0c1816','hsl('+h+',29%,7%)')
+        .replace('#7af6bf','hsl('+h+',86%,74%)')
+        .replace('#22b475','hsl('+h+','+s+'%,'+l+'%)')
+        .replace('#86f8cf','hsl('+h+',91%,80%)')
+    }
+    let selected = 'pointer'
+    let color = 2
+    const title = value => value[0].toUpperCase() + value.slice(1)
+    const source = (name, small) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(icon(name, tones[color], small))
+
+    for (const [i, [name,h,s,l]] of tones.entries()) {
+      const button = document.createElement('button')
+      button.style.background = 'hsl(' + h + ' ' + s + '% ' + l + '%)'
+      button.title = title(name)
+      button.setAttribute('aria-label', button.title)
+      button.onclick = () => { color = i; render() }
+      document.querySelector('#accents').append(button)
+    }
+    for (const name of Object.keys(shapes)) {
+      const article = document.createElement('article')
+      const button = document.createElement('button')
+      button.className = 'choose'
+      button.dataset.name = name
+      button.onclick = () => { selected = name; render() }
+      button.innerHTML = '<img alt="">' + title(name)
+      const sizes = document.createElement('div')
+      sizes.className = 'sizes'
+      for (const w of [48,32,24,16]) {
+        const fig = document.createElement('figure')
+        fig.innerHTML = '<img width="'+w+'" height="'+w+'" alt=""><figcaption>'+w+' px</figcaption>'
+        sizes.append(fig)
+      }
+      article.append(button,sizes)
+      document.querySelector('#choices').append(article)
+    }
+    function render() {
+      const [id,h,s,l] = tones[color]
+      document.documentElement.style.setProperty('--selection','hsl('+h+' 76% 74%)')
+      document.querySelectorAll('#accents button').forEach((button,i) => button.setAttribute('aria-pressed',String(color===i)))
+      for (const button of document.querySelectorAll('.choose')) {
+        const {name} = button.dataset
+        button.setAttribute('aria-pressed',String(selected===name))
+        for (const img of button.parentElement.querySelectorAll('img')) {
+          img.src = source(name, img.hasAttribute('width') && img.width <= 24)
+        }
+      }
+      document.querySelector('link[rel=icon]').href = source(selected,true)
+      for (const size of ['app','small']) {
+        const link = document.getElementById(size)
+        link.href = source(selected, size==='small')
+        link.download = selected + '-' + id + (size==='small' ? '-favicon' : '') + '.svg'
+        link.textContent = title(selected) + (size==='small' ? ' favicon' : ' app') + ' SVG'
+      }
+    }
+    render()
+  </script>
+</body>
+</html>

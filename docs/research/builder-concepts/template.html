@@ -1,0 +1,67 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Rebroid · Image builder concepts</title>
+<style>
+FONTS
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#17191b;color:#f6f7f8;font:14px Ubuntu,sans-serif;--green:#47e5ac;--muted:#acb3bc;--line:#34383e;--panel:#212429;color-scheme:dark}
+svg,img{flex:none}button,input,select{font:inherit;color:inherit;background:none;border:0}button,select,summary{cursor:pointer}button,select,.row,summary,nav div,.step,label{display:flex;align-items:center;gap:10px}button,select{padding:9px 13px;border-radius:10px;font-weight:500;justify-content:center}button:hover,select:hover,.tab,summary:hover{background:#30343a}
+header{display:flex;gap:6px;align-items:center;justify-content:center;padding:8px;background:#0e1012;border-bottom:1px solid var(--line);flex-wrap:wrap}header span{color:var(--muted);margin-right:14px}header button{color:var(--muted)}header .tab{color:white}select{border:1px solid var(--line);background:#191c20;margin-left:12px}
+.shell{display:grid;grid-template-columns:230px minmax(0,1fr);height:calc(100dvh - 56px)}
+nav{background:#1d2023;margin:8px;padding:12px;overflow:auto;border-radius:18px}nav div{padding:10px 12px;border-radius:11px;font-weight:500}nav .brand{font-size:19px;margin-bottom:22px}nav small{display:block;margin:23px 12px 9px}nav .sub{padding-left:28px;color:var(--muted)}nav .chosen,.on{background:#153f32;color:var(--green)}
+main{padding:24px clamp(20px,3vw,58px) 30px;max-width:1640px;width:100%;margin:auto;margin-top:0;height:100%;display:flex;flex-direction:column;min-height:0;gap:18px}
+.crumb,.tabs,small,.muted,label,summary{color:var(--muted)}.crumb{font-size:13px}.space{flex:1}h1,h2,p{margin:0}h1{font-size:28px;letter-spacing:-.7px}h2{font-size:16px}small{font-size:12px;font-weight:500}.tabs{gap:20px;font-weight:500}.tabs .row{gap:7px}.tabs .tab{color:white;padding:9px 12px;border-radius:10px}
+.cancel{border:1px solid #494d53;flex:none;border-radius:20px}details{border-block:1px solid var(--line)}summary{padding:15px 0;flex-wrap:wrap;gap:12px}summary::-webkit-details-marker{display:none}code,pre{font:13px/1.7 'SFMono-Regular',Consolas,monospace}code{color:#eef0f3;overflow-wrap:anywhere}details[open] summary svg:last-child{transform:rotate(180deg)}.info{padding:0 0 16px;flex-wrap:wrap;gap:16px}
+section{display:flex;flex:1;min-height:375px;background:var(--panel);border-radius:18px;overflow:hidden;flex-shrink:0}aside{width:310px;flex:none;padding:22px 16px;border-right:1px solid var(--line)}aside h2{margin:0 10px 18px}.step{position:relative;gap:13px;padding:0 10px;height:clamp(39px,5.9vh,64px);color:var(--muted);font-weight:500;border-radius:10px}.step i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid #565d66;flex:none;font:500 12px Ubuntu;background:var(--panel);z-index:1}.done i{color:var(--green);background:#184738;border:0}.active{color:#fff;background:#1d3d35}.active i{background:var(--green);color:#11251f;border:0}.step:not(:last-child):after{content:'';position:absolute;left:20px;top:50%;height:100%;width:1px;background:#484e56}.step.done:after{background:#29936f}.green,.live{color:var(--green)}.live{display:flex;gap:7px;align-items:center;font-size:13px;font-weight:500}.live:before{content:'';background:currentColor;border-radius:10px;width:7px;height:7px}.failed{--green:#ff978b}.failed .active{background:#472e2e}.failed .done i{color:#47e5ac}
+article{flex:1;display:flex;flex-direction:column;min-height:0}.title{padding:21px 22px 12px;flex-wrap:wrap}.tools{padding:5px 20px 16px;flex-wrap:wrap;gap:8px}.tools button{padding:7px 10px;font-size:13px}.search{padding:7px 11px;background:#17191c;border:1px solid #3b4148;border-radius:9px;flex:1 1 130px;max-width:320px}.search input{width:100%;font-size:13px}pre{margin:0;overflow:auto;overscroll-behavior:contain;flex:1 1 0;height:0;min-height:100px;background:#101215;padding:14px 0;color:#d4d9df;scrollbar-color:#464d55 transparent}pre div{padding:0 20px 0 70px;position:relative;width:max-content;min-width:100%}pre div:before{position:absolute;left:12px;width:40px;text-align:right;content:attr(data-n);color:#78828f}.wrap div{white-space:pre-wrap;overflow-wrap:anywhere;width:100%}footer{padding:11px 20px;color:var(--muted);font-size:12px}mark{background:#765821;color:white}
+.A{min-height:clamp(415px,58vh,620px)}.B,.C{flex-direction:column}.B aside{width:100%;display:grid;grid-template-columns:repeat(8,1fr);padding:22px 12px 16px;border-bottom:1px solid var(--line)}.B .step{flex-direction:column;text-align:center;gap:9px;font-size:13px;height:auto;padding:0 3px}.B .step:after{width:100%;height:1px;left:50%;top:12px}.B i{width:26px;height:26px}.B .active{background:none;color:var(--green)}.B .active i{box-shadow:0 0 0 5px #25443d}
+.C{min-height:495px}.C .step{border-radius:0;height:40px;flex:none;padding:0 20px;border-bottom:1px solid var(--line);width:100%;justify-content:start}.C .step:after{display:none}.C .tools{padding:10px 18px}.C footer{display:none}.C .step small{margin-left:auto}.C button.step:hover{background:#34393e}
+dialog{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}dialog::backdrop{background:#0009}dialog p{margin:16px 0}
+@media(max-width:1100px){nav{display:none}.shell{display:block}}
+@media(max-width:800px){header span,.extra{display:none}header button,select{font-size:12px;padding:7px;margin:0}.shell{height:auto}main{gap:14px;padding:16px;height:auto}h1{font-size:21px}.tabs{font-size:12px;gap:12px}.cancel{padding:8px;font-size:12px}section{flex-direction:column}aside,.B aside{display:block;width:100%;padding:14px;border-bottom:1px solid var(--line)}aside h2{margin-bottom:6px}.step,.B .step{height:36px;flex-direction:row;padding:0 10px;font-size:13px}.B .step:after{width:1px;left:22px;height:100%;top:50%}.B i{box-shadow:none!important}article{flex:none;height:clamp(330px,52dvh,520px)}.tools,.C .tools{padding:10px;gap:4px}.tools button{padding:6px}.title{padding:15px 14px 0}pre{font-size:12px}pre div{padding-left:48px}pre div:before{left:0;width:36px}.C .step{padding:0 10px;font-size:12px;gap:8px}.C .step small{font-size:11px}summary{font-size:12px}summary .space{display:none}}
+</style>
+<header><span>Design preview</span><button>A · Timeline</button><button>B · Pipeline</button><button>C · Step logs</button><select aria-label="Sample state"><option>Running</option><option>Failed</option><option>Complete</option></select></header>
+<div class=shell><nav><div class=brand><img width=24 src="LOGO">Rebroid <b class=space></b>@LayoutSidebar</div><div>@LayoutDashboard Overview</div><small>Devices</small><div>@Devices All devices</div><div>@DeviceMobile S25</div><div>@DeviceTablet Tablet</div><div>@Box APK library</div><small>Automations</small><div>@Route Workflows</div><div>@Clock Run history</div><small>Administration</small><div>@Server Server <b class=space></b>@ChevronDown</div><div class=sub>@Activity System health</div><div class=sub>@BrandDocker Docker</div><div class=sub>@Cube Containers</div><div class="sub chosen">@Stack Images</div><div class=sub>@Network Networks</div><div class=sub>@Database Volumes</div><div class=sub>@Tool Maintenance tasks</div><div class=sub>@Archive Backups</div></nav>
+<main><div class="row crumb">Docker @ChevronRight Images @ChevronRight <strong style="color:white">Image builder</strong><span class=space></span>@Search @LayoutSidebarRight</div>
+<div class=row><h1>Build Google Play image</h1><span class=space></span><button class=cancel onclick="document.querySelector('dialog').showModal()">Cancel build</button></div>
+<div class="tabs row"><div class="row tab">@BrandGooglePlay Google Play builder</div><div class=row>@Hammer Custom builder</div></div>
+<details><summary>@Stack <code>local/redroid-gapps:16</code><span class=extra>· &nbsp; Android 16 &nbsp; · &nbsp; MindTheGapps</span><span class=space></span>Configuration @ChevronDown</summary><div class="info row">Base <code>redroid/redroid:16.0.0-latest</code> Source <code>MindTheGapps / baklava</code> Host <code>98.1 GB free · 41.8 GB RAM · 16 CPUs</code></div></details>
+<section></section></main></div>
+<dialog><h2>Cancel this build?</h2><p>This is a preview. No build is running.</p><form method=dialog><button class=on>Back to preview</button></form></dialog>
+<script>
+const $=s=>document.querySelector(s), box=$('section'), names=['Queued','Pull ReDroid base','Resolve source revision','Build MindTheGapps package','Validate Google packages','Patch image','Validate image metadata','Complete'],short=['Queue','Pull base','Resolve source','Build package','Check packages','Patch image','Check metadata','Complete']
+let variant=Math.max(0,['A','B','C'].indexOf(location.hash.slice(1))),expanded=3,wrapped=true,follow=true
+const logs=[['Build queued.','Build started.'],['Pulling from redroid/redroid 16.0.0-latest','Digest: sha256:'+'d89f520484bd16aac244e9832a150f72'.repeat(2),'Status: Image is up to date for redroid/redroid:16.0.0-latest'],['Initialized empty Git repository in /work/source/.git/',...Array.from({length:435},(_,i)=>'remote: Receiving objects: '+Math.floor((i+1)*100/435)+'% ('+(i+1)+'/435)'),'Updating files: 100% (113/113), done.','HEAD is now at f8cdcff Run sort-blobs-list.py'],['Using MindTheGapps Google Services Framework from e8c101ba0e90b705ec1428da8359401d9d8c7c18 for x86-64 compatibility','/work/source/common/proprietary/system_ext/priv-app/GoogleServicesFramework/GoogleServicesFramework.apk: OK',"make: Entering directory '/work/source'",'Compiling GApps for x86_64...','Compiling RROs','Getting prebuilts...','Writing build props...','Importing installation scripts...','Creating package...','Signing zip...'],['Google packages verified.'],['Image patched.'],['Image metadata verified.'],['Created local/redroid-gapps:16']]
+function draw(){
+const mode=$('select').selectedIndex, fail=mode===1,done=mode===2,now=done?7:3,v='ABC'[variant],inline=v==='C'
+document.querySelectorAll('header button').forEach((b,i)=>{b.className=i===variant?'tab':'';b.onclick=()=>{variant=i;location.hash='ABC'[i];expanded=now;draw()}})
+$('.cancel').hidden=!!mode;$('.cancel').style.display=mode?'none':'flex'
+box.className=v+(fail?' failed':'')
+const status='<span class=live>'+['Running','Failed','Complete'][mode]+'</span>'
+const title=inline?'':'<div class="row title"><h2>'+(done?'Image ready':names[now])+'</h2>'+status+'<span class=space></span><small>'+(variant?'Step '+(now+1)+' of 8':'Build logs')+'</small></div>'
+const panel='<article>'+title+'<div class="row tools"><label class="row search">@Search<input type=search placeholder="Search logs" aria-label="Search logs"></label><span class=space></span>'+(mode?'':'<button id=follow>@ArrowDown Follow</button>')+'<button id=wrap>@TextWrap Wrap</button><button id=copy aria-label="Copy logs">@Copy</button></div><pre tabindex=0 aria-label="Build logs"></pre><footer class=row></footer></article>'
+const rows=names.map((name,i)=>{
+let past=i<now||done,current=i===now,open=i===expanded,tag=inline&&i<=now?'button':'div'
+return '<'+tag+' class="step '+(past?'done':current?'active':'')+'" '+(tag==='button'?'aria-expanded="'+open+'" onclick="expanded=expanded==='+i+'?-1:'+i+';draw()"':'')+'><i>'+(past?'@Check':current&&fail?'@X':i+1)+'</i>'+(variant===1?short[i]:name)+(inline?'<small>'+(current?status:past?'Done':'Pending')+'</small>'+(i<=now?open?'@ChevronUp':'@ChevronDown':'<span style="width:16px"></span>'):'')+'</'+tag+'>'+(inline&&open?panel:'')
+}).join('')
+box.innerHTML=inline?rows:'<aside>'+(variant?'':'<h2 class=row>Build steps<span class=space></span><small>'+(now+1)+' of 8</small></h2>')+rows+'</aside>'+panel
+if(!$('pre'))return
+const lines=logs.slice(0,now+1).map(a=>a.slice())
+if(fail)lines[3].push('Error: Could not sign package. No space left on device.')
+const output=inline?lines[expanded]:lines.flat(),start=inline?lines.slice(0,expanded).flat().length:0,pre=$('pre')
+output.forEach((s,i)=>{const line=document.createElement('div');line.dataset.n=start+i+1;line.textContent=s;pre.append(line)})
+function update(){
+pre.className=wrapped?'wrap':''
+$('#wrap').className=wrapped?'on':''
+if($('#follow'))$('#follow').className=follow?'on':''
+if(follow)pre.scrollTop=pre.scrollHeight
+}
+$('footer').innerHTML=output.length+' lines<span class=space></span>'+(fail?'Build failed':done?'Build complete':'Updated just now')
+pre.lastChild.className='green'
+$('#wrap').onclick=()=>{wrapped=!wrapped;update()}
+if($('#follow'))$('#follow').onclick=()=>{follow=!follow;update()}
+pre.onscroll=()=>{if($('#follow')&&pre.scrollTop+pre.clientHeight<pre.scrollHeight-4){follow=false;$('#follow').className=''}}
+$('#copy').onclick=async e=>{const b=e.currentTarget;await navigator.clipboard.writeText(output.join('\n'));b.innerHTML='@Check'}
+$('.search input').oninput=e=>{const q=e.target.value.toLowerCase();let first;output.forEach((s,i)=>{let l=pre.children[i],at=s.toLowerCase().indexOf(q);l.textContent=s;if(q&&at>=0){let m=document.createElement('mark');m.textContent=s.slice(at,at+q.length);l.replaceChildren(s.slice(0,at),m,s.slice(at+q.length));first??=l}});if(first)pre.scrollTop+=first.getBoundingClientRect().top-pre.getBoundingClientRect().top}
+update()
+}
+$('select').onchange=()=>{expanded=$('select').selectedIndex===2?7:3;follow=true;draw()}
+document.fonts.ready.then(draw);draw()
+</script>

@@ -1,6 +1,6 @@
 # Issue tracker: Local Markdown
 
-Agent issues and specs for this repo live as markdown files in `docs/research/issues/`. The `docs/research/` directory is git-ignored, so these files stay on this machine and are never committed.
+Agent issues and specs for this repo live as markdown files in `docs/research/issues/`. These files are committed with the code.
 
 Public bug reports still arrive as GitHub Issues on `maeek/rebroid`. Read, create, edit, label, comment on or close those only when the user asks.
 

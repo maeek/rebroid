@@ -37,13 +37,13 @@
 
 - `README.md` and `docs/` are for people running Rebroid: setup, configuration, usage and troubleshooting. Keep them short and free of implementation details. Update the relevant [guide](README.md#documentation) when setup, configuration or an operator procedure changes.
 - Architecture and development detail belongs in `CONTRIBUTING.md` or the owning app's `README.md`.
-- Keep research, proposals and review notes in the ignored `docs/research/` directory.
+- Keep research, proposals and review notes in `docs/research/`.
 
 ## Agent skills
 
 ### Issue tracker
 
-Agent issues and specs are local markdown files under the git-ignored `docs/research/issues/`. See `docs/agents/issue-tracker.md`.
+Agent issues and specs are markdown files under `docs/research/issues/`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

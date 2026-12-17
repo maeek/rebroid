@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Android defaults: proposals</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="doc">
+  <nav class="doc-nav">
+    <a href="index.html">Overview</a>
+    <a class="on" href="android-defaults.html">Android defaults</a>
+    <a href="console-defaults.html">Console defaults</a>
+    <a href="feature-management.html">Feature management</a>
+    <a href="maintenance-tasks.html">Maintenance tasks</a>
+    <a href="create-virtual-device.html">Create virtual device</a>
+    <a href="device-configuration.html">Device configuration</a>
+  </nav>
+
+  <h1>Android defaults</h1>
+  <p class="lede">The page mixes a deferred-save settings form with instant, destructive Docker actions and a factory reset. Settings are grouped by card size rather than by meaning: "Max APK size" sits under App behavior, and "Remove app data on delete" sits under App cleanup next to a toggle that only removes temporary resources.</p>
+
+  <div class="findings">
+    <div class="finding"><h2><span class="sev hi">High</span> Save model is ambiguous</h2><p>Save / Discard apply to the top four cards, but "Clean up…" and "Restore defaults…" act immediately, and "Restore" even says "Changes are saved immediately". A user with unsaved edits who clicks Restore cannot predict what happens.</p></div>
+    <div class="finding"><h2><span class="sev hi">High</span> Maintenance doesn't belong here</h2><p>Docker cleanup is host housekeeping, not an Android default, and it duplicates Maintenance tasks. The "Schedules" link in the corner is the only hint that the two are related.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Destructive default looks harmless</h2><p>"Remove app data on delete" is on, uses the same green toggle as everything else and sits beside a toggle with a similar name. This is the riskiest setting on the page.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Rendering status reads like a sentence puzzle</h2><p>"Of the existing Redroid runtimes, 0 differ from the saved setting and 0 have no recorded configuration." The useful message is "all runtimes match", or "3 need a restart".</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Units the user must convert</h2><p>900 seconds is 15 minutes. Timeouts should be entered in minutes, or show the human value beside the field.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Placeholder looks like a value</h2><p>"registry.internal.example:5000" in the registry field reads as configured. Use a clearly empty state ("Docker Hub (none)") and put the example in the help text.</p></div>
+  </div>
+
+  <!-- ================= Proposal A ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>A</span>Calm single column</h2>
+        <p class="tag">The settings-page pattern from Linear, Vercel and GitHub. Lowest effort, biggest clarity gain.</p>
+      </div>
+      <ul>
+        <li><b>One column, four sections</b> in setup order: Runtime image → Rendering → Lifecycle → Storage.</li>
+        <li><b>Label left, control right</b>; every control is as wide as its value.</li>
+        <li><b>Save bar appears only when dirty</b>, pinned to the bottom. No header buttons.</li>
+        <li>Docker cleanup <b>moves to Maintenance</b>; a one-line pointer remains.</li>
+        <li><b>Danger zone</b> at the bottom: data removal on delete, and reset this page.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Android defaults</b></span></div>
+      <div class="screen center"><div class="inner">
+        <div class="page-h"><div><h3>Android defaults</h3><p>Apply to every Android app that doesn't override them. Viewer and list settings are in <a href="#">Viewer &amp; console</a>.</p></div></div>
+
+        <div class="eyebrow">Runtime image</div>
+        <div class="panel flush rows">
+          <div class="row"><div><div class="lbl">Default image</div><div class="help">Used when an app has no image override.</div></div><div class="ctl"><span class="select input w-l mono">redroid/redroid:14.0.0-latest</span></div></div>
+          <div class="row"><div><div class="lbl">Registry prefix</div><div class="help">Added to image names that have no registry host, e.g. <code>registry.local:5000</code>.</div></div><div class="ctl"><span class="input w-l ph">None (Docker Hub)</span></div></div>
+        </div>
+
+        <div class="eyebrow">Rendering</div>
+        <div class="panel flush rows">
+          <div class="row"><div><div class="lbl">Rendering mode</div><div class="help">GPU needs host setup. <a href="#">GPU rendering guide</a></div></div><div class="ctl"><span class="seg"><span class="on">Software</span><span>GPU</span></span></div></div>
+          <div class="row"><div class="flex"><span class="badge ok">All 6 runtimes match</span><span class="small muted">Changes apply on the next start of each app.</span></div><div></div></div>
+        </div>
+
+        <div class="eyebrow">Lifecycle</div>
+        <div class="panel flush rows">
+          <div class="row"><div><div class="lbl">Stop inactive apps after</div><div class="help">Apps can override this.</div></div><div class="ctl"><span class="input w-s">15</span><span class="unit">minutes</span></div></div>
+          <div class="row"><div><div class="lbl">Free Docker resources on stop</div><div class="help">Removes the container, network and temporary volumes. Persistent profiles are kept.</div></div><div class="ctl"><span class="toggle"></span></div></div>
+        </div>
+
+        <div class="eyebrow">Uploads</div>
+        <div class="panel flush rows">
+          <div class="row"><div><div class="lbl">Maximum APK size</div><div class="help">Limit for every APK upload.</div></div><div class="ctl"><span class="input w-s">100</span><span class="unit">MB</span></div></div>
+        </div>
+
+        <div class="callout mt16"><span>🧹</span><div>Docker cleanup moved to <a href="#">Maintenance</a>, where you can run each job now or on a schedule.</div></div>
+
+        <div class="eyebrow danger-t">Danger zone</div>
+        <div class="panel flush rows tone-danger">
+          <div class="row"><div><div class="lbl">Delete app data when an app is removed</div><div class="help">Persistent storage and stored APKs are deleted permanently. Turn off to keep data for re-adding the app.</div></div><div class="ctl"><span class="toggle on"></span></div></div>
+          <div class="row"><div><div class="lbl">Reset Android defaults</div><div class="help">Restores the values on this page. Other pages are not affected.</div></div><div class="ctl"><span class="btn sm danger-ghost">Reset…</span></div></div>
+        </div>
+
+        <div class="savebar"><span class="dot"></span><span>2 unsaved changes</span><span class="btn sm ghost">Discard</span><span class="btn sm primary">Save changes</span></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ================= Proposal B ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>B</span>Section navigator with change tracking</h2>
+        <p class="tag">For when the page grows (GPU options, profiles, network defaults) and scrolling stops scaling.</p>
+      </div>
+      <ul>
+        <li><b>Sticky in-page navigator</b> on the left; sections stay in one scroll so search and ⌘F still work.</li>
+        <li>Each section shows a <b>change dot</b>; each changed field shows <b>its previous value</b> so review before save is easy.</li>
+        <li>Rendering status becomes a <b>compact chip</b> with an action, not a sentence.</li>
+        <li>The navigator's last item links out to <b>Maintenance ↗</b>, which replaces the embedded actions.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Android defaults</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Android defaults</h3><p>Apply to every Android app that doesn't override them.</p></div><div class="actions"><span class="btn ghost">Discard</span><span class="btn primary">Save 2 changes</span></div></div>
+        <div class="with-subnav">
+          <nav class="subnav">
+            <a class="on" href="#">Runtime image</a>
+            <a href="#">Rendering</a>
+            <a href="#">Lifecycle <span class="diff">●</span></a>
+            <a href="#">Uploads <span class="diff">●</span></a>
+            <a href="#">Data removal</a>
+            <div class="grp">Related</div>
+            <a href="#">Maintenance ↗</a>
+            <a href="#">Viewer &amp; console ↗</a>
+          </nav>
+          <div>
+            <div class="panel">
+              <div class="section-h">Runtime image</div>
+              <div class="section-sub">Which ReDroid image new and restarted apps use.</div>
+              <div class="grid2">
+                <div><div class="field-lbl">Default image</div><div class="field-help">Used when an app has no image override.</div><span class="select input w-full mono">redroid/redroid:14.0.0-latest</span></div>
+                <div><div class="field-lbl">Registry prefix <span class="subtle small">optional</span></div><div class="field-help">Prepended to names without a registry host.</div><span class="input w-full ph">None (Docker Hub)</span></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="flex between"><div><div class="section-h">Rendering</div><div class="section-sub" style="margin:0">Software works everywhere. GPU is faster but needs <a href="#">host setup</a>.</div></div><span class="badge ok">6 / 6 runtimes match</span></div>
+              <div class="grid2 mt16">
+                <div class="panel" style="background:hsl(154 70% 54% / 0.10); box-shadow: inset 0 0 0 1px hsl(154 70% 54% / 0.5)"><div class="flex between"><b style="font-weight:500">Software</b><span class="badge acc plain">Current</span></div><p class="small muted mt8">CPU rendering with SwiftShader. No host requirements.</p></div>
+                <div class="panel" style="background:var(--control)"><b style="font-weight:500">GPU</b><p class="small muted mt8">Host GPU through virgl or the native driver. Needs <code>/dev/dri</code> on the host.</p></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="section-h">Lifecycle <span class="diff">● changed</span></div>
+              <div class="section-sub">When idle apps stop and what stopping removes.</div>
+              <div class="rows" style="margin: 0 -20px -20px">
+                <div class="row"><div><div class="lbl">Stop inactive apps after</div><div class="help">Was <s>15 minutes</s>. Apps can override this.</div></div><div class="ctl"><span class="input w-s" style="box-shadow: inset 0 0 0 1px var(--warn)">30</span><span class="unit">minutes</span></div></div>
+                <div class="row"><div><div class="lbl">Free Docker resources on stop</div><div class="help">Container, network and temporary volumes. Profiles are kept.</div></div><div class="ctl"><span class="toggle"></span></div></div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="section-h">Uploads <span class="diff">● changed</span></div>
+              <div class="rows" style="margin: 8px -20px -20px">
+                <div class="row"><div><div class="lbl">Maximum APK size</div><div class="help">Was <s>100 MB</s>.</div></div><div class="ctl"><span class="input w-s" style="box-shadow: inset 0 0 0 1px var(--warn)">250</span><span class="unit">MB</span></div></div>
+              </div>
+            </div>
+            <div class="panel tone-danger">
+              <div class="section-h danger-t">Data removal</div>
+              <div class="rows" style="margin: 8px -20px -20px">
+                <div class="row"><div><div class="lbl">Delete app data when an app is removed</div><div class="help">Persistent storage and stored APKs. Cannot be undone.</div></div><div class="ctl"><span class="toggle on"></span></div></div>
+                <div class="row"><div><div class="lbl">Reset this page to defaults</div><div class="help">Discards unsaved edits, then restores built-in values.</div></div><div class="ctl"><span class="btn sm danger-ghost">Reset…</span></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: more chrome than A. Worth it once the page has six or more sections.</p>
+  </section>
+
+  <!-- ================= Proposal C ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>C</span>Form with an impact rail</h2>
+        <p class="tag">Answers "what will this change do to my running devices?" before you press Save.</p>
+      </div>
+      <ul>
+        <li>Left: the form as in A. Right: a <b>sticky "What happens on save" rail</b>.</li>
+        <li>The rail lists <b>affected runtimes</b> (e.g. 4 running apps need a restart for GPU) and offers <b>"Restart after save"</b>.</li>
+        <li>Runtime health (image pulled, drift) lives in the rail, so the form stays pure input.</li>
+        <li>Rail footer: <b>last maintenance run</b> with a link to Maintenance, replacing the embedded buttons.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Android defaults</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Android defaults</h3><p>Apply to every Android app that doesn't override them.</p></div></div>
+        <div style="display:grid; grid-template-columns: minmax(0,1fr) 320px; gap: 20px; align-items:start">
+          <div>
+            <div class="panel flush rows">
+              <div class="row" style="padding-top:18px"><div class="section-h" style="margin:0">Runtime image</div><div></div></div>
+              <div class="row"><div><div class="lbl">Default image</div><div class="help">Used when an app has no override.</div></div><div class="ctl"><span class="select input w-l mono">redroid/redroid:14.0.0-latest</span></div></div>
+              <div class="row"><div><div class="lbl">Registry prefix</div><div class="help">Optional host for bare image names.</div></div><div class="ctl"><span class="input w-l ph">None (Docker Hub)</span></div></div>
+            </div>
+            <div class="panel flush rows">
+              <div class="row" style="padding-top:18px"><div class="section-h" style="margin:0">Rendering</div><div></div></div>
+              <div class="row"><div><div class="lbl">Rendering mode</div><div class="help">GPU needs <a href="#">host setup</a>.</div></div><div class="ctl"><span class="seg"><span>Software</span><span class="on">GPU</span></span></div></div>
+            </div>
+            <div class="panel flush rows">
+              <div class="row" style="padding-top:18px"><div class="section-h" style="margin:0">Lifecycle and uploads</div><div></div></div>
+              <div class="row"><div><div class="lbl">Stop inactive apps after</div></div><div class="ctl"><span class="input w-s">15</span><span class="unit">minutes</span></div></div>
+              <div class="row"><div><div class="lbl">Free Docker resources on stop</div><div class="help">Profiles are kept.</div></div><div class="ctl"><span class="toggle"></span></div></div>
+              <div class="row"><div><div class="lbl">Maximum APK size</div></div><div class="ctl"><span class="input w-s">100</span><span class="unit">MB</span></div></div>
+              <div class="row"><div><div class="lbl danger-t">Delete app data when an app is removed</div><div class="help">Permanent. Includes stored APKs.</div></div><div class="ctl"><span class="toggle on"></span></div></div>
+            </div>
+          </div>
+
+          <aside style="position:sticky; top:0">
+            <div class="panel" style="background:var(--panel)">
+              <div class="section-h">What happens on save</div>
+              <div class="hr" style="margin:12px 0"></div>
+              <div class="flex" style="align-items:flex-start"><span class="icon">⚙︎</span><div><div class="field-lbl">Rendering: Software → GPU</div><p class="small muted">New starts use GPU. 4 running apps keep Software until restarted.</p></div></div>
+              <div class="callout mt12" style="background:var(--editor)"><span class="toggle"></span><div><b>Restart running apps after save</b><br>abc, ooo, Selgros test, tablet. Profiles are kept.</div></div>
+              <div class="hr"></div>
+              <div class="eyebrow" style="margin-top:0">Runtime state</div>
+              <div class="flex between small"><span class="muted">Runtimes</span><span>6</span></div>
+              <div class="flex between small mt8"><span class="muted">Match saved settings</span><span class="ok-t">6</span></div>
+              <div class="flex between small mt8"><span class="muted">Default image</span><span class="ok-t">Pulled · 2.1 GB</span></div>
+              <div class="hr"></div>
+              <div class="eyebrow" style="margin-top:0">Housekeeping</div>
+              <p class="small muted">Last cleanup 03:00 today, 1.4 GB freed.</p>
+              <a class="small" href="#">Open Maintenance →</a>
+              <div class="flex mt16" style="justify-content:flex-end"><span class="btn sm ghost">Discard</span><span class="btn sm primary">Save 1 change</span></div>
+            </div>
+            <p class="small subtle mt12" style="padding: 0 6px"><a href="#" class="danger-t">Reset this page to defaults…</a></p>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: needs a preview endpoint for "affected runtimes". The rail collapses under the form below 64rem.</p>
+  </section>
+</div>
+</body>
+</html>

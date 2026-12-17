@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 16 16" role="img" aria-label="Rebroid fold">
+  <defs>
+    <radialGradient id="tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#165f3f"/>
+      <stop offset=".48" stop-color="#092519"/>
+      <stop offset="1" stop-color="#040c09"/>
+    </radialGradient>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="5" y1="1" x2="11" y2="15">
+      <stop stop-color="#87f2c4"/>
+      <stop offset=".4" stop-color="#31dd93"/>
+      <stop offset=".8" stop-color="#22b475"/>
+      <stop offset="1" stop-color="#1c925f"/>
+    </linearGradient>
+    <linearGradient id="crease" gradientUnits="userSpaceOnUse" x1="3" y1="11.5" x2="10" y2="4">
+      <stop stop-color="#22b475"/>
+      <stop offset=".5" stop-color="#91f3c8"/>
+      <stop offset="1" stop-color="#c3f9e1"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M4.6 0h6.8Q16 0 16 4.6v6.8Q16 16 11.4 16H4.6Q0 16 0 11.4V4.6Q0 0 4.6 0Z"/>
+  <g transform="translate(1.68 1.68) scale(0.790)">
+    <path d="M3 11V5Q3 1.15 6.5 3.3L12.1 6.55Q14.55 8 12.1 9.45L6.5 12.7Q3 14.85 3 11Z" fill="none" stroke="url(#accent)" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M3 11Q3 8.9 5.29 7.59L9.34 4.93" fill="none" stroke="url(#crease)" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+</svg>

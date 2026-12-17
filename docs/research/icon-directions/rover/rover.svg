@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="512" height="512" role="img" aria-label="Rebroid">
+  <defs>
+    <linearGradient id="juice" gradientUnits="userSpaceOnUse" x1="5" y1="1" x2="10.3" y2="15.3">
+      <stop stop-color="#f0ff97"/>
+      <stop offset=".31" stop-color="#c1ff46"/>
+      <stop offset=".66" stop-color="#86fc53"/>
+      <stop offset="1" stop-color="#27e6a1"/>
+    </linearGradient>
+    <radialGradient id="ink" cx="0" cy="0" r="115%">
+      <stop stop-color="#343943"/>
+      <stop offset=".55" stop-color="#171a23"/>
+      <stop offset="1" stop-color="#090a10"/>
+    </radialGradient>
+  </defs>
+  <rect width="16" height="16" rx="3.85" fill="url(#ink)"/>
+  <g transform="translate(.94 .96) scale(.88)">
+    <path d="M5.4 4.1L4 2M10.5 4.1L12 2" stroke="url(#juice)" stroke-width="1.55" stroke-linecap="round"/>
+    <path fill="url(#juice)" d="M2.55 5.3Q2.73 3.2 4.77 3.2H10.1C14.82 3.2 15.6 8.31 11.98 9.9Q11.59 10.08 11.94 10.46L13.68 12.42C14.56 13.43 13.94 14.34 12.91 14.34H11Q10.11 14.34 9.45 13.54L7.26 10.83Q6.55 9.99 6.44 11.07L6.28 12.75Q6.1 14.34 4.55 14.34H3.24Q1.59 14.34 1.76 12.68Z"/>
+    <path stroke="#11141d" stroke-width="2" stroke-linecap="round" d="M6.13 6.04V7.04M10.14 6.04V7.04"/>
+  </g>
+</svg>

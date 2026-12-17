@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 16 16" role="img" aria-label="Rebroid relay">
+  <defs>
+    <radialGradient id="tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#165f3f"/>
+      <stop offset=".48" stop-color="#092519"/>
+      <stop offset="1" stop-color="#040c09"/>
+    </radialGradient>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="5" y1="1" x2="11" y2="15">
+      <stop stop-color="#87f2c4"/>
+      <stop offset=".4" stop-color="#31dd93"/>
+      <stop offset=".8" stop-color="#22b475"/>
+      <stop offset="1" stop-color="#1c925f"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M4.6 0h6.8Q16 0 16 4.6v6.8Q16 16 11.4 16H4.6Q0 16 0 11.4V4.6Q0 0 4.6 0Z"/>
+  <g transform="translate(1.68 1.68) scale(0.790)">
+    <g transform="rotate(-32 8 8)">
+    <path d="M2.4 8.9V7.45Q2.4 3.75 5.8 3.75H10.25" fill="none" stroke="url(#accent)" stroke-width="3.1" stroke-linecap="round"/>
+    <path d="M13.6 7.1V8.55Q13.6 12.25 10.2 12.25H5.75" fill="none" stroke="url(#accent)" stroke-width="3.1" stroke-linecap="round"/>
+    </g>
+    <circle cx="8" cy="8" r="1.8" fill="#91f3c8"/>
+  </g>
+</svg>

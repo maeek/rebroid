@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Rebroid Echo Duo">
+  <defs>
+    <radialGradient id="tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#5b3789"/>
+      <stop offset=".46" stop-color="#2b134c"/>
+      <stop offset="1" stop-color="#060211"/>
+    </radialGradient>
+    <linearGradient id="mark" gradientUnits="userSpaceOnUse" x1="140" y1="115" x2="300" y2="419">
+      <stop offset="0" stop-color="#ecd6ff"/>
+      <stop offset="0.5" stop-color="#c591ff"/>
+      <stop offset="1" stop-color="#853df3"/>
+    </linearGradient>
+    <linearGradient id="back" gradientUnits="userSpaceOnUse" x1="116" y1="135" x2="180" y2="380">
+      <stop offset="0" stop-color="#853df3"/>
+      <stop offset="1" stop-color="#5b3789"/>
+    </linearGradient>
+    <linearGradient id="middle" gradientUnits="userSpaceOnUse" x1="155" y1="142" x2="255" y2="381">
+      <stop offset="0" stop-color="#c591ff"/>
+      <stop offset="0.5" stop-color="#853df3"/>
+      <stop offset="1" stop-color="#5b3789"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M143 0H369C469 0 512 43 512 143V369C512 469 469 512 369 512H143C43 512 0 469 0 369V143C0 43 43 0 143 0Z"/>
+  <rect x="119" y="151" width="182" height="244" rx="52" transform="rotate(-13 210 273)" fill="url(#middle)"/>
+  <g transform="rotate(9 301 263)">
+    <path fill="url(#mark)" d="M206 187Q206 167 222 149Q229 141 223 129L216 115C208 98 230 86 240 103L249 118Q254 127 268 127H334Q348 127 353 118L362 103C372 86 394 98 386 115L379 129Q373 141 380 149Q396 167 396 187V345Q396 403 338 403H264Q206 403 206 345Z"/>
+    <circle cx="264" cy="202" r="19" fill="#060211"/>
+    <circle cx="338" cy="202" r="19" fill="#060211"/>
+  </g>
+</svg>

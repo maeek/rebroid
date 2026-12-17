@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Create virtual device: proposals</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="doc">
+  <nav class="doc-nav">
+    <a href="index.html">Overview</a>
+    <a href="android-defaults.html">Android defaults</a>
+    <a href="console-defaults.html">Console defaults</a>
+    <a href="feature-management.html">Feature management</a>
+    <a href="maintenance-tasks.html">Maintenance tasks</a>
+    <a class="on" href="create-virtual-device.html">Create virtual device</a>
+    <a href="device-configuration.html">Device configuration</a>
+  </nav>
+
+  <h1>Create virtual device</h1>
+  <p class="lede">The form works, but it never tells the user where they stand. The only action is a button in the top corner that is disabled without saying why. Defaults are shown as read-only text with a separate "Customize" disclosure. After Create, the page jumps to the device with a toast, and provisioning progress lives somewhere else.</p>
+
+  <div class="findings">
+    <div class="finding"><h2><span class="sev hi">High</span> No visible next step</h2><p>"Create virtual device" sits top-right, far from the fields. When it's disabled, nothing says what's missing. "At least 2 characters" only appears once the user is already editing the name.</p></div>
+    <div class="finding"><h2><span class="sev hi">High</span> What happens after Create is invisible</h2><p>The button says "Creating…", then "Opening…", and a toast says "Track provisioning on the app page." Creating the container, booting Android and installing the APK aren't shown as steps, and the icon is saved silently in the background.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Defaults vs. overrides are unclear</h2><p>"Android environment" shows read-only values, and "Customize" opens the same values as fields further down. Once something is changed, the summary and the fields repeat each other, and nothing marks what differs from the defaults.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Three disclosure patterns</h2><p>A "Customize" pill, a full-width chevron row ("Lifecycle and resources") and always-open sections each hide or show content differently. The user can't predict what is folded away.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Google Play compatibility appears late</h2><p>The Play services check appears only after the APK is analyzed, as a notice between sections. It decides which image to use, so it belongs next to the APK and the image.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Weight and wording</h2><p>The Name field spans 1,600px. The icon gets as much space as the APK. "Upload APK" and "Choose APK" don't say file vs. library. The page says "device" but the section is titled "Application".</p></div>
+  </div>
+
+  <div class="panel tone-info">
+    <div class="section-h">Shared across all three: what the user sees after Create</div>
+    <div class="section-sub">One fixed sequence, shown in the same place every time, so "what's next" never depends on a toast.</div>
+    <div class="progress-line">
+      <span class="done">✓ Checked settings</span><i class="sep"></i>
+      <span class="done">✓ Created container</span><i class="sep"></i>
+      <span class="on">● Booting Android… 0:24</span><i class="sep"></i>
+      <span>○ Installing APK</span><i class="sep"></i>
+      <span>○ Ready to open</span>
+    </div>
+    <p class="small muted mt12">The page opens the device straight away. On desktop the player is already on screen, so the steps show inside the player area while Android boots, and the stream replaces them when it's ready. On phones they appear as a checklist card at the top of the device page. Background work (the icon save) becomes a step too. A failure stays on its step, with the reason and a single retry. When it's done, the last step turns into an <b>Open viewer</b> button.</p>
+  </div>
+
+  <!-- ================= Proposal A ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>A</span>Settings rows with a readiness bar</h2>
+        <p class="tag">Reuses the pattern from the four admin pages: full-width sections, label left and control right, one sticky bar at the bottom.</p>
+      </div>
+      <ul>
+        <li><b>The bar is the next step.</b> It always says what's missing ("Add a name to continue"), or summarizes what will be created and offers Create.</li>
+        <li><b>Defaults are values, not text.</b> Every environment row is an editable control already set to the platform default, with a "Default" tag. Changed rows lose the tag and get the change dot.</li>
+        <li><b>Name and icon share one row</b>, like a profile; the APK gets its own section with real states (empty, uploading, analyzing, ready).</li>
+        <li><b>One disclosure pattern:</b> "Lifecycle and resources" is a row summarizing the effective limits, with a "Change" button.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Devices › <b>Create virtual device</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Create virtual device</h3><p>A separate Android environment. Add an APK now or install apps later.</p></div></div>
+
+        <div class="eyebrow">Device</div>
+        <div class="panel flush rows">
+          <div class="row"><div class="flex"><span class="icon lg acc">▦</span><div><div class="lbl">Name</div><div class="help">Shown in the device list and viewer. At least 2 characters.</div></div></div><div class="ctl"><span class="input w-l ph">e.g. Checkout testing</span><span class="btn sm ghost">Change icon</span></div></div>
+        </div>
+
+        <div class="eyebrow">App</div>
+        <div class="panel flush rows">
+          <div class="row stack">
+            <div><div class="lbl">APK <span class="subtle small">optional</span></div><div class="help">Installed on first boot. You can add apps later from the device page.</div></div>
+            <div class="drop"><span class="icon">⬡</span><div class="grow"><b>shop-release.apk</b> <span class="muted small">· com.example.shop · v4.12 · 38 MB</span><div class="flex mt8"><span class="badge warn">Needs Google Play services</span><span class="small muted">The selected image includes them. Nothing to do.</span></div></div><span class="btn sm ghost">Replace</span><span class="btn sm ghost">Remove</span></div>
+          </div>
+        </div>
+
+        <div class="eyebrow">Android environment</div>
+        <div class="panel flush rows">
+          <div class="row"><div><div class="lbl">Android image <span class="badge plain">Default</span></div><div class="help">Android 14 with Google Play services.</div></div><div class="ctl"><span class="select input w-l mono">redroid/redroid:14.0.0-latest</span></div></div>
+          <div class="row"><div class="flex"><div><div class="lbl">Display <span class="diff">● Changed</span></div><div class="help">Tablet · 1600 × 2560 px · 320 dpi</div></div></div><div class="ctl"><span class="seg"><span>Phone</span><span class="on">Tablet</span><span>Custom</span></span></div></div>
+          <div class="row"><div><div class="lbl">Outbound traffic <span class="badge plain">Default</span></div><div class="help">Only destinations an administrator approved. <a href="#">See list</a></div></div><div class="ctl"><span class="seg"><span class="on">Approved only</span><span>Unrestricted</span></span></div></div>
+          <div class="row"><div><div class="lbl">Lifecycle and resources</div><div class="help">Stops after 15 min idle · 4 GB memory · 2 CPUs · platform defaults</div></div><div class="ctl"><span class="btn sm outline">Change</span></div></div>
+        </div>
+
+        <div class="state-label">Bar while incomplete</div>
+        <div class="createbar"><span class="grow"><span class="warn-t">●</span> Add a name to continue</span><span class="btn ghost">Cancel</span><span class="btn primary disabled">Create device</span></div>
+        <div class="state-label">Bar when ready</div>
+        <div class="createbar"><span class="grow"><b>Ready.</b> Android 14 · Tablet · approved traffic only · installs shop-release.apk</span><span class="btn ghost">Cancel</span><span class="btn primary">Create device</span></div>
+        <div class="state-label">Bar after Create (then the device page takes over)</div>
+        <div class="createbar"><span class="grow"><span class="progress-line"><span class="done">✓ Checked</span><i class="sep"></i><span class="on">● Creating container…</span></span></span><span class="btn primary disabled">Creating…</span></div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: the summary sits in one line at the bottom, so a long APK name or custom display gets truncated. It's still the most consistent with the pages you just approved, and it works the same on phones.</p>
+  </section>
+
+  <!-- ================= Proposal B ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>B</span>Three short steps</h2>
+        <p class="tag">A guided flow for people who create devices rarely. Each step asks one question and names the next step.</p>
+      </div>
+      <ul>
+        <li><b>1 · App:</b> drop an APK, pick one from the library, or "Start without an app". The Play services check answers right there.</li>
+        <li><b>2 · Device:</b> name, display and traffic, with the defaults preselected. Most people just press Next.</li>
+        <li><b>3 · Review:</b> one summary of what will be created and what happens next, then Create.</li>
+        <li>The stepper keeps completed steps as <b>editable summaries</b>, and the footer always names the next step ("Next: Device").</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Devices › <b>Create virtual device</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Create virtual device</h3><p>Step 2 of 3: set up the device.</p></div></div>
+        <div class="with-subnav">
+          <nav class="steps">
+            <div class="step done"><span class="n">✓</span><div><div class="t">App</div><div class="s">shop-release.apk · v4.12</div></div></div>
+            <div class="step on"><span class="n">2</span><div><div class="t">Device</div><div class="s">Name, display, traffic</div></div></div>
+            <div class="step"><span class="n">3</span><div><div class="t">Review and create</div><div class="s">Check, then start</div></div></div>
+          </nav>
+          <div>
+            <div class="panel flush rows">
+              <div class="row"><div class="flex"><span class="icon lg acc">▦</span><div><div class="lbl">Name</div><div class="help">Suggested from the APK. Change it if you'll create more than one.</div></div></div><div class="ctl"><span class="input w-l">Shop</span></div></div>
+              <div class="row stack">
+                <div><div class="lbl">Display</div><div class="help">What the app sees as the screen. You can change it later.</div></div>
+                <div class="grid3">
+                  <div class="drop" style="box-shadow: inset 0 0 0 1.5px var(--primary)"><span class="icon acc">▯</span><div class="grow"><b>Phone</b><div class="small muted">1080 × 2340 · 440 dpi</div></div></div>
+                  <div class="drop"><span class="icon">▭</span><div class="grow"><b>Tablet</b><div class="small muted">1600 × 2560 · 320 dpi</div></div></div>
+                  <div class="drop"><span class="icon">⌗</span><div class="grow"><b>Custom</b><div class="small muted">Set size and density</div></div></div>
+                </div>
+              </div>
+              <div class="row"><div><div class="lbl">Outbound traffic</div><div class="help">Approved destinations only, set by your administrator.</div></div><div class="ctl"><span class="seg"><span class="on">Approved only</span><span>Unrestricted</span></span></div></div>
+              <div class="row"><div><div class="lbl">Image, memory and CPU</div><div class="help">Android 14 with Play services · 4 GB · 2 CPUs</div></div><div class="ctl"><span class="btn sm outline">Change</span></div></div>
+            </div>
+            <div class="createbar"><span class="btn ghost">Back</span><span class="grow"></span><span class="small muted">Next: review what will be created</span><span class="btn primary">Next: Review</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: experienced users who just need "another phone" have to click through three screens. Mitigate it with "Create with defaults" on step 1 once an APK is chosen. It's also the furthest from the single-page pattern you approved for the admin pages.</p>
+  </section>
+
+  <!-- ================= Proposal C ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>C</span>Form with a live summary card (recommended)</h2>
+        <p class="tag">Uses the wide screen: the form on the left, and on the right a sticky card showing what will exist, what's still missing and what happens after Create.</p>
+      </div>
+      <ul>
+        <li><b>Live preview:</b> the phone or tablet renders at the chosen display, with the icon and name on its home screen.</li>
+        <li><b>Checklist instead of a mystery disabled button.</b> Required items show as to-dos, optional ones as "optional", and warnings link to the field.</li>
+        <li><b>Create lives in the card</b>, under "What happens next", so the user reads the outcome before committing.</li>
+        <li>Below about 1,100px the card collapses into the readiness bar from A, so it's the same design at two widths.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Devices › <b>Create virtual device</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Create virtual device</h3><p>A separate Android environment. Add an APK now or install apps later.</p></div></div>
+        <div class="split">
+          <div>
+            <div class="eyebrow">Device</div>
+            <div class="panel flush rows">
+              <div class="row"><div class="flex"><span class="icon lg acc">▦</span><div><div class="lbl">Name</div><div class="help">Shown in the device list and viewer.</div></div></div><div class="ctl"><span class="input w-l ph">e.g. Checkout testing</span><span class="btn sm ghost">Change icon</span></div></div>
+            </div>
+
+            <div class="eyebrow">App</div>
+            <div class="panel flush rows">
+              <div class="row stack">
+                <div><div class="lbl">APK <span class="subtle small">optional</span></div><div class="help">Installed on first boot.</div></div>
+                <div class="state-label" style="margin-top: 4px">Empty</div>
+                <div class="drop dashed"><span class="icon">⬡</span><div class="grow"><b>Drop an APK here</b><div class="small muted">or</div></div><span class="btn sm outline">Upload file</span><span class="btn sm outline">Choose from library</span></div>
+                <div class="state-label" style="margin-top: 4px">Uploading and analyzing</div>
+                <div class="drop"><span class="icon">⬡</span><div class="grow"><b>shop-release.apk</b> <span class="muted small">· analyzing… 38 MB</span><div class="bar"><b style="width: 64%"></b></div></div><span class="btn sm ghost">Cancel</span></div>
+              </div>
+            </div>
+
+            <div class="eyebrow">Android environment</div>
+            <div class="panel flush rows">
+              <div class="row"><div><div class="lbl">Android image <span class="badge plain">Default</span></div><div class="help">Android 14 with Google Play services.</div></div><div class="ctl"><span class="select input w-l mono">redroid/redroid:14.0.0-latest</span></div></div>
+              <div class="row"><div><div class="lbl">Display <span class="badge plain">Default</span></div><div class="help">Phone · 1080 × 2340 px · 440 dpi</div></div><div class="ctl"><span class="seg"><span class="on">Phone</span><span>Tablet</span><span>Custom</span></span></div></div>
+              <div class="row"><div><div class="lbl">Outbound traffic <span class="badge plain">Default</span></div><div class="help">Only destinations an administrator approved.</div></div><div class="ctl"><span class="seg"><span class="on">Approved only</span><span>Unrestricted</span></span></div></div>
+              <div class="row"><div><div class="lbl">Lifecycle and resources</div><div class="help">Stops after 15 min idle · 4 GB memory · 2 CPUs</div></div><div class="ctl"><span class="btn sm outline">Change</span></div></div>
+            </div>
+          </div>
+
+          <aside class="panel sticky-card">
+            <div class="flex" style="align-items: flex-start; gap: 16px">
+              <div class="phone"><div class="app"><i>▦</i>Untitled</div></div>
+              <div>
+                <div class="section-h">New device</div>
+                <div class="section-sub">Android 14 · Phone<br>Approved traffic only</div>
+                <span class="summary-chip">Display <b>1080 × 2340</b></span>
+              </div>
+            </div>
+            <div class="hr"></div>
+            <div class="checks">
+              <div><span class="todo">○</span><span>Add a name <span class="muted small">· required</span></span></div>
+              <div><span class="warn">●</span><span>APK is still being analyzed <span class="muted small">· you can create now; it installs when ready</span></span></div>
+              <div><span class="ok">✓</span><span>Image includes Google Play services</span></div>
+              <div><span class="ok">✓</span><span>Within your device limit <span class="muted small">· 3 of 5 in use</span></span></div>
+            </div>
+            <div class="hr"></div>
+            <div class="small muted">What happens next</div>
+            <div class="small mt8">Rebroid creates the container and boots Android (about a minute), then installs the APK. You'll follow it on the device page.</div>
+            <div class="mt16 flex"><span class="btn primary disabled" style="flex: 1; justify-content: center">Create device</span></div>
+            <div class="small subtle mt8" style="text-align: center">Add a name to continue</div>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: it needs a "device limit" and a boot-time estimate from the server. Without them, drop those two lines and the card still works. The preview duplicates the Display row, so keep it small.</p>
+  </section>
+
+  <!-- ================= Phones ================= -->
+  <section class="proposal" id="phones">
+    <div class="proposal-head">
+      <div>
+        <h2><span>📱</span>On phones (390px)</h2>
+        <p class="tag">Same content and order as on desktop. Each proposal keeps exactly one place that names the next step, and it sits right above the bottom navigation, under your thumb.</p>
+      </div>
+      <ul>
+        <li><b>Rows stack:</b> label and help on top, a full-width control under them. Segmented controls stretch so every option is easy to tap.</li>
+        <li><b>The page header stays minimal:</b> breadcrumb and a close button. The title lives in the breadcrumb, as on the list pages.</li>
+        <li><b>The bar never covers a field:</b> the page reserves space at the bottom so the last row can scroll above it.</li>
+        <li><b>C on phones is A plus a sheet.</b> Tapping the bar opens the summary card as a bottom sheet.</li>
+      </ul>
+    </div>
+
+    <div class="phones">
+      <!-- A incomplete -->
+      <figure>
+        <div class="mframe">
+          <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+          <div class="mhead"><span class="crumb">⌂ › <b>Create virtual device</b></span><span class="btn sm ghost">✕</span></div>
+          <div class="mbody">
+            <p>A separate Android environment. Add an APK now or install apps later.</p>
+            <div class="eyebrow">Device</div>
+            <div class="panel rows">
+              <div class="row"><div class="flex"><span class="icon acc">▦</span><div><div class="lbl">Name</div><div class="help">At least 2 characters.</div></div><span class="btn sm ghost" style="margin-left:auto">Icon</span></div><span class="input w-l ph">e.g. Checkout testing</span></div>
+            </div>
+            <div class="eyebrow">App</div>
+            <div class="panel rows">
+              <div class="row"><div><div class="lbl">APK <span class="subtle small">optional</span></div><div class="help">Installed on first boot.</div></div><div class="drop dashed"><span class="icon">⬡</span><div class="grow"><b>None</b></div><span class="btn sm outline">Upload</span><span class="btn sm outline">Library</span></div></div>
+            </div>
+            <div class="eyebrow">Android environment</div>
+            <div class="panel rows">
+              <div class="row"><div><div class="lbl">Android image <span class="badge plain">Default</span></div><div class="help">Android 14 with Google Play services.</div></div><span class="select input mono">redroid:14.0.0-latest</span></div>
+            </div>
+          </div>
+          <div class="mfoot"><div class="mbar"><span class="grow"><span class="warn-t">●</span> Add a name to continue</span><span class="btn sm primary disabled">Create</span></div></div>
+          <div class="mnav"><span><i></i>Devices</span><span><i></i>Workflows</span><span><i></i>Shortcuts</span><span><i></i>More</span></div>
+        </div>
+        <figcaption><b>A · Incomplete</b>The bar says what's missing. Tapping its text jumps to that field.</figcaption>
+      </figure>
+
+      <!-- A ready, scrolled -->
+      <figure>
+        <div class="mframe">
+          <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+          <div class="mhead"><span class="crumb">⌂ › <b>Create virtual device</b></span><span class="btn sm ghost">✕</span></div>
+          <div class="mbody">
+            <div class="eyebrow" style="margin-top:2px">Android environment</div>
+            <div class="panel rows">
+              <div class="row"><div><div class="lbl">Display <span class="diff">● Changed</span></div><div class="help">Tablet · 1600 × 2560 px · 320 dpi</div></div><span class="seg"><span>Phone</span><span class="on">Tablet</span><span>Custom</span></span></div>
+              <div class="row"><div><div class="lbl">Outbound traffic <span class="badge plain">Default</span></div><div class="help">Only destinations an administrator approved.</div></div><span class="seg"><span class="on">Approved only</span><span>Unrestricted</span></span></div>
+              <div class="row inline"><div><div class="lbl">Lifecycle and resources</div><div class="help">15 min idle · 4 GB · 2 CPUs</div></div><span class="btn sm outline">Change</span></div>
+            </div>
+          </div>
+          <div class="mfoot"><div class="mbar"><span class="grow"><b>Ready.</b> Android 14 · Tablet · approved traffic</span><span class="btn sm primary">Create</span></div></div>
+          <div class="mnav"><span><i></i>Devices</span><span><i></i>Workflows</span><span><i></i>Shortcuts</span><span><i></i>More</span></div>
+        </div>
+        <figcaption><b>A · Ready</b>The summary truncates on a phone. That's acceptable because each row above already shows its value.</figcaption>
+      </figure>
+
+      <!-- B step 1 -->
+      <figure>
+        <div class="mframe">
+          <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+          <div class="mhead"><span class="crumb">⌂ › <b>Create virtual device</b></span><span class="btn sm ghost">✕</span></div>
+          <div class="mbody">
+            <div class="stepper"><i class="on"></i><i></i><i></i></div>
+            <div class="small muted">Step 1 of 3</div>
+            <h3 style="font-size:20px;margin:4px 0 4px">Which app should it run?</h3>
+            <p>You can skip this and install apps later.</p>
+            <div class="panel rows">
+              <div class="row"><div class="drop dashed" style="flex-direction:column;align-items:stretch;text-align:center;padding:22px 12px"><div><span class="icon lg" style="margin:0 auto 8px">⬡</span><b>Upload an APK</b><div class="small muted">Up to 100 MB</div></div></div></div>
+              <div class="row inline"><div><div class="lbl">Choose from library</div><div class="help">12 APKs uploaded before</div></div><span class="btn sm outline">Browse</span></div>
+              <div class="row inline"><div><div class="lbl">Start without an app</div><div class="help">A clean Android device</div></div><span class="btn sm outline">Select</span></div>
+            </div>
+          </div>
+          <div class="mfoot"><span class="btn primary" style="justify-content:center">Next: Device</span></div>
+          <div class="mnav"><span><i></i>Devices</span><span><i></i>Workflows</span><span><i></i>Shortcuts</span><span><i></i>More</span></div>
+        </div>
+        <figcaption><b>B · Step 1</b>One question per screen fits phones best. The footer button names the next step.</figcaption>
+      </figure>
+
+      <!-- B step 3 -->
+      <figure>
+        <div class="mframe">
+          <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+          <div class="mhead"><span class="crumb">⌂ › <b>Create virtual device</b></span><span class="btn sm ghost">✕</span></div>
+          <div class="mbody">
+            <div class="stepper"><i class="done"></i><i class="done"></i><i class="on"></i></div>
+            <div class="small muted">Step 3 of 3</div>
+            <h3 style="font-size:20px;margin:4px 0 12px">Review and create</h3>
+            <div class="panel rows">
+              <div class="row inline"><div><div class="lbl">App</div><div class="help">shop-release.apk · v4.12</div></div><span class="btn sm ghost">Edit</span></div>
+              <div class="row inline"><div><div class="lbl">Device</div><div class="help">Shop · Tablet · approved traffic</div></div><span class="btn sm ghost">Edit</span></div>
+              <div class="row inline"><div><div class="lbl">Image and limits</div><div class="help">Android 14 + Play · 4 GB · 2 CPUs</div></div><span class="btn sm ghost">Edit</span></div>
+            </div>
+            <div class="callout mt12"><span>⏱</span><div><b>Next:</b> Rebroid boots Android (about a minute), then installs the APK. You'll follow it on the device page.</div></div>
+          </div>
+          <div class="mfoot"><div class="flex"><span class="btn ghost">Back</span><span class="btn primary" style="flex:1;justify-content:center">Create device</span></div></div>
+          <div class="mnav"><span><i></i>Devices</span><span><i></i>Workflows</span><span><i></i>Shortcuts</span><span><i></i>More</span></div>
+        </div>
+        <figcaption><b>B · Review</b>Each summary row jumps back to its step. Nothing is created until this button.</figcaption>
+      </figure>
+
+      <!-- C collapsed -->
+      <figure>
+        <div class="mframe">
+          <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+          <div class="mhead"><span class="crumb">⌂ › <b>Create virtual device</b></span><span class="btn sm ghost">✕</span></div>
+          <div class="mbody">
+            <p>A separate Android environment. Add an APK now or install apps later.</p>
+            <div class="eyebrow">Device</div>
+            <div class="panel rows">
+              <div class="row"><div class="flex"><span class="icon acc">▦</span><div><div class="lbl">Name</div><div class="help">At least 2 characters.</div></div><span class="btn sm ghost" style="margin-left:auto">Icon</span></div><span class="input w-l">Shop</span></div>
+            </div>
+            <div class="eyebrow">App</div>
+            <div class="panel rows">
+              <div class="row"><div><div class="lbl">APK <span class="subtle small">optional</span></div></div><div class="drop"><span class="icon">⬡</span><div class="grow"><b>shop-release.apk</b><div class="small muted">Analyzing… 38 MB</div><div class="bar"><b style="width:64%"></b></div></div></div></div>
+            </div>
+          </div>
+          <div class="mfoot"><div class="mbar"><span class="grow"><span class="warn-t">●</span> <b>1 note</b> · Android 14 · Phone</span><span class="btn sm ghost">⌃</span><span class="btn sm primary">Create</span></div></div>
+          <div class="mnav"><span><i></i>Devices</span><span><i></i>Workflows</span><span><i></i>Shortcuts</span><span><i></i>More</span></div>
+        </div>
+        <figcaption><b>C · Bar</b>All desktop sections follow below; only the top of the scroll is shown. The summary card folds into A's bar. The count shows how many checklist items need attention; ⌃ opens the sheet.</figcaption>
+      </figure>
+
+      <!-- C sheet -->
+      <figure>
+        <div class="mframe">
+          <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+          <div class="mhead"><span class="crumb">⌂ › <b>Create virtual device</b></span><span class="btn sm ghost">✕</span></div>
+          <div class="mbody"><p>A separate Android environment…</p></div>
+          <div class="scrim"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div class="flex" style="align-items:flex-start;gap:14px">
+              <div class="phone"><div class="app"><i>▦</i>Shop</div></div>
+              <div><div class="section-h">Shop</div><div class="section-sub">Android 14 · Phone<br>Approved traffic only<br>4 GB · 2 CPUs</div></div>
+            </div>
+            <div class="hr"></div>
+            <div class="checks">
+              <div><span class="ok">✓</span><span>Name</span></div>
+              <div><span class="warn">●</span><span>APK still analyzing <span class="muted small">· it installs when ready</span></span></div>
+              <div><span class="ok">✓</span><span>Image includes Google Play services</span></div>
+              <div><span class="ok">✓</span><span>3 of 5 devices in use</span></div>
+            </div>
+            <div class="hr"></div>
+            <div class="small muted">What happens next</div>
+            <div class="small mt8">Rebroid creates the container and boots Android (about a minute), then installs the APK.</div>
+            <div class="mt16 flex"><span class="btn primary" style="flex:1;justify-content:center">Create device</span></div>
+          </div>
+        </div>
+        <figcaption><b>C · Summary sheet</b>The desktop card, unchanged, as a bottom sheet. Swipe down to return to the form.</figcaption>
+      </figure>
+
+      <!-- After create -->
+      <figure>
+        <div class="mframe">
+          <div class="status"><span>9:41</span><span>●●● 5G ▮</span></div>
+          <div class="mhead"><span class="crumb">⌂ › <b>Shop</b></span><span class="btn sm ghost">⋯</span></div>
+          <div class="mbody">
+            <div class="flex" style="margin:4px 0 14px"><span class="icon lg acc">▦</span><div><div class="lbl" style="font-weight:500">Shop</div><div class="small muted">Android 14 · Phone</div></div><span class="badge info" style="margin-left:auto">Starting</span></div>
+            <div class="panel" style="padding:14px">
+              <div class="section-h">Setting up your device</div>
+              <div class="section-sub">You can leave this page. It keeps going.</div>
+              <div class="vstep done"><span class="dot">✓</span><div><b style="font-weight:500">Checked settings</b></div></div>
+              <div class="vstep done"><span class="dot">✓</span><div><b style="font-weight:500">Created container</b></div></div>
+              <div class="vstep on"><span class="dot">3</span><div><b style="font-weight:500">Booting Android</b><div class="small muted">0:24 · usually under a minute</div><div class="bar"><b style="width:45%"></b></div></div></div>
+              <div class="vstep"><span class="dot">4</span><div class="muted">Installing shop-release.apk</div></div>
+              <div class="vstep"><span class="dot">5</span><div class="muted">Saving icon</div></div>
+              <div class="hr" style="margin:10px 0"></div>
+              <span class="btn primary disabled" style="width:100%;justify-content:center">Open viewer</span>
+              <div class="small subtle mt8" style="text-align:center">Available when Android is ready</div>
+            </div>
+          </div>
+          <div class="mnav"><span><i></i>Devices</span><span><i></i>Workflows</span><span><i></i>Shortcuts</span><span><i></i>More</span></div>
+        </div>
+        <figcaption><b>After Create (all proposals)</b>The device page opens with the checklist on top. The final action is already visible, but disabled with a reason until Android is ready.</figcaption>
+      </figure>
+    </div>
+    <p class="tradeoff">On phones, B is strongest for first-time use because one question per screen suits small screens. C is closest to desktop: one form, one bar, and the details one tap away. A is C without the sheet.</p>
+  </section>
+
+  <div class="panel mt24">
+    <div class="section-h">Recommendation</div>
+    <p class="muted"><b>Decision: C.</b> On phones every section from desktop is present; the mockups show only the first screen of the scroll.  It shares A's rows and readiness bar, so phones get A for free, and both follow the save model you just approved: one primary action at the bottom that explains itself. Do the shared post-create checklist first: it fixes "what is happening now" for every way of creating a device, connected physical devices included. Keep B in reserve. If onboarding data shows first-time users stalling on this page, add the three steps as a first-run mode.</p>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Platform settings UX review</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="doc">
+  <nav class="doc-nav">
+    <a class="on" href="index.html">Overview</a>
+    <a href="android-defaults.html">Android defaults</a>
+    <a href="console-defaults.html">Console defaults</a>
+    <a href="feature-management.html">Feature management</a>
+    <a href="maintenance-tasks.html">Maintenance tasks</a>
+    <a href="create-virtual-device.html">Create virtual device</a>
+    <a href="device-configuration.html">Device configuration</a>
+  </nav>
+
+  <h1>Platform settings: UX review</h1>
+  <p class="lede">Four pages under <b>Administration → Platform settings</b>, reviewed together because most of the confusion comes from how they relate to each other, not from any one page. Each page has its own file with findings and three static proposals.</p>
+
+  <div class="eyebrow">Problems that span all four pages</div>
+  <div class="findings">
+    <div class="finding"><h2><span class="sev hi">High</span> Two save models on one page</h2><p>Android defaults has a page Save/Discard, but its Maintenance and Restore controls act immediately. Feature management and Maintenance tasks save every toggle immediately. Nothing tells the user which kind of control they are touching.</p></div>
+    <div class="finding"><h2><span class="sev hi">High</span> Docker cleanup lives in two places</h2><p>"Dangling images / Stopped containers / Networks / Volumes / Full cleanup" are one-off buttons on Android defaults and scheduled tasks on Maintenance tasks. Same job, different names ("Prune" vs "Clean up"), different pages.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Inconsistent action labels</h2><p>"Discard changes / Save" vs "Restore defaults / Save defaults". "Restore defaults" means reset-to-factory on one page and lives in a danger-ish row on the other.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Breadcrumbs don't match the nav</h2><p>Maintenance tasks shows "System › Maintenance tasks" while the sidebar puts it under Platform settings. The others say "Administration ›".</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Masonry of uneven cards</h2><p>2×2 card grids pair sections of very different heights (App behavior is half empty), so the eye zig-zags and there is no reading order.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Wide controls, short values</h2><p>Inputs and sliders stretch to 1600px for values like "5" or "Low latency". Label-left / control-right rows read faster and look calmer.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Copy and casing</h2><p>"Hardware Acceleration" (title case) beside sentence case elsewhere. "Frontend defaults" is developer jargon. Explanations repeat the badge ("Active — The configured state is active").</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Filters on tiny lists</h2><p>Feature management (9 rows) and Maintenance tasks (10 rows) carry a Filters button that adds noise and nothing else.</p></div>
+  </div>
+
+  <div class="eyebrow">Suggested information architecture</div>
+  <div class="panel" style="max-width: 900px">
+    <div class="grid2" style="gap: 28px">
+      <div>
+        <div class="field-lbl">Today</div>
+        <ul class="muted small" style="padding-left: 18px; margin: 8px 0 0">
+          <li>Android defaults — runtime, cleanup, rendering, APK size, <b>+ Docker actions + factory reset</b></li>
+          <li>Console defaults — list refresh, streaming</li>
+          <li>Feature management</li>
+          <li>AI providers</li>
+          <li>Maintenance tasks — schedules (System › …)</li>
+        </ul>
+      </div>
+      <div>
+        <div class="field-lbl">Proposed</div>
+        <ul class="muted small" style="padding-left: 18px; margin: 8px 0 0">
+          <li><b style="color:var(--fg)">Android defaults</b> — form only: image, rendering, lifecycle, uploads. One save model.</li>
+          <li><b style="color:var(--fg)">Viewer &amp; console</b> — streaming quality, viewer input, list refresh.</li>
+          <li><b style="color:var(--fg)">Features</b> — grouped, with impact on disable.</li>
+          <li><b style="color:var(--fg)">Maintenance</b> — every cleanup job, both "Run now" and its schedule, grouped by what it cleans.</li>
+          <li><b style="color:var(--fg)">Reset to factory defaults</b> — one danger zone at the bottom of each defaults page, resets only that page.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="eyebrow mt24">Rules every proposal follows</div>
+  <div class="panel" style="max-width: 900px">
+    <ul class="muted small" style="padding-left: 18px; margin: 0">
+      <li>A form page has <b style="color:var(--fg)">one</b> save model: a sticky "Unsaved changes" bar appears only when something is dirty. Instant controls never live on a form page.</li>
+      <li>Single reading column, label left and control right, sections in the order an admin sets things up.</li>
+      <li>Status appears as a badge only when it is not the normal case; explanations appear only when they add something.</li>
+      <li>Destructive defaults and actions are visibly separate and say what they delete.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>

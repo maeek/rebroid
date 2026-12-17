@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 16 16" role="img" aria-label="Rebroid cadence">
+  <defs>
+    <radialGradient id="tile" cx="4%" cy="-6%" r="126%">
+      <stop stop-color="#165f3f"/>
+      <stop offset=".48" stop-color="#092519"/>
+      <stop offset="1" stop-color="#040c09"/>
+    </radialGradient>
+    <linearGradient id="accent" gradientUnits="userSpaceOnUse" x1="5" y1="1" x2="11" y2="15">
+      <stop stop-color="#87f2c4"/>
+      <stop offset=".4" stop-color="#31dd93"/>
+      <stop offset=".8" stop-color="#22b475"/>
+      <stop offset="1" stop-color="#1c925f"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M4.6 0h6.8Q16 0 16 4.6v6.8Q16 16 11.4 16H4.6Q0 16 0 11.4V4.6Q0 0 4.6 0Z"/>
+  <g transform="translate(1.56 1.56) scale(0.805)">
+    <g transform="rotate(26 8 8)">
+    <rect x="1.95" y="6.2" width="3.2" height="6.4" rx="1.6" fill="url(#accent)"/>
+    <rect x="6.4" y="2.3" width="3.2" height="11.4" rx="1.6" fill="url(#accent)"/>
+    <rect x="10.85" y="3.35" width="3.2" height="5.05" rx="1.6" fill="url(#accent)"/>
+    <circle cx="12.45" cy="11.34" r="1.6" fill="#91f3c8"/></g>
+  </g>
+</svg>

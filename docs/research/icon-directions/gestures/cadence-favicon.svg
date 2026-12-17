@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="Rebroid cadence">
+  <path fill="#07120d" d="M4.6 0h6.8Q16 0 16 4.6v6.8Q16 16 11.4 16H4.6Q0 16 0 11.4V4.6Q0 0 4.6 0Z"/>
+  <g transform="translate(0.48 0.48) scale(0.940)">
+    <g transform="rotate(26 8 8)">
+    <rect x="1.95" y="6.2" width="3.2" height="6.4" rx="1.6" fill="#22b475"/>
+    <rect x="6.4" y="2.3" width="3.2" height="11.4" rx="1.6" fill="#22b475"/>
+    <rect x="10.85" y="3.35" width="3.2" height="5.05" rx="1.6" fill="#22b475"/>
+    <circle cx="12.45" cy="11.34" r="1.6" fill="#91f3c8"/></g>
+  </g>
+</svg>

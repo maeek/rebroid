@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Maintenance tasks: proposals</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="doc">
+  <nav class="doc-nav">
+    <a href="index.html">Overview</a>
+    <a href="android-defaults.html">Android defaults</a>
+    <a href="console-defaults.html">Console defaults</a>
+    <a href="feature-management.html">Feature management</a>
+    <a class="on" href="maintenance-tasks.html">Maintenance tasks</a>
+    <a href="create-virtual-device.html">Create virtual device</a>
+    <a href="device-configuration.html">Device configuration</a>
+  </nav>
+
+  <h1>Maintenance tasks</h1>
+  <p class="lede">The page is a good base and the natural home for every cleanup action. Today it spends a quarter of the screen on four stat cards for ten rows, colours every task name green, and lists jobs alphabetically when they fall into three clear groups. It also doesn't show what a task achieved (space freed, rows removed), which is the reason to look at it.</p>
+
+  <div class="findings">
+    <div class="finding"><h2><span class="sev md">Medium</span> Stat cards don't earn their space</h2><p>Enabled + Paused = Total, so three cards say one thing. Only "Failed" matters, and only when it isn't 0. A single line or a failure banner does the job.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Alphabetical, not by purpose</h2><p>Docker pruning (5 tasks), data retention (3) and integrity repair (2) are mixed. "Full Docker cleanup" overlaps the four individual prune tasks and isn't marked as such.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Results are hidden</h2><p>"Success" says nothing about effect. "Freed 1.4 GB" or "Removed 212 runs" tells the admin whether the schedule is right.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Run now is buried</h2><p>The one-off actions on Android defaults exist because "Run now" is hidden in a ⋮ menu here. Surface it and the duplication can go.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Every name is a green link</h2><p>Ten accent-coloured names compete with the real primary action ("New task") and break the accent-for-action rule.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Breadcrumb and timezone</h2><p>"System › Maintenance tasks" doesn't match the sidebar. Times don't say which timezone they use (host or browser).</p></div>
+  </div>
+
+  <!-- ================= Proposal A ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>A</span>Grouped table with results</h2>
+        <p class="tag">Smallest change: same table, better structure.</p>
+      </div>
+      <ul>
+        <li>Stat cards become a <b>one-line summary</b>; a red banner appears only if something failed.</li>
+        <li>Rows <b>grouped</b>: Docker cleanup, Data retention, Integrity.</li>
+        <li>Names in <b>foreground colour</b>; schedule, next run and parameters on one line.</li>
+        <li>Last run shows the <b>result</b> ("Freed 1.4 GB"). <b>Run now</b> appears on row hover and stays visible on touch.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Maintenance</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Maintenance</h3><p>10 tasks · 6 scheduled · 4 paused · no failures · times in host time (UTC+1)</p></div><div class="actions"><span class="btn primary">+ New task</span></div></div>
+        <div class="panel flush">
+          <table class="tbl">
+            <thead><tr><th>Task</th><th>Schedule</th><th>Next run</th><th>Last run</th><th class="r">Auto</th><th></th></tr></thead>
+            <tbody>
+              <tr class="grp-row"><td colspan="6">Docker cleanup · reclaimable now 3.1 GB</td></tr>
+              <tr><td><div>Prune dangling images</div><div class="small subtle">Built-in</div></td><td>Daily 03:00</td><td>Tomorrow 03:00</td><td><span class="ok-t">✓</span> Freed 1.4 GB <span class="subtle small">· today</span></td><td class="r"><span class="toggle on"></span></td><td class="r"><span class="subtle">⋮</span></td></tr>
+              <tr class="hover"><td><div>Prune stopped containers</div><div class="small subtle">Built-in</div></td><td>Saturdays 04:00</td><td class="subtle">Paused</td><td class="subtle">Never run</td><td class="r"><span class="toggle"></span></td><td class="r"><span class="btn sm outline">Run now</span></td></tr>
+              <tr><td><div>Prune unused networks</div><div class="small subtle">Built-in</div></td><td>Saturdays 04:30</td><td class="subtle">Paused</td><td class="subtle">Never run</td><td class="r"><span class="toggle"></span></td><td class="r"><span class="subtle">⋮</span></td></tr>
+              <tr><td><div>Prune unused volumes <span class="badge warn plain" style="margin-left:6px">Deletes data</span></div><div class="small subtle">Built-in · named profile volumes are kept</div></td><td>Monthly, day 1 05:00</td><td class="subtle">Paused</td><td class="subtle">Never run</td><td class="r"><span class="toggle"></span></td><td class="r"><span class="subtle">⋮</span></td></tr>
+              <tr><td><div>Full Docker cleanup</div><div class="small subtle">Built-in · runs all four above</div></td><td>Monthly, day 1 05:00</td><td class="subtle">Paused</td><td class="subtle">Never run</td><td class="r"><span class="toggle"></span></td><td class="r"><span class="subtle">⋮</span></td></tr>
+              <tr class="grp-row"><td colspan="6">Data retention</td></tr>
+              <tr><td><div>Workflow history</div><div class="small subtle">Keep 7 days</div></td><td>Daily 02:30</td><td>Tomorrow 02:30</td><td><span class="ok-t">✓</span> Removed 212 runs</td><td class="r"><span class="toggle on"></span></td><td class="r"><span class="subtle">⋮</span></td></tr>
+              <tr><td><div>Image build history</div><div class="small subtle">Keep 30 days</div></td><td>Daily 02:45</td><td>Tomorrow 02:45</td><td><span class="ok-t">✓</span> Nothing to remove</td><td class="r"><span class="toggle on"></span></td><td class="r"><span class="subtle">⋮</span></td></tr>
+              <tr><td><div>Runtime logs</div><div class="small subtle">Built-in</div></td><td>Sundays 04:00</td><td>Sun 13 Dec 04:00</td><td><span class="ok-t">✓</span> Freed 86 MB</td><td class="r"><span class="toggle on"></span></td><td class="r"><span class="subtle">⋮</span></td></tr>
+              <tr class="grp-row"><td colspan="6">Integrity</td></tr>
+              <tr><td><div>Orphaned APK files</div><div class="small subtle">Built-in</div></td><td>Daily 02:00</td><td>Tomorrow 02:00</td><td><span class="ok-t">✓</span> 0 orphans</td><td class="r"><span class="toggle on"></span></td><td class="r"><span class="subtle">⋮</span></td></tr>
+              <tr><td><div>Interrupted image builds</div><div class="small subtle">Built-in</div></td><td>Daily 02:15</td><td>Tomorrow 02:15</td><td><span class="ok-t">✓</span> 0 interrupted</td><td class="r"><span class="toggle on"></span></td><td class="r"><span class="subtle">⋮</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Proposal B ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>B</span>Nightly timeline + list</h2>
+        <p class="tag">Every job runs between 02:00 and 05:00. Show that window, so overlaps and gaps are obvious.</p>
+      </div>
+      <ul>
+        <li>A <b>"Maintenance window" strip</b> replaces the stat cards: each task is a tick on a 01:00–06:00 axis, coloured by group.</li>
+        <li>Weekly and monthly jobs appear as <b>ghost ticks</b> with their day; paused jobs are hollow.</li>
+        <li>Below, a <b>compact list</b> as in A. Hovering a tick highlights the row.</li>
+        <li>Makes it easy to spot the 05:00 collision: <b>Full cleanup and Prune volumes</b> run at the same time on day 1.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Maintenance</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Maintenance</h3><p>Scheduled cleanup and retention for this host. Times in UTC+1.</p></div><div class="actions"><span class="btn primary">+ New task</span></div></div>
+
+        <div class="panel">
+          <div class="flex between"><div class="section-h">Tonight's window</div><div class="flex small"><span class="flex" style="gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:var(--info)"></i>Docker</span><span class="flex" style="gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:var(--primary)"></i>Retention</span><span class="flex" style="gap:6px"><i style="width:8px;height:8px;border-radius:50%;background:hsl(280 60% 70%)"></i>Integrity</span><span class="flex" style="gap:6px"><i style="width:8px;height:8px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted)"></i>Paused</span></div></div>
+          <div style="position:relative; height:120px; margin-top:18px">
+            <div style="position:absolute; left:0; right:0; top:58px; height:2px; background:var(--band)"></div>
+            <!-- hour labels: 01..06 mapped across 0..100% -->
+            <div class="small subtle" style="position:absolute; top:96px; left:0">01:00</div>
+            <div class="small subtle" style="position:absolute; top:96px; left:20%">02:00</div>
+            <div class="small subtle" style="position:absolute; top:96px; left:40%">03:00</div>
+            <div class="small subtle" style="position:absolute; top:96px; left:60%">04:00</div>
+            <div class="small subtle" style="position:absolute; top:96px; left:80%">05:00</div>
+            <div class="small subtle" style="position:absolute; top:96px; right:0">06:00</div>
+            <!-- ticks -->
+            <div style="position:absolute; left:20%; top:52px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:hsl(280 60% 70%)"></div>
+            <div class="small" style="position:absolute; left:20%; top:20px; transform:translateX(-50%); white-space:nowrap">APKs</div>
+            <div style="position:absolute; left:25%; top:52px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:hsl(280 60% 70%)"></div>
+            <div class="small muted" style="position:absolute; left:25%; top:72px; transform:translateX(-50%); white-space:nowrap">Builds</div>
+            <div style="position:absolute; left:30%; top:52px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:var(--primary)"></div>
+            <div class="small" style="position:absolute; left:30%; top:20px; transform:translateX(-50%); white-space:nowrap">Workflows 7d</div>
+            <div style="position:absolute; left:35%; top:52px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:var(--primary)"></div>
+            <div class="small muted" style="position:absolute; left:35%; top:72px; transform:translateX(-50%); white-space:nowrap">Build history 30d</div>
+            <div style="position:absolute; left:40%; top:52px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:var(--info)"></div>
+            <div class="small" style="position:absolute; left:40%; top:20px; transform:translateX(-50%); white-space:nowrap">Images</div>
+            <div style="position:absolute; left:60%; top:52px; width:14px; height:14px; margin-left:-7px; border-radius:50%; box-shadow: inset 0 0 0 2px var(--info)"></div>
+            <div class="small muted" style="position:absolute; left:60%; top:20px; transform:translateX(-50%); white-space:nowrap">Containers · Sat</div>
+            <div style="position:absolute; left:61%; top:52px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:var(--primary); opacity:0.6"></div>
+            <div class="small muted" style="position:absolute; left:61%; top:72px; transform:translateX(-50%); white-space:nowrap">Logs · Sun</div>
+            <div style="position:absolute; left:70%; top:52px; width:14px; height:14px; margin-left:-7px; border-radius:50%; box-shadow: inset 0 0 0 2px var(--info)"></div>
+            <div class="small muted" style="position:absolute; left:70%; top:20px; transform:translateX(-50%); white-space:nowrap">Networks · Sat</div>
+            <div style="position:absolute; left:80%; top:46px; width:26px; height:26px; margin-left:-13px; border-radius:50%; box-shadow: inset 0 0 0 2px var(--warn)"></div>
+            <div class="small warn-t" style="position:absolute; left:80%; top:20px; transform:translateX(-50%); white-space:nowrap">2 overlap · day 1</div>
+          </div>
+        </div>
+
+        <div class="panel flush mt16">
+          <table class="tbl">
+            <thead><tr><th>Task</th><th>Group</th><th>Schedule</th><th>Last result</th><th class="r"></th></tr></thead>
+            <tbody>
+              <tr><td>Orphaned APK files</td><td class="muted">Integrity</td><td>Daily 02:00</td><td><span class="ok-t">✓</span> 0 orphans</td><td class="r"><span class="btn sm ghost">Run now</span><span class="toggle on" style="display:inline-block; vertical-align:middle"></span></td></tr>
+              <tr class="hover"><td>Workflow history</td><td class="muted">Retention · 7 days</td><td>Daily 02:30</td><td><span class="ok-t">✓</span> Removed 212 runs</td><td class="r"><span class="btn sm outline">Run now</span><span class="toggle on" style="display:inline-block; vertical-align:middle"></span></td></tr>
+              <tr><td>Prune dangling images</td><td class="muted">Docker</td><td>Daily 03:00</td><td><span class="ok-t">✓</span> Freed 1.4 GB</td><td class="r"><span class="btn sm ghost">Run now</span><span class="toggle on" style="display:inline-block; vertical-align:middle"></span></td></tr>
+              <tr><td>Full Docker cleanup</td><td class="muted">Docker</td><td class="warn-t">Day 1, 05:00 · overlaps volumes</td><td class="subtle">Never run</td><td class="r"><span class="btn sm ghost">Run now</span><span class="toggle" style="display:inline-block; vertical-align:middle"></span></td></tr>
+              <tr><td class="subtle" colspan="5">+ 6 more</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: the strip is a custom component. It shines while there are 10–20 tasks; with many custom tasks it needs grouping or zoom.</p>
+  </section>
+
+  <!-- ================= Proposal C ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>C</span>Maintenance hub by purpose</h2>
+        <p class="tag">Absorbs the Android-defaults cleanup buttons. Leads with "what can I reclaim", then "how is it scheduled".</p>
+      </div>
+      <ul>
+        <li><b>Docker cleanup</b> panel lists each resource type with <b>what is reclaimable right now</b> and two controls: <b>Clean now</b> and a schedule chip.</li>
+        <li><b>Data retention</b> panel makes the retention period <b>editable inline</b> ("Keep 7 days") instead of hiding it in a subtitle.</li>
+        <li><b>Integrity</b> jobs are low-touch: one quiet panel, a health line each.</li>
+        <li>Custom tasks get their own section; "Full cleanup" becomes a <b>button that runs all four</b>, not a fifth task.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Maintenance</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Maintenance</h3><p>Reclaim space and keep history in check. Schedules run in host time (UTC+1).</p></div><div class="actions"><span class="btn outline">History</span><span class="btn primary">+ Custom task</span></div></div>
+
+        <div class="panel">
+          <div class="flex between"><div><div class="section-h">Docker cleanup</div><div class="section-sub" style="margin:0">3.1 GB reclaimable on this host</div></div><span class="btn sm danger-ghost">Clean everything…</span></div>
+          <div class="grid2 mt16">
+            <div class="panel" style="background:var(--control)"><div class="flex between"><div><div class="field-lbl">Dangling images</div><div class="mono mt8">2.9 GB <span class="subtle small">· 14 images</span></div></div><span class="btn sm outline">Clean now</span></div><div class="flex between small mt12"><span class="badge ok plain">Daily 03:00</span><span class="subtle">Last: freed 1.4 GB today</span></div></div>
+            <div class="panel" style="background:var(--control)"><div class="flex between"><div><div class="field-lbl">Stopped containers</div><div class="mono mt8">180 MB <span class="subtle small">· 3 containers</span></div></div><span class="btn sm outline">Clean now</span></div><div class="flex between small mt12"><span class="badge plain">Paused · Sat 04:00</span><span class="subtle">Never run</span></div></div>
+            <div class="panel" style="background:var(--control)"><div class="flex between"><div><div class="field-lbl">Unused networks</div><div class="mono mt8">2 networks</div></div><span class="btn sm outline">Clean now</span></div><div class="flex between small mt12"><span class="badge plain">Paused · Sat 04:30</span><span class="subtle">Never run</span></div></div>
+            <div class="panel" style="background:var(--control)"><div class="flex between"><div><div class="field-lbl">Unused volumes <span class="badge warn plain">Deletes data</span></div><div class="mono mt8">0 B <span class="subtle small">· profiles kept</span></div></div><span class="btn sm outline disabled">Clean now</span></div><div class="flex between small mt12"><span class="badge plain">Paused · Day 1 05:00</span><span class="subtle">Nothing to clean</span></div></div>
+          </div>
+        </div>
+
+        <div class="grid2 mt16" style="align-items:start">
+          <div class="panel flush rows">
+            <div class="row" style="padding-top:18px"><div><div class="section-h" style="margin:0">Data retention</div></div><div></div></div>
+            <div class="row"><div><div class="lbl">Workflow runs</div><div class="help">Daily 02:30 · removed 212 today</div></div><div class="ctl"><span class="unit">Keep</span><span class="input w-s" style="width:64px">7</span><span class="unit">days</span><span class="toggle on"></span></div></div>
+            <div class="row"><div><div class="lbl">Image build history</div><div class="help">Daily 02:45 · nothing to remove</div></div><div class="ctl"><span class="unit">Keep</span><span class="input w-s" style="width:64px">30</span><span class="unit">days</span><span class="toggle on"></span></div></div>
+            <div class="row"><div><div class="lbl">Runtime logs</div><div class="help">Sundays 04:00 · freed 86 MB</div></div><div class="ctl"><span class="toggle on"></span></div></div>
+          </div>
+          <div class="panel flush rows">
+            <div class="row" style="padding-top:18px"><div class="section-h" style="margin:0">Integrity checks</div><span class="badge ok">Healthy</span></div>
+            <div class="row"><div><div class="lbl">Orphaned APK files</div><div class="help">Daily 02:00 · 0 found</div></div><div class="ctl"><span class="btn sm ghost">Run</span><span class="toggle on"></span></div></div>
+            <div class="row"><div><div class="lbl">Interrupted image builds</div><div class="help">Daily 02:15 · 0 found</div></div><div class="ctl"><span class="btn sm ghost">Run</span><span class="toggle on"></span></div></div>
+            <div class="row"><div class="small subtle">No custom tasks yet. <a href="#">Create one</a></div><div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: "reclaimable now" needs a Docker disk-usage read (<code>docker system df</code>) on page load; cache it and show its age.</p>
+  </section>
+</div>
+</body>
+</html>

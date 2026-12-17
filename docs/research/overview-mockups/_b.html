@@ -1,0 +1,47 @@
+<main>
+  <div class="top">
+    <div>
+      <h1>Overview</h1>
+      <div class="status"><span class="dot" style="background:var(--success)"></span>All clear · updated 22:02</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a class="btn icon"><span class="ti ti-refresh"></span></a>
+      <a class="btn primary"><span class="ti ti-plus"></span>Add device</a>
+    </div>
+  </div>
+
+  <section class="panel" style="margin-top:24px;padding:22px 24px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center">
+    <div class="frame live" style="width:150px;border-radius:28px;padding:5px"><div class="screen" style="border-radius:23px"><span class="tint" style="background:#e8303a;opacity:.55"></span><span class="cam" style="top:9px"></span><span class="appicon" style="width:62px;height:62px;border-radius:18px;background:#e8303a"><span class="ti ti-shopping-cart" style="font-size:30px"></span></span><span class="chip ok" style="bottom:10px"><i></i>Running</span></div></div>
+    <div style="min-width:0">
+      <div class="subtle" style="font-size:12px;letter-spacing:.02em">LAST OPENED</div>
+      <div style="font-size:24px;font-weight:500;margin-top:4px">Selgros</div>
+      <div class="muted" style="margin-top:2px">Selgros app · Android 14 · running for 3 h</div>
+      <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap">
+        <a class="btn primary"><span class="ti ti-device-mobile"></span>Open live screen</a>
+        <a class="btn"><span class="ti ti-robot"></span>Run workflow</a>
+        <a class="btn"><span class="ti ti-player-stop"></span>Stop</a>
+      </div>
+      <div style="height:1px;background:var(--line);margin:22px 0 16px"></div>
+      <div class="section-head" style="margin-bottom:10px"><h2 style="font-size:13px">Other devices</h2><a class="more">All devices →</a></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a style="display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:12px;background:var(--band)"><span class="frame idle" style="width:22px;border-radius:6px;padding:2px"><span class="screen" style="border-radius:4px;display:block;height:100%;background:#2a2540"></span></span><span><span style="font-size:13px;font-weight:500">Tablet</span><br><span class="subtle" style="font-size:12px">Stopped</span></span></a>
+        <a style="display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:12px;background:var(--band)"><span class="frame" style="width:22px;border-radius:6px;padding:2px"><span class="screen" style="border-radius:4px;display:block;height:100%"></span></span><span><span style="font-size:13px;font-weight:500">S25</span><br><span style="font-size:12px;color:#f3cd7a">Disconnected</span></span></a>
+      </div>
+    </div>
+  </section>
+
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px">
+    <section class="panel"><div class="subtle" style="font-size:12.5px">Workflow runs</div><div style="font-size:26px;font-weight:500;margin-top:4px">0 <span class="muted" style="font-size:13px;font-weight:400">running</span></div><div class="subtle" style="font-size:12px;margin-top:2px">Last succeeded 2 h ago</div></section>
+    <section class="panel"><div class="subtle" style="font-size:12.5px">CPU</div><div style="font-size:26px;font-weight:500;margin-top:4px">12%</div><div class="bar"><span style="width:12%"></span></div></section>
+    <section class="panel"><div class="subtle" style="font-size:12.5px">Memory</div><div style="font-size:26px;font-weight:500;margin-top:4px">2.1 <span class="muted" style="font-size:13px;font-weight:400">of 16 GB</span></div><div class="bar"><span style="width:13%"></span></div></section>
+  </div>
+
+  <section class="panel" style="margin-top:16px">
+    <div class="section-head"><h2>Recent activity</h2><a class="more">Audit log →</a></div>
+    <ul class="feed">
+      <li><span class="fi" style="color:var(--success)"><span class="ti ti-player-play"></span></span><span>Selgros started <span class="subtle">by Admin</span></span><time>Today 22:01</time></li>
+      <li><span class="fi" style="color:var(--info)"><span class="ti ti-robot"></span></span><span>Set wallpaper succeeded on Tablet</span><time>Today 19:57</time></li>
+      <li><span class="fi" style="color:var(--amber)"><span class="ti ti-plug-connected-x"></span></span><span>S25 disconnected</span><time>Yesterday 18:02</time></li>
+    </ul>
+  </section>
+</main>

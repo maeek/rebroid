@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" role="img" aria-label="Rebroid tap">
+  <defs>
+    <linearGradient id="wash" x1="4" y1="2" x2="11" y2="14" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7af6bf"/>
+      <stop offset="1" stop-color="#22b475"/>
+    </linearGradient>
+  </defs>
+  <rect width="16" height="16" rx="3.8" fill="#0c1816"/>
+  <g fill="url(#wash)" transform="translate(0.00 0.00) scale(1)">
+    <g transform="rotate(-7 8 8)">
+    <path d="M3.83 2.15L5.08 4.4 M12.17 2.15L10.92 4.4" stroke="url(#wash)" stroke-linecap="round" stroke-width="1.4"/>
+    <path d="M1.42 10A6.58 6.58 0 0 1 14.58 10Q14.58 11.2 13.45 11.2H2.55Q1.42 11.2 1.42 10Z"/>
+    <g fill="#0c1816">
+    <circle cx="5.36" cy="7.27" r="1.04"/>
+    <circle cx="10.64" cy="7.27" r="1.04"/>
+    </g>
+    </g>
+    <g transform="translate(-.58 .2)">
+    <path fill="#86f8cf" stroke="#0c1816" stroke-width="1.7" paint-order="stroke" d="M8.8 9.75C8.42 8.68 8.68 8.42 9.75 8.8L14.07 10.37Q15.24 10.85 14.06 11.32C12.22 12 12 12.22 11.32 14.06Q10.85 15.24 10.37 14.07Z"/>
+    </g>
+  </g>
+</svg>

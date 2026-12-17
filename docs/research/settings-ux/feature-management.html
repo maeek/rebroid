@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feature management: proposals</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="doc">
+  <nav class="doc-nav">
+    <a href="index.html">Overview</a>
+    <a href="android-defaults.html">Android defaults</a>
+    <a href="console-defaults.html">Console defaults</a>
+    <a class="on" href="feature-management.html">Feature management</a>
+    <a href="maintenance-tasks.html">Maintenance tasks</a>
+    <a href="create-virtual-device.html">Create virtual device</a>
+    <a href="device-configuration.html">Device configuration</a>
+  </nav>
+
+  <h1>Feature management</h1>
+  <p class="lede">The table is clean, but it doesn't help with the two questions an admin has here: <b>why isn't this working?</b> and <b>what breaks if I turn this off?</b> Every row has the same icon, most of the text repeats the badge, and the two yellow rows don't say that the managed display service is offline, even though the sidebar does.</p>
+
+  <div class="findings">
+    <div class="finding"><h2><span class="sev hi">High</span> Off + "Waiting" is contradictory</h2><p>Virtual displays is toggled off yet shows "Waiting for display service". The user can't tell if it is turning off, turning on, or stuck. The pending state needs a direction: "Turning off…".</p></div>
+    <div class="finding"><h2><span class="sev hi">High</span> Cause is not linked</h2><p>Both waiting rows are blocked by the managed display service, which the sidebar shows as Offline. The page should say so and link to it.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Instant toggles with real consequences</h2><p>Turning off Workflows or WebRTC revokes access and stops work. "Changes save immediately" with no confirmation or impact summary is risky.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Identical icons, flat list</h2><p>Nine identical slider icons give no scanning cues. The features fall into three natural groups: automation, devices and streaming, platform.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Redundant copy</h2><p>"Active — The configured state is active" ×6. Normal state needs no sentence; only exceptions need one.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Unavailable toggle still looks usable</h2><p>OCR's toggle is styled like any other off toggle. Unsupported should read as unsupported, with the reason.</p></div>
+  </div>
+
+  <!-- ================= Proposal A ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>A</span>Grouped list, exceptions only</h2>
+        <p class="tag">Keep the list. Remove noise, add groups, make problems stand out.</p>
+      </div>
+      <ul>
+        <li><b>Three groups</b> with distinct icons. No Filters button for nine rows.</li>
+        <li>Status shows <b>only when not normal</b>; the healthy rows are just name, description and toggle.</li>
+        <li>Pending states say <b>which way</b> ("Turning off…") and <b>what blocks them</b>, linked.</li>
+        <li>Summary line at the top: <b>"7 on · 2 waiting · 1 unavailable"</b>.</li>
+        <li>Manage becomes a <b>row click target / chevron</b>, not a column of links.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Features</b></span></div>
+      <div class="screen center"><div class="inner">
+        <div class="page-h"><div><h3>Features</h3><p>Turn platform capabilities on or off. Changes apply immediately.</p></div></div>
+        <div class="callout" style="background:hsl(38 92% 58% / 0.10); box-shadow: inset 0 0 0 1px hsl(38 92% 58% / 0.2)"><span class="warn-t">⚠</span><div><b>2 changes are waiting for the managed display service</b>, which is offline. <a href="#">Open display service</a></div></div>
+
+        <div class="eyebrow">Automation</div>
+        <div class="panel flush rows">
+          <div class="row"><div class="flex"><span class="icon">⑂</span><div><div class="lbl">Workflows</div><div class="help">Workflow editing, manual runs and scheduled triggers.</div></div></div><div class="ctl"><span class="subtle">›</span><span class="toggle on"></span></div></div>
+          <div class="row"><div class="flex"><span class="icon">✦</span><div><div class="lbl">AI</div><div class="help">Providers, device-agent tasks and workflow drafting.</div></div></div><div class="ctl"><span class="subtle">›</span><span class="toggle on"></span></div></div>
+          <div class="row" style="opacity:0.7"><div class="flex"><span class="icon">⌕</span><div><div class="lbl">OCR perception</div><div class="help">Not supported by this deployment. <a href="#">Requirements</a></div></div></div><div class="ctl"><span class="badge plain">Unavailable</span></div></div>
+        </div>
+
+        <div class="eyebrow">Devices and streaming</div>
+        <div class="panel flush rows">
+          <div class="row"><div class="flex"><span class="icon">▭</span><div><div class="lbl">Virtual displays <span class="badge warn" style="margin-left:6px">Turning off…</span></div><div class="help">Experimental virtual display sessions.</div></div></div><div class="ctl"><span class="subtle">›</span><span class="toggle"></span></div></div>
+          <div class="row"><div class="flex"><span class="icon">◉</span><div><div class="lbl">WebRTC streaming <span class="badge warn" style="margin-left:6px">Turning on…</span></div><div class="help">Live viewer streaming over WebRTC.</div></div></div><div class="ctl"><span class="subtle">›</span><span class="toggle on"></span></div></div>
+          <div class="row"><div class="flex"><span class="icon">⌁</span><div><div class="lbl">External devices</div><div class="help">Enroll USB and TCP Android devices for viewing and automation.</div></div></div><div class="ctl"><span class="subtle">›</span><span class="toggle on"></span></div></div>
+        </div>
+
+        <div class="eyebrow">Platform</div>
+        <div class="panel flush rows">
+          <div class="row"><div class="flex"><span class="icon">⬡</span><div><div class="lbl">Image builder</div><div class="help">Custom and managed container image builds.</div></div></div><div class="ctl"><span class="subtle">›</span><span class="toggle on"></span></div></div>
+          <div class="row"><div class="flex"><span class="icon">⛨</span><div><div class="lbl">Firewall enforcement</div><div class="help">Host firewall policy for each app.</div></div></div><div class="ctl"><span class="subtle">›</span><span class="toggle on"></span></div></div>
+          <div class="row"><div class="flex"><span class="icon">◫</span><div><div class="lbl">Resource quota</div><div class="help">Per-user open device, CPU, memory and session limits.</div></div></div><div class="ctl"><span class="subtle">›</span><span class="toggle on"></span></div></div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ================= Proposal B ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>B</span>Feature cards</h2>
+        <p class="tag">A product-like "capabilities" view. More visual, good on phones (cards stack).</p>
+      </div>
+      <ul>
+        <li>Grouped <b>three-column cards</b>, toggle in the corner, a one-line <b>live usage fact</b> in the footer ("12 workflows · 3 running").</li>
+        <li>Usage facts double as the <b>"what breaks" hint</b> before you toggle.</li>
+        <li>Turning a feature off opens a <b>confirm with impact</b> (shown on WebRTC).</li>
+        <li>Unavailable cards are <b>dimmed with the reason</b>, no toggle.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Features</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Features</h3><p>7 on · 2 waiting for the display service · 1 unavailable</p></div></div>
+        <div class="eyebrow">Automation</div>
+        <div class="grid3">
+          <div class="panel"><div class="flex between"><span class="icon lg acc">⑂</span><span class="toggle on"></span></div><div class="field-lbl mt12">Workflows</div><p class="small muted">Editing, manual runs and scheduled triggers.</p><div class="hr"></div><div class="flex between small"><span class="muted">12 workflows · 3 running</span><a href="#">Open →</a></div></div>
+          <div class="panel"><div class="flex between"><span class="icon lg acc">✦</span><span class="toggle on"></span></div><div class="field-lbl mt12">AI</div><p class="small muted">Providers, device agents and workflow drafting.</p><div class="hr"></div><div class="flex between small"><span class="muted">2 providers</span><a href="#">Providers →</a></div></div>
+          <div class="panel" style="opacity:0.55"><div class="flex between"><span class="icon lg">⌕</span><span class="badge plain">Unavailable</span></div><div class="field-lbl mt12">OCR perception</div><p class="small muted">Text recognition for automation steps.</p><div class="hr"></div><div class="small muted">Not supported by this deployment. <a href="#">Why?</a></div></div>
+        </div>
+        <div class="eyebrow">Devices and streaming</div>
+        <div class="grid3">
+          <div class="panel"><div class="flex between"><span class="icon lg">▭</span><span class="toggle"></span></div><div class="field-lbl mt12">Virtual displays <span class="badge warn">Turning off…</span></div><p class="small muted">Experimental virtual display sessions.</p><div class="hr"></div><div class="small warn-t">Waiting for display service (offline) · <a href="#">Open</a></div></div>
+          <div class="panel" style="box-shadow: inset 0 0 0 1px hsl(0 78% 64% / 0.35)">
+            <div class="flex between"><span class="icon lg acc">◉</span><span class="toggle"></span></div>
+            <div class="field-lbl mt12">Turn off WebRTC streaming?</div>
+            <ul class="small muted" style="padding-left:16px; margin:8px 0">
+              <li>Ends 3 open viewer sessions now</li>
+              <li>Viewers fall back to screenshots only</li>
+            </ul>
+            <div class="flex" style="justify-content:flex-end"><span class="btn sm ghost">Cancel</span><span class="btn sm danger">Turn off</span></div>
+          </div>
+          <div class="panel"><div class="flex between"><span class="icon lg acc">⌁</span><span class="toggle on"></span></div><div class="field-lbl mt12">External devices</div><p class="small muted">USB and TCP Android devices.</p><div class="hr"></div><div class="flex between small"><span class="muted">1 enrolled</span><a href="#">Open →</a></div></div>
+        </div>
+        <div class="eyebrow">Platform</div>
+        <div class="grid3">
+          <div class="panel"><div class="flex between"><span class="icon lg acc">⬡</span><span class="toggle on"></span></div><div class="field-lbl mt12">Image builder</div><p class="small muted">Custom and managed image builds.</p></div>
+          <div class="panel"><div class="flex between"><span class="icon lg acc">⛨</span><span class="toggle on"></span></div><div class="field-lbl mt12">Firewall enforcement</div><p class="small muted">Host firewall policy per app.</p></div>
+          <div class="panel"><div class="flex between"><span class="icon lg acc">◫</span><span class="toggle on"></span></div><div class="field-lbl mt12">Resource quota</div><p class="small muted">Per-user device, CPU and memory limits.</p></div>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: usage facts need a cheap per-feature count endpoint. Cards take more vertical space than the list.</p>
+  </section>
+
+  <!-- ================= Proposal C ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>C</span>List with a detail pane</h2>
+        <p class="tag">For operators who troubleshoot here. Shows configured vs applied, dependencies and impact in one place.</p>
+      </div>
+      <ul>
+        <li>Compact list on the left; selecting a row opens <b>details on the right</b> (a sheet on phones).</li>
+        <li>Detail shows <b>Configured → Applied</b> as two steps with a timestamp, so "waiting" has a reason and a duration.</li>
+        <li><b>Depends on</b> lists services with live health; <b>"If you turn this off"</b> lists consequences.</li>
+        <li>The toggle moves into the detail pane, so changing a feature is a <b>deliberate act</b>.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Features</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Features</h3><p>Select a feature to see its state and impact.</p></div></div>
+        <div style="display:grid; grid-template-columns: 340px minmax(0,1fr); gap: 16px; align-items:start">
+          <div class="panel flush">
+            <div class="eyebrow" style="padding: 14px 16px 0; margin:0">Automation</div>
+            <div class="row" style="padding:10px 16px"><div class="flex"><span class="icon">⑂</span>Workflows</div><span class="badge ok plain">On</span></div>
+            <div class="row" style="padding:10px 16px"><div class="flex"><span class="icon">✦</span>AI</div><span class="badge ok plain">On</span></div>
+            <div class="row" style="padding:10px 16px"><div class="flex subtle"><span class="icon">⌕</span>OCR perception</div><span class="badge plain">Unavailable</span></div>
+            <div class="eyebrow" style="padding: 14px 16px 0; margin:0">Devices and streaming</div>
+            <div class="row" style="padding:10px 16px"><div class="flex"><span class="icon">▭</span>Virtual displays</div><span class="badge warn">Turning off</span></div>
+            <div class="row" style="padding:10px 16px; background:hsl(154 70% 54% / 0.14)"><div class="flex"><span class="icon">◉</span>WebRTC streaming</div><span class="badge warn">Turning on</span></div>
+            <div class="row" style="padding:10px 16px"><div class="flex"><span class="icon">⌁</span>External devices</div><span class="badge ok plain">On</span></div>
+            <div class="eyebrow" style="padding: 14px 16px 0; margin:0">Platform</div>
+            <div class="row" style="padding:10px 16px"><div class="flex"><span class="icon">⬡</span>Image builder</div><span class="badge ok plain">On</span></div>
+            <div class="row" style="padding:10px 16px"><div class="flex"><span class="icon">⛨</span>Firewall enforcement</div><span class="badge ok plain">On</span></div>
+            <div class="row" style="padding:10px 16px 14px"><div class="flex"><span class="icon">◫</span>Resource quota</div><span class="badge ok plain">On</span></div>
+          </div>
+
+          <div class="panel" style="padding:24px">
+            <div class="flex between"><div class="flex"><span class="icon lg acc">◉</span><div><h3 style="font-size:18px">WebRTC streaming</h3><p class="small muted">Live viewer streaming over WebRTC.</p></div></div><div class="flex"><span class="small muted">Enabled</span><span class="toggle on"></span></div></div>
+
+            <div class="eyebrow">Rollout</div>
+            <div class="grid2">
+              <div class="panel" style="background:var(--control)"><div class="flex between"><span class="field-lbl">1 · Configured</span><span class="ok-t">✓</span></div><p class="small muted mt8">Turned on by Admin, 14:02</p></div>
+              <div class="panel" style="background:hsl(38 92% 58% / 0.08); box-shadow: inset 0 0 0 1px hsl(38 92% 58% / 0.25)"><div class="flex between"><span class="field-lbl">2 · Applied by display service</span><span class="warn-t">…</span></div><p class="small muted mt8">Waiting 18 min. The service is offline.</p></div>
+            </div>
+
+            <div class="grid2 mt16">
+              <div>
+                <div class="eyebrow" style="margin-top:6px">Depends on</div>
+                <div class="flex between small"><span>Managed display service</span><span class="badge err">Offline</span></div>
+                <div class="flex between small mt8"><span>Display sidecar image</span><span class="badge ok plain">Present</span></div>
+                <a class="small mt12" style="display:inline-block" href="#">Open display service →</a>
+              </div>
+              <div>
+                <div class="eyebrow" style="margin-top:6px">If you turn this off</div>
+                <ul class="small muted" style="padding-left:16px; margin:0">
+                  <li>Open viewer sessions end immediately (0 now)</li>
+                  <li>Viewers fall back to screenshot mode</li>
+                  <li>Saved streaming defaults are kept</li>
+                </ul>
+              </div>
+            </div>
+            <div class="hr"></div>
+            <div class="flex between small"><span class="muted">Related</span><span class="flex"><a href="#">Viewer sessions</a><a href="#">Viewer &amp; console defaults</a><a href="#">Audit log</a></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: highest effort; needs dependency and impact metadata per feature. Best long-term answer to "why isn't this working?".</p>
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Console defaults: proposals</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="doc">
+  <nav class="doc-nav">
+    <a href="index.html">Overview</a>
+    <a href="android-defaults.html">Android defaults</a>
+    <a class="on" href="console-defaults.html">Console defaults</a>
+    <a href="feature-management.html">Feature management</a>
+    <a href="maintenance-tasks.html">Maintenance tasks</a>
+    <a href="create-virtual-device.html">Create virtual device</a>
+    <a href="device-configuration.html">Device configuration</a>
+  </nav>
+
+  <h1>Console defaults</h1>
+  <p class="lede">Five values stretched across a full-width page. The real problem is the preset/bitrate relationship: a preset implies a bitrate, but both are editable independently, so the saved state can say "Low latency" while streaming at 2 Mbps. It is also unclear whether these are defaults users can change, or fixed policy.</p>
+
+  <div class="findings">
+    <div class="finding"><h2><span class="sev hi">High</span> Preset and bitrate can contradict</h2><p>Pick "Balanced" (3 Mbps), then drag bitrate to 16. Which wins? The page doesn't say. In code, "Low latency" and "High quality" are identical presets (16 Mbps, 60 fps), so two of the four options are the same thing.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Bandwidth saver can't round-trip</h2><p>That preset uses 1.5 Mbps but the defaults API only accepts whole numbers 1–32. The slider can't show the preset's own value.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> "Default" vs "policy" is unclear</h2><p>"For all users": can a user change sound or keyboard capture in their viewer? If yes, say "users can change this per session". If no, it's policy and needs different wording.</p></div>
+    <div class="finding"><h2><span class="sev md">Medium</span> Fixed facts hidden in a section description</h2><p>"Native display at 60 fps with a one-second IDR interval" is read-only information styled like help text. Users read it as something they can change.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Redundant number + 1600px slider</h2><p>A stepper and a full-width slider edit the same value. At this width the slider is imprecise and dominates the page.</p></div>
+    <div class="finding"><h2><span class="sev lo">Low</span> Labels</h2><p>"Frontend defaults" and "List refresh interval" are developer words; "Save defaults" / "Restore defaults" differ from Android defaults' "Save" / "Discard changes".</p></div>
+  </div>
+
+  <!-- ================= Proposal A ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>A</span>Rows, with bitrate owned by the preset</h2>
+        <p class="tag">Same pattern as Android defaults A, so the two pages feel like one product.</p>
+      </div>
+      <ul>
+        <li><b>Quality</b> is a segmented control. Bitrate is shown <b>read-only under the preset</b> and becomes editable only with <b>Custom</b>.</li>
+        <li>Fixed stream facts become <b>quiet chips</b>, not a sentence.</li>
+        <li>Toggles are grouped as <b>"Viewer starts with"</b> and labelled as per-session defaults users can change.</li>
+        <li>List refresh becomes a <b>segmented choice</b> (Off, 5 s, 15 s, 30 s, 1 min); no free-form seconds.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Viewer &amp; console</b></span></div>
+      <div class="screen center"><div class="inner">
+        <div class="page-h"><div><h3>Viewer &amp; console</h3><p>Starting values for everyone. Users can change them in their own viewer.</p></div></div>
+
+        <div class="eyebrow">Stream quality</div>
+        <div class="panel flush rows">
+          <div class="row"><div><div class="lbl">Preset</div><div class="help">Used when a viewer session opens.</div></div><div class="ctl"><span class="seg"><span class="on">Low latency</span><span>Balanced</span><span>Data saver</span><span>Custom</span></span></div></div>
+          <div class="row"><div><div class="lbl">Bitrate</div><div class="help">Set by the preset. Choose Custom to change it.</div></div><div class="ctl"><span class="mono">16 Mbps</span></div></div>
+          <div class="row"><div class="flex wrap small"><span class="subtle">Always</span><span class="badge plain">Native resolution</span><span class="badge plain">60 fps</span><span class="badge plain">Keyframe every 1 s</span><span class="badge plain">WebRTC</span></div><div></div></div>
+        </div>
+
+        <div class="eyebrow">Viewer starts with</div>
+        <div class="panel flush rows">
+          <div class="row"><div><div class="lbl">Keyboard captured in fullscreen</div><div class="help">Shortcuts like ⌘W go to the device instead of the browser.</div></div><div class="ctl"><span class="toggle on"></span></div></div>
+          <div class="row"><div><div class="lbl">Sound on</div><div class="help">Only when the stream supports audio.</div></div><div class="ctl"><span class="toggle"></span></div></div>
+        </div>
+
+        <div class="eyebrow">Lists</div>
+        <div class="panel flush rows">
+          <div class="row"><div><div class="lbl">Refresh device and run lists</div><div class="help">Shorter intervals add load on the orchestrator.</div></div><div class="ctl"><span class="seg"><span>Off</span><span class="on">5 s</span><span>15 s</span><span>30 s</span><span>1 min</span></span></div></div>
+        </div>
+
+        <div class="flex mt16 small" style="justify-content:flex-end"><a href="#" class="danger-t">Reset to built-in values…</a></div>
+        <div class="savebar"><span class="dot"></span><span>1 unsaved change</span><span class="btn sm ghost">Discard</span><span class="btn sm primary">Save changes</span></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ================= Proposal B ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>B</span>Preset cards</h2>
+        <p class="tag">Make the most important choice visual, and explain each option in plain terms.</p>
+      </div>
+      <ul>
+        <li>Each preset is a <b>card with its bitrate and a "good for" line</b>, so admins choose by situation, not by Mbps.</li>
+        <li><b>Custom</b> expands inline with a <b>compact slider</b> (one control, value shown on the thumb), not a stepper + slider.</li>
+        <li>Duplicate presets are <b>merged</b>: "Low latency" and "High quality" become one card.</li>
+        <li>Smaller settings sit in a <b>two-column tail</b> below the hero choice.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › <b>Viewer &amp; console</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Viewer &amp; console</h3><p>Starting values for every user's viewer and lists.</p></div><div class="actions"><span class="btn ghost">Discard</span><span class="btn primary">Save changes</span></div></div>
+
+        <div class="panel">
+          <div class="section-h">Stream quality</div>
+          <div class="section-sub">All presets stream at native resolution, 60 fps, with a keyframe every second.</div>
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px">
+            <div class="panel" style="background:hsl(154 70% 54% / 0.10); box-shadow: inset 0 0 0 1px hsl(154 70% 54% / 0.55)">
+              <div class="flex between"><span class="icon acc">⚡</span><span class="badge acc plain">Default</span></div>
+              <div class="field-lbl mt12">Sharp</div><div class="mono mt8">16 Mbps</div>
+              <p class="small muted mt8">LAN and fast links. Crisp text, lowest delay.</p>
+            </div>
+            <div class="panel" style="background:var(--control)">
+              <span class="icon">◐</span>
+              <div class="field-lbl mt12">Balanced</div><div class="mono mt8">3 Mbps</div>
+              <p class="small muted mt8">Remote access over typical broadband.</p>
+            </div>
+            <div class="panel" style="background:var(--control)">
+              <span class="icon">◔</span>
+              <div class="field-lbl mt12">Data saver</div><div class="mono mt8">1.5 Mbps</div>
+              <p class="small muted mt8">Mobile data, VPN or shared uplinks.</p>
+            </div>
+            <div class="panel" style="background:var(--control)">
+              <span class="icon">⋯</span>
+              <div class="field-lbl mt12">Custom</div><div class="mono mt8 muted">1–32 Mbps</div>
+              <p class="small muted mt8">Set your own bitrate.</p>
+            </div>
+          </div>
+          <div class="callout mt12" style="background:var(--control); opacity:0.6"><span class="small">Custom bitrate</span><div class="flex" style="flex:1; gap:14px"><span class="small subtle">1</span><span class="slider"><b style="width:48%"></b><i style="left:48%"></i></span><span class="small subtle">32</span><span class="mono" style="color:var(--fg)">16 Mbps</span></div></div>
+        </div>
+
+        <div class="grid2 mt16">
+          <div class="panel flush rows">
+            <div class="row" style="padding-top:18px"><div class="section-h" style="margin:0">Viewer starts with</div><div></div></div>
+            <div class="row"><div><div class="lbl">Keyboard captured in fullscreen</div><div class="help">Users can release it with Esc.</div></div><div class="ctl"><span class="toggle on"></span></div></div>
+            <div class="row"><div><div class="lbl">Sound on</div><div class="help">When the stream supports audio.</div></div><div class="ctl"><span class="toggle"></span></div></div>
+          </div>
+          <div class="panel flush rows">
+            <div class="row" style="padding-top:18px"><div class="section-h" style="margin:0">Lists</div><div></div></div>
+            <div class="row"><div><div class="lbl">Auto-refresh every</div><div class="help">Devices, runs and tasks.</div></div><div class="ctl"><span class="select input w-m">5 seconds</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: renaming "Low latency" to "Sharp" and merging presets touches the viewer's own preset menu too; do both or neither.</p>
+  </section>
+
+  <!-- ================= Proposal C ================= -->
+  <section class="proposal">
+    <div class="proposal-head">
+      <div>
+        <h2><span>C</span>Settings beside a live preview</h2>
+        <p class="tag">Show what a user will see when they open a device, instead of describing it.</p>
+      </div>
+      <ul>
+        <li>Right side: a <b>viewer chrome preview</b> that reflects the defaults (quality chip, keyboard and sound states).</li>
+        <li>Bandwidth estimate: <b>"≈ 7 GB per hour per viewer"</b>, the number admins actually care about.</li>
+        <li>Optional <b>"Let users change this"</b> lock per setting turns defaults into policy where needed.</li>
+        <li>Works well if Android defaults and this page merge into one <b>tabbed Defaults page</b>.</li>
+      </ul>
+    </div>
+    <div class="frame">
+      <div class="frame-bar"><i></i><i></i><i></i><span class="crumb">Administration › Defaults › <b>Viewer</b></span></div>
+      <div class="screen">
+        <div class="page-h"><div><h3>Defaults</h3></div><div class="actions"><span class="btn ghost">Discard</span><span class="btn primary">Save changes</span></div></div>
+        <div class="flex" style="gap:22px; border-bottom:1px solid var(--line); margin:-6px 0 22px; font-size:13px">
+          <span class="muted" style="padding-bottom:10px">Android runtime</span>
+          <span style="padding-bottom:10px; box-shadow: inset 0 -2px 0 var(--primary); font-weight:500">Viewer</span>
+          <span class="muted" style="padding-bottom:10px">Console</span>
+        </div>
+        <div style="display:grid; grid-template-columns: minmax(0,1fr) 380px; gap: 24px; align-items:start">
+          <div class="panel flush rows">
+            <div class="row"><div><div class="lbl">Quality</div><div class="help">≈ 7 GB per hour per open viewer.</div></div><div class="ctl"><span class="select input w-m">Sharp · 16 Mbps</span></div></div>
+            <div class="row"><div><div class="lbl">Users can change quality</div><div class="help">Off makes this a fixed policy.</div></div><div class="ctl"><span class="toggle on"></span></div></div>
+            <div class="row"><div><div class="lbl">Keyboard captured in fullscreen</div></div><div class="ctl"><span class="small subtle">🔓</span><span class="toggle on"></span></div></div>
+            <div class="row"><div><div class="lbl">Sound on</div></div><div class="ctl"><span class="small subtle">🔓</span><span class="toggle"></span></div></div>
+            <div class="row"><div class="flex wrap small"><span class="subtle">Fixed</span><span class="badge plain">Native resolution</span><span class="badge plain">60 fps</span><span class="badge plain">Keyframe 1 s</span></div><div></div></div>
+          </div>
+          <div>
+            <div class="eyebrow" style="margin-top:0">Preview: a user opens "tablet"</div>
+            <div style="background:#0c0d10; border-radius: 22px; padding: 12px; box-shadow: inset 0 0 0 1px var(--line)">
+              <div class="flex between small" style="padding: 2px 6px 10px"><span>tablet</span><span class="flex" style="gap:6px"><span class="badge acc plain">Sharp · 16 Mbps</span><span class="kbd">⌨ captured</span><span class="kbd">🔇</span></span></div>
+              <div style="aspect-ratio: 16/10; border-radius: 12px; background: linear-gradient(160deg, hsl(220 15% 20%), hsl(154 30% 14%)); display:grid; place-items:center; color: var(--subtle); font-size: 12px">Android screen</div>
+            </div>
+            <p class="small muted mt12">The preview updates as you change settings. It does not open a stream.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="tradeoff">Trade-off: per-setting locks are a new feature (policy enforcement in the viewer). The preview alone is cheap.</p>
+  </section>
+</div>
+</body>
+</html>

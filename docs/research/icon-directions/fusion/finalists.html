@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rebroid</title>
+  <link rel="icon" href="tap-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../../apps/web/src/shared/ui/branding/rebroid-wordmark.module.css">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#141518;color:#fafafa;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+    main{max-width:900px;margin:auto;padding:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+    section{min-width:0}
+    button{display:grid;justify-items:center;gap:15px;margin:0 auto 24px;font-family:inherit;font-weight:550;font-size:21px;color:inherit;background:none;border:0;cursor:pointer}
+    button:focus-visible{outline:2px solid #86f8cf}
+    button:hover{color:#86f8cf}
+    button img{width:148px}
+    article{margin-top:14px;border-radius:12px;overflow:hidden;background:#26272d;color:#eef0f6;--surface:#14181e;--bar:#393a44;--primary:#36d691}
+    .light{background:#e2e5ed;color:#1b222a;--surface:#fff;--bar:#f8f9fc;--primary:#16754e}
+    .tab{display:flex;align-items:center;gap:9px;font-size:13px;width:68%;border-radius:10px 10px 0 0;margin:10px 0 0 19px;padding:10px 14px;background:var(--bar)}
+    .tab span{margin-left:auto;font-size:16px}
+    .brand{display:flex;align-items:center;gap:8px;background:var(--surface);padding:22px 18px;font-size:18px;border-top:8px solid var(--bar)}
+    .dark{--foreground:220 20% 95%;--primary:154 68% 53%}
+    .light{--foreground:220 20% 13%;--primary:154 68% 32%}
+    footer{grid-column:1/-1;color:#afb4bb;text-align:center}
+    @media(max-width:630px){main{padding:18px 10px;gap:12px}.tab{width:calc(100% - 12px);margin:7px 6px 0;padding:8px;gap:6px}.tab span{display:none}.brand{padding:15px 9px}button img{width:112px}}
+  </style>
+</head>
+<body>
+  <main>
+    <section>
+      <button data-icon="tap"><img src="tap.svg" alt="">Tap</button>
+      <article class="dark">
+        <div class="tab"><img src="tap-favicon.svg" width="16" height="16" alt="">Rebroid<span>×</span></div>
+        <div class="brand"><img src="tap.svg" width="24" height="24" alt=""><strong class="wordmark">Rebroid</strong></div>
+      </article>
+      <article class="light">
+        <div class="tab"><img src="tap-favicon.svg" width="16" height="16" alt="">Rebroid<span>×</span></div>
+        <div class="brand"><img src="tap.svg" width="24" height="24" alt=""><strong class="wordmark">Rebroid</strong></div>
+      </article>
+    </section>
+    <section>
+      <button data-icon="split"><img src="split.svg" alt="">Split</button>
+      <article class="dark">
+        <div class="tab"><img src="split-favicon.svg" width="16" height="16" alt="">Rebroid<span>×</span></div>
+        <div class="brand"><img src="split.svg" width="24" height="24" alt=""><strong class="wordmark">Rebroid</strong></div>
+      </article>
+      <article class="light">
+        <div class="tab"><img src="split-favicon.svg" width="16" height="16" alt="">Rebroid<span>×</span></div>
+        <div class="brand"><img src="split.svg" width="24" height="24" alt=""><strong class="wordmark">Rebroid</strong></div>
+      </article>
+    </section>
+    <footer>Click either icon to try it in this tab.</footer>
+  </main>
+  <script>
+    for (const button of document.querySelectorAll('button')) {
+      button.onclick = () => { document.querySelector('link').href = button.dataset.icon + '-favicon.svg' }
+    }
+  </script>
+</body>
+</html>
