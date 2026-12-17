@@ -1,0 +1,115 @@
+import { ConfigService } from '@nestjs/config';
+import {
+  createServer,
+  type IncomingHttpHeaders,
+  type Server,
+  type ServerResponse,
+} from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { askWebInternal } from './ask-web-internal';
+import { browserCredentials } from './browser-credentials';
+
+describe('browserCredentials', () => {
+  const host = 'rebroid.example.com';
+  const cookie = 'next-auth.session-token=abc';
+
+  it('keeps only session cookies for a same-origin request', () => {
+    expect(
+      browserCredentials({
+        host,
+        origin: `https://${host}`,
+        cookie: `theme=dark; ${cookie}`,
+      }),
+    ).toEqual({ host, cookie });
+  });
+
+  it('refuses a cross-origin request', () => {
+    expect(
+      browserCredentials({ host, origin: 'https://evil.example', cookie }),
+    ).toBeNull();
+  });
+});
+
+describe('askWebInternal', () => {
+  const credentials = { host: 'rebroid.example.com', cookie: 'a=b' };
+  let server: Server;
+  let respond: (response: ServerResponse) => void;
+  let requests: Array<{ url?: string; headers: IncomingHttpHeaders }>;
+  let config: ConfigService;
+
+  beforeEach(async () => {
+    requests = [];
+    respond = (response) => response.writeHead(204).end();
+    server = createServer((request, response) => {
+      requests.push({ url: request.url, headers: request.headers });
+      respond(response);
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, '127.0.0.1', resolve),
+    );
+    const { port } = server.address() as AddressInfo;
+    config = new ConfigService({
+      app: {
+        sharedSecret: 'shared-secret',
+        webInternalUrl: `http://127.0.0.1:${port}`,
+      },
+    });
+  });
+
+  afterEach(
+    () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        server.close(() => resolve());
+      }),
+  );
+
+  it('sends the cookie, public host and service secret and returns the body', async () => {
+    respond = (response) =>
+      response
+        .writeHead(200, { 'content-type': 'application/json' })
+        .end('{"ok":1}');
+    await expect(
+      askWebInternal(config, '/api/internal/x', credentials),
+    ).resolves.toEqual({ ok: 1 });
+    expect(requests).toEqual([
+      {
+        url: '/api/internal/x',
+        headers: expect.objectContaining({
+          cookie: 'a=b',
+          'x-forwarded-host': credentials.host,
+          'x-forwarded-proto': 'https',
+          'x-orchestrator-secret': 'shared-secret',
+        }),
+      },
+    ]);
+  });
+
+  it.each([
+    ['a refusal', (r: ServerResponse) => r.writeHead(403).end()],
+    [
+      'a redirect',
+      (r: ServerResponse) => r.writeHead(302, { location: '/l' }).end(),
+    ],
+    ['a non-JSON body', (r: ServerResponse) => r.writeHead(200).end('ok')],
+  ])('answers null for %s', async (_label, handler) => {
+    respond = handler;
+    await expect(
+      askWebInternal(config, '/api/internal/x', credentials),
+    ).resolves.toBeNull();
+  });
+
+  it('answers null when the caller aborts', async () => {
+    respond = (r) => r.writeHead(200).end('{}');
+    await expect(
+      askWebInternal(config, '/x', credentials, AbortSignal.abort()),
+    ).resolves.toBeNull();
+  });
+
+  it('gives up on a web app that never answers', async () => {
+    respond = () => undefined;
+    const started = Date.now();
+    await expect(askWebInternal(config, '/x', credentials)).resolves.toBeNull();
+    expect(Date.now() - started).toBeLessThan(5_000);
+  }, 10_000);
+});
