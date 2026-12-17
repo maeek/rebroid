@@ -1,0 +1,78 @@
+{
+  "desktop": {
+    "width": 1024,
+    "height": 768,
+    "name": "QEMU (console-rfb-guest)"
+  },
+  "region": {
+    "x": 0,
+    "y": 0,
+    "width": 256,
+    "height": 80
+  },
+  "pixelFormat": {
+    "bitsPerPixel": 32,
+    "depth": 24,
+    "bigEndian": false,
+    "trueColour": true,
+    "redMax": 255,
+    "greenMax": 255,
+    "blueMax": 255,
+    "redShift": 16,
+    "greenShift": 8,
+    "blueShift": 0
+  },
+  "keysTyped": "abc",
+  "versions": [
+    "Compiled against library: libvirt 12.10.0",
+    "Using library: libvirt 12.10.0",
+    "Running hypervisor: QEMU 10.0.13"
+  ],
+  "captures": {
+    "raw": {
+      "encoding": 0,
+      "messages": [
+        {
+          "offset": 0,
+          "length": 115172,
+          "checkpoint": "prompt"
+        },
+        {
+          "offset": 115172,
+          "length": 83048,
+          "checkpoint": "typed"
+        }
+      ]
+    },
+    "zlib": {
+      "encoding": 6,
+      "messages": [
+        {
+          "offset": 0,
+          "length": 2271,
+          "checkpoint": "prompt"
+        },
+        {
+          "offset": 2271,
+          "length": 804,
+          "checkpoint": "typed"
+        }
+      ]
+    },
+    "zrle": {
+      "encoding": 16,
+      "messages": [
+        {
+          "offset": 0,
+          "length": 1665,
+          "checkpoint": "prompt"
+        },
+        {
+          "offset": 1665,
+          "length": 122,
+          "checkpoint": "typed"
+        }
+      ]
+    }
+  }
+}

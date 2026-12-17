@@ -200,21 +200,26 @@ describe('RFB against QEMU through the console port', () => {
           height: 1,
         });
       probe.write(request(false));
-      await probe.until((message) =>
-        message.type === 'update' &&
-        message.rects.some(
-          (rect) => rect.encoding === encoding.extendedDesktopSize,
-        )
-          ? true
-          : undefined,
+      // The answer to the first request, with no incremental request before it.
+      const first = await probe.until((message) =>
+        message.type === 'update' ? message : undefined,
       );
+      const rects = first.type === 'update' ? first.rects : [];
+      facts.firstUpdateEncodings = rects.map((rect) => rect.encoding);
+      const announced = rects.find(
+        (rect) => rect.encoding === encoding.extendedDesktopSize,
+      );
+      facts.firstUpdateExtendedDesktopSize = announced
+        ? { reason: announced.x, status: announced.y }
+        : null;
+      expect(announced).toBeDefined();
 
       probe.write(
         encodeSetDesktopSize(1024, 768, [
           { id: 0, x: 0, y: 0, width: 1024, height: 768, flags: 0 },
         ]),
       );
-      const rects: ProbeRect[] = [];
+      const sizeRects: ProbeRect[] = [];
       const deadline = Date.now() + 60_000;
       let resized = false;
       while (!resized && Date.now() < deadline) {
@@ -231,16 +236,16 @@ describe('RFB against QEMU through the console port', () => {
             rect.encoding === encoding.extendedDesktopSize ||
             rect.encoding === encoding.desktopSize
           ) {
-            rects.push(rect);
+            sizeRects.push(rect);
           }
         }
-        resized = rects.some(
+        resized = sizeRects.some(
           (rect) => rect.width === 1024 && rect.height === 768,
         );
       }
       stream.destroy();
 
-      const reply = rects.find(
+      const reply = sizeRects.find(
         (rect) =>
           rect.encoding === encoding.extendedDesktopSize &&
           rect.y === desktopSizeStatus.forwarded,

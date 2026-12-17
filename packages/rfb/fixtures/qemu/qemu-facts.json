@@ -1,0 +1,16 @@
+{
+  "readTextWithoutGuest": "rejected: RfbTimeoutError",
+  "writeTextWithoutGuest": "rejected: RfbTimeoutError",
+  "clipboardCapsFlags": 452984833,
+  "clipboardCapsSizes": [
+    0
+  ],
+  "rfbClientQemuKeyEvents": true,
+  "rfbClientSetDesktopSize": {
+    "status": 4,
+    "width": 1024,
+    "height": 768,
+    "applied": true
+  },
+  "readTextWhileGuestOwnsClipboard": "rejected: RfbTimeoutError"
+}

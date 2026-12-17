@@ -119,6 +119,9 @@ try {
   step([
     "run",
     "--detach",
+    // An init process reaps QEMU: without one libvirtd is PID 1, a killed QEMU
+    // stays a zombie and destroying a machine takes 40 s and fails.
+    "--init",
     "--name",
     daemon,
     "--env",
