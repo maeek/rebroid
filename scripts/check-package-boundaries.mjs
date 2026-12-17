@@ -11,7 +11,11 @@ const generatedContracts = new Set([
 // concepts. Each has exactly one consumer, the app that adapts it to Rebroid.
 const standaloneProtocolPackages = new Map([
   ["@rebroid/libvirt-rpc", "rebroid-orchestrator"],
+  ["@rebroid/rfb", "rebroid-orchestrator"],
 ]);
+// Packages whose owning app already declares the dependency but has no import
+// yet. Remove an entry when its first import lands.
+const awaitingFirstImport = new Set(["@rebroid/rfb"]);
 const exemptFromConsumerCount = new Set(generatedContracts);
 
 const manifestDirectories = async (directory) =>
@@ -54,7 +58,13 @@ const appManifests = await readManifests("apps");
 const surfaces = new Map(
   packageManifests
     .filter(({ manifest }) => !exemptFromConsumerCount.has(manifest.name))
-    .map(({ manifest }) => [manifest.name, surfacesOf(manifest)]),
+    .map(({ manifest }) => [
+      manifest.name,
+      // A standalone library counts as one surface, whatever its subpaths.
+      standaloneProtocolPackages.has(manifest.name)
+        ? [manifest.name]
+        : surfacesOf(manifest),
+    ]),
 );
 const consumers = new Map(
   [...surfaces.values()].flat().map((surface) => [surface, new Set()]),
@@ -115,6 +125,14 @@ for (const { manifest } of packageManifests) {
   const owner = standaloneProtocolPackages.get(manifest.name);
   if (owner) {
     const actual = [...consumers.get(manifest.name)].sort();
+    const declared = appManifests.some(
+      (app) =>
+        app.manifest.name === owner &&
+        app.manifest.dependencies?.[manifest.name],
+    );
+    if (actual.length === 0 && awaitingFirstImport.has(manifest.name) && declared) {
+      continue;
+    }
     if (actual.length !== 1 || actual[0] !== owner) {
       failures.push(
         `${manifest.name} must have exactly one runtime app consumer, ${owner}; found ${actual.length ? actual.join(", ") : "none"}.`,
