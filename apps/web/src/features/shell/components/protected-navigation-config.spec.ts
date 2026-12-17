@@ -55,7 +55,7 @@ describe('workspace destinations', () => {
   })
   it('regroups administration by backend and concern', () => {
     const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => false, labels)
-    expect(sections.map(group => group.label)).toEqual(['Docker', 'Android', 'System', 'Security'])
+    expect(sections.map(group => group.label)).toEqual(['Docker', 'Virtual machines', 'Android', 'System', 'Security'])
     expect(sections.flatMap(group => group.items.map(item => item.href))).not.toContain('/security/firewall')
     const all = administrationSections({ ...operator, isPlatformAdmin: true }, () => true, labels)
     expect(all.map(group => group.label)).toEqual([
@@ -154,11 +154,12 @@ describe('workspace destinations', () => {
     it('lists only the pages that exist', () => {
       const sections = administrationSections(admin, () => true, labels)
       const group = sections.find(candidate => candidate.label === 'Virtual machines')
-      expect(group?.items.map(item => item.href)).toEqual(['/virtual-machines/machines'])
+      expect(group?.items.map(item => item.href)).toEqual(['/virtual-machines/hosts', '/virtual-machines/machines'])
     })
-    it('leaves the group out while the flag is off and Hosts does not exist yet', () => {
+    it('keeps only Hosts while the flag is off', () => {
       const sections = administrationSections(admin, feature => feature !== 'feature.virtual-machines', labels)
-      expect(sections.map(group => group.label)).not.toContain('Virtual machines')
+      const group = sections.find(candidate => candidate.label === 'Virtual machines')
+      expect(group?.items.map(item => item.href)).toEqual(['/virtual-machines/hosts'])
     })
   })
 })

@@ -95,6 +95,7 @@ import { ConsoleShellPreview } from '@/features/shell/components/console-shell-p
 import { ShortcutSidebar } from '@/features/shortcuts/shortcut-sidebar'
 import { ShortcutsPreview } from '@/features/shortcuts/shortcuts-preview'
 import { RawMachinePreview, RawMachinesPreview } from '@/features/virtual-machines/admin/raw-machines-preview'
+import { HostsPreview, type HostsPreviewVariant } from '@/features/virtual-machines/hosts/hosts-preview'
 import { actionOk } from '@/shared/actions/action-result'
 import { defaultWorkflowHistoryRetentionDays } from '@/shared/contracts/scheduled-task'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
@@ -716,6 +717,8 @@ export default async function SkeletonContractPage({
         {editor === 'vm-raw-machines' ? <RawMachinesPreview /> : <RawMachinePreview />}
       </ConsoleShellPreview>
     )
+  if (editor?.startsWith('vm-hosts-'))
+    return <HostsPreview variant={editor.slice('vm-hosts-'.length) as HostsPreviewVariant} />
   if (editor === 'scheduler') return <ScheduledTasksPreview />
   if (editor === 'scheduler-machines') return <ScheduledTasksMachinesPreview />
   if (editor === 'scheduler-loading') return <ScheduledTasksPageSkeleton />

@@ -235,11 +235,7 @@ const adminSections: NavigationGroupSource[] = [
 ]
 
 /** Virtual machine pages that do not exist yet. Their config stays ready; each ticket removes its own entries. */
-const unbuiltPages: ReadonlySet<string> = new Set([
-  '/virtual-machines/hosts',
-  '/virtual-machines/networks',
-  '/virtual-machines/storage-pools'
-])
+const unbuiltPages: ReadonlySet<string> = new Set(['/virtual-machines/networks', '/virtual-machines/storage-pools'])
 const isPageBuilt = (href: string) => !unbuiltPages.has(href)
 
 export function administrationSections(

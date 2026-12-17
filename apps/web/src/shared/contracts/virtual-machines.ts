@@ -20,6 +20,13 @@ export type VirtualMachineXml = OrchestratorApiSchemas['MachineXmlResponseDto']
 export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
 export type VirtualMachineHostPublicKey = OrchestratorApiSchemas['HostPublicKeyDto']
 export type HostReadStatus = OrchestratorApiSchemas['HostReadStatusDto']
+/** A newly added remote host, with the key that must be authorized on it. */
+export type VirtualMachineCreatedHost = OrchestratorApiSchemas['CreatedHostDto']
+type CreateRemoteHostDto = OrchestratorApiSchemas['CreateRemoteHostDto']
+/** The port, enabled flag and pool size have defaults on the orchestrator, so a request may leave them out. */
+export type CreateRemoteHostInput = Omit<CreateRemoteHostDto, 'port' | 'enabled' | 'poolSize'> &
+  Partial<Pick<CreateRemoteHostDto, 'port' | 'enabled' | 'poolSize'>>
+export type UpdateRemoteHostInput = OrchestratorApiSchemas['UpdateRemoteHostDto']
 
 export type VirtualMachineNetworkList = OrchestratorApiSchemas['NetworkListDto']
 export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']

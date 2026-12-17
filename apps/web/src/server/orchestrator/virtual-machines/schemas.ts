@@ -8,6 +8,7 @@ import type {
   VirtualMachineConsoleSettings,
   VirtualMachineConsoleSetupResult,
   VirtualMachineConsoleInfo,
+  VirtualMachineCreatedHost,
   VirtualMachineHost,
   VirtualMachineHostPublicKey,
   VirtualMachineList,
@@ -162,7 +163,7 @@ const hostStateSchema = z.object({
     .optional()
 })
 
-const hostSchema = contractObject<VirtualMachineHost>()({
+const hostShape = {
   id: z.string(),
   name: z.string(),
   kind: hostKind,
@@ -178,9 +179,19 @@ const hostSchema = contractObject<VirtualMachineHost>()({
       presentedFingerprint: z.string().nullable()
     })
     .optional()
-})
+}
+
+export const hostSchema = contractObject<VirtualMachineHost>()(hostShape)
 
 export const hostListSchema = z.array(hostSchema)
+
+export const createdHostSchema = contractObject<VirtualMachineCreatedHost>()({
+  ...hostShape,
+  publicKey: z.string(),
+  authorizedKey: z.string(),
+  suggestedSshdConfig: z.string(),
+  pending: z.boolean()
+})
 
 export const hostPublicKeySchema = contractObject<VirtualMachineHostPublicKey>()({
   publicKey: z.string(),

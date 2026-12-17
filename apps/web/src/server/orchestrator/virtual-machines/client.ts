@@ -1,12 +1,14 @@
 import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
 import 'server-only'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, request } from '../request'
+import { emptyRequest, jsonRequest, jsonRequestVoid, request, requestVoid } from '../request'
 import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
 import {
   consoleSettingsSchema,
   consoleSetupResultSchema,
+  createdHostSchema,
   hostListSchema,
+  hostSchema,
   hostPublicKeySchema,
   machineActionResponseSchema,
   machineAnnotationSchema,
@@ -20,6 +22,8 @@ import {
   volumeListSchema
 } from './schemas'
 import type {
+  CreateRemoteHostInput,
+  UpdateRemoteHostInput,
   VirtualMachineKeyboardLayout,
   VirtualMachineLifecycleAction,
   VirtualMachineMetadataInput
@@ -69,6 +73,28 @@ export const orchestratorVirtualMachinesClient = {
   getHostPublicKey(hostId: string, from?: string) {
     const query = from ? `?${new URLSearchParams({ from })}` : ''
     return emptyRequest(`${hostPath(hostId)}/public-key${query}`, hostPublicKeySchema)
+  },
+
+  createHost(input: CreateRemoteHostInput) {
+    return jsonRequest('/virtual-machines/hosts', 'POST', input, createdHostSchema)
+  },
+
+  updateHost(hostId: string, input: UpdateRemoteHostInput) {
+    return jsonRequest(hostPath(hostId), 'PATCH', input, hostSchema)
+  },
+
+  /** Pins the key the host presents now. `fingerprint` is the one the admin confirmed. */
+  acceptHostKey(hostId: string, fingerprint: string) {
+    return jsonRequestVoid(`${hostPath(hostId)}/accept-host-key`, 'POST', { fingerprint })
+  },
+
+  /** Generates a new key pair. The old key stays in use until a connection with the new one succeeds. */
+  rekeyHost(hostId: string) {
+    return request(`${hostPath(hostId)}/rekey`, { method: 'POST' }, hostPublicKeySchema)
+  },
+
+  removeHost(hostId: string) {
+    return requestVoid(hostPath(hostId), { method: 'DELETE' })
   },
 
   listNetworks(caller: VirtualMachineCaller, hostId: string) {
