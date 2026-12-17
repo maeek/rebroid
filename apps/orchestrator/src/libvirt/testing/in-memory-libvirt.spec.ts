@@ -250,6 +250,8 @@ describeConsoleContract('the in-memory fake', async () => {
     },
     redefineMachine: async (uuid, spec) =>
       fake.configureConsole('h1', uuid, consoleOf(spec)),
+    undefineWhileRunning: async (uuid) =>
+      fake.undefineRunningMachine('h1', uuid),
   };
 });
 

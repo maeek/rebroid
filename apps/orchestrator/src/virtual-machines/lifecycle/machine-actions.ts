@@ -1,5 +1,6 @@
 import type { HostReadStatus } from '../inventory/inventory-read-types';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { ConsoleSetupAppliesAt } from '../../libvirt/contracts/libvirt-console.port';
 import type { MachineSummary } from '../../libvirt/contracts/libvirt-machine';
 import type { Caller } from '../scope/caller';
 
@@ -20,7 +21,7 @@ export type MachinePowerAction = (typeof machinePowerActions)[number];
  * Everything the lifecycle service does to a machine.
  * @public
  */
-export type MachineAction = MachinePowerAction | 'autostart';
+export type MachineAction = MachinePowerAction | 'autostart' | 'console-setup';
 
 /**
  * Who asked for an action: the calling user, or a scheduled task by its name.
@@ -75,7 +76,15 @@ export interface MachineActionRecord {
 
 export interface MachineActionHandle {
   /** Called once, after libvirt answered or the action failed first. */
-  finish(outcome: { ok: true } | { ok: false; error: unknown }): void;
+  finish(
+    outcome:
+      | {
+          ok: true;
+          /** For `console-setup`: when the change takes effect. */
+          appliesAt?: ConsoleSetupAppliesAt;
+        }
+      | { ok: false; error: unknown },
+  ): void;
 }
 
 /**
