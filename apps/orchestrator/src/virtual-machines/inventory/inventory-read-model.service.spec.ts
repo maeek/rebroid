@@ -83,25 +83,17 @@ describe('InventoryReadModel', () => {
     expect(kinds.at(-1)).toBe('host');
   });
 
-  it('reads the lists of a full resync with the resync option', async () => {
+  it('reads a full resync as one host snapshot', async () => {
     const fake = new InMemoryLibvirt([{ id: 'a', seed: seedA }]);
-    const options: unknown[] = [];
     const port = fake.inventoryPort;
+    const snapshots: string[] = [];
     const model = new InventoryReadModel(
       fake.hostsPort,
       {
         ...port,
-        listMachines: (hostId, signal, option) => {
-          options.push(option);
-          return port.listMachines(hostId, signal, option);
-        },
-        listNetworks: (hostId, signal, option) => {
-          options.push(option);
-          return port.listNetworks(hostId, signal, option);
-        },
-        listStoragePools: (hostId, signal, option) => {
-          options.push(option);
-          return port.listStoragePools(hostId, signal, option);
+        readHostSnapshot: (hostId, signal) => {
+          snapshots.push(hostId);
+          return port.readHostSnapshot(hostId, signal);
         },
       } as typeof port,
       fake.eventsPort,
@@ -110,11 +102,7 @@ describe('InventoryReadModel', () => {
     model.onModuleInit();
     await settle();
 
-    expect(options).toEqual([
-      { forResync: true },
-      { forResync: true },
-      { forResync: true },
-    ]);
+    expect(snapshots).toEqual(['a']);
     model.onModuleDestroy();
   });
 
@@ -291,6 +279,58 @@ describe('InventoryReadModel', () => {
           machine: expect.objectContaining({ uuid: db.uuid, state: 'running' }),
         },
       ]);
+    });
+
+    it('keeps a fresh read when an older read of the same machine finishes later', async () => {
+      const fake = new InMemoryLibvirt([
+        { id: 'a', seed: seedA, connected: true },
+      ]);
+      const port = fake.inventoryPort;
+      const releases: (() => void)[] = [];
+      let hold = false;
+      const model = new InventoryReadModel(
+        fake.hostsPort,
+        new Proxy(port, {
+          get: (target, key) => {
+            if (key !== 'getMachine') {
+              const member: unknown = Reflect.get(target, key, target);
+              return typeof member === 'function'
+                ? member.bind(target)
+                : member;
+            }
+            return async (ref: MachineRef, signal?: AbortSignal) => {
+              const detail = await target.getMachine(ref, signal);
+              if (!hold) return detail;
+              await new Promise<void>((resolve) => releases.push(resolve));
+              return detail;
+            };
+          },
+        }),
+        fake.eventsPort,
+        { ownerOf: () => null },
+      );
+      model.onModuleInit();
+      await settle();
+
+      hold = true;
+      const stale = model.readFresh({ hostId: 'a', uuid: db.uuid });
+      await settle();
+      fake.startMachine('a', db.uuid);
+      await wait(objectDebounceMs);
+      await settle();
+      expect(releases).toHaveLength(2);
+
+      releases[1]();
+      await settle();
+      releases[0]();
+      await stale;
+      await settle();
+
+      expect(
+        model.listMachines(admin).machines.find(({ uuid }) => uuid === db.uuid)
+          ?.state,
+      ).toBe('running');
+      model.onModuleDestroy();
     });
 
     it('reads a machine once for a burst of changes', async () => {

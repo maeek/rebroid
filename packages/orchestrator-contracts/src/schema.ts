@@ -7342,10 +7342,10 @@ export interface components {
             /** @enum {string} */
             state: "agent-connected" | "agent-disconnected" | "unavailable";
             /**
-             * @description Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, or the host has libvirt older than 8.4 or QEMU older than 6.1. Null otherwise.
+             * @description Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, the host has libvirt older than 8.4 or QEMU older than 6.1, or the agent channel does not share the clipboard (console setup turns it on). Null otherwise.
              * @enum {string|null}
              */
-            reason: "no-channel" | "spice-agent-channel" | "host-too-old" | null;
+            reason: "no-channel" | "spice-agent-channel" | "host-too-old" | "copypaste-off" | null;
         };
         MachineConsoleInfoDto: {
             vnc: components["schemas"]["ConsoleVncDto"];

@@ -10,16 +10,16 @@ import {
 import { mapWithConcurrency } from '../../common/map-with-concurrency';
 import { libvirtErrorKind, rawErrorDetail } from '../connection/error-mapping';
 import type { HostCallKind } from '../connection/host-call';
-import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostId, MachineRef } from '../contracts/libvirt-host';
 import type {
-  InventoryListOptions,
+  HostSnapshot,
   LibvirtInventoryPort,
 } from '../contracts/libvirt-inventory.port';
 import type { InventoryWarning } from '../contracts/libvirt-inventory-warning';
-import type {
-  MachineDetail,
-  MachineSummary,
+import {
+  summaryOf,
+  type MachineDetail,
+  type MachineSummary,
 } from '../contracts/libvirt-machine';
 import type { NetworkSummary } from '../contracts/libvirt-network';
 import type {
@@ -32,7 +32,7 @@ import { readMachineXml, type MachineXmlFacts } from './machine-xml';
 import { machineStateOf } from './machine-state';
 import { readNetworkXml } from './network-xml';
 import { readPoolXml, readVolumeXml } from './storage-xml';
-import { formatUuid, parseUuid } from './uuid';
+import { formatUuid, uuidBytes } from './uuid';
 
 /** Machines, volumes and the like read at once on one host, so a long list does not queue behind itself. */
 const READ_CONCURRENCY = 6;
@@ -58,9 +58,8 @@ const POOL_STATES: readonly StoragePoolState[] = [
 
 const READ: { kind: HostCallKind } = { kind: 'read' };
 
-/** A full resync reads on the event connection; everything else uses the pool. */
-const laneOf = (options?: InventoryListOptions) =>
-  options?.forResync ? 'event' : 'pool';
+/** The connection a read runs on: a full snapshot uses the one kept for quick reads. */
+type ReadLane = 'event' | 'pool';
 
 const logger = new Logger('LibvirtInventory');
 
@@ -83,12 +82,6 @@ const readOrNull = <T>(
 /** True for a raw libvirt error or an adapter error that says the object is gone. */
 const isNotFound = (error: unknown) => libvirtErrorKind(error) === 'NotFound';
 
-const uuidBytes = (uuid: string): Uint8Array => {
-  const bytes = parseUuid(uuid);
-  if (!bytes) throw new LibvirtAdapterError('NotFound');
-  return bytes;
-};
-
 /**
  * `LibvirtInventoryPort` on the host registry's call pool. Every read is one
  * pooled call (so a host that is down fails with `HostUnavailable` and a
@@ -99,10 +92,29 @@ const uuidBytes = (uuid: string): Uint8Array => {
 export class LibvirtInventoryService implements LibvirtInventoryPort {
   constructor(private readonly registry: LibvirtHostRegistry) {}
 
-  async listMachines(
+  async readHostSnapshot(
     hostId: HostId,
     signal?: AbortSignal,
-    options?: InventoryListOptions,
+  ): Promise<HostSnapshot> {
+    const [machines, networks, pools] = await Promise.all([
+      this.listMachinesOn(hostId, signal, 'event'),
+      this.listNetworksOn(hostId, signal, 'event'),
+      this.listStoragePoolsOn(hostId, signal, 'event'),
+    ]);
+    return { machines, networks, pools };
+  }
+
+  listMachines(
+    hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<MachineSummary[]> {
+    return this.listMachinesOn(hostId, signal, 'pool');
+  }
+
+  private async listMachinesOn(
+    hostId: HostId,
+    signal: AbortSignal | undefined,
+    lane: ReadLane,
   ): Promise<MachineSummary[]> {
     const { domains, persistent, autostart } = await this.registry.call(
       hostId,
@@ -110,7 +122,7 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
         procedure: 'connectListAllDomains',
         ...READ,
         signal,
-        lane: laneOf(options),
+        lane,
       },
       async (client, callSignal) => {
         const list = (flags: number) =>
@@ -146,7 +158,7 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
               procedure: 'domainGetXmlDesc',
               ...READ,
               signal,
-              lane: laneOf(options),
+              lane,
             },
             (client, callSignal) =>
               this.readMachine(client, callSignal, hostId, dom, {
@@ -177,14 +189,15 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
           { uuid },
           { signal: callSignal },
         );
-        const [persistent, autostart] = await Promise.all([
+        // The flag reads join the state and XML reads in one round trip.
+        const flags = Promise.all([
           client.domainIsPersistent({ dom }, { signal: callSignal }),
           client.domainGetAutostart({ dom }, { signal: callSignal }),
-        ]);
-        return this.readMachine(client, callSignal, ref.hostId, dom, {
+        ]).then(([persistent, autostart]) => ({
           persistent: persistent.persistent !== 0,
           autostart: autostart.autostart !== 0,
-        });
+        }));
+        return this.readMachine(client, callSignal, ref.hostId, dom, flags);
       },
     );
   }
@@ -208,10 +221,17 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     );
   }
 
-  async listNetworks(
+  listNetworks(
     hostId: HostId,
     signal?: AbortSignal,
-    options?: InventoryListOptions,
+  ): Promise<NetworkSummary[]> {
+    return this.listNetworksOn(hostId, signal, 'pool');
+  }
+
+  private async listNetworksOn(
+    hostId: HostId,
+    signal: AbortSignal | undefined,
+    lane: ReadLane,
   ): Promise<NetworkSummary[]> {
     const networks = await this.registry.call(
       hostId,
@@ -219,7 +239,7 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
         procedure: 'connectListAllNetworks',
         ...READ,
         signal,
-        lane: laneOf(options),
+        lane,
       },
       async (client, callSignal) => {
         const { nets } = await client.connectListAllNetworks(
@@ -237,10 +257,17 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     return networks.flatMap((network) => (network ? [network] : []));
   }
 
-  async listStoragePools(
+  listStoragePools(
     hostId: HostId,
     signal?: AbortSignal,
-    options?: InventoryListOptions,
+  ): Promise<StoragePoolSummary[]> {
+    return this.listStoragePoolsOn(hostId, signal, 'pool');
+  }
+
+  private async listStoragePoolsOn(
+    hostId: HostId,
+    signal: AbortSignal | undefined,
+    lane: ReadLane,
   ): Promise<StoragePoolSummary[]> {
     const pools = await this.registry.call(
       hostId,
@@ -248,7 +275,7 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
         procedure: 'connectListAllStoragePools',
         ...READ,
         signal,
-        lane: laneOf(options),
+        lane,
       },
       async (client, callSignal) => {
         const { pools: listed } = await client.connectListAllStoragePools(
@@ -307,14 +334,16 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     signal: AbortSignal,
     hostId: HostId,
     dom: NonnullDomain,
-    flags: { persistent: boolean; autostart: boolean },
+    pendingFlags:
+      | { persistent: boolean; autostart: boolean }
+      | Promise<{ persistent: boolean; autostart: boolean }>,
   ): Promise<MachineDetail> {
     const uuid = formatUuid(dom.uuid);
-    const state = await client.domainGetState({ dom, flags: 0 }, { signal });
-    const { xml } = await client.domainGetXmlDesc(
-      { dom, flags: NO_XML_FLAGS },
-      { signal },
-    );
+    const [state, { xml }, flags] = await Promise.all([
+      client.domainGetState({ dom, flags: 0 }, { signal }),
+      client.domainGetXmlDesc({ dom, flags: NO_XML_FLAGS }, { signal }),
+      pendingFlags,
+    ]);
     const facts: MachineXmlFacts | null = readOrNull(
       `machine ${uuid}`,
       hostId,
@@ -437,17 +466,3 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
     }
   }
 }
-
-const summaryOf = (machine: MachineDetail): MachineSummary => ({
-  hostId: machine.hostId,
-  uuid: machine.uuid,
-  name: machine.name,
-  state: machine.state,
-  stateReason: machine.stateReason,
-  vcpus: machine.vcpus,
-  memoryBytes: machine.memoryBytes,
-  firmware: machine.firmware,
-  autostart: machine.autostart,
-  persistent: machine.persistent,
-  ...(machine.warning ? { warning: machine.warning } : {}),
-});

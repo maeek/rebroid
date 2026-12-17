@@ -17,13 +17,13 @@ import type { VirtualMachineStreamTokenDto } from '../dto/inventory-stream.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
 import { ScopedFeed } from './scoped-feed';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 interface SubscribeToken {
   caller: Caller;
   expiresAt: number;
 }
 
-const feature = 'feature.virtual-machines';
 const subscribeTokenTtlMs = 60_000;
 const maxSubscribeTokens = 10_000;
 const maxPendingSocketBytes = 1024 * 1024;
@@ -52,7 +52,7 @@ export class VirtualMachineEventStreamService implements OnModuleDestroy {
     private readonly automation: ConsoleAutomationState,
   ) {
     this.stopFlagWatch = this.features.subscribe(() => {
-      if (this.features.isEnabled(feature)) return;
+      if (this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)) return;
       for (const close of [...this.closers]) {
         close(1008, 'Virtual machines are turned off.');
       }
@@ -67,7 +67,7 @@ export class VirtualMachineEventStreamService implements OnModuleDestroy {
   }
 
   createSubscribeToken(caller: Caller): VirtualMachineStreamTokenDto {
-    this.features.assertEnabled(feature);
+    this.features.assertEnabled(VIRTUAL_MACHINES_FEATURE);
     const now = Date.now();
     this.purgeExpiredTokens(now);
     if (this.tokens.size >= maxSubscribeTokens) {
@@ -91,7 +91,7 @@ export class VirtualMachineEventStreamService implements OnModuleDestroy {
         let subscription: SubscribeToken;
         try {
           subscription = this.consumeToken(url.searchParams.get('token') ?? '');
-          this.features.assertEnabled(feature);
+          this.features.assertEnabled(VIRTUAL_MACHINES_FEATURE);
         } catch (error) {
           socket.close(1008, 'Virtual machine stream is not authorized.');
           throw error;

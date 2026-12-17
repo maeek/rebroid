@@ -17,6 +17,7 @@ import {
   type LibvirtHostsPort,
 } from '../../libvirt/contracts/libvirt-hosts.port';
 import { hostHealthEntries } from './host-health';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 /**
  * Reports every libvirt host under `services.libvirt` while
@@ -42,7 +43,7 @@ export class VirtualMachinesHealthContribution
   onModuleInit() {
     this.unregister = this.registry.register({
       key: 'libvirt',
-      feature: 'feature.virtual-machines',
+      feature: VIRTUAL_MACHINES_FEATURE,
       unavailableMessage: 'Virtual machine hosts are unavailable.',
       probe: async () =>
         hostHealthEntries(this.hosts.list(), (hostId) =>

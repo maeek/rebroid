@@ -325,6 +325,40 @@ describe('reconnecting', () => {
     await connection.stop();
   });
 
+  it('lets a call already running on the pool finish when the event connection drops, and refuses new calls', async () => {
+    const { connection, transport } = setup();
+    connection.start();
+    await settle();
+    const gate = deferred();
+    const running = connection
+      .call({ procedure: 'start', kind: 'lifecycle' }, async (client) => {
+        // Like a real RPC: it fails when its own connection closes.
+        await Promise.race([
+          gate.promise,
+          client.closed.then((error) => Promise.reject(error)),
+        ]);
+        return 'started';
+      })
+      .then(
+        (value) => value,
+        (error: unknown) => error,
+      );
+    await settle();
+
+    transport.opened[0].drop('keepalive-timeout');
+    await settle();
+    expect(connection.state.state).toBe('unreachable');
+    await expect(connection.call(read, async () => 1)).rejects.toMatchObject({
+      kind: 'HostUnavailable',
+    });
+
+    gate.resolve();
+    expect(await running).toBe('started');
+    await settle();
+    expect(transport.opened.slice(0, 4).some((c) => c.isClosed)).toBe(true);
+    await connection.stop();
+  });
+
   it('starts the backoff over after a connection that stayed up, not after a flapping one', async () => {
     const { connection, transport } = setup();
     connection.start();
@@ -406,9 +440,6 @@ describe('disabling', () => {
     await expect(
       connection.call(read, async () => 'unused'),
     ).rejects.toMatchObject({ kind: 'HostUnavailable' });
-    await expect(connection.openDedicated()).rejects.toMatchObject({
-      kind: 'HostUnavailable',
-    });
   });
 
   it('can start again after a stop', async () => {
@@ -655,33 +686,6 @@ describe('calls', () => {
     expect(transport.opened).toHaveLength(5);
     gate.resolve();
     await Promise.all(running);
-    await connection.stop();
-  });
-});
-
-describe('dedicated connections', () => {
-  it('opens a connection of its own without keepalive and closes it when the host stops', async () => {
-    const { connection, transport } = setup();
-    connection.start();
-    await settle();
-    const dedicated = await connection.openDedicated();
-    expect(transport.optionsSeen.at(-1)).toMatchObject({ keepalive: false });
-    expect(transport.opened).toHaveLength(5);
-    expect(asClient(transport.opened[4])).toBe(dedicated);
-
-    await connection.stop();
-    expect(transport.opened[4].isClosed).toBe(true);
-  });
-
-  it('reports a failed dedicated connection as ConnectionLost without the raw detail', async () => {
-    const { connection, transport } = setup();
-    connection.start();
-    await settle();
-    transport.enqueueFailure(new Error('ssh: secret stderr'));
-    await expect(connection.openDedicated()).rejects.toMatchObject({
-      kind: 'ConnectionLost',
-      message: expect.not.stringContaining('secret'),
-    });
     await connection.stop();
   });
 });

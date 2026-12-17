@@ -123,6 +123,10 @@ const definitions = {
 } as const;
 
 export type FeatureFlagKey = keyof typeof definitions;
+
+/** The feature key of virtual machines, for code that gates on it. */
+export const VIRTUAL_MACHINES_FEATURE =
+  'feature.virtual-machines' satisfies FeatureFlagKey;
 export const featureFlagRegistry: Readonly<
   Record<FeatureFlagKey, FeatureFlagDefinition>
 > = definitions;

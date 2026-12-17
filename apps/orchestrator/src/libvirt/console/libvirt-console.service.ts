@@ -18,12 +18,15 @@ import type {
   ConsoleSetupResult,
   HostConsoleStatus,
   MachineConsoleInfo,
+  MachineRun,
   OpenedVnc,
 } from '../contracts/libvirt-console.port';
 import type { MachineRef } from '../contracts/libvirt-host';
+import { machineStateOf } from '../inventory/machine-state';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
 import { SshConsoleSessions } from './ssh-console-sessions';
-import { parseUuid } from '../inventory/uuid';
+import { parseUuid, uuidBytes } from '../inventory/uuid';
+import { authenticateVnc } from './vnc-security';
 import { XmlParseError } from '../xml/xml-document';
 import { deriveConsoleInfo, type ConsoleHostFacts } from './console-info';
 import { editConsoleXml, type ConsoleSetupHost } from './console-setup-xml';
@@ -47,12 +50,6 @@ interface ConsoleRead {
 
 const runIdOf = (dom: NonnullDomain): number | null =>
   dom.id >= 0 ? dom.id : null;
-
-const uuidBytes = (uuid: string): Uint8Array => {
-  const bytes = parseUuid(uuid);
-  if (!bytes) throw new LibvirtAdapterError('NotFound');
-  return bytes;
-};
 
 const parseOrFail = (xml: string): ConsoleXmlFacts => {
   try {
@@ -90,7 +87,11 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     const read = await this.registry.call(
       ref.hostId,
       { procedure: 'domainGetXmlDesc', kind: 'read', signal },
-      (client, callSignal) => this.read(client, callSignal, uuid, true),
+      (client, callSignal) =>
+        this.read(client, callSignal, uuid, {
+          withInactive: true,
+          bracket: true,
+        }),
     );
     // The call succeeded, so the host was connected; read its facts now.
     const state = connection.state;
@@ -110,6 +111,39 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
       host,
       mounts: this.mounts(),
     });
+  }
+
+  async getRun(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<MachineRun | null> {
+    // An unknown host is `NotFound` here; an unknown machine is a null result.
+    this.registry.connection(ref.hostId);
+    const uuid = parseUuid(ref.uuid);
+    if (!uuid) return null;
+    try {
+      return await this.registry.call(
+        ref.hostId,
+        { procedure: 'domainGetState', kind: 'read', signal },
+        async (client, callSignal) => {
+          const options = { signal: callSignal };
+          const { dom } = await client.domainLookupByUuid({ uuid }, options);
+          const { state } = await client.domainGetState(
+            { dom, flags: 0 },
+            options,
+          );
+          return {
+            runId: runIdOf(dom),
+            state: machineStateOf(state, 0).state,
+          };
+        },
+      );
+    } catch (error) {
+      if (error instanceof LibvirtAdapterError && error.kind === 'NotFound') {
+        return null;
+      }
+      throw error;
+    }
   }
 
   async setUpConsole(
@@ -173,7 +207,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
 
   async openVnc(
     ref: MachineRef,
-    domainId: number,
+    runId: number,
     signal?: AbortSignal,
   ): Promise<OpenedVnc> {
     const uuid = uuidBytes(ref.uuid);
@@ -181,9 +215,13 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     const read = await this.registry.call(
       ref.hostId,
       { procedure: 'domainGetXmlDesc', kind: 'read', signal },
-      (client, callSignal) => this.read(client, callSignal, uuid, false),
+      (client, callSignal) =>
+        this.read(client, callSignal, uuid, {
+          withInactive: false,
+          bracket: false,
+        }),
     );
-    if (read.domainId === null || read.domainId !== domainId) {
+    if (read.domainId === null || read.domainId !== runId) {
       throw new LibvirtAdapterError('InvalidState');
     }
     const vnc = read.live.vnc;
@@ -193,12 +231,13 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     if (remote) {
       const stream = await this.openRemote(ref, vnc.socketPath, signal);
       try {
-        await this.confirmRun(ref, uuid, domainId, signal);
+        await this.confirmRun(ref, uuid, runId, signal);
       } catch (error) {
         stream.destroy();
         throw error;
       }
-      return { stream, password: vnc.password, transport: 'ssh' };
+      await authenticateVnc(stream, vnc.password, ref.hostId, signal);
+      return { stream, transport: 'ssh' };
     }
     const socketPath = await this.reachablePath(vnc.socketPath);
     const stream = await connectUnixSocket(
@@ -217,12 +256,13 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     });
     try {
       // A socket at a fixed path could belong to the next run: confirm this one still runs.
-      await this.confirmRun(ref, uuid, domainId, signal);
+      await this.confirmRun(ref, uuid, runId, signal);
     } catch (error) {
       stream.destroy();
       throw error;
     }
-    return { stream, password: vnc.password, transport: 'local' };
+    await authenticateVnc(stream, vnc.password, ref.hostId, signal);
+    return { stream, transport: 'local' };
   }
 
   /**
@@ -257,7 +297,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
   private async confirmRun(
     ref: MachineRef,
     uuid: Uint8Array,
-    domainId: number,
+    runId: number,
     signal?: AbortSignal,
   ): Promise<void> {
     const current = await this.registry.call(
@@ -269,19 +309,20 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
             .dom,
         ),
     );
-    if (current !== domainId) throw new LibvirtAdapterError('InvalidState');
+    if (current !== runId) throw new LibvirtAdapterError('InvalidState');
   }
 
   /**
    * One pooled read: the run's id and the XML. The domain is looked up before
-   * and after the XML read; libvirt never reuses an id, so equal ids mean the
-   * XML belongs to that run.
+   * and after the XML read (`bracket`); libvirt never reuses an id, so equal
+   * ids mean the XML belongs to that run. `openVnc` skips the second lookup:
+   * its `confirmRun` after the socket opens brackets the XML read as well.
    */
   private async read(
     client: LibvirtClient,
     signal: AbortSignal,
     uuid: Uint8Array,
-    withInactive: boolean,
+    reading: { withInactive: boolean; bracket: boolean },
   ): Promise<ConsoleRead> {
     const options = { signal };
     const { dom } = await client.domainLookupByUuid({ uuid }, options);
@@ -290,11 +331,15 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
       options,
     );
     const inactiveXml =
-      withInactive && dom.id >= 0
+      reading.withInactive && dom.id >= 0
         ? await this.readInactive(client, dom, signal)
         : null;
-    const again = await client.domainLookupByUuid({ uuid }, options);
-    if (again.dom.id !== dom.id) throw new LibvirtAdapterError('InvalidState');
+    if (reading.bracket) {
+      const again = await client.domainLookupByUuid({ uuid }, options);
+      if (again.dom.id !== dom.id) {
+        throw new LibvirtAdapterError('InvalidState');
+      }
+    }
     return {
       domainId: runIdOf(dom),
       live: parseOrFail(xml),

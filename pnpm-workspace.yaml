@@ -37,6 +37,7 @@ catalog:
   # Keep in step with the version Vite resolves so the lockfile has one copy.
   rolldown: 1.5.0
   rxjs: ^7.8.2
+  saxes: ^6.0.0
   ssh2: 1.17.0
   swagger-ui-react: 5.36.0
   ts-node: ^10.9.2

@@ -14,11 +14,12 @@ import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
 import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 /** Networks, storage pools and volumes of a host. Only for the `all` scope. */
 @ApiTags('virtual-machines')
 @Controller('virtual-machines/hosts/:hostId')
-@RequiresFeature('feature.virtual-machines')
+@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 @ApiCallerHeaders()
 export class HostInventoryController {

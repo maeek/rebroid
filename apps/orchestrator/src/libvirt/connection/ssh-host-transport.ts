@@ -30,6 +30,14 @@ const PROBE_FINGERPRINT = `SHA256:${'A'.repeat(43)}`;
 
 const DEFAULT_PORT = 22;
 
+/**
+ * After the host rejected a pending key, other opens skip it for this long, so
+ * the event connection, the pool slots and a console that open together make
+ * one failed login between them. Matches the longest reconnect delay, so each
+ * reconnect cycle tries the key again.
+ */
+export const PENDING_KEY_RETRY_MS = 30_000;
+
 /** A host's sealed keys, as stored. */
 interface StoredHostKeys {
   current: string | null;
@@ -49,6 +57,8 @@ export interface SshHostTransportDependencies {
   connect?: typeof connectSsh;
   /** `openSshSession`, replaceable in tests. */
   session?: typeof openSshSession;
+  /** The clock for the pending-key retry window, replaceable in tests. */
+  now?: () => number;
 }
 
 /** One way of reaching the host once its key and pin are settled. */
@@ -75,6 +85,8 @@ export class SshHostTransport implements HostTransport {
   readonly #connect: typeof connectSsh;
   readonly #session: typeof openSshSession;
   #pinned: string | null;
+  /** The sealed pending key the host last rejected, and when. */
+  #rejectedPending: { sealed: string; at: number } | null = null;
 
   constructor(
     private readonly host: LibvirtHost,
@@ -107,14 +119,22 @@ export class SshHostTransport implements HostTransport {
 
   async #establish<T>(attempt: Attempt<T>, signal: AbortSignal): Promise<T> {
     const stored = await this.deps.storedKeys(this.host.id);
-    const pending = this.#tryOpen(stored.pending);
+    const pending = this.#pendingRecentlyRejected(stored.pending)
+      ? null
+      : this.#tryOpen(stored.pending);
     const current = pending === null ? this.#openCurrent(stored.current) : null;
     const probeKey = pending ?? current ?? this.#openCurrent(stored.current);
     const hostKey = this.#pinned ?? (await this.#pinFirstKey(probeKey, signal));
     if (pending !== null && stored.pending !== null) {
       // The new key replaces the old one with the first connect it makes.
       const client = await this.#tryConnect(pending, hostKey, attempt, signal);
-      if (client !== null) {
+      if (client === null) {
+        this.#rejectedPending = {
+          sealed: stored.pending,
+          at: (this.deps.now ?? Date.now)(),
+        };
+      } else {
+        this.#rejectedPending = null;
         // A failed write leaves the key pending; the next connect promotes it.
         await this.deps
           .promote(this.host.id, stored.pending)
@@ -124,6 +144,15 @@ export class SshHostTransport implements HostTransport {
     }
     const key = current ?? this.#openCurrent(stored.current);
     return this.#connectWith(key, hostKey, attempt, signal);
+  }
+
+  #pendingRecentlyRejected(sealed: string | null): boolean {
+    const rejected = this.#rejectedPending;
+    return (
+      rejected !== null &&
+      rejected.sealed === sealed &&
+      (this.deps.now ?? Date.now)() - rejected.at < PENDING_KEY_RETRY_MS
+    );
   }
 
   /** Connects with a re-keyed key; null when the host does not accept it yet. */

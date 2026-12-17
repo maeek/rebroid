@@ -1,4 +1,5 @@
 import { isMachineUuid } from '../contracts/libvirt-host';
+import { LibvirtAdapterError } from '../contracts/libvirt-error';
 
 /** libvirt's 16 UUID bytes as the canonical lower-case string. */
 export const formatUuid = (bytes: Uint8Array): string => {
@@ -17,3 +18,10 @@ export const parseUuid = (text: string): Uint8Array | null =>
   isMachineUuid(text)
     ? new Uint8Array(Buffer.from(text.replaceAll('-', ''), 'hex'))
     : null;
+
+/** The 16 bytes of a machine UUID; `NotFound` for a string that is not one. */
+export const uuidBytes = (uuid: string): Uint8Array => {
+  const bytes = parseUuid(uuid);
+  if (!bytes) throw new LibvirtAdapterError('NotFound');
+  return bytes;
+};

@@ -36,6 +36,7 @@ import {
   OpenMachineQuota,
 } from '../scope/open-machine-quota.decorator';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 const isPowerAction = (value: string): value is MachinePowerAction =>
   (machinePowerActions as readonly string[]).includes(value);
@@ -43,7 +44,7 @@ const isPowerAction = (value: string): value is MachinePowerAction =>
 /** Power actions and autostart of machines, for the caller the BFF names in its headers. */
 @ApiTags('virtual-machines')
 @Controller('virtual-machines/hosts/:hostId/machines/:uuid')
-@RequiresFeature('feature.virtual-machines')
+@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 @ApiCallerHeaders()
 export class MachineActionsController {

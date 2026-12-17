@@ -248,6 +248,11 @@ export class SshConsoleSessions implements OnModuleInit, OnModuleDestroy {
       const session = await this.registry
         .connection(hostId)
         .openConsoleSession();
+      if (this.hosts.get(hostId) !== entry) {
+        // The host was disabled or removed while the session opened: nobody tracks this entry any more.
+        await session.close().catch(() => undefined);
+        throw new LibvirtAdapterError('HostUnavailable');
+      }
       entry.session = session;
       this.metrics.consoleSshSession(hostId, true);
       void session.closed.then(() => this.dropSession(hostId, entry, session));

@@ -1,5 +1,6 @@
 import type { Duplex } from 'node:stream';
 import type { MachineRef } from './libvirt-host';
+import type { MachineState } from './libvirt-machine';
 
 /** Injection token for the console port. The adapter binds it with `useExisting`. */
 export const LIBVIRT_CONSOLE = Symbol('LIBVIRT_CONSOLE');
@@ -29,10 +30,11 @@ export type ConsoleSetupReason = 'no-vnc' | 'tcp-listen' | 'not-shared';
 export interface MachineConsoleInfo {
   ref: MachineRef;
   /**
-   * libvirt's domain id while the machine runs or is paused; null when it is
-   * shut off. Part of the run's identity: a new run has a new id.
+   * An opaque identity of the machine's current run while it runs or is
+   * paused; null when it is shut off. Compare it for equality only: a new
+   * run has a new identity, and the same value never names two runs.
    */
-  domainId: number | null;
+  runId: number | null;
   vnc:
     | { state: 'ready'; socket: ConsoleSocket; passwordSet: boolean }
     /** The inactive definition is set up for the console, the running machine is not. */
@@ -46,8 +48,24 @@ export interface MachineConsoleInfo {
     | { state: 'agent-disconnected' }
     | {
         state: 'unavailable';
-        reason: 'no-channel' | 'spice-agent-channel' | 'host-too-old';
+        /** `copypaste-off`: a `qemu-vdagent` channel without `<clipboard copypaste='yes'/>`; console setup turns it on. */
+        reason:
+          | 'no-channel'
+          | 'spice-agent-channel'
+          | 'host-too-old'
+          | 'copypaste-off';
       };
+}
+
+/**
+ * A machine's run and state, with no definition read. Cheap enough for the
+ * rechecks that only ask whether a console's run is still the live one.
+ * @public
+ */
+export interface MachineRun {
+  /** The run's opaque identity (see `MachineConsoleInfo.runId`); null when it is shut off. */
+  runId: number | null;
+  state: MachineState;
 }
 
 /**
@@ -79,9 +97,12 @@ export interface HostConsoleStatus {
 
 /** An open byte stream to a machine's VNC server. */
 export interface OpenedVnc {
+  /**
+   * Past the RFB version and security handshake, VNC Authentication
+   * included: the next bytes are the client's ClientInit. The machine's VNC
+   * password stays inside the adapter.
+   */
   stream: Duplex;
-  /** The VNC password set on the machine, or null. Never log or return it past the pipe. */
-  password: string | null;
   /** How the stream reaches the machine: a local socket, or a channel over an SSH host. No host details. */
   transport: 'local' | 'ssh';
 }
@@ -100,6 +121,12 @@ export interface LibvirtConsolePort {
     signal?: AbortSignal,
   ): Promise<MachineConsoleInfo>;
   /**
+   * The machine's run identity and state, without reading its XML. `null`
+   * when the host has no such machine; the other failures are as for the
+   * other methods. Use it where only the run's identity or state matters.
+   */
+  getRun(ref: MachineRef, signal?: AbortSignal): Promise<MachineRun | null>;
+  /**
    * Edits the machine's stored definition so the console works: the VNC
    * graphics listens on a Unix socket libvirt names and is shared, a USB
    * tablet exists and, where the host supports it, a clipboard channel.
@@ -114,17 +141,22 @@ export interface LibvirtConsolePort {
     signal?: AbortSignal,
   ): Promise<ConsoleSetupResult>;
   /**
-   * A byte stream to the VNC server of the run named by `domainId`.
-   * `InvalidState` when the run changed or the VNC console is not ready;
+   * A byte stream to the VNC server of the run named by `runId`, with the
+   * RFB security handshake done (see `OpenedVnc`). `InvalidState` when the run changed or the VNC console is not ready;
    * `Unsupported` when the socket is outside the reachable directories or the
    * host's kind is not served yet; `ConnectionLost` when the socket refuses
    * or is missing; `Timeout` after the 5 s connect deadline. On an SSH host
    * the stream is a Unix-socket channel on the host's console SSH session; a
-   * refusal is `Denied` with `reason: 'console_forwarding_refused'`.
+   * refusal is `Denied` with `reason: 'console_forwarding_refused'`. The
+   * handshake fails as `Unsupported` with `reason: 'console_auth_unsupported'`
+   * for a security type other than None or VNC Authentication, `Denied` for a
+   * missing or wrong password, `ConnectionLost` when the server closes or
+   * refuses, `Failed` for a malformed answer and `Timeout` past the same 5 s
+   * deadline.
    */
   openVnc(
     ref: MachineRef,
-    domainId: number,
+    runId: number,
     signal?: AbortSignal,
   ): Promise<OpenedVnc>;
   /** The host's console transport status for health. Never throws; an unknown host reads as `n/a`. */

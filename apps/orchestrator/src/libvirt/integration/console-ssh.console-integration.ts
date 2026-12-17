@@ -3,7 +3,7 @@
 // discusses, and a console end to end over a Unix-socket channel. Run with
 // `pnpm test:console-integration`; it is not part of `pnpm test`.
 import { Logger } from '@nestjs/common';
-import { RfbClient, upstreamHandshake } from '@rebroid/rfb';
+import { RfbClient, upstreamInitHandshake } from '@rebroid/rfb';
 import { Client, utils } from 'ssh2';
 import type { LibvirtErrorReason } from '../contracts/libvirt-error';
 import type { MachineRef } from '../contracts/libvirt-host';
@@ -49,9 +49,9 @@ describe('consoles on an SSH host (the daemon’s sshd)', () => {
     host: { console: ConsoleHarness['console'] },
     ref: MachineRef,
   ) => {
-    const { domainId } = await host.console.getConsoleInfo(ref);
-    if (domainId === null) throw new Error('The machine is not running.');
-    return domainId;
+    const { runId } = await host.console.getConsoleInfo(ref);
+    if (runId === null) throw new Error('The machine is not running.');
+    return runId;
   };
 
   /** The suggested line (or any `restrict` variant) installed for `variantKey`, and a host that logs in with it. */
@@ -82,21 +82,19 @@ describe('consoles on an SSH host (the daemon’s sshd)', () => {
       sshSession: 'idle',
     });
 
-    const { stream, password } = await harness.console.openVnc(
+    const { stream } = await harness.console.openVnc(
       ref,
       await runOf(harness, ref),
     );
     expect(
       harness.console.hostConsoleStatus(harness.sshHostId).sshSession,
     ).toBe('open');
-    const client = await RfbClient.connect(stream, {
-      password: password ?? undefined,
-    });
+    const client = await RfbClient.connect(stream, { securityDone: true });
     expect(client.width).toBeGreaterThan(0);
     expect(await client.settled({ quietMs: 1_000, timeoutMs: 20_000 })).toBe(
       true,
     );
-    expect(client.screenshot().subarray(1, 4).toString()).toBe('PNG');
+    expect((await client.screenshot()).subarray(1, 4).toString()).toBe('PNG');
     await client.close();
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(
@@ -106,14 +104,14 @@ describe('consoles on an SSH host (the daemon’s sshd)', () => {
 
   it('shares one SSH session between consoles and keeps both streams apart', async () => {
     const ref = refOn(harness.sshHostId);
-    const domainId = await runOf(harness, ref);
+    const runId = await runOf(harness, ref);
     const [first, second] = await Promise.all([
-      harness.console.openVnc(ref, domainId),
-      harness.console.openVnc(ref, domainId),
+      harness.console.openVnc(ref, runId),
+      harness.console.openVnc(ref, runId),
     ]);
     const [one, two] = await Promise.all([
-      upstreamHandshake(first.stream, { shared: true }),
-      upstreamHandshake(second.stream, { shared: true }),
+      upstreamInitHandshake(first.stream, { shared: true }),
+      upstreamInitHandshake(second.stream, { shared: true }),
     ]);
     expect(one.serverInit.width).toBe(two.serverInit.width);
     first.stream.destroy();
@@ -146,7 +144,7 @@ describe('consoles on an SSH host (the daemon’s sshd)', () => {
         ref,
         await runOf(host, ref),
       );
-      const handshake = await upstreamHandshake(stream, { shared: true });
+      const handshake = await upstreamInitHandshake(stream, { shared: true });
 
       expect(handshake.serverInit.width).toBeGreaterThan(0);
       stream.destroy();
@@ -167,7 +165,7 @@ describe('consoles on an SSH host (the daemon’s sshd)', () => {
         ref,
         await runOf(host, ref),
       );
-      await upstreamHandshake(stream, { shared: true });
+      await upstreamInitHandshake(stream, { shared: true });
       stream.destroy();
     }, 120_000);
   });
@@ -218,7 +216,7 @@ describe('consoles on an SSH host (the daemon’s sshd)', () => {
         ref,
         await runOf(host, ref),
       );
-      await upstreamHandshake(stream, { shared: true });
+      await upstreamInitHandshake(stream, { shared: true });
       stream.destroy();
       expect(
         host.console.hostConsoleStatus(host.hostId).lastFailure,

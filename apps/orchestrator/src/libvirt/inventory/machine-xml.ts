@@ -1,4 +1,3 @@
-import type { Element } from '@xmldom/xmldom';
 import type {
   DiskDevice,
   DiskSource,
@@ -10,13 +9,14 @@ import type {
   NetworkAttachment,
 } from '../contracts/libvirt-machine';
 import {
-  attribute,
-  childElements,
-  firstChild,
-  parseXml,
-  textOf,
-} from '../xml/xml-document';
-import { bytesOf, integerOf } from '../xml/xml-quantities';
+  parseLightXml,
+  lightAttribute as attribute,
+  lightChildren as childElements,
+  lightFirst as firstChild,
+  lightText as textOf,
+  type LightElement as Element,
+} from '../xml/light-xml';
+import { bytesFromText, integerOf } from '../xml/xml-quantities';
 
 /** What the summaries and details take from a machine's XML. Unknown elements are ignored. */
 export interface MachineXmlFacts {
@@ -27,6 +27,16 @@ export interface MachineXmlFacts {
   interfaces: MachineInterface[];
   graphics: MachineGraphics[];
 }
+
+const bytesOfElement = (
+  element: Element | null,
+  defaultUnit: string,
+): number | null =>
+  bytesFromText(
+    textOf(element),
+    element && attribute(element, 'unit'),
+    defaultUnit,
+  );
 
 const DISK_DEVICES: readonly string[] = ['disk', 'cdrom', 'floppy', 'lun'];
 
@@ -157,12 +167,15 @@ const readGraphics = (devices: Element): MachineGraphics[] =>
  * `XmlParseError` for text that is not XML; a document that lacks the
  * elements just yields empty facts.
  */
-export const readMachineXml = (xml: string): MachineXmlFacts => {
-  const root = parseXml(xml, 'domain').root;
+export const readMachineXml = (xml: string): MachineXmlFacts =>
+  readMachineFacts(parseLightXml(xml, 'domain'));
+
+/** Reads the machine facts from an already parsed `<domain>` element. */
+const readMachineFacts = (root: Element): MachineXmlFacts => {
   const devices = firstChild(root, 'devices');
   return {
     vcpus: readVcpus(root),
-    memoryBytes: bytesOf(firstChild(root, 'memory'), 'KiB'),
+    memoryBytes: bytesOfElement(firstChild(root, 'memory'), 'KiB'),
     firmware: readFirmware(root),
     disks: devices ? readDisks(devices) : [],
     interfaces: devices ? readInterfaces(devices) : [],

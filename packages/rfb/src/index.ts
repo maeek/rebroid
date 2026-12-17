@@ -52,6 +52,12 @@ export {
   upstreamHandshake,
   type UpstreamHandshakeOptions,
   type UpstreamHandshakeResult,
+  upstreamInitHandshake,
+  type UpstreamInitOptions,
+  upstreamSecurityHandshake,
+  type UpstreamSecurityOptions,
+  type UpstreamSecurityResult,
+  type ServerInitResult,
 } from "./handshake";
 export {
   encodeClientCutText,

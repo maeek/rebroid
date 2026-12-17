@@ -6,6 +6,7 @@ import { deflateSync } from "node:zlib";
 import { RfbClient, type RfbClientOptions } from "./client";
 import type { ClientMessage } from "./client-parser";
 import { parseExtendedClipboard } from "./clipboard";
+import { upstreamSecurityHandshake } from "./handshake";
 import { clipboardFlag, desktopSizeStatus, encoding } from "./constants";
 import {
   RfbProtocolError,
@@ -71,7 +72,8 @@ const sendInPieces = (server: FakeRfbServer, bytes: Buffer, piece: number) => {
   }
 };
 
-const pixels = (client: RfbClient) => decodePng(client.screenshot());
+const pixels = async (client: RfbClient) =>
+  decodePng(await client.screenshot());
 
 describe("RfbClient connect", () => {
   it("shares the connection, sets its pixel format and encodings, and asks for a full frame", async () => {
@@ -141,6 +143,25 @@ describe("RfbClient connect", () => {
     assert.equal(client.width, 150);
   });
 
+  for (const password of [undefined, "secret"]) {
+    it(`connects over a stream that passed security first (${password ? "password" : "no password"})`, async () => {
+      const server = createFakeRfbServer({
+        qemuLike: true,
+        width: 150,
+        height: 100,
+        ...(password ? { password } : {}),
+      });
+      const stream = server.connect();
+      await upstreamSecurityHandshake(stream, { password });
+      assert.deepEqual(server.clientInits, []);
+      const client = await RfbClient.connect(stream, { securityDone: true });
+      open.push(client, server);
+      assert.equal(client.width, 150);
+      assert.deepEqual(server.clientInits, [true]);
+      assert.deepEqual(server.authResults, password ? ["ok"] : []);
+    });
+  }
+
   it("fails with a timeout when the server never answers", async () => {
     const [clientEnd, silentEnd] = createDuplexPair();
     silentEnd.resume();
@@ -160,6 +181,24 @@ describe("RfbClient connect", () => {
     );
     server.close();
   });
+
+  it("spaces incremental update requests by minUpdateIntervalMs", async () => {
+    const { server, client } = await connect({}, { minUpdateIntervalMs: 120 });
+    const requests = () =>
+      ofType(server, "framebufferUpdateRequest").filter(
+        (message) => message.incremental,
+      );
+    const send = () =>
+      server.sendFramebufferUpdate([
+        { x: 0, y: 0, width: 1, height: 1, data: Buffer.from([0, 0, 255, 0]) },
+      ]);
+    send();
+    await client.settled({ quietMs: 20 });
+    // The update was read, but the next request is held back.
+    assert.equal(requests().length, 0);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(requests().length, 1);
+  });
 });
 
 describe("RfbClient decoding", () => {
@@ -177,14 +216,14 @@ describe("RfbClient decoding", () => {
           message.type === "framebufferUpdateRequest" && message.incremental,
       );
       assert.equal(await client.settled({ quietMs: 40 }), true);
-      assert.deepEqual(pixels(client).rgb, fixture(`${file}.rgb`));
+      assert.deepEqual((await pixels(client)).rgb, fixture(`${file}.rgb`));
     });
 
     it(`decodes the ${name} fixture when it arrives in 13-byte pieces`, async () => {
       const { server, client } = await connect();
       sendInPieces(server, fixture(`${file}.rfb`), 13);
       await client.settled({ quietMs: 60 });
-      assert.deepEqual(pixels(client).rgb, fixture(`${file}.rgb`));
+      assert.deepEqual((await pixels(client)).rgb, fixture(`${file}.rgb`));
     });
   }
 
@@ -192,7 +231,7 @@ describe("RfbClient decoding", () => {
     const { server, client } = await connect();
     server.sendRaw(fixture("zrle.rfb"));
     await client.settled({ quietMs: 40 });
-    const shot = decodePng(client.screenshot());
+    const shot = decodePng(await client.screenshot());
     const golden = decodePng(fixture("golden.png"));
     assert.equal(shot.width, golden.width);
     assert.equal(shot.height, golden.height);
@@ -207,7 +246,7 @@ describe("RfbClient decoding", () => {
     ]);
     await client.settled({ quietMs: 30 });
     assert.equal(client.width, 8);
-    const shot = decodePng(client.screenshot());
+    const shot = decodePng(await client.screenshot());
     assert.equal(shot.height, 4);
     assert.deepEqual([...shot.rgb.subarray(0, 3)], [255, 0, 0]);
   });
@@ -220,7 +259,7 @@ describe("RfbClient decoding", () => {
     const reason = await client.closed;
     assert.ok(reason instanceof RfbProtocolError);
     assert.equal(reason.code, "unsupported_encoding");
-    assert.throws(() => client.screenshot(), RfbProtocolError);
+    await assert.rejects(client.screenshot(), RfbProtocolError);
   });
 
   it("closes with a protocol error on a rectangle outside the framebuffer", async () => {
@@ -351,7 +390,7 @@ describe("RfbClient setDesktopSize", () => {
     const [request] = ofType(server, "setDesktopSize");
     assert.equal(request.width, 320);
     assert.equal(request.screens.length, 1);
-    assert.equal(pixels(client).width, 320);
+    assert.equal((await pixels(client)).width, 320);
   });
 
   for (const status of [1, 2, 3] as const) {
@@ -454,6 +493,26 @@ describe("RfbClient input", () => {
         { down: false, keysym: 0xff52, keycode: 0xc8 },
         { down: true, keysym: 0x61, keycode: 0x1e },
       ],
+    );
+  });
+
+  it("sends the uppercase keysym for a letter while Shift is held, so QEMU's lock-key sync leaves Caps Lock alone", async () => {
+    const { server, client } = await connect();
+    client.keyEvent("ShiftLeft", true);
+    client.keyEvent("KeyH", true);
+    client.keyEvent("KeyH", false);
+    client.keyEvent("ShiftLeft", false);
+    client.keyEvent("KeyH", true);
+    client.keyEvent("ShiftRight", true);
+    client.keyEvent("ShiftRight", false);
+    client.keyEvent("Digit1", true);
+    await server.waitForMessage(
+      (message) =>
+        message.type === "qemuExtendedKeyEvent" && message.keycode === 0x02,
+    );
+    assert.deepEqual(
+      ofType(server, "qemuExtendedKeyEvent").map(({ keysym }) => keysym),
+      [0xffe1, 0x48, 0x48, 0xffe1, 0x68, 0xffe2, 0xffe2, 0x31],
     );
   });
 
@@ -599,7 +658,7 @@ describe("RfbClient lifecycle", () => {
     await closing;
     await client.close();
     assert.equal(await client.closed, undefined);
-    assert.throws(() => client.screenshot(), RfbStreamClosedError);
+    await assert.rejects(client.screenshot(), RfbStreamClosedError);
     assert.throws(() => client.keyEvent("KeyA", true), RfbStreamClosedError);
     assert.throws(() => client.pointer(0, 0, 0), RfbStreamClosedError);
   });

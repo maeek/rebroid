@@ -4,7 +4,9 @@ export interface ConsoleAutomationTimings {
   settleQuietMs: number;
   /** ...and for at most this long. */
   settleTimeoutMs: number;
-  /** After a paste chord, before the next step or the clipboard restore. */
+  /** After a paste chord, how long to wait for the guest to draw the paste... */
+  pasteLandMs: number;
+  /** ...and then for the screen to stay quiet before the next step or the clipboard restore. */
   pasteSettleMs: number;
   /** Reading the guest clipboard; QEMU never answers when it is empty. */
   clipboardReadMs: number;
@@ -19,6 +21,7 @@ export interface ConsoleAutomationTimings {
 export const defaultAutomationTimings: ConsoleAutomationTimings = {
   settleQuietMs: 100,
   settleTimeoutMs: 1_000,
+  pasteLandMs: 2_000,
   pasteSettleMs: 100,
   clipboardReadMs: 1_000,
   clipboardWriteMs: 5_000,

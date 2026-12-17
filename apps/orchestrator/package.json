@@ -50,6 +50,7 @@
     "@prometheus-io/client": "^0.16.1",
     "reflect-metadata": "catalog:",
     "rxjs": "catalog:",
+    "saxes": "catalog:",
     "sharp": "0.35.6",
     "ssh2": "catalog:",
     "tar-stream": "^3.3.0",

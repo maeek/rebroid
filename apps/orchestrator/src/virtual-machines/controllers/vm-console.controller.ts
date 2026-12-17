@@ -22,11 +22,12 @@ import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
 import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 /** The console of a machine: what it can do, and its setup. */
 @ApiTags('virtual-machines')
 @Controller('virtual-machines/hosts/:hostId/machines/:uuid/console')
-@RequiresFeature('feature.virtual-machines')
+@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 @ApiCallerHeaders()
 export class VmConsoleController {

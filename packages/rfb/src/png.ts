@@ -1,4 +1,10 @@
-import { crc32, deflateSync } from "node:zlib";
+import { promisify } from "node:util";
+import { crc32, deflate } from "node:zlib";
+
+const deflateAsync = promisify(deflate);
+
+/** A low level: screenshots are mostly flat colour, and this keeps the CPU cost small. */
+const compressionLevel = 2;
 
 const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -11,12 +17,15 @@ const chunk = (type: string, data: Buffer): Buffer => {
   return Buffer.concat([length, typeAndData, checksum]);
 };
 
-/** Encodes 8-bit RGB pixels (three bytes each, row after row) as a PNG without interlacing. */
-export const encodePng = (
+/**
+ * Encodes 8-bit RGB pixels (three bytes each, row after row) as a PNG without
+ * interlacing. The compression runs on the libuv thread pool, not the event loop.
+ */
+export const encodePng = async (
   width: number,
   height: number,
   rgb: Buffer,
-): Buffer => {
+): Promise<Buffer> => {
   if (width < 1 || height < 1) {
     throw new RangeError("A PNG needs at least one pixel");
   }
@@ -43,7 +52,7 @@ export const encodePng = (
   return Buffer.concat([
     signature,
     chunk("IHDR", header),
-    chunk("IDAT", deflateSync(scanlines)),
+    chunk("IDAT", await deflateAsync(scanlines, { level: compressionLevel })),
     chunk("IEND", Buffer.alloc(0)),
   ]);
 };

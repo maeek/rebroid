@@ -14,7 +14,7 @@ const input = (userId: string, uuid: string) => ({
   scope: 'owner' as const,
   hostId: 'a',
   uuid,
-  domainId: 7,
+  runId: 7,
   capabilities: { control: false, clipboard: false },
 });
 

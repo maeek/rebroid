@@ -1,9 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type {
-  ConnectOptions,
-  LibvirtClient,
-  LogEntry,
-} from '@rebroid/libvirt-rpc';
+import type { LibvirtClient, LogEntry } from '@rebroid/libvirt-rpc';
 import type { SshSession } from '@rebroid/libvirt-rpc/ssh';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type {
@@ -39,6 +35,8 @@ import { openClient, type HostTransport } from './host-transport';
 import type { HostMetricsSink } from './libvirt-metrics';
 
 const CONNECT_DEADLINE_MS = 10_000;
+/** How long calls already running on the pool may finish after the event connection was lost. */
+const POOL_DRAIN_MS = 30_000;
 /** Keepalive for the event and pool connections: a dead peer is noticed within about 25 s. */
 const KEEPALIVE = { interval: 5_000, count: 5 } as const;
 
@@ -89,7 +87,6 @@ const sameState = (left: HostState, right: HostState) =>
 export class LibvirtHostConnection {
   readonly #logger: Logger;
   readonly #listeners = new Set<(state: HostState) => void>();
-  readonly #dedicated = new Set<LibvirtClient>();
   readonly #random: () => number;
   readonly #now: () => Date;
   #state: HostState = { state: 'disabled' };
@@ -134,12 +131,6 @@ export class LibvirtHostConnection {
     run.abort(new HostStoppedError());
     this.#setState({ state: 'disabled' });
     await this.#loop;
-    await Promise.all(
-      [...this.#dedicated].map((client) =>
-        client.close().catch(() => undefined),
-      ),
-    );
-    this.#dedicated.clear();
   }
 
   /**
@@ -154,43 +145,6 @@ export class LibvirtHostConnection {
     }
     const pool = options.lane === 'event' ? session.event : session.pool;
     return runHostCall(pool, this.host.id, options, fn, this.deps.metrics);
-  }
-
-  /**
-   * Opens a short-lived connection of its own through the host's transport,
-   * for bulk streams and the serial console. The caller closes it; it is also
-   * closed when the host stops. Keepalive stays off unless `options` set it, so
-   * a slow reader is not dropped by the daemon.
-   */
-  async openDedicated(
-    options: {
-      keepalive?: ConnectOptions['keepalive'];
-      signal?: AbortSignal;
-    } = {},
-  ): Promise<LibvirtClient> {
-    if (!this.#session || this.#state.state !== 'connected') {
-      throw new LibvirtAdapterError('HostUnavailable');
-    }
-    let client: LibvirtClient;
-    try {
-      client = await openClient(
-        this.deps.transport,
-        { keepalive: options.keepalive ?? false, logger: this.#clientLogger },
-        CONNECT_DEADLINE_MS,
-        options.signal,
-      );
-    } catch (error) {
-      if (options.signal?.aborted) throw error;
-      this.#logger.warn(
-        `Dedicated connection failed: ${rawErrorDetail(error)}`,
-      );
-      throw new LibvirtAdapterError(
-        error instanceof ConnectDeadlineError ? 'Timeout' : 'ConnectionLost',
-      );
-    }
-    this.#dedicated.add(client);
-    void client.closed.then(() => this.#dedicated.delete(client));
-    return client;
   }
 
   /**
@@ -420,7 +374,15 @@ export class LibvirtHostConnection {
   async #endSession(session: Session, cause: 'lost' | 'closed') {
     if (this.#session === session) this.#session = null;
     session.lifetime.abort(new HostStoppedError());
-    await Promise.all([session.pool.close(), session.event.close()]);
+    if (cause === 'lost') {
+      // The event connection ended, not necessarily the pool's: calls already running (a start, say) may finish.
+      void session.pool
+        .close({ graceMs: POOL_DRAIN_MS })
+        .catch(() => undefined);
+      await session.event.close();
+    } else {
+      await Promise.all([session.pool.close(), session.event.close()]);
+    }
     await session.client.close().catch(() => undefined);
     if (!session.announced) return;
     for (const hook of this.deps.hooks.list()) {
