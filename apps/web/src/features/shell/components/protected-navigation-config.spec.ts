@@ -51,11 +51,12 @@ describe('workspace destinations', () => {
   })
   it('regroups administration by backend and concern', () => {
     const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => false, labels)
-    expect(sections.map(group => group.label)).toEqual(['Docker', 'Android', 'System', 'Security'])
+    expect(sections.map(group => group.label)).toEqual(['Docker', 'Virtual machines', 'Android', 'System', 'Security'])
     expect(sections.flatMap(group => group.items.map(item => item.href))).not.toContain('/security/firewall')
     const all = administrationSections({ ...operator, isPlatformAdmin: true }, () => true, labels)
     expect(all.map(group => group.label)).toEqual([
       'Docker',
+      'Virtual machines',
       'Android',
       'Networking',
       'System',
@@ -140,9 +141,9 @@ describe('workspace destinations', () => {
       ])
       expect(administrationSections(operator, () => true, labels, built)).toEqual([])
     })
-    it('leaves the group out until its pages exist', () => {
-      const sections = administrationSections(admin, () => true, labels)
-      expect(sections.map(group => group.label)).not.toContain('Virtual machines')
+    it('lists only the pages that exist', () => {
+      const group = administrationSections(admin, () => true, labels).find(item => item.label === 'Virtual machines')
+      expect(group?.items.map(item => item.href)).toEqual(['/virtual-machines/hosts'])
     })
   })
 })

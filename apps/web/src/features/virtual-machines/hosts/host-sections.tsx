@@ -1,0 +1,545 @@
+'use client'
+
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { Input } from '@/components/ui/input'
+import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
+import { Switch } from '@/components/ui/switch'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
+import {
+  acceptHostKeyAction,
+  rekeyHostAction,
+  removeHostAction,
+  updateHostAction
+} from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { HostAccessKey } from './host-access-key'
+import {
+  hostConsoleStatus,
+  hostKeyChange,
+  hostKeyUnavailable,
+  hostPublicKeyQueryKey,
+  virtualMachineHostsQueryKey
+} from './host-model'
+import { HostStateBadge } from './host-state-badge'
+import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+
+/** Replaces one host in the cached list, so every view of it agrees before the next read. */
+const useHostCache = () => {
+  const queryClient = useQueryClient()
+  return {
+    replace: (host: VirtualMachineHost) =>
+      queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
+        current?.map(candidate => (candidate.id === host.id ? host : candidate))
+      ),
+    refresh: () => queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
+  }
+}
+
+const useRekey = (host: VirtualMachineHost) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const queryClient = useQueryClient()
+  const cache = useHostCache()
+  const failureText = useFailureText()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<ActionError | null>(null)
+  const rekey = async () => {
+    setPending(true)
+    setError(null)
+    try {
+      const result = await rekeyHostAction(host.id)
+      if (!result.ok) {
+        setError(result.error)
+        return false
+      }
+      queryClient.setQueryData(hostPublicKeyQueryKey(host.id, ''), result.data)
+      void queryClient.invalidateQueries({ queryKey: ['virtual-machines', 'host-key', host.id] })
+      void cache.refresh()
+      toast({ title: t('toasts.rekeyed'), variant: 'success' })
+      return true
+    } finally {
+      setPending(false)
+    }
+  }
+  return {
+    pending,
+    error,
+    rekey,
+    clearError: () => setError(null),
+    failureToast: () => (error ? failureText.toast(t('toasts.rekeyFailed'), new ActionResultError(error)) : undefined)
+  }
+}
+
+const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts.keyChanged')
+  const toasts = useTranslations('virtualMachines.hosts.toasts')
+  const cache = useHostCache()
+  const change = hostKeyChange(host)
+  const [confirming, setConfirming] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<ActionError | null>(null)
+  if (!change) return null
+
+  const accept = async () => {
+    if (!change.presented) return
+    setPending(true)
+    setError(null)
+    try {
+      const result = await acceptHostKeyAction(host.id, change.presented)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      cache.replace(result.data)
+      void cache.refresh()
+      setConfirming(false)
+      toast({ title: toasts('accepted'), variant: 'success' })
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <>
+      <Notice
+        tone='danger'
+        title={t('title')}
+        description={
+          change.presented ? (
+            <div className='grid gap-1.5'>
+              <p>{t('description')}</p>
+              <dl className='grid gap-1 font-mono text-xs break-all text-foreground'>
+                <div className='grid gap-0.5'>
+                  <dt className='font-sans text-foreground-muted'>{t('pinned')}</dt>
+                  <dd>{change.pinned ?? '—'}</dd>
+                </div>
+                <div className='grid gap-0.5'>
+                  <dt className='font-sans text-foreground-muted'>{t('presented')}</dt>
+                  <dd>{change.presented}</dd>
+                </div>
+              </dl>
+            </div>
+          ) : (
+            t('missing')
+          )
+        }
+        actions={
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            disabled={!change.presented}
+            onClick={() => setConfirming(true)}
+          >
+            {t('accept')}
+          </Button>
+        }
+      />
+      {change.presented ? (
+        <ConfirmMutationDialog
+          open={confirming}
+          tone='warning'
+          title={t('confirmTitle', { name: host.name })}
+          description={t('confirmDescription', { presented: change.presented })}
+          confirmLabel={t('accept')}
+          pending={pending}
+          pendingLabel={t('confirmPending')}
+          error={error?.message}
+          onConfirm={() => void accept()}
+          onOpenChange={next => {
+            setConfirming(next)
+            if (!next) setError(null)
+          }}
+        />
+      ) : null}
+    </>
+  )
+}
+
+const KeyUnavailableNotice = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts.keyUnavailable')
+  const rekey = useRekey(host)
+  return (
+    <Notice
+      tone='warning'
+      title={t('title')}
+      description={rekey.error ? rekey.error.message : t('description')}
+      requestId={rekey.error?.requestId}
+      actions={
+        <MutationButton
+          type='button'
+          variant='outline'
+          size='sm'
+          pending={rekey.pending}
+          pendingLabel={t('pending')}
+          onClick={() => void rekey.rekey()}
+        >
+          {t('generate')}
+        </MutationButton>
+      }
+    />
+  )
+}
+
+const StatusNotice = ({ host }: { host: VirtualMachineHost }) => {
+  if (host.state.state === 'host-key-changed') return <KeyChangedNotice host={host} />
+  if (hostKeyUnavailable(host)) return <KeyUnavailableNotice host={host} />
+  return null
+}
+
+export const HostStatusSection = ({ host, machineCount }: { host: VirtualMachineHost; machineCount?: number }) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const reasons = useTranslations('virtualMachines.hostReason')
+  const { info, reason, since } = host.state
+  const knownReason = reason && reasons.has(reason.code as 'unknown')
+  const reasonText = knownReason ? reasons(reason.code as 'unknown') : reason?.message
+  return (
+    <SettingsSection
+      title={t('status.title')}
+      notice={<StatusNotice host={host} />}
+    >
+      <SettingsItem title={t('status.state')}>
+        <HostStateBadge host={host} />
+      </SettingsItem>
+      {since ? (
+        <SettingsItem title={t('status.since')}>
+          <DataGridTime value={since} />
+        </SettingsItem>
+      ) : null}
+      {reasonText ? (
+        <SettingsItem
+          title={t('status.reason')}
+          description={reasonText}
+        />
+      ) : null}
+      {info ? (
+        <>
+          <SettingsItem title={t('status.hostname')}>
+            <span className='text-sm'>{info.hostname}</span>
+          </SettingsItem>
+          <SettingsItem title={t('status.libvirt')}>
+            <span className='text-sm tabular-nums'>{info.libvirtVersion}</span>
+          </SettingsItem>
+          <SettingsItem title={t('status.qemu')}>
+            <span className='text-sm tabular-nums'>{info.qemuVersion}</span>
+          </SettingsItem>
+          <SettingsItem title={t('status.kvm')}>
+            <span className='text-sm'>{t(info.kvm ? 'kvm.yes' : 'kvm.no')}</span>
+          </SettingsItem>
+        </>
+      ) : null}
+      {machineCount === undefined ? null : (
+        <SettingsItem title={t('status.machines')}>
+          <span className='text-sm tabular-nums'>{machineCount}</span>
+        </SettingsItem>
+      )}
+    </SettingsSection>
+  )
+}
+
+type Draft = { name: string; address: string; port: string; username: string; enabled: boolean; poolSize: string }
+
+const draftOf = (host: VirtualMachineHost): Draft => ({
+  name: host.name,
+  address: host.remote?.address ?? '',
+  port: String(host.remote?.port ?? 22),
+  username: host.remote?.username ?? '',
+  enabled: host.remote?.enabled ?? true,
+  poolSize: String(host.remote?.poolSize ?? 3)
+})
+
+export const HostConnectionSection = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts.connection')
+  const toasts = useTranslations('virtualMachines.hosts.toasts')
+  const cache = useHostCache()
+  const saved = draftOf(host)
+  const [draft, setDraft] = useState(saved)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<ActionError | null>(null)
+  const set = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
+  const changed = (Object.keys(saved) as (keyof Draft)[]).some(key => draft[key] !== saved[key])
+  const ready = draft.name.trim() !== '' && draft.address.trim() !== '' && draft.username.trim() !== ''
+
+  const save = async () => {
+    if (!changed || !ready || pending) return
+    setPending(true)
+    setError(null)
+    try {
+      const result = await updateHostAction(host.id, {
+        name: draft.name.trim(),
+        address: draft.address.trim(),
+        port: Number(draft.port),
+        username: draft.username.trim(),
+        enabled: draft.enabled,
+        poolSize: Number(draft.poolSize)
+      })
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      cache.replace(result.data)
+      setDraft(draftOf(result.data))
+      void cache.refresh()
+      toast({ title: toasts('saved'), variant: 'success' })
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const fieldError = (field: string) => error?.fieldErrors?.[field]?.[0]
+  const general = error && !error.fieldErrors ? error : null
+  return (
+    <SettingsSection
+      title={t('title')}
+      description={t('description')}
+    >
+      <form
+        className='divide-y divide-surface-border/45'
+        onSubmit={event => {
+          event.preventDefault()
+          void save()
+        }}
+      >
+        <SettingsField
+          label={t('name')}
+          controlId='host-name'
+          error={fieldError('name')}
+        >
+          <Input
+            id='host-name'
+            name='name'
+            required
+            maxLength={80}
+            autoComplete='off'
+            value={draft.name}
+            onChange={event => set({ name: event.target.value })}
+          />
+        </SettingsField>
+        <SettingsField
+          label={t('address')}
+          controlId='host-address'
+          error={fieldError('address')}
+        >
+          <Input
+            id='host-address'
+            name='address'
+            required
+            autoComplete='off'
+            autoCapitalize='none'
+            spellCheck={false}
+            value={draft.address}
+            onChange={event => set({ address: event.target.value })}
+          />
+        </SettingsField>
+        <SettingsField
+          label={t('port')}
+          controlId='host-port'
+          error={fieldError('port')}
+        >
+          <Input
+            id='host-port'
+            name='port'
+            type='number'
+            inputMode='numeric'
+            min={1}
+            max={65_535}
+            value={draft.port}
+            onChange={event => set({ port: event.target.value })}
+          />
+        </SettingsField>
+        <SettingsField
+          label={t('username')}
+          controlId='host-username'
+          error={fieldError('username')}
+        >
+          <Input
+            id='host-username'
+            name='username'
+            required
+            autoComplete='off'
+            autoCapitalize='none'
+            spellCheck={false}
+            value={draft.username}
+            onChange={event => set({ username: event.target.value })}
+          />
+        </SettingsField>
+        <SettingsField
+          label={t('poolSize')}
+          description={t('poolSizeDescription')}
+          controlId='host-pool-size'
+          error={fieldError('poolSize')}
+        >
+          <Input
+            id='host-pool-size'
+            name='poolSize'
+            type='number'
+            inputMode='numeric'
+            min={1}
+            max={4}
+            value={draft.poolSize}
+            onChange={event => set({ poolSize: event.target.value })}
+          />
+        </SettingsField>
+        <SettingsField
+          label={t('enabled')}
+          description={t('enabledDescription')}
+          controlId='host-enabled'
+        >
+          <Switch
+            id='host-enabled'
+            checked={draft.enabled}
+            onCheckedChange={enabled => set({ enabled })}
+          />
+        </SettingsField>
+        <SettingsBlock className='flex flex-col gap-3'>
+          {general ? (
+            <Notice
+              tone='danger'
+              title={general.message}
+              requestId={general.requestId}
+            />
+          ) : null}
+          <div className='flex justify-end'>
+            <MutationButton
+              type='submit'
+              disabled={!changed || !ready}
+              pending={pending}
+              pendingLabel={t('saving')}
+            >
+              {t('save')}
+            </MutationButton>
+          </div>
+        </SettingsBlock>
+      </form>
+    </SettingsSection>
+  )
+}
+
+export const HostAccessKeySection = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts.accessKeySection')
+  const rekey = useRekey(host)
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <SettingsSection
+      title={t('title')}
+      description={t('description')}
+      actions={
+        <Button
+          type='button'
+          variant='outline'
+          size='sm'
+          onClick={() => setConfirming(true)}
+        >
+          {t('rekey')}
+        </Button>
+      }
+    >
+      <SettingsBlock>
+        <HostAccessKey hostId={host.id} />
+      </SettingsBlock>
+      <ConfirmMutationDialog
+        open={confirming}
+        tone='warning'
+        title={t('rekeyTitle', { name: host.name })}
+        description={t('rekeyDescription')}
+        confirmLabel={t('rekey')}
+        pending={rekey.pending}
+        pendingLabel={t('rekeyPending')}
+        error={rekey.error?.message}
+        onConfirm={() => void rekey.rekey().then(ok => ok && setConfirming(false))}
+        onOpenChange={next => {
+          setConfirming(next)
+          if (!next) rekey.clearError()
+        }}
+      />
+    </SettingsSection>
+  )
+}
+
+export const HostConsoleSection = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const status = hostConsoleStatus(host)
+  return (
+    <SettingsSection
+      title={t('consoleSection.title')}
+      description={t('consoleSection.description')}
+    >
+      <SettingsItem title={t('consoleSection.session')}>
+        <span className='text-sm'>{t(`console.${status.kind}`)}</span>
+      </SettingsItem>
+      <SettingsItem
+        title={t('consoleSection.lastFailure')}
+        description={status.failure ?? t('consoleSection.none')}
+      />
+    </SettingsSection>
+  )
+}
+
+export const HostRemoveSection = ({ host }: { host: VirtualMachineHost }) => {
+  const t = useTranslations('virtualMachines.hosts')
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const [confirming, setConfirming] = useState(false)
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<ActionError | null>(null)
+
+  const remove = async () => {
+    setPending(true)
+    setError(null)
+    try {
+      const result = await removeHostAction(host.id)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      queryClient.setQueryData<VirtualMachineHost[]>(virtualMachineHostsQueryKey, current =>
+        current?.filter(candidate => candidate.id !== host.id)
+      )
+      setConfirming(false)
+      toast({ title: t('toasts.removed'), variant: 'success' })
+      router.replace('/virtual-machines/hosts')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <SettingsSection
+      title={t('remove.title')}
+      tone='danger'
+    >
+      <SettingsItem description={t('remove.description', { name: host.name })}>
+        <Button
+          type='button'
+          variant='danger'
+          size='sm'
+          onClick={() => setConfirming(true)}
+        >
+          {t('remove.action')}
+        </Button>
+      </SettingsItem>
+      <ConfirmMutationDialog
+        open={confirming}
+        title={t('remove.confirmTitle', { name: host.name })}
+        description={t('remove.description', { name: host.name })}
+        confirmLabel={t('remove.confirm')}
+        pending={pending}
+        pendingLabel={t('remove.pending')}
+        error={error?.message}
+        onConfirm={() => void remove()}
+        onOpenChange={next => {
+          setConfirming(next)
+          if (!next) setError(null)
+        }}
+      />
+    </SettingsSection>
+  )
+}

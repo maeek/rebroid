@@ -64,5 +64,163 @@
       "host-key-changed": "Klucz hosta {name} się zmienił. Stany z {time}.",
       "disabled": "Host {name} jest wyłączony. Stany z {time}."
     }
+  },
+  "hosts": {
+    "title": "Hosty",
+    "description": "Hosty libvirt, na których Rebroid uruchamia maszyny wirtualne.",
+    "search": "Szukaj hostów",
+    "gridLabel": "Hosty",
+    "add": "Dodaj hosta",
+    "emptyTitle": "Brak hostów",
+    "emptyDescription": "Dodaj zdalnego hosta, aby uruchamiać na nim maszyny wirtualne.",
+    "featureOff": {
+      "title": "Maszyny wirtualne są wyłączone",
+      "description": "Funkcję można włączyć we <link>flagach funkcji</link>, gdy host będzie skonfigurowany."
+    },
+    "columns": {
+      "name": "Nazwa",
+      "kind": "Rodzaj",
+      "state": "Stan",
+      "libvirt": "Libvirt",
+      "qemu": "QEMU",
+      "kvm": "KVM",
+      "machines": "Maszyny",
+      "console": "Konsola"
+    },
+    "kind": {
+      "local": "Lokalny",
+      "ssh": "SSH"
+    },
+    "kvm": {
+      "yes": "Tak",
+      "no": "Nie"
+    },
+    "console": {
+      "open": "Otwarta",
+      "idle": "Bezczynna",
+      "failed": "Błąd"
+    },
+    "open": "Otwórz {name}",
+    "accessKey": {
+      "publicKey": "Klucz publiczny",
+      "authorizedKey": "Linia authorized_keys",
+      "from": "Adresy źródłowe",
+      "fromDescription": "Opcjonalnie. Adresy źródłowe, które mogą użyć klucza, rozdzielone przecinkami.",
+      "sshd": "Blok sshd_config",
+      "sshdDescription": "Opcjonalne wzmocnienie dla użytkownika SSH na hoście.",
+      "copy": "Kopiuj: {what}",
+      "loadFailed": "Nie udało się wczytać klucza",
+      "pending": "Nowy klucz czeka na pierwsze połączenie. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie."
+    },
+    "status": {
+      "title": "Stan",
+      "state": "Stan",
+      "since": "Od",
+      "reason": "Powód",
+      "hostname": "Nazwa hosta",
+      "libvirt": "Wersja libvirt",
+      "qemu": "Wersja QEMU",
+      "kvm": "KVM",
+      "machines": "Maszyny"
+    },
+    "keyChanged": {
+      "title": "Klucz hosta się zmienił",
+      "description": "Host przedstawia inny klucz niż ten, który przypiął Rebroid.",
+      "missing": "Host nie przedstawił jeszcze klucza.",
+      "accept": "Zaakceptuj nowy klucz",
+      "confirmTitle": "Zaakceptować nowy klucz hosta {name}?",
+      "confirmDescription": "Rebroid będzie od teraz ufać kluczowi {presented} i połączy się ponownie.",
+      "confirmPending": "Akceptowanie",
+      "pinned": "Przypięty",
+      "presented": "Przedstawiony"
+    },
+    "keyUnavailable": {
+      "title": "Nie można otworzyć klucza prywatnego hosta",
+      "description": "Wygeneruj nowy klucz i autoryzuj go na hoście.",
+      "generate": "Wygeneruj nowy klucz",
+      "pending": "Generowanie"
+    },
+    "connection": {
+      "title": "Połączenie",
+      "description": "Gdzie i jak Rebroid łączy się z hostem.",
+      "name": "Nazwa",
+      "address": "Adres",
+      "port": "Port",
+      "username": "Użytkownik",
+      "enabled": "Włączony",
+      "enabledDescription": "Z wyłączonym hostem Rebroid się nie łączy.",
+      "poolSize": "Rozmiar puli wywołań",
+      "poolSizeDescription": "Równoległe wywołania libvirt do hosta, od 1 do 4.",
+      "save": "Zapisz",
+      "saving": "Zapisywanie"
+    },
+    "accessKeySection": {
+      "title": "Klucz dostępu",
+      "description": "Klucz, którym Rebroid loguje się na hosta.",
+      "rekey": "Wygeneruj ponownie",
+      "rekeyTitle": "Wygenerować nowy klucz hosta {name}?",
+      "rekeyDescription": "Rebroid generuje nowy klucz. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie.",
+      "rekeyPending": "Generowanie"
+    },
+    "consoleSection": {
+      "title": "Konsola",
+      "description": "Połączenie, które Rebroid utrzymuje dla konsol maszyn.",
+      "session": "Połączenie",
+      "lastFailure": "Ostatni błąd",
+      "none": "Brak"
+    },
+    "links": {
+      "networks": "Sieci",
+      "networksDescription": "Sieci wirtualne na tym hoście.",
+      "storagePools": "Pule danych",
+      "storagePoolsDescription": "Gdzie host przechowuje dyski.",
+      "open": "Otwórz",
+      "title": "Sieci i pule danych"
+    },
+    "local": "Lokalnego hosta definiuje konfiguracja wdrożenia, więc nie można go tu zmienić.",
+    "remove": {
+      "title": "Usuń hosta",
+      "description": "Usuwa hosta {name} i zamyka jego połączenia. Rekordy maszyn pozostają przez okres karencji.",
+      "action": "Usuń hosta",
+      "confirmTitle": "Usunąć hosta {name}?",
+      "confirm": "Usuń",
+      "pending": "Usuwanie"
+    },
+    "toasts": {
+      "created": "Dodano hosta",
+      "saved": "Zapisano hosta",
+      "accepted": "Zaakceptowano klucz hosta",
+      "rekeyed": "Wygenerowano nowy klucz",
+      "removed": "Usunięto hosta",
+      "createFailed": "Nie udało się dodać hosta",
+      "saveFailed": "Nie udało się zapisać hosta",
+      "acceptFailed": "Nie udało się zaakceptować klucza hosta",
+      "rekeyFailed": "Nie udało się wygenerować nowego klucza",
+      "removeFailed": "Nie udało się usunąć hosta"
+    },
+    "addDialog": {
+      "title": "Dodaj hosta",
+      "description": "Rebroid łączy się z hostem przez SSH i korzysta z jego demona libvirt.",
+      "name": "Nazwa",
+      "address": "Adres",
+      "port": "Port",
+      "username": "Użytkownik",
+      "advanced": "Zaawansowane",
+      "poolSize": "Rozmiar puli wywołań",
+      "poolSizeDescription": "Równoległe wywołania libvirt do hosta, od 1 do 4.",
+      "fingerprint": "Oczekiwany odcisk klucza hosta",
+      "fingerprintDescription": "Bez niego pierwsze połączenie przypina klucz przedstawiony przez hosta.",
+      "submit": "Dodaj hosta",
+      "pending": "Dodawanie",
+      "keyTitle": "Autoryzuj Rebroid na hoście {name}",
+      "keyDescription": "Dodaj klucz do użytkownika SSH na hoście. Rebroid połączy się, gdy klucz będzie na miejscu.",
+      "waiting": "Oczekiwanie na pierwsze połączenie",
+      "waitingDescription": "Stan zmieni się po połączeniu hosta.",
+      "connected": "Połączono",
+      "connectedDescription": "Host {name} jest połączony.",
+      "done": "Gotowe",
+      "openHost": "Otwórz hosta",
+      "toastCreated": "Dodano hosta {name}"
+    }
   }
 }

@@ -64,5 +64,163 @@
       "host-key-changed": "The key of host {name} changed. States are from {time}.",
       "disabled": "Host {name} is disabled. States are from {time}."
     }
+  },
+  "hosts": {
+    "title": "Hosts",
+    "description": "Libvirt hosts that Rebroid runs virtual machines on.",
+    "search": "Search hosts",
+    "gridLabel": "Hosts",
+    "add": "Add host",
+    "emptyTitle": "No hosts",
+    "emptyDescription": "Add a remote host to run virtual machines on it.",
+    "featureOff": {
+      "title": "Virtual machines are turned off",
+      "description": "The feature can be turned on in <link>Feature flags</link> once a host is configured."
+    },
+    "columns": {
+      "name": "Name",
+      "kind": "Kind",
+      "state": "State",
+      "libvirt": "Libvirt",
+      "qemu": "QEMU",
+      "kvm": "KVM",
+      "machines": "Machines",
+      "console": "Console"
+    },
+    "kind": {
+      "local": "Local",
+      "ssh": "SSH"
+    },
+    "kvm": {
+      "yes": "Yes",
+      "no": "No"
+    },
+    "console": {
+      "open": "Open",
+      "idle": "Idle",
+      "failed": "Failed"
+    },
+    "open": "Open {name}",
+    "accessKey": {
+      "publicKey": "Public key",
+      "authorizedKey": "authorized_keys line",
+      "from": "From addresses",
+      "fromDescription": "Optional. Source addresses allowed to use the key, separated by commas.",
+      "sshd": "sshd_config block",
+      "sshdDescription": "Optional hardening for the host's SSH user.",
+      "copy": "Copy {what}",
+      "loadFailed": "Could not load the key",
+      "pending": "A new key is waiting for its first connection. The old key stays in use until a connection with the new key succeeds."
+    },
+    "status": {
+      "title": "Status",
+      "state": "State",
+      "since": "Since",
+      "reason": "Reason",
+      "hostname": "Hostname",
+      "libvirt": "Libvirt version",
+      "qemu": "QEMU version",
+      "kvm": "KVM",
+      "machines": "Machines"
+    },
+    "keyChanged": {
+      "title": "The host key changed",
+      "description": "The host presents a different key than the one Rebroid pinned.",
+      "missing": "The host did not present a key yet.",
+      "accept": "Accept new key",
+      "confirmTitle": "Accept the new key of {name}?",
+      "confirmDescription": "Rebroid trusts {presented} from now on and connects again.",
+      "confirmPending": "Accepting",
+      "pinned": "Pinned",
+      "presented": "Presented"
+    },
+    "keyUnavailable": {
+      "title": "The host's private key cannot be opened",
+      "description": "Generate a new key and authorize it on the host.",
+      "generate": "Generate new key",
+      "pending": "Generating"
+    },
+    "connection": {
+      "title": "Connection",
+      "description": "Where and how Rebroid reaches the host.",
+      "name": "Name",
+      "address": "Address",
+      "port": "Port",
+      "username": "User",
+      "enabled": "Enabled",
+      "enabledDescription": "A disabled host is not connected to.",
+      "poolSize": "Call pool size",
+      "poolSizeDescription": "Parallel libvirt calls to the host, 1 to 4.",
+      "save": "Save",
+      "saving": "Saving"
+    },
+    "accessKeySection": {
+      "title": "Access key",
+      "description": "The key Rebroid signs in to the host with.",
+      "rekey": "Re-key",
+      "rekeyTitle": "Re-key {name}?",
+      "rekeyDescription": "Rebroid generates a new key. The old key stays in use until a connection with the new key succeeds.",
+      "rekeyPending": "Generating"
+    },
+    "consoleSection": {
+      "title": "Console",
+      "description": "The connection Rebroid keeps for machine consoles.",
+      "session": "Connection",
+      "lastFailure": "Last failure",
+      "none": "None"
+    },
+    "links": {
+      "networks": "Networks",
+      "networksDescription": "Virtual networks on this host.",
+      "storagePools": "Storage pools",
+      "storagePoolsDescription": "Where this host keeps disks.",
+      "open": "Open",
+      "title": "Networks and storage pools"
+    },
+    "local": "Deployment configuration defines the local host, so it cannot be changed here.",
+    "remove": {
+      "title": "Remove host",
+      "description": "Removes {name} and closes its connections. Machine records stay for the grace period.",
+      "action": "Remove host",
+      "confirmTitle": "Remove {name}?",
+      "confirm": "Remove",
+      "pending": "Removing"
+    },
+    "toasts": {
+      "created": "Host added",
+      "saved": "Host saved",
+      "accepted": "Host key accepted",
+      "rekeyed": "New key generated",
+      "removed": "Host removed",
+      "createFailed": "Could not add the host",
+      "saveFailed": "Could not save the host",
+      "acceptFailed": "Could not accept the host key",
+      "rekeyFailed": "Could not generate a new key",
+      "removeFailed": "Could not remove the host"
+    },
+    "addDialog": {
+      "title": "Add host",
+      "description": "Rebroid connects to the host over SSH and uses its libvirt daemon.",
+      "name": "Name",
+      "address": "Address",
+      "port": "Port",
+      "username": "User",
+      "advanced": "Advanced",
+      "poolSize": "Call pool size",
+      "poolSizeDescription": "Parallel libvirt calls to the host, 1 to 4.",
+      "fingerprint": "Expected host key fingerprint",
+      "fingerprintDescription": "Without it, the first connection pins the key the host presents.",
+      "submit": "Add host",
+      "pending": "Adding",
+      "keyTitle": "Authorize Rebroid on {name}",
+      "keyDescription": "Add the key to the host's SSH user. Rebroid connects once it is in place.",
+      "waiting": "Waiting for the first connection",
+      "waitingDescription": "This updates when the host connects.",
+      "connected": "Connected",
+      "connectedDescription": "Host {name} is connected.",
+      "done": "Done",
+      "openHost": "Open host",
+      "toastCreated": "Host {name} added"
+    }
   }
 }

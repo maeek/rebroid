@@ -46,6 +46,7 @@ const searchScopes = {
   folder: undefined,
   gateways: undefined,
   groups: 'groups',
+  hosts: undefined,
   images: 'images',
   models: undefined,
   networks: 'networks',
