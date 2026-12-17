@@ -306,6 +306,139 @@
         "needsPermission": "The XML needs the permission to view backend details."
       },
       "moreActions": "More actions"
+    },
+    "inventory": {
+      "readFailed": "Host {name} could not be read. Its list is not shown.",
+      "capacity": {
+        "label": "{allocated} allocated of {capacity}, {free} free",
+        "percent": "{percent}% allocated",
+        "summary": "{allocated} of {capacity} · {free} free"
+      }
+    },
+    "networks": {
+      "page": {
+        "section": "Virtual machines",
+        "title": "Networks",
+        "description": "Libvirt networks on every host.",
+        "loadFailureTitle": "Could not load the networks",
+        "loadFailureDescription": "The orchestrator did not answer. Try again."
+      },
+      "grid": {
+        "label": "Libvirt networks",
+        "searchPlaceholder": "Search by name, host or address",
+        "emptyTitle": "No networks",
+        "emptyDescription": "No host has reported a libvirt network.",
+        "filterTitle": "Filter networks",
+        "filters": {
+          "host": "Host",
+          "anyHost": "Any host"
+        },
+        "columns": {
+          "name": "Name",
+          "host": "Host",
+          "forward": "Forward mode",
+          "bridge": "Bridge",
+          "ranges": "IP ranges",
+          "dhcp": "DHCP range",
+          "state": "State",
+          "autostart": "Autostart"
+        },
+        "forward": {
+          "isolated": "Isolated",
+          "nat": "NAT",
+          "route": "Routed",
+          "open": "Open",
+          "bridge": "Bridge",
+          "private": "Private",
+          "vepa": "VEPA",
+          "passthrough": "Passthrough",
+          "hostdev": "Host device",
+          "other": "Other"
+        },
+        "state": {
+          "active": "Active",
+          "inactive": "Inactive"
+        },
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "pools": {
+      "page": {
+        "section": "Virtual machines",
+        "title": "Storage pools",
+        "description": "Libvirt storage pools on every host.",
+        "loadFailureTitle": "Could not load the storage pools",
+        "loadFailureDescription": "The orchestrator did not answer. Try again."
+      },
+      "grid": {
+        "label": "Libvirt storage pools",
+        "searchPlaceholder": "Search by name, host or path",
+        "rowOpen": "Open {name}",
+        "emptyTitle": "No storage pools",
+        "emptyDescription": "No host has reported a storage pool.",
+        "filterTitle": "Filter storage pools",
+        "filters": {
+          "host": "Host",
+          "anyHost": "Any host"
+        },
+        "columns": {
+          "name": "Name",
+          "host": "Host",
+          "type": "Type",
+          "path": "Path",
+          "state": "State",
+          "autostart": "Autostart",
+          "capacity": "Capacity"
+        },
+        "type": {
+          "dir": "Directory",
+          "fs": "Filesystem",
+          "netfs": "Network filesystem",
+          "logical": "LVM",
+          "disk": "Disk",
+          "iscsi": "iSCSI",
+          "iscsi-direct": "iSCSI direct",
+          "scsi": "SCSI",
+          "mpath": "Multipath",
+          "rbd": "RBD",
+          "gluster": "Gluster",
+          "zfs": "ZFS",
+          "vstorage": "Virtuozzo",
+          "other": "Other"
+        },
+        "state": {
+          "running": "Running",
+          "building": "Building",
+          "degraded": "Degraded",
+          "inaccessible": "Inaccessible",
+          "inactive": "Inactive"
+        },
+        "yes": "Yes",
+        "no": "No"
+      }
+    },
+    "volumes": {
+      "poolTitle": "Pool",
+      "page": {
+        "section": "Storage pools",
+        "title": "Volumes",
+        "description": "Volumes of a storage pool on {host}.",
+        "loadFailureTitle": "Could not load the volumes",
+        "loadFailureDescription": "The orchestrator did not answer. Try again."
+      },
+      "grid": {
+        "label": "Volumes",
+        "searchPlaceholder": "Search by name or format",
+        "emptyTitle": "No volumes",
+        "emptyDescription": "This pool has no volumes.",
+        "columns": {
+          "name": "Name",
+          "format": "Format",
+          "capacity": "Capacity",
+          "allocation": "Allocation"
+        }
+      }
     }
   },
   "hosts": {

@@ -5,10 +5,16 @@ import ExternalAdbPage from '@/app/(protected)/(standard)/platform/external-adb/
 import OcrPage from '@/app/(protected)/(standard)/platform/ocr/page'
 import FirewallPage from '@/app/(protected)/(standard)/security/firewall/page'
 import RawMachinesPage from '@/app/(protected)/(standard)/virtual-machines/machines/page'
+import NetworksPage from '@/app/(protected)/(standard)/virtual-machines/networks/page'
+import StoragePoolVolumesPage from '@/app/(protected)/(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]/page'
+import StoragePoolsPage from '@/app/(protected)/(standard)/virtual-machines/storage-pools/page'
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import { OcrPageEntry } from '@/features/platform/pages/ocr/page-entry'
 import { ExternalAdbPageEntry } from '@/features/settings/casting/pages/external-adb/page-entry'
+import { NetworksPageEntry } from '@/features/virtual-machines/admin/networks-page-entry'
 import { RawMachinesPageEntry } from '@/features/virtual-machines/admin/raw-machines-page-entry'
+import { StoragePoolsPageEntry } from '@/features/virtual-machines/admin/storage-pools-page-entry'
+import { VolumesPageEntry } from '@/features/virtual-machines/admin/volumes-page-entry'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
@@ -20,6 +26,9 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
 vi.mock('@/features/virtual-machines/admin/raw-machines-page-entry', () => ({ RawMachinesPageEntry: () => null }))
+vi.mock('@/features/virtual-machines/admin/networks-page-entry', () => ({ NetworksPageEntry: () => null }))
+vi.mock('@/features/virtual-machines/admin/storage-pools-page-entry', () => ({ StoragePoolsPageEntry: () => null }))
+vi.mock('@/features/virtual-machines/admin/volumes-page-entry', () => ({ VolumesPageEntry: () => null }))
 vi.mock('@/features/platform/pages/firewall/page-entry', () => ({ FirewallPageEntry: () => null }))
 vi.mock('@/features/platform/pages/ocr/page-entry', () => ({ OcrPageEntry: () => null }))
 vi.mock('@/features/settings/casting/pages/external-adb/page-entry', () => ({ ExternalAdbPageEntry: () => null }))
@@ -42,6 +51,30 @@ describe('feature-gated routes', () => {
       'Raw virtual machines',
       RawMachinesPage,
       RawMachinesPageEntry,
+      'feature.virtual-machines',
+      'virtual-machines',
+      'block_new'
+    ],
+    [
+      'Virtual machine networks',
+      () => NetworksPage({ searchParams: Promise.resolve({}) }),
+      NetworksPageEntry,
+      'feature.virtual-machines',
+      'virtual-machines',
+      'block_new'
+    ],
+    [
+      'Virtual machine storage pools',
+      () => StoragePoolsPage({ searchParams: Promise.resolve({ host: 'lab-1' }) }),
+      StoragePoolsPageEntry,
+      'feature.virtual-machines',
+      'virtual-machines',
+      'block_new'
+    ],
+    [
+      'Storage pool volumes',
+      () => StoragePoolVolumesPage({ params: Promise.resolve({ hostId: 'local', poolUuid: 'pool' }) }),
+      VolumesPageEntry,
       'feature.virtual-machines',
       'virtual-machines',
       'block_new'

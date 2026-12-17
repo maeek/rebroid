@@ -124,9 +124,8 @@ describe('workspace destinations', () => {
   })
   describe('virtual machines group', () => {
     const admin = { ...operator, isPlatformAdmin: true }
-    const built = () => true
     const vm = (user: typeof admin | typeof operator, on: boolean) =>
-      administrationSections(user, feature => on || feature !== 'feature.virtual-machines', labels, built)
+      administrationSections(user, feature => on || feature !== 'feature.virtual-machines', labels)
         .find(group => group.label === 'Virtual machines')
         ?.items.map(item => item.href)
     it('shows Hosts to an admin whatever the flag says', () => {
@@ -146,15 +145,8 @@ describe('workspace destinations', () => {
         expect(vm(reviewer, on)).toBeUndefined()
         expect(vm(operator, on)).toBeUndefined()
       }
-      expect(administrationSections(reviewer, () => true, labels, built).map(group => group.label)).toEqual([
-        'Security'
-      ])
-      expect(administrationSections(operator, () => true, labels, built)).toEqual([])
-    })
-    it('lists only the pages that exist', () => {
-      const sections = administrationSections(admin, () => true, labels)
-      const group = sections.find(candidate => candidate.label === 'Virtual machines')
-      expect(group?.items.map(item => item.href)).toEqual(['/virtual-machines/hosts', '/virtual-machines/machines'])
+      expect(administrationSections(reviewer, () => true, labels).map(group => group.label)).toEqual(['Security'])
+      expect(administrationSections(operator, () => true, labels)).toEqual([])
     })
     it('keeps only Hosts while the flag is off', () => {
       const sections = administrationSections(admin, feature => feature !== 'feature.virtual-machines', labels)
