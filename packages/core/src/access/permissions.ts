@@ -38,6 +38,9 @@ export const permissionIds = [
   "automations:run-adb-shell",
   "automations:manage-network",
   "automations:run-ai",
+  "virtual-machines:open-console",
+  "virtual-machines:control-console",
+  "virtual-machines:sync-console-clipboard",
 ] as const;
 
 export type PermissionId = (typeof permissionIds)[number];

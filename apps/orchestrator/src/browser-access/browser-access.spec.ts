@@ -85,6 +85,21 @@ describe('askWebInternal', () => {
     ]);
   });
 
+  it('sends the extra headers it is given, and never lets them replace the credentials', async () => {
+    respond = (response) =>
+      response.writeHead(200, { 'content-type': 'application/json' }).end('{}');
+    await askWebInternal(config, '/api/internal/x', credentials, undefined, {
+      'x-subject': 'a',
+      cookie: 'stolen=1',
+      'x-orchestrator-secret': 'other',
+    });
+    expect(requests[0].headers).toMatchObject({
+      'x-subject': 'a',
+      cookie: 'a=b',
+      'x-orchestrator-secret': 'shared-secret',
+    });
+  });
+
   it.each([
     ['a refusal', (r: ServerResponse) => r.writeHead(403).end()],
     [

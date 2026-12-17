@@ -8,6 +8,8 @@ const timeoutMs = 2_000;
  * Asks an internal web route to act for a browser's session, presenting the
  * service secret. Resolves the JSON body of a successful answer, and null for
  * anything else (refusal, redirect, timeout, abort, unreachable, bad body).
+ * `extraHeaders` name what the route is asked about; they never replace the
+ * credentials.
  * Nothing is logged: the request and response can include account credentials.
  */
 export const askWebInternal = async (
@@ -15,6 +17,7 @@ export const askWebInternal = async (
   path: string,
   credentials: BrowserCredentials,
   signal?: AbortSignal,
+  extraHeaders: Readonly<Record<string, string>> = {},
 ): Promise<unknown> => {
   try {
     const secret = config.getOrThrow<string>('app.sharedSecret');
@@ -22,6 +25,7 @@ export const askWebInternal = async (
     const timeout = AbortSignal.timeout(timeoutMs);
     const response = await fetch(new URL(path, web), {
       headers: {
+        ...extraHeaders,
         cookie: credentials.cookie,
         'x-forwarded-host': credentials.host,
         'x-forwarded-proto': 'https',
