@@ -1,6 +1,6 @@
 # Console revocation: owner, account, run identity and feature
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 06; foundation 10
 
@@ -18,3 +18,7 @@ Spec: ../spec.md (Console sessions and the grant flow, step 5).
   - Check that every path that enqueues viewer revocation today covers consoles: sign-out of all sessions, password change, disable, permission change and deletion.
 
 Done when: Seam 1 covers each close path, and an admin session (scope `all`) surviving an owner change. Web tests cover the new step: run, retry and completion, a legacy-format job, and authorize refusing while the step is pending. Both apps' checks pass.
+
+## Answer
+
+Console revocation is complete. `POST /virtual-machines/console/sessions/revoke {ownerUserIds}` (shared secret, no caller headers, not feature-gated, in OpenAPI) calls `revokeForUsers`: it closes those users' consoles, forgets their unopened sessions and refuses mints in flight. Owner change, run identity (resync, disconnect, stream error) and feature-off paths were already in place from 06 and are now each covered by Seam 1, including an admin session surviving an owner change; a recheck also compares the stored owner, so a missed change event cannot leave an owner-scope console open. Web gained the `vm-console` step in the viewer-revocation job (batches of 256, completion marked, queued legacy jobs run it). Audit: every enqueuing path covers consoles; the required-password-change path was missing and is fixed. Single-session sign-out relies on the 10 s recheck. Deviations: mints in flight are refused with 403; existing web specs' call counts changed for the extra step.

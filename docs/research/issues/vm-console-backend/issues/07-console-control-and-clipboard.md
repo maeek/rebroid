@@ -1,6 +1,6 @@
 # Control and clipboard capabilities in the pipe
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: 06
 
@@ -14,3 +14,7 @@ Turn the view-only pipe into the capability-filtered one:
 - The mint response reports the clipboard state from the console info.
 
 Done when: Seam 1 covers each capability combination against the fake server's recorded messages, a capability loss on recheck, and the SetEncodings rewrite. Ticket 04's harness has a test showing that QEMU sends no `ServerCutText` to a client without the clipboard encoding. If QEMU does send it, stop and record that under `## Answer`: the spec then needs a server-message filter. `pnpm check` passes.
+
+## Answer
+
+`consolePolicyOf` now gives a console exactly the capabilities its session holds (asked at mint, granted by web at admission): `control` passes KeyEvent, PointerEvent, QEMU extended key events and SetDesktopSize (`resizeLocked` is false until ticket 13), `clipboard` passes ClientCutText (plain and extended) and keeps the extended clipboard pseudo-encoding in SetEncodings. The mint DTO and activity report the effective capabilities and the clipboard state of the console info. A recheck that loses a held capability already closed the socket `revoked`; tests added. Seam 1 covers each combination against the fake server's recorded messages and the SetEncodings rewrite. Ticket 04's integration test shows QEMU sends no ServerCutText to a client without the clipboard encoding, so no server-message filter is needed. No deviations.

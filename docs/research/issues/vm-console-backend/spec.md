@@ -323,11 +323,11 @@ interface LibvirtConsolePort {
     - `AllowStreamLocalForwarding`, which defaults to `yes`, and `DisableForwarding` in `sshd_config` must not block it.
   - **The line can't keep TCP closed.** The spike's `permitopen="none"` doesn't work: OpenSSH rejects `none` in `authorized_keys`, which only `sshd_config`'s `PermitOpen` accepts, and any `permitopen` entry also restricts Unix-socket channels. So the line alone lets a leaked key open TCP connections from the host. Two things limit that:
     - The key is already root-equivalent through libvirt.
-    - Rebroid also suggests a `Match` block for a dedicated SSH user:
+    - Rebroid also suggests a `Match` block for a dedicated SSH user. Ticket 09 found on OpenSSH 10.0 that `AllowTcpForwarding no|remote` and any `PermitOpen` entry also refuse `direct-streamlocal`, so the block keeps local TCP forwarding open and closes reverse forwards, X11 and the TTY:
 
       ```text
       Match User <user>
-        AllowTcpForwarding no
+        AllowTcpForwarding local
         AllowStreamLocalForwarding local
         PermitListen none
         X11Forwarding no
@@ -691,7 +691,7 @@ All are validated in the orchestrator's config schema and listed in `.env.exampl
   3. The VNC clipboard needs libvirt 8.4 for `qemu-vdagent`, above the supported floor of 8.0. Ubuntu 22.04 hosts get no VNC clipboard.
 - **Draft ADR-0007 amendment** (replace the local-host sentence and the remote-host consequence):
 
-  > On the local host, the orchestrator reaches QEMU's VNC sockets through a read-only mount of libvirt's QEMU state directory (`/var/lib/libvirt/qemu`), where libvirt generates them, beside the mounted run directory. … Remote hosts need forwarding allowed for Rebroid's key: the suggested `authorized_keys` line keeps `restrict` and the forced `virt-ssh-helper` and adds `port-forwarding`. OpenSSH can't keep TCP closed from `authorized_keys` while allowing Unix-socket channels, so Rebroid also suggests an `sshd_config` `Match` block that does (`AllowTcpForwarding no`, `AllowStreamLocalForwarding local`, `PermitListen none`). The VNC clipboard needs libvirt 8.4 or newer.
+  > On the local host, the orchestrator reaches QEMU's VNC sockets through a read-only mount of libvirt's QEMU state directory (`/var/lib/libvirt/qemu`), where libvirt generates them, beside the mounted run directory. … Remote hosts need forwarding allowed for Rebroid's key: the suggested `authorized_keys` line keeps `restrict` and the forced `virt-ssh-helper` and adds `port-forwarding`. OpenSSH can't keep TCP closed from `authorized_keys` while allowing Unix-socket channels, so Rebroid also suggests an `sshd_config` `Match` block that closes what it can (`AllowTcpForwarding local`, `AllowStreamLocalForwarding local`, `PermitListen none`; OpenSSH refuses Unix-socket channels under `AllowTcpForwarding no`, so local TCP stays open). The VNC clipboard needs libvirt 8.4 or newer.
 
 - **Draft ADR-0005 amendment** (Consequences):
 
