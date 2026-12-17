@@ -861,6 +861,102 @@ export function decodeDomainLookupByNameRet(
   };
 }
 
+export interface DomainSuspendArgs {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainSuspendArgs(
+  writer: XdrWriter,
+  value: DomainSuspendArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainSuspendArgs(reader: XdrReader): DomainSuspendArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainResumeArgs {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainResumeArgs(
+  writer: XdrWriter,
+  value: DomainResumeArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainResumeArgs(reader: XdrReader): DomainResumeArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
+export interface DomainRebootArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainRebootArgs(
+  writer: XdrWriter,
+  value: DomainRebootArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainRebootArgs(reader: XdrReader): DomainRebootArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainResetArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainResetArgs(
+  writer: XdrWriter,
+  value: DomainResetArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainResetArgs(reader: XdrReader): DomainResetArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainDestroyFlagsArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainDestroyFlagsArgs(
+  writer: XdrWriter,
+  value: DomainDestroyFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainDestroyFlagsArgs(
+  reader: XdrReader,
+): DomainDestroyFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
 export interface DomainGetInfoArgs {
   dom: NonnullDomain;
 }
@@ -948,6 +1044,47 @@ export function decodeDomainGetXmlDescRet(
   };
 }
 
+export interface DomainCreateWithFlagsArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainCreateWithFlagsArgs(
+  writer: XdrWriter,
+  value: DomainCreateWithFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainCreateWithFlagsArgs(
+  reader: XdrReader,
+): DomainCreateWithFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface DomainCreateWithFlagsRet {
+  dom: NonnullDomain;
+}
+
+export function encodeDomainCreateWithFlagsRet(
+  writer: XdrWriter,
+  value: DomainCreateWithFlagsRet,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+}
+
+export function decodeDomainCreateWithFlagsRet(
+  reader: XdrReader,
+): DomainCreateWithFlagsRet {
+  return {
+    dom: decodeNonnullDomain(reader),
+  };
+}
+
 export interface DomainGetAutostartArgs {
   dom: NonnullDomain;
 }
@@ -982,6 +1119,28 @@ export function decodeDomainGetAutostartRet(
   reader: XdrReader,
 ): DomainGetAutostartRet {
   return {
+    autostart: reader.int(),
+  };
+}
+
+export interface DomainSetAutostartArgs {
+  dom: NonnullDomain;
+  autostart: number;
+}
+
+export function encodeDomainSetAutostartArgs(
+  writer: XdrWriter,
+  value: DomainSetAutostartArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.int(value.autostart);
+}
+
+export function decodeDomainSetAutostartArgs(
+  reader: XdrReader,
+): DomainSetAutostartArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
     autostart: reader.int(),
   };
 }
@@ -1904,6 +2063,28 @@ export function decodeDomainGetStateRet(reader: XdrReader): DomainGetStateRet {
   };
 }
 
+export interface DomainShutdownFlagsArgs {
+  dom: NonnullDomain;
+  flags: number;
+}
+
+export function encodeDomainShutdownFlagsArgs(
+  writer: XdrWriter,
+  value: DomainShutdownFlagsArgs,
+): void {
+  encodeNonnullDomain(writer, value.dom);
+  writer.uint(value.flags);
+}
+
+export function decodeDomainShutdownFlagsArgs(
+  reader: XdrReader,
+): DomainShutdownFlagsArgs {
+  return {
+    dom: decodeNonnullDomain(reader),
+    flags: reader.uint(),
+  };
+}
+
 export interface ConnectListAllDomainsArgs {
   needResults: number;
   flags: number;
@@ -2724,6 +2905,38 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.0.5",
   },
+  domainReboot: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 27,
+    name: "REMOTE_PROC_DOMAIN_REBOOT",
+    stream: "none",
+    since: "0.1.0",
+  },
+  domainResume: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 28,
+    name: "REMOTE_PROC_DOMAIN_RESUME",
+    stream: "none",
+    since: "0.0.3",
+  },
+  domainSetAutostart: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 29,
+    name: "REMOTE_PROC_DOMAIN_SET_AUTOSTART",
+    stream: "none",
+    since: "0.2.1",
+  },
+  domainSuspend: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 34,
+    name: "REMOTE_PROC_DOMAIN_SUSPEND",
+    stream: "none",
+    since: "0.0.3",
+  },
   networkGetXmlDesc: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -2860,6 +3073,14 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.7.3",
   },
+  domainCreateWithFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 196,
+    name: "REMOTE_PROC_DOMAIN_CREATE_WITH_FLAGS",
+    stream: "none",
+    since: "0.8.2",
+  },
   domainOpenConsole: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -2891,6 +3112,30 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_DOMAIN_GET_STATE",
     stream: "none",
     since: "0.9.2",
+  },
+  domainDestroyFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 234,
+    name: "REMOTE_PROC_DOMAIN_DESTROY_FLAGS",
+    stream: "none",
+    since: "0.9.4",
+  },
+  domainReset: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 245,
+    name: "REMOTE_PROC_DOMAIN_RESET",
+    stream: "none",
+    since: "0.9.7",
+  },
+  domainShutdownFlags: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 258,
+    name: "REMOTE_PROC_DOMAIN_SHUTDOWN_FLAGS",
+    stream: "none",
+    since: "0.9.10",
   },
   domainGetMetadata: {
     program: REMOTE_PROGRAM,
@@ -3271,6 +3516,57 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_REBOOT (virDomainReboot), since libvirt 0.1.0.
+   */
+  domainReboot(args: DomainRebootArgs, options?: CallOptions): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainReboot,
+      (writer) => encodeDomainRebootArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_RESUME (virDomainResume), since libvirt 0.0.3.
+   */
+  domainResume(args: DomainResumeArgs, options?: CallOptions): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainResume,
+      (writer) => encodeDomainResumeArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SET_AUTOSTART (virDomainSetAutostart), since libvirt 0.2.1.
+   */
+  domainSetAutostart(
+    args: DomainSetAutostartArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSetAutostart,
+      (writer) => encodeDomainSetAutostartArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SUSPEND (virDomainSuspend), since libvirt 0.0.3.
+   */
+  domainSuspend(args: DomainSuspendArgs, options?: CallOptions): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainSuspend,
+      (writer) => encodeDomainSuspendArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_NETWORK_GET_XML_DESC (virNetworkGetXMLDesc), since libvirt 0.2.0.
    */
   networkGetXmlDesc(
@@ -3516,6 +3812,21 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_DOMAIN_CREATE_WITH_FLAGS (virDomainCreateWithFlags), since libvirt 0.8.2.
+   */
+  domainCreateWithFlags(
+    args: DomainCreateWithFlagsArgs,
+    options?: CallOptions,
+  ): Promise<DomainCreateWithFlagsRet> {
+    return this.#transport.call(
+      remoteProcedures.domainCreateWithFlags,
+      (writer) => encodeDomainCreateWithFlagsArgs(writer, args),
+      decodeDomainCreateWithFlagsRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_DOMAIN_OPEN_CONSOLE (virDomainOpenConsole), since libvirt 0.8.6.
    */
   domainOpenConsole(
@@ -3571,6 +3882,48 @@ export class RemoteCalls {
       remoteProcedures.domainGetState,
       (writer) => encodeDomainGetStateArgs(writer, args),
       decodeDomainGetStateRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_DESTROY_FLAGS (virDomainDestroyFlags), since libvirt 0.9.4.
+   */
+  domainDestroyFlags(
+    args: DomainDestroyFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainDestroyFlags,
+      (writer) => encodeDomainDestroyFlagsArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_RESET (virDomainReset), since libvirt 0.9.7.
+   */
+  domainReset(args: DomainResetArgs, options?: CallOptions): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainReset,
+      (writer) => encodeDomainResetArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_DOMAIN_SHUTDOWN_FLAGS (virDomainShutdownFlags), since libvirt 0.9.10.
+   */
+  domainShutdownFlags(
+    args: DomainShutdownFlagsArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.domainShutdownFlags,
+      (writer) => encodeDomainShutdownFlagsArgs(writer, args),
+      decodeNothing,
       options,
     );
   }

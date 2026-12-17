@@ -12901,6 +12901,165 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/actions/{action}": {
+      "post": {
+        "operationId": "MachineActionsController_act",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "start",
+                "shutdown",
+                "force-off",
+                "reboot",
+                "reset",
+                "pause",
+                "resume"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-max-open-apps",
+            "in": "header",
+            "description": "The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineActionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Starts, shuts down, forces off, reboots, resets, pauses or resumes a machine, and returns it read again. A shutdown returns once libvirt accepts the request. Not found when the machine is outside the caller’s scope; 409 when the state does not allow the action, a restore is running or a start would pass the open-machine limit.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/autostart": {
+      "put": {
+        "operationId": "MachineActionsController_autostart",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMachineAutostartDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineActionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Turns a machine’s autostart on or off and returns the machine read again. Not found when the machine is outside the caller’s scope.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/owners/clear": {
       "post": {
         "operationId": "MachineOwnersController_clear",
@@ -25280,6 +25439,38 @@
         },
         "required": [
           "ownerUserId"
+        ]
+      },
+      "MachineActionResponseDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "machine": {
+            "description": "The machine read again after the action. After a shutdown request it usually still runs: the stop arrives through the inventory.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineSummaryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "host",
+          "machine"
+        ]
+      },
+      "SetMachineAutostartDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Whether libvirt starts the machine when its host starts."
+          }
+        },
+        "required": [
+          "enabled"
         ]
       },
       "ClearMachineOwnersDto": {

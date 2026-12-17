@@ -13,6 +13,7 @@ import type {
   LibvirtInventoryEventsPort,
 } from '../contracts/libvirt-inventory-events.port';
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
+import type { LibvirtMachineLifecyclePort } from '../contracts/libvirt-machine-lifecycle.port';
 import type {
   MachineDetail,
   MachineState,
@@ -46,11 +47,21 @@ export type InMemoryLibvirtCall =
   | 'getMachineXml'
   | 'listNetworks'
   | 'listStoragePools'
-  | 'listVolumes';
+  | 'listVolumes'
+  | 'start'
+  | 'shutdown'
+  | 'forceOff'
+  | 'reboot'
+  | 'reset'
+  | 'pause'
+  | 'resume'
+  | 'setAutostart';
 
 interface StoredMachine {
   detail: MachineDetail;
   title: string;
+  /** A guest that never acts on a shutdown request: the call is accepted and nothing happens. */
+  ignoresShutdown: boolean;
 }
 
 interface StoredPool {
@@ -113,6 +124,7 @@ const stateReasonOf = (state: MachineState): MachineStateReason => {
 
 const machineOf = (hostId: HostId, seed: SeedMachine): StoredMachine => ({
   title: '',
+  ignoresShutdown: false,
   detail: {
     hostId,
     uuid: seed.uuid,
@@ -455,6 +467,11 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     this.#emitMachine(hostId, uuid, 'config');
   }
 
+  /** The guest ignores shutdown requests (ACPI and agent): `shutdown` is accepted and the machine keeps running. */
+  ignoreShutdownRequests(hostId: HostId, uuid: string): void {
+    this.#machine(hostId, uuid).ignoresShutdown = true;
+  }
+
   /** Changes a machine without sending its event, so a test can see a snapshot patched only by an event it sends itself. */
   changeMachineQuietly(
     hostId: HostId,
@@ -609,6 +626,69 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     return this;
   }
 
+  /**
+   * The `LIBVIRT_MACHINE_LIFECYCLE` view of the fake. It follows libvirt's test
+   * driver: an action that does not fit the state is `InvalidState`, a
+   * transient machine disappears when it stops, and a shutdown request is
+   * accepted and acted on at once unless the guest ignores it.
+   */
+  get lifecyclePort(): LibvirtMachineLifecyclePort {
+    const act = async (
+      call: InMemoryLibvirtCall,
+      ref: MachineRef,
+      signal: AbortSignal | undefined,
+      change: (machine: StoredMachine) => void,
+    ) => {
+      const host = await this.#read(call, ref.hostId, ref.uuid, signal);
+      change(this.#storedMachine(host, ref.uuid));
+    };
+    return {
+      start: (ref, signal) =>
+        act('start', ref, signal, (machine) => {
+          this.#expectState(machine, ['shutoff']);
+          this.#setState(machine, 'running', 'booted');
+          this.#emitMachine(ref.hostId, machine.detail.uuid, 'started');
+        }),
+      shutdown: (ref, signal) =>
+        act('shutdown', ref, signal, (machine) => {
+          this.#expectNotShutOff(machine);
+          if (machine.ignoresShutdown) return;
+          this.#stop(ref.hostId, machine, 'shutdown');
+        }),
+      forceOff: (ref, signal) =>
+        act('forceOff', ref, signal, (machine) => {
+          this.#expectNotShutOff(machine);
+          this.#stop(ref.hostId, machine, 'destroyed');
+        }),
+      reboot: (ref, signal) =>
+        act('reboot', ref, signal, (machine) => {
+          this.#expectNotShutOff(machine);
+          this.#setState(machine, 'running', 'booted');
+        }),
+      reset: (ref, signal) =>
+        act('reset', ref, signal, (machine) => {
+          this.#expectNotShutOff(machine);
+        }),
+      pause: (ref, signal) =>
+        act('pause', ref, signal, (machine) => {
+          this.#expectState(machine, ['running', 'blocked']);
+          this.#setState(machine, 'paused', 'user');
+          this.#emitMachine(ref.hostId, machine.detail.uuid, 'paused');
+        }),
+      resume: (ref, signal) =>
+        act('resume', ref, signal, (machine) => {
+          this.#expectState(machine, ['paused']);
+          this.#setState(machine, 'running', 'unpaused');
+          this.#emitMachine(ref.hostId, machine.detail.uuid, 'resumed');
+        }),
+      setAutostart: (ref, enabled, signal) =>
+        // libvirt sends no event for this.
+        act('setAutostart', ref, signal, (machine) => {
+          machine.detail.autostart = enabled;
+        }),
+    };
+  }
+
   // ---- LIBVIRT_INVENTORY ----
 
   async listMachines(hostId: HostId, signal?: AbortSignal) {
@@ -741,9 +821,30 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     }
   }
 
-  #setState(machine: StoredMachine, state: MachineState): void {
+  #expectNotShutOff(machine: StoredMachine): void {
+    if (machine.detail.state === 'shutoff') {
+      throw new LibvirtAdapterError('InvalidState');
+    }
+  }
+
+  #setState(
+    machine: StoredMachine,
+    state: MachineState,
+    reason: MachineStateReason = stateReasonOf(state),
+  ): void {
     machine.detail.state = state;
-    machine.detail.stateReason = stateReasonOf(state);
+    machine.detail.stateReason = reason;
+  }
+
+  /** The machine stopped: its event, and its removal when it is transient. */
+  #stop(hostId: HostId, machine: StoredMachine, reason: MachineStateReason) {
+    const { uuid } = machine.detail;
+    this.#setState(machine, 'shutoff', reason);
+    this.#emitMachine(hostId, uuid, 'stopped');
+    if (!machine.detail.persistent) {
+      this.#host(hostId).machines.delete(uuid);
+      this.#emitMachine(hostId, uuid, 'undefined');
+    }
   }
 
   #emitMachine(

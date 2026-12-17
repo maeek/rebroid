@@ -2,7 +2,12 @@ export const INSTANCE_ADMISSION = Symbol('INSTANCE_ADMISSION');
 
 /** The kinds of new work a restore stops admitting. Device Stop is never gated. */
 export type AdmissionWork =
-  'device_start' | 'device_change' | 'workflow_run' | 'upload' | 'backup';
+  | 'device_start'
+  | 'device_change'
+  | 'vm_change'
+  | 'workflow_run'
+  | 'upload'
+  | 'backup';
 
 /** close() gave up waiting; `pending` names the work still running. */
 export class InstanceAdmissionDrainTimeoutError extends Error {

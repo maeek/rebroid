@@ -11,11 +11,13 @@ import { LibvirtMetrics } from './connection/libvirt-metrics';
 import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import { LIBVIRT_INVENTORY_EVENTS } from './contracts/libvirt-inventory-events.port';
 import { LIBVIRT_INVENTORY } from './contracts/libvirt-inventory.port';
+import { LIBVIRT_MACHINE_LIFECYCLE } from './contracts/libvirt-machine-lifecycle.port';
 import { LibvirtInventoryEvents } from './events/libvirt-inventory-events.service';
 import { HostKeyPins } from './hosts/host-key-pins';
 import { HostPrivateKeys } from './hosts/host-private-keys';
 import { LibvirtHostRegistry } from './hosts/libvirt-host-registry.service';
 import { LibvirtInventoryService } from './inventory/libvirt-inventory.service';
+import { LibvirtMachineLifecycleService } from './lifecycle/libvirt-machine-lifecycle.service';
 import { LibvirtHostsRepository } from './persistence/libvirt-hosts.repository';
 import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.module';
 
@@ -36,6 +38,11 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     { provide: LIBVIRT_INVENTORY_EVENTS, useExisting: LibvirtInventoryEvents },
     LibvirtInventoryService,
     { provide: LIBVIRT_INVENTORY, useExisting: LibvirtInventoryService },
+    LibvirtMachineLifecycleService,
+    {
+      provide: LIBVIRT_MACHINE_LIFECYCLE,
+      useExisting: LibvirtMachineLifecycleService,
+    },
     {
       provide: LIBVIRT_HOST_TRANSPORTS,
       inject: [
@@ -68,6 +75,11 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
         ),
     },
   ],
-  exports: [LIBVIRT_HOSTS, LIBVIRT_INVENTORY, LIBVIRT_INVENTORY_EVENTS],
+  exports: [
+    LIBVIRT_HOSTS,
+    LIBVIRT_INVENTORY,
+    LIBVIRT_INVENTORY_EVENTS,
+    LIBVIRT_MACHINE_LIFECYCLE,
+  ],
 })
 export class LibvirtModule {}

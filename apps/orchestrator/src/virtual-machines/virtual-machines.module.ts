@@ -3,7 +3,9 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { FeatureFlagsModule } from '../feature-flags/feature-flags.module';
 import { HealthContributionsModule } from '../health/health-contributions.module';
 import { LibvirtModule } from '../libvirt/libvirt.module';
+import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-ledger.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
+import { MachineActionsController } from './controllers/machine-actions.controller';
 import { MachineOwnersController } from './controllers/machine-owners.controller';
 import { HostInventoryController } from './controllers/host-inventory.controller';
 import { HostsController } from './controllers/hosts.controller';
@@ -12,9 +14,17 @@ import { MachinesController } from './controllers/machines.controller';
 import { VirtualMachinesHealthContribution } from './hosts/virtual-machines-health.contribution';
 import { InventoryReadModel } from './inventory/inventory-read-model.service';
 import { MACHINE_OWNERSHIP } from './inventory/machine-ownership';
+import {
+  MACHINE_ACTION_JOURNAL,
+  noMachineActionJournal,
+} from './lifecycle/machine-actions';
+import { MachineClaims } from './lifecycle/machine-claims.service';
+import { VirtualMachineLifecycleService } from './lifecycle/virtual-machine-lifecycle.service';
 import { MachineMetadataService } from './metadata/machine-metadata.service';
 import { MachineMetadataStore } from './metadata/machine-metadata.store';
 import { VirtualMachinesScheduledTaskActions } from './metadata/virtual-machines-scheduled-task-actions';
+import { MachineClaim } from './persistence/machine-claim.entity';
+import { MachineClaimRepository } from './persistence/machine-claim.repository';
 import { MachineMetadata } from './persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from './persistence/machine-metadata.repository';
 import { VirtualMachineEventStreamService } from './stream/virtual-machine-event-stream.service';
@@ -26,11 +36,13 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     HealthContributionsModule,
     FeatureFlagsModule,
     ScheduledTaskActionsModule,
-    TypeOrmModule.forFeature([MachineMetadata]),
+    OpenMachineLedgerModule,
+    TypeOrmModule.forFeature([MachineMetadata, MachineClaim]),
   ],
   controllers: [
     HostsController,
     MachinesController,
+    MachineActionsController,
     MachineOwnersController,
     HostInventoryController,
     VirtualMachineEventsController,
@@ -43,6 +55,10 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     MachineMetadataService,
     VirtualMachinesScheduledTaskActions,
     InventoryReadModel,
+    MachineClaimRepository,
+    MachineClaims,
+    { provide: MACHINE_ACTION_JOURNAL, useValue: noMachineActionJournal },
+    VirtualMachineLifecycleService,
     VirtualMachineEventStreamService,
   ],
 })
