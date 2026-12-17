@@ -5,19 +5,12 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { orchestratorSecretHeader } from '@rebroid/core/access/headers';
-import { errorBody } from '../../../common/errors/error-body';
+import { type OwnerOpenDeviceLimitPort } from './contracts/owner-open-device-limit.port';
+import { errorBody } from '../common/errors/error-body';
 import {
   parseRuntimeQuotaHeader,
   runtimeQuotaHeaders,
 } from '@rebroid/core/android/runtime-quota';
-
-export const OWNER_OPEN_DEVICE_LIMIT = Symbol('OWNER_OPEN_DEVICE_LIMIT');
-
-/** Resolves an owner's open-device limit when the orchestrator starts a device on its own. */
-export interface OwnerOpenDeviceLimitPort {
-  /** The limit, or undefined when the owner has none. Throws when it cannot be resolved. */
-  openDeviceLimit(ownerUserId: string | null): Promise<number | undefined>;
-}
 
 const unavailable = () =>
   new ServiceUnavailableException(

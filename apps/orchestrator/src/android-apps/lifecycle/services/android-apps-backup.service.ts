@@ -6,7 +6,7 @@ import { AndroidAppsQueryService } from '../../common/services/android-apps-quer
 import {
   OWNER_OPEN_DEVICE_LIMIT,
   type OwnerOpenDeviceLimitPort,
-} from './owner-open-device-limit.service';
+} from '../../../open-machine-ledger/contracts/owner-open-device-limit.port';
 import {
   AndroidApplicationLifecycleStage,
   AndroidApplicationStatus,
