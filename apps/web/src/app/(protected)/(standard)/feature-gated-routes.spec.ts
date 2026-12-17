@@ -4,9 +4,11 @@ import ExternalDeviceLayout from '@/app/(protected)/(standard)/machines/external
 import ExternalAdbPage from '@/app/(protected)/(standard)/platform/external-adb/page'
 import OcrPage from '@/app/(protected)/(standard)/platform/ocr/page'
 import FirewallPage from '@/app/(protected)/(standard)/security/firewall/page'
+import RawMachinesPage from '@/app/(protected)/(standard)/virtual-machines/machines/page'
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import { OcrPageEntry } from '@/features/platform/pages/ocr/page-entry'
 import { ExternalAdbPageEntry } from '@/features/settings/casting/pages/external-adb/page-entry'
+import { RawMachinesPageEntry } from '@/features/virtual-machines/admin/raw-machines-page-entry'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
@@ -17,6 +19,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
+vi.mock('@/features/virtual-machines/admin/raw-machines-page-entry', () => ({ RawMachinesPageEntry: () => null }))
 vi.mock('@/features/platform/pages/firewall/page-entry', () => ({ FirewallPageEntry: () => null }))
 vi.mock('@/features/platform/pages/ocr/page-entry', () => ({ OcrPageEntry: () => null }))
 vi.mock('@/features/settings/casting/pages/external-adb/page-entry', () => ({ ExternalAdbPageEntry: () => null }))
@@ -34,7 +37,15 @@ describe('feature-gated routes', () => {
   it.each([
     ['External ADB', ExternalAdbPage, ExternalAdbPageEntry, 'feature.external-devices', 'android-apps', 'stop_active'],
     ['Firewall', FirewallPage, FirewallPageEntry, 'feature.firewall', 'network-policy', 'block_new'],
-    ['OCR perception', OcrPage, OcrPageEntry, 'feature.ocr', 'automations', 'block_new']
+    ['OCR perception', OcrPage, OcrPageEntry, 'feature.ocr', 'automations', 'block_new'],
+    [
+      'Raw virtual machines',
+      RawMachinesPage,
+      RawMachinesPageEntry,
+      'feature.virtual-machines',
+      'virtual-machines',
+      'block_new'
+    ]
   ] as const)(
     'only serves %s to direct requests when its feature is enabled',
     async (name, page, entry, key, owner, disablePolicy) => {

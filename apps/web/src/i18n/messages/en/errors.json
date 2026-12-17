@@ -52,6 +52,7 @@
     "lastAdministrator": "At least one enabled account must belong to Administrators.",
     "avatarInvalid": "Avatar must be a PNG, JPEG, or WebP image no larger than 2 MB.",
     "groupsInvalid": "Select existing groups.",
+    "vmOwnerNotEligible": "This account cannot own virtual machines. Choose an enabled account that can view them, or an administrator.",
     "groupPolicyInvalid": "Check the group permissions and quotas.",
     "groupNotFound": "Group not found.",
     "builtInGroup": "Built-in groups cannot be deleted.",

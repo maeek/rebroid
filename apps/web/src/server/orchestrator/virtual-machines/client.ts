@@ -117,6 +117,13 @@ export const orchestratorVirtualMachinesClient = {
     })
   },
 
+  /** Assigns, transfers or clears a machine's owner. The orchestrator accepts it only for scope `all`. */
+  setOwner(caller: VirtualMachineCaller, hostId: string, uuid: string, ownerUserId: string | null) {
+    return jsonRequest(`${machinePath(hostId, uuid)}/owner`, 'PUT', { ownerUserId }, machineAnnotationSchema, {
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
   setUpConsole(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/console/setup`, consoleSetupResultSchema, {
       method: 'POST',

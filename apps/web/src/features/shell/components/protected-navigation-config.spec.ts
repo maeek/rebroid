@@ -56,6 +56,7 @@ describe('workspace destinations', () => {
     const all = administrationSections({ ...operator, isPlatformAdmin: true }, () => true, labels)
     expect(all.map(group => group.label)).toEqual([
       'Docker',
+      'Virtual machines',
       'Android',
       'Networking',
       'System',
@@ -140,8 +141,13 @@ describe('workspace destinations', () => {
       ])
       expect(administrationSections(operator, () => true, labels, built)).toEqual([])
     })
-    it('leaves the group out until its pages exist', () => {
+    it('lists only the pages that exist', () => {
       const sections = administrationSections(admin, () => true, labels)
+      const group = sections.find(candidate => candidate.label === 'Virtual machines')
+      expect(group?.items.map(item => item.href)).toEqual(['/virtual-machines/machines'])
+    })
+    it('leaves the group out while the flag is off and Hosts does not exist yet', () => {
+      const sections = administrationSections(admin, feature => feature !== 'feature.virtual-machines', labels)
       expect(sections.map(group => group.label)).not.toContain('Virtual machines')
     })
   })

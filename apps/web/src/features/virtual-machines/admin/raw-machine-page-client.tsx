@@ -1,0 +1,382 @@
+'use client'
+
+import { useState } from 'react'
+import {
+  IconDots,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconPlayerStop,
+  IconPower,
+  IconRefresh,
+  IconRotate,
+  IconTerminal2,
+  IconUserCheck,
+  IconUserMinus,
+  IconUserPlus
+} from '@tabler/icons-react'
+import { useQuery } from '@tanstack/react-query'
+import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { MutationButton } from '@/components/ui/mutation-button'
+import { Notice } from '@/components/ui/notice'
+import { Section } from '@/components/ui/section'
+import { formatBytes } from '@/lib/format-bytes'
+import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
+import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
+import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { CodeViewer } from '@/shared/ui/code-viewer'
+import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
+import { CompactPageHeader } from '@/shared/ui/page/page-header'
+import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import {
+  ConfirmVirtualMachineActionDialog,
+  type ConfirmedVirtualMachineAction
+} from '../confirm-virtual-machine-action-dialog'
+import { useVirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
+import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
+import { hostName, lifecycleActionsFor, machineTitle, ownerName, quickActionFor } from './raw-machine-model'
+import { ConsoleReadinessSection, HardwareSection } from './raw-machine-sections'
+import { vmConsolePath, vmMachinePath } from './raw-machines-grid'
+import { ReleaseMachineDialog } from './release-machine-dialog'
+import { useMachineOwnership } from './use-machine-ownership'
+import { VirtualMachineStateBadge } from './use-machine-state-badge'
+import type {
+  VirtualMachineDetailRead,
+  VirtualMachineLifecycleAction,
+  VirtualMachineList,
+  VirtualMachineXml
+} from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
+
+const actionIcons = {
+  start: IconPlayerPlay,
+  shutdown: IconPower,
+  reboot: IconRefresh,
+  pause: IconPlayerPause,
+  resume: IconPlayerPlay,
+  'force-off': IconPlayerStop,
+  reset: IconRotate
+} as const satisfies Record<VirtualMachineLifecycleAction, unknown>
+
+const firmwareText = (
+  firmware: VirtualMachineDetailRead['machine']['firmware'],
+  t: (key: 'bios' | 'uefi' | 'uefiSecure' | 'unknown') => string
+) => {
+  if (!firmware) return t('unknown')
+  if (firmware.type === 'bios') return t('bios')
+  return t(firmware.secureBoot ? 'uefiSecure' : 'uefi')
+}
+
+/** The XML the server read for this page, or why there is none. */
+export type RawMachineXml = { xml: VirtualMachineXml } | { failed: true } | { restricted: true }
+
+const Content = ({
+  detail,
+  xml,
+  accounts
+}: {
+  detail: VirtualMachineDetailRead
+  xml: RawMachineXml
+  accounts: readonly VirtualMachineAccount[]
+}) => {
+  const t = useTranslations('virtualMachines.admin')
+  const tMachine = useTranslations('virtualMachines.admin.machine')
+  const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
+  const tXml = useTranslations('virtualMachines.admin.machine.xml')
+  const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
+  const locale = useLocale()
+  const runner = useVirtualMachineActionRunner()
+  const ownership = useMachineOwnership(accounts)
+  const [owning, setOwning] = useState<AdoptDialogMode | null>(null)
+  const [releasing, setReleasing] = useState(false)
+  const [confirming, setConfirming] = useState<ConfirmedVirtualMachineAction | null>(null)
+  // The stream keeps the cached list current; the server's read is what shows before its first snapshot.
+  const { data: list } = useQuery<VirtualMachineList>({
+    queryKey: virtualMachineListQueryKey,
+    queryFn: ({ signal }) => readVirtualMachines(signal),
+    enabled: false
+  })
+  const { hostId, uuid } = detail.machine
+  const cached = list?.machines.find(machine => machine.hostId === hostId && machine.uuid === uuid)
+  const machine = { ...detail.machine, ...cached }
+  const host = list?.hosts.find(candidate => candidate.hostId === hostId) ?? detail.host
+  const hosts = [host]
+  const busy = runner.pending(machine) !== undefined
+  const inFlight = runner.shutdownInFlight(machine)
+  const actions = lifecycleActionsFor(machine.state, inFlight)
+  const quick = quickActionFor(machine.state, inFlight)
+  const QuickIcon = quick ? actionIcons[quick] : null
+  const rest = actions.filter(action => action !== quick)
+  const owner = ownerName(accounts, machine.ownerUserId)
+
+  const run = (action: VirtualMachineLifecycleAction) => {
+    if (action === 'force-off' || action === 'reset') setConfirming(action)
+    else void runner.run(machine, action)
+  }
+
+  const firmware = firmwareText(machine.firmware, tFirmware)
+  const yesNo = (value: boolean) => tIdentity(value ? 'yes' : 'no')
+  const fields: DetailField[] = [
+    { label: tIdentity('uuid'), value: machine.uuid, copyValue: machine.uuid, code: true },
+    { label: tIdentity('name'), value: machine.name, copyValue: machine.name },
+    { label: tIdentity('displayName'), value: machine.displayName },
+    { label: tIdentity('host'), value: hostName(hosts, hostId) },
+    {
+      label: tIdentity('state'),
+      value: (
+        <VirtualMachineStateBadge
+          machine={machine}
+          inFlightShutdown={inFlight}
+          stale={host.stale}
+        />
+      )
+    },
+    {
+      label: tIdentity('owner'),
+      value: machine.ownerUserId === null ? t('owner.unowned') : (owner ?? t('owner.unknownAccount'))
+    },
+    { label: tIdentity('persistent'), value: yesNo(machine.persistent) },
+    { label: tIdentity('autostart'), value: yesNo(machine.autostart) },
+    { label: tIdentity('firmware'), value: firmware },
+    { label: tIdentity('vcpus'), value: machine.vcpus === null ? null : String(machine.vcpus) },
+    {
+      label: tIdentity('memory'),
+      value: machine.memoryBytes === null ? null : formatBytes(machine.memoryBytes, { precision: 'compact', locale })
+    },
+    { label: tIdentity('tags'), value: machine.tags.length ? machine.tags.join(', ') : tIdentity('none') },
+    { label: tIdentity('note'), value: machine.note || tIdentity('none'), fullWidth: true }
+  ]
+
+  const header = (
+    <CompactPageHeader
+      section={{ label: tMachine('section'), href: '/virtual-machines/machines' }}
+      title={machineTitle(machine)}
+      description={tMachine('description', { host: hostName(hosts, hostId) })}
+      actions={
+        <>
+          {quick ? (
+            <MutationButton
+              size='sm'
+              pending={runner.pending(machine) === quick}
+              pendingLabel={t(`action.${quick}`)}
+              disabled={busy}
+              onClick={() => run(quick)}
+            >
+              {QuickIcon ? <QuickIcon className='size-4' /> : null}
+              {t(`action.${quick}`)}
+            </MutationButton>
+          ) : null}
+          {rest.length > 0 ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  aria-label={tMachine('moreActions')}
+                  disabled={busy}
+                >
+                  <IconDots className='size-4' />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='end'>
+                {rest.map(action => {
+                  const Icon = actionIcons[action]
+                  return (
+                    <DropdownMenuItem
+                      key={action}
+                      onClick={() => run(action)}
+                    >
+                      <Icon className='size-4' />
+                      {t(`action.${action}`)}
+                    </DropdownMenuItem>
+                  )
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
+          {machine.ownerUserId === null ? null : (
+            <Button
+              asChild
+              size='sm'
+              variant='outline'
+            >
+              <Link href={vmMachinePath(machine)}>{t('menu.openMachine')}</Link>
+            </Button>
+          )}
+        </>
+      }
+    />
+  )
+
+  return (
+    <StandardPage className='gap-2'>
+      {header}
+      <PageContent>
+        <HostReadStatusNotices hosts={hosts} />
+        {machine.warning ? (
+          <Notice
+            tone='warning'
+            title={t('machines.grid.warningLabel')}
+            description={t('machines.grid.warningMessage', { message: machine.warning.message })}
+          />
+        ) : null}
+        <Section
+          surface='panel'
+          title={tMachine('sections.identity')}
+          actions={
+            <>
+              {machine.ownerUserId === null ? (
+                <Button
+                  size='sm'
+                  variant='outline'
+                  onClick={() => setOwning('adopt')}
+                >
+                  <IconUserPlus className='size-4' />
+                  {t('menu.adopt')}
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    size='sm'
+                    variant='outline'
+                    onClick={() => setOwning('transfer')}
+                  >
+                    <IconUserCheck className='size-4' />
+                    {t('menu.changeOwner')}
+                  </Button>
+                  <Button
+                    size='sm'
+                    variant='outline'
+                    onClick={() => setReleasing(true)}
+                  >
+                    <IconUserMinus className='size-4' />
+                    {t('menu.release')}
+                  </Button>
+                </>
+              )}
+            </>
+          }
+        >
+          <DetailFields fields={fields} />
+        </Section>
+        <HardwareSection machine={detail.machine} />
+        <ConsoleReadinessSection
+          info={detail.console}
+          actions={
+            <Button
+              asChild
+              size='sm'
+              variant='outline'
+            >
+              <Link href={vmConsolePath(machine)}>
+                <IconTerminal2 className='size-4' />
+                {tMachine('console.openConsole')}
+              </Link>
+            </Button>
+          }
+        />
+        {'xml' in xml ? (
+          <CodeViewer
+            title={tXml('title')}
+            formatLabel={tXml('format')}
+            output={xml.xml.xml}
+          />
+        ) : (
+          <Section
+            surface='panel'
+            title={tMachine('sections.xml')}
+          >
+            <Notice
+              tone={'failed' in xml ? 'warning' : 'info'}
+              title={'failed' in xml ? tXml('unavailableTitle') : tXml('needsPermission')}
+              description={'failed' in xml ? tXml('unavailableDescription') : undefined}
+            />
+          </Section>
+        )}
+        {owning ? (
+          <AdoptMachineDialog
+            key={owning}
+            machine={machine}
+            mode={owning}
+            accounts={accounts}
+            ownership={ownership}
+            onClosed={() => setOwning(null)}
+          />
+        ) : null}
+        <ReleaseMachineDialog
+          machine={releasing ? machine : null}
+          accounts={accounts}
+          ownership={ownership}
+          onClose={() => setReleasing(false)}
+        />
+        <ConfirmVirtualMachineActionDialog
+          action={confirming}
+          machineName={machineTitle(machine)}
+          pending={busy}
+          onOpenChange={open => {
+            if (!open) setConfirming(null)
+          }}
+          onConfirm={action => void runner.run(machine, action).then(() => setConfirming(null))}
+        />
+      </PageContent>
+    </StandardPage>
+  )
+}
+
+/** Administration → Virtual machines → Machines → one machine: libvirt facts, hardware, console readiness and XML. */
+export const RawMachinePageClient = ({
+  detail,
+  xml = { failed: true },
+  accounts = [],
+  loading = false,
+  live = true,
+  requestId
+}: {
+  detail?: VirtualMachineDetailRead
+  xml?: RawMachineXml
+  accounts?: readonly VirtualMachineAccount[]
+  loading?: boolean
+  /** Whether the page subscribes to the live stream. Previews turn it off. */
+  live?: boolean
+  /** Set when the read failed; the page shows the failure instead of the machine. */
+  requestId?: string
+}) => {
+  const t = useTranslations('virtualMachines.admin.machine')
+  if (!detail) {
+    return (
+      <StandardPage className='gap-2'>
+        <CompactPageHeader
+          section={{ label: t('section'), href: '/virtual-machines/machines' }}
+          title={t('sections.identity')}
+        />
+        <PageContent>
+          {loading ? (
+            <DetailFields
+              loading
+              fields={loadingDetailFields(8)}
+            />
+          ) : (
+            <PageLoadFailure
+              requestId={requestId}
+              title={t('loadFailureTitle')}
+              description={t('loadFailureDescription')}
+            />
+          )}
+        </PageContent>
+      </StandardPage>
+    )
+  }
+  return (
+    <VirtualMachineEventsProvider enabled={live}>
+      <Content
+        detail={detail}
+        xml={xml}
+        accounts={accounts}
+      />
+    </VirtualMachineEventsProvider>
+  )
+}

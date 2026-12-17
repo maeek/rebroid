@@ -64,5 +64,248 @@
       "host-key-changed": "The key of host {name} changed. States are from {time}.",
       "disabled": "Host {name} is disabled. States are from {time}."
     }
+  },
+  "icon": {
+    "linux": "Linux",
+    "ubuntu": "Ubuntu",
+    "debian": "Debian",
+    "fedora": "Fedora",
+    "arch": "Arch Linux",
+    "opensuse": "openSUSE",
+    "windows": "Windows",
+    "freebsd": "FreeBSD",
+    "android": "Android",
+    "server": "Server",
+    "desktop": "Desktop",
+    "terminal": "Terminal",
+    "picker": "Icon"
+  },
+  "admin": {
+    "machines": {
+      "page": {
+        "section": "Virtual machines",
+        "title": "Machines",
+        "description": "Every libvirt machine on every host, owned or not.",
+        "loadFailureTitle": "Could not load the machines",
+        "loadFailureDescription": "The orchestrator did not answer. Try again."
+      },
+      "grid": {
+        "label": "Libvirt machines",
+        "searchPlaceholder": "Search by name, owner or tag",
+        "rowOpen": "Open {name}",
+        "emptyTitle": "No machines",
+        "emptyDescription": "No host has reported a libvirt machine.",
+        "columns": {
+          "name": "Libvirt name",
+          "displayName": "Display name",
+          "host": "Host",
+          "state": "State",
+          "owner": "Owner",
+          "vcpus": "vCPUs",
+          "memory": "Memory",
+          "autostart": "Autostart",
+          "persistent": "Persistent",
+          "warning": "Warning",
+          "tags": "Tags"
+        },
+        "unowned": "Unowned",
+        "yes": "Yes",
+        "no": "No",
+        "noValue": "None",
+        "filterTitle": "Filter machines",
+        "filters": {
+          "host": "Host",
+          "state": "State",
+          "owner": "Owner",
+          "tag": "Tag",
+          "anyHost": "Any host",
+          "anyState": "Any state",
+          "anyOwner": "Any owner",
+          "anyTag": "Any tag",
+          "unowned": "Unowned"
+        },
+        "warningLabel": "This machine's definition could not be read completely.",
+        "warningMessage": "Definition not fully read: {message}"
+      }
+    },
+    "action": {
+      "start": "Start",
+      "shutdown": "Shut down",
+      "reboot": "Reboot",
+      "pause": "Pause",
+      "resume": "Resume",
+      "force-off": "Force off",
+      "reset": "Reset"
+    },
+    "menu": {
+      "adopt": "Adopt",
+      "changeOwner": "Change owner",
+      "release": "Release",
+      "openMachine": "Open machine page",
+      "openConsole": "Open console",
+      "openRaw": "Open raw page",
+      "quickLabel": "{action} {name}"
+    },
+    "owner": {
+      "unowned": "Unowned",
+      "unknownAccount": "Unknown account"
+    },
+    "adopt": {
+      "adoptTitle": "Adopt {name}",
+      "adoptDescription": "The machine appears in the owner's Machines under the name and icon below.",
+      "transferTitle": "Change owner of {name}",
+      "transferDescription": "The machine moves to the new owner's Machines.",
+      "owner": "Owner",
+      "ownerPlaceholder": "Choose an account",
+      "ownerDescription": "Accounts that can view virtual machines, and administrators.",
+      "ownerEmpty": "No account can own virtual machines.",
+      "ownerSearch": "Search accounts",
+      "displayName": "Display name",
+      "displayNameDescription": "Shown in place of the libvirt name. Up to 64 characters.",
+      "icon": "Icon",
+      "submitAdopt": "Adopt",
+      "pendingAdopt": "Adopting",
+      "submitTransfer": "Change owner",
+      "pendingTransfer": "Changing owner"
+    },
+    "release": {
+      "title": "Release {name}?",
+      "description": "The machine leaves {owner}'s Machines. Its name, icon, tags and note stay.",
+      "confirm": "Release",
+      "pending": "Releasing"
+    },
+    "toast": {
+      "adopted": "{name} adopted",
+      "adoptedDescription": "It now appears in {owner}'s Machines.",
+      "adoptedPartial": "{name} adopted without its name and icon",
+      "adoptedPartialDescription": "It is owned by {owner} under its libvirt name. Saving the name and icon failed: {reason}",
+      "ownerChanged": "Owner of {name} changed",
+      "ownerChangedDescription": "It now appears in {owner}'s Machines.",
+      "released": "{name} released",
+      "releasedDescription": "It no longer appears in any Machines list."
+    },
+    "failure": {
+      "adopt": "Could not adopt the machine",
+      "assign": "Could not change the owner",
+      "release": "Could not release the machine"
+    },
+    "machine": {
+      "section": "Machines",
+      "backToList": "Machines",
+      "title": "{name}",
+      "description": "Libvirt facts and lifecycle for {host}.",
+      "loadFailureTitle": "Could not load the machine",
+      "loadFailureDescription": "The orchestrator did not answer. Try again.",
+      "sections": {
+        "identity": "Identity",
+        "hardware": "Hardware",
+        "console": "Console readiness",
+        "xml": "XML"
+      },
+      "identity": {
+        "uuid": "UUID",
+        "name": "Libvirt name",
+        "displayName": "Display name",
+        "host": "Host",
+        "state": "State",
+        "persistent": "Persistent",
+        "autostart": "Autostart",
+        "owner": "Owner",
+        "firmware": "Firmware",
+        "vcpus": "vCPUs",
+        "memory": "Memory",
+        "tags": "Tags",
+        "note": "Note",
+        "yes": "Yes",
+        "no": "No",
+        "none": "None"
+      },
+      "firmware": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefiSecure": "UEFI with Secure Boot",
+        "unknown": "Not set"
+      },
+      "hardware": {
+        "disks": "Disks",
+        "interfaces": "Network interfaces",
+        "graphics": "Graphics",
+        "noDisks": "No disks.",
+        "noInterfaces": "No network interfaces.",
+        "noGraphics": "No graphics devices.",
+        "hidden": "Hardware details need the permission to view backend details.",
+        "sourceNone": "No source",
+        "bus": "bus {bus}",
+        "device": {
+          "disk": "Disk",
+          "cdrom": "CD-ROM",
+          "floppy": "Floppy",
+          "lun": "LUN"
+        },
+        "attachment": {
+          "network": "Network {name}",
+          "bridge": "Bridge {name}",
+          "direct": "Direct {name}",
+          "other": "Other attachment"
+        },
+        "listen": {
+          "socket": "Socket {path}",
+          "network": "Network {name}",
+          "none": "Not listening"
+        },
+        "port": "port {port}"
+      },
+      "console": {
+        "vnc": "VNC",
+        "pointer": "Pointer",
+        "clipboard": "Clipboard",
+        "keyboardLayout": "Keyboard layout",
+        "automation": "Automation",
+        "viewerInput": "Viewer input",
+        "vncState": {
+          "ready": "Ready",
+          "restart-required": "Restart required",
+          "setup-required": "Setup required",
+          "unreachable": "Unreachable"
+        },
+        "vncReason": {
+          "no-vnc": "The machine has no VNC graphics device.",
+          "tcp-listen": "VNC listens on TCP instead of a socket.",
+          "not-shared": "The VNC socket is not shared with Rebroid.",
+          "outside-mounts": "The VNC socket is outside the paths Rebroid can reach."
+        },
+        "pointerState": {
+          "tablet": "Absolute (tablet)",
+          "relative-only": "Relative only"
+        },
+        "clipboardState": {
+          "agent-connected": "Guest agent connected",
+          "agent-disconnected": "Guest agent not connected",
+          "unavailable": "Unavailable"
+        },
+        "clipboardReason": {
+          "no-channel": "The machine has no clipboard channel.",
+          "spice-agent-channel": "The channel belongs to a SPICE agent.",
+          "host-too-old": "The host is too old."
+        },
+        "automationState": {
+          "idle": "Idle",
+          "active": "An automation uses the console"
+        },
+        "viewerInputState": {
+          "allow": "Allowed",
+          "block": "Blocked"
+        },
+        "openConsole": "Open console"
+      },
+      "xml": {
+        "title": "Domain XML",
+        "format": "XML",
+        "unavailableTitle": "The XML could not be loaded",
+        "unavailableDescription": "Reload the page to read it again.",
+        "needsPermission": "The XML needs the permission to view backend details."
+      },
+      "moreActions": "More actions"
+    }
   }
 }

@@ -1,0 +1,361 @@
+// @vitest-environment jsdom
+
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast, toastFailure } from '@/hooks/use-toast'
+import {
+  adoptVirtualMachineAction,
+  assignVirtualMachineOwnerAction,
+  releaseVirtualMachineAction
+} from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
+import {
+  forceOffVirtualMachineAction,
+  startVirtualMachineAction
+} from '@/server/orchestrator/virtual-machines/actions/machine-actions'
+import { actionError, actionOk } from '@/shared/actions/action-result'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { renderWithLocale } from '@/test/i18n'
+import { filterRawMachines, noRawMachineFilters, unownedFilter } from './raw-machine-model'
+import { RawMachinesPageClient } from './raw-machines-page-client'
+import { previewAccounts, previewList } from './raw-machines-preview'
+import type { AdoptVirtualMachineResult } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
+import type { VirtualMachineAnnotation } from '@/shared/contracts/virtual-machines'
+
+vi.mock('@/hooks/use-toast', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn(),
+  toastFailure: vi.fn()
+}))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/virtual-machines/machines',
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams()
+}))
+vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () => ({
+  adoptVirtualMachineAction: vi.fn(),
+  assignVirtualMachineOwnerAction: vi.fn(),
+  releaseVirtualMachineAction: vi.fn()
+}))
+vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
+  startVirtualMachineAction: vi.fn(),
+  resumeVirtualMachineAction: vi.fn(),
+  shutdownVirtualMachineAction: vi.fn(),
+  forceOffVirtualMachineAction: vi.fn(),
+  pauseVirtualMachineAction: vi.fn(),
+  rebootVirtualMachineAction: vi.fn(),
+  resetVirtualMachineAction: vi.fn(),
+  setVirtualMachineAutostartAction: vi.fn(),
+  updateVirtualMachineDetailsAction: vi.fn(),
+  setUpVirtualMachineConsoleAction: vi.fn(),
+  setVirtualMachineKeyboardLayoutAction: vi.fn()
+}))
+
+const [build, windows, bsd, , broken, database] = previewList.machines
+
+const renderPage = () =>
+  render(
+    <RawMachinesPageClient
+      initialList={previewList}
+      accounts={previewAccounts}
+      live={false}
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+
+const row = (name: string) =>
+  screen.getAllByRole('row').find(element => within(element).queryByText(name, { exact: true }))!
+
+const openMenu = async (name: string, item: string) => {
+  fireEvent.contextMenu(row(name))
+  fireEvent.click(await screen.findByRole('menuitem', { name: item }))
+}
+
+const choose = (dialog: HTMLElement, name: string | RegExp, option: string | RegExp) => {
+  fireEvent.click(within(dialog).getByRole('combobox', { name }))
+  const item = screen.getByRole('option', { name: option })
+  fireEvent.pointerDown(item, { pointerType: 'mouse' })
+  fireEvent.click(item)
+}
+
+const annotation = (patch: Partial<VirtualMachineAnnotation>): VirtualMachineAnnotation => ({
+  hostId: bsd.hostId,
+  uuid: bsd.uuid,
+  ownerUserId: null,
+  tags: [],
+  note: '',
+  displayName: null,
+  icon: null,
+  ...patch
+})
+
+describe('raw machines list', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('lists every machine on every host, owned or not', () => {
+    renderPage()
+    expect(screen.getAllByRole('row')).toHaveLength(previewList.machines.length + 1)
+    expect(within(row('legacy-bsd')).getByText('Unowned')).toBeVisible()
+    expect(within(row('build-ubuntu')).getByText('Ada Lovelace')).toBeVisible()
+    expect(within(row('db-debian')).getByText('lab-2')).toBeVisible()
+    expect(within(row('build-ubuntu')).getByText('Build server')).toBeVisible()
+  })
+
+  it('marks a machine whose definition could not be read', () => {
+    renderPage()
+    const marker = within(row('broken-xml')).getByRole('img', {
+      name: "This machine's definition could not be read completely."
+    })
+    expect(marker).toHaveAttribute('title', 'Definition not fully read: The machine definition could not be parsed.')
+    expect(within(row('scratch')).queryByRole('img', { name: /definition could not be read/ })).toBeNull()
+  })
+
+  it('says when a host is unreachable and its states are from earlier', () => {
+    renderPage()
+    expect(screen.getByRole('status')).toHaveTextContent('Host lab-2 is unreachable. States are from 13:40.')
+    expect(within(row('db-debian')).getByText(/stale/i)).toBeVisible()
+  })
+
+  it('filters to unowned machines', () => {
+    const unowned = filterRawMachines(previewList.machines, { ...noRawMachineFilters, owner: unownedFilter })
+    expect(unowned.map(machine => machine.name)).toEqual(['legacy-bsd', 'scratch', 'broken-xml'])
+    expect(filterRawMachines(previewList.machines, { ...noRawMachineFilters, owner: 'ada' })).toHaveLength(2)
+    expect(filterRawMachines(previewList.machines, { ...noRawMachineFilters, host: 'lab-2', tag: 'db' })).toEqual([
+      database
+    ])
+  })
+
+  it('narrows the grid with the Unowned owner filter', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: /^Filter/ }))
+    const sheet = screen.getByRole('dialog')
+    choose(sheet, 'Owner', 'Unowned')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByText('build-ubuntu')).toBeNull())
+    expect(screen.getByText('legacy-bsd')).toBeVisible()
+    expect(screen.getAllByRole('row')).toHaveLength(4)
+  })
+
+  it('offers Adopt, and no Release or machine page, for an unowned machine', async () => {
+    renderPage()
+    fireEvent.contextMenu(row('legacy-bsd'))
+    expect(await screen.findByRole('menuitem', { name: 'Adopt' })).toBeVisible()
+    expect(screen.queryByRole('menuitem', { name: 'Release' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Change owner' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Open machine page' })).toBeNull()
+  })
+
+  it('offers Change owner and Release, and no Adopt, for an owned machine', async () => {
+    renderPage()
+    fireEvent.contextMenu(row('build-ubuntu'))
+    expect(await screen.findByRole('menuitem', { name: 'Change owner' })).toBeVisible()
+    expect(screen.getByRole('menuitem', { name: 'Release' })).toBeVisible()
+    expect(screen.queryByRole('menuitem', { name: 'Adopt' })).toBeNull()
+    expect(screen.getByRole('menuitem', { name: 'Open machine page' })).toHaveAttribute(
+      'href',
+      `/machines/vm/local/${build.uuid}`
+    )
+  })
+})
+
+describe('adopting a machine', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('sets the owner, name and icon, and the row shows the new owner', async () => {
+    vi.mocked(adoptVirtualMachineAction).mockResolvedValue(
+      actionOk<AdoptVirtualMachineResult>({
+        details: 'saved',
+        annotation: annotation({ ownerUserId: 'grace', displayName: 'Old BSD', icon: 'freebsd' })
+      })
+    )
+    renderPage()
+    await openMenu('legacy-bsd', 'Adopt')
+
+    const dialog = await screen.findByRole('dialog', { name: 'Adopt legacy-bsd' })
+    expect(within(dialog).getByRole('textbox', { name: /Display name/ })).toHaveValue('legacy-bsd')
+    expect(within(dialog).getByRole('button', { name: 'Adopt' })).toBeDisabled()
+    expect(within(dialog).queryByRole('option', { name: /Linus/ })).toBeNull()
+
+    choose(dialog, /Owner/, 'Grace Hopper (grace)')
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Display name/ }), { target: { value: ' Old BSD ' } })
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'FreeBSD' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adopt' }))
+
+    await waitFor(() =>
+      expect(adoptVirtualMachineAction).toHaveBeenCalledWith('local', bsd.uuid, {
+        ownerUserId: 'grace',
+        displayName: 'Old BSD',
+        icon: 'freebsd'
+      })
+    )
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Old BSD adopted',
+        description: "It now appears in Grace Hopper's Machines.",
+        variant: 'success'
+      })
+    )
+    await waitFor(() => expect(within(row('legacy-bsd')).getByText('Grace Hopper')).toBeVisible())
+    expect(within(row('legacy-bsd')).getByText('Old BSD')).toBeVisible()
+  })
+
+  it('stores no display name when it was left as the libvirt name', async () => {
+    vi.mocked(adoptVirtualMachineAction).mockResolvedValue(
+      actionOk<AdoptVirtualMachineResult>({ details: 'saved', annotation: annotation({ ownerUserId: 'ada' }) })
+    )
+    renderPage()
+    await openMenu('legacy-bsd', 'Adopt')
+    const dialog = await screen.findByRole('dialog', { name: 'Adopt legacy-bsd' })
+    choose(dialog, /Owner/, 'Ada Lovelace (ada)')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adopt' }))
+    await waitFor(() =>
+      expect(adoptVirtualMachineAction).toHaveBeenCalledWith('local', bsd.uuid, {
+        ownerUserId: 'ada',
+        displayName: null,
+        icon: null
+      })
+    )
+  })
+
+  it('says the machine is owned under its libvirt name when saving the name and icon failed', async () => {
+    vi.mocked(adoptVirtualMachineAction).mockResolvedValue(
+      actionOk<AdoptVirtualMachineResult>({
+        details: 'failed',
+        annotation: annotation({ ownerUserId: 'ada' }),
+        detailsError: {
+          message: 'Host went away.',
+          code: 'upstream_unavailable',
+          requestId: 'req-1'
+        }
+      })
+    )
+    renderPage()
+    await openMenu('legacy-bsd', 'Adopt')
+    const dialog = await screen.findByRole('dialog', { name: 'Adopt legacy-bsd' })
+    choose(dialog, /Owner/, 'Ada Lovelace (ada)')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adopt' }))
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'legacy-bsd adopted without its name and icon',
+          description: expect.stringContaining('It is owned by Ada Lovelace under its libvirt name.'),
+          variant: 'warning'
+        })
+      )
+    )
+    expect(within(row('legacy-bsd')).getByText('Ada Lovelace')).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Adopt legacy-bsd' })).toBeNull())
+  })
+
+  it('keeps the dialog open and reports the failure when the owner cannot be set', async () => {
+    vi.mocked(adoptVirtualMachineAction).mockResolvedValue(
+      actionError({ message: 'Not found.', code: 'not_found', status: 404 })
+    )
+    renderPage()
+    await openMenu('legacy-bsd', 'Adopt')
+    const dialog = await screen.findByRole('dialog', { name: 'Adopt legacy-bsd' })
+    choose(dialog, /Owner/, 'Ada Lovelace (ada)')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Adopt' }))
+
+    await waitFor(() =>
+      expect(toastFailure).toHaveBeenCalledWith(
+        expect.anything(),
+        'Could not adopt the machine',
+        expect.objectContaining({ failure: expect.objectContaining({ code: 'not_found' }) }),
+        undefined
+      )
+    )
+    expect(screen.getByRole('dialog', { name: 'Adopt legacy-bsd' })).toBeVisible()
+  })
+})
+
+describe('transferring and releasing a machine', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('moves a machine to another owner', async () => {
+    vi.mocked(assignVirtualMachineOwnerAction).mockResolvedValue(
+      actionOk(annotation({ hostId: windows.hostId, uuid: windows.uuid, ownerUserId: 'ada' }))
+    )
+    renderPage()
+    await openMenu('win11-test', 'Change owner')
+    const dialog = await screen.findByRole('dialog', { name: 'Change owner of win11-test' })
+    expect(within(dialog).queryByRole('textbox', { name: /Display name/ })).toBeNull()
+    expect(within(dialog).getByRole('button', { name: 'Change owner' })).toBeDisabled()
+
+    choose(dialog, /Owner/, 'Ada Lovelace (ada)')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Change owner' }))
+
+    await waitFor(() => expect(assignVirtualMachineOwnerAction).toHaveBeenCalledWith('local', windows.uuid, 'ada'))
+    await waitFor(() => expect(within(row('win11-test')).getByText('Ada Lovelace')).toBeVisible())
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Owner of win11-test changed', variant: 'success' })
+    )
+  })
+
+  it('releases a machine after confirming, and it becomes unowned', async () => {
+    vi.mocked(releaseVirtualMachineAction).mockResolvedValue(
+      actionOk(annotation({ hostId: build.hostId, uuid: build.uuid, ownerUserId: null, displayName: 'Build server' }))
+    )
+    renderPage()
+    await openMenu('build-ubuntu', 'Release')
+    const dialog = await screen.findByRole('dialog', { name: 'Release Build server?' })
+    expect(dialog).toHaveTextContent("leaves Ada Lovelace's Machines")
+    expect(releaseVirtualMachineAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Release' }))
+
+    await waitFor(() => expect(releaseVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
+    await waitFor(() => expect(within(row('build-ubuntu')).getByText('Unowned')).toBeVisible())
+    expect(within(row('build-ubuntu')).getByText('Build server')).toBeVisible()
+  })
+})
+
+describe('lifecycle from the list', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('starts a stopped machine from its row', async () => {
+    vi.mocked(startVirtualMachineAction).mockResolvedValue(
+      actionOk({ host: previewList.hosts[0], machine: { ...broken, state: 'running' as const } })
+    )
+    renderPage()
+    fireEvent.click(within(row('legacy-bsd')).getByRole('button', { name: 'Start legacy-bsd' }))
+    await waitFor(() => expect(startVirtualMachineAction).toHaveBeenCalledWith('local', bsd.uuid))
+  })
+
+  it('asks before forcing a machine off', async () => {
+    vi.mocked(forceOffVirtualMachineAction).mockResolvedValue(
+      actionOk({ host: previewList.hosts[0], machine: { ...build, state: 'shutoff' as const } })
+    )
+    renderPage()
+    await openMenu('build-ubuntu', 'Force off')
+    const dialog = await screen.findByRole('dialog', { name: 'Force off Build server?' })
+    expect(forceOffVirtualMachineAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
+    await waitFor(() => expect(forceOffVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
+  })
+})
+
+describe('raw machines page states', () => {
+  it('shows the load failure instead of an empty list', () => {
+    render(<RawMachinesPageClient requestId='req-9' />, { wrapper: QueryClientWrapper })
+    expect(screen.getByText('Could not load the machines')).toBeVisible()
+  })
+
+  it('shows a skeleton grid while loading', () => {
+    render(<RawMachinesPageClient loading />, { wrapper: QueryClientWrapper })
+    expect(screen.queryByText('Could not load the machines')).toBeNull()
+  })
+
+  it('speaks Polish', () => {
+    renderWithLocale(
+      <RawMachinesPageClient
+        initialList={previewList}
+        accounts={previewAccounts}
+        live={false}
+      />,
+      'pl',
+      { wrapper: QueryClientWrapper }
+    )
+    expect(screen.getByRole('heading', { name: 'Maszyny' })).toBeVisible()
+    expect(within(row('legacy-bsd')).getByText('Bez właściciela')).toBeVisible()
+  })
+})
