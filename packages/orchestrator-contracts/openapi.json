@@ -13060,6 +13060,77 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/sessions": {
+      "post": {
+        "operationId": "VmConsoleSessionsController_create",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateConsoleSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleSessionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/owners/clear": {
       "post": {
         "operationId": "MachineOwnersController_clear",
@@ -24405,6 +24476,11 @@
               "egress_gateways_in_use",
               "open_machine_quota_exceeded",
               "scope_forbidden",
+              "console_unavailable_state",
+              "console_setup_required",
+              "console_restart_required",
+              "console_unreachable",
+              "console_session_limit",
               "invalid_state",
               "unsupported",
               "connection_lost",
@@ -25471,6 +25547,98 @@
         },
         "required": [
           "enabled"
+        ]
+      },
+      "ConsoleCapabilitiesDto": {
+        "type": "object",
+        "properties": {
+          "control": {
+            "type": "boolean",
+            "description": "Send keyboard and pointer input."
+          },
+          "clipboard": {
+            "type": "boolean",
+            "description": "Share the clipboard with the machine."
+          }
+        },
+        "required": [
+          "control",
+          "clipboard"
+        ]
+      },
+      "CreateConsoleSessionDto": {
+        "type": "object",
+        "properties": {
+          "capabilities": {
+            "description": "What web grants the user from their permissions; viewing is always implied. The session never allows more than the account still holds.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsoleCapabilitiesDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "capabilities"
+        ]
+      },
+      "ConsoleSessionDto": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": "string",
+            "description": "The path of the browser WebSocket on the public host, `/console/vm/sessions/<sessionId>`."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The session can be opened once, until this time."
+          },
+          "capabilities": {
+            "description": "What the console allows the viewer to do, which can be less than was asked for.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsoleCapabilitiesDto"
+              }
+            ]
+          },
+          "clipboard": {
+            "type": "string",
+            "enum": [
+              "agent-connected",
+              "agent-disconnected",
+              "unavailable"
+            ],
+            "description": "The clipboard channel. `agent-disconnected` still counts as available: the guest agent may connect later."
+          },
+          "pointer": {
+            "type": "string",
+            "enum": [
+              "tablet",
+              "relative-only"
+            ],
+            "description": "Whether the machine has an absolute pointer."
+          },
+          "resizable": {
+            "type": "string",
+            "enum": [
+              "unknown"
+            ],
+            "description": "Whether the guest follows a resize; not known yet."
+          }
+        },
+        "required": [
+          "sessionId",
+          "path",
+          "expiresAt",
+          "capabilities",
+          "clipboard",
+          "pointer",
+          "resizable"
         ]
       },
       "ClearMachineOwnersDto": {
