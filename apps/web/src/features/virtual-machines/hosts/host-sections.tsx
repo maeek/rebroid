@@ -6,11 +6,13 @@ import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { FieldChangesProvider } from '@/components/ui/field-changes'
 import { Input } from '@/components/ui/input'
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Switch } from '@/components/ui/switch'
 import { useFailureText } from '@/hooks/use-failure-text'
+import { useSaveFeedback } from '@/hooks/use-save-feedback'
 import { toast } from '@/hooks/use-toast'
 import {
   acceptHostKeyAction,
@@ -21,7 +23,10 @@ import {
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
+import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { HostAccessKey } from './host-access-key'
+import { HostConnectStatus } from './host-connect-status'
 import {
   hostConsoleSession,
   hostKeyChange,
@@ -79,7 +84,7 @@ const useRekey = (host: VirtualMachineHost) => {
   }
 }
 
-const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
+export const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
   const t = useTranslations('virtualMachines.hosts.keyChanged')
   const toasts = useTranslations('virtualMachines.hosts.toasts')
   const cache = useHostCache()
@@ -165,7 +170,7 @@ const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
   )
 }
 
-const KeyUnavailableNotice = ({ host }: { host: VirtualMachineHost }) => {
+export const KeyUnavailableNotice = ({ host }: { host: VirtualMachineHost }) => {
   const t = useTranslations('virtualMachines.hosts.keyUnavailable')
   const rekey = useRekey(host)
   return (
@@ -202,6 +207,7 @@ export const HostStatusSection = ({ host, machineCount }: { host: VirtualMachine
   const { info, reason, since } = host.state
   const knownReason = reason && reasons.has(reason.code as 'unknown')
   const reasonText = knownReason ? reasons(reason.code as 'unknown') : reason?.message
+  const connecting = host.kind === 'ssh' && host.state.state !== 'connected'
   return (
     <SettingsSection
       title={t('status.title')}
@@ -215,7 +221,12 @@ export const HostStatusSection = ({ host, machineCount }: { host: VirtualMachine
           <DataGridTime value={since} />
         </SettingsItem>
       ) : null}
-      {reasonText ? (
+      {connecting ? (
+        <SettingsBlock>
+          <HostConnectStatus host={host} />
+        </SettingsBlock>
+      ) : null}
+      {!connecting && reasonText ? (
         <SettingsItem
           title={t('status.reason')}
           description={reasonText}
@@ -257,20 +268,44 @@ const draftOf = (host: VirtualMachineHost): Draft => ({
   poolSize: String(host.remote?.poolSize ?? 3)
 })
 
+const formId = 'host-connection-form'
+
+/** The connection form follows the settings pages: one floating bar saves or discards, and leaving asks first. */
 export const HostConnectionSection = ({ host }: { host: VirtualMachineHost }) => {
   const t = useTranslations('virtualMachines.hosts.connection')
   const toasts = useTranslations('virtualMachines.hosts.toasts')
+  const failureText = useFailureText()
   const cache = useHostCache()
-  const saved = draftOf(host)
-  const [draft, setDraft] = useState(saved)
+  const serverDraft = draftOf(host)
+  const serverKey = JSON.stringify(serverDraft)
+  const [committed, setCommitted] = useState(serverDraft)
+  const [draft, setDraft] = useState(serverDraft)
+  const [seen, setSeen] = useState(serverKey)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<ActionError | null>(null)
-  const set = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
-  const changed = (Object.keys(saved) as (keyof Draft)[]).some(key => draft[key] !== saved[key])
+  const saveFeedback = useSaveFeedback(JSON.stringify(draft))
+  const changeCount = (Object.keys(committed) as (keyof Draft)[]).filter(key => draft[key] !== committed[key]).length
   const ready = draft.name.trim() !== '' && draft.address.trim() !== '' && draft.username.trim() !== ''
 
+  // A change from outside, such as another admin's save, becomes the baseline; edits in progress stay.
+  if (seen !== serverKey) {
+    setSeen(serverKey)
+    setCommitted(serverDraft)
+    if (changeCount === 0) setDraft(serverDraft)
+  }
+
+  const set = (patch: Partial<Draft>) => {
+    setError(null)
+    setDraft(current => ({ ...current, ...patch }))
+  }
+  const discard = () => {
+    setError(null)
+    setDraft(committed)
+  }
+
   const save = async () => {
-    if (!changed || !ready || pending) return
+    if (changeCount === 0 || !ready || pending) return
+    saveFeedback.resetSaveFeedback()
     setPending(true)
     setError(null)
     try {
@@ -284,143 +319,163 @@ export const HostConnectionSection = ({ host }: { host: VirtualMachineHost }) =>
       })
       if (!result.ok) {
         setError(result.error)
+        if (!result.error.fieldErrors)
+          toast({
+            title: toasts('saveFailed'),
+            ...failureText.toastFields(new ActionResultError(result.error)),
+            variant: 'danger'
+          })
         return
       }
+      const saved = draftOf(result.data)
       cache.replace(result.data)
-      setDraft(draftOf(result.data))
+      setSeen(JSON.stringify(saved))
+      setCommitted(saved)
+      setDraft(saved)
+      saveFeedback.confirmSaved(JSON.stringify(saved))
       void cache.refresh()
-      toast({ title: toasts('saved'), variant: 'success' })
     } finally {
       setPending(false)
     }
   }
 
   const fieldError = (field: string) => error?.fieldErrors?.[field]?.[0]
-  const general = error && !error.fieldErrors ? error : null
   return (
-    <SettingsSection
-      title={t('title')}
-      description={t('description')}
+    <FieldChangesProvider
+      value={draft}
+      baseline={committed}
     >
-      <form
-        className='divide-y divide-surface-border/45'
-        onSubmit={event => {
-          event.preventDefault()
-          void save()
-        }}
+      <SettingsSection
+        title={t('title')}
+        description={t('description')}
       >
-        <SettingsField
-          label={t('name')}
-          controlId='host-name'
-          error={fieldError('name')}
+        <form
+          id={formId}
+          className='divide-y divide-surface-border/45'
+          onSubmit={event => {
+            event.preventDefault()
+            void save()
+          }}
         >
-          <Input
-            id='host-name'
-            name='name'
-            required
-            maxLength={80}
-            autoComplete='off'
-            value={draft.name}
-            onChange={event => set({ name: event.target.value })}
-          />
-        </SettingsField>
-        <SettingsField
-          label={t('address')}
-          controlId='host-address'
-          error={fieldError('address')}
-        >
-          <Input
-            id='host-address'
-            name='address'
-            required
-            autoComplete='off'
-            autoCapitalize='none'
-            spellCheck={false}
-            value={draft.address}
-            onChange={event => set({ address: event.target.value })}
-          />
-        </SettingsField>
-        <SettingsField
-          label={t('port')}
-          controlId='host-port'
-          error={fieldError('port')}
-        >
-          <Input
-            id='host-port'
-            name='port'
-            type='number'
-            inputMode='numeric'
-            min={1}
-            max={65_535}
-            value={draft.port}
-            onChange={event => set({ port: event.target.value })}
-          />
-        </SettingsField>
-        <SettingsField
-          label={t('username')}
-          controlId='host-username'
-          error={fieldError('username')}
-        >
-          <Input
-            id='host-username'
-            name='username'
-            required
-            autoComplete='off'
-            autoCapitalize='none'
-            spellCheck={false}
-            value={draft.username}
-            onChange={event => set({ username: event.target.value })}
-          />
-        </SettingsField>
-        <SettingsField
-          label={t('poolSize')}
-          description={t('poolSizeDescription')}
-          controlId='host-pool-size'
-          error={fieldError('poolSize')}
-        >
-          <Input
-            id='host-pool-size'
-            name='poolSize'
-            type='number'
-            inputMode='numeric'
-            min={1}
-            max={4}
-            value={draft.poolSize}
-            onChange={event => set({ poolSize: event.target.value })}
-          />
-        </SettingsField>
-        <SettingsField
-          label={t('enabled')}
-          description={t('enabledDescription')}
-          controlId='host-enabled'
-        >
-          <Switch
-            id='host-enabled'
-            checked={draft.enabled}
-            onCheckedChange={enabled => set({ enabled })}
-          />
-        </SettingsField>
-        <SettingsBlock className='flex flex-col gap-3'>
-          {general ? (
-            <Notice
-              tone='danger'
-              title={general.message}
-              requestId={general.requestId}
-            />
-          ) : null}
-          <div className='flex justify-end'>
-            <MutationButton
-              type='submit'
-              disabled={!changed || !ready}
-              pending={pending}
-              pendingLabel={t('saving')}
+          <fieldset
+            disabled={pending}
+            className='min-w-0 divide-y divide-surface-border/45'
+          >
+            <SettingsField
+              label={t('name')}
+              controlId='host-name'
+              field='name'
+              error={fieldError('name')}
             >
-              {t('save')}
-            </MutationButton>
-          </div>
-        </SettingsBlock>
-      </form>
-    </SettingsSection>
+              <Input
+                id='host-name'
+                name='name'
+                required
+                maxLength={80}
+                autoComplete='off'
+                value={draft.name}
+                onChange={event => set({ name: event.target.value })}
+              />
+            </SettingsField>
+            <SettingsField
+              label={t('address')}
+              controlId='host-address'
+              field='address'
+              error={fieldError('address')}
+            >
+              <Input
+                id='host-address'
+                name='address'
+                required
+                autoComplete='off'
+                autoCapitalize='none'
+                spellCheck={false}
+                value={draft.address}
+                onChange={event => set({ address: event.target.value })}
+              />
+            </SettingsField>
+            <SettingsField
+              label={t('port')}
+              controlId='host-port'
+              field='port'
+              error={fieldError('port')}
+            >
+              <Input
+                id='host-port'
+                name='port'
+                type='number'
+                inputMode='numeric'
+                min={1}
+                max={65_535}
+                value={draft.port}
+                onChange={event => set({ port: event.target.value })}
+              />
+            </SettingsField>
+            <SettingsField
+              label={t('username')}
+              description={t('usernameDescription')}
+              controlId='host-username'
+              field='username'
+              error={fieldError('username')}
+            >
+              <Input
+                id='host-username'
+                name='username'
+                required
+                autoComplete='off'
+                autoCapitalize='none'
+                spellCheck={false}
+                value={draft.username}
+                onChange={event => set({ username: event.target.value })}
+              />
+            </SettingsField>
+            <SettingsField
+              label={t('poolSize')}
+              description={t('poolSizeDescription')}
+              controlId='host-pool-size'
+              field='poolSize'
+              error={fieldError('poolSize')}
+            >
+              <Input
+                id='host-pool-size'
+                name='poolSize'
+                type='number'
+                inputMode='numeric'
+                min={1}
+                max={4}
+                value={draft.poolSize}
+                onChange={event => set({ poolSize: event.target.value })}
+              />
+            </SettingsField>
+            <SettingsField
+              label={t('enabled')}
+              description={t('enabledDescription')}
+              controlId='host-enabled'
+              field='enabled'
+            >
+              <Switch
+                id='host-enabled'
+                checked={draft.enabled}
+                onCheckedChange={enabled => set({ enabled })}
+              />
+            </SettingsField>
+          </fieldset>
+        </form>
+      </SettingsSection>
+      <UnsavedChangesBar
+        changeCount={changeCount}
+        saving={pending}
+        saved={saveFeedback.saved}
+        saveDisabled={!ready}
+        form={formId}
+        note={t('applies')}
+        onDiscard={discard}
+      />
+      <UnsavedChangesGuard
+        dirty={changeCount > 0}
+        onDiscard={discard}
+      />
+    </FieldChangesProvider>
   )
 }
 
@@ -431,7 +486,7 @@ export const HostAccessKeySection = ({ host }: { host: VirtualMachineHost }) => 
   return (
     <SettingsSection
       title={t('title')}
-      description={t('description')}
+      description={t('description', { user: host.remote?.username ?? '' })}
       actions={
         <Button
           type='button'
@@ -444,7 +499,10 @@ export const HostAccessKeySection = ({ host }: { host: VirtualMachineHost }) => 
       }
     >
       <SettingsBlock>
-        <HostAccessKey hostId={host.id} />
+        <HostAccessKey
+          hostId={host.id}
+          username={host.remote?.username ?? ''}
+        />
       </SettingsBlock>
       <ConfirmMutationDialog
         open={confirming}

@@ -105,6 +105,17 @@ export class HostsController {
     return this.hosts.getPublicKey(hostId, { from: query.from });
   }
 
+  @Post(':hostId/reconnect')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Connect to a remote host now instead of after the retry wait. Returns the host once the attempt ended.',
+  })
+  @ApiOkResponse({ type: HostDto })
+  async reconnect(@Param('hostId') hostId: string): Promise<HostDto> {
+    return hostDto(await this.hosts.reconnect(hostId));
+  }
+
   @Post(':hostId/rekey')
   @HttpCode(200)
   @ApiOperation({

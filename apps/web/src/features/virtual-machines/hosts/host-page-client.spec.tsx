@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
 import {
   acceptHostKeyAction,
+  reconnectHostAction,
   rekeyHostAction,
   removeHostAction,
   updateHostAction
@@ -20,6 +21,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace }
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   acceptHostKeyAction: vi.fn(),
+  reconnectHostAction: vi.fn(),
   rekeyHostAction: vi.fn(),
   removeHostAction: vi.fn(),
   updateHostAction: vi.fn()
@@ -87,20 +89,54 @@ describe('a connected remote host', () => {
     expect(sections()).not.toContain('Networks and storage pools')
   })
 
-  it('saves only an edited connection and shows the saved host', async () => {
+  it('saves like a settings page: a bar appears with the first change and saves or discards it', async () => {
     const lab = sshHost('lab-1', connectedState, {}, 'Lab 1')
-    vi.mocked(updateHostAction).mockResolvedValue(actionOk({ ...lab, name: 'Lab one' }))
+    vi.mocked(updateHostAction).mockImplementation(() => {
+      served = [localHost, { ...lab, name: 'Lab one', remote: { ...lab.remote!, enabled: false } }]
+      return Promise.resolve(actionOk(served[1]))
+    })
     renderHost(lab)
-    const save = screen.getByRole('button', { name: 'Save' })
-    expect(save).toBeDisabled()
+    expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
+
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Lab one' } })
     fireEvent.click(screen.getByRole('switch', { name: 'Enabled' }))
-    fireEvent.click(save)
+    const bar = screen.getByRole('region', { name: 'Unsaved changes' })
+    expect(bar).toHaveTextContent('2 unsaved changes')
+
+    fireEvent.click(within(bar).getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(updateHostAction).toHaveBeenCalled())
     expect(updateHostAction).toHaveBeenCalledWith(
       'lab-1',
       expect.objectContaining({ name: 'Lab one', enabled: false, port: 22, poolSize: 3 })
     )
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Lab one'))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull())
+  })
+
+  it('discards the edits and returns to the saved values', () => {
+    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Other' } })
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: 'Discard' })
+    )
+    expect(screen.getByLabelText('Name')).toHaveValue('Lab 1')
+    expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull()
+  })
+
+  it('keeps the edits and shows the field error when the orchestrator refuses a field', async () => {
+    vi.mocked(updateHostAction).mockResolvedValue(
+      actionError({
+        message: 'Invalid',
+        code: 'validation',
+        fieldErrors: { address: ['Enter a host name or address.'] }
+      })
+    )
+    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'))
+    fireEvent.change(screen.getByLabelText('Address'), { target: { value: 'bad' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('Enter a host name or address.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Address')).toHaveValue('bad')
   })
 
   it('re-keys behind a confirmation that says the old key stays in use', async () => {
@@ -115,7 +151,8 @@ describe('a connected remote host', () => {
     expect(rekeyHostAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Re-key' }))
     await waitFor(() => expect(rekeyHostAction).toHaveBeenCalledWith('lab-1'))
-    expect(await screen.findByText(/A new key is waiting for its first connection/)).toBeInTheDocument()
+    expect(await screen.findByText('A new key is waiting')).toBeInTheDocument()
+    expect(screen.getByText(/keeps signing in with the old key/)).toBeInTheDocument()
   })
 })
 
@@ -134,7 +171,7 @@ describe('host states', () => {
     )
     const status = screen.getByRole('region', { name: 'Status' })
     expect(status).toHaveTextContent('Unreachable')
-    expect(status).toHaveTextContent('Connecting to the host timed out.')
+    expect(status).toHaveTextContent('did not answer within 10 seconds')
     expect(screen.getByRole('region', { name: 'Console' })).toHaveTextContent('The host refused the console channel.')
   })
 
@@ -195,7 +232,9 @@ describe('host states', () => {
     it('offers Generate new key and runs it', async () => {
       vi.mocked(rekeyHostAction).mockResolvedValue(actionOk({ ...hostKey, pending: true }))
       renderHost(locked)
-      const notice = screen.getByRole('status', { name: '' })
+      const notice = screen
+        .getAllByRole('status')
+        .find(item => item.textContent?.includes('Generate new key')) as HTMLElement
       expect(notice).toHaveTextContent("The host's private key cannot be opened")
       fireEvent.click(within(notice).getByRole('button', { name: 'Generate new key' }))
       await waitFor(() => expect(rekeyHostAction).toHaveBeenCalledWith('lab-2'))
@@ -215,6 +254,91 @@ describe('host states', () => {
         await screen.findByText('The encryption keyring is unavailable, so a host key cannot be stored.')
       ).toBeInTheDocument()
     })
+  })
+})
+
+describe('the connection checklist', () => {
+  const stageStatuses = () =>
+    Object.fromEntries(
+      within(screen.getByRole('list', { name: 'Connection progress' }))
+        .getAllByRole('listitem')
+        .map(item => [item.getAttribute('data-stage'), item.getAttribute('data-status')])
+    )
+  const unreachable = (code: string, remote = {}) =>
+    sshHost('lab-2', { state: 'unreachable', reason: { code, message: 'x' } }, remote, 'Lab 2')
+
+  it('says a key the host has not accepted is the thing to fix, and what Rebroid does meanwhile', () => {
+    renderHost(unreachable('authentication-failed', { username: 'rebroid' }))
+    expect(stageStatuses()).toEqual({ reach: 'done', hostKey: 'done', signIn: 'failed', libvirt: 'pending' })
+    const status = screen.getByRole('region', { name: 'Status' })
+    expect(status).toHaveTextContent("did not accept Rebroid's key for rebroid")
+    expect(status).toHaveTextContent("Add Rebroid's key to the host")
+    expect(status).toHaveTextContent('retries by itself')
+    expect(within(status).getByRole('button', { name: 'Try now' })).toBeInTheDocument()
+  })
+
+  it('fails the first stage for a refused connection and a timeout', () => {
+    renderHost(unreachable('connection-refused'))
+    expect(stageStatuses()).toEqual({ reach: 'failed', hostKey: 'pending', signIn: 'pending', libvirt: 'pending' })
+    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent(
+      'Nothing accepted the connection on lab-2.example.com:22'
+    )
+  })
+
+  it('shows the first stage in progress while connecting', () => {
+    renderHost(sshHost('lab-4', { state: 'connecting' }))
+    expect(stageStatuses()).toEqual({ reach: 'active', hostKey: 'pending', signIn: 'pending', libvirt: 'pending' })
+    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent('Rebroid is connecting now.')
+    expect(screen.queryByRole('button', { name: 'Try now' })).toBeNull()
+  })
+
+  it('fails the host key stage for a changed key without offering Try now', () => {
+    renderHost(
+      sshHost(
+        'lab-2',
+        { state: 'host-key-changed', reason: { code: 'host-key-changed', message: 'x' } },
+        { pinnedFingerprint: 'SHA256:old', presentedFingerprint: 'SHA256:new' }
+      )
+    )
+    expect(stageStatuses()).toEqual({ reach: 'done', hostKey: 'failed', signIn: 'pending', libvirt: 'pending' })
+    expect(screen.queryByRole('button', { name: 'Try now' })).toBeNull()
+  })
+
+  it('fails the libvirt stage for an unsupported host', () => {
+    renderHost(sshHost('lab-2', { state: 'unsupported', reason: { code: 'version-unsupported', message: 'x' } }))
+    expect(stageStatuses()).toEqual({ reach: 'done', hostKey: 'done', signIn: 'done', libvirt: 'failed' })
+    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent('older than Rebroid supports')
+  })
+
+  it('explains a disabled host and has no Try now', () => {
+    renderHost(sshHost('lab-5', { state: 'disabled' }, { enabled: false }))
+    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent('Turn on Enabled under Connection.')
+    expect(screen.queryByRole('button', { name: 'Try now' })).toBeNull()
+  })
+
+  it('shows no checklist for a connected host', () => {
+    renderHost(sshHost('lab-1', connectedState))
+    expect(screen.queryByRole('list', { name: 'Connection progress' })).toBeNull()
+  })
+
+  it('tries now and puts the answer into the page', async () => {
+    const waiting = unreachable('authentication-failed')
+    vi.mocked(reconnectHostAction).mockImplementation(() => {
+      served = [localHost, sshHost('lab-2', connectedState, {}, 'Lab 2')]
+      return Promise.resolve(actionOk(served[1]))
+    })
+    renderHost(waiting)
+    fireEvent.click(screen.getByRole('button', { name: 'Try now' }))
+    await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('lab-2'))
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Connection progress' })).toBeNull())
+    expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent('Connected')
+  })
+
+  it('names the host user in the access key section and gives the command', async () => {
+    renderHost(unreachable('authentication-failed', { username: 'rebroid' }))
+    const section = screen.getByRole('region', { name: 'Access key' })
+    expect(section).toHaveTextContent('~rebroid/.ssh/authorized_keys')
+    expect(await screen.findByLabelText('Run this on the host as rebroid')).toBeInTheDocument()
   })
 })
 

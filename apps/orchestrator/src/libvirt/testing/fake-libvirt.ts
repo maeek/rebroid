@@ -116,6 +116,8 @@ export class FakeTransport implements HostTransport {
   facts: FakeHostFacts = supportedHostFacts();
   /** Set to give the transport a console SSH session, as `SshHostTransport` has. */
   openSession?: HostTransport['openSession'];
+  /** Set to see when an admin asks for an attempt now. */
+  retryNow?: HostTransport['retryNow'];
 
   constructor(
     readonly versionPolicy: VersionPolicy = productionVersionPolicy,

@@ -66,6 +66,15 @@ interface Session {
   announced: boolean;
 }
 
+/** Why the wait between attempts ended early. */
+class ReconnectRequested extends Error {
+  override name = 'ReconnectRequested';
+
+  constructor() {
+    super('An attempt was requested.');
+  }
+}
+
 const sameState = (left: HostState, right: HostState) =>
   left.state === right.state &&
   (left.state === 'disabled' ||
@@ -93,6 +102,11 @@ export class LibvirtHostConnection {
   #session: Session | null = null;
   #run: AbortController | null = null;
   #loop: Promise<void> = Promise.resolve();
+  /** Wakes the wait between attempts. */
+  #wake: AbortController | null = null;
+  /** An admin asked for an attempt now while one was running: the wait after it is skipped. */
+  #retryRequested = false;
+  readonly #attemptWaiters = new Set<() => void>();
 
   constructor(
     readonly host: HostConnectionConfig,
@@ -130,7 +144,35 @@ export class LibvirtHostConnection {
     this.#run = null;
     run.abort(new HostStoppedError());
     this.#setState({ state: 'disabled' });
+    this.#attemptEnded();
     await this.#loop;
+  }
+
+  /**
+   * Makes the next connect attempt now instead of after the backoff wait, and
+   * waits for that attempt to end (at most a little over the connect
+   * deadline). Does nothing for a host that is stopped or already connected.
+   * Returns the state afterwards.
+   */
+  async reconnectNow(): Promise<HostState> {
+    if (!this.#run || this.#state.state === 'connected') return this.#state;
+    this.deps.transport.retryNow?.();
+    this.#retryRequested = true;
+    this.#wake?.abort(new ReconnectRequested());
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        this.#attemptWaiters.delete(done);
+        resolve();
+      };
+      const timer = setTimeout(done, CONNECT_DEADLINE_MS + 2_000);
+      this.#attemptWaiters.add(done);
+    });
+    return this.#state;
+  }
+
+  #attemptEnded() {
+    for (const done of [...this.#attemptWaiters]) done();
   }
 
   /**
@@ -250,6 +292,7 @@ export class LibvirtHostConnection {
         });
         session.announced = true;
         this.#runConnectedHooks();
+        this.#attemptEnded();
         const lost = await Promise.race([
           session.client.closed.then(() => 'lost' as const),
           whenAborted(runSignal).then(() => 'closed' as const),
@@ -265,6 +308,7 @@ export class LibvirtHostConnection {
           `Connecting failed (${failure.reason.code}): ${rawErrorDetail(error)}`,
         );
         this.#fail(failure.state, failure.reason);
+        this.#attemptEnded();
       }
       if (
         connectedAt !== null &&
@@ -272,13 +316,26 @@ export class LibvirtHostConnection {
       ) {
         attempt = 0;
       }
+      if (this.#retryRequested) {
+        this.#retryRequested = false;
+        attempt = 0;
+        continue;
+      }
+      const wake = new AbortController();
+      this.#wake = wake;
       try {
         await abortableSleep(
           reconnectDelayMs(attempt, this.#random),
-          runSignal,
+          AbortSignal.any([runSignal, wake.signal]),
         );
       } catch {
-        return;
+        if (runSignal.aborted) return;
+        // Woken by `reconnectNow`: attempt again at once, with the backoff started over.
+        this.#retryRequested = false;
+        attempt = 0;
+        continue;
+      } finally {
+        this.#wake = null;
       }
       attempt += 1;
     }

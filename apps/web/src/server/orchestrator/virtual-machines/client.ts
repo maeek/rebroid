@@ -95,6 +95,11 @@ export const orchestratorVirtualMachinesClient = {
     return request(`${hostPath(hostId)}/rekey`, { method: 'POST' }, hostPublicKeySchema)
   },
 
+  /** Connects now instead of after the retry wait; answers with the host once that attempt ended. */
+  reconnectHost(hostId: string) {
+    return request(`${hostPath(hostId)}/reconnect`, { method: 'POST' }, hostSchema)
+  },
+
   removeHost(hostId: string) {
     return requestVoid(hostPath(hostId), { method: 'DELETE' })
   },

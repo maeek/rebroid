@@ -247,6 +247,50 @@ describe('reconnecting', () => {
     await connection.stop();
   });
 
+  it('attempts at once on request, without waiting out the backoff, and returns the outcome', async () => {
+    const { connection, transport } = setup();
+    const refused = Object.assign(new Error('refused'), {
+      code: 'ECONNREFUSED',
+    });
+    transport.enqueueFailure(refused, 3);
+    connection.start();
+    await settle(0);
+    expect(connection.state.state).toBe('unreachable');
+    expect(transport.openTimes).toHaveLength(1);
+
+    // The second attempt would wait 1 s; a second failure moves the next wait to 2 s.
+    const second = connection.reconnectNow();
+    await settle(0);
+    expect(transport.openTimes).toHaveLength(2);
+    expect((await second).state).toBe('unreachable');
+
+    transport.enqueue(() => Promise.resolve(new FakeLibvirtClient()));
+    // The next wait started over at 1 s, and the fourth attempt connects.
+    const third = connection.reconnectNow();
+    await settle(0);
+    expect(transport.openTimes).toHaveLength(3);
+    expect(await third).toMatchObject({ state: 'unreachable' });
+    await settle(1_000);
+    expect(connection.state.state).toBe('connected');
+    await connection.stop();
+  });
+
+  it('asks the transport to forget its waits and ignores a request while connected or stopped', async () => {
+    const { connection, transport } = setup();
+    const retryNow = jest.fn();
+    transport.retryNow = retryNow;
+    expect((await connection.reconnectNow()).state).toBe('disabled');
+    expect(retryNow).not.toHaveBeenCalled();
+
+    connection.start();
+    await settle(0);
+    expect(connection.state.state).toBe('connected');
+    await connection.reconnectNow();
+    expect(retryNow).not.toHaveBeenCalled();
+
+    await connection.stop();
+  });
+
   it('keeps the time the problem began while it continues', async () => {
     const { connection, transport } = setup();
     transport.enqueueFailure(

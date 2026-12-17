@@ -1,7 +1,6 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { IconLoader2 } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -23,7 +22,9 @@ import { toast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { HostAccessKey } from './host-access-key'
-import { virtualMachineHostsQueryKey } from './host-model'
+import { HostConnectStatus } from './host-connect-status'
+import { hostKeyUnavailable, virtualMachineHostsQueryKey } from './host-model'
+import { KeyChangedNotice, KeyUnavailableNotice } from './host-sections'
 import type { ActionError } from '@/shared/actions/action-result'
 import type { VirtualMachineCreatedHost, VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -45,43 +46,72 @@ const toInput = (draft: Draft) => ({
   ...(draft.fingerprint.trim() ? { hostKeyFingerprint: draft.fingerprint.trim() } : {})
 })
 
-const WaitingForConnection = ({ host }: { host: VirtualMachineHost | undefined }) => {
+export type Step = 'details' | 'authorize' | 'connect'
+const steps: Step[] = ['details', 'authorize', 'connect']
+
+/** The three steps, with the current one marked for assistive technology. */
+const Stepper = ({ current }: { current: Step }) => {
   const t = useTranslations('virtualMachines.hosts.addDialog')
-  const connected = host?.state.state === 'connected'
-  if (connected)
-    return (
-      <Notice
-        tone='success'
-        title={t('connected')}
-        description={t('connectedDescription', { name: host.name })}
-      />
-    )
+  const index = steps.indexOf(current)
   return (
-    <div
-      role='status'
-      className='flex items-center gap-3 rounded-panel bg-surface-band px-4 py-3'
-    >
-      <IconLoader2
+    <nav aria-label={t('stepsLabel')}>
+      <p className='sr-only'>
+        {t('stepOf', { current: String(index + 1), total: String(steps.length), name: t(`steps.${current}`) })}
+      </p>
+      <ol
         aria-hidden='true'
-        className='size-4 shrink-0 animate-spin text-foreground-muted motion-reduce:animate-none'
-      />
-      <div className='grid min-w-0 gap-0.5'>
-        <p className='text-sm font-medium'>{t('waiting')}</p>
-        <p className='text-xs text-foreground-muted'>{t('waitingDescription')}</p>
-      </div>
-    </div>
+        className='flex min-w-0 items-center gap-2 text-xs'
+      >
+        {steps.map((step, position) => (
+          <li
+            key={step}
+            data-step={step}
+            data-current={step === current || undefined}
+            className={cn(
+              'flex min-w-0 items-center gap-2',
+              step === current ? 'font-medium text-foreground' : 'text-foreground-muted',
+              step !== current && 'max-sm:hidden'
+            )}
+          >
+            <span
+              className={cn(
+                'grid size-5 shrink-0 place-items-center rounded-full border text-[0.6875rem] tabular-nums',
+                step === current ? 'border-primary bg-primary text-primary-foreground' : 'border-surface-border',
+                position < index && 'border-success/40 bg-success/12 text-success'
+              )}
+            >
+              {position + 1}
+            </span>
+            <span className='truncate'>{t(`steps.${step}`)}</span>
+            {position < steps.length - 1 ? (
+              <span
+                aria-hidden='true'
+                className='h-px w-6 shrink-0 bg-surface-border max-sm:hidden'
+              />
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </nav>
   )
 }
 
-/** Two steps: the host's connection details, then the key to authorize on it while Rebroid waits for the first connection. */
+/**
+ * Three steps that end when the first connection succeeds: the connection details, the key to authorize on the host,
+ * and the live connection status. The host is saved when the first step is submitted, because that is when its key
+ * exists; after that the dialog follows the host's state.
+ */
 export const AddHostDialog = ({
   open,
   hosts,
-  onOpenChange
+  onOpenChange,
+  initial
 }: {
   open: boolean
   hosts: VirtualMachineHost[]
   onOpenChange: (open: boolean) => void
+  /** Opens past the first step with a host already added, for previews. */
+  initial?: { created: VirtualMachineCreatedHost; step: Step }
 }) => {
   const t = useTranslations('virtualMachines.hosts.addDialog')
   const queryClient = useQueryClient()
@@ -90,7 +120,8 @@ export const AddHostDialog = ({
   const [draft, setDraft] = useState(emptyDraft)
   const [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ActionError | null>(null)
-  const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(null)
+  const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
+  const [step, setStep] = useState<Step>(initial?.step ?? 'details')
   const set = (patch: Partial<Draft>) => setDraft(current => ({ ...current, ...patch }))
   const ready = draft.name.trim() !== '' && draft.address.trim() !== '' && draft.username.trim() !== ''
 
@@ -105,6 +136,7 @@ export const AddHostDialog = ({
         return
       }
       setCreated(result.data)
+      setStep('authorize')
       await queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
       toast({ title: t('toastCreated', { name: result.data.name }), variant: 'success' })
     } finally {
@@ -114,7 +146,87 @@ export const AddHostDialog = ({
 
   const fieldError = (field: string) => failure?.fieldErrors?.[field]?.[0]
   const general = failure && !failure.fieldErrors ? failure : null
-  const liveHost = created ? hosts.find(host => host.id === created.id) : undefined
+  const liveHost: VirtualMachineHost | undefined = created
+    ? (hosts.find(host => host.id === created.id) ?? created)
+    : undefined
+  const connected = liveHost?.state.state === 'connected'
+  const current: Step = created && connected ? 'connect' : step
+
+  let stepContent: React.ReactNode = null
+  let stepFooter: React.ReactNode = null
+  if (created && liveHost) {
+    if (current === 'authorize') {
+      stepContent = (
+        <HostAccessKey
+          hostId={created.id}
+          username={created.remote?.username ?? ''}
+          seed={created}
+        />
+      )
+      stepFooter = (
+        <>
+          <Button
+            type='button'
+            variant='secondary'
+            onClick={() => onOpenChange(false)}
+          >
+            {t('finishLater')}
+          </Button>
+          <Button
+            type='button'
+            onClick={() => setStep('connect')}
+          >
+            {t('keyAdded')}
+          </Button>
+        </>
+      )
+    } else if (connected) {
+      stepContent = (
+        <Notice
+          tone='success'
+          title={t('connected')}
+          description={t('connectedDescription', { name: created.name })}
+        />
+      )
+      stepFooter = (
+        <Button
+          type='button'
+          onClick={() => {
+            onOpenChange(false)
+            router.push(`/virtual-machines/hosts/${encodeURIComponent(created.id)}`)
+          }}
+        >
+          {t('done')}
+        </Button>
+      )
+    } else {
+      stepContent = (
+        <div className='grid min-w-0 gap-4'>
+          {liveHost.state.state === 'host-key-changed' ? <KeyChangedNotice host={liveHost} /> : null}
+          {hostKeyUnavailable(liveHost) ? <KeyUnavailableNotice host={liveHost} /> : null}
+          <HostConnectStatus host={liveHost} />
+        </div>
+      )
+      stepFooter = (
+        <>
+          <Button
+            type='button'
+            variant='secondary'
+            onClick={() => setStep('authorize')}
+          >
+            {t('back')}
+          </Button>
+          <Button
+            type='button'
+            variant='secondary'
+            onClick={() => onOpenChange(false)}
+          >
+            {t('finishLater')}
+          </Button>
+        </>
+      )
+    }
+  }
 
   return (
     <ResponsiveDialog
@@ -127,46 +239,30 @@ export const AddHostDialog = ({
         setDraft(emptyDraft)
         setFailure(null)
         setCreated(null)
+        setStep('details')
       }}
     >
       <ResponsiveDialogContent
         dialogClassName='sm:max-w-2xl'
         drawerClassName='max-h-[92dvh]'
       >
-        {created ? (
+        {created && liveHost ? (
           <Body>
+            <Stepper current={current} />
             <DialogHeader>
               <ResponsiveDialogTitle className='min-w-0 pe-8 [overflow-wrap:anywhere]'>
-                {t('keyTitle', { name: created.name })}
+                {t(current === 'authorize' ? 'authorizeTitle' : 'connectTitle', { name: created.name })}
               </ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>{t('keyDescription')}</ResponsiveDialogDescription>
+              <ResponsiveDialogDescription>
+                {t(current === 'authorize' ? 'authorizeDescription' : 'connectDescription')}
+              </ResponsiveDialogDescription>
             </DialogHeader>
-            <HostAccessKey
-              hostId={created.id}
-              seed={created}
-            />
-            <WaitingForConnection host={liveHost} />
-            <DialogFooter>
-              <Button
-                type='button'
-                variant='secondary'
-                onClick={() => onOpenChange(false)}
-              >
-                {t('done')}
-              </Button>
-              <Button
-                type='button'
-                onClick={() => {
-                  onOpenChange(false)
-                  router.push(`/virtual-machines/hosts/${encodeURIComponent(created.id)}`)
-                }}
-              >
-                {t('openHost')}
-              </Button>
-            </DialogFooter>
+            {stepContent}
+            <DialogFooter>{stepFooter}</DialogFooter>
           </Body>
         ) : (
           <Body>
+            <Stepper current='details' />
             <DialogHeader>
               <ResponsiveDialogTitle className='pe-8'>{t('title')}</ResponsiveDialogTitle>
               <ResponsiveDialogDescription>{t('description')}</ResponsiveDialogDescription>

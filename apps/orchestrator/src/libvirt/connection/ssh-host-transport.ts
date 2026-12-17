@@ -97,6 +97,11 @@ export class SshHostTransport implements HostTransport {
     this.#pinned = host.pinnedFingerprint;
   }
 
+  /** Lets the next attempt try a re-keyed key the host rejected, without waiting out its window. */
+  retryNow(): void {
+    this.#rejectedPending = null;
+  }
+
   open(options: ConnectOptions, signal: AbortSignal): Promise<LibvirtClient> {
     return this.#establish(
       (target, attemptSignal) =>

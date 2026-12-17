@@ -739,6 +739,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       acceptHostKey: async (hostId) => {
         this.#host(hostId);
       },
+      reconnect: async (hostId) => this.#summary(this.#host(hostId)),
       remove: async (hostId) => {
         this.deleteHost(hostId);
       },

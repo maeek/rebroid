@@ -211,6 +211,41 @@ describe('remote libvirt hosts', () => {
     await db.destroy();
   });
 
+  it('connects on request once the key is authorized, without waiting for the retry', async () => {
+    const { registry, repository, sshd, stateOf, db } = await setup();
+    const created = await registry.create({
+      ...hostInput,
+      hostKeyFingerprint: FIRST_KEY,
+    });
+    await jest.advanceTimersByTimeAsync(0);
+    expect(stateOf(created.id)).toMatchObject({
+      state: 'unreachable',
+      reason: { code: 'authentication-failed' },
+    });
+    // A re-keyed key the host rejected is skipped for 30 s; a request tries it again.
+    const rekeyed = await registry.rekey(created.id);
+    await jest.advanceTimersByTimeAsync(0);
+    sshd.authorized.add(rekeyed.publicKey);
+
+    const attempts = sshd.attempts.length;
+    const host = await registry.reconnect(created.id);
+    expect(host.state.state).toBe('connected');
+    expect(sshd.attempts.length).toBeGreaterThan(attempts);
+    expect((await repository.findById(created.id))?.publicKey).toBe(
+      rekeyed.publicKey,
+    );
+
+    await expect(registry.reconnect('nope')).rejects.toMatchObject({
+      kind: 'NotFound',
+    });
+    await repository.syncLocalHost(true);
+    await expect(registry.reconnect('local')).rejects.toMatchObject({
+      kind: 'Unsupported',
+    });
+    await registry.onModuleDestroy();
+    await db.destroy();
+  });
+
   it('never exposes or stores the private key in the clear', async () => {
     const { registry, repository, sshd, settle, db } = await setup();
     const logged: string[] = [];

@@ -29,6 +29,12 @@ export interface LibvirtHostsPort {
   update(hostId: HostId, input: RemoteHostUpdate): Promise<HostSummary>;
   /** Pins the host key the admin confirmed and reconnects. */
   acceptHostKey(hostId: HostId, fingerprint: string): Promise<void>;
+  /**
+   * Connects to the host now instead of after the retry wait, and returns the
+   * host once that attempt ended. A host that is disabled or connected is
+   * returned as it is.
+   */
+  reconnect(hostId: HostId): Promise<HostSummary>;
   /** Closes the host's connections and deletes its record. */
   remove(hostId: HostId): Promise<void>;
   /** The public half of the host's newest key. The private key is never available. */

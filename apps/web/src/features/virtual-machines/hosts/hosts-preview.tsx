@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { AddHostDialog } from './add-host-dialog'
 import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
 import { hostPublicKeyQueryKey, virtualMachineHostsQueryKey } from './host-model'
 import { HostPageClient } from './host-page-client'
@@ -10,7 +11,23 @@ import { HostsPageClient } from './hosts-page-client'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost, VirtualMachineList } from '@/shared/contracts/virtual-machines'
 
-export type HostsPreviewVariant = 'list' | 'host' | 'host-key-changed' | 'host-key-unavailable' | 'host-local'
+export type HostsPreviewVariant =
+  | 'list'
+  | 'host'
+  | 'host-key-changed'
+  | 'host-key-unavailable'
+  | 'host-local'
+  | 'host-waiting-key'
+  | 'host-unreachable'
+  | 'host-connecting'
+  | 'host-disabled'
+  | 'add-details'
+  | 'add-authorize'
+  | 'add-connecting'
+  | 'add-waiting-key'
+  | 'add-unreachable'
+  | 'add-key-changed'
+  | 'add-connected'
 
 const lab1 = sshHost('lab-1', connectedState, {}, 'Lab 1')
 const hosts: VirtualMachineHost[] = [
@@ -40,8 +57,62 @@ const hosts: VirtualMachineHost[] = [
     'Lab 3'
   ),
   sshHost('lab-4', { state: 'connecting', since: '2026-12-17T10:20:00Z' }, {}, 'Lab 4'),
-  sshHost('lab-5', { state: 'disabled' }, { enabled: false }, 'Lab 5')
+  sshHost('lab-5', { state: 'disabled' }, { enabled: false }, 'Lab 5'),
+  sshHost(
+    'lab-6',
+    {
+      state: 'unreachable',
+      since: '2026-12-17T10:25:00Z',
+      reason: { code: 'authentication-failed', message: 'The host did not accept the credentials.' }
+    },
+    { username: 'rebroid' },
+    'Lab 6'
+  ),
+  sshHost(
+    'lab-7',
+    {
+      state: 'unreachable',
+      since: '2026-12-17T10:26:00Z',
+      reason: { code: 'connect-timeout', message: 'Connecting to the host timed out.' }
+    },
+    {},
+    'Lab 7'
+  )
 ]
+
+/** The host an add-host preview has just created, in the state its variant shows. */
+const addedStates: Partial<Record<HostsPreviewVariant, VirtualMachineHost['state']>> = {
+  'add-authorize': { state: 'connecting', since: '2026-12-17T10:30:00Z' },
+  'add-connecting': { state: 'connecting', since: '2026-12-17T10:30:00Z' },
+  'add-waiting-key': {
+    state: 'unreachable',
+    since: '2026-12-17T10:30:00Z',
+    reason: { code: 'authentication-failed', message: 'The host did not accept the credentials.' }
+  },
+  'add-unreachable': {
+    state: 'unreachable',
+    since: '2026-12-17T10:30:00Z',
+    reason: { code: 'connection-refused', message: 'The host refused the connection.' }
+  },
+  'add-key-changed': {
+    state: 'host-key-changed',
+    since: '2026-12-17T10:30:00Z',
+    reason: { code: 'host-key-changed', message: "The host's key changed." }
+  },
+  'add-connected': connectedState
+}
+const addedHost = (variant: HostsPreviewVariant) =>
+  sshHost(
+    'lab-new',
+    addedStates[variant] ?? { state: 'connecting' },
+    {
+      username: 'rebroid',
+      pinnedFingerprint: 'SHA256:q3Zx0lJt9rVbYhM2wKfN8uDcE5aPoGsXi1TnLmR7vHk',
+      presentedFingerprint: variant === 'add-key-changed' ? 'SHA256:Wb4eAyU6jFdZc9PqHnS1oXtGkL2vRmI8rNxCs3TuYa0' : null
+    },
+    'Lab new'
+  )
+const addStep = (variant: HostsPreviewVariant) => (variant === 'add-authorize' ? 'authorize' : 'connect')
 
 const consoles: HostConsoleStates = {
   local: { session: 'n/a', failure: null },
@@ -100,30 +171,57 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false, staleTime: Infinity } } })
     queryClient.setQueryData(virtualMachineHostsQueryKey, hosts)
     queryClient.setQueryData(virtualMachinesQueryKey, list)
-    for (const host of hosts) queryClient.setQueryData(hostPublicKeyQueryKey(host.id, ''), hostKey)
+    for (const host of [...hosts, sshHost('lab-new', { state: 'connecting' })])
+      queryClient.setQueryData(hostPublicKeyQueryKey(host.id, ''), hostKey)
     return queryClient
   })
-  const hostId = { host: 'lab-1', 'host-key-changed': 'lab-2', 'host-key-unavailable': 'lab-3', 'host-local': 'local' }[
-    variant as 'host' | 'host-key-changed' | 'host-key-unavailable' | 'host-local'
-  ]
-  return (
-    <>
+  const hostId = {
+    host: 'lab-1',
+    'host-key-changed': 'lab-2',
+    'host-key-unavailable': 'lab-3',
+    'host-local': 'local',
+    'host-waiting-key': 'lab-6',
+    'host-unreachable': 'lab-7',
+    'host-connecting': 'lab-4',
+    'host-disabled': 'lab-5'
+  }[variant as 'host']
+  if (variant.startsWith('add-')) {
+    const added = addedHost(variant)
+    const withAdded = [...hosts, added]
+    return (
       <QueryClientProvider client={client}>
-        {hostId ? (
-          <HostPageClient
-            hostId={hostById(hostId).id}
-            initialHosts={hosts}
-            initialConsoles={consoles}
-            featureEnabled
-          />
-        ) : (
-          <HostsPageClient
-            initialHosts={hosts}
-            initialConsoles={consoles}
-            featureEnabled
-          />
-        )}
+        <HostsPageClient
+          initialHosts={hosts}
+          initialConsoles={consoles}
+          featureEnabled
+        />
+        <AddHostDialog
+          open
+          hosts={withAdded}
+          onOpenChange={() => undefined}
+          initial={
+            variant === 'add-details' ? undefined : { created: { ...added, ...hostKey }, step: addStep(variant) }
+          }
+        />
       </QueryClientProvider>
-    </>
+    )
+  }
+  return (
+    <QueryClientProvider client={client}>
+      {hostId ? (
+        <HostPageClient
+          hostId={hostById(hostId).id}
+          initialHosts={hosts}
+          initialConsoles={consoles}
+          featureEnabled
+        />
+      ) : (
+        <HostsPageClient
+          initialHosts={hosts}
+          initialConsoles={consoles}
+          featureEnabled
+        />
+      )}
+    </QueryClientProvider>
   )
 }

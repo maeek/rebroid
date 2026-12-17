@@ -50,6 +50,7 @@ describe('HostsController', () => {
     update: jest.fn(),
     remove: jest.fn(),
     acceptHostKey: jest.fn(),
+    reconnect: jest.fn(),
     getPublicKey: jest.fn(),
     rekey: jest.fn(),
   };
@@ -180,6 +181,17 @@ describe('HostsController', () => {
       ).statusCode,
     ).toBe(204);
     expect(hosts.remove).toHaveBeenCalledWith('host-1');
+  });
+
+  it('connects to a host now and returns the host', async () => {
+    hosts.reconnect.mockResolvedValue(host);
+    const response = await server.inject({
+      method: 'POST',
+      url: '/virtual-machines/hosts/host-1/reconnect',
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ id: host.id, kind: 'ssh' });
+    expect(hosts.reconnect).toHaveBeenCalledWith('host-1');
   });
 
   it('passes the from= addresses of the request to the public-key response and the re-key', async () => {

@@ -36,3 +36,69 @@ export const hostConsolesQueryKey = ['virtual-machines', 'host-consoles'] as con
 export const virtualMachineHostsQueryKey = ['virtual-machines', 'hosts'] as const
 export const hostPublicKeyQueryKey = (hostId: string, from: string) =>
   ['virtual-machines', 'host-key', hostId, from] as const
+
+/** The reason code the orchestrator reports for the host, or null. */
+export const hostReasonCode = (host: VirtualMachineHost) => host.state.reason?.code ?? null
+
+/** Single-quotes a value for a POSIX shell. */
+const shellQuote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
+
+/**
+ * One command for the host's SSH user: it creates `~/.ssh` and `authorized_keys` with the right permissions and
+ * appends the line only when the file does not hold it yet, so running it twice adds nothing.
+ */
+export const authorizedKeysCommand = (line: string) => {
+  const quoted = shellQuote(line)
+  return [
+    'mkdir -p ~/.ssh',
+    'chmod 700 ~/.ssh',
+    'touch ~/.ssh/authorized_keys',
+    'chmod 600 ~/.ssh/authorized_keys',
+    `{ grep -qxF -- ${quoted} ~/.ssh/authorized_keys || printf '%s\\n' ${quoted} >> ~/.ssh/authorized_keys; }`
+  ].join(' && ')
+}
+
+type ConnectStageId = 'reach' | 'hostKey' | 'signIn' | 'libvirt'
+type ConnectStageStatus = 'done' | 'active' | 'pending' | 'failed'
+export type ConnectStage = {
+  id: ConnectStageId
+  status: ConnectStageStatus
+  /** The reason code behind a failed stage. */
+  failure?: string
+}
+
+const stageOrder: ConnectStageId[] = ['reach', 'hostKey', 'signIn', 'libvirt']
+
+/** The stage a failure belongs to: how far a connection got before it stopped. */
+const failedStage = (host: VirtualMachineHost): ConnectStageId => {
+  if (host.state.state === 'host-key-changed') return 'hostKey'
+  if (host.state.state === 'unsupported') return 'libvirt'
+  switch (hostReasonCode(host)) {
+    case 'authentication-failed':
+    case 'key_unavailable':
+      return 'signIn'
+    case 'protocol-error':
+    case 'version-unsupported':
+      return 'libvirt'
+    default:
+      return 'reach'
+  }
+}
+
+/**
+ * The first-connection checklist read from the host's state: each stage before the failed one is done, the failed
+ * one carries its reason, and the first stage after it waits. While connecting, the first stage is the active one.
+ */
+export const connectStages = (host: VirtualMachineHost): ConnectStage[] => {
+  if (host.state.state === 'connected') return stageOrder.map(id => ({ id, status: 'done' }))
+  if (host.state.state === 'disabled') return stageOrder.map(id => ({ id, status: 'pending' }))
+  if (host.state.state === 'connecting') {
+    return stageOrder.map((id, index) => ({ id, status: index === 0 ? 'active' : 'pending' }))
+  }
+  const failed = stageOrder.indexOf(failedStage(host))
+  return stageOrder.map((id, index): ConnectStage => {
+    if (index < failed) return { id, status: 'done' }
+    if (index === failed) return { id, status: 'failed', failure: hostReasonCode(host) ?? host.state.state }
+    return { id, status: 'pending' }
+  })
+}
