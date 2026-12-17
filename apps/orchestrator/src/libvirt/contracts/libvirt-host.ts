@@ -4,10 +4,10 @@ export type HostId = string;
 export type HostKind = 'local' | 'ssh';
 
 /** What a host id looks like: Rebroid's generated ids and `local`. */
-export const hostIdPattern = /^[A-Za-z0-9_-]{1,80}$/;
+const hostIdPattern = /^[A-Za-z0-9_-]{1,80}$/;
 
 /** A libvirt machine UUID in its canonical text form, in either case. */
-export const machineUuidPattern =
+const machineUuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isHostId = (value: unknown): value is HostId =>

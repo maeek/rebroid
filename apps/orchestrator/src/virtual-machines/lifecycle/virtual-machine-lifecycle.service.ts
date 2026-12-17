@@ -52,7 +52,7 @@ const isUncertain = (error: unknown) =>
   (error.kind === 'Timeout' || error.kind === 'ConnectionLost');
 
 /** How long after an uncertain start the machine is read again, one entry per try. */
-export const uncertainStartRereadDelaysMs: readonly number[] = [3_000, 10_000];
+const uncertainStartRereadDelaysMs: readonly number[] = [3_000, 10_000];
 
 /**
  * The domain's way of changing a machine's power state. Both the action
