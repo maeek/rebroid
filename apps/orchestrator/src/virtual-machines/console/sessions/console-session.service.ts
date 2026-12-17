@@ -79,6 +79,8 @@ export interface AdmittedConsole {
   session: ConsoleSession;
   identity: ConsoleIdentity;
   credentials: BrowserCredentials;
+  /** Registered from the claim on, so every way a console ends reaches an admitted session that has not connected yet. */
+  controller: AbortController;
 }
 
 const isRunning = (state: string) => state === 'running' || state === 'paused';
@@ -298,7 +300,10 @@ export class ConsoleSessionService
       this.metrics.admission('refused');
       return null;
     }
+    const controller = new AbortController();
+    this.active.set(session, controller);
     const refuse = () => {
+      this.active.delete(session);
       this.store.remove(session);
       this.metrics.admission('refused');
       return null;
@@ -314,11 +319,12 @@ export class ConsoleSessionService
       identity.userId !== session.userId ||
       !isWithin(session.capabilities, identity.capabilities) ||
       !this.features.isEnabled(feature) ||
-      !(await this.runIsCurrent(session, signal))
+      !(await this.runIsCurrent(session, signal)) ||
+      controller.signal.aborted
     ) {
       return refuse();
     }
-    return { session, identity, credentials };
+    return { session, identity, credentials, controller };
   }
 
   /** Whether the machine is still visible to the session's scope, running, and in the run the session was minted for. */
@@ -345,28 +351,38 @@ export class ConsoleSessionService
    * closes the socket with the reason. Never throws.
    */
   async connect(socket: WebSocket, admitted: AdmittedConsole) {
-    const { session, identity, credentials } = admitted;
+    const { session, identity, credentials, controller } = admitted;
+    const { signal } = controller;
     // A socket error after the close frame must not crash the process.
     socket.on('error', () => undefined);
+    const turnAway = (
+      reason: ConsoleCloseReason,
+      outcome: 'refused' | 'limit',
+    ) => {
+      this.active.delete(session);
+      this.store.remove(session);
+      this.metrics.admission(outcome);
+      if (socket.readyState === 1) socket.close(closeCodeOf(reason), reason);
+    };
+    if (signal.aborted) return turnAway(reasonOfSignal(signal), 'refused');
+    if (!this.features.isEnabled(feature))
+      return turnAway('revoked', 'refused');
+    // Something that ended consoles since the admission and was missed is caught here.
+    const current = await this.runIsCurrent(session, signal);
+    if (signal.aborted) return turnAway(reasonOfSignal(signal), 'refused');
+    if (!current) return turnAway('machine_stopped', 'refused');
     const settings = this.settings();
     const open = this.store.openCounts(session);
     if (
-      !this.features.isEnabled(feature) ||
       open.machine >= settings.maxPerMachine ||
       open.user >= settings.maxPerUser ||
       open.total >= settings.maxSessions
     ) {
-      this.store.remove(session);
-      this.metrics.admission('limit');
-      socket.close(closeCodeOf('limit'), 'limit');
-      return;
+      return turnAway('limit', 'limit');
     }
     this.metrics.admission('admitted');
     session.open = true;
     this.metrics.opened(session.hostId);
-    const controller = new AbortController();
-    this.active.set(session, controller);
-    const { signal } = controller;
     const policy = consolePolicyOf(session.capabilities);
     const consoleId = randomUUID();
     const startedAt = Date.now();
@@ -399,8 +415,11 @@ export class ConsoleSessionService
     });
     let established = false;
     let reason: ConsoleCloseReason = 'closed';
+    let vnc: Awaited<ReturnType<LibvirtConsolePort['openVnc']>> | undefined;
     try {
-      const vnc = await this.consoles.openVnc(ref, session.domainId, signal);
+      // The browser may have gone while the monitor was being attached.
+      signal.throwIfAborted();
+      vnc = await this.consoles.openVnc(ref, session.domainId, signal);
       signal.throwIfAborted();
       reason = await runConsolePipe({
         socket,
@@ -425,6 +444,7 @@ export class ConsoleSessionService
         },
       });
     } catch (error) {
+      vnc?.stream.destroy();
       reason = signal.aborted
         ? reasonOfSignal(signal)
         : reasonOfOpenFailure(error);

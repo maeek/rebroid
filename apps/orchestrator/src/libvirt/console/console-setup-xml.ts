@@ -33,6 +33,9 @@ const LISTEN_ATTRIBUTES = [
   'socket',
 ] as const;
 
+/** What may not stay beside a socket listen: the address and port attributes (the `socket` attribute names the path and stays). */
+const STRAY_LISTEN_ATTRIBUTES = ['listen', 'port', 'autoport', 'websocket'];
+
 const isVnc = (graphics: Element): boolean =>
   attribute(graphics, 'type') === 'vnc';
 
@@ -43,7 +46,7 @@ const socketListen = (document: XmlDocument): Element =>
 
 /**
  * Makes the first VNC graphics listen on a Unix socket libvirt names, and
- * shares it. A listen that already is a socket stays as it is, with its path.
+ * shares it. A listen that already is a socket keeps its path; the `port`, `autoport`, `websocket` and `listen` attributes are removed beside it.
  */
 const setUpVnc = (
   document: XmlDocument,
@@ -68,6 +71,13 @@ const setUpVnc = (
     listens.forEach(removeElement);
     LISTEN_ATTRIBUTES.forEach((name) => removeAttribute(graphics, name));
     changed = true;
+  } else {
+    // The socket listen and its path stay; the attributes of another listen go.
+    for (const name of STRAY_LISTEN_ATTRIBUTES) {
+      if (attribute(graphics, name) === null) continue;
+      removeAttribute(graphics, name);
+      changed = true;
+    }
   }
   if (attribute(graphics, 'sharePolicy') !== 'force-shared') {
     graphics.setAttribute('sharePolicy', 'force-shared');

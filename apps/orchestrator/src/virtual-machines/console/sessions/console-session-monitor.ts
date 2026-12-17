@@ -1,6 +1,7 @@
 import type { WebSocket } from '@fastify/websocket';
 import type { ConsoleIdentity } from './console-authorization.client';
 import { closeCodeOf, type ConsoleCloseReason } from './console-close-reasons';
+import { reasonOfSignal } from './console-pipe';
 import { isWithin, type ConsoleCapabilities } from './console-session-policy';
 
 export interface ConsoleMonitorTimings {
@@ -28,9 +29,9 @@ export interface ConsoleGrant {
   capabilities: ConsoleCapabilities;
 }
 
-const closeAbortedSocket = (socket: WebSocket, reason: unknown) => {
+const closeAbortedSocket = (socket: WebSocket, signal: AbortSignal) => {
   if (socket.readyState !== 1) return;
-  const closeReason = (reason as ConsoleCloseReason | undefined) ?? 'closed';
+  const closeReason = reasonOfSignal(signal);
   socket.close(closeCodeOf(closeReason), closeReason);
 };
 
@@ -74,7 +75,7 @@ export const monitorConsoleSession = (
   );
   const disconnected = () =>
     controller.abort('closed' satisfies ConsoleCloseReason);
-  const stopSocket = () => closeAbortedSocket(socket, signal.reason);
+  const stopSocket = () => closeAbortedSocket(socket, signal);
   let heartbeat = true;
   const pong = () => {
     heartbeat = true;
@@ -100,6 +101,8 @@ export const monitorConsoleSession = (
   socket.once('error', disconnected);
   socket.on('pong', pong);
   signal.addEventListener('abort', stopSocket, { once: true });
+  // A socket that closed before the listeners were attached never fires again.
+  if (socket.readyState > 1) disconnected();
 
   return {
     /** The pipe is established: setup is over. */

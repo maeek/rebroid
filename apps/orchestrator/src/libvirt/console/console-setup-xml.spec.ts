@@ -134,6 +134,26 @@ describe('editConsoleXml', () => {
     });
   });
 
+  it('removes the port attributes beside a socket listen and keeps its path', () => {
+    const path = '/var/lib/libvirt/qemu/domain-3-console-test/vnc.sock';
+    const before = readConsoleFixture('vnc-not-shared.xml').replace(
+      "<graphics type='vnc' ",
+      "<graphics type='vnc' port='-1' autoport='yes' websocket='-1' listen='0.0.0.0' sharePolicy='force-shared' ",
+    );
+    const { xml, changed } = editConsoleXml(before, NEW_HOST);
+    expect(changed).toBe(true);
+    const graphics = xml.match(/<graphics[^>]*>/)?.[0] ?? '';
+    for (const name of ['port', 'autoport', 'websocket', 'listen']) {
+      expect(graphics).not.toMatch(new RegExp(`\\s${name}=`));
+    }
+    expect(readConsoleXml(xml).vnc).toMatchObject({
+      listen: 'socket',
+      shared: true,
+      socketPath: path,
+    });
+    expect(editConsoleXml(xml, NEW_HOST).changed).toBe(false);
+  });
+
   it('adds VNC to a machine without graphics', () => {
     const before = readConsoleFixture('no-vnc.xml');
     const { xml, changed } = editConsoleXml(before, NEW_HOST);

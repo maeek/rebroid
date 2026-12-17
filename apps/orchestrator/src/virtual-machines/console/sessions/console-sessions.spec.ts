@@ -9,7 +9,9 @@ import {
   encodeSetDesktopSize,
   encoding,
 } from '@rebroid/rfb';
+import { EventEmitter } from 'node:events';
 import { Duplex } from 'node:stream';
+import type { WebSocket } from '@fastify/websocket';
 import { LibvirtAdapterError } from '../../../libvirt/contracts/libvirt-error';
 import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
 import { InMemoryLibvirt } from '../../../libvirt/testing/in-memory-libvirt';
@@ -952,6 +954,84 @@ describe('console sessions (Seam 1)', () => {
         code: 1000,
         reason: 'machine_stopped',
       });
+    });
+
+    it('ends a session that was admitted but has not connected yet', async () => {
+      const { sessionId } = await w.mintOk();
+      let release: () => void = () => undefined;
+      w.web.hold = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const outcome = w.connect(sessionId).then(
+        () => 'opened',
+        () => 'refused',
+      );
+      await w.flush();
+
+      expect(w.service.revokeForUsers(['alice'])).toBe(1);
+      w.web.hold = null;
+      release();
+
+      expect(await outcome).toBe('refused');
+    });
+
+    it('closes with revoked when virtual machines were turned off before the console connected', async () => {
+      const { sessionId } = await w.mintOk();
+      // Admission asks twice; the connection is the third time.
+      let asked = 0;
+      jest.spyOn(w.features, 'isEnabled').mockImplementation(() => {
+        asked += 1;
+        return asked <= 2;
+      });
+
+      const viewer = await w.connect(sessionId);
+
+      expect(await closing(viewer)).toEqual({ code: 1008, reason: 'revoked' });
+    });
+
+    it('destroys the machine’s stream when the console ends right after it was opened', async () => {
+      const original = w.consolePort.openVnc.bind(w.consolePort);
+      let stream: Duplex | undefined;
+      jest
+        .spyOn(w.consolePort, 'openVnc')
+        .mockImplementation(async (...args) => {
+          const vnc = await original(...args);
+          stream = vnc.stream;
+          w.service.closeForMachine(machines.web, 'closed');
+          return vnc;
+        });
+      const { sessionId } = await w.mintOk();
+
+      const viewer = await w.connect(sessionId);
+
+      expect(await closing(viewer)).toEqual({ code: 1000, reason: 'closed' });
+      expect(stream?.destroyed).toBe(true);
+    });
+
+    it('lets go of a session whose browser socket was closed before it connected', async () => {
+      w.settings.maxPerMachine = 1;
+      const openVnc = jest.spyOn(w.consolePort, 'openVnc');
+      const { sessionId } = await w.mintOk();
+      const admitted = await w.service.admit(sessionId, {
+        host: 'rebroid.test',
+        cookie: 'next-auth.session-token=abc',
+      });
+      if (!admitted) throw new Error('The session was not admitted.');
+      const socket = Object.assign(new EventEmitter(), {
+        readyState: 3,
+        close: jest.fn(),
+        ping: jest.fn(),
+      });
+
+      await w.service.connect(socket as unknown as WebSocket, admitted);
+
+      expect(openVnc).not.toHaveBeenCalled();
+      expect(socket.close).not.toHaveBeenCalled();
+      // Its place in the limits is free again.
+      expect((await w.mint(machines.web)).statusCode).toBe(201);
+      expect(
+        await w.metric('rebroid_vm_console_closes_total', { reason: 'closed' }),
+      ).toBe(1);
     });
 
     it('closes every console when Rebroid shuts down', async () => {

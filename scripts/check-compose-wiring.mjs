@@ -25,6 +25,7 @@ for (const name of [
   "TEST_EXTERNAL_DISPLAY_WEBRTC_UDP_PORT",
   "CONTAINER_ENGINE_SOCKET",
   "TEST_LIBVIRT_DIR",
+  "TEST_LIBVIRT_QEMU_DIR",
 ]) {
   delete defaultEnvironment[name];
 }
@@ -243,6 +244,7 @@ assert.equal(
 // turns the local host on, and nothing else does.
 const testLibvirt = loadCompose([...testFiles, "compose.test-libvirt.yaml"], {
   TEST_LIBVIRT_DIR: "/run/libvirt",
+  TEST_LIBVIRT_QEMU_DIR: "/srv/libvirt/qemu",
 });
 const libvirtMount = testLibvirt.services.rebroid.volumes.find(
   ({ target }) => target === "/var/run/libvirt",
@@ -254,9 +256,33 @@ assert.equal(
   testLibvirt.services.rebroid.environment.LIBVIRT_LOCAL_HOST_ENABLED,
   "true",
 );
+// The VNC sockets of the machines: libvirt's QEMU state directory, read-only,
+// at the path LIBVIRT_CONSOLE_SOCKET_DIRS allows (the default without the variable).
+const qemuMount = testLibvirt.services.rebroid.volumes.find(
+  ({ target }) => target === "/srv/libvirt/qemu",
+);
+assert.equal(qemuMount.type, "bind");
+assert.equal(qemuMount.source, "/srv/libvirt/qemu");
+assert.equal(qemuMount.read_only, true);
+assert(!qemuMount.bind?.create_host_path);
+assert.equal(
+  testLibvirt.services.rebroid.environment.LIBVIRT_CONSOLE_SOCKET_DIRS,
+  "/srv/libvirt/qemu",
+);
+const defaultTestLibvirt = loadCompose([...testFiles, "compose.test-libvirt.yaml"]);
+const defaultQemuMount = defaultTestLibvirt.services.rebroid.volumes.find(
+  ({ target }) => target === "/var/lib/libvirt/qemu",
+);
+assert.equal(defaultQemuMount.source, "/var/lib/libvirt/qemu");
+assert.equal(defaultQemuMount.read_only, true);
+assert.equal(
+  defaultTestLibvirt.services.rebroid.environment.LIBVIRT_CONSOLE_SOCKET_DIRS,
+  "/var/lib/libvirt/qemu",
+);
 for (const stack of [production, test]) {
   assert(!stack.services.rebroid.volumes.some(({ target }) => target.includes("libvirt")));
   assert.equal(stack.services.rebroid.environment.LIBVIRT_LOCAL_HOST_ENABLED, undefined);
+  assert.equal(stack.services.rebroid.environment.LIBVIRT_CONSOLE_SOCKET_DIRS, undefined);
 }
 const imageOf = {
   rebroid: "app",

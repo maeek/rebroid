@@ -358,12 +358,19 @@ describe("fake RFB server for RfbClient", () => {
     assert.deepEqual([...(await readExact(stream, 2))], [2, 9]);
   });
 
-  it("with qemuLike answers the first update request with the announced pseudo rectangles and a frame, once", async () => {
+  it("with qemuLike answers the first update request like QEMU: the acknowledgement and one ExtendedDesktopSize rectangle, no pixels", async () => {
     const { server, stream } = await connect({
       qemuLike: true,
       width: 2,
       height: 1,
     });
+    const request = (incremental: boolean) =>
+      encodeFramebufferUpdateRequest(incremental, {
+        x: 0,
+        y: 0,
+        width: 2,
+        height: 1,
+      });
     stream.write(
       Buffer.concat([
         encodeSetEncodings([
@@ -371,31 +378,46 @@ describe("fake RFB server for RfbClient", () => {
           encoding.extendedDesktopSize,
           encoding.qemuExtendedKeyEvent,
         ]),
-        encodeFramebufferUpdateRequest(false, {
-          x: 0,
-          y: 0,
-          width: 2,
-          height: 1,
-        }),
+        request(false),
       ]),
     );
-    const rects = await readUpdate(stream);
+    const first = await readUpdate(stream);
     assert.deepEqual(
-      rects.map((rect) => rect.encoding),
-      [
-        encoding.qemuExtendedKeyEvent,
-        encoding.extendedDesktopSize,
-        encoding.raw,
-      ],
+      first.map((rect) => rect.encoding),
+      [encoding.qemuExtendedKeyEvent, encoding.extendedDesktopSize],
     );
-    stream.write(
-      encodeFramebufferUpdateRequest(true, { x: 0, y: 0, width: 2, height: 1 }),
-    );
+    // x is the reason (0, the server) and y the status (0, no error).
+    assert.equal(first[1].x, 0);
+    assert.equal(first[1].y, 0);
+    stream.write(request(true));
     await server.waitForMessage(
       (message) =>
         message.type === "framebufferUpdateRequest" && message.incremental,
     );
     assert.equal(stream.readableLength, 0);
+  });
+
+  it("with qemuLike and no ExtendedDesktopSize announcement answers with the frame at once", async () => {
+    const { stream } = await connect({
+      qemuLike: true,
+      width: 1,
+      height: 1,
+    });
+    stream.write(
+      Buffer.concat([
+        encodeSetEncodings([encoding.raw]),
+        encodeFramebufferUpdateRequest(false, {
+          x: 0,
+          y: 0,
+          width: 1,
+          height: 1,
+        }),
+      ]),
+    );
+    assert.deepEqual(
+      (await readUpdate(stream)).map((rect) => rect.encoding),
+      [encoding.raw],
+    );
   });
 
   it("acknowledgeQemuKeys: false leaves the acknowledgement out", async () => {
