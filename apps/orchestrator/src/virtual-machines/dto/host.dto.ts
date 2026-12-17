@@ -94,9 +94,15 @@ export class HostPublicKeyDto implements RemoteHostPublicKey {
 
   @ApiProperty({
     description:
-      'A suggested authorized_keys line: restrict, an optional from= list and the forced virt-ssh-helper command.',
+      'A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command.',
   })
   authorizedKey!: string;
+
+  @ApiProperty({
+    description:
+      'A suggested sshd_config Match block for the host’s SSH user: local forwards only (consoles use Unix-socket channels), no reverse forwards, X11 or tty.',
+  })
+  suggestedSshdConfig!: string;
 
   @ApiProperty({
     description:
@@ -108,6 +114,7 @@ export class HostPublicKeyDto implements RemoteHostPublicKey {
 export class CreatedHostDto extends HostDto implements RemoteHostPublicKey {
   @ApiProperty() publicKey!: string;
   @ApiProperty() authorizedKey!: string;
+  @ApiProperty() suggestedSshdConfig!: string;
   @ApiProperty() pending!: boolean;
 }
 

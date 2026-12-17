@@ -3,6 +3,7 @@ import {
   connectUnix,
   type ConnectOptions,
   type LibvirtClient,
+  type SshSession,
 } from '@rebroid/libvirt-rpc';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { abortable } from './abortable';
@@ -34,6 +35,11 @@ export interface HostTransport {
    * type or errno.
    */
   open(options: ConnectOptions, signal: AbortSignal): Promise<LibvirtClient>;
+  /**
+   * Opens an SSH session without a command, for console channels, with the
+   * same key, pin and error mapping as `open`. Only SSH transports have one.
+   */
+  openSession?(signal: AbortSignal): Promise<SshSession>;
 }
 
 /** Builds the transport for a host record. Bound to `LIBVIRT_HOST_TRANSPORTS`. */

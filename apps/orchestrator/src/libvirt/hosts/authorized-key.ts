@@ -12,8 +12,10 @@ const commentFor = (hostName: string) =>
 
 /**
  * The suggested `authorized_keys` line. `restrict` turns off every
- * forwarding and tty feature; the forced command leaves only the libvirt
- * helper; `from=` limits the key to the addresses the admin gave.
+ * forwarding and tty feature; `port-forwarding` turns TCP and Unix-socket
+ * forwarding back on together (OpenSSH has one flag for both), which console
+ * channels to QEMU's sockets need; the forced command leaves only the libvirt
+ * helper for sessions; `from=` limits the key to the addresses the admin gave.
  */
 export const authorizedKeyLine = (
   publicKey: string,
@@ -26,8 +28,27 @@ export const authorizedKeyLine = (
   }
   const restrictions = [
     'restrict',
+    'port-forwarding',
     ...(from.length > 0 ? [`from="${from.join(',')}"`] : []),
     'command="virt-ssh-helper qemu:///system"',
   ];
   return `${restrictions.join(',')} ${publicKey} ${commentFor(hostName)}`;
 };
+
+/**
+ * The suggested `sshd_config` block for the host's SSH user: it closes what
+ * can be closed while Unix-socket channels stay open (reverse forwards,
+ * X11, a tty). OpenSSH cannot keep local TCP forwarding closed as well:
+ * checked on OpenSSH 10.0, `AllowTcpForwarding no` or `remote` and any
+ * `PermitOpen` entry also refuse `direct-streamlocal`, and `local` allows both.
+ */
+export const suggestedSshdConfig = (username: string): string =>
+  [
+    `Match User ${username}`,
+    '  AllowTcpForwarding local',
+    '  AllowStreamLocalForwarding local',
+    '  PermitListen none',
+    '  X11Forwarding no',
+    '  PermitTTY no',
+    '',
+  ].join('\n');

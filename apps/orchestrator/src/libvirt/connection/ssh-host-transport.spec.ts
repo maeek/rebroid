@@ -59,6 +59,34 @@ describe.each(Object.entries(hostKeyKinds))(
       presented.length = 0;
     });
 
+    const transportFor = (pinnedFingerprint: string | null) =>
+      new SshHostTransport(
+        {
+          id: 'kvm-1',
+          address: '127.0.0.1',
+          port,
+          username: 'root',
+          pinnedFingerprint,
+        } as LibvirtHost,
+        {
+          pins: {
+            pin: async (_hostId, key) => {
+              pinned.push(key);
+              return key;
+            },
+            presented: (_hostId, key) => {
+              presented.push(key);
+            },
+          },
+          storedKeys: async () => ({ current: 'sealed', pending: null }),
+          openKey: () => clientKey,
+          promote: async () => undefined,
+        },
+      );
+
+    const openSession = (pinnedFingerprint: string | null) =>
+      transportFor(pinnedFingerprint).openSession(new AbortController().signal);
+
     const open = (pinnedFingerprint: string | null) => {
       const transport = new SshHostTransport(
         {
@@ -108,6 +136,32 @@ describe.each(Object.entries(hostKeyKinds))(
       await expect(open(null)).rejects.toMatchObject({ kind: 'Denied' });
       expect(pinned).toEqual([fingerprint]);
       expect(presented).toEqual([]);
+    });
+
+    describe('as a console session', () => {
+      it('accepts the pinned key and goes on to authenticate', async () => {
+        await expect(openSession(fingerprint)).rejects.toMatchObject({
+          constructor: LibvirtAdapterError,
+          kind: 'Denied',
+        });
+        expect(presented).toEqual([]);
+      });
+
+      it('reports host-key-changed with the presented key for a different pin', async () => {
+        const failure = await openSession(WRONG_KEY).catch(
+          (error: unknown) => error,
+        );
+        expect(failure).toBeInstanceOf(HostConnectError);
+        expect(failure).toMatchObject({ state: 'host-key-changed' });
+        expect(presented).toEqual([fingerprint]);
+      });
+
+      it('pins the key it first sees, then accepts it', async () => {
+        await expect(openSession(null)).rejects.toMatchObject({
+          kind: 'Denied',
+        });
+        expect(pinned).toEqual([fingerprint]);
+      });
     });
   },
 );

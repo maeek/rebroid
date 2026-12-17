@@ -102,6 +102,7 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   console_setup_required: passthrough,
   console_restart_required: passthrough,
   console_unreachable: passthrough,
+  console_forwarding_refused: passthrough,
   console_session_limit: passthrough,
   invalid_state: passthrough,
   unsupported: passthrough,

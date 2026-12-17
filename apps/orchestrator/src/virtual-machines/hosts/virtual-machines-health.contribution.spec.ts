@@ -1,5 +1,6 @@
 import { HealthContributionRegistry } from '../../health/health-contribution.registry';
 import { OrchestratorDiagnosticsService } from '../../health/orchestrator-diagnostics.service';
+import type { HostConsoleStatus } from '../../libvirt/contracts/libvirt-console.port';
 import type { HostSummary } from '../../libvirt/contracts/libvirt-host';
 import { hostHealth } from './host-health';
 import { VirtualMachinesHealthContribution } from './virtual-machines-health.contribution';
@@ -20,6 +21,7 @@ const connected: HostSummary = {
     },
   },
 };
+const failedAt = new Date('2026-01-02T04:00:00.000Z');
 const unreachable: HostSummary = {
   id: 'remote-1',
   name: 'Rack 2',
@@ -145,7 +147,23 @@ describe('VirtualMachinesHealthContribution', () => {
       list: () => [connected, unreachable],
       subscribe: jest.fn(),
     };
-    const contribution = new VirtualMachinesHealthContribution(registry, hosts);
+    const consoles = {
+      hostConsoleStatus: (hostId: string): HostConsoleStatus =>
+        hostId === 'remote-1'
+          ? {
+              lastFailure: {
+                reason: 'console_forwarding_refused',
+                at: failedAt,
+              },
+              sshSession: 'idle',
+            }
+          : { lastFailure: null, sshSession: 'n/a' },
+    };
+    const contribution = new VirtualMachinesHealthContribution(
+      registry,
+      hosts,
+      consoles,
+    );
     contribution.onModuleInit();
     return {
       diagnostics,
@@ -178,6 +196,29 @@ describe('VirtualMachinesHealthContribution', () => {
     expect((await diagnostics.read(false)).services).not.toHaveProperty(
       'libvirt',
     );
+  });
+
+  it('adds each host’s console status to its entry without changing its status or ok', async () => {
+    const { diagnostics, toggle } = setup();
+    toggle(true);
+    const libvirt = (await diagnostics.read(false))
+      .services as unknown as Record<
+      string,
+      Record<string, { status: string; details: Record<string, unknown> }>
+    >;
+
+    expect(libvirt.libvirt.local.details.console).toEqual({
+      lastFailure: null,
+      sshSession: 'n/a',
+    });
+    expect(libvirt.libvirt['remote-1'].details.console).toEqual({
+      lastFailure: {
+        reason: 'console_forwarding_refused',
+        at: failedAt.toISOString(),
+      },
+      sshSession: 'idle',
+    });
+    expect(libvirt.libvirt.local.status).toBe('healthy');
   });
 
   it('removes its contribution on shutdown', async () => {

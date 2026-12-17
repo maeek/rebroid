@@ -13350,7 +13350,7 @@
             }
           }
         },
-        "summary": "Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit.",
+        "summary": "Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding.",
         "tags": [
           "virtual-machines"
         ]
@@ -24545,6 +24545,9 @@
           "authorizedKey": {
             "type": "string"
           },
+          "suggestedSshdConfig": {
+            "type": "string"
+          },
           "pending": {
             "type": "boolean"
           }
@@ -24556,6 +24559,7 @@
           "state",
           "publicKey",
           "authorizedKey",
+          "suggestedSshdConfig",
           "pending"
         ]
       },
@@ -24601,7 +24605,11 @@
           },
           "authorizedKey": {
             "type": "string",
-            "description": "A suggested authorized_keys line: restrict, an optional from= list and the forced virt-ssh-helper command."
+            "description": "A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command."
+          },
+          "suggestedSshdConfig": {
+            "type": "string",
+            "description": "A suggested sshd_config Match block for the host’s SSH user: local forwards only (consoles use Unix-socket channels), no reverse forwards, X11 or tty."
           },
           "pending": {
             "type": "boolean",
@@ -24611,6 +24619,7 @@
         "required": [
           "publicKey",
           "authorizedKey",
+          "suggestedSshdConfig",
           "pending"
         ]
       },
@@ -24706,6 +24715,7 @@
               "console_restart_required",
               "console_unreachable",
               "console_session_limit",
+              "console_forwarding_refused",
               "invalid_state",
               "unsupported",
               "connection_lost",

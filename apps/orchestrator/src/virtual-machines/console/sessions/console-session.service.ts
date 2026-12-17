@@ -63,6 +63,8 @@ import {
 
 const feature = 'feature.virtual-machines';
 const shutdownWaitMs = 10_000;
+/** How long a host's refusal of console forwarding blocks mints before one may try the host again. */
+const forwardingRefusedRetryMs = 60_000;
 
 interface ConsoleSettings extends ConsoleLimits {
   idleMinutes: number;
@@ -294,6 +296,7 @@ export class ConsoleSessionService
         }),
       );
     }
+    this.refuseWhileForwardingRefused(ref);
     const minted = this.store.mint(
       {
         userId: caller.userId,
@@ -317,6 +320,30 @@ export class ConsoleSessionService
     }
     this.metrics.mint('minted');
     return { session: minted.session, info };
+  }
+
+  /**
+   * A host whose sshd recently refused the console channel answers 502
+   * `console_forwarding_refused` instead of a console that would not open.
+   * After a minute a mint passes again, so the next open tries the host.
+   */
+  private refuseWhileForwardingRefused(ref: MachineRef) {
+    const failure = this.consoles.hostConsoleStatus(ref.hostId).lastFailure;
+    if (
+      !failure ||
+      Date.now() - failure.at.getTime() >= forwardingRefusedRetryMs
+    ) {
+      return;
+    }
+    this.metrics.mint('forwarding_refused');
+    throw new HttpException(
+      errorBody(
+        'console_forwarding_refused',
+        'The host does not allow console forwarding. Check its SSH configuration.',
+        { statusCode: 502 },
+      ),
+      502,
+    );
   }
 
   // ---- admission ----

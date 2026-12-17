@@ -15,6 +15,7 @@ describe('orchestrator error catalog', () => {
       'application_removing',
       'application_state_changed',
       'connection_lost',
+      'console_forwarding_refused',
       'console_restart_required',
       'console_session_limit',
       'console_setup_required',

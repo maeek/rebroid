@@ -52,6 +52,7 @@ const machineErrorCodes = [
   'console_restart_required',
   'console_unreachable',
   'console_session_limit',
+  'console_forwarding_refused',
 ] as const;
 
 /** Container engine and platform services. */

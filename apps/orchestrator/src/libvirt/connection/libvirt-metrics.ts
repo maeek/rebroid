@@ -3,6 +3,7 @@ import { Counter, Gauge, Histogram } from '@prometheus-io/client';
 import { MetricsService } from '../../metrics/metrics.service';
 import type { HostId, HostState } from '../contracts/libvirt-host';
 import type { PoolStats } from './call-pool';
+import type { ConsoleSshMetricsSink } from '../console/ssh-console-sessions';
 import type { CallObserver } from './host-call';
 
 const hostStates: readonly HostState['state'][] = [
@@ -31,12 +32,14 @@ export const noHostMetrics: HostMetricsSink = {
 };
 
 @Injectable()
-export class LibvirtMetrics implements HostMetricsSink {
+export class LibvirtMetrics implements HostMetricsSink, ConsoleSshMetricsSink {
   private readonly states: Gauge<'host' | 'state'>;
   private readonly inFlight: Gauge<'host'>;
   private readonly queued: Gauge<'host'>;
   private readonly durations: Histogram<'host' | 'procedure' | 'outcome'>;
   private readonly errors: Counter<'host' | 'procedure' | 'kind'>;
+  private readonly consoleSessions: Gauge<'host'>;
+  private readonly consoleChannels: Counter<'host' | 'outcome'>;
 
   constructor(metrics: MetricsService) {
     const registers = [metrics.registry];
@@ -70,6 +73,26 @@ export class LibvirtMetrics implements HostMetricsSink {
       labelNames: ['host', 'procedure', 'kind'],
       registers,
     });
+    this.consoleSessions = new Gauge({
+      name: 'rebroid_vm_console_ssh_sessions_open',
+      help: 'One while a remote host has a console SSH session open, zero otherwise.',
+      labelNames: ['host'],
+      registers,
+    });
+    this.consoleChannels = new Counter({
+      name: 'rebroid_vm_console_ssh_channel_opens_total',
+      help: 'Console channel opens on remote hosts by outcome: opened, refused or failed.',
+      labelNames: ['host', 'outcome'],
+      registers,
+    });
+  }
+
+  consoleSshSession(hostId: HostId, open: boolean) {
+    this.consoleSessions.set({ host: hostId }, open ? 1 : 0);
+  }
+
+  consoleSshChannel(hostId: HostId, outcome: 'opened' | 'refused' | 'failed') {
+    this.consoleChannels.inc({ host: hostId, outcome });
   }
 
   hostState(hostId: HostId, state: HostState['state']) {
@@ -104,5 +127,6 @@ export class LibvirtMetrics implements HostMetricsSink {
     }
     this.inFlight.remove({ host: hostId });
     this.queued.remove({ host: hostId });
+    this.consoleSessions.remove({ host: hostId });
   }
 }

@@ -64,6 +64,19 @@ export interface ConsoleSetupResult {
   appliesAt: ConsoleSetupAppliesAt;
 }
 
+/**
+ * What the console transport knows about a host, for health. `sshSession` is
+ * `open` while a console SSH session carries at least one channel, `idle`
+ * for an SSH host with none (the session may linger up to 60 s), `n/a` for
+ * the local host. `lastFailure` is the last refused console channel and stays
+ * until a channel opens again.
+ * @public
+ */
+export interface HostConsoleStatus {
+  lastFailure: { reason: 'console_forwarding_refused'; at: Date } | null;
+  sshSession: 'open' | 'idle' | 'n/a';
+}
+
 /** An open byte stream to a machine's VNC server. */
 export interface OpenedVnc {
   stream: Duplex;
@@ -103,11 +116,15 @@ export interface LibvirtConsolePort {
    * `InvalidState` when the run changed or the VNC console is not ready;
    * `Unsupported` when the socket is outside the reachable directories or the
    * host's kind is not served yet; `ConnectionLost` when the socket refuses
-   * or is missing; `Timeout` after the 5 s connect deadline.
+   * or is missing; `Timeout` after the 5 s connect deadline. On an SSH host
+   * the stream is a Unix-socket channel on the host's console SSH session; a
+   * refusal is `Denied` with `reason: 'console_forwarding_refused'`.
    */
   openVnc(
     ref: MachineRef,
     domainId: number,
     signal?: AbortSignal,
   ): Promise<OpenedVnc>;
+  /** The host's console transport status for health. Never throws; an unknown host reads as `n/a`. */
+  hostConsoleStatus(hostId: string): HostConsoleStatus;
 }
