@@ -110,7 +110,14 @@ Value: one workflow tool for phones and desktops, and the base for computer use 
 - An MCP server that exposes devices and VMs as computer-use targets, on top of phase 4.
 - More backends behind the same port.
 
+### 10. Container workspaces
+
+General-purpose Docker containers that aren't Android (Kasm-style desktops) as a third machine domain ([ADR-0009](../../../adr/0009-container-workspaces.md), proposed). Earlier phases keep it possible: kind registries in the web, a console player with no libvirt dependency, and Docker contracts that don't assume every container is a ReDroid device.
+
 ## Shared UI changes (Docker part)
+
+Superseded by the [frontend spec](../vm-frontend/spec.md)'s information architecture ([ADR-0008](../../../adr/0008-machines-one-user-facing-surface.md)): Machines, Registry and Administration grouped by backend. The notes below still apply.
+
 
 - Navigation: **Virtual machines** next to **Devices**, shown only when the feature is enabled.
 - System health and the platform pages list both backends.

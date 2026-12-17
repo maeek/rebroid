@@ -6,6 +6,10 @@ Rebroid manages Android devices, and later virtual machines, from one web app.
 
 ### Machines
 
+**Machine**:
+Anything a user runs or attaches to and opens in Rebroid: a **Managed device**, an **External device** or a **Virtual machine**. The Machines page lists them all (ADR-0008).
+_Avoid_: Instance, workspace (as the umbrella word)
+
 **Device**:
 An Android system that Rebroid controls over ADB, either a **Managed device** or an **External device**.
 _Avoid_: Application, app, instance, emulator
@@ -29,6 +33,9 @@ _Avoid_: Domain (libvirt's own term, fine inside libvirt code), instance, guest
 **Guest OS**:
 The operating system inside a **Virtual machine** or a **Runtime**.
 
+**Machine record**:
+Rebroid's own data about a **Virtual machine**, keyed by host and libvirt UUID: owner, display name, icon, tags, note and console settings. A VM appears on the Machines page once its record has an **Owner**.
+
 ### Infrastructure
 
 **Backend**:
@@ -38,6 +45,10 @@ _Avoid_: Provider, driver, hypervisor, engine (when the kind does not matter)
 **Host**:
 A machine whose **Backend** Rebroid drives. For **Virtual machines**, the local host is the machine Rebroid runs on and remote hosts are reached over SSH.
 _Avoid_: Node, server, hypervisor
+
+**Registry**:
+The catalogue of what machines are made from or run: APKs today, later VM OS images and templates.
+_Avoid_: APK library (now one section of it)
 
 ### Access
 
