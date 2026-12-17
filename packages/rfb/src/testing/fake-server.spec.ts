@@ -350,3 +350,90 @@ describe("fake RFB server", () => {
     await closed;
   });
 });
+
+describe("fake RFB server for RfbClient", () => {
+  it("sendRaw writes the bytes unframed", async () => {
+    const { server, stream } = await connect();
+    server.sendRaw(Buffer.from([2, 9]));
+    assert.deepEqual([...(await readExact(stream, 2))], [2, 9]);
+  });
+
+  it("with qemuLike answers the first update request with the announced pseudo rectangles and a frame, once", async () => {
+    const { server, stream } = await connect({
+      qemuLike: true,
+      width: 2,
+      height: 1,
+    });
+    stream.write(
+      Buffer.concat([
+        encodeSetEncodings([
+          encoding.raw,
+          encoding.extendedDesktopSize,
+          encoding.qemuExtendedKeyEvent,
+        ]),
+        encodeFramebufferUpdateRequest(false, {
+          x: 0,
+          y: 0,
+          width: 2,
+          height: 1,
+        }),
+      ]),
+    );
+    const rects = await readUpdate(stream);
+    assert.deepEqual(
+      rects.map((rect) => rect.encoding),
+      [
+        encoding.qemuExtendedKeyEvent,
+        encoding.extendedDesktopSize,
+        encoding.raw,
+      ],
+    );
+    stream.write(
+      encodeFramebufferUpdateRequest(true, { x: 0, y: 0, width: 2, height: 1 }),
+    );
+    await server.waitForMessage(
+      (message) =>
+        message.type === "framebufferUpdateRequest" && message.incremental,
+    );
+    assert.equal(stream.readableLength, 0);
+  });
+
+  it("acknowledgeQemuKeys: false leaves the acknowledgement out", async () => {
+    const { stream } = await connect({
+      qemuLike: true,
+      acknowledgeQemuKeys: false,
+      width: 1,
+      height: 1,
+    });
+    stream.write(
+      Buffer.concat([
+        encodeSetEncodings([encoding.qemuExtendedKeyEvent]),
+        encodeFramebufferUpdateRequest(false, {
+          x: 0,
+          y: 0,
+          width: 1,
+          height: 1,
+        }),
+      ]),
+    );
+    assert.deepEqual(
+      (await readUpdate(stream)).map((rect) => rect.encoding),
+      [encoding.raw],
+    );
+  });
+
+  it("announces the configured clipboard text limit, and no caps with extendedClipboard: false", async () => {
+    const limited = await connect({ clipboardTextMaxBytes: 4096 });
+    limited.stream.write(encodeSetEncodings([encoding.extendedClipboard]));
+    const caps = await readCutText(limited.stream);
+    assert.equal(caps.body.readUInt32BE(4), 4096);
+    const none = await connect({ extendedClipboard: false });
+    none.stream.write(encodeSetEncodings([encoding.extendedClipboard]));
+    none.server.sendClipboardRequest();
+    const request = await readCutText(none.stream);
+    assert.equal(
+      request.body.readUInt32BE(0),
+      (clipboardFlag.request | clipboardFlag.text) >>> 0,
+    );
+  });
+});

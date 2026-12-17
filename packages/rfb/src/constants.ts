@@ -14,15 +14,20 @@ export const clientMessageType = {
 
 export const qemuSubmessageType = { extendedKeyEvent: 0, audio: 1 } as const;
 
-/** Server-to-client message types the fake server sends. */
+/** Server-to-client message types (RFC 6143 section 7.6). */
 export const serverMessageType = {
   framebufferUpdate: 0,
+  setColourMapEntries: 1,
+  bell: 2,
   serverCutText: 3,
 } as const;
 
 /** Encoding numbers, as signed 32-bit values. */
 export const encoding = {
   raw: 0,
+  copyRect: 1,
+  zlib: 6,
+  zrle: 16,
   desktopSize: -223,
   qemuExtendedKeyEvent: -258,
   qemuAudio: -259,

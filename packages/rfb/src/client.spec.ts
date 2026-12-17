@@ -1,0 +1,602 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, it } from "node:test";
+import { deflateSync } from "node:zlib";
+import { RfbClient, type RfbClientOptions } from "./client";
+import type { ClientMessage } from "./client-parser";
+import { parseExtendedClipboard } from "./clipboard";
+import { clipboardFlag, desktopSizeStatus, encoding } from "./constants";
+import {
+  RfbProtocolError,
+  RfbStreamClosedError,
+  RfbTimeoutError,
+  RfbUnknownKeyError,
+  RfbUnsupportedError,
+} from "./errors";
+import { decodePng } from "./test-support/png-decode";
+import {
+  createDuplexPair,
+  createFakeRfbServer,
+  type FakeRfbServer,
+  type FakeRfbServerOptions,
+} from "./testing";
+
+const fixture = (name: string) =>
+  readFileSync(join(__dirname, "..", "fixtures", name));
+
+const open: { close(): unknown }[] = [];
+
+const connect = async (
+  serverOptions: FakeRfbServerOptions = {},
+  clientOptions: RfbClientOptions = {},
+) => {
+  const server = createFakeRfbServer({
+    qemuLike: true,
+    width: 150,
+    height: 100,
+    ...serverOptions,
+  });
+  const client = await RfbClient.connect(server.connect(), clientOptions);
+  open.push(client, server);
+  await server.waitForClients();
+  return { server, client };
+};
+
+afterEach(async () => {
+  for (const item of open.splice(0)) await item.close();
+});
+
+const ofType = <T extends ClientMessage["type"]>(
+  server: FakeRfbServer,
+  type: T,
+) =>
+  server.messages.filter(
+    (message): message is Extract<ClientMessage, { type: T }> =>
+      message.type === type,
+  );
+
+const clipboardOf = (message: ClientMessage) =>
+  parseExtendedClipboard(message.raw.subarray(8), 1 << 20);
+
+const isClipboard = (action: string) => (message: ClientMessage) =>
+  message.type === "clientCutText" &&
+  message.extended &&
+  clipboardOf(message).action === action;
+
+/** Sends bytes in small pieces, so a message straddles many reads. */
+const sendInPieces = (server: FakeRfbServer, bytes: Buffer, piece: number) => {
+  for (let offset = 0; offset < bytes.length; offset += piece) {
+    server.sendRaw(bytes.subarray(offset, offset + piece));
+  }
+};
+
+const pixels = (client: RfbClient) => decodePng(client.screenshot());
+
+describe("RfbClient connect", () => {
+  it("shares the connection, sets its pixel format and encodings, and asks for a full frame", async () => {
+    const { server, client } = await connect();
+    assert.deepEqual(server.clientInits, [true]);
+    assert.equal(client.width, 150);
+    assert.equal(client.height, 100);
+    const [format] = ofType(server, "setPixelFormat");
+    assert.equal(format.pixelFormat.bitsPerPixel, 32);
+    assert.equal(format.pixelFormat.bigEndian, false);
+    assert.equal(format.pixelFormat.redShift, 16);
+    assert.deepEqual(server.encodings, [
+      encoding.zrle,
+      encoding.zlib,
+      encoding.copyRect,
+      encoding.raw,
+      encoding.desktopSize,
+      encoding.extendedDesktopSize,
+      encoding.qemuExtendedKeyEvent,
+      encoding.extendedClipboard,
+    ]);
+    const [first] = ofType(server, "framebufferUpdateRequest");
+    assert.equal(first.incremental, false);
+    assert.equal(first.width, 150);
+    assert.equal(client.qemuKeyEvents, true);
+  });
+
+  it("keeps asking for incremental updates while it is open", async () => {
+    const { server } = await connect();
+    server.sendFramebufferUpdate([]);
+    await server.waitForMessage(
+      (message) =>
+        message.type === "framebufferUpdateRequest" && message.incremental,
+    );
+  });
+
+  it("authenticates with a password", async () => {
+    const { client } = await connect(
+      { password: "secret" },
+      { password: "secret" },
+    );
+    assert.equal(client.width, 150);
+  });
+
+  it("fails with a timeout when the server never answers", async () => {
+    const [clientEnd, silentEnd] = createDuplexPair();
+    silentEnd.resume();
+    await assert.rejects(
+      RfbClient.connect(clientEnd, { connectTimeoutMs: 30 }),
+      RfbTimeoutError,
+    );
+    assert.equal(clientEnd.destroyed, true);
+  });
+
+  it("fails with a timeout when no first frame arrives", async () => {
+    const server = createFakeRfbServer({ width: 10, height: 10 });
+    const stream = server.connect();
+    await assert.rejects(
+      RfbClient.connect(stream, { connectTimeoutMs: 50 }),
+      RfbTimeoutError,
+    );
+    server.close();
+  });
+});
+
+describe("RfbClient decoding", () => {
+  const cases: { name: string; fixture: string; size?: number }[] = [
+    { name: "Raw and CopyRect", fixture: "raw-copyrect" },
+    { name: "ZRLE", fixture: "zrle" },
+    { name: "Zlib", fixture: "zlib" },
+  ];
+  for (const { name, fixture: file } of cases) {
+    it(`decodes the ${name} fixture to the expected framebuffer`, async () => {
+      const { server, client } = await connect();
+      server.sendRaw(fixture(`${file}.rfb`));
+      await server.waitForMessage(
+        (message) =>
+          message.type === "framebufferUpdateRequest" && message.incremental,
+      );
+      assert.equal(await client.settled({ quietMs: 40 }), true);
+      assert.deepEqual(pixels(client).rgb, fixture(`${file}.rgb`));
+    });
+
+    it(`decodes the ${name} fixture when it arrives in 13-byte pieces`, async () => {
+      const { server, client } = await connect();
+      sendInPieces(server, fixture(`${file}.rfb`), 13);
+      await client.settled({ quietMs: 60 });
+      assert.deepEqual(pixels(client).rgb, fixture(`${file}.rgb`));
+    });
+  }
+
+  it("takes a screenshot that matches the golden image", async () => {
+    const { server, client } = await connect();
+    server.sendRaw(fixture("zrle.rfb"));
+    await client.settled({ quietMs: 40 });
+    const shot = decodePng(client.screenshot());
+    const golden = decodePng(fixture("golden.png"));
+    assert.equal(shot.width, golden.width);
+    assert.equal(shot.height, golden.height);
+    assert.deepEqual(shot.rgb, golden.rgb);
+  });
+
+  it("applies DesktopSize and then draws at the new size", async () => {
+    const { server, client } = await connect();
+    server.sendDesktopSize(8, 4);
+    server.sendFramebufferUpdate([
+      { x: 0, y: 0, width: 1, height: 1, data: Buffer.from([0, 0, 255, 0]) },
+    ]);
+    await client.settled({ quietMs: 30 });
+    assert.equal(client.width, 8);
+    const shot = decodePng(client.screenshot());
+    assert.equal(shot.height, 4);
+    assert.deepEqual([...shot.rgb.subarray(0, 3)], [255, 0, 0]);
+  });
+
+  it("closes with a protocol error on an encoding it did not request", async () => {
+    const { server, client } = await connect();
+    server.sendFramebufferUpdate([
+      { x: 0, y: 0, width: 1, height: 1, encoding: 5, data: Buffer.alloc(1) },
+    ]);
+    const reason = await client.closed;
+    assert.ok(reason instanceof RfbProtocolError);
+    assert.equal(reason.code, "unsupported_encoding");
+    assert.throws(() => client.screenshot(), RfbProtocolError);
+  });
+
+  it("closes with a protocol error on a rectangle outside the framebuffer", async () => {
+    const { server, client } = await connect();
+    server.sendFramebufferUpdate([
+      { x: 149, y: 0, width: 2, height: 1, data: Buffer.alloc(8) },
+    ]);
+    const reason = await client.closed;
+    assert.ok(reason instanceof RfbProtocolError);
+    assert.equal(reason.code, "malformed");
+  });
+
+  it("refuses a decompression bomb inside a ZRLE rectangle", async () => {
+    const { server, client } = await connect();
+    const bomb = deflateSync(Buffer.alloc(64 * 1024 * 1024));
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(bomb.length);
+    server.sendFramebufferUpdate([
+      {
+        x: 0,
+        y: 0,
+        width: 16,
+        height: 16,
+        encoding: encoding.zrle,
+        data: Buffer.concat([length, bomb]),
+      },
+    ]);
+    const reason = await client.closed;
+    assert.ok(reason instanceof RfbProtocolError);
+    assert.equal(reason.code, "over_limit");
+  });
+
+  it("refuses a Zlib rectangle that inflates to the wrong size", async () => {
+    const { server, client } = await connect();
+    const body = deflateSync(Buffer.alloc(10));
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(body.length);
+    server.sendFramebufferUpdate([
+      {
+        x: 0,
+        y: 0,
+        width: 2,
+        height: 2,
+        encoding: encoding.zlib,
+        data: Buffer.concat([length, body]),
+      },
+    ]);
+    const reason = await client.closed;
+    assert.ok(reason instanceof RfbProtocolError);
+  });
+
+  it("refuses a compressed rectangle over the byte limit before reading it", async () => {
+    const { server, client } = await connect(
+      {},
+      { maxCompressedRectangleBytes: 100 },
+    );
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(101);
+    server.sendFramebufferUpdate([
+      {
+        x: 0,
+        y: 0,
+        width: 2,
+        height: 2,
+        encoding: encoding.zlib,
+        data: length,
+      },
+    ]);
+    const reason = await client.closed;
+    assert.ok(
+      reason instanceof RfbProtocolError && reason.code === "over_limit",
+    );
+  });
+
+  it("refuses a framebuffer over the pixel limit", async () => {
+    const { server, client } = await connect(
+      {},
+      { maxFramebufferPixels: 20_000 },
+    );
+    server.sendDesktopSize(200, 200);
+    const reason = await client.closed;
+    assert.ok(
+      reason instanceof RfbProtocolError && reason.code === "over_limit",
+    );
+  });
+});
+
+describe("RfbClient settled", () => {
+  it("resolves true once updates stop", async () => {
+    const { client } = await connect();
+    const started = performance.now();
+    assert.equal(await client.settled({ quietMs: 60, timeoutMs: 2000 }), true);
+    assert.ok(performance.now() - started < 1000);
+  });
+
+  it("resolves false at the deadline while updates keep coming", async () => {
+    const { server, client } = await connect();
+    const timer = setInterval(() => server.sendFramebufferUpdate([]), 10);
+    try {
+      assert.equal(
+        await client.settled({ quietMs: 100, timeoutMs: 200 }),
+        false,
+      );
+    } finally {
+      clearInterval(timer);
+    }
+  });
+
+  it("fails when the connection closes meanwhile", async () => {
+    const { server, client } = await connect();
+    server.sendFramebufferUpdate([]);
+    const waiting = client.settled({ quietMs: 5000, timeoutMs: 10_000 });
+    server.close();
+    await assert.rejects(waiting, RfbStreamClosedError);
+  });
+});
+
+describe("RfbClient setDesktopSize", () => {
+  it("resolves with status 0 and the new size when the server accepts", async () => {
+    const { server, client } = await connect();
+    const result = await client.setDesktopSize(320, 200);
+    assert.deepEqual(result, {
+      status: desktopSizeStatus.ok,
+      width: 320,
+      height: 200,
+      applied: true,
+    });
+    const [request] = ofType(server, "setDesktopSize");
+    assert.equal(request.width, 320);
+    assert.equal(request.screens.length, 1);
+    assert.equal(pixels(client).width, 320);
+  });
+
+  for (const status of [1, 2, 3] as const) {
+    it(`resolves with status ${status} and keeps the size when the server rejects`, async () => {
+      const { client } = await connect({ resize: { kind: "reject", status } });
+      const result = await client.setDesktopSize(320, 200);
+      assert.deepEqual(result, {
+        status,
+        width: 150,
+        height: 100,
+        applied: false,
+      });
+    });
+  }
+
+  it("waits after status 4 for the size and reports it applied", async () => {
+    const { client } = await connect({
+      resize: { kind: "forwarded", followUp: { width: 320, height: 200 } },
+    });
+    const result = await client.setDesktopSize(320, 200);
+    assert.deepEqual(result, {
+      status: desktopSizeStatus.forwarded,
+      width: 320,
+      height: 200,
+      applied: true,
+    });
+  });
+
+  it("reports status 4 as not applied when the guest picks another size", async () => {
+    const { client } = await connect({
+      resize: { kind: "forwarded", followUp: { width: 640, height: 480 } },
+    });
+    const result = await client.setDesktopSize(320, 200);
+    assert.equal(result.status, 4);
+    assert.equal(result.applied, false);
+    assert.equal(result.width, 640);
+  });
+
+  it("gives up waiting after status 4 at the deadline and says not applied", async () => {
+    const { client } = await connect({ resize: { kind: "forwarded" } });
+    const started = performance.now();
+    const result = await client.setDesktopSize(320, 200, { timeoutMs: 80 });
+    assert.equal(result.status, 4);
+    assert.equal(result.applied, false);
+    assert.equal(result.width, 150);
+    assert.ok(performance.now() - started >= 70);
+  });
+
+  it("takes a size the test sends later within the deadline", async () => {
+    const { server, client } = await connect({ resize: { kind: "forwarded" } });
+    const pending = client.setDesktopSize(320, 200, { timeoutMs: 2000 });
+    await server.waitForMessage((message) => message.type === "setDesktopSize");
+    setTimeout(
+      () => server.sendExtendedDesktopSize({ width: 320, height: 200 }),
+      30,
+    );
+    assert.equal((await pending).applied, true);
+  });
+
+  it("times out when the server never answers", async () => {
+    const { server, client } = await connect();
+    server.close();
+    await assert.rejects(client.setDesktopSize(320, 200, { timeoutMs: 50 }));
+  });
+
+  it("runs calls one after the other", async () => {
+    const { client } = await connect();
+    const [first, second] = await Promise.all([
+      client.setDesktopSize(300, 200),
+      client.setDesktopSize(400, 300),
+    ]);
+    assert.equal(first.width, 300);
+    assert.equal(second.width, 400);
+  });
+
+  it("rejects sizes outside 1 to 65535", () => {
+    return connect().then(({ client }) => {
+      assert.throws(() => client.setDesktopSize(0, 10), RangeError);
+      assert.throws(() => client.setDesktopSize(10, 70_000), RangeError);
+      assert.throws(() => client.setDesktopSize(1.5, 10), RangeError);
+    });
+  });
+});
+
+describe("RfbClient input", () => {
+  it("sends QEMU Extended Key Events with the scancode and keysym once acknowledged", async () => {
+    const { server, client } = await connect();
+    client.keyEvent("ArrowUp", true);
+    client.keyEvent("ArrowUp", false);
+    client.keyEvent("KeyA", true);
+    await server.waitForMessage(
+      (message) =>
+        message.type === "qemuExtendedKeyEvent" && message.keycode === 0x1e,
+    );
+    const keys = ofType(server, "qemuExtendedKeyEvent");
+    assert.deepEqual(
+      keys.map(({ down, keysym, keycode }) => ({ down, keysym, keycode })),
+      [
+        { down: true, keysym: 0xff52, keycode: 0xc8 },
+        { down: false, keysym: 0xff52, keycode: 0xc8 },
+        { down: true, keysym: 0x61, keycode: 0x1e },
+      ],
+    );
+  });
+
+  it("uses a given keysym instead of the built-in one", async () => {
+    const { server, client } = await connect();
+    client.keyEvent("KeyA", true, 0x41);
+    const message = await server.waitForMessage(
+      (m) => m.type === "qemuExtendedKeyEvent",
+    );
+    assert.equal(
+      message.type === "qemuExtendedKeyEvent" && message.keysym,
+      0x41,
+    );
+  });
+
+  it("falls back to a plain KeyEvent when the server never acknowledged the extension", async () => {
+    const { server, client } = await connect({ acknowledgeQemuKeys: false });
+    assert.equal(client.qemuKeyEvents, false);
+    client.keyEvent("Enter", true);
+    const message = await server.waitForMessage((m) => m.type === "keyEvent");
+    assert.deepEqual(
+      message.type === "keyEvent" && [message.down, message.keysym],
+      [true, 0xff0d],
+    );
+  });
+
+  it("rejects an unknown key code", async () => {
+    const { client } = await connect();
+    assert.throws(
+      () => client.keyEvent("Bogus", true),
+      (error) => {
+        assert.ok(error instanceof RfbUnknownKeyError);
+        assert.equal(error.code, "Bogus");
+        return true;
+      },
+    );
+  });
+
+  it("sends pointer events and validates them", async () => {
+    const { server, client } = await connect();
+    client.pointer(120, 80, 0b101);
+    const message = await server.waitForMessage(
+      (m) => m.type === "pointerEvent",
+    );
+    assert.deepEqual(
+      message.type === "pointerEvent" && [
+        message.x,
+        message.y,
+        message.buttons,
+      ],
+      [120, 80, 5],
+    );
+    assert.throws(() => client.pointer(-1, 0, 0), RangeError);
+    assert.throws(() => client.pointer(0, 70_000, 0), RangeError);
+    assert.throws(() => client.pointer(0, 0, 256), RangeError);
+  });
+});
+
+describe("RfbClient clipboard", () => {
+  it("sends its capabilities once the server's arrive", async () => {
+    const { server } = await connect();
+    const message = await server.waitForMessage(isClipboard("caps"));
+    const caps = clipboardOf(message);
+    assert.equal(caps.action === "caps" && caps.formats, clipboardFlag.text);
+  });
+
+  it("reads text: request, then the server's provide", async () => {
+    const { server, client } = await connect();
+    const reading = client.readText({ timeoutMs: 2000 });
+    await server.waitForMessage(isClipboard("request"));
+    server.sendClipboardProvide("from the guest\nsecond line");
+    assert.equal(await reading, "from the guest\nsecond line");
+  });
+
+  it("writes text straight away when it fits the server's unsolicited limit", async () => {
+    const { server, client } = await connect({
+      clipboardTextMaxBytes: 1 << 20,
+    });
+    await client.writeText("hello\nworld");
+    const message = await server.waitForMessage(isClipboard("provide"));
+    const provided = clipboardOf(message);
+    assert.equal(
+      provided.action === "provide" && provided.text,
+      "hello\nworld",
+    );
+    assert.equal(
+      ofType(server, "clientCutText").some(
+        (m) => clipboardOf(m).action === "notify",
+      ),
+      false,
+    );
+  });
+
+  it("writes text through notify, request and provide when the server limit is 0", async () => {
+    const { server, client } = await connect();
+    const writing = client.writeText("big paste", { timeoutMs: 2000 });
+    await server.waitForMessage(isClipboard("notify"));
+    server.sendClipboardRequest();
+    await writing;
+    const message = await server.waitForMessage(isClipboard("provide"));
+    const provided = clipboardOf(message);
+    assert.equal(provided.action === "provide" && provided.text, "big paste");
+  });
+
+  it("times out a write the server never requests and a read it never answers", async () => {
+    const { client } = await connect();
+    await assert.rejects(
+      client.writeText("x", { timeoutMs: 40 }),
+      RfbTimeoutError,
+    );
+    await assert.rejects(client.readText({ timeoutMs: 40 }), RfbTimeoutError);
+  });
+
+  it("reports an unsupported clipboard when the server sends no capabilities", async () => {
+    const { client } = await connect({ extendedClipboard: false });
+    await assert.rejects(
+      client.readText({ timeoutMs: 40 }),
+      RfbUnsupportedError,
+    );
+    await assert.rejects(
+      client.writeText("x", { timeoutMs: 40 }),
+      RfbUnsupportedError,
+    );
+  });
+
+  it("closes with a protocol error when the server's clipboard exceeds the limit", async () => {
+    const { server, client } = await connect({}, { maxClipboardBytes: 64 });
+    server.sendServerCutText("x".repeat(65));
+    const reason = await client.closed;
+    assert.ok(
+      reason instanceof RfbProtocolError && reason.code === "over_limit",
+    );
+  });
+});
+
+describe("RfbClient lifecycle", () => {
+  it("close() ends the stream, fails pending calls and is repeatable", async () => {
+    const { server, client } = await connect();
+    const reading = client.readText({ timeoutMs: 5000 });
+    await server.waitForMessage(isClipboard("request"));
+    const closing = client.close();
+    await assert.rejects(reading, RfbStreamClosedError);
+    await closing;
+    await client.close();
+    assert.equal(await client.closed, undefined);
+    assert.throws(() => client.screenshot(), RfbStreamClosedError);
+    assert.throws(() => client.keyEvent("KeyA", true), RfbStreamClosedError);
+    assert.throws(() => client.pointer(0, 0, 0), RfbStreamClosedError);
+  });
+
+  it("reports a server hang-up through closed", async () => {
+    const { server, client } = await connect();
+    server.close();
+    assert.ok((await client.closed) instanceof RfbStreamClosedError);
+  });
+
+  it("closes when its signal aborts", async () => {
+    const controller = new AbortController();
+    const { client } = await connect({}, { signal: controller.signal });
+    controller.abort(new Error("stop"));
+    const reason = await client.closed;
+    assert.equal(reason?.message, "stop");
+  });
+
+  it("ignores Bell and survives an empty update", async () => {
+    const { server, client } = await connect();
+    server.sendRaw(Buffer.from([2]));
+    server.sendFramebufferUpdate([]);
+    assert.equal(await client.settled({ quietMs: 30 }), true);
+  });
+});

@@ -45,6 +45,26 @@ Both handshakes read in paused mode, so bytes that follow the handshake stay in 
 
 `ClientMessageParser` accepts a closed set of client messages (types 0, 2, 3, 4, 5, 6, 150, 248, 251 and QEMU 255 subtypes 0 and 1). It throws an `RfbProtocolError` with a `code` on an unknown type, a bad length or an over-limit message, as soon as the header shows it. The limits are in `rfbLimits`.
 
+## Automation client
+
+`RfbClient` drives a VM console over any `Duplex`: it keeps a framebuffer current, takes screenshots, sends keys and pointer events, resizes the desktop and moves clipboard text.
+
+```ts
+import { RfbClient } from "@rebroid/rfb";
+
+const client = await RfbClient.connect(stream, { password });
+await client.settled({ quietMs: 250, timeoutMs: 5000 }); // true: quiet, false: still changing
+const png = client.screenshot(); // Buffer
+client.keyEvent("KeyA", true); // KeyboardEvent.code; QEMU Extended Key Event once acknowledged
+client.pointer(100, 50, 0b001); // x, y, button mask
+const { status, applied } = await client.setDesktopSize(1280, 720); // status 4: forwarded, waits for the size
+await client.writeText("hello");
+const text = await client.readText();
+await client.close();
+```
+
+It connects shared, requests a 32-bit little-endian true-colour format and decodes Raw, CopyRect, Zlib and ZRLE (one zlib stream per encoding and connection, output bounded by the rectangle) plus DesktopSize, ExtendedDesktopSize, QEMU Extended Key Event and extended clipboard. Failures are typed: `RfbTimeoutError`, `RfbUnsupportedError`, `RfbUnknownKeyError`, `RfbProtocolError` and `RfbStreamClosedError`; `client.closed` resolves with the reason when the connection ends. The key tables (`xtScancode`, `qemuKeycode`, `keysymForCode`) are exported for other keyboard code.
+
 ## Testing
 
 `@rebroid/rfb/testing` has an in-memory RFB server for tests:
@@ -52,11 +72,16 @@ Both handshakes read in paused mode, so bytes that follow the handshake stay in 
 ```ts
 import { createFakeRfbServer } from "@rebroid/rfb/testing";
 
-const server = createFakeRfbServer({ password: "secret", resize: { kind: "forwarded" } });
+const server = createFakeRfbServer({
+  password: "secret",
+  resize: { kind: "forwarded" },
+});
 const stream = server.connect(); // the client's end, a Duplex
 ```
 
-It speaks 3.3, 3.7 and 3.8, can require VNC Authentication, records client messages, and sends Raw updates, DesktopSize, ExtendedDesktopSize (including status 4, "request forwarded", with a scripted follow-up size) and extended clipboard notify and provide. It sends what a test tells it to at once, without waiting for a FramebufferUpdateRequest. `createDuplexPair()` gives two connected in-memory streams.
+It speaks 3.3, 3.7 and 3.8, can require VNC Authentication, records client messages, and sends Raw updates, DesktopSize, ExtendedDesktopSize (including status 4, "request forwarded", with a scripted follow-up size) and extended clipboard notify and provide. It sends what a test tells it to at once, without waiting for a FramebufferUpdateRequest; `sendRaw` writes arbitrary bytes. With `qemuLike: true` it answers the first update request like QEMU (key extension acknowledgement, initial ExtendedDesktopSize, a black frame), which `RfbClient.connect` needs. `createDuplexPair()` gives two connected in-memory streams.
+
+`fixtures/` holds Raw, CopyRect, Zlib and ZRLE frame sequences (`*.rfb`, the bytes a server sends after the handshake), the framebuffer each must produce (`*.rgb`) and a golden PNG. `fixtures/generate.mjs` makes them with its own encoders and imports nothing from `src`. They are synthetic: ticket 04's captures from a real QEMU replace or augment them.
 
 ## Development
 
