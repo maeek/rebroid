@@ -45,6 +45,20 @@ Both handshakes read in paused mode, so bytes that follow the handshake stay in 
 
 `ClientMessageParser` accepts a closed set of client messages (types 0, 2, 3, 4, 5, 6, 150, 248, 251 and QEMU 255 subtypes 0 and 1). It throws an `RfbProtocolError` with a `code` on an unknown type, a bad length or an over-limit message, as soon as the header shows it. The limits are in `rfbLimits`.
 
+## Keyboard layouts
+
+`@rebroid/rfb/keyboard` turns text into key strokes for a guest whose keyboard layout is known: `us`, `gb`, `de`, `fr`, `es`, `it`, `pl` (programmer), `se` and `ch-de`. It maps each character to a `KeyboardEvent.code` with Shift and AltGr, or to a dead key and the key it combines with (`ê` on `fr` is the circumflex key, then `e`).
+
+```ts
+import { planText } from "@rebroid/rfb/keyboard";
+
+const { strokes, unmapped } = planText("Grüße\n", "de");
+// strokes: [{ code: "KeyG", shift: true, altGr: false, offset: 0 }, ...]
+// unmapped: runs no key produces, with their offsets in the text
+```
+
+The tables in `src/keyboard/layouts/` are generated from xkeyboard-config's symbols and libX11's Compose table by `scripts/generate-keyboard-layouts.mts`; edit the script, not the tables. Download the sources, then run `node scripts/generate-keyboard-layouts.mts --xkb <xkeyboard-config dir> --keysyms <X11/keysymdef.h> --compose <nls/en_US.UTF-8/Compose.pre>`.
+
 ## Testing
 
 `@rebroid/rfb/testing` has an in-memory RFB server for tests:
