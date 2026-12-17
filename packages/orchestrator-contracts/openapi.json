@@ -13182,6 +13182,77 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/settings": {
+      "put": {
+        "operationId": "VmConsoleController_putSettings",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateConsoleSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsoleSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sets the keyboard layout of the machine’s guest, which automations type with. For the machine’s owner or `all`; the machine must be in a connected host’s snapshot. 400 for a layout that is not in the list; not found outside the caller’s scope.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/owners/clear": {
       "post": {
         "operationId": "MachineOwnersController_clear",
@@ -25674,12 +25745,28 @@
           },
           "clipboard": {
             "$ref": "#/components/schemas/ConsoleClipboardDto"
+          },
+          "keyboardLayout": {
+            "type": "string",
+            "enum": [
+              "us",
+              "gb",
+              "de",
+              "fr",
+              "es",
+              "it",
+              "pl",
+              "se",
+              "ch-de"
+            ],
+            "description": "The keyboard layout of the guest, which automations type with. `us` when none was set."
           }
         },
         "required": [
           "vnc",
           "pointer",
-          "clipboard"
+          "clipboard",
+          "keyboardLayout"
         ]
       },
       "ConsoleSetupResponseDto": {
@@ -25696,6 +25783,51 @@
         },
         "required": [
           "appliesAt"
+        ]
+      },
+      "ConsoleSettingsDto": {
+        "type": "object",
+        "properties": {
+          "keyboardLayout": {
+            "type": "string",
+            "enum": [
+              "us",
+              "gb",
+              "de",
+              "fr",
+              "es",
+              "it",
+              "pl",
+              "se",
+              "ch-de"
+            ]
+          }
+        },
+        "required": [
+          "keyboardLayout"
+        ]
+      },
+      "UpdateConsoleSettingsDto": {
+        "type": "object",
+        "properties": {
+          "keyboardLayout": {
+            "type": "string",
+            "enum": [
+              "us",
+              "gb",
+              "de",
+              "fr",
+              "es",
+              "it",
+              "pl",
+              "se",
+              "ch-de"
+            ],
+            "description": "The keyboard layout of the guest."
+          }
+        },
+        "required": [
+          "keyboardLayout"
         ]
       },
       "ClearMachineOwnersDto": {

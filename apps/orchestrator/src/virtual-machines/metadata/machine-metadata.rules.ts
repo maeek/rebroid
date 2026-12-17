@@ -1,4 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
+import {
+  defaultKeyboardLayoutId,
+  isKeyboardLayoutId,
+  keyboardLayoutIds,
+  type KeyboardLayoutId,
+} from '@rebroid/rfb/keyboard';
 import type { MachineMetadata } from '../persistence/machine-metadata.entity';
 
 /** What a user may put on a machine. The DTO documents the same bounds. */
@@ -59,11 +65,43 @@ export const normalizeNote = (note: unknown): string => {
   return trimmed;
 };
 
+/** Throws a 400 for a layout the keyboard tables do not have. */
+export const parseKeyboardLayout = (layout: unknown): KeyboardLayoutId => {
+  if (!isKeyboardLayoutId(layout)) {
+    throw new BadRequestException(
+      `The keyboard layout must be one of ${keyboardLayoutIds.join(', ')}.`,
+    );
+  }
+  return layout;
+};
+
+/**
+ * The layout a stored value means. Null is the default, and so is a value
+ * the tables no longer have, so a layout dropped in a later release does not
+ * break a machine's console.
+ */
+export const effectiveKeyboardLayout = (
+  stored: string | null | undefined,
+): KeyboardLayoutId =>
+  isKeyboardLayoutId(stored) ? stored : defaultKeyboardLayoutId;
+
+/** The value to store for a layout: the default is stored as null. */
+export const storedKeyboardLayout = (
+  layout: KeyboardLayoutId,
+): KeyboardLayoutId | null =>
+  layout === defaultKeyboardLayoutId ? null : layout;
+
 /** A row that says nothing is not kept. */
 export const isBlank = (
-  record: Pick<MachineMetadata, 'ownerUserId' | 'tags' | 'note'>,
+  record: Pick<
+    MachineMetadata,
+    'ownerUserId' | 'tags' | 'note' | 'keyboardLayout'
+  >,
 ): boolean =>
-  record.ownerUserId === null && record.tags.length === 0 && !record.note;
+  record.ownerUserId === null &&
+  record.tags.length === 0 &&
+  !record.note &&
+  record.keyboardLayout === null;
 
 export const annotationOf = (
   record: Pick<MachineMetadata, 'ownerUserId' | 'tags' | 'note'> | undefined,
@@ -108,6 +146,7 @@ export const newRecord = (
   ownerUserId: null,
   tags: [],
   note: '',
+  keyboardLayout: null,
   createdAt: now,
   updatedAt: now,
   lastSeenAt: now,

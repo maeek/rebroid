@@ -42,6 +42,7 @@ describe('console setup activity', () => {
       fake.consolePort,
       world.lifecycle,
       world.model,
+      world.metadata,
     );
     await world.flush();
   });

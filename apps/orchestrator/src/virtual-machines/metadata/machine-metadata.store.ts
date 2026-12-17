@@ -1,10 +1,12 @@
 import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import type { MachineOwnership } from '../inventory/machine-ownership';
 import type { MachineMetadata } from '../persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from '../persistence/machine-metadata.repository';
 import {
   annotationOf,
+  effectiveKeyboardLayout,
   isBlank,
   type MachineAnnotation,
 } from './machine-metadata.rules';
@@ -48,6 +50,13 @@ export class MachineMetadataStore implements MachineOwnership, OnModuleInit {
   metadataOf(ref: MachineRef): Pick<MachineAnnotation, 'tags' | 'note'> {
     const { tags, note } = annotationOf(this.records.get(keyOf(ref)));
     return { tags, note };
+  }
+
+  /** The layout of the machine's guest keyboard, `us` when none is set. */
+  keyboardLayoutOf(ref: MachineRef): KeyboardLayoutId {
+    return effectiveKeyboardLayout(
+      this.records.get(keyOf(ref))?.keyboardLayout,
+    );
   }
 
   get(ref: MachineRef): MachineMetadata | undefined {

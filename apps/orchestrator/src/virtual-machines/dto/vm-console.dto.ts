@@ -1,8 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  keyboardLayoutIds,
+  type KeyboardLayoutId,
+} from '@rebroid/rfb/keyboard';
+import { IsIn, IsString } from 'class-validator';
 import type {
   ConsoleSetupAppliesAt,
   MachineConsoleInfo,
 } from '../../libvirt/contracts/libvirt-console.port';
+import type { VmConsoleInfo } from '../console/vm-console.service';
 
 const vncStates = [
   'ready',
@@ -81,9 +87,29 @@ export class MachineConsoleInfoDto {
 
   @ApiProperty({ type: ConsoleClipboardDto }) clipboard!: ConsoleClipboardDto;
 
-  // The keyboard layout (a column on the machine metadata, with its
-  // `PUT …/console/settings` route) and the automation state join this DTO
-  // with the tickets that own them. Add them here, after `clipboard`.
+  @ApiProperty({
+    enum: keyboardLayoutIds,
+    description:
+      'The keyboard layout of the guest, which automations type with. `us` when none was set.',
+  })
+  keyboardLayout!: KeyboardLayoutId;
+
+  // The automation state joins this DTO with the ticket that owns it. Add it
+  // here, after `keyboardLayout`.
+}
+
+export class UpdateConsoleSettingsDto {
+  @ApiProperty({
+    enum: keyboardLayoutIds,
+    description: 'The keyboard layout of the guest.',
+  })
+  @IsString()
+  @IsIn(keyboardLayoutIds)
+  keyboardLayout!: KeyboardLayoutId;
+}
+
+export class ConsoleSettingsDto {
+  @ApiProperty({ enum: keyboardLayoutIds }) keyboardLayout!: KeyboardLayoutId;
 }
 
 export class ConsoleSetupResponseDto {
@@ -96,7 +122,7 @@ export class ConsoleSetupResponseDto {
 }
 
 export const machineConsoleInfoDto = (
-  info: MachineConsoleInfo,
+  info: VmConsoleInfo,
 ): MachineConsoleInfoDto => {
   const { vnc, clipboard } = info;
   return {
@@ -110,5 +136,6 @@ export const machineConsoleInfoDto = (
       state: clipboard.state,
       reason: 'reason' in clipboard ? clipboard.reason : null,
     },
+    keyboardLayout: info.keyboardLayout,
   };
 };

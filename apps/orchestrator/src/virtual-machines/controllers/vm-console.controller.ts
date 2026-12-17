@@ -1,18 +1,22 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
   Param,
   Post,
+  Put,
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { VmConsoleService } from '../console/vm-console.service';
 import {
+  ConsoleSettingsDto,
   ConsoleSetupResponseDto,
   MachineConsoleInfoDto,
   machineConsoleInfoDto,
+  UpdateConsoleSettingsDto,
 } from '../dto/vm-console.dto';
 import { userContext } from '../lifecycle/machine-actions';
 import type { Caller } from '../scope/caller';
@@ -61,5 +65,26 @@ export class VmConsoleController {
       uuid,
     });
     return { appliesAt };
+  }
+
+  @Put('settings')
+  @ApiOperation({
+    summary:
+      'Sets the keyboard layout of the machine’s guest, which automations type with. For the machine’s owner or `all`; the machine must be in a connected host’s snapshot. 400 for a layout that is not in the list; not found outside the caller’s scope.',
+  })
+  @ApiOkResponse({ type: ConsoleSettingsDto })
+  async putSettings(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('uuid') uuid: string,
+    @Body() dto: UpdateConsoleSettingsDto,
+  ): Promise<ConsoleSettingsDto> {
+    return {
+      keyboardLayout: await this.console.setKeyboardLayout(
+        caller,
+        { hostId, uuid },
+        dto.keyboardLayout,
+      ),
+    };
   }
 }
