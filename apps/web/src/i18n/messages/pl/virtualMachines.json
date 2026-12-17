@@ -19,5 +19,21 @@
     "host-key-changed": "Klucz hosta się zmienił.",
     "key_unavailable": "Nie można otworzyć klucza prywatnego hosta.",
     "unknown": "Nie udało się połączyć z hostem."
+  },
+  "hostNotice": {
+    "unknown": {
+      "connecting": "Łączenie z hostem {name}. Jego maszyny nie są jeszcze znane.",
+      "unreachable": "Host {name} jest nieosiągalny. Jego maszyny nie są jeszcze znane.",
+      "unsupported": "Host {name} nie jest obsługiwany. Jego maszyny nie są jeszcze znane.",
+      "host-key-changed": "Klucz hosta {name} się zmienił. Jego maszyny nie są jeszcze znane.",
+      "disabled": "Host {name} jest wyłączony."
+    },
+    "stale": {
+      "connecting": "Ponowne łączenie z hostem {name}. Stany z {time}.",
+      "unreachable": "Host {name} jest nieosiągalny. Stany z {time}.",
+      "unsupported": "Host {name} nie jest obsługiwany. Stany z {time}.",
+      "host-key-changed": "Klucz hosta {name} się zmienił. Stany z {time}.",
+      "disabled": "Host {name} jest wyłączony. Stany z {time}."
+    }
   }
 }

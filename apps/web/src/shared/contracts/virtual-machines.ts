@@ -24,3 +24,11 @@ export type HostReadStatus = OrchestratorApiSchemas['HostReadStatusDto']
 export type VirtualMachineNetworkList = OrchestratorApiSchemas['NetworkListDto']
 export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']
 export type VirtualMachineVolumeList = OrchestratorApiSchemas['VolumeListDto']
+
+export type VirtualMachineStreamToken = OrchestratorApiSchemas['VirtualMachineStreamTokenDto']
+export type VirtualMachineStreamEvent = OrchestratorApiSchemas['VirtualMachineStreamEventDto']
+export type VirtualMachineStreamMessage = OrchestratorApiSchemas['VirtualMachineStreamMessageDto']
+export type ConsoleAutomation = OrchestratorApiSchemas['ConsoleAutomationDto']
+
+/** What the BFF hands the browser to open the live stream: an absolute `wss://` URL and when its token stops working. */
+export type VirtualMachineEventStream = { streamUrl: string; expiresAt: string }

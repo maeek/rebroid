@@ -1,6 +1,6 @@
 import 'server-only'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest } from '../request'
+import { emptyRequest, request } from '../request'
 import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
 import {
   hostListSchema,
@@ -11,6 +11,7 @@ import {
   machineXmlSchema,
   networkListSchema,
   storagePoolListSchema,
+  virtualMachineStreamTokenSchema,
   volumeListSchema
 } from './schemas'
 
@@ -38,6 +39,15 @@ export const orchestratorVirtualMachinesClient = {
 
   getMachineXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/xml`, machineXmlSchema, scoped(caller))
+  },
+
+  /** A single-use token for the live stream, valid for the caller's scope. */
+  createEventStreamToken(caller: VirtualMachineCaller, signal?: AbortSignal) {
+    return request(
+      '/virtual-machines/events/token',
+      { method: 'POST', ...scoped(caller, signal) },
+      virtualMachineStreamTokenSchema
+    )
   },
 
   /** Host routes do not read the caller: the web app limits them to administrators. */

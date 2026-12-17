@@ -8,6 +8,7 @@ import type {
   VirtualMachineList,
   VirtualMachineNetworkList,
   VirtualMachineSummary,
+  VirtualMachineStreamToken,
   VirtualMachineStoragePoolList,
   VirtualMachineVolumeList,
   VirtualMachineXml
@@ -236,4 +237,9 @@ export const volumeListSchema = contractObject<VirtualMachineVolumeList>()({
     })
   ),
   refreshedAt: z.string().nullable()
+})
+
+export const virtualMachineStreamTokenSchema = contractObject<VirtualMachineStreamToken>()({
+  token: z.string(),
+  expiresAt: z.string()
 })

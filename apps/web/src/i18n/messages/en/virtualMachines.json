@@ -19,5 +19,21 @@
     "host-key-changed": "The host's key changed.",
     "key_unavailable": "The host's private key cannot be opened.",
     "unknown": "The host could not be reached."
+  },
+  "hostNotice": {
+    "unknown": {
+      "connecting": "Host {name} is connecting. Its machines are not known yet.",
+      "unreachable": "Host {name} is unreachable. Its machines are not known yet.",
+      "unsupported": "Host {name} is not supported. Its machines are not known yet.",
+      "host-key-changed": "The key of host {name} changed. Its machines are not known yet.",
+      "disabled": "Host {name} is disabled."
+    },
+    "stale": {
+      "connecting": "Host {name} is reconnecting. States are from {time}.",
+      "unreachable": "Host {name} is unreachable. States are from {time}.",
+      "unsupported": "Host {name} is not supported. States are from {time}.",
+      "host-key-changed": "The key of host {name} changed. States are from {time}.",
+      "disabled": "Host {name} is disabled. States are from {time}."
+    }
   }
 }
