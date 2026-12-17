@@ -10,18 +10,11 @@ describe('console session policy', () => {
     [{ control: true, clipboard: false }],
     [{ control: false, clipboard: true }],
     [{ control: true, clipboard: true }],
-  ])('keeps every console view-only for %j', (granted) => {
+  ])('gives a console exactly what was granted: %j', (granted) => {
     const policy = consolePolicyOf(granted);
 
-    expect(policy).toEqual({
-      control: false,
-      clipboard: false,
-      resizeLocked: true,
-    });
-    expect(capabilitiesOfPolicy(policy)).toEqual({
-      control: false,
-      clipboard: false,
-    });
+    expect(policy).toEqual({ ...granted, resizeLocked: false });
+    expect(capabilitiesOfPolicy(policy)).toEqual(granted);
   });
 
   it('tells whether what is wanted is within what is held', () => {
