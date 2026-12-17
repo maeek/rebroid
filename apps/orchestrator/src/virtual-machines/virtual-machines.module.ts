@@ -18,6 +18,7 @@ import { InventoryReadModel } from './inventory/inventory-read-model.service';
 import { MACHINE_OWNERSHIP } from './inventory/machine-ownership';
 import { MACHINE_ACTION_JOURNAL } from './lifecycle/machine-actions';
 import { MachineClaims } from './lifecycle/machine-claims.service';
+import { VirtualMachinePowerScheduledTaskActions } from './lifecycle/virtual-machine-power-scheduled-task-actions';
 import { VirtualMachineLifecycleService } from './lifecycle/virtual-machine-lifecycle.service';
 import { MachineMetadataService } from './metadata/machine-metadata.service';
 import { MachineMetadataStore } from './metadata/machine-metadata.store';
@@ -67,6 +68,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     MachineActivityRecorder,
     { provide: MACHINE_ACTION_JOURNAL, useExisting: MachineActivityRecorder },
     VirtualMachineLifecycleService,
+    VirtualMachinePowerScheduledTaskActions,
     VirtualMachineEventStreamService,
   ],
 })
