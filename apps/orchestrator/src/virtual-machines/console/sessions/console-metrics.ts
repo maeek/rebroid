@@ -7,6 +7,7 @@ import type { ConsoleDirection } from './console-pipe';
 export type ConsoleMintOutcome =
   | 'minted'
   | 'unavailable_state'
+  | 'revoked'
   | 'setup_required'
   | 'restart_required'
   | 'unreachable'

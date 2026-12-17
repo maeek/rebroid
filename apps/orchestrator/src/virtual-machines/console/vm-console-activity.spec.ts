@@ -9,6 +9,7 @@ import {
   lifecycleMachines as machines,
   openLifecycleWorld,
 } from '../testing/lifecycle-world';
+import { ConsoleAutomationState } from './automation/console-automation-state';
 import { VmConsoleService } from './vm-console.service';
 
 const [seedA, seedB] = seedHosts(['a', 'b']);
@@ -43,6 +44,7 @@ describe('console setup activity', () => {
       world.lifecycle,
       world.model,
       world.metadata,
+      new ConsoleAutomationState(),
     );
     await world.flush();
   });

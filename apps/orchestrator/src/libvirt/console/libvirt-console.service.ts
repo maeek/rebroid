@@ -198,7 +198,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
         stream.destroy();
         throw error;
       }
-      return { stream, password: vnc.password };
+      return { stream, password: vnc.password, transport: 'ssh' };
     }
     const socketPath = await this.reachablePath(vnc.socketPath);
     const stream = await connectUnixSocket(
@@ -222,7 +222,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
       stream.destroy();
       throw error;
     }
-    return { stream, password: vnc.password };
+    return { stream, password: vnc.password, transport: 'local' };
   }
 
   /**

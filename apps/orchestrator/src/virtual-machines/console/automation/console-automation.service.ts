@@ -1,12 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { RfbClient, RfbTimeoutError } from '@rebroid/rfb';
+import { RfbClient, RfbTimeoutError, encoding } from '@rebroid/rfb';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import {
   LIBVIRT_CONSOLE,
   type LibvirtConsolePort,
 } from '../../../libvirt/contracts/libvirt-console.port';
-import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
+import {
+  isHostId,
+  isMachineUuid,
+  type MachineRef,
+} from '../../../libvirt/contracts/libvirt-host';
 import {
   VmConsoleAutomationError,
   type VmConsoleAcquireOptions,
@@ -19,8 +23,10 @@ import { MachineMetadataService } from '../../metadata/machine-metadata.service'
 import { ConsoleMetrics } from '../sessions/console-metrics';
 import { consolePipeLimits } from '../sessions/console-pipe';
 import { ConsoleSessionService } from '../sessions/console-session.service';
+import type { ConsoleRunWatch } from '../sessions/console-run-watch';
 import {
   AutomationConnection,
+  validPacing,
   type AutomationLease,
 } from './console-automation-connection';
 import { ConsoleAutomationState } from './console-automation-state';
@@ -67,6 +73,12 @@ const endReasonOf = (reason: unknown): VmConsoleEndReason => {
   }
 };
 
+/** Raw locally, where bytes are free; ZRLE over SSH, where they are not. */
+const pixelEncodingsOf = (transport: 'local' | 'ssh'): readonly number[] =>
+  transport === 'local'
+    ? [encoding.raw, encoding.copyRect, encoding.zrle, encoding.zlib]
+    : [encoding.zrle, encoding.zlib, encoding.copyRect, encoding.raw];
+
 const validResolution = (resolution: VmConsoleResolution) =>
   [resolution.width, resolution.height].every(
     (size) => Number.isInteger(size) && size >= 1 && size <= maxDimension,
@@ -108,15 +120,35 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
   ) {}
 
   async acquire(
-    ref: MachineRef,
+    machine: MachineRef,
     options: VmConsoleAcquireOptions,
   ): Promise<VmConsoleLease> {
     const { signal } = options;
     signal?.throwIfAborted();
+    if (!isHostId(machine.hostId) || !isMachineUuid(machine.uuid)) {
+      throw new VmConsoleAutomationError(
+        'invalid_argument',
+        'The machine reference is not valid.',
+      );
+    }
+    // Events, holds and shared connections all compare the lower-case UUID.
+    const ref: MachineRef = {
+      hostId: machine.hostId,
+      uuid: machine.uuid.toLowerCase(),
+    };
     if (!validResolution(options.resolution)) {
       throw new VmConsoleAutomationError(
         'invalid_argument',
         `The resolution must be whole numbers from 1 to ${maxDimension}.`,
+      );
+    }
+    if (
+      (options.viewerInput !== 'allow' && options.viewerInput !== 'block') ||
+      (options.keyPacingMs !== undefined && !validPacing(options.keyPacingMs))
+    ) {
+      throw new VmConsoleAutomationError(
+        'invalid_argument',
+        'The viewer input must be allow or block, and the key pacing from 0 to 1000 milliseconds.',
       );
     }
     if (!this.features.isEnabled(feature)) {
@@ -220,6 +252,7 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
     const { ref, controller, resolution } = entry;
     const { signal } = controller;
     let unwatch: (() => void) | undefined;
+    let watch: ConsoleRunWatch | undefined;
     let announced = false;
     let counted = false;
     let client: RfbClient | undefined;
@@ -232,7 +265,23 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
       }
     };
     try {
+      // Bound to the machine before the first await, so an event during the open ends it too.
+      // The run is not known yet: the watch ends with any event for the machine until it is.
+      watch = {
+        hostId: ref.hostId,
+        uuid: ref.uuid,
+        domainId: null,
+        end: (reason) => controller.abort(reason),
+      };
+      unwatch = this.sessions.watchRun(watch);
       const info = await this.consoles.getConsoleInfo(ref, signal);
+      signal.throwIfAborted();
+      if (!this.features.isEnabled(feature)) {
+        throw new VmConsoleAutomationError(
+          'feature_disabled',
+          'Virtual machines are turned off.',
+        );
+      }
       if (info.domainId === null) {
         throw unavailable('The machine is not running.');
       }
@@ -240,17 +289,11 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
         throw unavailable('The console of this machine is not ready.');
       }
       const { domainId } = info;
-      // Bound to the run before it opens, so an event during the open ends it too.
-      unwatch = this.sessions.watchRun({
-        hostId: ref.hostId,
-        uuid: ref.uuid,
-        domainId,
-        end: (reason) => controller.abort(reason),
-      });
-      signal.throwIfAborted();
+      watch.domainId = domainId;
       const vnc = await this.consoles.openVnc(ref, domainId, signal);
       client = await RfbClient.connect(vnc.stream, {
         ...(vnc.password === null ? {} : { password: vnc.password }),
+        pixelEncodings: pixelEncodingsOf(vnc.transport),
         signal,
       });
       signal.throwIfAborted();

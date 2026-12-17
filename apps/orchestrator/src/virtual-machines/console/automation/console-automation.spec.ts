@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
   clipboardFlag,
+  encoding,
   encodeKeyEvent,
   encodePointerEvent,
   encodeSetDesktopSize,
@@ -891,6 +892,158 @@ describe('automation console (Seam 1)', () => {
 
       const next = await acquire();
       expect(next.mode).toBe('native');
+    });
+  });
+
+  describe('the review fixes', () => {
+    it('treats an upper-case UUID as the machine: one connection, the lock, and the end events', async () => {
+      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      server();
+      const upper = { ...ref, uuid: ref.uuid.toUpperCase() };
+
+      const first = await acquire({ viewerInput: 'block' }, upper);
+      const second = await acquire({}, ref);
+
+      expect(opens).toHaveBeenCalledTimes(1);
+      expect(w.automationState.holdOf(ref)).toEqual({
+        resizeLocked: true,
+        blockInput: true,
+      });
+      w.fake.forceOffMachine(ref.hostId, ref.uuid);
+      await w.flush();
+      await expect(first.ended).resolves.toBe('machine_stopped');
+      await expect(second.ended).resolves.toBe('machine_stopped');
+    });
+
+    it('refuses a reference that is not a machine', async () => {
+      expect(await codeOf(acquire({}, { ...ref, uuid: 'not-a-uuid' }))).toBe(
+        'invalid_argument',
+      );
+      expect(await codeOf(acquire({}, { hostId: 'a/b', uuid: ref.uuid }))).toBe(
+        'invalid_argument',
+      );
+    });
+
+    it('refuses bad options before it opens the console', async () => {
+      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      server();
+
+      for (const keyPacingMs of [-1, 1_001, Number.NaN]) {
+        expect(await codeOf(acquire({ keyPacingMs }))).toBe('invalid_argument');
+      }
+      expect(
+        await codeOf(acquire({ viewerInput: 'maybe' as unknown as 'allow' })),
+      ).toBe('invalid_argument');
+
+      expect(opens).not.toHaveBeenCalled();
+      expect(w.automationState.viewOf(ref).automation).toBe('idle');
+    });
+
+    it('does not open the console when virtual machines were turned off while it read the console info', async () => {
+      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      server();
+      const read = w.consolePort.getConsoleInfo.bind(w.consolePort);
+      jest
+        .spyOn(w.consolePort, 'getConsoleInfo')
+        .mockImplementationOnce(async (target, signal) => {
+          const info = await read(target, signal);
+          // The flag changes without the feature's own notification having been seen yet.
+          w.features.enabled = false;
+          return info;
+        });
+
+      expect(await codeOf(acquire())).toBe('feature_disabled');
+
+      expect(opens).not.toHaveBeenCalled();
+      expect(w.automationState.viewOf(ref).automation).toBe('idle');
+    });
+
+    it('ends an open that a stop event interrupts before the run is known', async () => {
+      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      server();
+      const read = w.consolePort.getConsoleInfo.bind(w.consolePort);
+      jest
+        .spyOn(w.consolePort, 'getConsoleInfo')
+        .mockImplementationOnce(async (target, signal) => {
+          const info = await read(target, signal);
+          w.service.closeForMachine(ref, 'machine_stopped');
+          return info;
+        });
+
+      expect(await codeOf(acquire())).toBe('console_unavailable');
+
+      expect(opens).not.toHaveBeenCalled();
+    });
+
+    it('offers Raw first to a local machine and ZRLE first over SSH', async () => {
+      const fake = server();
+      const lease = await acquire();
+      const offered = fake.messages.flatMap((message) =>
+        message.type === 'setEncodings' ? [message.encodings] : [],
+      );
+      expect(offered[0]?.slice(0, 2)).toEqual([
+        encoding.raw,
+        encoding.copyRect,
+      ]);
+      await lease.release();
+
+      const open = jest.spyOn(w.consolePort, 'openVnc');
+      const remote = server({}, machines.ci);
+      open.mockImplementationOnce(async (...args) => ({
+        ...(await w.consolePort.openVnc(...args)),
+        transport: 'ssh',
+      }));
+      await acquire({}, machines.ci);
+      const sshOffered = remote.messages.flatMap((message) =>
+        message.type === 'setEncodings' ? [message.encodings] : [],
+      );
+      expect(sshOffered[0]?.[0]).toBe(encoding.zrle);
+    });
+
+    it('stops a screenshot that waits when its signal aborts', async () => {
+      const fake = server();
+      const lease = await acquire();
+      // The guest never goes quiet, so the screenshot would wait for its timeout.
+      const timer = setInterval(
+        () =>
+          fake.sendFramebufferUpdate([
+            { x: 0, y: 0, width: 1, height: 1, data: red(1, 1) },
+          ]),
+        2,
+      );
+      stops.push(() => clearInterval(timer));
+      const controller = new AbortController();
+
+      const shot = lease.screenshot(controller.signal);
+      controller.abort(new Error('enough'));
+
+      await expect(shot).rejects.toThrow('enough');
+    });
+
+    it('stops a clipboard call that waits its turn when its signal aborts, and sends nothing for it', async () => {
+      const fake = server();
+      pump('guest text');
+      const lease = await acquire();
+      const board = await lease.clipboard();
+      const controller = new AbortController();
+      // Occupies the input queue while the clipboard calls wait.
+      const holding = lease.keys([{ code: 'KeyA', down: true }]);
+
+      const read = board?.read(controller.signal);
+      const write = board?.write('never sent', controller.signal);
+      controller.abort(new Error('enough'));
+
+      await expect(read).rejects.toThrow('enough');
+      await expect(write).rejects.toThrow('enough');
+      await holding;
+      await w.flush();
+      expect(
+        fake.messages.some(
+          (message) =>
+            message.type === 'clientCutText' &&
+            message.raw.includes(Buffer.from('never sent')),
+        ),
+      ).toBe(false);
     });
   });
 });

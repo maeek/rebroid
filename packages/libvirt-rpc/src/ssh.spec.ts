@@ -532,6 +532,49 @@ describe("connectSsh", () => {
     assert.equal(sshConnections.length, 0);
   });
 
+  describe("the vendor check", () => {
+    const strictVendorOf = async (open: () => Promise<unknown>) => {
+      const seen: unknown[] = [];
+      const connect = Client.prototype.connect;
+      const spy = mock.method(
+        Client.prototype,
+        "connect",
+        function (this: Client, config: { strictVendor?: boolean }) {
+          seen.push(config.strictVendor);
+          return connect.call(this, config as never);
+        },
+      );
+      try {
+        const opened = await open();
+        if (opened && typeof opened === "object" && "close" in opened) {
+          await (opened as { close(): Promise<void> }).close();
+        }
+      } finally {
+        spy.mock.restore();
+      }
+      return seen;
+    };
+
+    it("is turned off for a session only", async () => {
+      assert.deepEqual(await strictVendorOf(() => openSshSession(target())), [
+        false,
+      ]);
+    });
+
+    it("keeps ssh2's default for the libvirt connection", async () => {
+      writeExecutable(
+        join(remoteBin, "virt-ssh-helper"),
+        stubRelay(join(directory, "helper.json"), socketPath),
+      );
+      assert.deepEqual(
+        await strictVendorOf(() =>
+          connectSsh(target(), { uri: "test:///default" }),
+        ),
+        [true],
+      );
+    });
+  });
+
   describe("openSshSession", () => {
     const relayTo = (accept: () => Duplex, path: string) => {
       const channel = accept();

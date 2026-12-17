@@ -49,4 +49,11 @@ describe('suggestedSshdConfig', () => {
       ].join('\n'),
     );
   });
+
+  it.each(['', ' ', 'a b', 'root\nMatch All', '-x', 'a;b'])(
+    'refuses %j as the SSH user instead of printing a broken block',
+    (username) => {
+      expect(() => suggestedSshdConfig(username)).toThrow(RangeError);
+    },
+  );
 });

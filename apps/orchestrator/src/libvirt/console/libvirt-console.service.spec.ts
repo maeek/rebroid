@@ -348,8 +348,9 @@ describe('LibvirtConsoleService', () => {
       );
 
     it('returns a stream to the socket and no password', async () => {
-      const { stream, password } = await service.openVnc(REF, 3);
+      const { stream, password, transport } = await service.openVnc(REF, 3);
       expect(password).toBeNull();
+      expect(transport).toBe('local');
       expect(await read(stream)).toBe('RFB');
       stream.destroy();
       // The secure flag is how the password is read; the run is checked again after connecting.
@@ -437,6 +438,7 @@ describe('LibvirtConsoleService', () => {
       it('opens a channel to the path in the live XML, as it is, outside the local mounts', async () => {
         const opened = await service.openVnc(REF, 3);
         expect(opened.password).toBeNull();
+        expect(opened.transport).toBe('ssh');
         expect(ssh.openChannel).toHaveBeenCalledWith(
           'local',
           '/var/lib/libvirt/qemu/domain-3-console-test/vnc.sock',

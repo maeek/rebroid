@@ -251,6 +251,8 @@ export class SshConsoleSessions implements OnModuleInit, OnModuleDestroy {
       entry.session = session;
       this.metrics.consoleSshSession(hostId, true);
       void session.closed.then(() => this.dropSession(hostId, entry, session));
+      // Every opener may have given up while this ran: nobody else would arm the idle close.
+      this.idleIfUnused(hostId, entry);
       return session;
     } finally {
       entry.opening = null;

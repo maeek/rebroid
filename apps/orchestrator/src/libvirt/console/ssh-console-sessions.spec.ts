@@ -360,6 +360,25 @@ describe('SshConsoleSessions', () => {
     expect(sessions).toHaveLength(1);
   });
 
+  it('closes a session 60 s after it opened when every opener had given up by then', async () => {
+    const { service, opened, sessions } = setup();
+    let release!: () => void;
+    opened.gate = new Promise<void>((resolve) => (release = resolve));
+    const controller = new AbortController();
+    const aborted = service.openChannel('h', PATH, controller.signal);
+    controller.abort(new Error('left'));
+    await expect(aborted).rejects.toThrow('left');
+
+    release();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(sessions).toHaveLength(1);
+    expect(service.status('h').sshSession).toBe('idle');
+    await jest.advanceTimersByTimeAsync(CONSOLE_SSH_IDLE_MS - 1);
+    expect(sessions[0].closeCalls).toBe(0);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(sessions[0].closeCalls).toBe(1);
+  });
+
   it('closes the session and its channels when the host is disabled, and forgets its failure', async () => {
     const { service, sessions, listeners } = setup();
     const channel = await service.openChannel('h', PATH);

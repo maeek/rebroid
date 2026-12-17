@@ -1020,7 +1020,11 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       password: vnc.password,
     });
     if (host.kind !== 'local') this.#countSshChannel(ref.hostId, stream);
-    return { stream, password: vnc.password };
+    return {
+      stream,
+      password: vnc.password,
+      transport: host.kind === 'local' ? 'local' : 'ssh',
+    };
   }
 
   #countSshChannel(hostId: HostId, stream: Duplex) {

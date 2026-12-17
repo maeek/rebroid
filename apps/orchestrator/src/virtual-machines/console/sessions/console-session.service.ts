@@ -17,6 +17,10 @@ import type { BrowserCredentials } from '../../../browser-access/browser-credent
 import { errorBody } from '../../../common/errors/error-body';
 import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
 import { LibvirtAdapterError } from '../../../libvirt/contracts/libvirt-error';
+import {
+  LIBVIRT_HOSTS,
+  type LibvirtHostsPort,
+} from '../../../libvirt/contracts/libvirt-hosts.port';
 import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
 import {
   LIBVIRT_CONSOLE,
@@ -191,6 +195,7 @@ export class ConsoleSessionService
     private readonly activity: MachineActivityRecorder,
     private readonly metrics: ConsoleMetrics,
     private readonly automation: ConsoleAutomationState,
+    @Inject(LIBVIRT_HOSTS) private readonly hosts: LibvirtHostsPort,
   ) {}
 
   onModuleInit() {
@@ -199,6 +204,12 @@ export class ConsoleSessionService
       this.model.subscribe((event) => this.onReadEvent(event)),
       this.features.subscribe(() => {
         if (!this.features.isEnabled(feature)) this.closeAll('revoked');
+      }),
+      // A host that is disabled or removed has no console transport left. Turning the feature off disables every host too, and closes with `revoked` above.
+      this.hosts.subscribe((hostId, state) => {
+        if (state.state === 'disabled' && this.features.isEnabled(feature)) {
+          this.closeForHost(hostId, 'upstream_failed');
+        }
       }),
     );
   }
@@ -306,7 +317,7 @@ export class ConsoleSessionService
       );
     }
     if (attempt.revoked || !this.features.isEnabled(feature)) {
-      this.metrics.mint('unavailable_state');
+      this.metrics.mint('revoked');
       throw new ForbiddenException(
         errorBody('forbidden', 'Console access was revoked.', {
           statusCode: 403,
@@ -596,31 +607,30 @@ export class ConsoleSessionService
 
   /** After a host's events resynced: a machine in a different run, or gone, ends its consoles. */
   private async recheckRuns(hostId: string) {
-    const checked = new Map<string, number>();
+    const uuids = new Set<string>();
     const sessions = [...this.active.keys(), ...this.store.pending(() => true)];
-    for (const session of [...sessions, ...this.watches]) {
-      if (session.hostId === hostId)
-        checked.set(session.uuid, session.domainId);
+    for (const bound of [...sessions, ...this.watches]) {
+      if (bound.hostId === hostId) uuids.add(bound.uuid);
     }
-    for (const [uuid, domainId] of checked) {
+    for (const uuid of uuids) {
       try {
         const info = await this.consoles.getConsoleInfo({ hostId, uuid });
-        if (info.domainId !== domainId) {
-          this.closeWhere(
-            (session) =>
-              session.hostId === hostId &&
-              session.uuid === uuid &&
-              session.domainId === domainId,
-            'machine_stopped',
-          );
-          this.endWatches(
-            (watch) =>
-              watch.hostId === hostId &&
-              watch.uuid === uuid &&
-              watch.domainId === domainId,
-            'machine_stopped',
-          );
-        }
+        // Everything of the machine bound to another run than the live one ends.
+        this.closeWhere(
+          (session) =>
+            session.hostId === hostId &&
+            session.uuid === uuid &&
+            session.domainId !== info.domainId,
+          'machine_stopped',
+        );
+        this.endWatches(
+          (watch) =>
+            watch.hostId === hostId &&
+            watch.uuid === uuid &&
+            watch.domainId !== null &&
+            watch.domainId !== info.domainId,
+          'machine_stopped',
+        );
       } catch (error) {
         if (error instanceof LibvirtAdapterError && error.kind === 'NotFound') {
           this.closeForMachine({ hostId, uuid }, 'machine_stopped');

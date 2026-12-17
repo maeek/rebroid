@@ -82,6 +82,8 @@ export interface OpenedVnc {
   stream: Duplex;
   /** The VNC password set on the machine, or null. Never log or return it past the pipe. */
   password: string | null;
+  /** How the stream reaches the machine: a local socket, or a channel over an SSH host. No host details. */
+  transport: 'local' | 'ssh';
 }
 
 /**
