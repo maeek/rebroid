@@ -62,9 +62,12 @@ export interface FakeRfbServerOptions {
   resize?: FakeResizeBehavior;
   /**
    * Behave like QEMU toward an RfbClient: the first FramebufferUpdateRequest
-   * after a SetEncodings is answered with one update holding the pseudo
-   * rectangles the client announced (the QEMU Extended Key Event
-   * acknowledgement, the initial ExtendedDesktopSize) and a black Raw frame.
+   * after a SetEncodings is answered the way QEMU 10 does: a client that
+   * announced ExtendedDesktopSize gets one ExtendedDesktopSize rectangle
+   * (reason 0, status 0) and no pixels, after the QEMU Extended Key Event
+   * acknowledgement when it announced that (QEMU sends the two as separate
+   * updates; here they share one so a client sees both at once). Without
+   * the pseudo-encoding a black Raw frame comes at once.
    * Off by default, so earlier tests keep seeing only what they script.
    */
   qemuLike?: boolean;
@@ -310,6 +313,21 @@ export const createFakeRfbServer = (
     });
   };
 
+  const blackRect = (): FakeRect => ({
+    x: 0,
+    y: 0,
+    width,
+    height,
+    data: Buffer.alloc(width * height * bytesPerPixel(pixelFormat)),
+  });
+
+  /**
+   * The first answer to a FramebufferUpdateRequest, as QEMU gives it: the
+   * a client that announced ExtendedDesktopSize gets that rectangle (reason
+   * 0, status 0) and no pixels: the framebuffer starts black and tests send
+   * what else they need. A client that did not announce it gets a black
+   * frame at once.
+   */
   const announce = (connection: Connection) => {
     const rects: FakeRect[] = [];
     if (
@@ -326,15 +344,10 @@ export const createFakeRfbServer = (
     }
     if (connection.advertised.includes(encoding.extendedDesktopSize)) {
       rects.push(extendedDesktopSizeRect({ width, height }));
+      connection.stream.write(framebufferUpdate(rects));
+      return;
     }
-    rects.push({
-      x: 0,
-      y: 0,
-      width,
-      height,
-      data: Buffer.alloc(width * height * bytesPerPixel(pixelFormat)),
-    });
-    connection.stream.write(framebufferUpdate(rects));
+    connection.stream.write(framebufferUpdate([...rects, blackRect()]));
   };
 
   const onMessage = (connection: Connection, message: ClientMessage) => {

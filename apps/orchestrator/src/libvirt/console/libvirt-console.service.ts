@@ -56,7 +56,8 @@ const parseOrFail = (xml: string): ConsoleXmlFacts => {
     return readConsoleXml(xml);
   } catch (error) {
     if (!(error instanceof XmlParseError)) throw error;
-    logger.warn(`A machine's XML could not be read: ${rawErrorDetail(error)}`);
+    // The XML holds the VNC password: the parser's text is not logged.
+    logger.warn("A machine's XML could not be read.");
     throw new LibvirtAdapterError('Failed');
   }
 };
@@ -160,9 +161,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
       return editConsoleXml(xml, host);
     } catch (error) {
       if (!(error instanceof XmlParseError)) throw error;
-      logger.warn(
-        `A machine's XML could not be edited: ${rawErrorDetail(error)}`,
-      );
+      logger.warn("A machine's XML could not be edited.");
       throw new LibvirtAdapterError('Failed');
     }
   }
