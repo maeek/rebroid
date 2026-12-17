@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { IconUpload } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -43,15 +43,18 @@ export function OperatorApksClient({
   canCreate = false,
   canUpload = false,
   canPublish = false,
+  views,
   loading = false
 }: {
   entries: ApkChoice[]
   canCreate?: boolean
   canUpload?: boolean
   canPublish?: boolean
+  views?: ReactNode
   loading?: boolean
 }) {
   const t = useTranslations('applications.apks.catalog')
+  const tRegistry = useTranslations('applications.apks.registry')
   const tAudience = useTranslations('applications.apks.audience')
   const failureText = useFailureText()
   const formatters = useFormatters()
@@ -98,7 +101,7 @@ export function OperatorApksClient({
   const searchApks = (text: string) => {
     const query = text.trim().toLowerCase()
     return matchingApks(query).map(row => {
-      const href = `/apks?${new URLSearchParams({ apk: row.id })}`
+      const href = `/registry?${new URLSearchParams({ apk: row.id })}`
       const fields = [row.originalName, row.displayName, row.packageName, row.sha256]
       const title = row.displayName ?? row.originalName
       const match = fields.find(value => value && value !== title && value.toLowerCase().includes(query))
@@ -121,7 +124,8 @@ export function OperatorApksClient({
             className='gap-2'
           >
             <PageHeader
-              title={t('title')}
+              title={tRegistry('title')}
+              meta={views}
               breadcrumbTools={toolbar}
               actions={
                 <>

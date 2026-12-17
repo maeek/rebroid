@@ -40,7 +40,6 @@
     },
     "refreshFailed": "Nie udało się odświeżyć plików APK",
     "library": {
-      "section": "Administracja",
       "title": "Przegląd plików APK",
       "loadFailed": "Nie udało się wczytać przesłanych plików APK.",
       "backToDevices": "Przejdź do maszyn",
@@ -139,6 +138,14 @@
         "block": "Zablokuj plik APK",
         "unblock": "Odblokuj plik APK",
         "delete": "Usuń plik"
+      }
+    },
+    "registry": {
+      "title": "Rejestr",
+      "views": {
+        "label": "Sekcja rejestru",
+        "library": "Biblioteka APK",
+        "review": "Przegląd"
       }
     },
     "catalog": {

@@ -54,7 +54,7 @@ export function ProtectedNavigation({
     items: group.items.filter(item => item.href !== group.href && item.href !== '/platform')
   }))
   const workflow = items.find(item => item.href.startsWith('/automations'))
-  const admin = items.find(item => item.href.startsWith('/admin'))
+  const admin = items.find(item => item.administration)
   const active = (href: string) => adminDestinationActive(pathname, href)
   const activeGroup = groups.find(group => group.items.some(item => active(item.href)))?.id
   // The group that opened for the current page stays open after the person moves on.
@@ -108,7 +108,7 @@ export function ProtectedNavigation({
               onStarted={() => void recentAppsQuery.mutate()}
             />
           ))}
-        {items.filter(item => item.href === '/apks').map(item => link(item))}
+        {items.filter(item => item.href === '/registry').map(item => link(item))}
       </ul>
       {workflow && (
         <>

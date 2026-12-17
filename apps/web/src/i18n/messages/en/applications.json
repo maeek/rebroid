@@ -40,7 +40,6 @@
     },
     "refreshFailed": "Could not refresh APKs",
     "library": {
-      "section": "Administration",
       "title": "APK review",
       "loadFailed": "Could not load uploaded APKs.",
       "backToDevices": "Go to machines",
@@ -139,6 +138,14 @@
         "block": "Block APK",
         "unblock": "Unblock APK",
         "delete": "Delete file"
+      }
+    },
+    "registry": {
+      "title": "Registry",
+      "views": {
+        "label": "Registry section",
+        "library": "APK library",
+        "review": "Review"
       }
     },
     "catalog": {

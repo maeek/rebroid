@@ -35,7 +35,11 @@ describe('legacy Machines redirects', () => {
     ['/devices/external/phone-1', '/machines/external/phone-1'],
     ['/devices/external/phone-1?view=connection', '/machines/external/phone-1?view=connection'],
     ['/devices/app-1', '/machines/android/app-1'],
-    ['/devices/app-1?view=workflows&run=r1', '/machines/android/app-1?view=workflows&run=r1']
+    ['/devices/app-1?view=workflows&run=r1', '/machines/android/app-1?view=workflows&run=r1'],
+    ['/apks', '/registry'],
+    ['/apks?apk=apk-1', '/registry?apk=apk-1'],
+    ['/admin/apk-review', '/registry?view=review'],
+    ['/admin/apk-review?status=blocked&app=app-1', '/registry?view=review&status=blocked&app=app-1']
   ])('sends %s permanently to %s', (from, to) => {
     expect(resolveRedirect(from)).toEqual({ destination: to, permanent: true })
   })

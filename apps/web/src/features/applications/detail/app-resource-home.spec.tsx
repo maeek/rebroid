@@ -105,10 +105,10 @@ describe('AppResourceHome', () => {
     })
     render(<AppResourceHome view='overview' />)
     const file = screen.queryByRole('link', { name: 'stockroom.apk' })
-    if (canUse && !foreign) expect(file).toHaveAttribute('href', `/apks?apk=${uploadedApkId}`)
+    if (canUse && !foreign) expect(file).toHaveAttribute('href', `/registry?apk=${uploadedApkId}`)
     else expect(file).toBeNull()
     const review = screen.queryByRole('link', { name: 'Review APK' })
-    if (canReview) expect(review).toHaveAttribute('href', `/admin/apk-review?app=${id}`)
+    if (canReview) expect(review).toHaveAttribute('href', `/registry?view=review&app=${id}`)
     else expect(review).toBeNull()
   })
   it('leaves a steady lifecycle state in the heading without repeating it in a notice', () => {

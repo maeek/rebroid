@@ -182,14 +182,14 @@ export const AppConfigurationSummary = ({
               app?.uploadedApkId && app.apkOriginalName ? (
                 <span className='grid justify-items-start gap-1'>
                   {allowApkBrowsing ? (
-                    <ResourceLink href={`/apks?apk=${encodeURIComponent(app.uploadedApkId)}`}>
+                    <ResourceLink href={`/registry?apk=${encodeURIComponent(app.uploadedApkId)}`}>
                       {app.apkOriginalName}
                     </ResourceLink>
                   ) : (
                     app.apkOriginalName
                   )}
                   {canReviewApks && (
-                    <ResourceLink href={`/admin/apk-review?app=${encodeURIComponent(app.id)}`}>
+                    <ResourceLink href={`/registry?${new URLSearchParams({ view: 'review', app: app.id })}`}>
                       {t('reviewApk')}
                     </ResourceLink>
                   )}

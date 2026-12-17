@@ -47,7 +47,7 @@ it('retains the page-wide drag overlay across child elements and privately uploa
   const dataTransfer = { types: ['Files'], files: [blocked, ignored, accepted] }
   fireEvent.dragEnter(window, { dataTransfer })
   expect(screen.getByText('Drop APKs to upload')).toBeVisible()
-  fireEvent.dragEnter(screen.getByRole('heading', { name: 'APK library' }), { dataTransfer })
+  fireEvent.dragEnter(screen.getByRole('heading', { name: 'Registry' }), { dataTransfer })
   fireEvent.dragLeave(window, { dataTransfer })
   expect(screen.getByText('Drop APKs to upload')).toBeVisible()
 
@@ -167,7 +167,7 @@ it('lets the operator add and remove dropped files inside the dialog before uplo
 })
 
 it('allows a create-only operator to use a shared exact file without publication or upload', () => {
-  window.history.replaceState(null, '', '/apks?apk=apk-1')
+  window.history.replaceState(null, '', '/registry?apk=apk-1')
   render(
     <OperatorApksClient
       entries={[published]}
