@@ -1,19 +1,12 @@
 import { ValidationPipe } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
 import {
   FastifyAdapter,
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
-import {
-  SharedSecretGuard,
-  secretHeaderName,
-} from '../../security/shared-secret.guard';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { VmConsoleRevocationController } from './vm-console-revocation.controller';
 
-const secret = 'service-secret-for-the-test';
 const url = '/virtual-machines/console/sessions/revoke';
 
 describe('VmConsoleRevocationController', () => {
@@ -24,15 +17,7 @@ describe('VmConsoleRevocationController', () => {
     sessions.revokeForUsers.mockReset().mockReturnValue(3);
     const module = await Test.createTestingModule({
       controllers: [VmConsoleRevocationController],
-      providers: [
-        { provide: ConsoleSessionService, useValue: sessions },
-        {
-          provide: ConfigService,
-          useValue: new ConfigService({ app: { sharedSecret: secret } }),
-        },
-        SharedSecretGuard,
-        { provide: APP_GUARD, useExisting: SharedSecretGuard },
-      ],
+      providers: [{ provide: ConsoleSessionService, useValue: sessions }],
     }).compile();
     server = module.createNestApplication<NestFastifyApplication>(
       new FastifyAdapter(),
@@ -50,13 +35,9 @@ describe('VmConsoleRevocationController', () => {
 
   afterEach(() => server.close());
 
-  const revoke = (payload: unknown, headers: Record<string, string> = {}) =>
-    server.inject({
-      method: 'POST',
-      url,
-      headers: { [secretHeaderName]: secret, ...headers },
-      payload: payload as object,
-    });
+  // The shared secret is the platform's global guard; app.module.spec covers it for this route.
+  const revoke = (payload: unknown) =>
+    server.inject({ method: 'POST', url, payload: payload as object });
 
   it('revokes the accounts and answers how many consoles and sessions closed', async () => {
     const response = await revoke({ ownerUserIds: ['alice', 'bob'] });
@@ -64,21 +45,6 @@ describe('VmConsoleRevocationController', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ revoked: 3 });
     expect(sessions.revokeForUsers).toHaveBeenCalledWith(['alice', 'bob']);
-  });
-
-  it.each([
-    ['missing', {}],
-    ['wrong', { [secretHeaderName]: 'not-the-secret' }],
-  ])('refuses a request whose shared secret is %s', async (_label, headers) => {
-    const response = await server.inject({
-      method: 'POST',
-      url,
-      headers,
-      payload: { ownerUserIds: ['alice'] },
-    });
-
-    expect(response.statusCode).toBe(401);
-    expect(sessions.revokeForUsers).not.toHaveBeenCalled();
   });
 
   it.each([

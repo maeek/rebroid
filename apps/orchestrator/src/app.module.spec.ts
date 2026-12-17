@@ -110,6 +110,41 @@ describe('AppModule', () => {
     }
   });
 
+  it('serves the console revocation behind the shared secret, whether or not virtual machines are on', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<NestFastifyApplication>(
+      createFastifyAdapter(),
+    );
+    await configureFastifyPlatform(app);
+    await app.init();
+    const url = '/api/v1/virtual-machines/console/sessions/revoke';
+    const payload = { ownerUserIds: ['alice'] };
+
+    expect(
+      (await app.inject({ method: 'POST', url, payload })).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url,
+          payload,
+          headers: { 'x-orchestrator-secret': 'wrong' },
+        })
+      ).statusCode,
+    ).toBe(401);
+    const revoked = await app.inject({
+      method: 'POST',
+      url,
+      payload,
+      headers: { 'x-orchestrator-secret': 'test-secret' },
+    });
+    expect(revoked.statusCode).toBe(200);
+    expect(revoked.json()).toEqual({ revoked: 0 });
+  });
+
   it('serves the backup API behind the shared secret', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
