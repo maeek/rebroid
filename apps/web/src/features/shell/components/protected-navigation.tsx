@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { IconCalendarTime, IconHistory, IconLayoutDashboard, IconSchema } from '@tabler/icons-react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import {
@@ -89,7 +90,7 @@ export function ProtectedNavigation({
       <SectionHeader
         title={t('sections.machines')}
         variant={variant}
-        actionHref={initialUser.canCreateApp || enrollment ? '/machines/new/android' : undefined}
+        actionHref={addDeviceAction(Boolean(initialUser.canCreateApp), Boolean(enrollment))?.href}
         actionLabel={t('addMachine')}
         onNavigate={onNavigate}
       />

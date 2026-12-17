@@ -984,14 +984,14 @@
       "quickAction": "{action} — {name}"
     },
     "chooser": {
-      "title": "Dodaj urządzenie",
-      "options": "Sposoby dodania urządzenia",
+      "title": "Nowa maszyna",
+      "options": "Rodzaje maszyn",
       "managed": {
-        "title": "Utwórz urządzenie wirtualne",
-        "description": "Uruchom nowe środowisko Androida zarządzane przez Rebroid. Możesz wybrać APK do zainstalowania."
+        "title": "Urządzenie z Androidem",
+        "description": "Utwórz zarządzane środowisko Androida w Rebroid. Możesz wybrać APK do zainstalowania."
       },
       "external": {
-        "title": "Połącz istniejące urządzenie",
+        "title": "Urządzenie zewnętrzne",
         "description": "Zarejestruj telefon z Androidem lub maszynę wirtualną, które już masz, a potem zweryfikuj połączenie."
       }
     }

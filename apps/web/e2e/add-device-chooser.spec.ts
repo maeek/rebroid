@@ -6,10 +6,10 @@ test('device setup choices retain their layout while loading and fit the phone',
 }, testInfo) => {
   if (!isMobile) await page.setViewportSize({ width: 1680, height: 900 })
   await page.goto('/skeleton-contract-test?editor=add-device')
-  const group = page.getByRole('group', { name: 'Device setup options' })
-  const managed = group.getByRole('link', { name: 'Create virtual device' })
-  const external = group.getByRole('link', { name: 'Connect existing device' })
-  await expect(managed).toHaveAttribute('href', '/machines/new/android?kind=managed')
+  const group = page.getByRole('group', { name: 'Machine kinds' })
+  const managed = group.getByRole('link', { name: 'Android device' })
+  const external = group.getByRole('link', { name: 'External device' })
+  await expect(managed).toHaveAttribute('href', '/machines/new/android')
   await expect(external).toHaveAttribute('href', '/machines/new/android?kind=external')
   await expect(managed.locator('img')).toHaveAttribute('src', '/illustrations/device-frame.webp')
   await expect.poll(() => managed.locator('img').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(384)
@@ -17,8 +17,8 @@ test('device setup choices retain their layout while loading and fit the phone',
   const card = (await managed.boundingBox())!
   const next = (await external.boundingBox())!
   const container = (await group.boundingBox())!
-  const header = page.locator('header').filter({ has: page.getByRole('heading', { name: 'Add device' }) })
-  const aligned = isMobile ? header.getByRole('navigation') : header.getByRole('heading', { name: 'Add device' })
+  const header = page.locator('header').filter({ has: page.getByRole('heading', { name: 'New machine' }) })
+  const aligned = isMobile ? header.getByRole('navigation') : header.getByRole('heading', { name: 'New machine' })
   expect(card.x).toBeCloseTo((await aligned.boundingBox())!.x, 0)
   if (isMobile) {
     expect(next.y).toBeGreaterThan(card.y + card.height)
@@ -33,7 +33,7 @@ test('device setup choices retain their layout while loading and fit the phone',
   await expect(external).toBeFocused()
   await page.screenshot({ path: testInfo.outputPath('add-device.png') })
   await page.goto('/skeleton-contract-test?editor=add-device-loading')
-  const skeleton = page.getByRole('group', { name: 'Device setup options' })
+  const skeleton = page.getByRole('group', { name: 'Machine kinds' })
   await expect(skeleton).toHaveAttribute('aria-busy', 'true')
   await expect(skeleton.getByRole('link')).toHaveCount(0)
   const placeholder = (await skeleton.locator(':scope > div').first().boundingBox())!

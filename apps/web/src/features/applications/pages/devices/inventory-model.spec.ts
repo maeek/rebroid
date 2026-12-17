@@ -38,8 +38,8 @@ describe('authorized device inventory', () => {
     expect(deviceAction(external[2], { ...access, canEnroll: false }).action).toBe('details')
   })
   it('shows only authorized creation paths', () => {
-    expect(addDeviceAction(true, true)?.href).toBe('/machines/new/android')
-    expect(addDeviceAction(true, false)?.href).toBe('/machines/new/android?kind=managed')
+    expect(addDeviceAction(true, true)?.href).toBe('/machines/new')
+    expect(addDeviceAction(true, false)?.href).toBe('/machines/new/android')
     expect(addDeviceAction(false, true)?.href).toBe('/machines/new/android?kind=external')
     expect(addDeviceAction(false, false)).toBeNull()
   })

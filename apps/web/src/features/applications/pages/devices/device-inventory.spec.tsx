@@ -64,7 +64,7 @@ it('shows virtual and external devices in one gallery and keeps tile actions in 
     'href',
     expect.stringContaining('/machines/external/')
   )
-  expect(screen.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/machines/new/android')
+  expect(screen.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/machines/new')
   expect(screen.queryByRole('radiogroup', { name: 'Management' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Filter & sort (1)' }))
   expect(within(screen.getByRole('dialog')).getByRole('radiogroup', { name: 'Management' })).toBeVisible()
