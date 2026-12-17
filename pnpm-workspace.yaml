@@ -15,6 +15,8 @@ catalog:
   "@nestjs/platform-ws": 12.7.1
   "@nestjs/testing": 12.7.1
   "@nestjs/websockets": 12.7.1
+  # noVNC 1.7.0 has a top-level await; this build is past it. Load it client-only.
+  "@novnc/novnc": 1.7.0-g20549ae
   "@nestjs/swagger": ^12.1.3
   "@tanstack/react-virtual": ^3.15.1
   "@types/node": ^26.6.12

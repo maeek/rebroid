@@ -1,0 +1,64 @@
+import { notFound } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { getCurrentUser } from '@/server/auth/authorization'
+import { requireFeature } from '@/server/orchestrator/features'
+import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
+import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
+import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import { DocumentIdentity } from '@/shared/ui/document-identity'
+import { StateView } from '@/shared/ui/state-view'
+import { VmConsole } from './vm-console'
+
+/** The full-page console of one virtual machine. It sits outside the shell chrome, like the device viewer. */
+export const VmConsolePage = async ({ params }: { params: Promise<{ hostId: string; uuid: string }> }) => {
+  const { hostId, uuid } = await params
+  const user = await getCurrentUser()
+  await requireFeature('feature.virtual-machines')
+  const abilities = virtualMachineAbilities(user.effectivePermissions, user.isPlatformAdmin)
+  if (!abilities.openConsole) notFound()
+
+  const read = await readOrchestratorPage(() => readMachine(hostId, uuid), { allowMissing: true })
+  if (!read.ok && read.failure.kind === 'missing') notFound()
+  if (!read.ok) {
+    const t = await getTranslations('shell.pageStates')
+    return (
+      <main className='flex min-h-dvh items-center justify-center overflow-hidden bg-black p-6'>
+        <StateView
+          scope='immersive'
+          kind='unavailable'
+          title={t('viewerErrorTitle')}
+          description={t('viewerErrorDescription')}
+          requestId={read.failure.requestId}
+          actions={[{ label: t('backToDevices'), href: '/machines', variant: 'ghost' }]}
+        />
+      </main>
+    )
+  }
+
+  const { machine } = read.data
+  return (
+    <main className='flex h-dvh flex-col overflow-hidden bg-background'>
+      <DocumentIdentity
+        title={(await getTranslations('virtualMachines.console.page'))('title', {
+          name: machine.displayName ?? machine.name
+        })}
+        icon={null}
+      />
+      <TooltipProvider>
+        <VirtualMachineEventsProvider>
+          <VmConsole
+            fill
+            hostId={hostId}
+            uuid={uuid}
+            initial={read.data}
+            abilities={abilities}
+            hostHref={user.isPlatformAdmin ? `/virtual-machines/hosts/${encodeURIComponent(hostId)}` : undefined}
+            className='min-h-0 flex-1 rounded-none border-0'
+          />
+        </VirtualMachineEventsProvider>
+      </TooltipProvider>
+    </main>
+  )
+}

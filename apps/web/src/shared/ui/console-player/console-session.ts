@@ -1,0 +1,72 @@
+import { ActionResultError } from '@/shared/actions/action-result'
+
+/** What a console session allows and how its machine behaves; the player fetches nothing else about the machine. */
+export type ConsoleSession = {
+  /** The absolute `wss://` URL. A session opens once, so the player mints again on every connect. */
+  url: string
+  capabilities: { control: boolean; clipboard: boolean }
+  clipboard: 'agent-connected' | 'agent-disconnected' | 'unavailable'
+  pointer: 'tablet' | 'relative-only'
+}
+
+export type ConsoleSessionFactory = (signal: AbortSignal) => Promise<ConsoleSession>
+
+/** Why the clipboard cannot work on this machine, as the console info reports it. */
+export type ConsoleClipboardReason = 'no-channel' | 'spice-agent-channel' | 'host-too-old'
+
+const consoleCloseReasons = [
+  'machine_stopped',
+  'idle',
+  'expired',
+  'closed',
+  'revoked',
+  'denied',
+  'upstream_failed',
+  'console_auth_unsupported',
+  'protocol_error',
+  'limit',
+  'slow_client'
+] as const
+
+export type ConsoleCloseReason = (typeof consoleCloseReasons)[number]
+
+/** What a closed console shows: a reason from the closed list, or `lost` when the connection ended without one. */
+export type ConsoleClosure = ConsoleCloseReason | 'lost'
+
+const isCloseReason = (value: string): value is ConsoleCloseReason =>
+  (consoleCloseReasons as readonly string[]).includes(value)
+
+/** The reason a socket closed with. An unknown or missing reason, such as a dropped network, reads as `lost`. */
+export const consoleClosureOf = (reason: string): ConsoleClosure => (isCloseReason(reason) ? reason : 'lost')
+
+/** Whether the closed state offers Reconnect: a revoked or denied console stays closed until the page reloads. */
+export const closureOffersReconnect = (closure: ConsoleClosure) => closure !== 'revoked' && closure !== 'denied'
+
+/** The conditions that replace the screen before or instead of a session. */
+export type ConsoleBlockKind =
+  'stopped' | 'setup-required' | 'restart-required' | 'unreachable' | 'forwarding-refused' | 'session-limit'
+
+const blockForCode: Record<string, ConsoleBlockKind> = {
+  console_unavailable_state: 'stopped',
+  console_setup_required: 'setup-required',
+  console_restart_required: 'restart-required',
+  console_unreachable: 'unreachable',
+  console_forwarding_refused: 'forwarding-refused',
+  console_session_limit: 'session-limit'
+}
+
+const orchestratorKeyPrefix = 'errors.orchestrator.'
+
+/** The in-place state a failed mint stands for, or null when the failure is not one of the console's own. */
+export const consoleBlockFromError = (error: unknown): ConsoleBlockKind | null => {
+  if (!(error instanceof ActionResultError)) return null
+  const key = error.failure.messageKey
+  if (!key?.startsWith(orchestratorKeyPrefix)) return null
+  return blockForCode[key.slice(orchestratorKeyPrefix.length)] ?? null
+}
+
+export const scalingModes = ['fit', 'native', 'resize'] as const
+export type ConsoleScalingMode = (typeof scalingModes)[number]
+
+/** What an automation using the machine does to the console. */
+export type ConsoleAutomationState = { active: boolean; viewerInput: 'allow' | 'block' }

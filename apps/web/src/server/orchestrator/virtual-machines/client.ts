@@ -4,6 +4,7 @@ import { encodePathSegment } from '../path-segment'
 import { emptyRequest, jsonRequest, request } from '../request'
 import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
 import {
+  consoleSessionMintSchema,
   consoleSettingsSchema,
   consoleSetupResultSchema,
   hostListSchema,
@@ -20,6 +21,7 @@ import {
   volumeListSchema
 } from './schemas'
 import type {
+  VirtualMachineConsoleSessionMint,
   VirtualMachineKeyboardLayout,
   VirtualMachineLifecycleAction,
   VirtualMachineMetadataInput
@@ -115,6 +117,22 @@ export const orchestratorVirtualMachinesClient = {
     return jsonRequest(`${machinePath(hostId, uuid)}/metadata`, 'PUT', input, machineAnnotationSchema, {
       headers: virtualMachineCallerHeaders(caller)
     })
+  },
+
+  /** A single-use console session for a running machine, valid for 60 seconds. */
+  createConsoleSession(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    uuid: string,
+    capabilities: VirtualMachineConsoleSessionMint['capabilities']
+  ) {
+    return jsonRequest(
+      `${machinePath(hostId, uuid)}/console/sessions`,
+      'POST',
+      { capabilities },
+      consoleSessionMintSchema,
+      { headers: virtualMachineCallerHeaders(caller) }
+    )
   },
 
   setUpConsole(caller: VirtualMachineCaller, hostId: string, uuid: string) {

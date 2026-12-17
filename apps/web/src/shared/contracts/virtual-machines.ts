@@ -43,3 +43,18 @@ export type ConsoleAutomation = OrchestratorApiSchemas['ConsoleAutomationDto']
 
 /** What the BFF hands the browser to open the live stream: an absolute `wss://` URL and when its token stops working. */
 export type VirtualMachineEventStream = { streamUrl: string; expiresAt: string }
+
+/** What the orchestrator mints for a console: the session's path on the public host, with what it allows. */
+export type VirtualMachineConsoleSessionMint = OrchestratorApiSchemas['ConsoleSessionDto']
+
+/**
+ * What the BFF hands the browser to open a console: an absolute `wss://` URL that carries the session id, and what the
+ * session allows. Each one opens once, within 60 seconds.
+ */
+export type VirtualMachineConsoleSession = {
+  url: string
+  expiresAt: string
+  capabilities: VirtualMachineConsoleSessionMint['capabilities']
+  clipboard: VirtualMachineConsoleSessionMint['clipboard']
+  pointer: VirtualMachineConsoleSessionMint['pointer']
+}
