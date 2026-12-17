@@ -58,6 +58,8 @@ export type NavigationItem = {
   Icon: ElementType<{ className?: string }>
   feature?: FeatureFlagKey
   healthId?: NavigationHealthId
+  /** The Administration entry in the workspace list, wherever it leads. */
+  administration?: true
   shortcut?: { href: string; label: string; feature?: FeatureFlagKey }
 }
 
@@ -69,16 +71,28 @@ export function workspaceDestinations(
 ): NavigationItem[] {
   const devices: NavigationItem = { name: labels.page('machines'), Icon: IconDevices, href: '/machines' }
   const workflows: NavigationItem = { name: labels.page('workflows'), Icon: IconSchema, href: '/automations' }
-  const packages: NavigationItem = { name: labels.page('registry'), Icon: IconPackage, href: '/apks' }
+  const packages: NavigationItem = { name: labels.page('registry'), Icon: IconPackage, href: '/registry' }
   const destinations = [devices]
-  if (surface === 'all' && user.canBrowseApks) destinations.push(packages)
+  if (surface === 'all' && (user.isPlatformAdmin || user.canBrowseApks || user.canReviewApks))
+    destinations.push(packages)
   if (user.canManageWorkflows && workflowCatalogEnabled) destinations.push(workflows)
   else if (user.canInspectRuns) destinations.push({ ...workflows, href: '/automations/runs/active' })
   if (surface === 'bottom-bar') return destinations
   if (user.isPlatformAdmin) {
-    destinations.push({ name: labels.page('administration'), Icon: IconSettings, href: '/admin', healthId: 'system' })
+    destinations.push({
+      name: labels.page('administration'),
+      Icon: IconSettings,
+      href: '/admin',
+      healthId: 'system',
+      administration: true
+    })
   } else if (user.canReviewApks) {
-    destinations.push({ name: labels.page('administration'), Icon: IconSettings, href: '/admin/apk-review' })
+    destinations.push({
+      name: labels.page('administration'),
+      Icon: IconSettings,
+      href: '/registry?view=review',
+      administration: true
+    })
   }
   return destinations
 }
@@ -235,7 +249,7 @@ export function administrationSections(
   labels: NavigationLabels,
   built: (href: string) => boolean = isPageBuilt
 ): NavigationGroup[] {
-  const review: NavigationItem = { name: labels.page('apkReview'), Icon: IconFileCheck, href: '/admin/apk-review' }
+  const review: NavigationItem = { name: labels.page('apkReview'), Icon: IconFileCheck, href: '/registry?view=review' }
   if (!user.isPlatformAdmin) {
     return user.canReviewApks
       ? [{ id: 'security', label: labels.group('security'), Icon: IconShield, items: [review] }]
@@ -248,9 +262,7 @@ export function administrationSections(
       items: [
         ...group.items
           .filter(item => built(item.href) && (!item.feature || enabled(item.feature)))
-          .map(item => ({ ...item, name: labels.page(item.name) })),
-        // APK review stays linked here until the Registry takes it over.
-        ...(group.id === 'security' && user.canReviewApks ? [review] : [])
+          .map(item => ({ ...item, name: labels.page(item.name) }))
       ]
     }))
     .filter(group => group.items.length > 0)

@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
@@ -53,9 +53,11 @@ const replaceLibraryQuery = (params: URLSearchParams) => {
 
 export const ApkLibraryPageClient = ({
   initialData,
+  views,
   loading = false
 }: {
   initialData: ApkLibraryData
+  views?: ReactNode
   loading?: boolean
 }) => {
   const t = useTranslations('applications.apks.library')
@@ -195,7 +197,10 @@ export const ApkLibraryPageClient = ({
     <>
       <DataGridWorkspace
         renderPage={(toolbar, content) => (
-          <ApkLibraryPageLayout toolbar={toolbar}>
+          <ApkLibraryPageLayout
+            toolbar={toolbar}
+            views={views}
+          >
             <Section
               surface='plain'
               contentClassName='gap-4'

@@ -18,7 +18,7 @@ describe('workspace destinations', () => {
     const admin = { ...operator, isPlatformAdmin: true, canBrowseApks: true, canManageWorkflows: true }
     expect(workspaceDestinations(admin, true, labels).map(item => item.href)).toEqual([
       '/machines',
-      '/apks',
+      '/registry',
       '/automations',
       '/admin'
     ])
@@ -38,8 +38,9 @@ describe('workspace destinations', () => {
     const reviewer = { ...operator, canReviewApks: true, canInspectRuns: true }
     expect(workspaceDestinations(reviewer, false, labels).map(item => item.href)).toEqual([
       '/machines',
+      '/registry',
       '/automations/runs/active',
-      '/admin/apk-review'
+      '/registry?view=review'
     ])
     expect(workspaceDestinations(reviewer, false, labels, 'bottom-bar').map(item => item.href)).toEqual([
       '/machines',
@@ -48,6 +49,9 @@ describe('workspace destinations', () => {
     expect(
       administrationSections(reviewer, () => true, labels).flatMap(group => group.items.map(item => item.name))
     ).toEqual(['APK review'])
+    expect(workspaceDestinations(reviewer, false, labels).find(item => item.administration)?.href).toBe(
+      '/registry?view=review'
+    )
   })
   it('regroups administration by backend and concern', () => {
     const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => false, labels)
@@ -85,12 +89,18 @@ describe('workspace destinations', () => {
     expect(workspaceDestinationActive('/platform/services', '/admin')).toBe(true)
     expect(adminDestinationActive('/platform/services', '/platform')).toBe(false)
   })
-  it('keeps APK review linked in Security for an admin who may review', () => {
-    const reviewer = { ...operator, isPlatformAdmin: true, canReviewApks: true }
-    const security = administrationSections(reviewer, () => true, labels).find(group => group.label === 'Security')
-    expect(security?.items.map(item => item.href)).toContain('/admin/apk-review')
-    const plain = administrationSections({ ...operator, isPlatformAdmin: true }, () => true, labels)
-    expect(plain.flatMap(group => group.items.map(item => item.href))).not.toContain('/admin/apk-review')
+  it('leaves APK review to the Registry for an administrator and links it for a reviewer only', () => {
+    const admin = { ...operator, isPlatformAdmin: true, canReviewApks: true }
+    const hrefs = administrationSections(admin, () => true, labels).flatMap(group => group.items.map(item => item.href))
+    expect(hrefs).not.toContain('/registry?view=review')
+    const reviewer = administrationSections({ ...operator, canReviewApks: true }, () => true, labels)
+    expect(reviewer.flatMap(group => group.items.map(item => item.href))).toEqual(['/registry?view=review'])
+  })
+  it('shows the Registry to anyone who can browse or review packages', () => {
+    const hrefs = (user: object) => workspaceDestinations({ ...operator, ...user }, false, labels).map(i => i.href)
+    expect(hrefs({ canBrowseApks: true })).toContain('/registry')
+    expect(hrefs({ canReviewApks: true })).toContain('/registry')
+    expect(hrefs({})).not.toContain('/registry')
   })
   it('groups network policy under Networking and keeps Docker networks under Docker', () => {
     const sections = administrationSections({ ...operator, isPlatformAdmin: true }, () => true, labels)

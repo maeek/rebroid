@@ -85,7 +85,7 @@ const apkCandidates = (user: User, text: SearchText): Candidates =>
       id: apk.id,
       artwork: apkSearchArtwork(apk.id),
       title: apk.displayName ?? apk.originalName,
-      href: `/apks?${new URLSearchParams({ apk: apk.id })}`,
+      href: `/registry?${new URLSearchParams({ apk: apk.id })}`,
       detail: apk.packageName ?? apk.originalName,
       fields: [
         [text.t('fields.file'), apk.originalName],

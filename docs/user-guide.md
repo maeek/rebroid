@@ -10,7 +10,7 @@ Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, de
 2. Review the Android image and outbound network access. Expand **Customize** for more options. To install an app at first boot, select an APK.
 3. Create the device and follow provisioning on its overview. When Android is ready, choose **Open live screen**.
 
-To start from an APK you already uploaded, open **APK library**, select it and choose **Create device with this APK**.
+To start from an APK you already uploaded, open **Registry**, select it and choose **Create device with this APK**.
 
 **Export and import.** To keep a device's setup in a file, choose **Export definition** from the device's menu on **Devices** or from **Configuration → (…)**. The YAML file holds the name, Android image, runtime arguments, resource limits, network access, egress gateway, idle timeout and which APK the device uses. It holds no APK file, icon, profile data or runtime state, so you can edit it, keep it in git or share it. To use one, choose **Import from file** on **Devices** or on the create page. It fills the create form; review it, especially runtime arguments and network access, and choose **Create device**. Values your account cannot change keep their defaults, and the form lists them. If the APK is not in your APK library, the form names it so you can upload it or create the device without it. The egress gateway is named in `spec.network.egressGateway`; if this server has no gateway with that name, or you cannot use gateways, the device starts Direct and the form says so.
 
@@ -60,13 +60,13 @@ To run schedules, webhooks, shortcuts and API runs on a remembered device while 
 
 Opening the viewer does not wake the screen or sync the clipboard. If the device's address or port changes, disconnect and choose **Connection → Use a new address or port**. **Device actions (…) → Forget device** removes the registration; revoke debugging authorization on the phone to remove its trust in Rebroid.
 
-## APK library
+## Registry
 
-**APK library** lists your uploads and APKs shared with you. Choose **Upload APK** or drop files on the page. **Only me** keeps an APK private; administrators can choose **All library users** to share it.
+**Registry** (`/registry`) lists your uploads and APKs shared with you. Choose **Upload APK** or drop files on the page. **Only me** keeps an APK private; administrators can choose **All library users** to share it.
 
 If an upload fails, check **Max APK size** in platform settings and your reverse proxy's request size limit.
 
-Reviewers with the relevant permissions can inspect every APK, delete unused files and block an exact file (SHA-256) or a whole package name under **Administration → Review and audit → APK review**.
+Reviewers with the relevant permissions can inspect every APK, delete unused files and block an exact file (SHA-256) or a whole package name in **Registry → Review**.
 
 ## Workflows
 

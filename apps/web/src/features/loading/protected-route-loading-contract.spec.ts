@@ -6,8 +6,7 @@ const protectedRoot = resolve(process.cwd(), 'src/app/(protected)')
 
 const renderableRoutes = [
   '(standard)/admin',
-  '(standard)/admin/apk-review',
-  '(standard)/apks',
+  '(standard)/registry',
   '(standard)/machines/android/[slug]',
   '(standard)/machines/new',
   '(standard)/machines/new/android',

@@ -78,7 +78,7 @@ const nextConfig = {
   redirects: async () => {
     return [
       ...legacyRedirects,
-      { source: '/platform/apks', destination: '/admin/apk-review', permanent: false },
+      { source: '/platform/apks', destination: '/registry?view=review', permanent: false },
       {
         source: '/security/network-policies',
         destination: '/security/firewall',
