@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import {
   INSTANCE_ADMISSION,
@@ -51,6 +51,9 @@ const isUncertain = (error: unknown) =>
   error instanceof LibvirtAdapterError &&
   (error.kind === 'Timeout' || error.kind === 'ConnectionLost');
 
+/** How long after an uncertain start the machine is read again, one entry per try. */
+export const uncertainStartRereadDelaysMs: readonly number[] = [3_000, 10_000];
+
 /**
  * The domain's way of changing a machine's power state. Both the action
  * routes and (later) scheduled tasks call it.
@@ -71,8 +74,9 @@ const isUncertain = (error: unknown) =>
  * Every action is reported to the `MachineActionJournal` with its actor.
  */
 @Injectable()
-export class VirtualMachineLifecycleService {
+export class VirtualMachineLifecycleService implements OnModuleDestroy {
   private readonly queue = new KeyedSerialQueue<string>();
+  private readonly rereads = new Set<NodeJS.Timeout>();
 
   constructor(
     @Inject(INSTANCE_ADMISSION)
@@ -84,6 +88,11 @@ export class VirtualMachineLifecycleService {
     @Inject(MACHINE_ACTION_JOURNAL)
     private readonly journal: MachineActionJournal,
   ) {}
+
+  onModuleDestroy() {
+    for (const timer of this.rereads) clearTimeout(timer);
+    this.rereads.clear();
+  }
 
   /** `NotFound` when the machine is outside the caller's scope, as when it does not exist. */
   perform(
@@ -192,12 +201,44 @@ export class VirtualMachineLifecycleService {
     alreadyClaimed: boolean,
     error: unknown,
   ): Promise<void> {
-    if (isUncertain(error)) return;
+    if (isUncertain(error)) {
+      this.scheduleReread(ref, 0);
+      return;
+    }
     try {
       const { machine } = await this.model.readFresh(ref);
       await this.claims.observe(machine);
     } catch {
       if (!alreadyClaimed) await this.claims.release(ref);
+    }
+  }
+
+  /**
+   * After a timeout or a lost connection the start may have gone through, so
+   * the machine is read again a few seconds later (up to a couple of tries,
+   * later ones further apart) and its claim follows what is seen. It stops
+   * once the host is not connected: the host's next resync settles the claim.
+   */
+  private scheduleReread(ref: MachineRef, attempt: number) {
+    const delay = uncertainStartRereadDelaysMs[attempt];
+    if (delay === undefined) return;
+    const timer = setTimeout(() => {
+      this.rereads.delete(timer);
+      void this.reread(ref, attempt);
+    }, delay);
+    timer.unref();
+    this.rereads.add(timer);
+  }
+
+  private async reread(ref: MachineRef, attempt: number) {
+    try {
+      const { machine } = await this.model.readFresh(ref);
+      await this.claims.observe(machine);
+    } catch (error) {
+      const gone =
+        error instanceof LibvirtAdapterError &&
+        (error.kind === 'HostUnavailable' || error.kind === 'NotFound');
+      if (!gone) this.scheduleReread(ref, attempt + 1);
     }
   }
 }

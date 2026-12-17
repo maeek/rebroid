@@ -251,6 +251,43 @@ describe('VirtualMachineLifecycleService', () => {
       await settle();
       expect(await world.claimed()).not.toContain(keyOf(machines.db));
     });
+
+    it('reads a machine again after an uncertain start and settles its claim', async () => {
+      world.fake.failNext('start', new LibvirtAdapterError('Timeout'));
+      await expect(run('start', machines.db)).rejects.toEqual(
+        adapterError('Timeout'),
+      );
+      expect(await world.claimed()).toContain(keyOf(machines.db));
+
+      await jest.advanceTimersByTimeAsync(3_000);
+      await world.flush();
+
+      expect(await world.claimed()).not.toContain(keyOf(machines.db));
+    });
+
+    it('stops reading again once the host is not connected', async () => {
+      world.fake.failNext('start', new LibvirtAdapterError('Timeout'));
+      await expect(run('start', machines.db)).rejects.toEqual(
+        adapterError('Timeout'),
+      );
+      world.fake.drop('a');
+      await jest.advanceTimersByTimeAsync(60_000);
+      await world.flush();
+
+      expect(await world.claimed()).toContain(keyOf(machines.db));
+    });
+
+    it('cancels the pending read when the service is destroyed', async () => {
+      world.fake.failNext('start', new LibvirtAdapterError('ConnectionLost'));
+      await expect(run('start', machines.db)).rejects.toEqual(
+        adapterError('ConnectionLost'),
+      );
+      world.lifecycle.onModuleDestroy();
+      await jest.advanceTimersByTimeAsync(60_000);
+      await world.flush();
+
+      expect(await world.claimed()).toContain(keyOf(machines.db));
+    });
   });
 
   describe('scope', () => {
