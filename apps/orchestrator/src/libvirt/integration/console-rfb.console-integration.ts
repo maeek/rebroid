@@ -29,7 +29,7 @@ import {
   RfbProbe,
   type ProbeMessage,
   type ProbeRect,
-} from '../testing/rfb-probe';
+} from './rfb-probe';
 
 const PASSWORD = 'secret12';
 
