@@ -30,7 +30,8 @@
     "disable": "Wyłącz zadanie {name}",
     "run": "Uruchom teraz zadanie {name}",
     "runNow": "Uruchom teraz",
-    "noScheduledRun": "Brak zaplanowanego uruchomienia"
+    "noScheduledRun": "Brak zaplanowanego uruchomienia",
+    "machineNotFound": "Nie znaleziono maszyny"
   },
   "lastRun": {
     "running": "Trwa…",
@@ -115,7 +116,16 @@
     "saving": "Zapisywanie zmian…",
     "creating": "Tworzenie zadania…",
     "save": "Zapisz zmiany",
-    "create": "Utwórz zadanie"
+    "create": "Utwórz zadanie",
+    "machine": {
+      "label": "Maszyna",
+      "description": "Maszyna wirtualna, na której działa to zadanie.",
+      "placeholder": "Szukaj maszyn",
+      "loading": "Wczytywanie maszyn…",
+      "notFound": "Nie znaleziono maszyny",
+      "missing": "Tej maszyny nie ma już na liście jej hosta. Wybierz inną.",
+      "loadFailed": "Nie udało się wczytać maszyn."
+    }
   },
   "controller": {
     "updated": "Zaktualizowano zaplanowane zadanie",

@@ -45,7 +45,24 @@ const machineSummarySchema = contractObject<VirtualMachineSummary>()({
   ownerUserId: z.string().nullable(),
   warning: warningSchema.optional(),
   tags: z.array(z.string()),
-  note: z.string()
+  note: z.string(),
+  displayName: z.string().nullable(),
+  icon: z
+    .enum([
+      'linux',
+      'ubuntu',
+      'debian',
+      'fedora',
+      'arch',
+      'opensuse',
+      'windows',
+      'freebsd',
+      'android',
+      'server',
+      'desktop',
+      'terminal'
+    ])
+    .nullable()
 })
 
 export const machineListSchema = contractObject<VirtualMachineList>()({

@@ -31,7 +31,9 @@ describe('scheduled task payloads', () => {
     const form = taskToForm(task)
 
     expect(form.payload).toEqual(task.payload)
-    expect(normalizePayload(form)).toBeNull()
+    expect(normalizePayload(form)).toEqual(task.payload)
+    expect(normalizePayload({ ...form, payload: {} })).toBeNull()
+    expect(normalizePayload({ ...form, actionType: 'prune_networks' })).toBeNull()
     expect(groupScheduledTasks([task])).toEqual([task])
   })
 })

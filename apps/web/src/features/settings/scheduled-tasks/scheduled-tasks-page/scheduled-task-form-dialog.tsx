@@ -14,9 +14,12 @@ import { Switch } from '@/components/ui/switch'
 import { Visible } from '@/components/ui/visible'
 import {
   actionNeedsDanglingOnly,
+  actionNeedsMachine,
   defaultRetentionDaysFor,
+  machineRefOf,
   retentionActionFor
 } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/schedule-utils'
+import { ScheduledTaskMachineField } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-task-machine-field'
 import {
   useScheduledTasksContext,
   useScheduledTasksControllerContext
@@ -31,6 +34,9 @@ export const ScheduledTaskFormDialog = () => {
   const isEditing = Boolean(form.id)
   const isEditingPredefined = form.kind === 'predefined'
   const retentionAction = retentionActionFor(form.actionType)
+  const needsMachine = actionNeedsMachine(form.actionType)
+  const machine = machineRefOf(form.payload)
+  const baselineMachine = machineRefOf(baselineForm.payload)
 
   return (
     <FieldChangesProvider
@@ -103,6 +109,13 @@ export const ScheduledTaskFormDialog = () => {
                     </SelectContent>
                   </Select>
                 </FormField>
+                {needsMachine ? (
+                  <ScheduledTaskMachineField
+                    value={machine}
+                    modified={Boolean(form.id) && machine?.uuid !== baselineMachine?.uuid}
+                    onChange={ref => setForm(current => ({ ...current, payload: ref }))}
+                  />
+                ) : null}
                 <FormField
                   layout='vertical'
                   label={t('enabled')}
@@ -172,7 +185,7 @@ export const ScheduledTaskFormDialog = () => {
             ) : null}
             <DialogActions
               onCancel={() => closeForm(false)}
-              disabled={form.name.trim().length < 2}
+              disabled={form.name.trim().length < 2 || (needsMachine && !machine)}
               pending={isSaving}
               pendingLabel={isEditing ? t('saving') : t('creating')}
               submitLabel={

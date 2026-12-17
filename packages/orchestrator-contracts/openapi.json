@@ -23962,6 +23962,16 @@
             "example": 30,
             "minimum": 1,
             "maximum": 3650
+          },
+          "hostId": {
+            "type": "string",
+            "description": "Only for the virtual machine power actions: the id of the machine host.",
+            "example": "local"
+          },
+          "uuid": {
+            "type": "string",
+            "description": "Only for the virtual machine power actions: the libvirt UUID of the machine.",
+            "example": "a0000000-0000-4000-8000-000000000001"
           }
         }
       },
