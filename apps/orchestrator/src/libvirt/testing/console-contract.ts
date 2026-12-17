@@ -19,6 +19,8 @@ export interface ConsoleContractWorld {
   console: LibvirtConsolePort;
   lifecycle: LibvirtMachineLifecyclePort;
   hostId: HostId;
+  /** How `openVnc` reaches this host's machines. Default `local`. */
+  transport?: 'local' | 'ssh';
   /** An id that is no host's. */
   unknownHostId: HostId;
   /** Defines a persistent machine that is shut off and returns its UUID. Names are unique per call. */
@@ -364,11 +366,12 @@ export const describeConsoleContract = (
     describe('openVnc', () => {
       it('opens a stream to the run it is asked for, without a password', async () => {
         const ref = await running(SOCKET);
-        const { stream, password } = await world.console.openVnc(
+        const { stream, password, transport } = await world.console.openVnc(
           ref,
           await runOf(ref),
         );
         expect(password).toBeNull();
+        expect(transport).toBe(world.transport ?? 'local');
         expect(typeof stream.write).toBe('function');
         stream.destroy();
       });

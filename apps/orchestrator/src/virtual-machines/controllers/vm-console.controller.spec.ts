@@ -16,6 +16,7 @@ import { LIBVIRT_CONSOLE } from '../../libvirt/contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
 import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import { VmConsoleService } from '../console/vm-console.service';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
@@ -59,6 +60,7 @@ describe('virtual machine console routes', () => {
       controllers: [VmConsoleController],
       providers: [
         VmConsoleService,
+        ConsoleAutomationState,
         { provide: LIBVIRT_CONSOLE, useValue: fake.consolePort },
         { provide: InventoryReadModel, useValue: world.model },
         { provide: MachineMetadataService, useValue: world.metadata },

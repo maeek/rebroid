@@ -3,6 +3,9 @@ import {
   type PublicKeyOptions,
 } from '../contracts/remote-host';
 
+/** The same names the host DTO accepts for the SSH user. */
+const sshUserPattern = /^[A-Za-z0-9._][A-Za-z0-9._-]*$/;
+
 /** The comment on the suggested line: `rebroid-` and the host's name, reduced to safe characters. */
 const commentFor = (hostName: string) =>
   `rebroid-${hostName.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '')}`.replace(
@@ -42,8 +45,12 @@ export const authorizedKeyLine = (
  * checked on OpenSSH 10.0, `AllowTcpForwarding no` or `remote` and any
  * `PermitOpen` entry also refuse `direct-streamlocal`, and `local` allows both.
  */
-export const suggestedSshdConfig = (username: string): string =>
-  [
+export const suggestedSshdConfig = (username: string): string => {
+  // The DTO requires a string, so an invalid user fails here instead of printing a broken block.
+  if (!sshUserPattern.test(username)) {
+    throw new RangeError('Invalid SSH user for the Match block.');
+  }
+  return [
     `Match User ${username}`,
     '  AllowTcpForwarding local',
     '  AllowStreamLocalForwarding local',
@@ -52,3 +59,4 @@ export const suggestedSshdConfig = (username: string): string =>
     '  PermitTTY no',
     '',
   ].join('\n');
+};

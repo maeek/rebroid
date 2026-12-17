@@ -1,3 +1,4 @@
+import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
@@ -118,6 +119,7 @@ describe('virtual machines read API', () => {
       providers: [
         InventoryReadModel,
         VirtualMachineEventStreamService,
+        ConsoleAutomationState,
         { provide: LIBVIRT_HOSTS, useValue: fake.hostsPort },
         { provide: LIBVIRT_INVENTORY, useValue: fake.inventoryPort },
         { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },

@@ -8,7 +8,7 @@ import type { ConsoleCloseReason } from './console-close-reasons';
 export interface ConsoleRunWatch {
   hostId: string;
   uuid: string;
-  /** The libvirt domain id of the run. */
-  domainId: number;
+  /** The libvirt domain id of the run; null until the watcher knows which run it is bound to. */
+  domainId: number | null;
   end(reason: ConsoleCloseReason): void;
 }

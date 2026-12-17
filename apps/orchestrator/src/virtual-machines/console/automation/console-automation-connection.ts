@@ -62,6 +62,25 @@ const pause = async (ms: number, signal?: AbortSignal) => {
 };
 
 /**
+ * Settles as `promise` does, or rejects with the signal's reason as soon as it
+ * aborts. The work itself carries on; its outcome is dropped.
+ */
+const abortable = <T>(
+  promise: Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> => {
+  if (!signal) return promise;
+  signal.throwIfAborted();
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise
+      .finally(() => signal.removeEventListener('abort', onAbort))
+      .then(resolve, reject);
+  });
+};
+
+/**
  * The one RFB connection to a machine's console and the leases that share it.
  * Operations that send input run one at a time, so two leases' key sequences
  * never interleave.
@@ -316,22 +335,34 @@ export class AutomationConnection {
   async clipboard(): Promise<VmConsoleClipboard | null> {
     if (!(await this.deps.clipboardAvailable())) return null;
     return {
+      // A call that aborts while it waits its turn never reaches the guest.
       read: async (signal) => {
         signal?.throwIfAborted();
-        return this.exclusive(
-          async () =>
-            (await this.readClipboard(this.timings.clipboardReadMs)) ?? '',
+        return abortable(
+          this.exclusive(async () => {
+            signal?.throwIfAborted();
+            return (
+              (await this.readClipboard(this.timings.clipboardReadMs)) ?? ''
+            );
+          }),
+          signal,
         );
       },
       write: async (text, signal) => {
         signal?.throwIfAborted();
-        await this.exclusive(() => this.writeClipboard(text));
+        await abortable(
+          this.exclusive(async () => {
+            signal?.throwIfAborted();
+            await this.writeClipboard(text);
+          }),
+          signal,
+        );
       },
     };
   }
 }
 
-const validPacing = (value: number) =>
+export const validPacing = (value: number) =>
   Number.isFinite(value) && value >= 0 && value <= 1_000;
 
 /** One automation's hold on the connection. */
@@ -374,7 +405,9 @@ export class AutomationLease implements VmConsoleLease {
   }
 
   screenshot(signal?: AbortSignal) {
-    return this.run(signal, () => this.connection.screenshot());
+    return this.run(signal, () =>
+      abortable(this.connection.screenshot(), signal),
+    );
   }
 
   keys(sequence: readonly VmConsoleKeyEvent[], signal?: AbortSignal) {
@@ -393,6 +426,7 @@ export class AutomationLease implements VmConsoleLease {
     event: { x: number; y: number; buttons: number },
     signal?: AbortSignal,
   ) {
+    // Sending is immediate, so `run`'s check before it is all an abort can stop.
     return this.run(signal, () =>
       Promise.resolve(this.connection.pointer(event)),
     );

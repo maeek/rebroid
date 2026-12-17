@@ -15,6 +15,7 @@ import {
   FeatureFlagsService,
 } from '../../feature-flags/feature-flags.service';
 import { LIBVIRT_CONSOLE } from '../../libvirt/contracts/libvirt-console.port';
+import { LIBVIRT_HOSTS } from '../../libvirt/contracts/libvirt-hosts.port';
 import { LIBVIRT_INVENTORY_EVENTS } from '../../libvirt/contracts/libvirt-inventory-events.port';
 import type { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
 import { MetricsService } from '../../metrics/metrics.service';
@@ -244,6 +245,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       { provide: InventoryReadModel, useValue: world.model },
       { provide: LIBVIRT_CONSOLE, useValue: consolePort },
       { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
+      { provide: LIBVIRT_HOSTS, useValue: fake.hostsPort },
       { provide: FeatureFlagsService, useValue: features },
       { provide: MachineActivityRecorder, useValue: recorder },
       { provide: MachineMetadataService, useValue: world.metadata },

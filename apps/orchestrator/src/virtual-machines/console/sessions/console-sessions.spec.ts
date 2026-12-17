@@ -945,6 +945,50 @@ describe('console sessions (Seam 1)', () => {
       expect(viewer.socket.readyState).toBe(1);
     });
 
+    it('closes the consoles of a host that is disabled or removed, and only of that host', async () => {
+      const web = await w.openConsole(machines.web);
+      const ci = await w.openConsole(machines.ci, consoleCallers.bob);
+
+      w.fake.disable('a');
+      await w.flush();
+
+      expect(await closing(web.viewer)).toEqual({
+        code: 1011,
+        reason: 'upstream_failed',
+      });
+      expect(ci.viewer.socket.readyState).toBe(1);
+
+      w.fake.deleteHost('b');
+      await w.flush();
+
+      expect(await closing(ci.viewer)).toEqual({
+        code: 1011,
+        reason: 'upstream_failed',
+      });
+    });
+
+    it('ends what is bound to an earlier run after a resync, whatever else the machine has bound', async () => {
+      const live = (await w.consolePort.getConsoleInfo(ref)).domainId as number;
+      const ended = { stale: jest.fn(), current: jest.fn() };
+      const watch = (domainId: number, end: (reason: string) => void) =>
+        w.service.watchRun({
+          hostId: ref.hostId,
+          uuid: ref.uuid,
+          domainId,
+          end,
+        });
+      // The current run is registered last: a check keyed by machine would keep only its id.
+      watch(live + 1000, ended.stale);
+      watch(live, ended.current);
+
+      w.fake.drop('a');
+      w.fake.restore('a');
+      await w.flush();
+
+      expect(ended.stale).toHaveBeenCalledWith('machine_stopped');
+      expect(ended.current).not.toHaveBeenCalled();
+    });
+
     it('forgets sessions nobody opened yet when the host connection drops, and keeps open consoles', async () => {
       const { viewer } = await w.openConsole();
       const { sessionId } = await w.mintOk(
@@ -1108,6 +1152,16 @@ describe('console sessions (Seam 1)', () => {
         release();
 
         expect((await minting).statusCode).toBe(403);
+        expect(
+          await w.metric('rebroid_vm_console_mints_total', {
+            outcome: 'revoked',
+          }),
+        ).toBe(1);
+        expect(
+          await w.metric('rebroid_vm_console_mints_total', {
+            outcome: 'unavailable_state',
+          }),
+        ).toBe(0);
         const next = await w.mint(machines.web, consoleCallers.alice);
         expect(next.statusCode).toBe(201);
       });

@@ -319,6 +319,27 @@ describe('the in-memory fake: console scripting', () => {
     ).rejects.toMatchObject({ kind: 'Unsupported' });
   });
 
+  it('says whether the stream is local or over SSH', async () => {
+    const local = fixture();
+    await local.fake.lifecyclePort.start(local.ref);
+    const localRun = (await local.fake.consolePort.getConsoleInfo(local.ref))
+      .domainId as number;
+    const opened = await local.fake.consolePort.openVnc(local.ref, localRun);
+    expect(opened.transport).toBe('local');
+    opened.stream.destroy();
+
+    const fake = new InMemoryLibvirt([{ id: 'r1', kind: 'ssh' }]);
+    const uuid = fake.defineMachine('r1', { name: 'vm' });
+    const ref = { hostId: 'r1', uuid };
+    fake.configureConsole('r1', uuid, { vnc: 'socket' });
+    await fake.lifecyclePort.start(ref);
+    const domainId = (await fake.consolePort.getConsoleInfo(ref))
+      .domainId as number;
+    const remote = await fake.consolePort.openVnc(ref, domainId);
+    expect(remote.transport).toBe('ssh');
+    remote.stream.destroy();
+  });
+
   it('hands out a stub Duplex pair that a test drives', async () => {
     const { fake, ref } = fixture();
     await fake.lifecyclePort.start(ref);

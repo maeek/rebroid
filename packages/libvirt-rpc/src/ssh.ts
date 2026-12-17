@@ -94,7 +94,7 @@ export async function connectSsh(
   target: SshTarget,
   options: SshConnectOptions,
 ): Promise<LibvirtClient> {
-  const { host, port, pin, request } = checkTarget(target);
+  const { host, port, pin, request } = checkTarget(target, true);
 
   return withAttempt(
     `ssh connection to ${host}:${port}`,
@@ -122,7 +122,7 @@ export async function openSshSession(
   target: SshTarget,
   options: SshSessionOptions = {},
 ): Promise<SshSession> {
-  const { host, port, pin, request } = checkTarget(target);
+  const { host, port, pin, request } = checkTarget(target, false);
 
   return withAttempt(`ssh connection to ${host}:${port}`, options, (signal) =>
     connectPinned(request, pin, signal, (ssh, resolve) =>
@@ -152,7 +152,7 @@ export interface SshSession {
 }
 
 /** Validates the target before connecting. */
-function checkTarget(target: SshTarget) {
+function checkTarget(target: SshTarget, strictVendor: boolean) {
   const { host } = target;
   const port = checkAddress("ssh", host, target.port, DEFAULT_SSH_PORT);
   const pin = parseHostKey(target.hostKey);
@@ -166,6 +166,7 @@ function checkTarget(target: SshTarget) {
     username: target.username,
     privateKey: target.privateKey,
     passphrase: target.passphrase,
+    strictVendor,
   };
   return { host, port, pin, request };
 }
@@ -177,6 +178,13 @@ interface ConnectRequest {
   username: string;
   privateKey: string | Buffer;
   passphrase: string | Buffer | undefined;
+  /**
+   * ssh2's vendor check, which refuses OpenSSH-only requests (Unix-socket
+   * channels) on a server that does not say it is OpenSSH. `connectSsh` only
+   * runs a command and keeps the default; a session turns it off, because a
+   * refusal from the server says more than the check does.
+   */
+  strictVendor: boolean;
 }
 
 /**
@@ -341,9 +349,7 @@ function connectReady<T>(
       passphrase: request.passphrase,
       // The attempt's own timer covers the whole connection.
       readyTimeout: 0,
-      // A server that is not OpenSSH answers a Unix-socket channel with a
-      // refusal, which says more than ssh2's own vendor check does.
-      strictVendor: false,
+      strictVendor: request.strictVendor,
       keepaliveInterval: KEEPALIVE_INTERVAL,
       keepaliveCountMax: KEEPALIVE_COUNT_MAX,
       algorithms: {

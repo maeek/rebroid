@@ -1,4 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
 import {
   LIBVIRT_CONSOLE,
@@ -24,11 +24,6 @@ export type VmConsoleInfo = MachineConsoleInfo & {
   automation: ConsoleAutomationView;
 };
 
-const idleAutomation: ConsoleAutomationView = {
-  automation: 'idle',
-  viewerInput: 'allow',
-};
-
 /**
  * The console of a machine as the domain sees it: what it can do, and the
  * one change Rebroid makes to a machine's definition for it.
@@ -40,7 +35,7 @@ export class VmConsoleService {
     private readonly lifecycle: VirtualMachineLifecycleService,
     private readonly model: InventoryReadModel,
     private readonly metadata: MachineMetadataService,
-    @Optional() private readonly automation?: ConsoleAutomationState,
+    private readonly automation: ConsoleAutomationState,
   ) {}
 
   /** `NotFound` when the machine is outside the caller's scope, as when it does not exist. */
@@ -56,7 +51,7 @@ export class VmConsoleService {
     return {
       ...info,
       keyboardLayout: this.metadata.keyboardLayoutOf(ref),
-      automation: this.automation?.viewOf(ref) ?? idleAutomation,
+      automation: this.automation.viewOf(ref),
     };
   }
 
