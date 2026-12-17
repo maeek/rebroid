@@ -250,6 +250,8 @@ describe('virtual machine action routes', () => {
 
       expect(response.statusCode).toBe(status);
       expect(response.json()).toMatchObject({ code });
+      const retryable = kind === 'ConnectionLost' || kind === 'Timeout';
+      expect(response.json().retryable).toBe(retryable ? true : undefined);
     });
 
     it('answers 503 host_unavailable while the host is down', async () => {
@@ -258,7 +260,10 @@ describe('virtual machine action routes', () => {
       const response = await post(machines.web, 'reboot');
 
       expect(response.statusCode).toBe(503);
-      expect(response.json()).toMatchObject({ code: 'host_unavailable' });
+      expect(response.json()).toMatchObject({
+        code: 'host_unavailable',
+        retryable: true,
+      });
     });
 
     it('refuses an autostart body that is not a boolean', async () => {
