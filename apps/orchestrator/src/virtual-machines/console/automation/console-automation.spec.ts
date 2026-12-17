@@ -1,0 +1,896 @@
+import { Logger } from '@nestjs/common';
+import {
+  clipboardFlag,
+  encodeKeyEvent,
+  encodePointerEvent,
+  encodeSetDesktopSize,
+  encodeFramebufferUpdateRequest,
+  qemuKeycode,
+} from '@rebroid/rfb';
+import type { FakeRfbServer, FakeRfbServerOptions } from '@rebroid/rfb/testing';
+import { inflateSync } from 'node:zlib';
+import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
+import { InMemoryLibvirt } from '../../../libvirt/testing/in-memory-libvirt';
+import { seedHosts } from '../../../libvirt/testing/inventory-seed';
+import {
+  VmConsoleAutomationError,
+  type VmConsoleAcquireOptions,
+} from '../../contracts/vm-console-automation.port';
+import {
+  consoleCallers,
+  consoleMachines as machines,
+  openConsoleWorld,
+  type ConsoleWorld,
+} from '../../testing/console-world';
+import { makeConsoleReady } from '../../testing/fake-rfb-consoles';
+
+const [seedA, seedB] = seedHosts(['a', 'b']);
+const ref: MachineRef = machines.web;
+const logical = { width: 320, height: 200 };
+
+/** The RGB pixels of a PNG written by `encodePng` (no filters). */
+const decodeRgb = (png: Buffer) => {
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  const data: Buffer[] = [];
+  for (let offset = 8; offset < png.length;) {
+    const length = png.readUInt32BE(offset);
+    const type = png.toString('latin1', offset + 4, offset + 8);
+    if (type === 'IDAT')
+      data.push(png.subarray(offset + 8, offset + 8 + length));
+    offset += 12 + length;
+  }
+  const lines = inflateSync(Buffer.concat(data));
+  const rgb = Buffer.alloc(width * height * 3);
+  for (let row = 0; row < height; row += 1) {
+    lines.copy(rgb, row * width * 3, row * (width * 3 + 1) + 1);
+  }
+  const pixel = (x: number, y: number) => [
+    ...rgb.subarray((y * width + x) * 3, (y * width + x) * 3 + 3),
+  ];
+  return { width, height, pixel };
+};
+
+/** A Raw rectangle of one colour (red 255, green 0, blue 0) in the server's BGRX format. */
+const red = (width: number, height: number) => {
+  const data = Buffer.alloc(width * height * 4);
+  for (let index = 0; index < data.length; index += 4) data[index + 2] = 255;
+  return data;
+};
+
+const keyTimeline = (server: FakeRfbServer) =>
+  server.messages.flatMap((message) =>
+    message.type === 'qemuExtendedKeyEvent'
+      ? [`${message.down ? '+' : '-'}${message.keycode}`]
+      : [],
+  );
+
+/** The timeline a sequence of `+Code` and `-Code` words makes. */
+const keys = (words: string) =>
+  words.split(' ').map((word) => {
+    const keycode = qemuKeycode(word.slice(1));
+    if (keycode === undefined) throw new Error(`Unknown key ${word}`);
+    return `${word[0]}${keycode}`;
+  });
+
+/**
+ * Plays the guest's side of the extended clipboard for a spec: answers a
+ * notify with a request, answers a request with `current` (or not at all when
+ * it is null, as QEMU does for an empty clipboard), and records what the
+ * automation provided.
+ */
+const answerClipboard = (server: FakeRfbServer, current: string | null) => {
+  const handled = new Set<unknown>();
+  const provided: string[] = [];
+  const timer = setInterval(() => {
+    for (const message of server.messages) {
+      if (message.type !== 'clientCutText' || !message.extended) continue;
+      if (handled.has(message)) continue;
+      handled.add(message);
+      const flags = message.raw.readUInt32BE(8);
+      if (flags & clipboardFlag.caps) continue;
+      if (flags & clipboardFlag.notify) server.sendClipboardRequest();
+      else if (flags & clipboardFlag.request) {
+        if (current !== null) server.sendClipboardProvide(current);
+      } else if (flags & clipboardFlag.provide) {
+        const body = inflateSync(message.raw.subarray(12)).subarray(4);
+        provided.push(
+          body.toString('utf8').replace(/\0.*$/s, '').replace(/\r\n/g, '\n'),
+        );
+      }
+    }
+  }, 2);
+  return { provided, stop: () => clearInterval(timer) };
+};
+
+describe('automation console (Seam 1)', () => {
+  let w: ConsoleWorld;
+  let stops: (() => void)[];
+
+  /** The machine's fake RFB server, QEMU-like, made before the first connection. */
+  const server = (options: FakeRfbServerOptions = {}, target = ref) =>
+    w.rfb.serverOf(target, {
+      qemuLike: true,
+      width: 640,
+      height: 480,
+      ...options,
+    });
+
+  const acquire = (
+    options: Partial<VmConsoleAcquireOptions> = {},
+    target = ref,
+  ) =>
+    w.automation.acquire(target, {
+      resolution: logical,
+      viewerInput: 'allow',
+      ...options,
+    });
+
+  const rejection = async (promise: Promise<unknown>) => {
+    try {
+      await promise;
+    } catch (error) {
+      return error;
+    }
+    throw new Error('Expected a rejection.');
+  };
+
+  const codeOf = async (promise: Promise<unknown>) => {
+    const error = await rejection(promise);
+    expect(error).toBeInstanceOf(VmConsoleAutomationError);
+    return (error as VmConsoleAutomationError).code;
+  };
+
+  const pump = (current: string | null) => {
+    const answering = answerClipboard(server(), current);
+    stops.push(answering.stop);
+    return answering;
+  };
+
+  const waitFor = async (check: () => boolean, turns = 200) => {
+    for (let turn = 0; turn < turns && !check(); turn += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(check()).toBe(true);
+  };
+
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  beforeEach(async () => {
+    stops = [];
+    w = await openConsoleWorld(
+      new InMemoryLibvirt([
+        { id: 'a', kind: 'local', seed: seedA },
+        { id: 'b', kind: 'local', seed: seedB },
+      ]),
+    );
+  });
+
+  afterEach(async () => {
+    for (const stop of stops) stop();
+    await w.close();
+    jest.restoreAllMocks();
+  });
+
+  describe('one connection per machine', () => {
+    it('opens the machine once for leases that share it, and closes it with the last release', async () => {
+      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      const fake = server();
+
+      const first = await acquire();
+      const second = await acquire({ viewerInput: 'block' });
+
+      expect(opens).toHaveBeenCalledTimes(1);
+      expect(fake.clientInits).toEqual([true]);
+      await first.release();
+      await first.release();
+      expect(w.automationState.viewOf(ref)).toEqual({
+        automation: 'active',
+        viewerInput: 'block',
+      });
+      await expect(second.screenshot()).resolves.toMatchObject(logical);
+      await expect(first.ended).resolves.toBe('released');
+
+      await second.release();
+      await expect(second.ended).resolves.toBe('released');
+      expect(w.automationState.viewOf(ref).automation).toBe('idle');
+      await acquire();
+      expect(opens).toHaveBeenCalledTimes(2);
+    });
+
+    it('lets two acquires that arrive together share the connection', async () => {
+      const opens = jest.spyOn(w.consolePort, 'openVnc');
+      server();
+
+      const [a, b] = await Promise.all([acquire(), acquire()]);
+
+      expect(opens).toHaveBeenCalledTimes(1);
+      await a.release();
+      await expect(b.screenshot()).resolves.toMatchObject(logical);
+    });
+
+    it('refuses a lease on a machine that is not running or whose console is not ready', async () => {
+      expect(await codeOf(acquire({}, machines.db))).toBe(
+        'console_unavailable',
+      );
+
+      w.fake.configureConsole(ref.hostId, ref.uuid, { vnc: 'tcp' });
+      w.fake.changeLiveConsole(ref.hostId, ref.uuid, { vnc: 'tcp' });
+      expect(await codeOf(acquire())).toBe('console_unavailable');
+    });
+
+    it('refuses a bad resolution and a lease while virtual machines are off', async () => {
+      server();
+      expect(
+        await codeOf(acquire({ resolution: { width: 0, height: 200 } })),
+      ).toBe('invalid_argument');
+      expect(
+        await codeOf(acquire({ resolution: { width: 10.5, height: 200 } })),
+      ).toBe('invalid_argument');
+
+      w.features.turnOff();
+      expect(await codeOf(acquire())).toBe('feature_disabled');
+    });
+
+    it('stops at the most automation connections, counting machines and not leases', async () => {
+      w.settings.maxAutomation = 1;
+      server();
+      server({}, machines.ci);
+      const first = await acquire();
+      const second = await acquire();
+
+      expect(await codeOf(acquire({}, machines.ci))).toBe('automation_limit');
+
+      await first.release();
+      await second.release();
+      const lease = await acquire({}, machines.ci);
+      expect(lease.resolution).toEqual(logical);
+    });
+
+    it('gives up a connection nobody waits for when the only acquire aborts', async () => {
+      const fake = server();
+      const controller = new AbortController();
+
+      const outcome = acquire({ signal: controller.signal });
+      controller.abort(new Error('changed my mind'));
+
+      await expect(outcome).rejects.toThrow('changed my mind');
+      await waitFor(() => w.automationState.viewOf(ref).automation === 'idle');
+      await w.flush();
+      // The machine can be leased again.
+      const lease = await acquire();
+      expect(lease.mode).toBe('native');
+      expect(fake.clientInits.length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  describe('resolution', () => {
+    it('is native when the guest takes the size, and the screenshot has the logical size', async () => {
+      const fake = server();
+
+      const lease = await acquire();
+
+      expect(lease.mode).toBe('native');
+      expect(lease.resolution).toEqual(logical);
+      const sizes = fake.messages.filter(
+        (message) => message.type === 'setDesktopSize',
+      );
+      expect(sizes.map(({ width, height }) => ({ width, height }))).toEqual([
+        logical,
+      ]);
+      const shot = await lease.screenshot();
+      expect([shot.width, shot.height]).toEqual([320, 200]);
+      expect(decodeRgb(shot.png)).toMatchObject({ width: 320, height: 200 });
+    });
+
+    it('is native when the guest forwards the request and then shows the size', async () => {
+      server({
+        resize: { kind: 'forwarded', followUp: { width: 320, height: 200 } },
+      });
+
+      const lease = await acquire();
+
+      expect(lease.mode).toBe('native');
+    });
+
+    it('is scaled when the guest refuses, and then maps screenshots and pointer coordinates', async () => {
+      const fake = server({ resize: { kind: 'reject', status: 1 } });
+
+      const lease = await acquire();
+
+      expect(lease.mode).toBe('scaled');
+      fake.sendFramebufferUpdate([
+        { x: 0, y: 0, width: 320, height: 240, data: red(320, 240) },
+      ]);
+      await w.flush();
+      const shot = await lease.screenshot();
+      expect([shot.width, shot.height]).toEqual([320, 200]);
+      const picture = decodeRgb(shot.png);
+      expect(picture.pixel(100, 50)).toEqual([255, 0, 0]);
+      expect(picture.pixel(200, 150)).toEqual([0, 0, 0]);
+      expect((await lease.screenshot()).png.equals(shot.png)).toBe(true);
+
+      await lease.pointer({ x: 160, y: 100, buttons: 1 });
+      const moved = fake.messages.filter(
+        (message) => message.type === 'pointerEvent',
+      );
+      expect(moved).toEqual([
+        expect.objectContaining({ x: 321, y: 241, buttons: 1 }),
+      ]);
+    });
+
+    it('is scaled when the guest forwards the request and never shows the size', async () => {
+      w.settings.timings = { ...w.settings.timings, resizeMs: 60 };
+      server({ resize: { kind: 'forwarded' } });
+
+      const lease = await acquire();
+
+      expect(lease.mode).toBe('scaled');
+    });
+
+    it('switches to scaled when the guest changes its size, keeping the coordinates steps see', async () => {
+      const fake = server();
+      const lease = await acquire();
+
+      fake.sendExtendedDesktopSize({ width: 400, height: 300 });
+      await w.flush();
+
+      expect(lease.mode).toBe('scaled');
+      expect(lease.resolution).toEqual(logical);
+      const shot = await lease.screenshot();
+      expect([shot.width, shot.height]).toEqual([320, 200]);
+      await lease.pointer({ x: 319, y: 199, buttons: 0 });
+      expect(
+        fake.messages.filter((message) => message.type === 'pointerEvent'),
+      ).toEqual([expect.objectContaining({ x: 399, y: 299 })]);
+    });
+
+    it('rejects a pointer event outside the logical screen', async () => {
+      server();
+      const lease = await acquire();
+
+      expect(await codeOf(lease.pointer({ x: 320, y: 0, buttons: 0 }))).toBe(
+        'invalid_argument',
+      );
+      expect(await codeOf(lease.pointer({ x: 1, y: -1, buttons: 0 }))).toBe(
+        'invalid_argument',
+      );
+    });
+
+    it('refuses a different resolution while a lease holds one', async () => {
+      server();
+      const lease = await acquire();
+
+      expect(
+        await codeOf(acquire({ resolution: { width: 640, height: 480 } })),
+      ).toBe('console_resolution_conflict');
+      await expect(acquire()).resolves.toBeDefined();
+      await lease.release();
+    });
+
+    it('puts the previous size back with the last release', async () => {
+      const fake = server();
+      const first = await acquire();
+      const second = await acquire();
+
+      await first.release();
+      expect(fake.height).toBe(200);
+      await second.release();
+
+      expect(
+        fake.messages
+          .filter((message) => message.type === 'setDesktopSize')
+          .map(({ width, height }) => [width, height]),
+      ).toEqual([
+        [320, 200],
+        [640, 480],
+      ]);
+      expect([fake.width, fake.height]).toEqual([640, 480]);
+    });
+
+    it('asks for no size when the screen already has it, and restores nothing', async () => {
+      const fake = server({ width: 320, height: 200 });
+
+      const lease = await acquire();
+      await lease.release();
+
+      expect(lease.mode).toBe('native');
+      expect(
+        fake.messages.filter((message) => message.type === 'setDesktopSize'),
+      ).toEqual([]);
+    });
+
+    it('restores nothing after a refused resize', async () => {
+      const fake = server({ resize: { kind: 'reject', status: 2 } });
+
+      const lease = await acquire();
+      await lease.release();
+
+      expect(
+        fake.messages.filter((message) => message.type === 'setDesktopSize'),
+      ).toHaveLength(1);
+    });
+  });
+
+  describe('viewers', () => {
+    const viewerCaps = { control: true, clipboard: false };
+
+    const barrier = async (
+      fake: FakeRfbServer,
+      viewer: { send(b: Uint8Array): void },
+      x: number,
+    ) => {
+      viewer.send(
+        encodeFramebufferUpdateRequest(true, { x, y: 0, width: 1, height: 1 }),
+      );
+      await fake.waitForMessage(
+        (message) =>
+          message.type === 'framebufferUpdateRequest' && message.x === x,
+      );
+    };
+
+    it('drop a viewer’s resize while leased and let it through again after the release', async () => {
+      const fake = server();
+      const { viewer } = await w.openConsole(
+        ref,
+        consoleCallers.alice,
+        viewerCaps,
+      );
+      const lease = await acquire();
+
+      viewer.send(encodeSetDesktopSize(321, 123, []));
+      await barrier(fake, viewer, 1);
+      const during = fake.messages.filter(
+        (message) => message.type === 'setDesktopSize' && message.width === 321,
+      );
+      await lease.release();
+      viewer.send(encodeSetDesktopSize(321, 123, []));
+      await barrier(fake, viewer, 2);
+
+      expect(during).toEqual([]);
+      expect(
+        fake.messages.filter(
+          (message) =>
+            message.type === 'setDesktopSize' && message.width === 321,
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('pass a viewer’s keys and pointer while leased with viewerInput allow', async () => {
+      const fake = server();
+      const { viewer } = await w.openConsole(
+        ref,
+        consoleCallers.alice,
+        viewerCaps,
+      );
+      await acquire({ viewerInput: 'allow' });
+
+      viewer.send(encodeKeyEvent(true, 0x61));
+      viewer.send(encodePointerEvent(0, 5, 6));
+      await barrier(fake, viewer, 3);
+
+      expect(
+        fake.messages.filter((message) => message.type === 'keyEvent'),
+      ).toHaveLength(1);
+      expect(
+        fake.messages.filter((message) => message.type === 'pointerEvent'),
+      ).toHaveLength(1);
+    });
+
+    it('drop a viewer’s keys and pointer while leased with viewerInput block, and let them through after', async () => {
+      const fake = server();
+      const { viewer } = await w.openConsole(ref, consoleCallers.alice, {
+        control: true,
+        clipboard: true,
+      });
+      const lease = await acquire({ viewerInput: 'block' });
+
+      viewer.send(encodeKeyEvent(true, 0x61));
+      viewer.send(encodePointerEvent(0, 5, 6));
+      viewer.send(encodeSetDesktopSize(321, 123, []));
+      await barrier(fake, viewer, 4);
+      const blocked = fake.messages.filter(
+        (message) =>
+          message.type === 'keyEvent' ||
+          message.type === 'pointerEvent' ||
+          (message.type === 'setDesktopSize' && message.width === 321),
+      );
+      await lease.release();
+      viewer.send(encodeKeyEvent(true, 0x61));
+      viewer.send(encodePointerEvent(0, 5, 6));
+      await barrier(fake, viewer, 5);
+
+      expect(blocked).toEqual([]);
+      expect(
+        fake.messages.filter(
+          (message) =>
+            message.type === 'keyEvent' || message.type === 'pointerEvent',
+        ),
+      ).toHaveLength(2);
+    });
+
+    it('announce the state on the domain', async () => {
+      server();
+      const seen: string[] = [];
+      const stop = w.automationState.subscribe((_, view) =>
+        seen.push(`${view.automation}/${view.viewerInput}`),
+      );
+      stops.push(stop);
+
+      const first = await acquire({ viewerInput: 'allow' });
+      const second = await acquire({ viewerInput: 'block' });
+      await second.release();
+      await first.release();
+
+      expect(seen).toEqual([
+        'active/allow',
+        'active/block',
+        'active/allow',
+        'idle/allow',
+      ]);
+    });
+  });
+
+  describe('keys', () => {
+    it('sends the events in order with a pause between them', async () => {
+      const fake = server();
+      const lease = await acquire({ keyPacingMs: 30 });
+
+      const started = Date.now();
+      await lease.keys([
+        { code: 'ControlLeft', down: true },
+        { code: 'KeyA', down: true },
+        { code: 'KeyA', down: false },
+        { code: 'ControlLeft', down: false },
+      ]);
+
+      expect(Date.now() - started).toBeGreaterThanOrEqual(80);
+      expect(keyTimeline(fake)).toEqual(
+        keys('+ControlLeft +KeyA -KeyA -ControlLeft'),
+      );
+    });
+
+    it('takes the pacing from the settings when the lease asks for none', async () => {
+      w.settings.keyPacingMs = 25;
+      server();
+      const lease = await acquire();
+
+      const started = Date.now();
+      await lease.keys([
+        { code: 'KeyA', down: true },
+        { code: 'KeyA', down: false },
+        { code: 'KeyB', down: true },
+      ]);
+
+      expect(Date.now() - started).toBeGreaterThanOrEqual(45);
+    });
+
+    it('refuses an unknown key before sending anything', async () => {
+      const fake = server();
+      const lease = await acquire();
+
+      expect(
+        await codeOf(
+          lease.keys([
+            { code: 'KeyA', down: true },
+            { code: 'NoSuchKey', down: true },
+          ]),
+        ),
+      ).toBe('unknown_key');
+      expect(keyTimeline(fake)).toEqual([]);
+    });
+
+    it('releases the keys it holds when it is aborted halfway', async () => {
+      const fake = server();
+      const lease = await acquire({ keyPacingMs: 40 });
+      const controller = new AbortController();
+
+      const outcome = lease.keys(
+        [
+          { code: 'ShiftLeft', down: true },
+          { code: 'KeyA', down: true },
+          { code: 'KeyA', down: false },
+          { code: 'ShiftLeft', down: false },
+        ],
+        controller.signal,
+      );
+      setTimeout(() => controller.abort(new Error('stop')), 55);
+
+      await expect(outcome).rejects.toThrow('stop');
+      expect(keyTimeline(fake).slice(-2)).toEqual(keys('-KeyA -ShiftLeft'));
+    });
+
+    it('runs two leases’ sequences one after the other', async () => {
+      const fake = server();
+      const first = await acquire({ keyPacingMs: 10 });
+      const second = await acquire({ keyPacingMs: 10 });
+
+      await Promise.all([
+        first.keys([
+          { code: 'KeyA', down: true },
+          { code: 'KeyA', down: false },
+        ]),
+        second.keys([
+          { code: 'KeyB', down: true },
+          { code: 'KeyB', down: false },
+        ]),
+      ]);
+
+      expect(keyTimeline(fake)).toEqual(keys('+KeyA -KeyA +KeyB -KeyB'));
+    });
+  });
+
+  describe('typeText', () => {
+    it('types what the layout has keys for, with the modifiers held', async () => {
+      const fake = server();
+      const lease = await acquire();
+
+      await lease.typeText('aB@\n');
+
+      expect(keyTimeline(fake)).toEqual(
+        keys(
+          [
+            '+KeyA -KeyA',
+            '+ShiftLeft +KeyB -KeyB -ShiftLeft',
+            '+ShiftLeft +Digit2 -Digit2 -ShiftLeft',
+            '+Enter -Enter',
+          ].join(' '),
+        ),
+      );
+    });
+
+    it('uses the layout set for the machine', async () => {
+      await w.world.metadata.setKeyboardLayout(
+        { userId: 'admin', scope: 'all' },
+        ref,
+        'de',
+      );
+      const fake = server();
+      const lease = await acquire();
+
+      await lease.typeText('@z');
+
+      expect(keyTimeline(fake)).toEqual(
+        keys('+AltRight +KeyQ -KeyQ -AltRight +KeyY -KeyY'),
+      );
+    });
+
+    it('types a dead-key character as two strokes', async () => {
+      await w.world.metadata.setKeyboardLayout(
+        { userId: 'admin', scope: 'all' },
+        ref,
+        'fr',
+      );
+      const fake = server();
+      const lease = await acquire();
+
+      await lease.typeText('ê');
+
+      expect(keyTimeline(fake)).toEqual(
+        keys('+BracketLeft -BracketLeft +KeyE -KeyE'),
+      );
+    });
+
+    it('pastes the run no key produces between the typed parts, then restores the clipboard it could read', async () => {
+      const fake = server();
+      const guest = pump('before');
+      const lease = await acquire();
+
+      await lease.typeText('a€€b');
+
+      await waitFor(() => guest.provided.length === 2);
+      expect(guest.provided).toEqual(['€€', 'before']);
+      expect(keyTimeline(fake)).toEqual(
+        keys('+KeyA -KeyA +ControlLeft +KeyV -KeyV -ControlLeft +KeyB -KeyB'),
+      );
+    });
+
+    it('leaves the clipboard alone when the guest gave none to read', async () => {
+      server();
+      const guest = pump(null);
+      const lease = await acquire();
+
+      await lease.typeText('€');
+
+      await waitFor(() => guest.provided.length === 1);
+      expect(guest.provided).toEqual(['€']);
+    });
+
+    it('pastes with the chord the caller passes', async () => {
+      const fake = server();
+      pump(null);
+      const lease = await acquire();
+
+      await lease.typeText('€', {
+        pasteChord: [
+          { code: 'ShiftLeft', down: true },
+          { code: 'Insert', down: true },
+          { code: 'Insert', down: false },
+          { code: 'ShiftLeft', down: false },
+        ],
+      });
+
+      expect(keyTimeline(fake)).toEqual(
+        keys('+ShiftLeft +Insert -Insert -ShiftLeft'),
+      );
+    });
+
+    it('fails with text_untypable, naming the characters, before sending anything when there is no clipboard', async () => {
+      makeConsoleReady(w.fake, ref, { clipboard: 'agent-disconnected' });
+      const fake = server();
+      const lease = await acquire();
+
+      const error = await rejection(lease.typeText('ab€c€ä'));
+
+      expect(error).toBeInstanceOf(VmConsoleAutomationError);
+      expect(error).toMatchObject({
+        code: 'text_untypable',
+        characters: ['€', 'ä'],
+      });
+      expect(keyTimeline(fake)).toEqual([]);
+      expect(
+        fake.messages.filter(
+          (message) => message.type === 'clientCutText' && !message.extended,
+        ),
+      ).toEqual([]);
+    });
+
+    it('types text the layout covers without a clipboard', async () => {
+      makeConsoleReady(w.fake, ref, { clipboard: 'none' });
+      const fake = server();
+      const lease = await acquire();
+
+      await lease.typeText('ok');
+
+      expect(keyTimeline(fake)).toEqual(keys('+KeyO -KeyO +KeyK -KeyK'));
+    });
+  });
+
+  describe('clipboard', () => {
+    it('is null unless the console reports a connected agent, asked at call time', async () => {
+      server();
+      const lease = await acquire();
+
+      expect(await lease.clipboard()).not.toBeNull();
+
+      w.fake.changeLiveConsole(ref.hostId, ref.uuid, {
+        clipboard: 'agent-disconnected',
+      });
+      expect(await lease.clipboard()).toBeNull();
+
+      w.fake.changeLiveConsole(ref.hostId, ref.uuid, {
+        clipboard: 'none',
+      });
+      expect(await lease.clipboard()).toBeNull();
+
+      w.fake.changeLiveConsole(ref.hostId, ref.uuid, {
+        clipboard: 'agent-connected',
+      });
+      expect(await lease.clipboard()).not.toBeNull();
+    });
+
+    it('reads what the guest provides and writes through notify', async () => {
+      server();
+      const guest = pump('from the guest');
+      const lease = await acquire();
+      const board = await lease.clipboard();
+
+      expect(await board?.read()).toBe('from the guest');
+      await board?.write('to the guest');
+
+      await waitFor(() => guest.provided.length === 1);
+      expect(guest.provided).toEqual(['to the guest']);
+    });
+
+    it('reads an empty string when the guest never answers', async () => {
+      server();
+      pump(null);
+      const lease = await acquire();
+      const board = await lease.clipboard();
+
+      expect(await board?.read()).toBe('');
+    });
+  });
+
+  describe('ending', () => {
+    it('settles every lease’s ended when the machine stops', async () => {
+      server();
+      const first = await acquire();
+      const second = await acquire();
+
+      w.fake.forceOffMachine(ref.hostId, ref.uuid);
+      await w.flush();
+
+      await expect(first.ended).resolves.toBe('machine_stopped');
+      await expect(second.ended).resolves.toBe('machine_stopped');
+      expect(w.automationState.viewOf(ref).automation).toBe('idle');
+      expect(await codeOf(first.screenshot())).toBe('lease_ended');
+      expect(await codeOf(first.keys([]))).toBe('lease_ended');
+      await first.release();
+    });
+
+    it('settles when the machine is undefined', async () => {
+      server();
+      const lease = await acquire();
+
+      w.fake.undefineMachine(ref.hostId, ref.uuid);
+      await w.flush();
+
+      await expect(lease.ended).resolves.toBe('machine_stopped');
+    });
+
+    it('settles with revoked when virtual machines are turned off', async () => {
+      server();
+      const lease = await acquire();
+
+      w.features.turnOff();
+      await w.flush();
+
+      await expect(lease.ended).resolves.toBe('revoked');
+      expect(w.automationState.viewOf(ref).automation).toBe('idle');
+    });
+
+    it('settles when the machine turns out to be in another run after the host resynced', async () => {
+      server();
+      const lease = await acquire();
+
+      w.fake.drop('a');
+      w.fake.loadSeed(seedA);
+      makeConsoleReady(w.fake, ref);
+      w.fake.restore('a');
+      await w.flush();
+
+      await expect(lease.ended).resolves.toBe('machine_stopped');
+    });
+
+    it('settles on a host or machine close request, and not for other machines', async () => {
+      server();
+      server({}, machines.ci);
+      const web = await acquire();
+      const ci = await acquire({}, machines.ci);
+
+      w.service.closeForHost('a', 'upstream_failed');
+      await w.flush();
+
+      await expect(web.ended).resolves.toBe('upstream_failed');
+      expect(w.automationState.viewOf(machines.ci).automation).toBe('active');
+      w.service.closeForMachine(machines.ci, 'machine_stopped');
+      await expect(ci.ended).resolves.toBe('machine_stopped');
+    });
+
+    it('settles with upstream_failed when the machine drops the connection and no event follows', async () => {
+      const fake = server();
+      const lease = await acquire();
+
+      fake.close();
+
+      await expect(lease.ended).resolves.toBe('upstream_failed');
+    });
+
+    it('settles with closed when Rebroid shuts down', async () => {
+      server();
+      const lease = await acquire();
+
+      w.service.closeAll('closed');
+
+      await expect(lease.ended).resolves.toBe('closed');
+    });
+
+    it('lets the machine be leased again after the run ended', async () => {
+      server();
+      const lease = await acquire();
+      w.fake.forceOffMachine(ref.hostId, ref.uuid);
+      await w.flush();
+      await lease.ended;
+
+      w.fake.startMachine(ref.hostId, ref.uuid);
+      await w.flush();
+      makeConsoleReady(w.fake, ref);
+
+      const next = await acquire();
+      expect(next.mode).toBe('native');
+    });
+  });
+});

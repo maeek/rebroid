@@ -204,6 +204,9 @@ const virtualMachinesSection = (env: Environment) => ({
     // A console closes after this long without keyboard, pointer or clipboard input, and after this long in all.
     idleMinutes: environmentNumber(env.VM_CONSOLE_IDLE_MINUTES, 60),
     maxHours: environmentNumber(env.VM_CONSOLE_MAX_HOURS, 8),
+    // Automation connections (one per machine, shared by its leases) that may be open at once, and the pause between an automation's key events.
+    maxAutomation: environmentNumber(env.VM_CONSOLE_MAX_AUTOMATION, 32),
+    keyPacingMs: environmentNumber(env.VM_CONSOLE_KEY_PACING_MS, 10),
   },
 });
 

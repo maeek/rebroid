@@ -8,7 +8,10 @@ import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-led
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { ActivityOutboxSender } from './activity/activity-outbox.sender';
 import { MachineActivityRecorder } from './activity/machine-activity.recorder';
+import { ConsoleAutomationService } from './console/automation/console-automation.service';
+import { ConsoleAutomationState } from './console/automation/console-automation-state';
 import { VmConsoleService } from './console/vm-console.service';
+import { VM_CONSOLE_AUTOMATION } from './contracts/vm-console-automation.port';
 import { ConsoleAuthorizationClient } from './console/sessions/console-authorization.client';
 import { ConsoleMetrics } from './console/sessions/console-metrics';
 import { ConsoleSessionService } from './console/sessions/console-session.service';
@@ -84,6 +87,10 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     ConsoleAuthorizationClient,
     ConsoleMetrics,
     ConsoleSessionService,
+    ConsoleAutomationState,
+    ConsoleAutomationService,
+    { provide: VM_CONSOLE_AUTOMATION, useExisting: ConsoleAutomationService },
   ],
+  exports: [VM_CONSOLE_AUTOMATION],
 })
 export class VirtualMachinesModule {}

@@ -28,6 +28,7 @@ import {
   type LibvirtInventoryEventsPort,
 } from '../../../libvirt/contracts/libvirt-inventory-events.port';
 import { MachineActivityRecorder } from '../../activity/machine-activity.recorder';
+import { ConsoleAutomationState } from '../automation/console-automation-state';
 import { InventoryReadModel } from '../../inventory/inventory-read-model.service';
 import type { InventoryReadEvent } from '../../inventory/inventory-read-types';
 import type { Caller } from '../../scope/caller';
@@ -36,6 +37,7 @@ import {
   type ConsoleIdentity,
 } from './console-authorization.client';
 import { closeCodeOf, type ConsoleCloseReason } from './console-close-reasons';
+import type { ConsoleRunWatch } from './console-run-watch';
 import { ConsoleMetrics, type ConsoleMintOutcome } from './console-metrics';
 import {
   reasonOfSignal,
@@ -164,6 +166,8 @@ export class ConsoleSessionService
   private readonly store = new ConsoleSessionStore();
   /** Open consoles; aborting a controller with a close reason ends its console. */
   private readonly active = new Map<ConsoleSession, AbortController>();
+  /** Runs held by something other than a viewer (the automation console); they end on the same events. */
+  private readonly watches = new Set<ConsoleRunWatch>();
   private stops: (() => void)[] = [];
 
   constructor(
@@ -176,6 +180,7 @@ export class ConsoleSessionService
     private readonly authorization: ConsoleAuthorizationClient,
     private readonly activity: MachineActivityRecorder,
     private readonly metrics: ConsoleMetrics,
+    private readonly automation: ConsoleAutomationState,
   ) {}
 
   onModuleInit() {
@@ -203,10 +208,20 @@ export class ConsoleSessionService
 
   // ---- ending consoles: the surface of the revocation hooks ----
 
+  /** Binds something to a run: it ends with the reason when a console would end for that machine, host or run. Returns the way to let go. */
+  watchRun(watch: ConsoleRunWatch): () => void {
+    this.watches.add(watch);
+    return () => this.watches.delete(watch);
+  }
+
   /** Closes every console of a machine, and forgets its unopened sessions. */
   closeForMachine(ref: MachineRef, reason: ConsoleCloseReason) {
     this.closeWhere(
       (session) => session.hostId === ref.hostId && session.uuid === ref.uuid,
+      reason,
+    );
+    this.endWatches(
+      (watch) => watch.hostId === ref.hostId && watch.uuid === ref.uuid,
       reason,
     );
   }
@@ -214,6 +229,7 @@ export class ConsoleSessionService
   /** Closes every console of a host, and forgets its unopened sessions. */
   closeForHost(hostId: string, reason: ConsoleCloseReason) {
     this.closeWhere((session) => session.hostId === hostId, reason);
+    this.endWatches((watch) => watch.hostId === hostId, reason);
   }
 
   /** Closes the consoles of these users and forgets their unopened sessions. Returns how many were closed or forgotten. */
@@ -224,6 +240,7 @@ export class ConsoleSessionService
 
   /** Closes every console and forgets every unopened session. */
   closeAll(reason: ConsoleCloseReason) {
+    this.endWatches(() => true, reason);
     return this.closeWhere(() => true, reason);
   }
 
@@ -405,6 +422,8 @@ export class ConsoleSessionService
       },
     );
     const ref = { hostId: session.hostId, uuid: session.uuid };
+    // What an automation holding the machine takes from the viewer, read for every message.
+    const hold = () => this.automation.holdOf(ref);
     const details = () => ({
       consoleId,
       userId: session.userId,
@@ -425,7 +444,7 @@ export class ConsoleSessionService
         socket,
         upstream: vnc.stream,
         password: vnc.password,
-        policy: () => policy,
+        policy: () => consolePolicyOf(session.capabilities, hold()),
         signal,
         onInput: monitor.onInput,
         onEstablished: () => {
@@ -497,7 +516,7 @@ export class ConsoleSessionService
   private async recheckRuns(hostId: string) {
     const checked = new Map<string, number>();
     const sessions = [...this.active.keys(), ...this.store.pending(() => true)];
-    for (const session of sessions) {
+    for (const session of [...sessions, ...this.watches]) {
       if (session.hostId === hostId)
         checked.set(session.uuid, session.domainId);
     }
@@ -510,6 +529,13 @@ export class ConsoleSessionService
               session.hostId === hostId &&
               session.uuid === uuid &&
               session.domainId === domainId,
+            'machine_stopped',
+          );
+          this.endWatches(
+            (watch) =>
+              watch.hostId === hostId &&
+              watch.uuid === uuid &&
+              watch.domainId === domainId,
             'machine_stopped',
           );
         }
@@ -538,6 +564,15 @@ export class ConsoleSessionService
         { hostId: event.hostId, uuid: event.uuid.toLowerCase() },
         event.hostDropped ? 'upstream_failed' : 'machine_stopped',
       );
+    }
+  }
+
+  private endWatches(
+    match: (watch: ConsoleRunWatch) => boolean,
+    reason: ConsoleCloseReason,
+  ) {
+    for (const watch of [...this.watches]) {
+      if (match(watch)) watch.end(reason);
     }
   }
 

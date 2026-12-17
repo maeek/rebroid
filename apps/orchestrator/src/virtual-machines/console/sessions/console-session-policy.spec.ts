@@ -17,6 +17,17 @@ describe('console session policy', () => {
     expect(capabilitiesOfPolicy(policy)).toEqual(granted);
   });
 
+  it('locks the resize while an automation holds the machine, and drops control with blocked input', () => {
+    const both = { control: true, clipboard: true };
+
+    expect(
+      consolePolicyOf(both, { resizeLocked: true, blockInput: false }),
+    ).toEqual({ control: true, clipboard: true, resizeLocked: true });
+    expect(
+      consolePolicyOf(both, { resizeLocked: true, blockInput: true }),
+    ).toEqual({ control: false, clipboard: true, resizeLocked: true });
+  });
+
   it('tells whether what is wanted is within what is held', () => {
     const none = { control: false, clipboard: false };
     const control = { control: true, clipboard: false };

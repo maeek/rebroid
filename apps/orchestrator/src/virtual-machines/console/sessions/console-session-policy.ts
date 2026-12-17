@@ -12,22 +12,37 @@ export interface ConsolePolicy extends ConsoleCapabilities {
   resizeLocked: boolean;
 }
 
+/** What an automation holding the machine's console takes from its viewers. */
+export interface ConsoleAutomationHold {
+  /** Desktop resizes are dropped. */
+  resizeLocked: boolean;
+  /** Key and pointer input is dropped. */
+  blockInput: boolean;
+}
+
+const noHold: ConsoleAutomationHold = {
+  resizeLocked: false,
+  blockInput: false,
+};
+
 /**
  * The single source of what a session's viewer may do, from the capabilities
  * the session holds (the browser asked for them and web granted them at
- * admission).
+ * admission) and what an automation holds on the machine right now.
  *
  * `control` lets keyboard, pointer and desktop-resize messages pass,
  * `clipboard` lets client cut text pass and keeps the extended clipboard
- * pseudo-encoding in SetEncodings. Resizing is never locked until an
- * automation can hold the resolution (ticket 13 sets `resizeLocked`).
+ * pseudo-encoding in SetEncodings. A leased machine locks the resize, and
+ * with `viewerInput: 'block'` it drops key and pointer input as well, which
+ * the filter does for a policy without `control`.
  */
 export const consolePolicyOf = (
   granted: ConsoleCapabilities,
+  hold: ConsoleAutomationHold = noHold,
 ): ConsolePolicy => ({
-  control: granted.control,
+  control: granted.control && !hold.blockInput,
   clipboard: granted.clipboard,
-  resizeLocked: false,
+  resizeLocked: hold.resizeLocked,
 });
 
 /** The capabilities a policy actually gives the viewer, as the browser is told. */

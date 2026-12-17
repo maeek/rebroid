@@ -9,6 +9,7 @@ import type {
 } from '../inventory/inventory-read-types';
 import type { MachineSummary } from '../../libvirt/contracts/libvirt-machine';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
+import type { ConsoleAutomationView } from '../console/automation/console-automation-state';
 
 /** What a scoped feed needs to know about the world. */
 export interface FeedSource {
@@ -36,17 +37,46 @@ export class ScopedFeed {
   snapshot(
     hosts: HostReadStatus[],
     machines: MachineSummary[],
+    consoles: readonly { ref: MachineRef; view: ConsoleAutomationView }[] = [],
   ): VirtualMachineStreamEventDto {
     this.shown.clear();
     const visible = machines.filter((machine) => this.visible(machine));
     for (const machine of visible) {
       this.shown.add(keyOf(machine.hostId, machine.uuid));
     }
+    const held = consoles.filter(({ ref }) =>
+      this.shown.has(keyOf(ref.hostId, ref.uuid)),
+    );
     return {
       kind: 'snapshot',
       hosts: hosts.map(hostReadStatusDto),
       machines: visible.map((machine) => this.dto(machine)),
+      ...(held.length === 0
+        ? {}
+        : {
+            consoles: held.map(({ ref, view }) => ({
+              hostId: ref.hostId,
+              uuid: ref.uuid,
+              console: { ...view },
+            })),
+          }),
     };
+  }
+
+  /** An automation took or left a machine's console: announced only for a machine this feed has shown. */
+  console(
+    ref: MachineRef,
+    view: ConsoleAutomationView,
+  ): VirtualMachineStreamEventDto[] {
+    if (!this.shown.has(keyOf(ref.hostId, ref.uuid))) return [];
+    return [
+      {
+        kind: 'console',
+        hostId: ref.hostId,
+        uuid: ref.uuid,
+        console: { ...view },
+      },
+    ];
   }
 
   translate(event: InventoryReadEvent): VirtualMachineStreamEventDto[] {

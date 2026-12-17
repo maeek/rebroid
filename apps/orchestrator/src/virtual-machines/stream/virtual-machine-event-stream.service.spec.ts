@@ -10,6 +10,7 @@ import type { FeatureFlagsService } from '../../feature-flags/feature-flags.serv
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
 import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import {
   InventoryReadModel,
   objectDebounceMs,
@@ -82,9 +83,11 @@ const setup = async () => {
       };
     },
   };
+  const automation = new ConsoleAutomationState();
   const service = new VirtualMachineEventStreamService(
     model,
     features as unknown as FeatureFlagsService,
+    automation,
   );
   let handler: Handler | null = null;
   service.register({
@@ -108,6 +111,7 @@ const setup = async () => {
   return {
     fake,
     model,
+    automation,
     flag,
     service,
     connect,
@@ -268,6 +272,62 @@ describe('VirtualMachineEventStreamService', () => {
           machine: expect.objectContaining({ uuid: db.uuid, state: 'running' }),
         },
       ]);
+    });
+
+    it('say which machines an automation holds in the snapshot, for the callers who see them', async () => {
+      const { automation, connect, events } = await setup();
+      automation.activate({ hostId: 'a', uuid: web.uuid }, 'block');
+      automation.activate({ hostId: 'b', uuid: ci.uuid }, 'allow');
+
+      const forAlice = connect(alice);
+      const forAdmin = connect(admin);
+
+      expect(events(forAlice)[0].consoles).toEqual([
+        {
+          hostId: 'a',
+          uuid: web.uuid,
+          console: { automation: 'active', viewerInput: 'block' },
+        },
+      ]);
+      expect(events(forAdmin)[0].consoles).toHaveLength(2);
+    });
+
+    it('leave the consoles out of a snapshot when no automation holds one', async () => {
+      const { connect, events } = await setup();
+
+      expect(events(connect(admin))[0]).not.toHaveProperty('consoles');
+    });
+
+    it('announce an automation taking and leaving a console, only to callers who see the machine', async () => {
+      const { automation, connect, events } = await setup();
+      const forAlice = connect(alice);
+      const forBob = connect(bob);
+
+      automation.activate({ hostId: 'a', uuid: web.uuid }, 'allow');
+      automation.activate({ hostId: 'a', uuid: web.uuid }, 'block');
+      automation.deactivate({ hostId: 'a', uuid: web.uuid });
+
+      expect(events(forAlice).slice(1)).toEqual([
+        {
+          kind: 'console',
+          hostId: 'a',
+          uuid: web.uuid,
+          console: { automation: 'active', viewerInput: 'allow' },
+        },
+        {
+          kind: 'console',
+          hostId: 'a',
+          uuid: web.uuid,
+          console: { automation: 'active', viewerInput: 'block' },
+        },
+        {
+          kind: 'console',
+          hostId: 'a',
+          uuid: web.uuid,
+          console: { automation: 'idle', viewerInput: 'allow' },
+        },
+      ]);
+      expect(events(forBob).slice(1)).toEqual([]);
     });
 
     it('announce the removal of a machine the caller was shown, and nothing for others', async () => {
