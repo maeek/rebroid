@@ -7,7 +7,14 @@ export {
 } from "./client";
 export type { LogEntry, Logger } from "./connection";
 export { openDedicatedStream } from "./dedicated";
-export { connectSsh, type SshConnectOptions, type SshTarget } from "./ssh";
+export {
+  connectSsh,
+  openSshSession,
+  type SshConnectOptions,
+  type SshSession,
+  type SshSessionOptions,
+  type SshTarget,
+} from "./ssh";
 export { connectTls, type TlsTarget } from "./tls";
 export { connectUnix } from "./unix";
 export type {
@@ -31,6 +38,7 @@ export {
   LibvirtError,
   ProtocolError,
   SshAuthenticationError,
+  SshChannelRefusedError,
   SshHostKeyMismatchError,
   StreamOverflowError,
   UnknownProcedureError,

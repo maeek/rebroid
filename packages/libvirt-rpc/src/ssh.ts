@@ -11,9 +11,10 @@ import { type ConnectOptions, handshake, type LibvirtClient } from "./client";
 import {
   ConnectionClosedError,
   SshAuthenticationError,
+  SshChannelRefusedError,
   SshHostKeyMismatchError,
 } from "./errors";
-import { checkAddress, withAttempt } from "./socket";
+import { type AttemptOptions, checkAddress, withAttempt } from "./socket";
 
 const DEFAULT_SSH_PORT = 22;
 /** SSH-level liveness probes, so a vanished host ends the connection. */
@@ -93,6 +94,65 @@ export async function connectSsh(
   target: SshTarget,
   options: SshConnectOptions,
 ): Promise<LibvirtClient> {
+  const { host, port, pin, request } = checkTarget(target);
+
+  return withAttempt(
+    `ssh connection to ${host}:${port}`,
+    options,
+    async (signal) => {
+      const { ssh, channel } = await connectPinned(
+        request,
+        pin,
+        signal,
+        startCommand(`sh -c ${shellQuote(remoteScript(target, options))}`),
+      );
+      return handshake(new SshChannelDuplex(ssh, channel), options, signal);
+    },
+  );
+}
+
+/**
+ * Opens an SSH session to the host without running a command, with the
+ * checks `connectSsh` makes: the pinned host key, the key algorithms,
+ * keepalive probes, `timeout` and `signal`. Channels are opened on the
+ * session with `openStreamLocal`. Failures reject as `connectSsh`'s do,
+ * except that none involves a remote command.
+ */
+export async function openSshSession(
+  target: SshTarget,
+  options: SshSessionOptions = {},
+): Promise<SshSession> {
+  const { host, port, pin, request } = checkTarget(target);
+
+  return withAttempt(`ssh connection to ${host}:${port}`, options, (signal) =>
+    connectPinned(request, pin, signal, (ssh, resolve) =>
+      resolve(new OpenSshSession(ssh)),
+    ),
+  );
+}
+
+/** `timeout` and `signal` limit the connection attempt only. */
+export type SshSessionOptions = AttemptOptions;
+
+/** One SSH connection to a host that carries channels to Unix sockets. */
+export interface SshSession {
+  /**
+   * Opens a `direct-streamlocal@openssh.com` channel to the Unix socket at
+   * `socketPath` on the host and resolves once the server has confirmed it.
+   * The server's refusal rejects with `SshChannelRefusedError`. Losing or
+   * closing the session rejects with `ConnectionClosedError`. Aborting
+   * `signal` before the channel opens rejects with its reason; aborting it
+   * afterwards destroys the channel. Destroying the Duplex closes the channel.
+   */
+  openStreamLocal(socketPath: string, signal?: AbortSignal): Promise<Duplex>;
+  /** Resolves when the SSH connection has ended, however it ended. */
+  readonly closed: Promise<void>;
+  /** Closes every channel and the SSH connection; resolves once it has ended. */
+  close(): Promise<void>;
+}
+
+/** Validates the target before connecting. */
+function checkTarget(target: SshTarget) {
   const { host } = target;
   const port = checkAddress("ssh", host, target.port, DEFAULT_SSH_PORT);
   const pin = parseHostKey(target.hostKey);
@@ -100,41 +160,58 @@ export async function connectSsh(
   if (privateKey instanceof Error) {
     throw new RangeError(`invalid ssh private key: ${privateKey.message}`);
   }
-
-  return withAttempt(
-    `ssh connection to ${host}:${port}`,
-    options,
-    async (signal) => {
-      const { ssh, channel } = await openPinned(
-        {
-          host,
-          port,
-          username: target.username,
-          privateKey: target.privateKey,
-          passphrase: target.passphrase,
-          command: `sh -c ${shellQuote(remoteScript(target, options))}`,
-        },
-        pin,
-        signal,
-      );
-      return handshake(new SshChannelDuplex(ssh, channel), options, signal);
-    },
-  );
+  const request: ConnectRequest = {
+    host,
+    port,
+    username: target.username,
+    privateKey: target.privateKey,
+    passphrase: target.passphrase,
+  };
+  return { host, port, pin, request };
 }
 
-interface ChannelRequest {
+/** What `connectPinned` connects as; the SSH host and credentials. */
+interface ConnectRequest {
   host: string;
   port: number;
   username: string;
   privateKey: string | Buffer;
   passphrase: string | Buffer | undefined;
-  command: string;
 }
 
-interface OpenChannel {
+/**
+ * Runs once the connection is authenticated. It calls `resolve` with the
+ * result, or `fail` to end the attempt, which then closes the connection.
+ */
+type StartReady<T> = (
+  ssh: Client,
+  resolve: (value: T) => void,
+  fail: (error: unknown) => void,
+) => void;
+
+interface StartedCommand {
   ssh: Client;
   channel: ClientChannel;
 }
+
+/** Starts `command` on the remote host, as an exec request. */
+const startCommand =
+  (command: string): StartReady<StartedCommand> =>
+  (ssh, resolve, fail) => {
+    ssh.exec(command, (error, channel) => {
+      if (error) {
+        fail(
+          new ConnectionClosedError(
+            "socket-closed",
+            `ssh could not start the remote command: ${error.message}`,
+            { cause: error },
+          ),
+        );
+        return;
+      }
+      resolve({ ssh, channel });
+    });
+  };
 
 /** The algorithm family of a host key algorithm or key type name. */
 const familyOf = (algorithm: string): string =>
@@ -150,23 +227,24 @@ const blobType = (key: Buffer): string =>
   key.subarray(4, 4 + key.readUInt32BE(0)).toString("latin1");
 
 /**
- * Opens the channel offering only the pinned key's algorithms. A
+ * Connects offering only the pinned key's algorithms. A
  * fingerprint-only pin names no algorithm, so when the server presents a
  * key of another type, it retries with the types not yet seen. The first
  * mismatch is the error when none matches.
  */
-async function openPinned(
-  request: ChannelRequest,
+async function connectPinned<T>(
+  request: ConnectRequest,
   pin: HostKeyPin,
   signal: AbortSignal,
-): Promise<OpenChannel> {
+  start: StartReady<T>,
+): Promise<T> {
   const excluded = new Set<string>();
   let first: SshHostKeyMismatchError | undefined;
   for (;;) {
     let presented: string | null = null;
     const families = HOST_KEY_FAMILIES.filter((f) => !excluded.has(f));
     try {
-      return await openChannel(
+      return await connectReady(
         {
           ...request,
           hostVerifier: (key) => {
@@ -176,6 +254,7 @@ async function openPinned(
           algorithms: pin.algorithms ?? families.flatMap(algorithmsOf),
         },
         signal,
+        start,
       );
     } catch (error) {
       if (!(error instanceof SshHostKeyMismatchError)) throw first ?? error;
@@ -188,16 +267,17 @@ async function openPinned(
   }
 }
 
-interface ChannelAttempt extends ChannelRequest {
+interface ConnectAttempt extends ConnectRequest {
   hostVerifier: (key: Buffer) => boolean;
   algorithms: string[];
 }
 
-/** Connects, verifies the host key, authenticates and starts the command. */
-function openChannel(
-  request: ChannelAttempt,
+/** Connects, verifies the host key, authenticates and then runs `start`. */
+function connectReady<T>(
+  request: ConnectAttempt,
   signal: AbortSignal,
-): Promise<OpenChannel> {
+  start: StartReady<T>,
+): Promise<T> {
   const ssh = new Client();
   return new Promise((resolve, reject) => {
     let presentedKey: string | null = null;
@@ -244,20 +324,14 @@ function openChannel(
     ssh.on("error", onError);
     ssh.once("close", onClose);
     ssh.once("ready", () => {
-      ssh.exec(request.command, (error, channel) => {
-        if (error) {
-          fail(
-            new ConnectionClosedError(
-              "socket-closed",
-              `ssh could not start the remote command: ${error.message}`,
-              { cause: error },
-            ),
-          );
-          return;
-        }
-        cleanup();
-        resolve({ ssh, channel });
-      });
+      start(
+        ssh,
+        (value) => {
+          cleanup();
+          resolve(value);
+        },
+        fail,
+      );
     });
     ssh.connect({
       host: request.host,
@@ -267,6 +341,9 @@ function openChannel(
       passphrase: request.passphrase,
       // The attempt's own timer covers the whole connection.
       readyTimeout: 0,
+      // A server that is not OpenSSH answers a Unix-socket channel with a
+      // refusal, which says more than ssh2's own vendor check does.
+      strictVendor: false,
       keepaliveInterval: KEEPALIVE_INTERVAL,
       keepaliveCountMax: KEEPALIVE_COUNT_MAX,
       algorithms: {
@@ -398,6 +475,166 @@ class SshChannelDuplex extends Duplex {
       timer.unref();
       this.#ssh.once("close", () => clearTimeout(timer));
     }
+    callback(error);
+  }
+}
+
+/** The SSH session behind `openSshSession`. */
+class OpenSshSession implements SshSession {
+  readonly closed: Promise<void>;
+  readonly #ssh: Client;
+  readonly #channels = new Set<Duplex>();
+  #closing = false;
+  #ended = false;
+
+  constructor(ssh: Client) {
+    this.#ssh = ssh;
+    // Errors, keepalive timeouts included, are reported through 'close'.
+    ssh.on("error", () => undefined);
+    this.closed = new Promise((resolve) => {
+      ssh.once("close", () => {
+        this.#ended = true;
+        for (const channel of this.#channels) channel.destroy();
+        resolve();
+      });
+    });
+  }
+
+  openStreamLocal(socketPath: string, signal?: AbortSignal): Promise<Duplex> {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(signal.reason);
+        return;
+      }
+      if (this.#ended || this.#closing) {
+        reject(this.#closedError());
+        return;
+      }
+      let opened: Duplex | undefined;
+      let aborted = false;
+      const onAbort = () => {
+        aborted = true;
+        if (opened) opened.destroy();
+        else reject(signal?.reason);
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      try {
+        this.#ssh.openssh_forwardOutStreamLocal(
+          socketPath,
+          (error, channel) => {
+            if (error) {
+              signal?.removeEventListener("abort", onAbort);
+              reject(this.#openError(error));
+              return;
+            }
+            if (aborted) {
+              channel.destroy();
+              return;
+            }
+            opened = new StreamLocalDuplex(channel);
+            this.#channels.add(opened);
+            opened.once("close", () => {
+              if (opened) this.#channels.delete(opened);
+              signal?.removeEventListener("abort", onAbort);
+            });
+            resolve(opened);
+          },
+        );
+      } catch (error) {
+        signal?.removeEventListener("abort", onAbort);
+        reject(
+          new ConnectionClosedError(
+            "socket-closed",
+            "ssh session is not connected",
+            {
+              cause: error,
+            },
+          ),
+        );
+      }
+    });
+  }
+
+  async close(): Promise<void> {
+    if (!this.#ended && !this.#closing) {
+      this.#closing = true;
+      for (const channel of this.#channels) channel.destroy();
+      this.#ssh.end();
+      // A dead peer never answers the goodbye, so drop the socket anyway.
+      const timer = setTimeout(() => this.#ssh.destroy(), CLOSE_GRACE);
+      timer.unref();
+      void this.closed.then(() => clearTimeout(timer));
+    }
+    await this.closed;
+  }
+
+  #closedError(): ConnectionClosedError {
+    return this.#closing
+      ? new ConnectionClosedError("local-close", "ssh session was closed")
+      : new ConnectionClosedError("socket-closed", "ssh connection closed");
+  }
+
+  /**
+   * A channel open failure carries the server's reason code and its text.
+   * The text is the server's own, so it stays out of the error. Anything
+   * else means the session ended, or the server dropped the channel
+   * without a refusal.
+   */
+  #openError(error: Error & { reason?: unknown }): Error {
+    if (typeof error.reason === "number") {
+      return new SshChannelRefusedError(error.reason);
+    }
+    if (this.#ended || this.#closing) return this.#closedError();
+    return new ConnectionClosedError(
+      "socket-closed",
+      "ssh connection closed while opening the channel",
+      { cause: error },
+    );
+  }
+}
+
+/**
+ * A channel to a Unix socket as a Duplex. It ends when the peer closes the
+ * channel or the SSH connection ends, and destroying it closes the channel.
+ * ssh2's own channel only closes once the peer answers, and not at all when
+ * the connection is lost, so this one settles by itself.
+ */
+class StreamLocalDuplex extends Duplex {
+  readonly #channel: ClientChannel;
+
+  constructor(channel: ClientChannel) {
+    super();
+    this.#channel = channel;
+    channel.on("data", (chunk: Buffer) => {
+      if (!this.push(chunk)) channel.pause();
+    });
+    channel.on("end", () => this.push(null));
+    // Channel errors are reported through 'close'.
+    channel.on("error", () => undefined);
+    channel.on("close", () => this.destroy());
+  }
+
+  override _read(): void {
+    this.#channel.resume();
+  }
+
+  override _write(
+    chunk: Buffer,
+    _encoding: BufferEncoding,
+    callback: (error?: Error | null) => void,
+  ): void {
+    this.#channel.write(chunk, () => callback());
+  }
+
+  override _final(callback: (error?: Error | null) => void): void {
+    this.#channel.end(() => callback());
+  }
+
+  override _destroy(
+    error: Error | null,
+    callback: (error?: Error | null) => void,
+  ): void {
+    this.#channel.destroy();
     callback(error);
   }
 }
