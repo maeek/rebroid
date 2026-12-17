@@ -1,65 +1,52 @@
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { VmDockedConsole } from '@/features/virtual-machines/console/vm-docked-console'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
+import { usePinnedConsole } from '@/shared/ui/console-player/pinned-console-context'
 import { usePinnedViewer, type DockedViewer } from './pinned-viewer-context'
 import { PinnedViewerProvider } from './pinned-viewer-provider'
-import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
-import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import type { DockedConsole } from '@/shared/ui/console-player/pinned-console-context'
 
 vi.mock('@/hooks/use-desktop-viewport', () => ({ useDesktopViewport: vi.fn() }))
 vi.mock('@/features/applications/viewer/display/viewer-activity-keepalive', () => ({
   ViewerActivityKeepalive: () => null
 }))
-vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
-  VirtualMachineEventsProvider: ({ children, enabled }: { children: React.ReactNode; enabled?: boolean }) => (
-    <div data-events={String(enabled)}>{children}</div>
-  )
-}))
 const mounts = vi.hoisted(() => ({ count: 0 }))
-vi.mock('@/features/virtual-machines/console/vm-console', async () => {
-  const react = await import('react')
-  return {
-    VmConsole: ({
-      variant,
-      onPin,
-      onClosure
-    }: {
-      variant?: string
-      onPin?: () => void
-      onClosure?: (closure: string | null) => void
-    }) => {
-      react.useEffect(() => {
-        mounts.count += 1
-      }, [])
-      return (
-        <div data-testid='console'>
-          <span>variant:{variant ?? 'inline'}</span>
-          {onPin ? <button onClick={onPin}>Pin console</button> : null}
-          <button onClick={() => onClosure?.('machine_stopped')}>Stop machine</button>
-        </div>
-      )
-    }
-  }
-})
 
-const detail = {
-  host: { hostId: 'lab', name: 'Lab' },
-  machine: { hostId: 'lab', uuid: 'u-1', name: 'build', displayName: null, state: 'running' },
-  console: {}
-} as unknown as VirtualMachineDetailRead
-const abilities = { console: { control: true, clipboard: true } } as unknown as VirtualMachineAbilities
+const ConsoleBody = ({ floating, onPin, onClosure }: Parameters<DockedConsole['render']>[0]) => {
+  useEffect(() => {
+    mounts.count += 1
+  }, [])
+  return (
+    <div data-testid='console'>
+      <span>variant:{floating ? 'mini' : 'inline'}</span>
+      {onPin ? <button onClick={onPin}>Pin console</button> : null}
+      <button onClick={() => onClosure('machine_stopped')}>Stop machine</button>
+    </div>
+  )
+}
 
-const VmPage = () => (
-  <VmDockedConsole
-    hostId='lab'
-    uuid='u-1'
-    initial={detail}
-    abilities={abilities}
-  />
-)
+/** A page that docks a console the way a console feature does, through the shared registration. */
+const VmPage = () => {
+  const { registerConsole, unregisterConsole } = usePinnedConsole()!
+  const [element, setElement] = useState<HTMLDivElement | null>(null)
+  const [registration] = useState(() => Symbol('dock'))
+  useLayoutEffect(() => {
+    if (!element) return
+    registerConsole(registration, {
+      id: 'vm:lab/u-1',
+      name: 'build',
+      viewerHref: '/machines/lab/u-1',
+      canExpand: true,
+      element,
+      closedLabel: closure => (closure === 'machine_stopped' ? 'The virtual machine stopped.' : closure),
+      render: state => <ConsoleBody {...state} />
+    })
+    return () => unregisterConsole(registration)
+  }, [element, registerConsole, unregisterConsole, registration])
+  return <div ref={setElement} />
+}
 
 const DevicePage = () => {
   const viewer = usePinnedViewer()!
@@ -139,7 +126,6 @@ it('keeps the console instance through pin, navigation, return and restore', () 
   expect(screen.getByRole('region', { name: 'build mini-player' })).toContainElement(screen.getByTestId('console'))
   expect(screen.getByTestId('console')).toBe(console)
   expect(screen.getByText('variant:mini')).toBeInTheDocument()
-  expect(screen.getByText('The console is in the mini-player')).toBeInTheDocument()
 
   view.rerender(layout('other'))
   expect(screen.getByTestId('console')).toBe(console)
