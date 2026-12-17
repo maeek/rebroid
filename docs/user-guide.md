@@ -70,7 +70,7 @@ An administrator first turns on virtual machines under **Administration → Feat
 
 Starting, shutting down, pausing, resetting and the console each need their own permission, and an account only sees machines it owns. Administrators see every machine, and can give an unowned machine an owner from **Administration → Virtual machines → Machines**. A running virtual machine counts toward the same open-machine limit as a running device.
 
-**Console.** The **Console** tab shows the machine's screen. If it says setup is needed, choose **Set up console**; the change applies at the machine's next start. Use the toolbar to send keys such as Ctrl+Alt+Del, move clipboard text, change scaling or go fullscreen. While an automation uses the machine, the console says so.
+**Console.** The **Console** tab shows the machine's screen. If it says setup is needed, choose **Set up console**; the change applies at the machine's next start. Use the toolbar to send keys such as Ctrl+Alt+Del, move clipboard text, change scaling or go fullscreen. While an automation uses the machine, the console says so. On desktop, pin the console to the mini-player to keep it in view while you browse other pages. Machines you opened also appear in the recent list.
 
 ## Registry
 

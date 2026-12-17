@@ -11,8 +11,9 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { hostConsoleStatus } from './host-model'
+import { hostConsoleSession } from './host-model'
 import { HostStateBadge } from './host-state-badge'
+import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
@@ -23,12 +24,15 @@ const Dash = () => <span className='text-foreground-subtle'>{'—'}</span>
 export const HostsGrid = ({
   hosts,
   machineCounts,
+  consoles = {},
   loading = false,
   onAdd
 }: {
   hosts: VirtualMachineHost[]
   /** Machines per host id, known once the live stream has read the host. */
   machineCounts: ReadonlyMap<string, number>
+  /** The console channel state per host id, from the diagnostics. */
+  consoles?: HostConsoleStates
   loading?: boolean
   onAdd: () => void
 }) => {
@@ -156,7 +160,7 @@ export const HostsGrid = ({
       },
       {
         id: 'console',
-        accessorFn: host => hostConsoleStatus(host).kind,
+        accessorFn: host => hostConsoleSession(consoles[host.id]),
         header: t('columns.console'),
         size: 180,
         meta: {
@@ -166,16 +170,16 @@ export const HostsGrid = ({
           skeleton: { kind: 'stacked' }
         },
         cell: ({ row }) => {
-          const status = hostConsoleStatus(row.original)
+          const status = consoles[row.original.id]
           return (
             <div className='grid min-w-0'>
-              <span className='text-sm'>{t(`console.${status.kind}`)}</span>
-              {status.failure ? (
+              <span className='text-sm'>{t(`console.${hostConsoleSession(status)}`)}</span>
+              {status?.failure ? (
                 <span
                   className='truncate text-xs text-foreground-muted'
-                  title={status.failure}
+                  title={t(`console.failure.${status.failure.reason}`)}
                 >
-                  {status.failure}
+                  {t(`console.failure.${status.failure.reason}`)}
                 </span>
               ) : null}
             </div>
@@ -183,7 +187,7 @@ export const HostsGrid = ({
         }
       }
     ],
-    [machineCounts, states, t]
+    [consoles, machineCounts, states, t]
   )
 
   const { rows, searchItems } = useLocalGridSearch(hosts, search, host => ({

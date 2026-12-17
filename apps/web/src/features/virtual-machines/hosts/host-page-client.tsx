@@ -18,6 +18,7 @@ import {
 } from './host-sections'
 import { HostStateBadge } from './host-state-badge'
 import { useLiveHosts } from './use-live-hosts'
+import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const HostLinks = ({ host }: { host: VirtualMachineHost }) => {
@@ -56,15 +57,17 @@ const HostLinks = ({ host }: { host: VirtualMachineHost }) => {
 const HostPage = ({
   hostId,
   initialHosts,
+  initialConsoles,
   featureEnabled
 }: {
   hostId: string
   initialHosts: VirtualMachineHost[]
+  initialConsoles?: HostConsoleStates
   featureEnabled: boolean
 }) => {
   const t = useTranslations('virtualMachines.hosts')
   const navigation = useTranslations('shell.navigation')
-  const { hosts, list } = useLiveHosts(initialHosts, featureEnabled)
+  const { hosts, list, consoles } = useLiveHosts(initialHosts, featureEnabled, initialConsoles)
   const host =
     hosts.find(candidate => candidate.id === hostId) ?? initialHosts.find(candidate => candidate.id === hostId)
   const machineCount = useMemo(() => {
@@ -97,7 +100,7 @@ const HostPage = ({
             />
           )}
           {local ? null : <HostAccessKeySection host={host} />}
-          <HostConsoleSection host={host} />
+          <HostConsoleSection console={consoles[host.id]} />
           {featureEnabled ? <HostLinks host={host} /> : null}
           {local ? null : <HostRemoveSection host={host} />}
         </SettingsSections>
@@ -109,6 +112,7 @@ const HostPage = ({
 export const HostPageClient = (props: {
   hostId: string
   initialHosts: VirtualMachineHost[]
+  initialConsoles?: HostConsoleStates
   featureEnabled: boolean
 }) => (
   <VirtualMachineEventsProvider enabled={props.featureEnabled}>

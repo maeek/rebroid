@@ -113,10 +113,18 @@ async function updateTask(admin: Admin, id: string, input: Partial<SaveScheduled
 }
 
 export const updateScheduledTaskAction = async (taskId: string, request: Partial<SaveScheduledTaskInput>) =>
-  adminTaskAction('Could not update the maintenance task.', admin => {
+  adminTaskAction('Could not update the maintenance task.', async admin => {
     const { id, input } = parseActionInput(updateTaskInput, { id: taskId, input: request })
+    // A payload sent without its action still has to suit the stored action.
+    if (updatesPayloadOnly(input)) {
+      const stored = await orchestratorScheduledTasksClient.get(id)
+      parseActionInput(updateTaskInput, { id, input: { ...input, actionType: stored.actionType } })
+    }
     return updateTask(admin, id, input)
   })
+
+const updatesPayloadOnly = (input: Partial<SaveScheduledTaskInput>) =>
+  input.actionType === undefined && input.payload !== undefined
 
 export const saveWorkflowHistoryRetentionAction = async (days: number) =>
   runSafeAction(

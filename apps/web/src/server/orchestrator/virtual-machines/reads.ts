@@ -2,8 +2,11 @@ import 'server-only'
 import { z } from 'zod'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { parseRouteInput, routeResourceId } from '@/server/http/route-input'
+import { orchestratorDiagnosticsClient } from '@/server/orchestrator/diagnostics/client'
+import { vmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
 import { authorizeVirtualMachines } from './caller'
 import { orchestratorVirtualMachinesClient as client } from './client'
+import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
 const hostIdSchema = routeResourceId
@@ -43,6 +46,20 @@ export const readMachineXml = async (hostIdParam: string, uuidParam: string) => 
 export const readHosts = async () => {
   await authorizeVirtualMachines('admin', { ignoreFeature: true })
   return client.listHosts()
+}
+
+/** The console channel state of each host, from the libvirt diagnostics. A read that fails leaves the states out. */
+export const readHostConsoleStates = async (): Promise<HostConsoleStates> => {
+  await authorizeVirtualMachines('admin', { ignoreFeature: true })
+  try {
+    const summary = await orchestratorDiagnosticsClient.healthSummary()
+    const contribution: unknown = (summary.services as Record<string, unknown>).libvirt
+    return Object.fromEntries(
+      vmHostHealth(contribution).map(host => [host.hostId, { session: host.sshSession, failure: host.consoleFailure }])
+    )
+  } catch {
+    return {}
+  }
 }
 
 export const readHost = async (hostIdParam: string) => {

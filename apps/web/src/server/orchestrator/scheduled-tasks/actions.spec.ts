@@ -11,7 +11,7 @@ vi.mock('@/server/auth/authorization', () => ({
   requireAdmin: vi.fn(async () => ({ id: 'admin-1' }))
 }))
 vi.mock('./client', () => ({
-  orchestratorScheduledTasksClient: { create: vi.fn(), update: vi.fn() }
+  orchestratorScheduledTasksClient: { create: vi.fn(), update: vi.fn(), get: vi.fn() }
 }))
 
 const machine = { hostId: 'local', uuid: 'a0000000-0000-4000-8000-000000000001' }
@@ -88,5 +88,16 @@ describe('scheduled task actions', () => {
       false
     )
     expect((await updateScheduledTaskAction('t1', { enabled: false })).ok).toBe(true)
+  })
+
+  it('checks a payload sent alone against the stored action', async () => {
+    vi.mocked(orchestratorScheduledTasksClient.get).mockResolvedValue({ ...task, actionType: 'prune_images' } as never)
+    expect((await updateScheduledTaskAction('t1', { payload: machine })).ok).toBe(false)
+    expect((await updateScheduledTaskAction('t1', { payload: { retentionDays: 5 } })).ok).toBe(true)
+    vi.mocked(orchestratorScheduledTasksClient.get).mockResolvedValue({
+      ...task,
+      actionType: 'shut_down_virtual_machine'
+    } as never)
+    expect((await updateScheduledTaskAction('t1', { payload: machine })).ok).toBe(true)
   })
 })

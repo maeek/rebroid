@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   isVirtualMachineRunning,
   isVirtualMachineOff,
-  virtualMachinePowerActions
+  virtualMachinePowerActions,
+  virtualMachineQuickAction
 } from './virtual-machine-power-actions'
 
 const all = { start: true, stop: true, restart: true }
@@ -20,6 +21,14 @@ describe('virtualMachinePowerActions', () => {
     ['unknown', []]
   ] as const)('offers a %s machine %j', (state, actions) => {
     expect(virtualMachinePowerActions(state, all)).toEqual(actions)
+  })
+
+  it('drops Shut down while one is in flight and picks the quick action', () => {
+    const actions = virtualMachinePowerActions('running', all, { inFlightShutdown: true })
+    expect(actions).not.toContain('shutdown')
+    expect(virtualMachineQuickAction(actions)).toBeUndefined()
+    expect(virtualMachineQuickAction(['shutdown', 'reboot'])).toBe('shutdown')
+    expect(virtualMachineQuickAction(['resume', 'force-off'])).toBe('resume')
   })
 
   it('offers nothing without the abilities', () => {

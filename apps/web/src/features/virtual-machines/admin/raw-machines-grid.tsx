@@ -22,6 +22,11 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { formatBytes } from '@/lib/format-bytes'
+import {
+  allPowerAbilities,
+  virtualMachinePowerActions,
+  virtualMachineQuickAction
+} from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
@@ -39,11 +44,9 @@ import {
   filterRawMachines,
   hostIsStale,
   hostName,
-  lifecycleActionsFor,
   machineTitle,
   noRawMachineFilters,
   ownerName,
-  quickActionFor,
   rawMachineStateId,
   unownedFilter,
   type RawMachineFilters
@@ -187,6 +190,9 @@ export const RawMachinesGrid = ({
     }
   )
   const sorted = useMemo(() => sortMachines(rows, sorting, hosts, accounts), [rows, sorting, hosts, accounts])
+
+  const rawActions = (machine: VirtualMachineSummary) =>
+    virtualMachinePowerActions(machine.state, allPowerAbilities, { inFlightShutdown: runner.shutdownInFlight(machine) })
 
   const runAction = (machine: VirtualMachineSummary, action: VirtualMachineLifecycleAction) => {
     if (action === 'force-off' || action === 'reset') setConfirming({ machine, action })
@@ -437,7 +443,7 @@ export const RawMachinesGrid = ({
             />
           }
           rowQuickAction={({ original: machine }) => {
-            const action = quickActionFor(machine.state, runner.shutdownInFlight(machine))
+            const action = virtualMachineQuickAction(rawActions(machine))
             if (!action) return null
             const Icon = actionIcons[action]
             return (
@@ -452,7 +458,7 @@ export const RawMachinesGrid = ({
           }}
           rowContextMenu={({ original: machine }) => {
             const busy = runner.pending(machine) !== undefined
-            const actions = lifecycleActionsFor(machine.state, runner.shutdownInFlight(machine))
+            const actions = rawActions(machine)
             return (
               <>
                 {actions.map(action => {

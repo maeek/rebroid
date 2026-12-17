@@ -118,6 +118,13 @@
     "console_session_limit": "Maszyna osiągnęła limit otwartych konsol.",
     "console_forwarding_refused": "Host odmówił przekazania połączenia z konsolą.",
     "host_unavailable": "Host jest niedostępny.",
+    "invalid_state": "Maszyna nie jest w stanie, który na to pozwala.",
+    "connection_lost": "Utracono połączenie z hostem.",
+    "timeout": "Host nie odpowiedział na czas.",
+    "denied": "Host odrzucił to żądanie.",
+    "failed": "Host nie mógł tego wykonać.",
+    "host_key_unavailable": "Pęk kluczy szyfrowania jest niedostępna, więc klucza hosta nie można odczytać ani zapisać.",
+    "scope_forbidden": "Ta maszyna jest poza zakresem dostępu tego konta.",
     "unsupported": "Host lub maszyna tego nie obsługuje."
   },
   "external": {
@@ -132,6 +139,8 @@
     "consoleAuthorizationChanged": "Uprawnienia do konsoli uległy zmianie. Odśwież stronę i spróbuj ponownie.",
     "consoleAccessUpdating": "Dostęp do konsoli jest aktualizowany. Spróbuj ponownie za chwilę.",
     "consoleSessionUnavailable": "Sesja konsoli jest niedostępna.",
+    "consoleOriginUnavailable": "Nie można ustalić adresu, z którego przyszło to żądanie.",
+    "requestInFlight": "Żądanie dla tej maszyny jest nadal w toku.",
     "hostNotFound": "Nie znaleziono hosta."
   }
 }

@@ -97,21 +97,21 @@ const orchestratorErrors: Record<OrchestratorErrorCode, CatalogEntry> = {
   egress_gateway_in_use: passthrough,
   egress_gateways_in_use: passthrough,
   open_machine_quota_exceeded: 'Open machine limit reached.',
-  scope_forbidden: passthrough,
+  scope_forbidden: 'That machine is outside the access of this account.',
   console_unavailable_state: "The console is not available in the machine's current state.",
   console_setup_required: 'The machine needs console setup before its console can open.',
   console_restart_required: "Console setup applies at the machine's next start.",
   console_unreachable: 'The console could not be reached on the host.',
   console_forwarding_refused: 'The host refused to forward the console connection.',
   console_session_limit: 'The machine has reached its limit of open consoles.',
-  invalid_state: passthrough,
+  invalid_state: 'The machine is not in a state that allows that.',
   unsupported: 'The host or machine does not support that.',
-  connection_lost: passthrough,
-  timeout: passthrough,
+  connection_lost: 'The connection to the host was lost.',
+  timeout: 'The host did not answer in time.',
   host_unavailable: 'The host is unavailable.',
-  denied: passthrough,
-  failed: passthrough,
-  host_key_unavailable: passthrough
+  denied: 'The host refused that request.',
+  failed: 'The host could not complete that.',
+  host_key_unavailable: 'The encryption keyring is unavailable, so the host key cannot be read or stored.'
 }
 
 const knownCodes = new Set<string>(Object.keys(orchestratorErrors))

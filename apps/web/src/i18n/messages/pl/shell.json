@@ -137,6 +137,11 @@
   "recentApp": {
     "starting": "Uruchamianie",
     "withStatus": "{label} · {status}",
+    "kind": {
+      "vm": "Maszyna wirtualna",
+      "external": "Urządzenie zewnętrzne",
+      "android": "Urządzenie wirtualne"
+    },
     "actionsFor": "Działania dla: {label}",
     "viewDevice": "Wyświetl urządzenie",
     "openDevice": "Otwórz urządzenie",

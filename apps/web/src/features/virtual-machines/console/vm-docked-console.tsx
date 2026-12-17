@@ -36,7 +36,8 @@ const Dock = ({
   abilities,
   hostHref,
   fullPageHref,
-  className
+  className,
+  runner
 }: VmDockedConsoleProps & { pinnedConsole: NonNullable<ReturnType<typeof usePinnedConsole>> }) => {
   const t = useTranslations('virtualMachines.console.pinned')
   const tConsole = useTranslations('virtualMachines.console')
@@ -60,10 +61,11 @@ const Dock = ({
           onPin={onPin}
           className={floating ? undefined : 'w-full'}
           onClosure={onClosure}
+          runner={floating ? undefined : runner}
         />
       </VirtualMachineEventsProvider>
     ),
-    [hostId, uuid, initial, abilities, hostHref, fullPageHref]
+    [hostId, uuid, initial, abilities, hostHref, fullPageHref, runner]
   )
   const closedLabel = useCallback((closure: ConsoleClosure) => tConsole(`closed.${closure}`), [tConsole])
 

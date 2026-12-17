@@ -15,21 +15,14 @@ describe('orchestrator error catalog', () => {
       'application_not_running',
       'application_removing',
       'application_state_changed',
-      'connection_lost',
-      'denied',
       'egress_gateway_in_use',
       'egress_gateways_in_use',
       'external_adb_already_registered',
       'external_adb_attempt_conflict',
       'external_adb_endpoint_forbidden',
-      'failed',
-      'host_key_unavailable',
-      'invalid_state',
       'network_egress_forbidden',
       'open_app_quota_exceeded',
-      'runtime_file_exists',
-      'scope_forbidden',
-      'timeout'
+      'runtime_file_exists'
     ])
   })
 

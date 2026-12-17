@@ -7,7 +7,8 @@ export type VmHostHealth = {
   health: ServiceHealth
   /** The console transport as the orchestrator reports it; null when the entry carries none. */
   sshSession: 'open' | 'idle' | 'n/a' | null
-  consoleRefused: boolean
+  /** The last console channel the host refused. */
+  consoleFailure: { reason: 'console_forwarding_refused'; at: string } | null
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -19,6 +20,12 @@ const isServiceHealth = (value: unknown): value is ServiceHealth =>
 const sshSessionOf = (details: Record<string, unknown>): VmHostHealth['sshSession'] => {
   const session = isRecord(details.console) ? details.console.sshSession : undefined
   return session === 'open' || session === 'idle' || session === 'n/a' ? session : null
+}
+
+const consoleFailureOf = (details: Record<string, unknown>): VmHostHealth['consoleFailure'] => {
+  const failure = isRecord(details.console) ? details.console.lastFailure : undefined
+  if (!isRecord(failure) || failure.reason !== 'console_forwarding_refused') return null
+  return { reason: failure.reason, at: typeof failure.at === 'string' ? failure.at : '' }
 }
 
 /** The libvirt contribution's entries, one per host; they are details of the diagnostics, so each is read defensively. */
@@ -34,7 +41,7 @@ export const vmHostHealth = (contribution: unknown): VmHostHealth[] => {
         kind: details.kind === 'local' ? 'local' : 'remote',
         health: entry,
         sshSession: sshSessionOf(details),
-        consoleRefused: isRecord(details.console) && isRecord(details.console.lastFailure)
+        consoleFailure: consoleFailureOf(details)
       }
     ]
   })

@@ -1,10 +1,5 @@
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
-import type {
-  HostReadStatus,
-  VirtualMachineLifecycleAction,
-  VirtualMachineSummary,
-  VirtualMachineXml
-} from '@/shared/contracts/virtual-machines'
+import type { HostReadStatus, VirtualMachineSummary, VirtualMachineXml } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 
 /** The XML the server read for a machine page, or why there is none. */
@@ -16,40 +11,6 @@ export const unownedFilter = 'unowned'
 /** The name Rebroid shows for a machine: its display name, else the libvirt name. */
 export const machineTitle = (machine: Pick<VirtualMachineSummary, 'name' | 'displayName'>) =>
   machine.displayName ?? machine.name
-
-/** The lifecycle actions libvirt accepts in a state, in menu order. Nothing is offered while the state is unknown. */
-export const lifecycleActionsFor = (
-  state: VirtualMachineSummary['state'],
-  shutdownInFlight = false
-): VirtualMachineLifecycleAction[] => {
-  switch (state) {
-    case 'running':
-    case 'blocked':
-      return shutdownInFlight
-        ? ['reboot', 'pause', 'force-off', 'reset']
-        : ['shutdown', 'reboot', 'pause', 'force-off', 'reset']
-    case 'paused':
-      return ['resume', 'force-off']
-    case 'suspended':
-    case 'shutting-down':
-      return ['force-off']
-    case 'shutoff':
-    case 'crashed':
-      return ['start']
-    case 'unknown':
-      return []
-  }
-}
-
-/** The one action a row offers inline: Start when stopped, Shut down when running. */
-export const quickActionFor = (
-  state: VirtualMachineSummary['state'],
-  shutdownInFlight = false
-): VirtualMachineLifecycleAction | null => {
-  const actions = lifecycleActionsFor(state, shutdownInFlight)
-  if (actions.includes('start')) return 'start'
-  return actions.includes('shutdown') ? 'shutdown' : null
-}
 
 export const ownerName = (accounts: readonly VirtualMachineAccount[], ownerUserId: string | null) =>
   ownerUserId === null ? null : (accounts.find(account => account.id === ownerUserId)?.name ?? null)

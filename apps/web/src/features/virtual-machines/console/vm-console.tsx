@@ -3,7 +3,10 @@
 import { useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
+import {
+  useVirtualMachineActionRunner,
+  type VirtualMachineActionRunner
+} from '@/hooks/use-virtual-machine-action-runner'
 import { sendBff } from '@/lib/http/bff'
 import {
   isVirtualMachineInactive,
@@ -38,13 +41,33 @@ type VmConsoleProps = {
   onPin?: () => void
   onClosure?: ConsolePlayerProps['onClosure']
   className?: string
+  /** The page's runner while the console sits inline, so both share busy and shutdown state. Omit it elsewhere. */
+  runner?: VirtualMachineActionRunner
 }
 
 /**
  * The console of one virtual machine: the shared player with this machine's session mint, console setup, live state
  * and automation. It needs the machine event stream above it, so the state and the automation banner stay current.
  */
-export const VmConsole = ({
+export const VmConsole = ({ runner, ...props }: VmConsoleProps) =>
+  runner ? (
+    <VmConsoleBody
+      {...props}
+      runner={runner}
+    />
+  ) : (
+    <OwnRunnerConsole {...props} />
+  )
+
+const OwnRunnerConsole = (props: Omit<VmConsoleProps, 'runner'>) => (
+  <VmConsoleBody
+    {...props}
+    runner={useVirtualMachineActionRunner()}
+  />
+)
+
+const VmConsoleBody = ({
+  runner,
   hostId,
   uuid,
   initial,
@@ -56,9 +79,8 @@ export const VmConsole = ({
   onPin,
   onClosure,
   className
-}: VmConsoleProps) => {
+}: Required<Pick<VmConsoleProps, 'runner'>> & Omit<VmConsoleProps, 'runner'>) => {
   const t = useTranslations('virtualMachines.console')
-  const runner = useVirtualMachineActionRunner()
   const target = useMemo(() => ({ hostId, uuid }), [hostId, uuid])
 
   const list = useQuery({

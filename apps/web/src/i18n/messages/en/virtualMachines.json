@@ -474,7 +474,11 @@
     "console": {
       "open": "Open",
       "idle": "Idle",
-      "failed": "Failed"
+      "notApplicable": "Not applicable",
+      "unknown": "Unknown",
+      "failure": {
+        "console_forwarding_refused": "The host refused the console channel."
+      }
     },
     "open": "Open {name}",
     "accessKey": {

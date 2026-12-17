@@ -4,7 +4,8 @@ import { useEffect } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getBff } from '@/lib/http/bff'
 import { readVirtualMachines, virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
-import { virtualMachineHostsQueryKey } from './host-model'
+import { hostConsolesQueryKey, virtualMachineHostsQueryKey } from './host-model'
+import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const pollMs = 15_000
@@ -14,7 +15,11 @@ const connectingPollMs = 3000
  * The hosts, from the server render first. While the feature is on, the live stream tells when a host's state moved
  * and the list is read again; the feature being off leaves the stream unavailable, so the list polls instead.
  */
-export const useLiveHosts = (initialHosts: VirtualMachineHost[], streamed: boolean) => {
+export const useLiveHosts = (
+  initialHosts: VirtualMachineHost[],
+  streamed: boolean,
+  initialConsoles: HostConsoleStates = {}
+) => {
   const queryClient = useQueryClient()
   const hosts = useQuery({
     queryKey: virtualMachineHostsQueryKey,
@@ -22,6 +27,12 @@ export const useLiveHosts = (initialHosts: VirtualMachineHost[], streamed: boole
     initialData: initialHosts,
     refetchInterval: query =>
       query.state.data?.some(host => host.state.state === 'connecting') ? connectingPollMs : pollMs
+  })
+  const consoles = useQuery({
+    queryKey: hostConsolesQueryKey,
+    queryFn: ({ signal }) => getBff<HostConsoleStates>('/api/bff/virtual-machines/host-consoles', signal),
+    initialData: initialConsoles,
+    refetchInterval: pollMs
   })
   const stream = useQuery({
     queryKey: virtualMachinesQueryKey,
@@ -41,5 +52,5 @@ export const useLiveHosts = (initialHosts: VirtualMachineHost[], streamed: boole
       void queryClient.invalidateQueries({ queryKey: virtualMachineHostsQueryKey })
   }, [queryClient, streamedStates])
 
-  return { hosts: hosts.data, list: stream.data }
+  return { hosts: hosts.data, list: stream.data, consoles: consoles.data }
 }

@@ -24,6 +24,11 @@ import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { formatBytes } from '@/lib/format-bytes'
+import {
+  allPowerAbilities,
+  virtualMachinePowerActions,
+  virtualMachineQuickAction
+} from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
@@ -40,14 +45,7 @@ import {
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
-import {
-  hostName,
-  lifecycleActionsFor,
-  machineTitle,
-  ownerName,
-  quickActionFor,
-  type RawMachineXml
-} from './raw-machine-model'
+import { hostName, machineTitle, ownerName, type RawMachineXml } from './raw-machine-model'
 import { ConsoleReadinessSection, HardwareSection } from './raw-machine-sections'
 import { vmConsolePath, vmMachinePath } from './raw-machines-grid'
 import { ReleaseMachineDialog } from './release-machine-dialog'
@@ -111,8 +109,8 @@ const Content = ({
   const hosts = [host]
   const busy = runner.pending(machine) !== undefined
   const inFlight = runner.shutdownInFlight(machine)
-  const actions = lifecycleActionsFor(machine.state, inFlight)
-  const quick = quickActionFor(machine.state, inFlight)
+  const actions = virtualMachinePowerActions(machine.state, allPowerAbilities, { inFlightShutdown: inFlight })
+  const quick = virtualMachineQuickAction(actions)
   const QuickIcon = quick ? actionIcons[quick] : null
   const rest = actions.filter(action => action !== quick)
   const owner = ownerName(accounts, machine.ownerUserId)
