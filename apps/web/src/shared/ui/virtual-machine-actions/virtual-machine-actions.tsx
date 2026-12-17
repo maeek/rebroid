@@ -34,8 +34,8 @@ export const availableVirtualMachineActions = (
 ): VirtualMachineLifecycleAction[] =>
   isVirtualMachineHostCurrent(item.host) ? virtualMachinePowerActions(item.machine.state, abilities, options) : []
 
-/** Labels of the lifecycle actions: `applications.devices.vm.action.<id>`. Force off and reset ask first, so they end in an ellipsis. */
+/** Labels of the lifecycle actions: `machines.vm.action.<id>`. Force off and reset ask first, so they end in an ellipsis. */
 export function useVirtualMachineActionLabels() {
-  const t = useTranslations('applications.devices.vm.action')
+  const t = useTranslations('machines.vm.action')
   return (action: VirtualMachineLifecycleAction) => t(action)
 }

@@ -14,7 +14,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 
 const noop = () => {}
 export function DevicesLoading() {
-  const t = useTranslations('applications.devices')
+  const t = useTranslations('machines')
   const params = useSearchParams()
   const gallery = params.get('view') !== 'list'
   const source = params.get('source')

@@ -80,7 +80,7 @@ export const AddDeviceChooser = ({
   loading?: boolean
   kinds?: readonly MachineKindId[]
 }) => {
-  const t = useTranslations('applications.devices')
+  const t = useTranslations('machines')
   return (
     <StandardPage>
       <PageHeader

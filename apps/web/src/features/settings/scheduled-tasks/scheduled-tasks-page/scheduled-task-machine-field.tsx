@@ -21,7 +21,7 @@ const keyOf = ({ hostId, uuid }: MachineRef) => `${hostId}\n${uuid.toLowerCase()
 
 export const ScheduledTaskMachineField = ({ value, modified, onChange }: Props) => {
   const t = useTranslations('settingsScheduledTasks.form.machine')
-  const stateT = useTranslations('sharedUi.machineState.state')
+  const stateT = useTranslations('machines.machineState.state')
   const machines = useSchedulerMachines(true)
   const list = machines.data
   const missing = Boolean(value && list && findSchedulerMachine(list, value).missing)

@@ -91,7 +91,7 @@ export function DeviceInventory({ live = true, ...props }: Props) {
 const noVirtualMachines: VirtualMachineListItem[] = []
 const pageKeys = new Set(['page', 'externalPage', 'vmPage'])
 function DeviceInventoryContent({ managed, external, externalError, virtualMachines, openedAt }: Props) {
-  const t = useTranslations('applications.devices')
+  const t = useTranslations('machines')
   const queryClient = useQueryClient()
   const vmRunner = useVirtualMachineActionRunner()
   const [confirming, setConfirming] = useState<{

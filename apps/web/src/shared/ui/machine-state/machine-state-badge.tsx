@@ -38,7 +38,7 @@ export const MachineStateBadge = ({
   variant = 'label',
   className
 }: MachineStateBadgeProps) => {
-  const t = useTranslations('sharedUi.machineState')
+  const t = useTranslations('machines.machineState')
   const text = [reason ? `${label} (${reason})` : label, stale ? t('stale') : null].filter(Boolean).join(' · ')
   const dotTone = tone === 'muted' ? 'neutral' : tone
   const dotNeutral = tone === 'muted' ? 'subtle' : 'muted'

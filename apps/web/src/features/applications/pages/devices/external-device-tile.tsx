@@ -30,7 +30,7 @@ const refreshIntervalMs = 60_000
 
 /** The phone's screen, captured while its tile is near the viewport and refreshed every minute. */
 function useExternalScreenPreview(device: ExternalDevice, attachmentId: string | null, visible: boolean) {
-  const t = useTranslations('applications.devices.tile')
+  const t = useTranslations('machines.tile')
   const [failed, setFailed] = useState<string>()
   const { data } = useQuery({
     queryKey: ['external-devices', 'screenshot', device.id, attachmentId],
@@ -75,7 +75,7 @@ export function ExternalDeviceInventoryTile({
   /** Steps aside while virtual devices are being selected, since external ones cannot join a bulk action. */
   inactive?: boolean
 }) {
-  const t = useTranslations('applications.devices.tile')
+  const t = useTranslations('machines.tile')
   const sharedT = useTranslations('sharedUi.externalDevice')
   const stateLabel = useExternalDeviceStateLabel()
   const statusId = useId()

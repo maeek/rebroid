@@ -7,7 +7,7 @@ import type { VirtualMachineState } from '@/shared/model/machines/virtual-machin
 
 /** The translated label and reason of a virtual machine's state, for surfaces that draw their own badge. */
 export function useVirtualMachineStateText() {
-  const t = useTranslations('sharedUi.machineState')
+  const t = useTranslations('machines.machineState')
   return useCallback(
     (state: Pick<VirtualMachineState, 'labelKey' | 'reasonKey' | 'stale'>) => {
       const label = t(`state.${state.labelKey}`)

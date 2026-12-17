@@ -44,8 +44,8 @@ export function VirtualMachineInventoryRow({
   selection?: VirtualMachineSelection
   onAction: (action: VirtualMachineLifecycleAction) => void
 }) {
-  const t = useTranslations('applications.devices.vm')
-  const rowT = useTranslations('applications.devices')
+  const t = useTranslations('machines.vm')
+  const rowT = useTranslations('machines')
   const actionLabel = useVirtualMachineActionLabels()
   const { machine, host } = item
   const state = virtualMachineState(machine, { inFlightShutdown: shuttingDown, stale: host?.stale ?? false })

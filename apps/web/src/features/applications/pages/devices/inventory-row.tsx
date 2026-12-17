@@ -30,7 +30,7 @@ export function InventoryRow({
   canStop: boolean
   canClone: boolean
 }) {
-  const t = useTranslations('applications.devices.row')
+  const t = useTranslations('machines.row')
   const text = useInventoryText()
   const exportDefinition = useExportDeviceDefinition()
   const actions = useAppsListContext()

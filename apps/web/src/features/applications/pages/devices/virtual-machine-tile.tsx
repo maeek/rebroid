@@ -51,8 +51,8 @@ export function VirtualMachineInventoryTile({
   /** Starts selecting machines with this one chosen. */
   onSelect?: () => void
 }) {
-  const t = useTranslations('applications.devices.vm')
-  const tileT = useTranslations('applications.devices.tile')
+  const t = useTranslations('machines.vm')
+  const tileT = useTranslations('machines.tile')
   const stateText = useVirtualMachineStateText()
   const actionLabel = useVirtualMachineActionLabels()
   const statusId = useId()

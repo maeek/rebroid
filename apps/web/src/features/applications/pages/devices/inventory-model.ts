@@ -18,7 +18,7 @@ export type ExternalInventory = {
   administrator: boolean
   userId: string
 }
-/** Filter and sort choices by id; the page labels them as `applications.devices.filters.<filter>.<id>`. */
+/** Filter and sort choices by id; the page labels them as `machines.filters.<filter>.<id>`. */
 export const inventoryChoices = {
   source: ['all', 'managed', 'external', 'vm'],
   status: ['all', 'running', 'paused', 'stopped', 'working', 'error', 'ready', 'disconnected', 'verification'],
@@ -98,7 +98,7 @@ export function matchesInventory(device: InventoryDevice, filters: ReturnType<ty
     ) || !!packageMatch(device, query)
   )
 }
-/** A device's primary action; the page labels it as `applications.devices.action.<action>`. */
+/** A device's primary action; the page labels it as `machines.action.<action>`. */
 export type DeviceActionId = 'details' | 'openLiveScreen' | 'start' | 'verify' | 'reconnect'
 export function deviceAction(
   device: InventoryDevice,

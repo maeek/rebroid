@@ -17,7 +17,7 @@ type ChoiceLabels<Filter extends keyof typeof inventoryChoices> = Record<
 
 /** The device inventory's labels in the active language. */
 export function useInventoryText() {
-  const t = useTranslations('applications.devices')
+  const t = useTranslations('machines')
   const appStatus = useAppStatusLabel()
   const externalState = useExternalDeviceStateLabel()
   const virtualMachineText = useVirtualMachineStateText()
