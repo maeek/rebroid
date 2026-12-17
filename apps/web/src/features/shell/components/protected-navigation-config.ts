@@ -234,15 +234,10 @@ const adminSections: NavigationGroupSource[] = [
   }
 ]
 
-/** Virtual machine pages that do not exist yet. Their config stays ready; each ticket removes its own entries. */
-const unbuiltPages: ReadonlySet<string> = new Set(['/virtual-machines/networks', '/virtual-machines/storage-pools'])
-const isPageBuilt = (href: string) => !unbuiltPages.has(href)
-
 export function administrationSections(
   user: Pick<ShellUser, 'isPlatformAdmin' | 'canReviewApks'>,
   enabled: (feature: FeatureFlagKey) => boolean,
-  labels: NavigationLabels,
-  built: (href: string) => boolean = isPageBuilt
+  labels: NavigationLabels
 ): NavigationGroup[] {
   const review: NavigationItem = { name: labels.page('apkReview'), Icon: IconFileCheck, href: '/registry?view=review' }
   if (!user.isPlatformAdmin) {
@@ -256,7 +251,7 @@ export function administrationSections(
       label: labels.group(group.id),
       items: [
         ...group.items
-          .filter(item => built(item.href) && (!item.feature || enabled(item.feature)))
+          .filter(item => !item.feature || enabled(item.feature))
           .map(item => ({ ...item, name: labels.page(item.name) }))
       ]
     }))

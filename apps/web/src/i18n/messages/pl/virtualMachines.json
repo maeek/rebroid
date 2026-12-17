@@ -306,6 +306,139 @@
         "needsPermission": "XML wymaga uprawnienia do podglądu szczegółów backendu."
       },
       "moreActions": "Więcej działań"
+    },
+    "inventory": {
+      "readFailed": "Nie udało się odczytać hosta {name}. Jego lista nie jest pokazana.",
+      "capacity": {
+        "label": "Przydzielono {allocated} z {capacity}, wolne {free}",
+        "percent": "Przydzielono {percent}%",
+        "summary": "{allocated} z {capacity} · wolne {free}"
+      }
+    },
+    "networks": {
+      "page": {
+        "section": "Maszyny wirtualne",
+        "title": "Sieci",
+        "description": "Sieci libvirt na każdym hoście.",
+        "loadFailureTitle": "Nie udało się wczytać sieci",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+      },
+      "grid": {
+        "label": "Sieci libvirt",
+        "searchPlaceholder": "Szukaj po nazwie, hoście lub adresie",
+        "emptyTitle": "Brak sieci",
+        "emptyDescription": "Żaden host nie zgłosił sieci libvirt.",
+        "filterTitle": "Filtruj sieci",
+        "filters": {
+          "host": "Host",
+          "anyHost": "Dowolny host"
+        },
+        "columns": {
+          "name": "Nazwa",
+          "host": "Host",
+          "forward": "Tryb przekazywania",
+          "bridge": "Most",
+          "ranges": "Zakresy IP",
+          "dhcp": "Zakres DHCP",
+          "state": "Stan",
+          "autostart": "Autostart"
+        },
+        "forward": {
+          "isolated": "Izolowana",
+          "nat": "NAT",
+          "route": "Routowana",
+          "open": "Otwarta",
+          "bridge": "Most",
+          "private": "Prywatna",
+          "vepa": "VEPA",
+          "passthrough": "Przekazanie",
+          "hostdev": "Urządzenie hosta",
+          "other": "Inna"
+        },
+        "state": {
+          "active": "Aktywna",
+          "inactive": "Nieaktywna"
+        },
+        "yes": "Tak",
+        "no": "Nie"
+      }
+    },
+    "pools": {
+      "page": {
+        "section": "Maszyny wirtualne",
+        "title": "Pule magazynowania",
+        "description": "Pule magazynowania libvirt na każdym hoście.",
+        "loadFailureTitle": "Nie udało się wczytać pul magazynowania",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+      },
+      "grid": {
+        "label": "Pule magazynowania libvirt",
+        "searchPlaceholder": "Szukaj po nazwie, hoście lub ścieżce",
+        "rowOpen": "Otwórz {name}",
+        "emptyTitle": "Brak pul magazynowania",
+        "emptyDescription": "Żaden host nie zgłosił puli magazynowania.",
+        "filterTitle": "Filtruj pule magazynowania",
+        "filters": {
+          "host": "Host",
+          "anyHost": "Dowolny host"
+        },
+        "columns": {
+          "name": "Nazwa",
+          "host": "Host",
+          "type": "Typ",
+          "path": "Ścieżka",
+          "state": "Stan",
+          "autostart": "Autostart",
+          "capacity": "Pojemność"
+        },
+        "type": {
+          "dir": "Katalog",
+          "fs": "System plików",
+          "netfs": "Sieciowy system plików",
+          "logical": "LVM",
+          "disk": "Dysk",
+          "iscsi": "iSCSI",
+          "iscsi-direct": "iSCSI direct",
+          "scsi": "SCSI",
+          "mpath": "Multipath",
+          "rbd": "RBD",
+          "gluster": "Gluster",
+          "zfs": "ZFS",
+          "vstorage": "Virtuozzo",
+          "other": "Inny"
+        },
+        "state": {
+          "running": "Działa",
+          "building": "W budowie",
+          "degraded": "Zdegradowana",
+          "inaccessible": "Niedostępna",
+          "inactive": "Nieaktywna"
+        },
+        "yes": "Tak",
+        "no": "Nie"
+      }
+    },
+    "volumes": {
+      "poolTitle": "Pula",
+      "page": {
+        "section": "Pule magazynowania",
+        "title": "Woluminy",
+        "description": "Woluminy puli magazynowania na hoście {host}.",
+        "loadFailureTitle": "Nie udało się wczytać woluminów",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+      },
+      "grid": {
+        "label": "Woluminy",
+        "searchPlaceholder": "Szukaj po nazwie lub formacie",
+        "emptyTitle": "Brak woluminów",
+        "emptyDescription": "Ta pula nie ma woluminów.",
+        "columns": {
+          "name": "Nazwa",
+          "format": "Format",
+          "capacity": "Pojemność",
+          "allocation": "Przydział"
+        }
+      }
     }
   },
   "hosts": {

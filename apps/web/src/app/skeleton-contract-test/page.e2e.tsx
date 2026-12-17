@@ -94,6 +94,7 @@ import {
 import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
 import { ShortcutSidebar } from '@/features/shortcuts/shortcut-sidebar'
 import { ShortcutsPreview } from '@/features/shortcuts/shortcuts-preview'
+import { VmInventoryPreview, type VmInventoryPreviewVariant } from '@/features/virtual-machines/admin/inventory-preview'
 import { RawMachinePreview, RawMachinesPreview } from '@/features/virtual-machines/admin/raw-machines-preview'
 import { HostsPreview, type HostsPreviewVariant } from '@/features/virtual-machines/hosts/hosts-preview'
 import { actionOk } from '@/shared/actions/action-result'
@@ -717,6 +718,8 @@ export default async function SkeletonContractPage({
         {editor === 'vm-raw-machines' ? <RawMachinesPreview /> : <RawMachinePreview />}
       </ConsoleShellPreview>
     )
+  if (editor?.startsWith('vm-inventory-'))
+    return <VmInventoryPreview variant={editor.slice('vm-inventory-'.length) as VmInventoryPreviewVariant} />
   if (editor?.startsWith('vm-hosts-'))
     return <HostsPreview variant={editor.slice('vm-hosts-'.length) as HostsPreviewVariant} />
   if (editor === 'scheduler') return <ScheduledTasksPreview />
