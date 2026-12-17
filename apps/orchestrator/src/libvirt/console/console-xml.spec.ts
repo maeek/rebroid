@@ -14,7 +14,7 @@ describe('readConsoleXml', () => {
         password: null,
       },
       tablet: true,
-      vdagent: { connected: true },
+      vdagent: { connected: true, copypaste: true },
       spiceAgentChannel: false,
     });
   });
@@ -60,6 +60,16 @@ describe('readConsoleXml', () => {
     expect(
       readConsoleXml(readConsoleFixture('vdagent-disconnected.xml')),
     ).toMatchObject({ vdagent: { connected: false } });
+  });
+
+  it('reads a vdagent channel without copypaste as clipboard sharing off', () => {
+    const xml = readConsoleFixture('vdagent-disconnected.xml').replace(
+      "<clipboard copypaste='yes'/>",
+      '',
+    );
+    expect(readConsoleXml(xml)).toMatchObject({
+      vdagent: { copypaste: false },
+    });
   });
 
   it('reads a spicevmc channel as owning the guest agent', () => {

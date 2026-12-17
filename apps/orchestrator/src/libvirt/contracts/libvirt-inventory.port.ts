@@ -6,14 +6,11 @@ import type { StoragePoolSummary, VolumeSummary } from './libvirt-storage';
 /** Injection token for the inventory port. The adapter binds it with `useExisting`. */
 export const LIBVIRT_INVENTORY = Symbol('LIBVIRT_INVENTORY');
 
-/** Options of the list reads. */
-export interface InventoryListOptions {
-  /**
-   * The read is part of a full resync of the host's inventory. The adapter may
-   * serve it on a connection kept for quick reads, so it does not wait behind
-   * slow calls of other work.
-   */
-  forResync?: boolean;
+/** Everything a host holds, read together. */
+export interface HostSnapshot {
+  machines: MachineSummary[];
+  networks: NetworkSummary[];
+  pools: StoragePoolSummary[];
 }
 
 /**
@@ -23,23 +20,20 @@ export interface InventoryListOptions {
  * listed, with a `warning`.
  */
 export interface LibvirtInventoryPort {
-  listMachines(
-    hostId: HostId,
-    signal?: AbortSignal,
-    options?: InventoryListOptions,
-  ): Promise<MachineSummary[]>;
+  /**
+   * Machines, networks and storage pools of a host in one read, for a full
+   * resync of its inventory. It does not wait behind slow calls of other
+   * work. Fails like the list methods.
+   */
+  readHostSnapshot(hostId: HostId, signal?: AbortSignal): Promise<HostSnapshot>;
+  listMachines(hostId: HostId, signal?: AbortSignal): Promise<MachineSummary[]>;
   getMachine(ref: MachineRef, signal?: AbortSignal): Promise<MachineDetail>;
   /** The machine's XML without secrets such as console passwords. Never fetched with libvirt's secure flag. */
   getMachineXml(ref: MachineRef, signal?: AbortSignal): Promise<string>;
-  listNetworks(
-    hostId: HostId,
-    signal?: AbortSignal,
-    options?: InventoryListOptions,
-  ): Promise<NetworkSummary[]>;
+  listNetworks(hostId: HostId, signal?: AbortSignal): Promise<NetworkSummary[]>;
   listStoragePools(
     hostId: HostId,
     signal?: AbortSignal,
-    options?: InventoryListOptions,
   ): Promise<StoragePoolSummary[]>;
   /** `NotFound` when the pool does not exist; `InvalidState` when it is not running. */
   listVolumes(

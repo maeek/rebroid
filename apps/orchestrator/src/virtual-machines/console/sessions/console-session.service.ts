@@ -66,8 +66,8 @@ import {
   type ConsoleLimits,
   type ConsoleSession,
 } from './console-session.store';
+import { VIRTUAL_MACHINES_FEATURE } from '../../../feature-flags/feature-flag.registry';
 
-const feature = 'feature.virtual-machines';
 const shutdownWaitMs = 10_000;
 /** How long a host's refusal of console forwarding blocks mints before one may try the host again. */
 const forwardingRefusedRetryMs = 60_000;
@@ -159,11 +159,15 @@ const refusalOf = (
 };
 
 /** The close reason for an `openVnc` failure. */
-const reasonOfOpenFailure = (error: unknown): ConsoleCloseReason =>
-  error instanceof LibvirtAdapterError &&
-  (error.kind === 'InvalidState' || error.kind === 'NotFound')
+const reasonOfOpenFailure = (error: unknown): ConsoleCloseReason => {
+  if (!(error instanceof LibvirtAdapterError)) return 'upstream_failed';
+  if (error.reason === 'console_auth_unsupported') {
+    return 'console_auth_unsupported';
+  }
+  return error.kind === 'InvalidState' || error.kind === 'NotFound'
     ? 'machine_stopped'
     : 'upstream_failed';
+};
 
 /**
  * Viewer console sessions of virtual machines: minting, admission of the
@@ -203,11 +207,15 @@ export class ConsoleSessionService
       this.events.subscribe((change) => this.onChange(change)),
       this.model.subscribe((event) => this.onReadEvent(event)),
       this.features.subscribe(() => {
-        if (!this.features.isEnabled(feature)) this.closeAll('revoked');
+        if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE))
+          this.closeAll('revoked');
       }),
       // A host that is disabled or removed has no console transport left. Turning the feature off disables every host too, and closes with `revoked` above.
       this.hosts.subscribe((hostId, state) => {
-        if (state.state === 'disabled' && this.features.isEnabled(feature)) {
+        if (
+          state.state === 'disabled' &&
+          this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)
+        ) {
           this.closeForHost(hostId, 'upstream_failed');
         }
       }),
@@ -299,8 +307,13 @@ export class ConsoleSessionService
     attempt: MintInFlight,
     signal?: AbortSignal,
   ): Promise<MintedConsole> {
-    const { machine } = await this.model.getMachine(caller, ref, signal);
-    if (!isRunning(machine.state)) {
+    // The scope check is the ownership lookup; only the state needs the host.
+    if (!this.model.isVisible(caller, ref)) {
+      throw new LibvirtAdapterError('NotFound');
+    }
+    const run = await this.consoles.getRun(ref, signal);
+    if (!run) throw new LibvirtAdapterError('NotFound');
+    if (!isRunning(run.state)) {
       this.metrics.mint('unavailable_state');
       throw conflict(
         'console_unavailable_state',
@@ -309,14 +322,14 @@ export class ConsoleSessionService
     }
     const info = await this.consoles.getConsoleInfo(ref, signal);
     const refusal = refusalOf(info);
-    if (refusal || info.domainId === null) {
+    if (refusal || info.runId === null) {
       this.metrics.mint(refusal?.outcome ?? 'unavailable_state');
       throw (
         refusal?.error ??
         conflict('console_unavailable_state', 'The machine is not running.')
       );
     }
-    if (attempt.revoked || !this.features.isEnabled(feature)) {
+    if (attempt.revoked || !this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)) {
       this.metrics.mint('revoked');
       throw new ForbiddenException(
         errorBody('forbidden', 'Console access was revoked.', {
@@ -330,8 +343,8 @@ export class ConsoleSessionService
         userId: caller.userId,
         scope: caller.scope,
         hostId: ref.hostId,
-        uuid: machine.uuid,
-        domainId: info.domainId,
+        uuid: ref.uuid.toLowerCase(),
+        runId: info.runId,
         capabilities: { ...capabilities },
       },
       this.settings(),
@@ -399,7 +412,7 @@ export class ConsoleSessionService
       this.metrics.admission('refused');
       return null;
     };
-    if (!this.features.isEnabled(feature)) return refuse();
+    if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)) return refuse();
     const identity = await this.authorization.authorize(
       credentials,
       session,
@@ -409,7 +422,7 @@ export class ConsoleSessionService
       !identity ||
       identity.userId !== session.userId ||
       !isWithin(session.capabilities, identity.capabilities) ||
-      !this.features.isEnabled(feature) ||
+      !this.features.isEnabled(VIRTUAL_MACHINES_FEATURE) ||
       !(await this.runIsCurrent(session, signal)) ||
       controller.signal.aborted
     ) {
@@ -441,14 +454,12 @@ export class ConsoleSessionService
   private async runIsCurrent(session: ConsoleSession, signal?: AbortSignal) {
     const ref = { hostId: session.hostId, uuid: session.uuid };
     try {
-      const { machine } = await this.model.getMachine(
-        { userId: session.userId, scope: session.scope },
-        ref,
-        signal,
+      const caller = { userId: session.userId, scope: session.scope };
+      if (!this.model.isVisible(caller, ref)) return false;
+      const run = await this.consoles.getRun(ref, signal);
+      return (
+        run !== null && isRunning(run.state) && run.runId === session.runId
       );
-      if (!isRunning(machine.state)) return false;
-      const info = await this.consoles.getConsoleInfo(ref, signal);
-      return info.domainId === session.domainId;
     } catch {
       return false;
     }
@@ -475,7 +486,7 @@ export class ConsoleSessionService
       if (socket.readyState === 1) socket.close(closeCodeOf(reason), reason);
     };
     if (signal.aborted) return turnAway(reasonOfSignal(signal), 'refused');
-    if (!this.features.isEnabled(feature))
+    if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE))
       return turnAway('revoked', 'refused');
     // Something that ended consoles since the admission and was missed is caught here.
     const current = await this.runIsCurrent(session, signal);
@@ -531,12 +542,11 @@ export class ConsoleSessionService
     try {
       // The browser may have gone while the monitor was being attached.
       signal.throwIfAborted();
-      vnc = await this.consoles.openVnc(ref, session.domainId, signal);
+      vnc = await this.consoles.openVnc(ref, session.runId, signal);
       signal.throwIfAborted();
       reason = await runConsolePipe({
         socket,
         upstream: vnc.stream,
-        password: vnc.password,
         policy: () => consolePolicyOf(session.capabilities, hold()),
         signal,
         onInput: monitor.onInput,
@@ -614,21 +624,25 @@ export class ConsoleSessionService
     }
     for (const uuid of uuids) {
       try {
-        const info = await this.consoles.getConsoleInfo({ hostId, uuid });
+        const run = await this.consoles.getRun({ hostId, uuid });
+        if (!run) {
+          this.closeForMachine({ hostId, uuid }, 'machine_stopped');
+          continue;
+        }
         // Everything of the machine bound to another run than the live one ends.
         this.closeWhere(
           (session) =>
             session.hostId === hostId &&
             session.uuid === uuid &&
-            session.domainId !== info.domainId,
+            session.runId !== run.runId,
           'machine_stopped',
         );
         this.endWatches(
           (watch) =>
             watch.hostId === hostId &&
             watch.uuid === uuid &&
-            watch.domainId !== null &&
-            watch.domainId !== info.domainId,
+            watch.runId !== null &&
+            watch.runId !== run.runId,
           'machine_stopped',
         );
       } catch (error) {

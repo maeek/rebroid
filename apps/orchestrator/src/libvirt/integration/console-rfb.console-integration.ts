@@ -15,11 +15,13 @@ import {
   encodeSetEncodings,
   encodeSetPixelFormat,
   encoding,
-  upstreamHandshake,
-  type UpstreamHandshakeResult,
+  upstreamInitHandshake,
+  upstreamSecurityHandshake,
+  type ServerInitResult,
 } from '@rebroid/rfb';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { connectUnixSocket } from '../console/connect-unix-socket';
 import type { MachineRef } from '../contracts/libvirt-host';
 import {
   startConsoleHarness,
@@ -79,20 +81,15 @@ describe('RFB against QEMU through the console port', () => {
   }, 120_000);
 
   const runOf = async (ref: MachineRef): Promise<number> => {
-    const { domainId } = await harness.console.getConsoleInfo(ref);
-    if (domainId === null) throw new Error('The machine is not running.');
-    return domainId;
+    const { runId } = await harness.console.getConsoleInfo(ref);
+    if (runId === null) throw new Error('The machine is not running.');
+    return runId;
   };
 
-  const connect = async (ref: MachineRef, password?: string) => {
-    const { stream, password: stored } = await harness.console.openVnc(
-      ref,
-      await runOf(ref),
-    );
-    const handshake = await upstreamHandshake(stream, {
-      shared: true,
-      password: password ?? stored ?? undefined,
-    });
+  /** `openVnc` did the security phase (the machine's password included); this is ClientInit and ServerInit. */
+  const connect = async (ref: MachineRef) => {
+    const { stream } = await harness.console.openVnc(ref, await runOf(ref));
+    const handshake = await upstreamInitHandshake(stream, { shared: true });
     const probe = new RfbProbe(
       stream,
       handshake.serverInit.pixelFormat.bitsPerPixel / 8,
@@ -138,21 +135,15 @@ describe('RFB against QEMU through the console port', () => {
       await harness.lifecycle.start(ref);
     }, 120_000);
 
-    it('authenticates with the password the port returns', async () => {
+    it('authenticates inside openVnc and returns a stream past security', async () => {
       const { stream, handshake } = await connect(ref);
-      expect(handshake.security).toBe('vnc');
       expect(handshake.serverInit.width).toBeGreaterThan(0);
       stream.destroy();
     });
 
     it('answers RfbClient clipboard calls on a machine without a clipboard channel', async () => {
-      const { stream, password } = await harness.console.openVnc(
-        ref,
-        await runOf(ref),
-      );
-      const client = await RfbClient.connect(stream, {
-        password: password ?? undefined,
-      });
+      const { stream } = await harness.console.openVnc(ref, await runOf(ref));
+      const client = await RfbClient.connect(stream, { securityDone: true });
       facts.readTextWithoutGuest = await outcomeOf(
         client.readText({ timeoutMs: 3_000 }),
       );
@@ -163,9 +154,14 @@ describe('RFB against QEMU through the console port', () => {
     }, 60_000);
 
     it('rejects a wrong password', async () => {
-      const { stream } = await harness.console.openVnc(ref, await runOf(ref));
+      // The adapter does not hand its password out: go to the socket directly.
+      const { vnc } = await harness.console.getConsoleInfo(ref);
+      if (vnc.state !== 'ready' || vnc.socket.path === null) {
+        throw new Error('The console is not ready.');
+      }
+      const stream = await connectUnixSocket(vnc.socket.path, 5_000);
       await expect(
-        upstreamHandshake(stream, { shared: true, password: 'wrong' }),
+        upstreamSecurityHandshake(stream, { password: 'wrong' }),
       ).rejects.toBeInstanceOf(RfbAuthenticationError);
       stream.destroy();
     });
@@ -307,18 +303,13 @@ describe('RFB against QEMU through the console port', () => {
     }, 60_000);
 
     it('drives QEMU with RfbClient: screenshot, key, resize and clipboard', async () => {
-      const { stream, password } = await harness.console.openVnc(
-        ref,
-        await runOf(ref),
-      );
-      const client = await RfbClient.connect(stream, {
-        password: password ?? undefined,
-      });
+      const { stream } = await harness.console.openVnc(ref, await runOf(ref));
+      const client = await RfbClient.connect(stream, { securityDone: true });
       expect(client.width).toBeGreaterThan(0);
       expect(await client.settled({ quietMs: 1_000, timeoutMs: 20_000 })).toBe(
         true,
       );
-      expect(client.screenshot().subarray(1, 4).toString()).toBe('PNG');
+      expect((await client.screenshot()).subarray(1, 4).toString()).toBe('PNG');
       facts.rfbClientQemuKeyEvents = client.qemuKeyEvents;
       client.keyEvent('KeyA', true);
       client.keyEvent('KeyA', false);
@@ -356,7 +347,7 @@ describe('RFB against QEMU through the console port', () => {
     interface Recorded {
       name: string;
       code: number;
-      handshake: UpstreamHandshakeResult;
+      handshake: ServerInitResult;
       messages: {
         raw: Buffer;
         checkpoint: string | null;

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Duplex } from 'node:stream';
+import { authenticateVnc } from '../console/vnc-security';
 import { deriveConsoleInfo, vdagentSupported } from '../console/console-info';
 import { isUnderDirs } from '../console/console-sockets';
 import type {
@@ -7,6 +8,7 @@ import type {
   HostConsoleStatus,
   LibvirtConsolePort,
   MachineConsoleInfo,
+  MachineRun,
   OpenedVnc,
 } from '../contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
@@ -45,9 +47,9 @@ import {
   defaultFakeConsole,
   factsOfFakeConsole,
   setUpFakeConsole,
-  stubVncEndpoints,
+  fakeRfbEndpoints,
   type FakeConsoleConfig,
-  type StubVncPeer,
+  type FakeVncPeer,
   type VncEndpointFactory,
 } from './fake-console';
 import type {
@@ -65,6 +67,7 @@ export type InMemoryLibvirtCall =
   | 'getMachine'
   | 'getMachineXml'
   | 'getConsoleInfo'
+  | 'getRun'
   | 'setUpConsole'
   | 'openVnc'
   | 'listNetworks'
@@ -88,7 +91,7 @@ interface StoredConsole {
 interface StoredMachine {
   detail: MachineDetail;
   /** libvirt's id of the current run; null while shut off. */
-  domainId: number | null;
+  runId: number | null;
   console: StoredConsole;
   title: string;
   /** A guest that never acts on a shutdown request: the call is accepted and nothing happens. */
@@ -163,11 +166,11 @@ const consoleOf = (seed: SeedMachine): FakeConsoleConfig => ({
 const machineOf = (
   hostId: HostId,
   seed: SeedMachine,
-  domainId: number | null,
+  runId: number | null,
 ): StoredMachine => ({
   title: '',
   ignoresShutdown: false,
-  domainId,
+  runId,
   console: { live: consoleOf(seed), inactive: consoleOf(seed) },
   detail: {
     hostId,
@@ -320,9 +323,9 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   readonly #changeListeners = new Set<(change: InventoryChange) => void>();
   readonly #failures: InjectedFailure[] = [];
   readonly #holds = new Set<Hold>();
-  /** The stub endpoints `openVnc` opened, while the default factory is in use. */
-  readonly vncPeers: StubVncPeer[] = [];
-  #vncEndpoints: VncEndpointFactory = stubVncEndpoints(this.vncPeers);
+  /** The fake RFB servers `openVnc` opened, while the default factory is in use. */
+  readonly vncPeers: FakeVncPeer[] = [];
+  #vncEndpoints: VncEndpointFactory = fakeRfbEndpoints(this.vncPeers);
   #consoleSocketDirs: readonly string[] = ['/var/lib/libvirt/qemu'];
   /** Remote hosts whose sshd refuses console channels, and the last refusal of each. */
   readonly #refusingForwarding = new Set<HostId>();
@@ -620,7 +623,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   ): void {
     const machine = this.#machine(hostId, uuid);
     Object.assign(machine.console.inactive, patch);
-    if (machine.domainId === null) {
+    if (machine.runId === null) {
       Object.assign(machine.console.live, patch);
     }
     this.#emitMachine(hostId, machine.detail.uuid, 'config');
@@ -829,19 +832,30 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
    * The `LIBVIRT_CONSOLE` view of the fake. It answers with the adapter's
    * console policy over scripted data (`configureConsole`, `changeLiveConsole`).
    * `openVnc` follows the adapter's checks (the run, a socket, the local
-   * host's mounts) and hands out `useVncEndpoints`' streams, whatever the
+   * host's mounts) and hands out `useVncEndpoints`' streams after the adapter's own RFB security
+   * handshake (the machine's password, the same failures), whatever the
    * host's kind: unlike the adapter, the fake serves SSH hosts too.
    */
   get consolePort(): LibvirtConsolePort {
     return {
       getConsoleInfo: (ref, signal) => this.#consoleInfo(ref, signal),
+      getRun: (ref, signal) => this.#getRun(ref, signal),
       setUpConsole: (ref, signal) => this.#setUpConsole(ref, signal),
-      openVnc: (ref, domainId, signal) => this.#openVnc(ref, domainId, signal),
+      openVnc: (ref, runId, signal) => this.#openVnc(ref, runId, signal),
       hostConsoleStatus: (hostId) => this.#consoleStatus(hostId),
     };
   }
 
   // ---- LIBVIRT_INVENTORY ----
+
+  async readHostSnapshot(hostId: HostId, signal?: AbortSignal) {
+    const [machines, networks, pools] = await Promise.all([
+      this.listMachines(hostId, signal),
+      this.listNetworks(hostId, signal),
+      this.listStoragePools(hostId, signal),
+    ]);
+    return { machines, networks, pools };
+  }
 
   async listMachines(hostId: HostId, signal?: AbortSignal) {
     const host = await this.#read('listMachines', hostId, undefined, signal);
@@ -911,9 +925,9 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   }
 
   #runOf(machine: StoredMachine) {
-    return machine.domainId === null
+    return machine.runId === null
       ? null
-      : { domainId: machine.domainId, name: machine.detail.name };
+      : { runId: machine.runId, name: machine.detail.name };
   }
 
   async #consoleInfo(
@@ -934,7 +948,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     }
     return deriveConsoleInfo({
       ref,
-      domainId: machine.domainId,
+      domainId: machine.runId,
       live: factsOfFakeConsole(machine.console.live, run),
       inactive: run ? factsOfFakeConsole(machine.console.inactive, null) : null,
       host: {
@@ -944,6 +958,18 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       },
       mounts: this.#consoleSocketDirs,
     });
+  }
+
+  async #getRun(
+    ref: MachineRef,
+    signal: AbortSignal | undefined,
+  ): Promise<MachineRun | null> {
+    const host = await this.#read('getRun', ref.hostId, ref.uuid, signal);
+    const machine = isMachineUuid(ref.uuid)
+      ? host.machines.get(ref.uuid.toLowerCase())
+      : undefined;
+    if (!machine) return null;
+    return { runId: machine.runId, state: machine.detail.state };
   }
 
   async #setUpConsole(
@@ -966,25 +992,24 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     if (stored.changed) {
       machine.console.inactive = stored.config;
       // A shut off machine's definition is what it has.
-      if (machine.domainId === null)
-        machine.console.live = { ...stored.config };
+      if (machine.runId === null) machine.console.live = { ...stored.config };
       this.#emitMachine(ref.hostId, machine.detail.uuid, 'config');
       return { appliesAt: 'next-start' };
     }
     const live =
-      machine.domainId !== null &&
+      machine.runId !== null &&
       setUpFakeConsole(machine.console.live, supported).changed;
     return { appliesAt: live ? 'next-start' : 'already' };
   }
 
   async #openVnc(
     ref: MachineRef,
-    domainId: number,
+    runId: number,
     signal: AbortSignal | undefined,
   ): Promise<OpenedVnc> {
     const host = await this.#read('openVnc', ref.hostId, ref.uuid, signal);
     const machine = this.#storedMachine(host, ref.uuid);
-    if (machine.domainId === null || machine.domainId !== domainId) {
+    if (machine.runId === null || machine.runId !== runId) {
       throw new LibvirtAdapterError('InvalidState');
     }
     const vnc = factsOfFakeConsole(
@@ -1016,13 +1041,14 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     }
     const stream = this.#vncEndpoints({
       ref,
-      domainId,
+      runId,
       password: vnc.password,
     });
     if (host.kind !== 'local') this.#countSshChannel(ref.hostId, stream);
+    // The adapter's own security phase, so a wrong password fails the same way.
+    await authenticateVnc(stream, vnc.password, ref.hostId, signal);
     return {
       stream,
-      password: vnc.password,
       transport: host.kind === 'local' ? 'local' : 'ssh',
     };
   }
@@ -1127,10 +1153,10 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     machine.detail.state = state;
     machine.detail.stateReason = reason;
     if (state === 'shutoff') {
-      machine.domainId = null;
-    } else if (machine.domainId === null) {
+      machine.runId = null;
+    } else if (machine.runId === null) {
       // A start: a new run with a new id, whose console is the stored definition.
-      machine.domainId = this.#newDomainId();
+      machine.runId = this.#newDomainId();
       machine.console.live = { ...machine.console.inactive };
     }
   }

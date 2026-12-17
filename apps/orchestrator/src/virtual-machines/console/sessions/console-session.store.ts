@@ -14,7 +14,7 @@ export interface ConsoleSession {
   readonly hostId: string;
   readonly uuid: string;
   /** The run the session was minted for. */
-  readonly domainId: number;
+  readonly runId: number;
   /** What web granted the user when the session was minted. */
   readonly capabilities: ConsoleCapabilities;
   readonly createdAt: number;
@@ -35,7 +35,7 @@ export type ConsoleLimit = 'machine' | 'user' | 'total';
 
 export type NewConsoleSession = Pick<
   ConsoleSession,
-  'userId' | 'scope' | 'hostId' | 'uuid' | 'domainId' | 'capabilities'
+  'userId' | 'scope' | 'hostId' | 'uuid' | 'runId' | 'capabilities'
 >;
 
 /**

@@ -10,11 +10,12 @@ import {
 import type { Caller } from '../scope/caller';
 import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 /** Opens a viewer console session for a machine. The browser then connects to its WebSocket through the edge. */
 @ApiTags('virtual-machines')
 @Controller('virtual-machines/hosts/:hostId/machines/:uuid/console/sessions')
-@RequiresFeature('feature.virtual-machines')
+@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 @ApiCallerHeaders()
 export class VmConsoleSessionsController {

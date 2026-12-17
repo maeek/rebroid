@@ -39,8 +39,7 @@ import { LibvirtHostsRepository } from '../persistence/libvirt-hosts.repository'
 import { authorizedKeyLine, suggestedSshdConfig } from './authorized-key';
 import { HostKeyPins } from './host-key-pins';
 import { HostPrivateKeys } from './host-private-keys';
-
-const VIRTUAL_MACHINES_FEATURE = 'feature.virtual-machines';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 const DEFAULT_SSH_PORT = 22;
 const DEFAULT_POOL_SIZE = 3;
@@ -263,7 +262,7 @@ export class LibvirtHostRegistry
   }
 
   /**
-   * A host's connection, for dedicated connections (`openDedicated`) and
+   * A host's connection, for its console sessions and
    * state. Throws `NotFound` for an unknown host.
    */
   connection(hostId: HostId): LibvirtHostConnection {

@@ -40,6 +40,7 @@ import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { ConsoleViewer } from './console-viewer';
 import { makeConsoleReady, useFakeRfbServers } from './fake-rfb-consoles';
 import { lifecycleMachines, openLifecycleWorld } from './lifecycle-world';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 /** The machines the console specs use: `lifecycleMachines`, plus a paused transient one nobody owns. */
 export const consoleMachines = {
@@ -144,7 +145,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     isEnabled: () => features.enabled,
     assertEnabled: () => {
       if (!features.enabled) {
-        throw new FeatureDisabledException('feature.virtual-machines');
+        throw new FeatureDisabledException(VIRTUAL_MACHINES_FEATURE);
       }
     },
     subscribe: (listener: () => void) => {
@@ -169,6 +170,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     timings: {
       settleQuietMs: 20,
       settleTimeoutMs: 200,
+      pasteLandMs: 150,
       pasteSettleMs: 10,
       clipboardReadMs: 150,
       clipboardWriteMs: 1_000,

@@ -124,3 +124,25 @@ export interface MachineDetail extends MachineSummary {
   interfaces: MachineInterface[];
   graphics: MachineGraphics[];
 }
+
+/** The summary fields of a machine, dropping a detail's disks, interfaces and graphics. */
+export const summaryOf = (
+  machine: MachineSummary | MachineDetail,
+): MachineSummary => {
+  const { hostId, uuid, name, state, stateReason, vcpus, memoryBytes } =
+    machine;
+  const { firmware, autostart, persistent, warning } = machine;
+  return {
+    hostId,
+    uuid,
+    name,
+    state,
+    stateReason,
+    vcpus,
+    memoryBytes,
+    firmware,
+    autostart,
+    persistent,
+    ...(warning ? { warning } : {}),
+  };
+};

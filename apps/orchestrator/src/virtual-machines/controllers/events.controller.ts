@@ -6,11 +6,12 @@ import type { Caller } from '../scope/caller';
 import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
 import { VirtualMachineEventStreamService } from '../stream/virtual-machine-event-stream.service';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 /** Mints the token that opens the live stream. The WebSocket itself is registered on the HTTP server. */
 @ApiTags('virtual-machines')
 @Controller('virtual-machines/events')
-@RequiresFeature('feature.virtual-machines')
+@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 @ApiCallerHeaders()
 export class VirtualMachineEventsController {

@@ -113,12 +113,36 @@ const setUpVdagent = (document: XmlDocument, devices: Element): void => {
   );
 };
 
+/** Turns clipboard sharing on in an existing `qemu-vdagent` channel, keeping its other settings. */
+const enableCopypaste = (document: XmlDocument, devices: Element): void => {
+  const channel = childElements(devices, 'channel').find(
+    (candidate) => attribute(candidate, 'type') === 'qemu-vdagent',
+  );
+  if (!channel) return;
+  let source = firstChild(channel, 'source');
+  if (!source) {
+    source = document.createElement('source');
+    insertElementAfter(channel, source, null);
+  }
+  const clipboard = firstChild(source, 'clipboard');
+  if (clipboard) {
+    clipboard.setAttribute('copypaste', 'yes');
+    return;
+  }
+  insertElementAfter(
+    source,
+    document.createElement('clipboard', { copypaste: 'yes' }),
+    null,
+  );
+};
+
 /**
  * Edits a domain's definition so its console works, and nothing else:
  * the first VNC graphics listens on a libvirt-named Unix socket with
  * `force-shared` (or is added), a USB tablet is added unless any tablet exists,
  * and a `qemu-vdagent` clipboard channel is added when the host supports it
- * and the machine has no agent channel. `passwd` and every other attribute,
+ * and the machine has no agent channel, or gets clipboard sharing turned on
+ * when it has one without. `passwd` and every other attribute,
  * child and unknown element stay. SPICE graphics are never touched.
  * Throws `XmlParseError` for text that is not a domain document.
  */
@@ -142,6 +166,8 @@ export const editConsoleXml = (
     !facts.spiceAgentChannel &&
     vdagentSupported(host.libvirtVersion, host.qemuVersion);
   if (addVdagent) setUpVdagent(document, devices);
-  const changed = vncChanged || addTablet || addVdagent;
+  const enableClipboard = facts.vdagent !== null && !facts.vdagent.copypaste;
+  if (enableClipboard) enableCopypaste(document, devices);
+  const changed = vncChanged || addTablet || addVdagent || enableClipboard;
   return { xml: changed ? document.serialize() : xml, changed };
 };

@@ -71,10 +71,26 @@ export class Framebuffer {
   }
 
   fill(rect: Rectangle, red: number, green: number, blue: number) {
-    for (let y = rect.y; y < rect.y + rect.height; y += 1) {
-      for (let x = rect.x; x < rect.x + rect.width; x += 1) {
-        this.setPixel(x, y, red, green, blue);
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const data = this.#data;
+    const rowBytes = rect.width * 3;
+    const first = (rect.y * this.#width + rect.x) * 3;
+    // Paint the first row, then copy it down the rest.
+    if (red === green && green === blue) {
+      data.fill(red, first, first + rowBytes);
+    } else {
+      data[first] = red;
+      data[first + 1] = green;
+      data[first + 2] = blue;
+      for (let filled = 3; filled < rowBytes; filled *= 2) {
+        const length = Math.min(filled, rowBytes - filled);
+        data.copyWithin(first + filled, first, first + length);
       }
+    }
+    const stride = this.#width * 3;
+    for (let row = 1; row < rect.height; row += 1) {
+      const start = first + row * stride;
+      data.copyWithin(start, first, first + rowBytes);
     }
   }
 

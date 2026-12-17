@@ -4,6 +4,7 @@ import {
   type ScheduledTaskActionRegistryPort,
 } from '../../scheduled-tasks/contracts/scheduled-task-actions.port';
 import { MachineMetadataService } from './machine-metadata.service';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 const cleanOrphanedMachineMetadataAction = 'clean_orphaned_vm_metadata';
 
@@ -19,7 +20,7 @@ export class VirtualMachinesScheduledTaskActions {
       label: 'Clean orphaned virtual machine records',
       description:
         'Delete the owner, tags and note of virtual machines that no host has shown for the grace period. Time while a host is unreachable or removed does not count.',
-      featureFlag: 'feature.virtual-machines',
+      featureFlag: VIRTUAL_MACHINES_FEATURE,
       run: () => metadata.sweep(),
       predefined: [
         {

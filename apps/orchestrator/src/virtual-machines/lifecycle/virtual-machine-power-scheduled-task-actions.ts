@@ -21,6 +21,7 @@ import type {
   MachinePowerAction,
 } from './machine-actions';
 import { VirtualMachineLifecycleService } from './virtual-machine-lifecycle.service';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 export const startVirtualMachineAction = 'start_virtual_machine';
 export const shutDownVirtualMachineAction = 'shut_down_virtual_machine';
@@ -98,7 +99,7 @@ export class VirtualMachinePowerScheduledTaskActions {
         type: task.type,
         label: task.label,
         description: task.description,
-        featureFlag: 'feature.virtual-machines',
+        featureFlag: VIRTUAL_MACHINES_FEATURE,
         normalizePayload: (payload) => this.normalize(payload),
         run: (payload, { taskName }) => this.perform(task, payload, taskName),
       });

@@ -201,6 +201,28 @@ describe('editConsoleXml', () => {
       ).toHaveLength(0);
     });
 
+    it('gets copypaste on an existing channel without it, keeping its other settings', () => {
+      const before = readConsoleFixture('vdagent-disconnected.xml').replace(
+        "<clipboard copypaste='yes'/>",
+        '',
+      );
+      const { xml, changed } = editConsoleXml(before, NEW_HOST);
+      expect(changed).toBe(true);
+      const [channel] = vdagentChannels(xml);
+      expect(channel.toString()).toContain('<clipboard copypaste="yes"/>');
+      expect(readConsoleXml(xml).vdagent).toMatchObject({ copypaste: true });
+    });
+
+    it('gets copypaste on a channel without a source', () => {
+      const before = readConsoleFixture('no-vnc.xml').replace(
+        '</devices>',
+        "<channel type='qemu-vdagent'><target type='virtio' name='com.redhat.spice.0'/></channel></devices>",
+      );
+      const { xml } = editConsoleXml(before, NEW_HOST);
+      expect(vdagentChannels(xml)).toHaveLength(1);
+      expect(readConsoleXml(xml).vdagent).toMatchObject({ copypaste: true });
+    });
+
     it('is not added twice', () => {
       const before = readConsoleFixture('vdagent-disconnected.xml');
       const { xml } = editConsoleXml(before, NEW_HOST);
@@ -250,7 +272,7 @@ describe('editConsoleXml', () => {
       const before = readConsoleFixture('vnc-socket-inactive.xml');
       const withVdagent = before.replace(
         '</devices>',
-        "<channel type='qemu-vdagent'><target type='virtio' name='com.redhat.spice.0'/></channel></devices>",
+        "<channel type='qemu-vdagent'><source><clipboard copypaste='yes'/></source><target type='virtio' name='com.redhat.spice.0'/></channel></devices>",
       );
       expect(editConsoleXml(withVdagent, NEW_HOST)).toEqual({
         xml: withVdagent,

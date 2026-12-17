@@ -358,7 +358,7 @@ describe("fake RFB server for RfbClient", () => {
     assert.deepEqual([...(await readExact(stream, 2))], [2, 9]);
   });
 
-  it("with qemuLike answers the first update request like QEMU: the acknowledgement and one ExtendedDesktopSize rectangle, no pixels", async () => {
+  it("with qemuLike answers the first update request like QEMU: the acknowledgement, then one ExtendedDesktopSize rectangle, no pixels", async () => {
     const { server, stream } = await connect({
       qemuLike: true,
       width: 2,
@@ -381,14 +381,20 @@ describe("fake RFB server for RfbClient", () => {
         request(false),
       ]),
     );
+    // QEMU acknowledges the key events in an update of their own.
+    const keys = await readUpdate(stream);
+    assert.deepEqual(
+      keys.map((rect) => rect.encoding),
+      [encoding.qemuExtendedKeyEvent],
+    );
     const first = await readUpdate(stream);
     assert.deepEqual(
       first.map((rect) => rect.encoding),
-      [encoding.qemuExtendedKeyEvent, encoding.extendedDesktopSize],
+      [encoding.extendedDesktopSize],
     );
     // x is the reason (0, the server) and y the status (0, no error).
-    assert.equal(first[1].x, 0);
-    assert.equal(first[1].y, 0);
+    assert.equal(first[0].x, 0);
+    assert.equal(first[0].y, 0);
     stream.write(request(true));
     await server.waitForMessage(
       (message) =>

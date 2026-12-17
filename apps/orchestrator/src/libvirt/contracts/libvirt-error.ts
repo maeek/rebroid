@@ -40,7 +40,11 @@ export class LibvirtAdapterError extends Error {
 }
 
 /**
- * Why a `Denied` happened, when a caller reacts to it: the host's sshd refused
- * the Unix-socket channel a console needs.
+ * Why a failure happened, when a caller reacts to it:
+ * `console_forwarding_refused` (`Denied`): the host's sshd refused the
+ * Unix-socket channel a console needs. `console_auth_unsupported`
+ * (`Unsupported`): the machine's VNC server asks for a security type other
+ * than None or VNC Authentication.
  */
-export type LibvirtErrorReason = 'console_forwarding_refused';
+export type LibvirtErrorReason =
+  'console_forwarding_refused' | 'console_auth_unsupported';

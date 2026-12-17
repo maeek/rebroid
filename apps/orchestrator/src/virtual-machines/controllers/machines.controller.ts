@@ -27,11 +27,12 @@ import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import type { Caller } from '../scope/caller';
 import { ApiCallerHeaders, CallerParam } from '../scope/caller.decorator';
 import { LibvirtErrorInterceptor } from './libvirt-error.interceptor';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 /** Reads of machines, scoped to the caller the BFF names in its headers. */
 @ApiTags('virtual-machines')
 @Controller('virtual-machines')
-@RequiresFeature('feature.virtual-machines')
+@RequiresFeature(VIRTUAL_MACHINES_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 @ApiCallerHeaders()
 export class MachinesController {

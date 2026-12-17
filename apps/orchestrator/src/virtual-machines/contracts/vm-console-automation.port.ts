@@ -2,7 +2,8 @@ import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 
 /**
  * Injection token for the automation console. The virtual machines module
- * binds it and exports it for phase 4 (automations).
+ * binds it and exports it. It is staged for automations and has no consumer
+ * outside this module yet; do not remove it as dead code.
  */
 export const VM_CONSOLE_AUTOMATION = Symbol('VM_CONSOLE_AUTOMATION');
 

@@ -155,7 +155,7 @@ describe('LibvirtInventoryService', () => {
     });
   });
 
-  it('reads on the event connection for a full resync and on the pool otherwise', async () => {
+  it('reads on the event connection for a host snapshot and on the pool otherwise', async () => {
     const lanes = () =>
       registry.call.mock.calls.map(
         ([, options]) => (options as { lane?: string }).lane,
@@ -167,10 +167,7 @@ describe('LibvirtInventoryService', () => {
     expect(new Set(lanes())).toEqual(new Set(['pool']));
 
     registry.call.mockClear();
-    const resync = { forResync: true };
-    await service.listMachines('h1', undefined, resync);
-    await service.listNetworks('h1', undefined, resync);
-    await service.listStoragePools('h1', undefined, resync);
+    await service.readHostSnapshot('h1');
     expect(new Set(lanes())).toEqual(new Set(['event']));
   });
 
@@ -212,7 +209,8 @@ describe('LibvirtInventoryService', () => {
     await service.listMachines('h1');
     await service.getMachine({ hostId: 'h1', uuid: WIN });
     await service.getMachineXml({ hostId: 'h1', uuid: WIN });
-    expect(xmlFlags).toHaveLength(4);
+    // The XML read is pipelined with the state read, so a machine that vanishes still costs one.
+    expect(xmlFlags).toHaveLength(5);
     expect(xmlFlags.every((flags) => flags === 0)).toBe(true);
   });
 

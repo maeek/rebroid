@@ -393,6 +393,28 @@ describe('SshConsoleSessions', () => {
     });
   });
 
+  it('closes a session that finished opening after its host was disabled, and rejects the waiters', async () => {
+    const { service, opened, sessions, listeners } = setup();
+    let release!: () => void;
+    opened.gate = new Promise<void>((resolve) => (release = resolve));
+    const first = service.openChannel('h', PATH);
+    const second = service.openChannel('h', PATH);
+    const results = Promise.allSettled([first, second]);
+    for (const listener of listeners) listener('h', { state: 'disabled' });
+    await jest.advanceTimersByTimeAsync(0);
+
+    release();
+    const settled = await results;
+
+    expect(settled.map(({ status }) => status)).toEqual([
+      'rejected',
+      'rejected',
+    ]);
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0].closeCalls).toBe(1);
+    expect(service.status('h').sshSession).toBe('idle');
+  });
+
   it('closes every session when the module is destroyed', async () => {
     const { service, sessions } = setup();
     await service.openChannel('a', PATH);

@@ -4,8 +4,7 @@ import {
   downstreamHandshake,
   filterClientMessage,
   RfbProtocolError,
-  RfbUnsupportedSecurityError,
-  upstreamHandshake,
+  upstreamInitHandshake,
   type FilterPolicy,
 } from '@rebroid/rfb';
 import type { Duplex } from 'node:stream';
@@ -37,9 +36,8 @@ export type ConsoleDirection = 'to_browser' | 'to_guest';
 export interface ConsolePipeOptions {
   /** The browser's connection. */
   socket: WebSocket;
-  /** The machine's VNC connection, as `openVnc` handed it out. */
+  /** The machine's VNC connection, as `openVnc` handed it out: past the security handshake. */
   upstream: Duplex;
-  password: string | null;
   /** Read for every message, so the policy can change while the console is open. */
   policy: () => FilterPolicy;
   /** Aborts with a `ConsoleCloseReason` to end the pipe. */
@@ -71,8 +69,9 @@ const userInputTypes: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The console's byte pipe. Opens in the order of the spec: the handshake with
- * the machine's VNC server (shared, with its password), the handshake with the
+ * The console's byte pipe. Opens in the order of the spec: the rest of the
+ * handshake with the machine's VNC server (ClientInit, always shared, and
+ * ServerInit; `openVnc` did the security phase), the handshake with the
  * browser (RFB 3.8, no security), the machine's `ServerInit` to the browser,
  * then a splice. The browser's messages go through the parser and the filter;
  * the machine's bytes pass untouched.
@@ -188,9 +187,8 @@ export const runConsolePipe = (
     const establish = async () => {
       let stage: 'machine' | 'browser' = 'machine';
       try {
-        const init = await upstreamHandshake(upstream, {
+        const init = await upstreamInitHandshake(upstream, {
           shared: true,
-          ...(options.password === null ? {} : { password: options.password }),
           signal,
         });
         stage = 'browser';
@@ -198,9 +196,7 @@ export const runConsolePipe = (
         downstream.write(init.serverInitBytes);
       } catch (error) {
         if (signal.aborted) finish(reasonOfSignal(signal));
-        else if (error instanceof RfbUnsupportedSecurityError) {
-          finish('console_auth_unsupported');
-        } else if (stage === 'machine') finish('upstream_failed');
+        else if (stage === 'machine') finish('upstream_failed');
         else finish(isProtocolError(error) ? 'protocol_error' : 'closed');
         return;
       }

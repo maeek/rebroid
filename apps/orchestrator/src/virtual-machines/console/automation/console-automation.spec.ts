@@ -688,6 +688,33 @@ describe('automation console (Seam 1)', () => {
       );
     });
 
+    it('types on only once the guest has drawn the paste', async () => {
+      const fake = server();
+      pump(null);
+      const lease = await acquire();
+      let drawnAt = -1;
+      void fake
+        .waitForMessage(
+          (message) =>
+            message.type === 'qemuExtendedKeyEvent' &&
+            !message.down &&
+            message.keycode === qemuKeycode('KeyV'),
+        )
+        .then(async () => {
+          // GTK fetches the clipboard and draws it some time after the chord.
+          await new Promise((resolve) => setTimeout(resolve, 80));
+          drawnAt = keyTimeline(fake).length;
+          fake.sendFramebufferUpdate([
+            { x: 0, y: 0, width: 1, height: 1, data: Buffer.alloc(4) },
+          ]);
+        });
+
+      await lease.typeText('€b');
+
+      expect(drawnAt).toBeGreaterThan(-1);
+      expect(keyTimeline(fake).slice(drawnAt)).toEqual(keys('+KeyB -KeyB'));
+    });
+
     it('leaves the clipboard alone when the guest gave none to read', async () => {
       server();
       const guest = pump(null);

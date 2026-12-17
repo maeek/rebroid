@@ -65,8 +65,8 @@ export interface FakeRfbServerOptions {
    * after a SetEncodings is answered the way QEMU 10 does: a client that
    * announced ExtendedDesktopSize gets one ExtendedDesktopSize rectangle
    * (reason 0, status 0) and no pixels, after the QEMU Extended Key Event
-   * acknowledgement when it announced that (QEMU sends the two as separate
-   * updates; here they share one so a client sees both at once). Without
+   * acknowledgement when it announced that, in an update of its own as
+   * QEMU sends it. Without
    * the pseudo-encoding a black Raw frame comes at once.
    * Off by default, so earlier tests keep seeing only what they script.
    */
@@ -329,25 +329,29 @@ export const createFakeRfbServer = (
    * frame at once.
    */
   const announce = (connection: Connection) => {
-    const rects: FakeRect[] = [];
     if (
       options.acknowledgeQemuKeys !== false &&
       connection.advertised.includes(encoding.qemuExtendedKeyEvent)
     ) {
-      rects.push({
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-        encoding: encoding.qemuExtendedKeyEvent,
-      });
+      connection.stream.write(
+        framebufferUpdate([
+          {
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0,
+            encoding: encoding.qemuExtendedKeyEvent,
+          },
+        ]),
+      );
     }
     if (connection.advertised.includes(encoding.extendedDesktopSize)) {
-      rects.push(extendedDesktopSizeRect({ width, height }));
-      connection.stream.write(framebufferUpdate(rects));
+      connection.stream.write(
+        framebufferUpdate([extendedDesktopSizeRect({ width, height })]),
+      );
       return;
     }
-    connection.stream.write(framebufferUpdate([...rects, blackRect()]));
+    connection.stream.write(framebufferUpdate([blackRect()]));
   };
 
   const onMessage = (connection: Connection, message: ClientMessage) => {

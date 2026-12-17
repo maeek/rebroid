@@ -39,6 +39,7 @@ import {
 } from './activity-rules';
 import { ActivityOutboxSender } from './activity-outbox.sender';
 import { InFlightActions } from './in-flight-actions';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 const maxRememberedNames = 5_000;
 
@@ -167,7 +168,7 @@ export class MachineActivityRecorder
     ) {
       return;
     }
-    if (!this.features.isEnabled('feature.virtual-machines')) return;
+    if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)) return;
     const ref = { hostId: change.hostId, uuid: change.uuid.toLowerCase() };
     const now = Date.now();
     this.inFlight.sweep(now);

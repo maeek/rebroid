@@ -1,4 +1,5 @@
-import { Duplex } from 'node:stream';
+import { createFakeRfbServer, type FakeRfbServer } from '@rebroid/rfb/testing';
+import type { Duplex } from 'node:stream';
 import type { ConsoleXmlFacts } from '../console/console-xml';
 import type { MachineRef } from '../contracts/libvirt-host';
 
@@ -30,17 +31,17 @@ export const defaultFakeConsole = (): FakeConsoleConfig => ({
 });
 
 /** The generated path of a run: libvirt writes `vnc.sock` in the domain's directory. */
-const generatedSocketPath = (domainId: number, name: string): string =>
-  `/var/lib/libvirt/qemu/domain-${domainId}-${name}/vnc.sock`;
+const generatedSocketPath = (runId: number, name: string): string =>
+  `/var/lib/libvirt/qemu/domain-${runId}-${name}/vnc.sock`;
 
 /** The XML facts of a configuration; `running` machines have their socket path. */
 export const factsOfFakeConsole = (
   config: FakeConsoleConfig,
-  run: { domainId: number; name: string } | null,
+  run: { runId: number; name: string } | null,
 ): ConsoleXmlFacts => {
   const socket = config.vnc === 'socket' || config.vnc === 'socket-not-shared';
   const path = run
-    ? (config.socketPath ?? generatedSocketPath(run.domainId, run.name))
+    ? (config.socketPath ?? generatedSocketPath(run.runId, run.name))
     : null;
   return {
     vnc:
@@ -54,7 +55,7 @@ export const factsOfFakeConsole = (
           },
     tablet: config.tablet,
     vdagent: config.clipboard.startsWith('agent-')
-      ? { connected: config.clipboard === 'agent-connected' }
+      ? { connected: config.clipboard === 'agent-connected', copypaste: true }
       : null,
     spiceAgentChannel: config.clipboard === 'spicevmc',
   };
@@ -88,49 +89,36 @@ export const setUpFakeConsole = (
 /** What a factory is asked for: the run a viewer asked to open. */
 interface VncEndpointRequest {
   ref: MachineRef;
-  domainId: number;
+  runId: number;
+  /** The VNC password of the machine's console. The fake's own security phase uses it; endpoints may serve it. */
   password: string | null;
 }
 
 /**
- * Makes the stream `openVnc` hands out (the consumer's end). Tests plug a
- * real fake RFB server in here; the default is `stubVncEndpoints`.
+ * Makes the raw stream to a machine's VNC server (the consumer's end), as the
+ * transport hands it to the adapter. It must speak RFB: `openVnc` runs the
+ * security handshake on it, with the machine's password, like the real
+ * adapter. Tests plug a fake RFB server in here; the default is
+ * `fakeRfbEndpoints`.
  */
 export type VncEndpointFactory = (request: VncEndpointRequest) => Duplex;
 
-/** Two connected `Duplex` ends: what one writes, the other reads, and ending or destroying one ends the other. */
-const duplexPair = (): [Duplex, Duplex] => {
-  const ends: Duplex[] = [];
-  const create = (peer: 0 | 1) =>
-    new Duplex({
-      read() {},
-      write(chunk, _encoding, callback) {
-        ends[peer].push(chunk);
-        callback();
-      },
-      final(callback) {
-        ends[peer].push(null);
-        callback();
-      },
-      destroy(error, callback) {
-        if (!ends[peer].destroyed) ends[peer].destroy();
-        callback(error);
-      },
-    });
-  ends.push(create(1), create(0));
-  return [ends[0], ends[1]];
-};
-
-/** An opened stub endpoint: the test drives the `server` end. */
-export interface StubVncPeer extends VncEndpointRequest {
-  server: Duplex;
+/** An opened default endpoint: the test drives the `server`. */
+export interface FakeVncPeer extends VncEndpointRequest {
+  server: FakeRfbServer;
 }
 
-/** The default endpoints: each `openVnc` gets a `Duplex` pair whose server end is recorded for the test to drive. */
-export const stubVncEndpoints = (peers: StubVncPeer[]): VncEndpointFactory => {
+/**
+ * The default endpoints: each `openVnc` gets a connection to a new fake RFB
+ * server that asks for the machine's password (or none), recorded for the
+ * test to drive.
+ */
+export const fakeRfbEndpoints = (peers: FakeVncPeer[]): VncEndpointFactory => {
   return (request) => {
-    const [client, server] = duplexPair();
+    const server = createFakeRfbServer(
+      request.password === null ? {} : { password: request.password },
+    );
     peers.push({ ...request, server });
-    return client;
+    return server.connect();
   };
 };
