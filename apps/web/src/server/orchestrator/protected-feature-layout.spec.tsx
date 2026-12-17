@@ -14,7 +14,7 @@ import type { FeatureFlagManifest } from '@/shared/contracts/feature-flags'
 vi.mock('next/headers', () => ({ headers: vi.fn() }))
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
-  usePathname: () => '/devices',
+  usePathname: () => '/machines',
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() })
 }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
@@ -31,7 +31,7 @@ const account = {
 describe('protected layout feature reads', () => {
   beforeEach(() => {
     vi.mocked(getAuthenticatedUser).mockResolvedValue(account)
-    vi.mocked(headers).mockResolvedValue(new Headers({ 'x-pathname': '/devices' }))
+    vi.mocked(headers).mockResolvedValue(new Headers({ 'x-pathname': '/machines' }))
     vi.mocked(loadFeatureFlags).mockResolvedValue(null)
     vi.mocked(redirect).mockImplementation(path => {
       throw new Error(path)

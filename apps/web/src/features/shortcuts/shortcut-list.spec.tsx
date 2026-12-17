@@ -273,7 +273,7 @@ it.each(['managed', 'external'] as const)(
 )
 
 it.each(['managed', 'external'] as const)('saves and opens a %s bookmark without workflows', async kind => {
-  const href = kind === 'managed' ? '/devices/phone' : '/devices/external/phone'
+  const href = kind === 'managed' ? '/machines/android/phone' : '/machines/external/phone'
   vi.mocked(usePathname).mockReturnValue(href)
   const target = { kind, id: 'phone', name: 'Lab phone' }
   vi.mocked(getBff).mockResolvedValue([target])

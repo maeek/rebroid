@@ -165,3 +165,26 @@ it('loads an authorized sidebar snapshot on focus and closes it when the app sto
   view.rerender(entry('stopped'))
   expect(screen.queryByAltText('Latest screenshot of Test')).toBeNull()
 })
+
+describe('recent machine kind glyph', () => {
+  it.each([
+    ['a managed device', { id: 'app-1', name: 'Test', openedAt: 1 }, 'android'],
+    [
+      'an external device',
+      { id: 'ext-1', name: 'Phone', openedAt: 1, connectionHref: '/machines/external/ext-1' },
+      'external'
+    ]
+  ] satisfies [string, RecentApp, string][])('marks %s with its kind', (_label, app, kind) => {
+    render(
+      <ul>
+        <RecentAppLink
+          app={app}
+          isActive={false}
+          variant='sidebar'
+          onStarted={() => undefined}
+        />
+      </ul>
+    )
+    expect(screen.getAllByTestId(`machine-kind-${kind}`)).toHaveLength(1)
+  })
+})

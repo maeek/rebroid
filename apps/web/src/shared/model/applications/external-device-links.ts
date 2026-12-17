@@ -10,7 +10,7 @@ export const externalDeviceViews = {
 export type ExternalDeviceView = keyof typeof externalDeviceViews
 
 export const externalDeviceHref = (id: string, view: ExternalDeviceView = 'overview') => {
-  const base = `/devices/external/${encodeURIComponent(id)}`
+  const base = `/machines/external/${encodeURIComponent(id)}`
   return view === 'overview' ? base : `${base}?view=${view}`
 }
 

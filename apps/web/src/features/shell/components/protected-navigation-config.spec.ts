@@ -17,16 +17,16 @@ describe('workspace destinations', () => {
   it('orders the authorized operator tasks before administration', () => {
     const admin = { ...operator, isPlatformAdmin: true, canBrowseApks: true, canManageWorkflows: true }
     expect(workspaceDestinations(admin, true, labels).map(item => item.href)).toEqual([
-      '/devices',
+      '/machines',
       '/apks',
       '/automations',
       '/admin'
     ])
     expect(workspaceDestinations(admin, true, labels, 'bottom-bar').map(item => item.href)).toEqual([
-      '/devices',
+      '/machines',
       '/automations'
     ])
-    expect(workspaceDestinations(operator, true, labels).map(item => item.href)).toEqual(['/devices'])
+    expect(workspaceDestinations(operator, true, labels).map(item => item.href)).toEqual(['/machines'])
     expect(workspaceDestinations(admin, true, labels).map(item => item.name)).toEqual([
       'Machines',
       'Registry',
@@ -37,12 +37,12 @@ describe('workspace destinations', () => {
   it('preserves active-run inspection and delegated APK review', () => {
     const reviewer = { ...operator, canReviewApks: true, canInspectRuns: true }
     expect(workspaceDestinations(reviewer, false, labels).map(item => item.href)).toEqual([
-      '/devices',
+      '/machines',
       '/automations/runs/active',
       '/admin/apk-review'
     ])
     expect(workspaceDestinations(reviewer, false, labels, 'bottom-bar').map(item => item.href)).toEqual([
-      '/devices',
+      '/machines',
       '/automations/runs/active'
     ])
     expect(
@@ -81,7 +81,7 @@ describe('workspace destinations', () => {
       '/security/security-audit'
     ])
     expect(all.map(group => group.label)).not.toContain('Review and audit')
-    expect(workspaceDestinationActive('/devices/external/phone', '/devices')).toBe(true)
+    expect(workspaceDestinationActive('/machines/external/phone', '/machines')).toBe(true)
     expect(workspaceDestinationActive('/platform/services', '/admin')).toBe(true)
     expect(adminDestinationActive('/platform/services', '/platform')).toBe(false)
   })

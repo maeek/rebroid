@@ -63,7 +63,7 @@ const NotRunningNotice = ({ details }: { details: PlatformContainerDetails }) =>
               variant='secondary'
               size='sm'
             >
-              <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>{t('openDevice')}</Link>
+              <Link href={`/machines/android/${encodeURIComponent(container.applicationId)}`}>{t('openDevice')}</Link>
             </Button>
           ) : null}
         </>

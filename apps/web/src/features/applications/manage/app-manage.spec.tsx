@@ -25,7 +25,7 @@ vi.mock('@/lib/http/bff', { spy: true })
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }))
 vi.mock('@/features/applications/detail/application-viewer-context', () => ({ useApplicationViewerApp: vi.fn() }))
 vi.mock('@/features/applications/detail/app-resource-navigation', () => ({
-  AppResourceNavigation: () => <a href='/devices/preview-app'>Overview</a>
+  AppResourceNavigation: () => <a href='/machines/android/preview-app'>Overview</a>
 }))
 vi.mock('@/features/applications/viewer/actions/app-viewer-actions', () => ({
   AppViewerActions: ({ startBlockedReason }: { startBlockedReason?: string }) =>

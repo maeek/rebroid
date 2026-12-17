@@ -11,7 +11,7 @@ vi.mock('@/server/users/actions/complete-required-password-change-action', () =>
   skipRequiredPasswordChangeAction: vi.fn()
 }))
 
-const props = { displayName: 'Admin', username: 'admin', passwordMinimumLength: 8, returnTo: '/devices?view=all' }
+const props = { displayName: 'Admin', username: 'admin', passwordMinimumLength: 8, returnTo: '/machines?view=all' }
 
 it('skips with empty password fields and returns to the requested console page', async () => {
   vi.mocked(skipRequiredPasswordChangeAction).mockResolvedValue(actionOk(undefined))

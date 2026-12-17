@@ -346,14 +346,14 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   await page.setViewportSize({ width: 2048, height: 1000 })
   await page.goto('/skeleton-contract-test?editor=overview')
   await expect(page.getByRole('heading', { name: 'Apps and devices' })).toHaveCount(0)
-  const recent = page.getByRole('region', { name: 'Recent devices', exact: true })
-  const shortcuts = recent.locator('[data-app-tile] a[href^="/devices/"]')
+  const recent = page.getByRole('region', { name: 'Recent machines', exact: true })
+  const shortcuts = recent.locator('[data-app-tile] a[href^="/machines/android/"]')
   await expect(shortcuts).toHaveCount(2)
   await expect(shortcuts.first()).toContainText('Warehouse scanner')
-  await expect(shortcuts.first()).toHaveAttribute('href', '/devices/recent-2')
+  await expect(shortcuts.first()).toHaveAttribute('href', '/machines/android/recent-2')
   await expect(shortcuts.nth(1)).toContainText('Inventory worker')
-  // Recent devices stand as phone frames, the same tiles as the Devices page, with Add device last.
-  await expect(recent.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/devices/new')
+  // Recent machines stand as phone frames, the same tiles as the Devices page, with Add device last.
+  await expect(recent.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/machines/new/android')
   for (const width of [320, 390, 768, 820, 1024, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
@@ -370,5 +370,5 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   unavailable = true
   await page.reload()
   await expect(recent).toContainText('Recently opened devices could not be loaded', { timeout: 15_000 })
-  await expect(recent.getByRole('link', { name: 'All devices' })).toHaveAttribute('href', '/devices')
+  await expect(recent.getByRole('link', { name: 'All machines' })).toHaveAttribute('href', '/machines')
 })

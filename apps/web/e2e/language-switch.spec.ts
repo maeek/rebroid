@@ -35,7 +35,7 @@ test.describe('language preference', () => {
       await expect(page.getByRole('navigation', { name: 'Nawigacja główna' })).toBeVisible()
 
       // Grid: the devices grid renders under the translated shell.
-      await page.goto('/devices')
+      await page.goto('/machines')
       await expect(page.getByRole('link', { name: 'Wszystkie urządzenia', exact: true }).first()).toBeVisible()
       await expect(page.getByRole('table').first()).toBeVisible()
 

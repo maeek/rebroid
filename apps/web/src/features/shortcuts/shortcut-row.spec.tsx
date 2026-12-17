@@ -72,7 +72,7 @@ it('allows one activation, follows its terminal outcome and opens the viewer aft
   expect(state.push).not.toHaveBeenCalled()
   expect(screen.getByRole('link', { name: 'View run' })).toHaveAttribute(
     'href',
-    '/devices/selgros?view=workflows&run=run'
+    '/machines/android/selgros?view=workflows&run=run'
   )
   state.status = 'success'
   rerender(

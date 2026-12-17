@@ -389,8 +389,8 @@
       "none": "Żaden przepływ pracy nie czeka w kolejce ani nie działa."
     },
     "recent": {
-      "title": "Ostatnie urządzenia",
-      "allDevices": "Wszystkie urządzenia",
+      "title": "Ostatnie maszyny",
+      "allDevices": "Wszystkie maszyny",
       "galleryLabel": "Ostatnio otwierane urządzenia",
       "loading": "Wczytywanie ostatnio otwieranych urządzeń",
       "loadFailed": "Nie udało się wczytać ostatnio otwieranych urządzeń. Odśwież Przegląd, aby spróbować ponownie.",

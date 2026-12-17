@@ -130,8 +130,8 @@ describe('Triggers editor workflow', () => {
   })
 
   it.each([
-    [true, inventoryLabels.create, '/devices/new?kind=managed'],
-    [false, 'View devices', '/devices']
+    [true, inventoryLabels.create, '/machines/new/android?kind=managed'],
+    [false, 'View machines', '/machines']
   ])('offers the missing app prerequisite with create permission %s', (canCreateApp, label, href) => {
     render(
       <AutomationTriggersPage

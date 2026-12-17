@@ -26,7 +26,7 @@ export const AppPageFailure = ({ failure = { kind: 'not-found' } }: { failure?: 
       requestId={requestId}
       backAction={{
         label: t('back'),
-        href: '/devices',
+        href: '/machines',
         variant: kind === 'unavailable' ? 'secondary' : 'primary'
       }}
     />

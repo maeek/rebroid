@@ -107,7 +107,7 @@ describe('runtime volumes section model', () => {
   })
 
   it('links a volume to its device only while the device exists', () => {
-    expect(volumeDeviceHref({ applicationId: 'app 1', orphaned: false })).toBe('/devices/app%201')
+    expect(volumeDeviceHref({ applicationId: 'app 1', orphaned: false })).toBe('/machines/android/app%201')
     expect(volumeDeviceHref({ applicationId: 'app-1', orphaned: true })).toBeUndefined()
     expect(volumeDeviceHref({ applicationId: null, orphaned: false })).toBeUndefined()
   })

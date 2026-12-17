@@ -11,7 +11,7 @@ vi.mock('@/server/users/actions/locale-actions', () => ({
   keepCurrentLocaleAction: vi.fn(async () => ({ ok: true, data: { localeSource: 'user' }, requestId: 'r2' }))
 }))
 
-const navigation = vi.hoisted(() => ({ pathname: '/devices' }))
+const navigation = vi.hoisted(() => ({ pathname: '/machines' }))
 vi.mock('next/navigation', () => ({ usePathname: () => navigation.pathname }))
 
 const stubBrowserLanguages = (languages: string[]) =>
@@ -38,7 +38,7 @@ const settle = () => act(() => new Promise(resolve => setTimeout(resolve, 10)))
 
 beforeEach(() => {
   window.localStorage.clear()
-  navigation.pathname = '/devices'
+  navigation.pathname = '/machines'
 })
 
 afterEach(() => {

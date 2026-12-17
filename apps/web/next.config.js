@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const createNextIntlPlugin = require('next-intl/plugin')
+const { legacyRedirects } = require('./src/lib/navigation/legacy-redirects.cjs')
 
 // Typed ICU arguments (experimental): next-intl writes a git-ignored `*.d.json.ts` beside each English namespace.
 const englishMessages = path.join('src', 'i18n', 'messages', 'en')
@@ -76,16 +77,8 @@ const nextConfig = {
   ],
   redirects: async () => {
     return [
-      {
-        source: '/devices/external',
-        destination: '/devices?source=external',
-        permanent: false
-      },
-      { source: '/apps', destination: '/devices', permanent: false },
-      { source: '/apps/new', destination: '/devices/new?kind=managed', permanent: false },
-      { source: '/apps/:slug', destination: '/devices/:slug', permanent: false },
+      ...legacyRedirects,
       { source: '/platform/apks', destination: '/admin/apk-review', permanent: false },
-      { source: '/viewer/devices/external/:id', destination: '/devices/external/:id', permanent: false },
       {
         source: '/security/network-policies',
         destination: '/security/firewall',

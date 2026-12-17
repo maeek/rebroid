@@ -122,7 +122,7 @@ describe.each(loaders)('administrative %s loader', (_name, load, expected) => {
 
   it.each([
     ['a caller without a session', null, '/login?returnTo=%2Fsecurity%2Fusers'],
-    ['a non-administrator', session, '/devices']
+    ['a non-administrator', session, '/machines']
   ] as const)('redirects %s before reading protected data', async (_caller, callerSession, path) => {
     vi.mocked(getServerAuthSession).mockResolvedValue(callerSession)
 

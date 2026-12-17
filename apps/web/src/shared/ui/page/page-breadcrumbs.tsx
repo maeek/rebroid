@@ -37,7 +37,7 @@ export const PageBreadcrumbRow = ({ className, children, ...props }: ComponentPr
   </div>
 )
 
-const homeHref = '/devices'
+const homeHref = '/machines'
 
 // The hit area spills into the gutter on both sides, so the icon box is 16px wide and every trail spaces its chevron the same.
 export const PageHomeLink = ({ className }: { className?: string }) => {

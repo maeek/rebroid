@@ -98,7 +98,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByText('Runtime update pending')).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: 'App sections' }).getByRole('link', { name: 'Diagnostics', exact: true })
-    ).toHaveAttribute('href', '/devices/preview-app?view=diagnostics')
+    ).toHaveAttribute('href', '/machines/android/preview-app?view=diagnostics')
     await expect(page.getByRole('link', { name: 'Open viewer' })).toHaveCount(0)
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
@@ -224,7 +224,7 @@ test('failed execution has a full-page trace with a summary panel, steps, and ev
   await expect(page.getByRole('heading', { level: 1, name: /Daily inventory check/ })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Inventory worker' })).toHaveAttribute(
     'href',
-    '/devices/preview-app?view=workflows&run=preview-run'
+    '/machines/android/preview-app?view=workflows&run=preview-run'
   )
   const summary = page.getByRole('region', { name: 'Run summary' })
   await expect(summary).toContainText('preview-authorization-request')
@@ -416,11 +416,11 @@ test('resource navigation stays flat and streaming controls open beside the view
   const navigation = page.getByRole('navigation', { name: 'App sections' })
   await expect(navigation.getByRole('link', { name: 'Configuration' })).toHaveAttribute(
     'href',
-    '/devices/preview-app?view=configuration'
+    '/machines/android/preview-app?view=configuration'
   )
   await expect(navigation.getByRole('link', { name: 'AI agent' })).toHaveAttribute(
     'href',
-    '/devices/preview-app?view=ai-agent'
+    '/machines/android/preview-app?view=ai-agent'
   )
   await expect(navigation.getByRole('link', { name: 'Diagnostics' })).toBeVisible()
   await expect(page.getByRole('tablist', { name: 'Runtime tools' })).toHaveCount(0)

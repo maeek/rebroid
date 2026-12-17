@@ -89,12 +89,12 @@ export function ProtectedNavigation({
       <SectionHeader
         title={t('sections.machines')}
         variant={variant}
-        actionHref={initialUser.canCreateApp || enrollment ? '/devices/new' : undefined}
+        actionHref={initialUser.canCreateApp || enrollment ? '/machines/new/android' : undefined}
         actionLabel={t('addMachine')}
         onNavigate={onNavigate}
       />
       <ul className={styles.list}>
-        {link({ ...items[0], name: labels.page('allMachines') }, pathname === '/devices')}
+        {link({ ...items[0], name: labels.page('allMachines') }, pathname === '/machines')}
         {recentAppsQuery?.data
           ?.filter(app => !app.connectionHref || isFeatureEnabled('feature.external-devices'))
           .map(app => (

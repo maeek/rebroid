@@ -38,7 +38,7 @@ export const useAppDeletion = (app: AppDefinition | undefined, initialSettings: 
       unwrapActionResult(await requestApplicationDeletionAction(app.id))
       notifyRecentAppsUpdated()
       setOpen(false)
-      router.push('/devices')
+      router.push('/machines')
     } catch (error) {
       toast({
         title: isProvisioning ? t('cancelFailed') : t('deleteFailed'),

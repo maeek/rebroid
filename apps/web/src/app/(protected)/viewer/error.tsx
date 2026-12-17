@@ -15,7 +15,7 @@ export default function ViewerErrorPage({ error, reset }: { error: Error & { dig
         requestId={error.digest}
         actions={[
           { label: t('retry'), onClick: reset, retry: true },
-          { label: t('backToDevices'), href: '/devices', variant: 'ghost' }
+          { label: t('backToDevices'), href: '/machines', variant: 'ghost' }
         ]}
       />
     </main>

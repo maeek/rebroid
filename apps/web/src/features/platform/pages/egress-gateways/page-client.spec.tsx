@@ -325,7 +325,7 @@ describe('EgressGatewaysPageClient', () => {
     const refusal = await screen.findByRole('dialog', { name: 'Sweden VPN is still in use' })
     expect(within(refusal).getByRole('link', { name: 'Signal' })).toHaveAttribute(
       'href',
-      '/devices/app-signal?view=network'
+      '/machines/android/app-signal?view=network'
     )
     expect(within(refusal).getByRole('link', { name: 'Wallet' })).toBeVisible()
     fireEvent.click(within(refusal).getByRole('button', { name: 'Close' }))

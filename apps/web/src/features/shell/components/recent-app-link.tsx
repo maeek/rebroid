@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import {
   IconAppWindow,
+  IconBrandAndroid,
   IconCopy,
+  IconDeviceMobileShare,
   IconHistoryOff,
   IconPlayerPlayFilled,
   IconPlayerStopFilled,
@@ -76,10 +78,11 @@ export const RecentAppLink = ({
   const rail = variant === 'rail'
   const canPreviewSnapshot = variant !== 'drawer' && canShowLiveSnapshot(app)
   const highlighted = isActive || contextOpen
-  const href = app.href ?? `/devices/${encodeURIComponent(app.id)}`
+  const href = app.href ?? `/machines/android/${encodeURIComponent(app.id)}`
   const detailHref = app.connectionHref ?? `${href}?view=configuration`
   const label = app.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : app.name
-  const icon = app.connectionHref ? (
+  const KindGlyph = app.connectionHref ? IconDeviceMobileShare : IconBrandAndroid
+  const artwork = app.connectionHref ? (
     <ExternalDeviceArtwork />
   ) : (
     <AppIcon
@@ -87,6 +90,19 @@ export const RecentAppLink = ({
       icon={app.icon}
       className='size-6 text-3xs'
     />
+  )
+  // A 12 px glyph on the icon's corner says which kind of machine the entry opens.
+  const icon = (
+    <span className='relative inline-flex'>
+      {artwork}
+      <span
+        aria-hidden
+        data-testid={app.connectionHref ? 'machine-kind-external' : 'machine-kind-android'}
+        className='absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-background text-foreground-muted'
+      >
+        <KindGlyph className='size-2.5' />
+      </span>
+    </span>
   )
 
   const startAndOpen = async () => {

@@ -7,7 +7,7 @@ import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-cont
 import { ProtectedShell } from './protected-shell'
 
 vi.mock('next/navigation', () => ({
-  usePathname: vi.fn(() => '/devices'),
+  usePathname: vi.fn(() => '/machines'),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() })
 }))
@@ -17,7 +17,7 @@ vi.mock('@/hooks/use-polling-query', () => ({
 
 describe('protected shell service health', () => {
   afterEach(() => {
-    vi.mocked(usePathname).mockReturnValue('/devices')
+    vi.mocked(usePathname).mockReturnValue('/machines')
     vi.unstubAllGlobals()
   })
 
@@ -65,7 +65,7 @@ describe('protected shell service health', () => {
     )
     expect(
       within(screen.getByRole('navigation', { name: 'Mobile navigation' })).getByRole('link', { name: 'Machines' })
-    ).toHaveAttribute('href', '/devices')
+    ).toHaveAttribute('href', '/machines')
     fireEvent.click(screen.getByRole('button', { name: 'More' }))
     const drawer = within(screen.getByRole('dialog'))
     expect(drawer.getByRole('link', { name: 'All machines' })).toHaveAttribute('aria-current', 'page')

@@ -252,7 +252,7 @@ test('deleting a gateway that devices use is refused with those devices listed',
   const refusal = page.getByRole('dialog', { name: 'Sweden VPN is still in use' })
   await expect(refusal.getByRole('link', { name: 'Signal' })).toHaveAttribute(
     'href',
-    '/devices/preview-signal?view=network'
+    '/machines/android/preview-signal?view=network'
   )
   await expect(refusal.getByRole('link', { name: 'Wallet' })).toBeVisible()
   await expectNoHorizontalScroll(page)

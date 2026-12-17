@@ -83,7 +83,7 @@ test('chooses a device for a saved workflow before visiting its run form', async
   const request = page.waitForRequest(req => {
     const url = new URL(req.url())
     return (
-      url.pathname === '/devices/external/preview-device' &&
+      url.pathname === '/machines/external/preview-device' &&
       url.searchParams.get('view') === 'workflows' &&
       url.searchParams.get('launchWorkflow') === 'preview-workflow'
     )
@@ -397,9 +397,9 @@ test('scheduled targets link to the corresponding managed app or external device
   await expect(page.getByRole('columnheader', { name: 'Scheduled targets' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'External lab phone' })).toHaveAttribute(
     'href',
-    '/devices/external/preview-phone'
+    '/machines/external/preview-phone'
   )
-  await expect(page.locator('tbody a[href="/devices/preview-app"]')).toHaveCount(1)
+  await expect(page.locator('tbody a[href="/machines/android/preview-app"]')).toHaveCount(1)
 })
 
 test('run history uses breadcrumbs and keeps filter chips compact and aligned', async ({ page }) => {

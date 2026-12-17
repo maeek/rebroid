@@ -8,7 +8,7 @@ import { ProtectedNavigation } from './protected-navigation'
 import type { OrchestratorHealth, ServiceHealth } from '@/shared/contracts/diagnostics'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
-const navigation = vi.hoisted(() => ({ pathname: '/devices' }))
+const navigation = vi.hoisted(() => ({ pathname: '/machines' }))
 vi.mock('next/navigation', () => ({
   usePathname: () => navigation.pathname
 }))
@@ -92,7 +92,7 @@ const mockPoll = (data?: OrchestratorHealth, error?: Error) =>
 
 describe('platform health navigation', () => {
   beforeEach(() => {
-    navigation.pathname = '/devices'
+    navigation.pathname = '/machines'
   })
 
   it('shows one global status and links to the affected service within Administration', async () => {

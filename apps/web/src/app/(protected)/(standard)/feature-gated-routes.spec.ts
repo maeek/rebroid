@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import ExternalDeviceLayout from '@/app/(protected)/(standard)/devices/external/layout'
+import ExternalDeviceLayout from '@/app/(protected)/(standard)/machines/external/layout'
 import ExternalAdbPage from '@/app/(protected)/(standard)/platform/external-adb/page'
 import OcrPage from '@/app/(protected)/(standard)/platform/ocr/page'
 import FirewallPage from '@/app/(protected)/(standard)/security/firewall/page'

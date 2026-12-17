@@ -37,7 +37,7 @@ it('shows virtual and external devices in one gallery and keeps tile actions in 
     within(results)
       .getAllByRole('heading')
       .map(heading => heading.textContent)
-  ).toEqual(['All devices'])
+  ).toEqual(['All machines'])
   const tile = within(results).getByRole('link', { name: 'Open Warehouse scanner' })
   expect(tile).toBeVisible()
   expect(within(results).queryByRole('button', { name: 'Actions for Warehouse scanner' })).toBeNull()
@@ -53,18 +53,18 @@ it('shows virtual and external devices in one gallery and keeps tile actions in 
     })
   ).toBeVisible()
   fireEvent.keyDown(screen.getByRole('menu', { name: 'Actions for Warehouse scanner' }), { key: 'Escape' })
-  expect(within(results).getByRole('list', { name: 'Devices' })).toBeVisible()
+  expect(within(results).getByRole('list', { name: 'Machines' })).toBeVisible()
   expect(within(results).getAllByText(/^External · /).length).toBeGreaterThan(0)
   expect(within(results).getByRole('link', { name: 'Open live screen — Warehouse scanner' })).toHaveAttribute(
     'href',
-    expect.stringContaining('/devices/external/')
+    expect.stringContaining('/machines/external/')
   )
   // Same-named devices keep distinct tile names through their identifier.
   expect(within(results).getByRole('link', { name: /^Open Warehouse scanner \(/ })).toHaveAttribute(
     'href',
-    expect.stringContaining('/devices/external/')
+    expect.stringContaining('/machines/external/')
   )
-  expect(screen.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/devices/new')
+  expect(screen.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/machines/new/android')
   expect(screen.queryByRole('radiogroup', { name: 'Management' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Filter & sort (1)' }))
   expect(within(screen.getByRole('dialog')).getByRole('radiogroup', { name: 'Management' })).toBeVisible()
@@ -80,7 +80,7 @@ it('previews APK matches across the inventory while retaining source and ownersh
   expect(results).toHaveLength(1)
   expect(results[0].title).toBe('Warehouse scanner')
   expect(results[0].detail).toContain('Package · org.warehouse.stocktake')
-  expect(results[0].href).toMatch(/^\/devices\/[^/]+$/)
+  expect(results[0].href).toMatch(/^\/machines\/android\/[^/]+$/)
   expect(search('Lab phone')).toEqual([])
   expect(screen.getByRole('heading', { name: 'No matching devices' })).toBeVisible()
 })
@@ -116,7 +116,7 @@ it('takes an enroll-only operator directly to enrollment and keeps viewing restr
   inventory(false, true)
   expect(screen.getByRole('link', { name: 'Connect existing device' })).toHaveAttribute(
     'href',
-    '/devices/new?kind=external'
+    '/machines/new/android?kind=external'
   )
   expect(screen.queryByRole('link', { name: 'Open live screen — Warehouse scanner' })).toBeNull()
 })
@@ -135,5 +135,5 @@ it.each([true, false])('offers one recovery action when both sources fail (empty
   expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1)
   expect(screen.queryByText('No devices yet')).toBeNull()
   expect(screen.getByText(empty ? 'Device list unavailable' : 'Device list could not be refreshed')).toBeVisible()
-  expect(Boolean(screen.queryByRole('region', { name: 'Devices' }))).toBe(!empty)
+  expect(Boolean(screen.queryByRole('region', { name: 'Machines' }))).toBe(!empty)
 })

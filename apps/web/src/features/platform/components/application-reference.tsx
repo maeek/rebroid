@@ -6,7 +6,7 @@ export const ApplicationReference = ({
   id,
   name,
   ownerUsername,
-  href = `/devices/${encodeURIComponent(id)}`,
+  href = `/machines/android/${encodeURIComponent(id)}`,
   className
 }: {
   id: string

@@ -40,8 +40,8 @@ export function EmptySchedules({
   if (missingWorkflows) action = { label: t('newWorkflow'), href: '/automations/create' }
   else if (missingApps)
     action = canCreateApp
-      ? { label: t('createDevice'), href: '/devices/new?kind=managed' }
-      : { label: t('viewDevices'), href: '/devices' }
+      ? { label: t('createDevice'), href: '/machines/new/android?kind=managed' }
+      : { label: t('viewDevices'), href: '/machines' }
   let description = t('description')
   if (missingApps && missingWorkflows) description = t('missingBoth')
   else if (missingWorkflows) description = t('missingWorkflow')
@@ -213,7 +213,7 @@ export function AutomationTriggersTable({
                 href={
                   application?.external
                     ? externalDeviceHref(trigger.targetDeviceId)
-                    : `/devices/${encodeURIComponent(trigger.targetDeviceId)}`
+                    : `/machines/android/${encodeURIComponent(trigger.targetDeviceId)}`
                 }
                 className='truncate'
               >

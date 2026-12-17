@@ -102,7 +102,7 @@ const RuntimePanel = ({ details, inspect }: { details: PlatformContainerDetails;
           {
             label: t('runtime.device'),
             value: (
-              <ResourceLink href={`/devices/${encodeURIComponent(container.applicationId)}`}>
+              <ResourceLink href={`/machines/android/${encodeURIComponent(container.applicationId)}`}>
                 {container.applicationName || container.applicationId}
               </ResourceLink>
             )

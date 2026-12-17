@@ -127,7 +127,7 @@ test('a volume page shows where it lives, who owns it and who mounts it', async 
   await expect(page.getByText('/var/lib/docker/volumes/rebroid-app-6a0d2f51-data/_data')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Pixel 8 test' }).first()).toHaveAttribute(
     'href',
-    '/devices/6a0d2f51-8b3c-4f7e-9c21-5d4e3b2a1f00'
+    '/machines/android/6a0d2f51-8b3c-4f7e-9c21-5d4e3b2a1f00'
   )
   await expect(page.getByRole('link', { name: 'rebroid-app-6a0d2f51', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Measure again' })).toBeEnabled()

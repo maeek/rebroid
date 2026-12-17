@@ -170,7 +170,10 @@ describe('container resource details', () => {
     details.container.applicationId = 'device-id'
     try {
       page()
-      expect(screen.getByRole('link', { name: 'Start from device' })).toHaveAttribute('href', '/devices/device-id')
+      expect(screen.getByRole('link', { name: 'Start from device' })).toHaveAttribute(
+        'href',
+        '/machines/android/device-id'
+      )
       expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull()
     } finally {
       details.container.applicationId = null

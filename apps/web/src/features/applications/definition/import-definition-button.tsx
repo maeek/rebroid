@@ -30,7 +30,7 @@ export const ImportDefinitionButton = () => {
         return
       }
       const key = storeImportDraft({ fileName: result.fileName, text: result.text })
-      router.push(`/devices/new?${new URLSearchParams({ kind: 'managed', import: key })}`)
+      router.push(`/machines/new/android?${new URLSearchParams({ kind: 'managed', import: key })}`)
     } catch {
       toast({ title: t('importFailed', { file: file.name }), description: t('error.unreadable'), variant: 'danger' })
     } finally {

@@ -64,7 +64,7 @@ const VolumeDeviceCell = ({ volume }: { volume: PlatformVolume }) => {
   return (
     <div className='grid min-w-0 gap-1'>
       <ResourceLink
-        href={`/devices/${encodeURIComponent(volume.applicationId)}`}
+        href={`/machines/android/${encodeURIComponent(volume.applicationId)}`}
         title={volume.applicationId}
         className='whitespace-normal break-words font-medium'
       >

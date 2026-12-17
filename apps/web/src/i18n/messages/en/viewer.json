@@ -117,12 +117,12 @@
     "tryAgain": "Try again",
     "retryPending": "Retrying…",
     "openApp": "Open app",
-    "backToDevices": "Back to devices"
+    "backToDevices": "Back to machines"
   },
   "embed": {
     "tryAgain": "Try again",
     "openApp": "Open app",
-    "backToDevices": "Back to devices",
+    "backToDevices": "Back to machines",
     "androidDisplay": "Android display",
     "unavailable": "Viewer unavailable",
     "opening": "Opening display session…",

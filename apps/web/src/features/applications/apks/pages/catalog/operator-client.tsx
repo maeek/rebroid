@@ -256,7 +256,7 @@ export function OperatorApksClient({
                   asChild
                   className='self-start'
                 >
-                  <Link href={`/devices/new?${new URLSearchParams({ kind: 'managed', apk: details.id })}`}>
+                  <Link href={`/machines/new/android?${new URLSearchParams({ kind: 'managed', apk: details.id })}`}>
                     {t('createWithApk')}
                   </Link>
                 </Button>

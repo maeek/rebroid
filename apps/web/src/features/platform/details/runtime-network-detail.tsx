@@ -178,7 +178,7 @@ const NetworkOverview = ({
                   {
                     label: t('fields.device'),
                     value: (
-                      <ResourceLink href={`/devices/${encodeURIComponent(applicationId)}`}>
+                      <ResourceLink href={`/machines/android/${encodeURIComponent(applicationId)}`}>
                         {relatedContainers.find(container => container.applicationId === applicationId)
                           ?.applicationName ?? applicationId}
                       </ResourceLink>

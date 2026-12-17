@@ -129,7 +129,7 @@ export const PlatformRecentAppsContent = ({
       titleClassName='items-center'
       actions={
         <ResourceLink
-          href='/devices'
+          href='/machines'
           className='inline-flex min-h-11 items-center gap-1 whitespace-nowrap text-sm'
         >
           {t('allDevices')}

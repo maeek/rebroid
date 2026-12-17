@@ -389,8 +389,8 @@
       "none": "No workflows are queued or running."
     },
     "recent": {
-      "title": "Recent devices",
-      "allDevices": "All devices",
+      "title": "Recent machines",
+      "allDevices": "All machines",
       "galleryLabel": "Recently opened devices",
       "loading": "Loading recently opened devices",
       "loadFailed": "Recently opened devices could not be loaded. Refresh Overview to try again.",

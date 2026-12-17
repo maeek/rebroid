@@ -48,7 +48,7 @@ test('Configuration adapts the identity, runtime summary and limits to the avail
     await expect(environment).toContainText('1080 × 2340 px')
     await expect(environment.getByRole('link', { name: 'Network', exact: true })).toHaveAttribute(
       'href',
-      '/devices/preview-app?view=network'
+      '/machines/android/preview-app?view=network'
     )
 
     const resources = page.getByRole('region', { name: 'Lifecycle and resources', exact: true })

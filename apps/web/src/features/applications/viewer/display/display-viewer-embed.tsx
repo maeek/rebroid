@@ -154,7 +154,7 @@ const EmbeddedViewerFallback = ({
   const t = useTranslations('viewer.embed')
   let action: StateViewAction = { label: t('tryAgain'), onClick: onRetry }
   if (error?.recovery === 'app') action = { label: t('openApp'), href: appResourceHref(app.id) }
-  if (error?.recovery === 'apps') action = { label: t('backToDevices'), href: '/devices' }
+  if (error?.recovery === 'apps') action = { label: t('backToDevices'), href: '/machines' }
 
   return (
     <div className='flex w-full items-center justify-center'>

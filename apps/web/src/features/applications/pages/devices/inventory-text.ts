@@ -32,7 +32,7 @@ export function useInventoryText() {
       packageMatch: (match: PackageMatch | null) => (match ? t(`packageMatch.${match.field}`, match) : null),
       action: (action: DeviceActionId) => t(`action.${action}`),
       addDevice: (add: NonNullable<ReturnType<typeof addDeviceAction>>) => {
-        if (add.href === '/devices/new') return t('add.any')
+        if (add.href === '/machines/new/android') return t('add.any')
         return add.href.endsWith('kind=managed') ? t('add.managed') : t('add.external')
       },
       choices: {

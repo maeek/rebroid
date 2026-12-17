@@ -10,7 +10,7 @@ import { OperatorApksClient } from './operator-client'
 
 export async function OperatorApksPage() {
   const { ownerUserId, isPlatformAdmin, permissions } = await getCurrentUserContext()
-  if (!canBrowseApks(permissions)) redirect('/devices')
+  if (!canBrowseApks(permissions)) redirect('/machines')
   const t = await getTranslations('applications.apks.catalog')
   const canCreate = hasPermission(permissions, 'applications:create')
   const canUpload = hasPermission(permissions, 'applications:upload-apk')
@@ -22,7 +22,7 @@ export async function OperatorApksPage() {
           title={t('title')}
           description={t('loadFailed')}
           requestId={requestId}
-          backAction={{ label: t('backToDevices'), href: '/devices' }}
+          backAction={{ label: t('backToDevices'), href: '/machines' }}
         />
       )}
     >

@@ -184,7 +184,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
   const hasInventory = hasApps || (external?.devices.length ?? 0) > 0
   const firstUse = !hasInventory && !unavailable
   let emptyDescription = t('empty.description')
-  if (add?.href === '/devices/new') emptyDescription = t('empty.descriptionAny')
+  if (add?.href === '/machines/new/android') emptyDescription = t('empty.descriptionAny')
   else if (add?.href.endsWith('kind=managed')) emptyDescription = t('empty.descriptionManaged')
   else if (add) emptyDescription = t('empty.descriptionExternal')
   const resetFilters = (includeSearch = false) => {
@@ -481,7 +481,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                             ratio: 'compact' as const,
                             node: (
                               <AddDeviceTile
-                                href='/devices/new?kind=managed'
+                                href='/machines/new/android?kind=managed'
                                 label={t('addTile.managed')}
                               />
                             )

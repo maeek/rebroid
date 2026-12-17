@@ -133,7 +133,7 @@ describe('AppResourceHome', () => {
     render(<AppResourceHome view='diagnostics' />)
     expect(
       within(screen.getByRole('navigation', { name: 'App sections' })).getByRole('link', { name: 'Diagnostics' })
-    ).toHaveAttribute('href', '/devices/app-1?view=diagnostics')
+    ).toHaveAttribute('href', '/machines/android/app-1?view=diagnostics')
     expect(screen.getByText('Boot failed.')).toBeTruthy()
     expect(screen.getByText('Diagnostic log content')).toBeTruthy()
     // Topics run from live usage and startup to saved details, with the long log viewer last.

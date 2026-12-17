@@ -14,6 +14,6 @@ export const resolveAppResourceView = (view: string | null): AppResourceView =>
   view && Object.hasOwn(appResourceLabels, view) ? (view as AppResourceView) : 'overview'
 
 export const appResourceHref = (appId: string, view: AppResourceView = 'overview') => {
-  const base = `/devices/${encodeURIComponent(appId)}`
+  const base = `/machines/android/${encodeURIComponent(appId)}`
   return view === 'overview' ? base : `${base}?view=${view}`
 }

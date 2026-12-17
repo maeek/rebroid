@@ -18,4 +18,4 @@ export const canRemoveSelectedImages = (images: PlatformImage[]) => images.lengt
 export const getImageSecondaryLabel = (image: PlatformImage) =>
   image.repoTags.length > 1 ? image.repoTags.slice(1).join(', ') : (image.repoDigests[0] ?? image.shortId)
 
-export const imageDeviceHref = (applicationId: string) => `/devices/${encodeURIComponent(applicationId)}`
+export const imageDeviceHref = (applicationId: string) => `/machines/android/${encodeURIComponent(applicationId)}`

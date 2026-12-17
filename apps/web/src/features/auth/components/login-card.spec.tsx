@@ -121,7 +121,7 @@ describe('login card', () => {
         redirect: false
       })
     )
-    expect(navigate).toHaveBeenCalledWith('/devices')
+    expect(navigate).toHaveBeenCalledWith('/machines')
   })
 
   it('performs a full navigation directly to forced password change after login', async () => {

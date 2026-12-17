@@ -113,7 +113,7 @@ describe('runtime resource header actions', () => {
 
     expect(screen.getByText('· In use · 1 device')).toBeVisible()
     const usedBy = screen.getByRole('region', { name: 'Used by' })
-    expect(within(usedBy).getByRole('link', { name: /Signal/ })).toHaveAttribute('href', '/devices/app%201')
+    expect(within(usedBy).getByRole('link', { name: /Signal/ })).toHaveAttribute('href', '/machines/android/app%201')
     expect(within(usedBy).queryByText('No device or local container uses this image.')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     expect(screen.getByRole('dialog')).toHaveTextContent('1 device is configured to run it')

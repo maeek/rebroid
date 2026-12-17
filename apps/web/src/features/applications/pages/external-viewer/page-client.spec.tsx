@@ -22,7 +22,7 @@ const device: ExternalDevice = {
   unattendedConnect: false,
   connection: { state: 'disconnected', attemptId: null, attachmentId: null, failure: null, observedAt: null }
 }
-const connectionHref = `/devices/external/${device.id}?view=connection`
+const connectionHref = `/machines/external/${device.id}?view=connection`
 const withState = (state: ExternalDevice['connection']['state']): ExternalDevice => ({
   ...device,
   connection: { ...device.connection, state, attemptId: '00000000-0000-4000-8000-000000000001' }

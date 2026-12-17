@@ -57,13 +57,19 @@ describe('app resource navigation', () => {
       'Configuration',
       'Network'
     ])
-    expect(screen.getByRole('link', { name: 'Diagnostics' })).toHaveAttribute('href', '/devices/app-1?view=diagnostics')
+    expect(screen.getByRole('link', { name: 'Diagnostics' })).toHaveAttribute(
+      'href',
+      '/machines/android/app-1?view=diagnostics'
+    )
     expect(screen.getByRole('link', { name: 'AI agent' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: 'Configuration' })).toHaveAttribute(
       'href',
-      '/devices/app-1?view=configuration'
+      '/machines/android/app-1?view=configuration'
     )
-    expect(screen.getByRole('link', { name: 'Network' })).toHaveAttribute('href', '/devices/app-1?view=network')
+    expect(screen.getByRole('link', { name: 'Network' })).toHaveAttribute(
+      'href',
+      '/machines/android/app-1?view=network'
+    )
   })
   it('does not offer runtime tools or private logs on a foreign app', () => {
     render(
@@ -79,8 +85,8 @@ describe('app resource navigation', () => {
   })
   it('links to Devices and ends the breadcrumb at the current app', () => {
     render(<AppResourceBreadcrumbs appName='Example' />)
-    expect(screen.getByRole('link', { name: 'Devices' })).toHaveAttribute('href', '/devices')
-    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/devices')
+    expect(screen.getByRole('link', { name: 'Machines' })).toHaveAttribute('href', '/machines')
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/machines')
     expect(screen.getByText('Example')).toHaveAttribute('aria-current', 'page')
     expect(screen.queryByRole('link', { name: 'Example' })).toBeNull()
   })

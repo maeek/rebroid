@@ -229,7 +229,7 @@
     "goToOverview": "Go to overview",
     "notFoundTitle": "Page not found",
     "notFoundDescription": "This page may have moved, or the record may no longer exist.",
-    "backToDevices": "Back to devices",
+    "backToDevices": "Back to machines",
     "viewerErrorTitle": "Viewer unavailable",
     "viewerErrorDescription": "The live display could not finish loading."
   }

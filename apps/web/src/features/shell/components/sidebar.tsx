@@ -33,7 +33,7 @@ export default function Sidebar({
   const ToggleIcon = collapsed ? IconLayoutSidebarLeftExpand : IconLayoutSidebarLeftCollapse
   const home = (
     <Link
-      href='/devices'
+      href='/machines'
       aria-label={productName}
       className={cn(
         'touch-control inline-flex h-(--page-header-control-size) min-w-0 items-center rounded-control px-1.5',

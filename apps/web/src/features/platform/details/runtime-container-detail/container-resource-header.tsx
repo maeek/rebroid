@@ -78,7 +78,7 @@ const ContainerPowerAction = ({
         asChild
         variant='secondary'
       >
-        <Link href={`/devices/${encodeURIComponent(container.applicationId)}`}>
+        <Link href={`/machines/android/${encodeURIComponent(container.applicationId)}`}>
           <IconDeviceMobile className='size-4' />
           {t('startFromDevice')}
         </Link>

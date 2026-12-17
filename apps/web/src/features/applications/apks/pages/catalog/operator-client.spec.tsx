@@ -178,7 +178,7 @@ it('allows a create-only operator to use a shared exact file without publication
   expect(inspector.getByText(published.sha256)).toBeVisible()
   expect(inspector.getByRole('link', { name: 'Create device with this APK' })).toHaveAttribute(
     'href',
-    '/devices/new?kind=managed&apk=apk-1'
+    '/machines/new/android?kind=managed&apk=apk-1'
   )
   expect(screen.queryByRole('button', { name: 'Publish shared APK' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Upload APK' })).not.toBeInTheDocument()

@@ -14,7 +14,7 @@ export const updateCurrentProfileAction = async (input: { avatarDataUrl: string 
       const user = await getCurrentUser()
       const { avatarDataUrl } = parseActionInput(profileInputSchema, input)
       const updated = await userService.updateOwnProfile(user.id, { avatarDataUrl })
-      revalidatePath('/devices')
+      revalidatePath('/machines')
       return updated
     },
     { fallbackMessage: 'Could not update profile.', logLabel: 'updateCurrentProfileAction failed' }

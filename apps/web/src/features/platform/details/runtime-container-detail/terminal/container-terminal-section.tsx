@@ -82,7 +82,7 @@ export const ContainerTerminalSection = ({ container, startedAt }: PlatformConta
       unavailable={unavailable}
       deviceHref={
         container.applicationId && !isContainerRunning(container)
-          ? `/devices/${encodeURIComponent(container.applicationId)}`
+          ? `/machines/android/${encodeURIComponent(container.applicationId)}`
           : undefined
       }
     />

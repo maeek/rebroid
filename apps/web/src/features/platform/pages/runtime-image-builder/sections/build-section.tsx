@@ -40,7 +40,7 @@ export const BuildSection = ({
         settingDefault={isSettingDefault}
         onCancel={onCancelBuild}
         onSetAsDefault={onSetAsDefault}
-        createAppHref={`/devices/new?kind=managed&${new URLSearchParams({ image: activeJob?.targetImage ?? '' }).toString()}`}
+        createAppHref={`/machines/new/android?kind=managed&${new URLSearchParams({ image: activeJob?.targetImage ?? '' }).toString()}`}
         loading={loading}
       />
       {activeJob && !starting ? (
