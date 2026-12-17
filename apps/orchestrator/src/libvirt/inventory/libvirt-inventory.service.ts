@@ -12,7 +12,10 @@ import { libvirtErrorKind, rawErrorDetail } from '../connection/error-mapping';
 import type { HostCallKind } from '../connection/host-call';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostId, MachineRef } from '../contracts/libvirt-host';
-import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
+import type {
+  InventoryListOptions,
+  LibvirtInventoryPort,
+} from '../contracts/libvirt-inventory.port';
 import type { InventoryWarning } from '../contracts/libvirt-inventory-warning';
 import type {
   MachineDetail,
@@ -55,6 +58,10 @@ const POOL_STATES: readonly StoragePoolState[] = [
 
 const READ: { kind: HostCallKind } = { kind: 'read' };
 
+/** A full resync reads on the event connection; everything else uses the pool. */
+const laneOf = (options?: InventoryListOptions) =>
+  options?.forResync ? 'event' : 'pool';
+
 const logger = new Logger('LibvirtInventory');
 
 /** The facts of the XML, or null (and a log line) when it cannot be read. */
@@ -95,10 +102,16 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
   async listMachines(
     hostId: HostId,
     signal?: AbortSignal,
+    options?: InventoryListOptions,
   ): Promise<MachineSummary[]> {
     const { domains, persistent, autostart } = await this.registry.call(
       hostId,
-      { procedure: 'connectListAllDomains', ...READ, signal },
+      {
+        procedure: 'connectListAllDomains',
+        ...READ,
+        signal,
+        lane: laneOf(options),
+      },
       async (client, callSignal) => {
         const list = (flags: number) =>
           client.connectListAllDomains(
@@ -129,7 +142,12 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
         try {
           return await this.registry.call(
             hostId,
-            { procedure: 'domainGetXmlDesc', ...READ, signal },
+            {
+              procedure: 'domainGetXmlDesc',
+              ...READ,
+              signal,
+              lane: laneOf(options),
+            },
             (client, callSignal) =>
               this.readMachine(client, callSignal, hostId, dom, {
                 persistent: persistent.has(uuid),
@@ -193,10 +211,16 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
   async listNetworks(
     hostId: HostId,
     signal?: AbortSignal,
+    options?: InventoryListOptions,
   ): Promise<NetworkSummary[]> {
     const networks = await this.registry.call(
       hostId,
-      { procedure: 'connectListAllNetworks', ...READ, signal },
+      {
+        procedure: 'connectListAllNetworks',
+        ...READ,
+        signal,
+        lane: laneOf(options),
+      },
       async (client, callSignal) => {
         const { nets } = await client.connectListAllNetworks(
           { needResults: 1, flags: 0 },
@@ -216,10 +240,16 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
   async listStoragePools(
     hostId: HostId,
     signal?: AbortSignal,
+    options?: InventoryListOptions,
   ): Promise<StoragePoolSummary[]> {
     const pools = await this.registry.call(
       hostId,
-      { procedure: 'connectListAllStoragePools', ...READ, signal },
+      {
+        procedure: 'connectListAllStoragePools',
+        ...READ,
+        signal,
+        lane: laneOf(options),
+      },
       async (client, callSignal) => {
         const { pools: listed } = await client.connectListAllStoragePools(
           { needResults: 1, flags: 0 },

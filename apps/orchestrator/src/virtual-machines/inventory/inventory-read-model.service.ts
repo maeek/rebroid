@@ -443,11 +443,12 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     const generation = entry.generation;
     const signal = entry.abort.signal;
     entry.changedDuringBuild = new Map();
+    const resync = { forResync: true };
     try {
       const [machines, networks, pools] = await Promise.all([
-        this.inventory.listMachines(hostId, signal),
-        this.inventory.listNetworks(hostId, signal),
-        this.inventory.listStoragePools(hostId, signal),
+        this.inventory.listMachines(hostId, signal, resync),
+        this.inventory.listNetworks(hostId, signal, resync),
+        this.inventory.listStoragePools(hostId, signal, resync),
       ]);
       if (entry.generation !== generation) return;
       entry.machines = new Map(
