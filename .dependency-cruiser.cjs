@@ -152,12 +152,11 @@ module.exports = {
       to: { path: "^(?:apps/|packages/core/|@rebroid/core(?:/|$))" },
     },
     {
-      // The VM domain owns the console pipe; the in-memory libvirt fake serves
-      // a fake RFB server from @rebroid/rfb/testing.
+      // The VM domain owns the console pipe and its fake RFB server wiring.
       name: "rfb-only-through-orchestrator-virtual-machines",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/src/(?:virtual-machines|libvirt/testing)/)|packages/(?!rfb/))",
+        path: "^(?:apps/(?!orchestrator/src/virtual-machines/)|packages/(?!rfb/))",
       },
       to: { path: "^(?:packages/rfb/|@rebroid/rfb(?:/|$))" },
     },

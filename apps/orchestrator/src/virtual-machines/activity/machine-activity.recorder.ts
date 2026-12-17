@@ -147,6 +147,17 @@ export class MachineActivityRecorder
     };
   }
 
+  /** A viewer's console opened; the entry belongs to the user who opened it. */
+  recordConsoleOpened(
+    ref: MachineRef,
+    userId: string,
+    capabilities: { control: boolean; clipboard: boolean },
+  ) {
+    this.add(ref, 'console-opened', { kind: 'user', userId }, Date.now(), {
+      console: capabilities,
+    });
+  }
+
   private onChange(change: InventoryChange) {
     if (
       !('uuid' in change) ||
@@ -186,7 +197,11 @@ export class MachineActivityRecorder
     action: ActivityAction,
     actor: ActivityActor,
     now: number,
-    extra: { enabled?: boolean; failure?: string },
+    extra: {
+      enabled?: boolean;
+      failure?: string;
+      console?: { control: boolean; clipboard: boolean };
+    },
   ) {
     const occurredAt = new Date(now).toISOString();
     void this.queue
@@ -205,6 +220,7 @@ export class MachineActivityRecorder
             name: await this.nameOf(ref),
           },
           ...(extra.enabled === undefined ? {} : { enabled: extra.enabled }),
+          ...(extra.console === undefined ? {} : { console: extra.console }),
         };
         await this.outbox.add(occurredAt, JSON.stringify(report));
         this.sender.wake();

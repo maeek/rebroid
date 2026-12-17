@@ -18,6 +18,8 @@ import {
   createOrchestratorApplication,
 } from './platform/http-platform';
 import { secretHeaderName } from './security/shared-secret.guard';
+import { registerConsoleSessionWebSocket } from './virtual-machines/console/sessions/console-session-websocket';
+import { ConsoleSessionService } from './virtual-machines/console/sessions/console-session.service';
 import { VirtualMachineStreamMessageDto } from './virtual-machines/dto/inventory-stream.dto';
 import { VirtualMachineEventStreamService } from './virtual-machines/stream/virtual-machine-event-stream.service';
 
@@ -88,6 +90,7 @@ async function bootstrap() {
   });
   app.get(AutomationRunEventStreamService).register(fastify);
   app.get(VirtualMachineEventStreamService).register(fastify);
+  registerConsoleSessionWebSocket(fastify, app.get(ConsoleSessionService));
   registerDockerTerminalWebSocket(
     fastify,
     app.get(DockerTerminalAuthorizationService),
