@@ -12,6 +12,7 @@ import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
 import { HostPageClient } from './host-page-client'
+import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 const replace = vi.fn()
@@ -28,23 +29,28 @@ vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
 }))
 
 let served: VirtualMachineHost[] = []
+let servedConsoles: HostConsoleStates = {}
 let servedKey = hostKey
 
 beforeEach(() => {
   servedKey = hostKey
+  servedConsoles = {}
   vi.mocked(getBff).mockImplementation((url: string) => {
     if (url.includes('/public-key')) return Promise.resolve(servedKey)
     if (url.endsWith('/hosts')) return Promise.resolve(served)
+    if (url.endsWith('/host-consoles')) return Promise.resolve(servedConsoles)
     return Promise.resolve({ hosts: [], machines: [] })
   })
 })
 
-const renderHost = (host: VirtualMachineHost, featureEnabled = true) => {
+const renderHost = (host: VirtualMachineHost, featureEnabled = true, consoles: HostConsoleStates = {}) => {
   served = [localHost, host]
+  servedConsoles = consoles
   return render(
     <HostPageClient
       hostId={host.id}
       initialHosts={served}
+      initialConsoles={servedConsoles}
       featureEnabled={featureEnabled}
     />,
     { wrapper: QueryClientWrapper }
@@ -55,7 +61,7 @@ const sections = () => screen.getAllByRole('heading', { level: 2 }).map(heading 
 
 describe('a connected remote host', () => {
   it('shows status, connection, access key, console, links and remove', async () => {
-    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'))
+    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'), true, { 'lab-1': { session: 'open', failure: null } })
     expect(sections()).toEqual([
       'Status',
       'Connection',
@@ -120,16 +126,22 @@ describe('host states', () => {
         state: 'unreachable',
         since: '2026-12-17T10:00:00Z',
         reason: { code: 'connect-timeout', message: 'Connecting to the host timed out.' }
-      })
+      }),
+      true,
+      {
+        'lab-2': { session: 'idle', failure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00Z' } }
+      }
     )
     const status = screen.getByRole('region', { name: 'Status' })
     expect(status).toHaveTextContent('Unreachable')
     expect(status).toHaveTextContent('Connecting to the host timed out.')
-    expect(screen.getByRole('region', { name: 'Console' })).toHaveTextContent('Failed')
+    expect(screen.getByRole('region', { name: 'Console' })).toHaveTextContent('The host refused the console channel.')
   })
 
   it('shows a disabled host as idle', () => {
-    renderHost(sshHost('lab-2', { state: 'disabled' }, { enabled: false }))
+    renderHost(sshHost('lab-2', { state: 'disabled' }, { enabled: false }), true, {
+      'lab-2': { session: 'idle', failure: null }
+    })
     expect(screen.getByRole('region', { name: 'Status' })).toHaveTextContent('Disabled')
     expect(screen.getByRole('region', { name: 'Console' })).toHaveTextContent('Idle')
   })

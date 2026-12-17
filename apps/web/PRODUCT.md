@@ -26,7 +26,7 @@ Android devices that live on the user's own server, with no apps or data handed 
 
 - The most important scene is the phone: opening a device or running a workflow quickly, away from the desk. Mobile layouts are a first-class path, not a reduced desktop.
 - Desktop sessions are longer: lists, editors and settings with a live device viewer docked beside the content or above it.
-- The live screen supports touch, the user's own keyboard layout, two-way clipboard, sound and a mini-player that keeps the device visible while browsing the console.
+- The live screen supports touch, the user's own keyboard layout, two-way clipboard, sound and a mini-player that keeps the device, or a virtual machine's console, visible while browsing the console.
 - Workflows are edited visually or as YAML and run on demand, on a schedule or from a webhook, with a full run timeline.
 - The web app installs as a PWA.
 

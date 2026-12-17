@@ -7,6 +7,7 @@ import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
 import { hostPublicKeyQueryKey, virtualMachineHostsQueryKey } from './host-model'
 import { HostPageClient } from './host-page-client'
 import { HostsPageClient } from './hosts-page-client'
+import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost, VirtualMachineList } from '@/shared/contracts/virtual-machines'
 
 export type HostsPreviewVariant =
@@ -42,6 +43,12 @@ const hosts: VirtualMachineHost[] = [
   sshHost('lab-4', { state: 'connecting', since: '2026-12-17T10:20:00Z' }, {}, 'Lab 4'),
   sshHost('lab-5', { state: 'disabled' }, { enabled: false }, 'Lab 5')
 ]
+
+const consoles: HostConsoleStates = {
+  local: { session: 'n/a', failure: null },
+  'lab-1': { session: 'open', failure: null },
+  'lab-2': { session: 'idle', failure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00Z' } }
+}
 
 const machines = (hostId: string, count: number): VirtualMachineList['machines'] =>
   Array.from({ length: count }, (_, index) => ({
@@ -108,11 +115,13 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
           <HostPageClient
             hostId={hostById(hostId).id}
             initialHosts={hosts}
+            initialConsoles={consoles}
             featureEnabled={featureEnabled}
           />
         ) : (
           <HostsPageClient
             initialHosts={hosts}
+            initialConsoles={consoles}
             featureEnabled={featureEnabled}
           />
         )}

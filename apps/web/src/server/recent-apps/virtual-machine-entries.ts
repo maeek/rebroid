@@ -9,8 +9,11 @@ import {
   virtualMachineHref,
   virtualMachineTileSize
 } from '@/shared/model/machines/virtual-machine-links'
+import { isVirtualMachineOff, isVirtualMachineRunning } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { RecentApp } from '@/shared/contracts/recent-app'
+
+const statusLabels = { running: 'Running', stopped: 'Stopped' } as const
 
 type User = Awaited<ReturnType<typeof getCurrentUserContext>>
 
@@ -38,16 +41,20 @@ export const listRecentVirtualMachines = async (
       const machine = machines.find(candidate => candidate.hostId === hostId && candidate.uuid === uuid)
       if (!machine?.ownerUserId) return []
       const host = hosts.find(candidate => candidate.hostId === hostId)
-      const running = machine.state === 'running' || machine.state === 'blocked'
+      const running = isVirtualMachineRunning(machine.state)
+      // A paused, suspended or crashed machine has no state of the Android set; the client shows its own state.
+      let status: 'running' | 'stopped' | null = null
+      if (running) status = 'running'
+      else if (isVirtualMachineOff(machine.state)) status = 'stopped'
       return [
         {
           id,
           name: virtualMachineName(machine),
           openedAt,
           href: virtualMachineHref(hostId, uuid),
-          status: running ? 'running' : 'stopped',
-          statusKey: running ? 'running' : 'stopped',
-          statusLabel: running ? 'Running' : 'Stopped',
+          status: status ?? undefined,
+          statusKey: status,
+          statusLabel: status === null ? null : statusLabels[status],
           displaySize: virtualMachineTileSize,
           vm: {
             hostId,

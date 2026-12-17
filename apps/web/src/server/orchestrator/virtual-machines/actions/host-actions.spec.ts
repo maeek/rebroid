@@ -123,7 +123,8 @@ describe('host actions', () => {
       error: {
         code: 'upstream_unavailable',
         status: 503,
-        message: 'The encryption keyring is unavailable, so a host key cannot be stored.'
+        message: 'The encryption keyring is unavailable, so the host key cannot be read or stored.',
+        messageKey: 'errors.orchestrator.host_key_unavailable'
       }
     })
   })

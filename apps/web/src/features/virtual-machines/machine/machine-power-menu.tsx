@@ -14,7 +14,10 @@ import {
 import { MutationButton } from '@/components/ui/mutation-button'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { virtualMachineFullPageHref } from '@/shared/model/machines/virtual-machine-links'
-import { virtualMachinePowerActions } from '@/shared/model/machines/virtual-machine-power-actions'
+import {
+  virtualMachinePowerActions,
+  virtualMachineQuickAction
+} from '@/shared/model/machines/virtual-machine-power-actions'
 import {
   useVirtualMachineActionLabels,
   virtualMachineActionIcons
@@ -52,9 +55,9 @@ export const MachinePowerMenu = ({
   const pending = runner.pending(machine)
   // Actions wait for a host that answers: its reads are what the buttons would act on.
   const actions = isVirtualMachineHostCurrent(host)
-    ? virtualMachinePowerActions(machine.state, abilities).filter(action => !(inFlight && action === 'shutdown'))
+    ? virtualMachinePowerActions(machine.state, abilities, { inFlightShutdown: inFlight })
     : []
-  const quick = actions.find(action => action === 'start' || action === 'resume' || action === 'shutdown')
+  const quick = virtualMachineQuickAction(actions)
   const rest = actions.filter(action => action !== quick)
   const QuickIcon = quick ? virtualMachineActionIcons[quick] : null
 

@@ -153,7 +153,11 @@ export const useVirtualMachineActionRunner = () => {
       const key = keyOf(target)
       // The controls disable while a request runs; a caller that skips them does not start an overlapping one.
       if (requests.current.has(key))
-        return actionError({ message: 'A request for this machine is still running.', code: 'conflict' })
+        return actionError({
+          message: 'A request for this machine is still running.',
+          code: 'conflict',
+          messageKey: 'errors.virtualMachines.requestInFlight'
+        })
       requests.current.add(key)
       clearExpired(key)
       setBusy(current => new Map(current).set(key, request))

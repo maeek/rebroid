@@ -130,6 +130,7 @@ const Content = ({
         abilities={abilities}
         fullPageHref={virtualMachineFullPageHref(machine.hostId, machine.uuid)}
         hostHref={hostHref}
+        runner={runner}
         className='w-full'
       />
     )

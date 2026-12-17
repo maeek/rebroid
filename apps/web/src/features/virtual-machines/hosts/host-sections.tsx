@@ -23,13 +23,14 @@ import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { HostAccessKey } from './host-access-key'
 import {
-  hostConsoleStatus,
+  hostConsoleSession,
   hostKeyChange,
   hostKeyUnavailable,
   hostPublicKeyQueryKey,
   virtualMachineHostsQueryKey
 } from './host-model'
 import { HostStateBadge } from './host-state-badge'
+import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 /** Replaces one host in the cached list, so every view of it agrees before the next read. */
@@ -464,20 +465,21 @@ export const HostAccessKeySection = ({ host }: { host: VirtualMachineHost }) => 
   )
 }
 
-export const HostConsoleSection = ({ host }: { host: VirtualMachineHost }) => {
+export const HostConsoleSection = ({ console: consoleState }: { console: HostConsoleState | undefined }) => {
   const t = useTranslations('virtualMachines.hosts')
-  const status = hostConsoleStatus(host)
   return (
     <SettingsSection
       title={t('consoleSection.title')}
       description={t('consoleSection.description')}
     >
       <SettingsItem title={t('consoleSection.session')}>
-        <span className='text-sm'>{t(`console.${status.kind}`)}</span>
+        <span className='text-sm'>{t(`console.${hostConsoleSession(consoleState)}`)}</span>
       </SettingsItem>
       <SettingsItem
         title={t('consoleSection.lastFailure')}
-        description={status.failure ?? t('consoleSection.none')}
+        description={
+          consoleState?.failure ? t(`console.failure.${consoleState.failure.reason}`) : t('consoleSection.none')
+        }
       />
     </SettingsSection>
   )

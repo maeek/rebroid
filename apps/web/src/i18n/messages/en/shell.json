@@ -137,6 +137,11 @@
   "recentApp": {
     "starting": "Starting",
     "withStatus": "{label} · {status}",
+    "kind": {
+      "vm": "Virtual machine",
+      "external": "External device",
+      "android": "Virtual device"
+    },
     "actionsFor": "Actions for {label}",
     "viewDevice": "View device",
     "openDevice": "Open device",

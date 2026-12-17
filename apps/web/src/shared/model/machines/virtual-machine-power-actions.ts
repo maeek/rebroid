@@ -29,8 +29,21 @@ const actionsByState: Record<VirtualMachineSummary['state'], readonly VirtualMac
 /** The lifecycle actions an account may run on a machine in this state, quick action first. */
 export const virtualMachinePowerActions = (
   state: VirtualMachineSummary['state'],
-  abilities: PowerAbilities
-): VirtualMachineLifecycleAction[] => actionsByState[state].filter(action => abilities[requiredAbility[action]])
+  abilities: PowerAbilities,
+  options: { inFlightShutdown?: boolean } = {}
+): VirtualMachineLifecycleAction[] =>
+  actionsByState[state].filter(
+    action => abilities[requiredAbility[action]] && !(options.inFlightShutdown && action === 'shutdown')
+  )
+
+/** Every power ability, for pages that gate on the administrator role instead of the machine abilities. */
+export const allPowerAbilities: PowerAbilities = { start: true, stop: true, restart: true }
+
+/** The one action a row or header offers inline: Start or Resume when off, Shut down when running. */
+export const virtualMachineQuickAction = (
+  actions: readonly VirtualMachineLifecycleAction[]
+): VirtualMachineLifecycleAction | undefined =>
+  actions.find(action => action === 'start' || action === 'resume' || action === 'shutdown')
 
 type MachineState = VirtualMachineSummary['state']
 

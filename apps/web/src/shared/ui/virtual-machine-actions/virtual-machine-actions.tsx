@@ -29,9 +29,10 @@ export const virtualMachineActionIcons: Record<VirtualMachineLifecycleAction, Ic
 /** The actions a machine offers now: permitted, valid for its state, and only while its host answers. */
 export const availableVirtualMachineActions = (
   item: VirtualMachineListItem,
-  abilities: VirtualMachineAbilities
+  abilities: VirtualMachineAbilities,
+  options?: { inFlightShutdown?: boolean }
 ): VirtualMachineLifecycleAction[] =>
-  isVirtualMachineHostCurrent(item.host) ? virtualMachinePowerActions(item.machine.state, abilities) : []
+  isVirtualMachineHostCurrent(item.host) ? virtualMachinePowerActions(item.machine.state, abilities, options) : []
 
 /** Labels of the lifecycle actions: `applications.devices.vm.action.<id>`. Force off and reset ask first, so they end in an ellipsis. */
 export function useVirtualMachineActionLabels() {

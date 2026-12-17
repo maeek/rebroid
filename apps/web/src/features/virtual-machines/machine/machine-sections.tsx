@@ -13,6 +13,7 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatBytes } from '@/lib/format-bytes'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
+import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { CodeViewer } from '@/shared/ui/code-viewer'
@@ -170,7 +171,7 @@ export const MachineConsoleSection = ({
   const current = isVirtualMachineHostCurrent(host)
   const pending = runner.pending(machine)
   const needsSetup = info.vnc.state === 'setup-required' && abilities.configureConsole
-  const needsRestart = info.vnc.state === 'restart-required' && abilities.restart && machine.state !== 'shutoff'
+  const needsRestart = info.vnc.state === 'restart-required' && abilities.restart && !isVirtualMachineOff(machine.state)
 
   const setUp = async () => {
     const result = await runner.setUpConsole(machine)

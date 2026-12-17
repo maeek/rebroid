@@ -475,7 +475,11 @@
     "console": {
       "open": "Otwarta",
       "idle": "Bezczynna",
-      "failed": "Błąd"
+      "notApplicable": "Nie dotyczy",
+      "unknown": "Nieznany",
+      "failure": {
+        "console_forwarding_refused": "Host odrzucił kanał konsoli."
+      }
     },
     "open": "Otwórz {name}",
     "accessKey": {

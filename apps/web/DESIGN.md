@@ -255,6 +255,14 @@ The phone illustration on device tiles (`shared/ui/device-frame`). It draws phys
 
 The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-frame`). Like the phone frame it draws hardware, so it keeps a fixed dark palette in every theme and uses plain boxes with container units only, with no Chromium-only CSS, so it renders the same in Firefox. It is the second deliberate exception to the token and radius rules. Its status chip follows the phone frame's, with an extra muted tone for stale states.
 
+### Console player
+
+The screen of a virtual machine (`shared/ui/console-player`). It uses theme tokens and the standard `StateView` for its blocked and closed states, with a toolbar above the screen and a splitter that sets its height on the machine page. The `mini` variant shows the screen only. Toolbar panels open as popovers on desktop and as a bottom drawer on mobile.
+
+### Console mini-player
+
+The machine page can pin its console into the mini-player that Android viewers use. The live session moves with the pin and returns when restored, so the page leaves a restore state in its place. One viewer or console is pinned at a time, and a closed console shows its reason in the mini-player's header.
+
 ## Do's and Don'ts
 
 ### Do:

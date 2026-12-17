@@ -118,6 +118,13 @@
     "console_session_limit": "The machine has reached its limit of open consoles.",
     "console_forwarding_refused": "The host refused to forward the console connection.",
     "host_unavailable": "The host is unavailable.",
+    "invalid_state": "The machine is not in a state that allows that.",
+    "connection_lost": "The connection to the host was lost.",
+    "timeout": "The host did not answer in time.",
+    "denied": "The host refused that request.",
+    "failed": "The host could not complete that.",
+    "host_key_unavailable": "The encryption keyring is unavailable, so the host key cannot be read or stored.",
+    "scope_forbidden": "That machine is outside the access of this account.",
     "unsupported": "The host or machine does not support that."
   },
   "external": {
@@ -132,6 +139,8 @@
     "consoleAuthorizationChanged": "Console authorization changed. Refresh and try again.",
     "consoleAccessUpdating": "Console access is being updated. Try again shortly.",
     "consoleSessionUnavailable": "The console session is not available.",
+    "consoleOriginUnavailable": "Cannot determine the address this request came from.",
+    "requestInFlight": "A request for this machine is still running.",
     "hostNotFound": "Host not found."
   }
 }

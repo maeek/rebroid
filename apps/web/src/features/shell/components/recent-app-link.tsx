@@ -174,13 +174,15 @@ export const RecentAppLink = ({
     }
   }
 
+  const kindLabel = t(`kind.${machineKind(app)}`)
+  const describedKind = rail && showStatus && statusLabel ? `${kindLabel} · ${statusLabel}` : kindLabel
   const trigger = (
     <ContextMenuTrigger asChild>
       <Link
         ref={linkRef}
         href={href}
         aria-label={label}
-        aria-description={rail && showStatus ? statusLabel : undefined}
+        aria-description={describedKind}
         aria-current={isActive ? 'page' : undefined}
         title={rail || canPreviewSnapshot ? undefined : label}
         onClick={event => {

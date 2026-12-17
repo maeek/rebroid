@@ -9,13 +9,13 @@ import { SystemResources } from '@/features/platform/system/system-resources-pag
 import { useRouterRefresh } from '@/hooks/use-router-refresh'
 import { dockerRuntimeHealth, serviceHealthState } from '@/shared/model/diagnostics/service-health'
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
+import { vmHostHealth, vmHostsUnavailable, type VmHostHealth } from '@/shared/model/virtual-machines/vm-host-health'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { ServiceContainerLinksStatus, useServiceContainerLinks } from './service-container-links-status'
 import { serviceDetails, serviceMeta, visibleOptionalServiceIds, type ServicesTranslator } from './service-definitions'
 import { ServicesGrid } from './services-grid'
 import { ServicesPageLayout, ServicesSection } from './services-page-layout'
-import { vmHostHealth, vmHostsUnavailable, type VmHostHealth } from './vm-host-health'
 import type { ServiceRow } from './service-row'
 import type { OrchestratorHealth, ServiceContainers } from '@/shared/contracts/diagnostics'
 import type { DisplayServiceHealth } from '@/shared/model/diagnostics/service-health'
@@ -32,7 +32,7 @@ const translatedHealthState = (
 }
 
 const vmConsoleLine = (host: VmHostHealth, t: ServicesTranslator) => {
-  if (host.consoleRefused) return t('libvirt.consoleRefused')
+  if (host.consoleFailure) return t('libvirt.consoleRefused')
   if (host.sshSession === 'open') return t('libvirt.consoleOpen')
   if (host.sshSession === 'idle') return t('libvirt.consoleIdle')
   if (host.sshSession === 'n/a') return t('libvirt.consoleLocal')

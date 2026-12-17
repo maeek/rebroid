@@ -7,6 +7,7 @@ import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
 import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
 import { HostsPageClient } from './hosts-page-client'
+import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
@@ -24,6 +25,11 @@ const lab2 = sshHost(
   'Lab 2'
 )
 const hosts = [localHost, lab1, lab2]
+const consoles: HostConsoleStates = {
+  local: { session: 'n/a', failure: null },
+  'lab-1': { session: 'open', failure: null },
+  'lab-2': { session: 'idle', failure: { reason: 'console_forwarding_refused', at: '2026-12-17T10:00:00Z' } }
+}
 
 let serverHosts: VirtualMachineHost[] = hosts
 
@@ -35,6 +41,7 @@ beforeEach(() => {
       return Promise.resolve(from ? { ...hostKey, authorizedKey: `from="${from}" ${hostKey.authorizedKey}` } : hostKey)
     }
     if (url.endsWith('/hosts')) return Promise.resolve(serverHosts)
+    if (url.endsWith('/host-consoles')) return Promise.resolve(consoles)
     return Promise.resolve({ hosts: [], machines: [] })
   })
 })
@@ -43,6 +50,7 @@ const renderPage = (featureEnabled = true, initial = hosts) =>
   render(
     <HostsPageClient
       initialHosts={initial}
+      initialConsoles={consoles}
       featureEnabled={featureEnabled}
     />,
     { wrapper: QueryClientWrapper }
@@ -65,13 +73,14 @@ describe('HostsPageClient', () => {
     expect(local).toHaveTextContent('10.2.0')
     expect(local).toHaveTextContent('8.2.0')
     expect(local).toHaveTextContent('Yes')
-    expect(local).toHaveTextContent('Open')
+    expect(local).toHaveTextContent('Not applicable')
+    expect(row('Lab 1')).toHaveTextContent('Open')
     expect(row('Lab 1')).toHaveTextContent('SSH')
     expect(row('Lab 1')).toHaveTextContent('No')
     const unreachable = row('Lab 2')
     expect(unreachable).toHaveTextContent('Unreachable')
-    expect(unreachable).toHaveTextContent('Failed')
-    expect(unreachable).toHaveTextContent('The host refused the connection.')
+    expect(unreachable).toHaveTextContent('Idle')
+    expect(unreachable).toHaveTextContent('The host refused the console channel.')
   })
 
   it('shows a notice while the feature is off and none while it is on', () => {
