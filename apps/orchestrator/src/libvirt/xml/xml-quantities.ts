@@ -29,11 +29,22 @@ const unitBytes: Readonly<Record<string, number>> = {
 export const bytesOf = (
   element: Element | null,
   defaultUnit: string,
+): number | null =>
+  bytesFromText(
+    textOf(element),
+    element && attribute(element, 'unit'),
+    defaultUnit,
+  );
+
+/** The byte count for a quantity's text and `unit` attribute, or null when unreadable. */
+export const bytesFromText = (
+  text: string | null,
+  unit: string | null,
+  defaultUnit: string,
 ): number | null => {
-  const text = textOf(element);
-  if (!element || text === null) return null;
+  if (text === null) return null;
   const value = Number(text);
-  const multiplier = unitBytes[attribute(element, 'unit') ?? defaultUnit];
+  const multiplier = unitBytes[unit ?? defaultUnit];
   if (!Number.isFinite(value) || value < 0 || multiplier === undefined) {
     return null;
   }

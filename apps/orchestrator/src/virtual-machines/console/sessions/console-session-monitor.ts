@@ -17,6 +17,12 @@ export interface ConsoleMonitorTimings {
 
 export const consoleSetupMs = 10_000;
 export const consoleRecheckMs = 10_000;
+/**
+ * The web recheck answers null for a refusal and for a timeout or an
+ * unreachable web app alike. A null answer is asked once more after this
+ * delay; only a second null closes the console, so one slow answer does not.
+ */
+export const consoleRecheckRetryMs = 1_000;
 
 export type ReauthorizeConsole = (
   signal: AbortSignal,
@@ -29,6 +35,17 @@ export interface ConsoleGrant {
   capabilities: ConsoleCapabilities;
 }
 
+const retryDelay = (signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, consoleRecheckRetryMs);
+    signal.addEventListener('abort', done, { once: true });
+  });
+
 const closeAbortedSocket = (socket: WebSocket, signal: AbortSignal) => {
   if (socket.readyState !== 1) return;
   const closeReason = reasonOfSignal(signal);
@@ -38,7 +55,8 @@ const closeAbortedSocket = (socket: WebSocket, signal: AbortSignal) => {
 /**
  * Watches an open console: a setup timeout, an idle timeout reset by input,
  * a lifetime, and every `recheckMs` a ping and a new check of the browser's
- * session against the web app. A failed check, a different user or account
+ * session against the web app. A refused check (asked twice, see
+ * `consoleRecheckRetryMs`), a different user or account
  * session, or a lost capability aborts the controller with `revoked`; the
  * close frame carries the abort reason (a `ConsoleCloseReason`).
  */
@@ -51,7 +69,11 @@ export const monitorConsoleSession = (
 ) => {
   const { signal } = controller;
   const verifyIdentity = async () => {
-    const current = await reauthorize(signal);
+    let current = await reauthorize(signal);
+    if (!current && !signal.aborted) {
+      await retryDelay(signal);
+      current = await reauthorize(signal);
+    }
     if (
       current?.userId !== grant.userId ||
       current.accountSessionId !== grant.accountSessionId ||

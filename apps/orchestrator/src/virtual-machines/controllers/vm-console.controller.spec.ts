@@ -207,7 +207,7 @@ describe('virtual machine console routes', () => {
 
     it('leaves a running machine to restart, never restarting it', async () => {
       const run = (await world.fake.consolePort.getConsoleInfo(machines.web))
-        .domainId;
+        .runId;
 
       const response = await setUp(machines.web);
       const info = await get(machines.web);
@@ -219,7 +219,7 @@ describe('virtual machine console routes', () => {
         hasPassword: null,
       });
       expect(
-        (await world.fake.consolePort.getConsoleInfo(machines.web)).domainId,
+        (await world.fake.consolePort.getConsoleInfo(machines.web)).runId,
       ).toBe(run);
       expect(world.fake.callCount('forceOff')).toBe(0);
       expect(world.fake.callCount('shutdown')).toBe(0);

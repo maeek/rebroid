@@ -35,7 +35,7 @@ describe('deriveConsoleInfo', () => {
   it('is ready with the socket, the tablet and a connected agent', () => {
     expect(infoOf('vnc-socket-live.xml')).toEqual({
       ref,
-      domainId: 3,
+      runId: 3,
       vnc: { state: 'ready', socket: { path: SOCKET }, passwordSet: false },
       pointer: 'tablet',
       clipboard: { state: 'agent-connected' },
@@ -55,7 +55,7 @@ describe('deriveConsoleInfo', () => {
   it('is ready without a path for a shut off machine that is set up', () => {
     expect(infoOf('vnc-socket-inactive.xml', { domainId: null })).toMatchObject(
       {
-        domainId: null,
+        runId: null,
         vnc: { state: 'ready', socket: { path: null } },
       },
     );
@@ -115,6 +115,25 @@ describe('deriveConsoleInfo', () => {
       expect(infoOf('vdagent-disconnected.xml').clipboard).toEqual({
         state: 'agent-disconnected',
       });
+    });
+
+    it('is unavailable while the agent channel does not share the clipboard', () => {
+      const live = readConsoleXml(
+        readConsoleFixture('vnc-socket-live.xml').replace(
+          "<clipboard copypaste='yes'/>",
+          "<clipboard copypaste='no'/>",
+        ),
+      );
+      expect(
+        deriveConsoleInfo({
+          ref,
+          domainId: 3,
+          live,
+          inactive: null,
+          host: local,
+          mounts,
+        }).clipboard,
+      ).toEqual({ state: 'unavailable', reason: 'copypaste-off' });
     });
 
     it('is taken by a spicevmc channel', () => {

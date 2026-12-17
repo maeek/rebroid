@@ -28,6 +28,7 @@ import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { InventoryReadEvent } from '../inventory/inventory-read-types';
 import { MachineClaimRepository } from '../persistence/machine-claim.repository';
 import { claimChanges, claimDecisionFor } from './machine-claims.rules';
+import { VIRTUAL_MACHINES_FEATURE } from '../../feature-flags/feature-flag.registry';
 
 /** The key of the VM counter in the open-machine ledger. */
 const COUNTER_KEY = 'virtual-machines';
@@ -76,8 +77,7 @@ export class MachineClaims implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     // While the feature is off Rebroid observes nothing, so stale claims must not hold back devices.
     this.ledger.register(COUNTER_KEY, (manager, ownerUserId) =>
-      ownerUserId === null ||
-      !this.features.isEnabled('feature.virtual-machines')
+      ownerUserId === null || !this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)
         ? Promise.resolve(0)
         : this.repository.countOwnedIn(manager, ownerUserId),
     );

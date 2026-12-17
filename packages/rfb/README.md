@@ -12,6 +12,8 @@ import {
   downstreamHandshake,
   filterClientMessage,
   upstreamHandshake,
+  upstreamInitHandshake,
+  upstreamSecurityHandshake,
 } from "@rebroid/rfb";
 
 // Toward a server (QEMU's VNC socket): 3.3, 3.7 and 3.8; None or VNC Authentication.
@@ -21,6 +23,16 @@ const upstream = await upstreamHandshake(serverStream, {
   signal,
 });
 upstream.serverInitBytes; // forward unchanged to a viewer
+
+// The same handshake in two phases, so the password can stay with whoever opened
+// the stream: security (version, security type, VNC Authentication, SecurityResult),
+// then init (ClientInit, ServerInit).
+await upstreamSecurityHandshake(serverStream, { password, signal });
+const { serverInitBytes } = await upstreamInitHandshake(serverStream, {
+  shared: true,
+  signal,
+});
+// RfbClient.connect(stream, { securityDone: true }) takes up after the security phase.
 
 // Toward a viewer (a browser): offers 3.8 and None only.
 await downstreamHandshake(viewerStream, { signal });

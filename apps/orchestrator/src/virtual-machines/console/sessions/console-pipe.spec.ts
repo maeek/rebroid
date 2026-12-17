@@ -13,6 +13,7 @@ import {
   encodeSetPixelFormat,
   encoding,
   type FilterPolicy,
+  upstreamSecurityHandshake,
 } from '@rebroid/rfb';
 import { createFakeRfbServer, defaultPixelFormat } from '@rebroid/rfb/testing';
 import { EventEmitter } from 'node:events';
@@ -118,9 +119,15 @@ interface PipeSetup {
   serverOptions?: Parameters<typeof createFakeRfbServer>[0];
 }
 
-const start = (setup: PipeSetup = {}) => {
+/** As `openVnc` hands the machine's stream out: past the security phase. */
+const start = async (setup: PipeSetup = {}) => {
   const server = createFakeRfbServer(setup.serverOptions);
   const upstream = setup.upstream ?? server.connect();
+  if (!setup.upstream) {
+    await upstreamSecurityHandshake(upstream, {
+      ...(setup.password ? { password: setup.password } : {}),
+    });
+  }
   const socket = new FakeSocket();
   const controller = new AbortController();
   const bytes: Record<ConsoleDirection, number> = {
@@ -132,7 +139,6 @@ const start = (setup: PipeSetup = {}) => {
   const result = runConsolePipe({
     socket: socket as unknown as WebSocket,
     upstream,
-    password: setup.password ?? null,
     policy: () => setup.policy ?? viewOnly,
     signal: controller.signal,
     onInput: () => {
@@ -163,7 +169,7 @@ const start = (setup: PipeSetup = {}) => {
 };
 
 const established = async (setup: PipeSetup = {}) => {
-  const pipe = start(setup);
+  const pipe = await start(setup);
   const serverInit = await pipe.socket.handshake();
   await settle();
   return { ...pipe, serverInit };
@@ -174,7 +180,7 @@ const types = (messages: readonly { type: string }[]) =>
 
 describe('console pipe', () => {
   describe('handshakes', () => {
-    it('speaks to the machine as a shared viewer with its password and gives the browser the machine’s ServerInit', async () => {
+    it('speaks to the machine as a shared viewer once security is done and gives the browser the machine’s ServerInit', async () => {
       const pipe = await established({
         password: 'vnc-secret',
         serverOptions: { password: 'vnc-secret', name: 'guest', width: 800 },
@@ -191,7 +197,7 @@ describe('console pipe', () => {
     });
 
     it('forces the shared flag whatever the browser asks for', async () => {
-      const pipe = start();
+      const pipe = await start();
       await pipe.socket.take(12);
       pipe.socket.receive(Buffer.from('RFB 003.008\n'));
       await pipe.socket.take(2);
@@ -204,32 +210,21 @@ describe('console pipe', () => {
     });
 
     it('does no browser handshake before the machine’s is done', async () => {
-      const pipe = start({
-        password: 'wrong',
-        serverOptions: { password: 'right' },
+      const upstream = new Duplex({
+        read() {},
+        write: (_c, _e, done) => done(),
       });
+      const pipe = await start({ upstream });
+      await settle();
 
+      expect(pipe.socket.sent).toHaveLength(0);
+      upstream.push(null);
       expect(await pipe.result).toBe('upstream_failed');
       expect(pipe.socket.sent).toHaveLength(0);
     });
 
-    it('asks for no password when the machine has none and sends one when it needs it', async () => {
-      const missing = start({ serverOptions: { password: 'needed' } });
-      expect(await missing.result).toBe('upstream_failed');
-    });
-
-    it.each([[[19]], [[16, 19]]])(
-      'closes as console_auth_unsupported when the machine offers only %j',
-      async (securityTypes) => {
-        const pipe = start({ serverOptions: { securityTypes } });
-
-        expect(await pipe.result).toBe('console_auth_unsupported');
-        expect(pipe.socket.sent).toHaveLength(0);
-      },
-    );
-
     it('closes as protocol_error for a browser that speaks another version', async () => {
-      const pipe = start();
+      const pipe = await start();
       await pipe.socket.take(12);
       pipe.socket.receive(Buffer.from('RFB 003.003\n'));
 
@@ -237,7 +232,7 @@ describe('console pipe', () => {
     });
 
     it('ends as closed when the browser leaves during the handshake', async () => {
-      const pipe = start();
+      const pipe = await start();
       await pipe.socket.take(12);
       pipe.socket.close();
 
@@ -375,10 +370,11 @@ describe('console pipe', () => {
       const server = createFakeRfbServer();
       const socket = new FakeSocket();
       const controller = new AbortController();
+      const upstream = server.connect();
+      await upstreamSecurityHandshake(upstream);
       void runConsolePipe({
         socket: socket as unknown as WebSocket,
-        upstream: server.connect(),
-        password: null,
+        upstream,
         policy: () => policy,
         signal: controller.signal,
         onInput: () => undefined,
@@ -487,7 +483,7 @@ describe('console pipe', () => {
       second.controller.abort(new Error('not a reason'));
       expect(await second.result).toBe('closed');
 
-      const third = start();
+      const third = await start();
       third.controller.abort('idle');
       expect(await third.result).toBe('idle');
     });
@@ -573,6 +569,7 @@ describe('console pipe', () => {
         },
       });
       inner.on('data', (chunk: Buffer) => upstream.push(chunk));
+      await upstreamSecurityHandshake(upstream);
       const pipe = await established({ upstream });
       const request = encodeFramebufferUpdateRequest(false, {
         x: 0,

@@ -25,9 +25,10 @@ import {
   LIBVIRT_INVENTORY,
   type LibvirtInventoryPort,
 } from '../../libvirt/contracts/libvirt-inventory.port';
-import type {
-  MachineDetail,
-  MachineSummary,
+import {
+  summaryOf,
+  type MachineDetail,
+  type MachineSummary,
 } from '../../libvirt/contracts/libvirt-machine';
 import type { NetworkSummary } from '../../libvirt/contracts/libvirt-network';
 import type {
@@ -73,9 +74,24 @@ interface HostEntry {
   changedDuringBuild: Map<string, ObjectChange> | null;
   failedBuilds: number;
   retry: NodeJS.Timeout | null;
+  /** Per machine: reads started and the newest read whose result was applied. A result older than the applied one is dropped. */
+  reads: Map<string, { started: number; applied: number }>;
 }
 
 type ObjectChange = Extract<InventoryChange, { uuid: string }>;
+
+const beginRead = (entry: HostEntry, uuid: string): (() => boolean) => {
+  const state = entry.reads.get(uuid) ?? { started: 0, applied: 0 };
+  entry.reads.set(uuid, state);
+  state.started += 1;
+  const seq = state.started;
+  /** True when the result may be applied: no newer read was applied before it. */
+  return () => {
+    if (seq < state.applied) return false;
+    state.applied = seq;
+    return true;
+  };
+};
 
 const newEntry = (): HostEntry => ({
   built: false,
@@ -91,26 +107,8 @@ const newEntry = (): HostEntry => ({
   changedDuringBuild: null,
   failedBuilds: 0,
   retry: null,
+  reads: new Map(),
 });
-
-const summaryOf = (machine: MachineSummary | MachineDetail): MachineSummary => {
-  const { hostId, uuid, name, state, stateReason, vcpus, memoryBytes } =
-    machine;
-  const { firmware, autostart, persistent, warning } = machine;
-  return {
-    hostId,
-    uuid,
-    name,
-    state,
-    stateReason,
-    vcpus,
-    memoryBytes,
-    firmware,
-    autostart,
-    persistent,
-    ...(warning ? { warning } : {}),
-  };
-};
 
 const isNotFound = (error: unknown) =>
   error instanceof LibvirtAdapterError && error.kind === 'NotFound';
@@ -285,9 +283,15 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<{ host: HostReadStatus; machine: MachineSummary }> {
+    const startEntry = this.entries.get(ref.hostId);
+    const claim = startEntry ? beginRead(startEntry, ref.uuid) : null;
     const machine = summaryOf(await this.inventory.getMachine(ref, signal));
     const entry = this.entries.get(ref.hostId);
-    if (entry?.live && !entry.changedDuringBuild) {
+    if (
+      entry?.live &&
+      !entry.changedDuringBuild &&
+      (entry !== startEntry || (claim ? claim() : true))
+    ) {
       entry.machines.set(machine.uuid, machine);
       entry.refreshedAt = new Date();
       this.emit({ kind: 'machine', machine });
@@ -448,13 +452,9 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     const generation = entry.generation;
     const signal = entry.abort.signal;
     entry.changedDuringBuild = new Map();
-    const resync = { forResync: true };
     try {
-      const [machines, networks, pools] = await Promise.all([
-        this.inventory.listMachines(hostId, signal, resync),
-        this.inventory.listNetworks(hostId, signal, resync),
-        this.inventory.listStoragePools(hostId, signal, resync),
-      ]);
+      const { machines, networks, pools } =
+        await this.inventory.readHostSnapshot(hostId, signal);
       if (entry.generation !== generation) return;
       entry.machines = new Map(
         machines.map((machine) => [machine.uuid, machine]),
@@ -515,12 +515,14 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     entry: HostEntry,
   ): Promise<void> {
     const generation = entry.generation;
+    const claim = beginRead(entry, uuid);
     try {
       const detail = await this.inventory.getMachine(
         { hostId, uuid },
         entry.abort.signal,
       );
       if (entry.generation !== generation) return;
+      if (!claim()) return;
       const machine = summaryOf(detail);
       entry.machines.set(uuid, machine);
       entry.refreshedAt = new Date();

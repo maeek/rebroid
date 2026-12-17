@@ -4,7 +4,8 @@ import { Server, utils } from 'ssh2';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { HostConnectError } from './host-reasons';
-import { SshHostTransport } from './ssh-host-transport';
+import { SshAuthenticationError } from '@rebroid/libvirt-rpc';
+import { PENDING_KEY_RETRY_MS, SshHostTransport } from './ssh-host-transport';
 
 /** OpenSSH's `SHA256:` fingerprint of an OpenSSH public key line. */
 const fingerprintOf = (publicKey: string): string =>
@@ -165,3 +166,72 @@ describe.each(Object.entries(hostKeyKinds))(
     });
   },
 );
+
+describe('SshHostTransport with a pending re-keyed key', () => {
+  const attempts: string[] = [];
+  let clock = 0;
+  let installed = false;
+  const promoted: string[] = [];
+
+  const transport = () =>
+    new SshHostTransport(
+      {
+        id: 'kvm-1',
+        address: '127.0.0.1',
+        port: 22,
+        username: 'root',
+        pinnedFingerprint: PINNED,
+      } as LibvirtHost,
+      {
+        pins: { pin: async (_id, key) => key, presented: () => undefined },
+        storedKeys: async () => ({
+          current: 'sealed-old',
+          pending: 'sealed-new',
+        }),
+        openKey: (_id, sealed) => (sealed === 'sealed-new' ? 'new' : 'old'),
+        promote: async (_id, sealed) => {
+          promoted.push(sealed);
+        },
+        now: () => clock,
+        connect: (async (target: { privateKey: string }) => {
+          attempts.push(target.privateKey);
+          if (target.privateKey === 'new' && !installed) {
+            throw new SshAuthenticationError('root');
+          }
+          return { close: async () => undefined };
+        }) as never,
+      },
+    );
+
+  const PINNED = fingerprintOf(utils.generateKeyPairSync('ed25519').public);
+  const open = (t: SshHostTransport) =>
+    t.open({ uri: t.uri }, new AbortController().signal);
+
+  beforeEach(() => {
+    attempts.length = 0;
+    promoted.length = 0;
+    clock = 0;
+    installed = false;
+  });
+
+  it('offers the pending key once for a burst of opens while the host rejects it', async () => {
+    const t = transport();
+    await open(t);
+    await Promise.all([open(t), open(t), open(t), open(t)]);
+
+    expect(attempts.filter((key) => key === 'new')).toHaveLength(1);
+    expect(attempts.filter((key) => key === 'old')).toHaveLength(5);
+    expect(promoted).toEqual([]);
+  });
+
+  it('tries the pending key again in the next cycle, and promotes it once the host accepts it', async () => {
+    const t = transport();
+    await open(t);
+    clock = PENDING_KEY_RETRY_MS;
+    installed = true;
+    await open(t);
+
+    expect(attempts).toEqual(['new', 'old', 'new']);
+    expect(promoted).toEqual(['sealed-new']);
+  });
+});

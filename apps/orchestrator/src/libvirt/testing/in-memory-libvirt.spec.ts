@@ -1,4 +1,5 @@
-import { PassThrough } from 'node:stream';
+import { upstreamInitHandshake } from '@rebroid/rfb';
+import { createFakeRfbServer } from '@rebroid/rfb/testing';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostId } from '../contracts/libvirt-host';
 import { freshHostSeed, InMemoryLibvirt } from './in-memory-libvirt';
@@ -270,7 +271,7 @@ describe('the in-memory fake: console scripting', () => {
     const info = await fake.consolePort.getConsoleInfo(ref);
     expect(info.vnc).toMatchObject({
       socket: {
-        path: `/var/lib/libvirt/qemu/domain-${info.domainId}-vm/vnc.sock`,
+        path: `/var/lib/libvirt/qemu/domain-${info.runId}-vm/vnc.sock`,
       },
     });
   });
@@ -278,10 +279,10 @@ describe('the in-memory fake: console scripting', () => {
   it('keeps the run id through a reboot and pause', async () => {
     const { fake, ref } = fixture();
     await fake.lifecyclePort.start(ref);
-    const first = (await fake.consolePort.getConsoleInfo(ref)).domainId;
+    const first = (await fake.consolePort.getConsoleInfo(ref)).runId;
     await fake.lifecyclePort.reboot(ref);
     await fake.lifecyclePort.pause(ref);
-    expect((await fake.consolePort.getConsoleInfo(ref)).domainId).toBe(first);
+    expect((await fake.consolePort.getConsoleInfo(ref)).runId).toBe(first);
   });
 
   it('reads the agent as connected once a guest opens it', async () => {
@@ -315,7 +316,7 @@ describe('the in-memory fake: console scripting', () => {
       reason: 'outside-mounts',
     });
     await expect(
-      fake.consolePort.openVnc(ref, info.domainId as number),
+      fake.consolePort.openVnc(ref, info.runId as number),
     ).rejects.toMatchObject({ kind: 'Unsupported' });
   });
 
@@ -323,7 +324,7 @@ describe('the in-memory fake: console scripting', () => {
     const local = fixture();
     await local.fake.lifecyclePort.start(local.ref);
     const localRun = (await local.fake.consolePort.getConsoleInfo(local.ref))
-      .domainId as number;
+      .runId as number;
     const opened = await local.fake.consolePort.openVnc(local.ref, localRun);
     expect(opened.transport).toBe('local');
     opened.stream.destroy();
@@ -333,50 +334,63 @@ describe('the in-memory fake: console scripting', () => {
     const ref = { hostId: 'r1', uuid };
     fake.configureConsole('r1', uuid, { vnc: 'socket' });
     await fake.lifecyclePort.start(ref);
-    const domainId = (await fake.consolePort.getConsoleInfo(ref))
-      .domainId as number;
-    const remote = await fake.consolePort.openVnc(ref, domainId);
+    const runId = (await fake.consolePort.getConsoleInfo(ref)).runId as number;
+    const remote = await fake.consolePort.openVnc(ref, runId);
     expect(remote.transport).toBe('ssh');
     remote.stream.destroy();
   });
 
-  it('hands out a stub Duplex pair that a test drives', async () => {
+  it('hands out a stream past security that a fake RFB server drives', async () => {
     const { fake, ref } = fixture();
     await fake.lifecyclePort.start(ref);
-    const domainId = (await fake.consolePort.getConsoleInfo(ref))
-      .domainId as number;
-    const { stream } = await fake.consolePort.openVnc(ref, domainId);
+    const runId = (await fake.consolePort.getConsoleInfo(ref)).runId as number;
+    const { stream } = await fake.consolePort.openVnc(ref, runId);
     const [peer] = fake.vncPeers;
-    expect(peer).toMatchObject({ ref, domainId });
+    expect(peer).toMatchObject({ ref, runId });
+    expect(peer.server.authResults).toEqual([]);
 
-    const fromServer = new Promise<string>((resolve) =>
-      stream.once('data', (chunk) => resolve(String(chunk))),
-    );
-    peer.server.write('RFB 003.008\n');
-    expect(await fromServer).toBe('RFB 003.008\n');
-
-    const fromClient = new Promise<string>((resolve) =>
-      peer.server.once('data', (chunk) => resolve(String(chunk))),
-    );
-    stream.write('RFB 003.008\n');
-    expect(await fromClient).toBe('RFB 003.008\n');
-
-    const closed = new Promise((resolve) => peer.server.once('close', resolve));
+    const init = await upstreamInitHandshake(stream, { shared: true });
+    expect(init.serverInit.width).toBe(peer.server.width);
+    await peer.server.waitForClients();
+    expect(peer.server.clientInits).toEqual([true]);
     stream.destroy();
-    await closed;
+  });
+
+  it('authenticates with the machine password and fails like the adapter when the server disagrees', async () => {
+    const { fake, uuid, ref } = fixture();
+    fake.configureConsole('h1', uuid, { password: 'right' });
+    await fake.lifecyclePort.start(ref);
+    const runId = (await fake.consolePort.getConsoleInfo(ref)).runId as number;
+    const opened = await fake.consolePort.openVnc(ref, runId);
+    expect(opened).not.toHaveProperty('password');
+    expect(fake.vncPeers[0].server.authResults).toEqual(['ok']);
+    opened.stream.destroy();
+
+    fake.useVncEndpoints(() =>
+      createFakeRfbServer({ password: 'different' }).connect(),
+    );
+    await expect(fake.consolePort.openVnc(ref, runId)).rejects.toMatchObject({
+      kind: 'Denied',
+    });
+    fake.useVncEndpoints(() =>
+      createFakeRfbServer({ securityTypes: [19] }).connect(),
+    );
+    await expect(fake.consolePort.openVnc(ref, runId)).rejects.toMatchObject({
+      kind: 'Unsupported',
+      reason: 'console_auth_unsupported',
+    });
   });
 
   it('lets a test plug in its own endpoints', async () => {
     const { fake, ref } = fixture();
-    const own = new PassThrough();
+    const own = createFakeRfbServer().connect();
     fake.useVncEndpoints((request) => {
       expect(request.ref).toEqual(ref);
       return own;
     });
     await fake.lifecyclePort.start(ref);
-    const domainId = (await fake.consolePort.getConsoleInfo(ref))
-      .domainId as number;
-    expect((await fake.consolePort.openVnc(ref, domainId)).stream).toBe(own);
+    const runId = (await fake.consolePort.getConsoleInfo(ref)).runId as number;
+    expect((await fake.consolePort.openVnc(ref, runId)).stream).toBe(own);
   });
 
   it('fails and holds console calls like the others', async () => {

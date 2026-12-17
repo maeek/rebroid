@@ -117,7 +117,16 @@ const chooseSecurity = async (
   return chosen;
 };
 
-const readServerInit = async (stream: Duplex, signal?: AbortSignal) => {
+export interface ServerInitResult {
+  serverInit: ServerInit;
+  /** ServerInit exactly as received, to forward to a viewer unchanged. */
+  serverInitBytes: Buffer;
+}
+
+const readServerInit = async (
+  stream: Duplex,
+  signal?: AbortSignal,
+): Promise<ServerInitResult> => {
   const header = await readExact(stream, 4 + pixelFormatBytes + 4, signal);
   const nameLength = header.readUInt32BE(4 + pixelFormatBytes);
   if (nameLength > rfbLimits.stringBytes) {
@@ -138,22 +147,42 @@ const readServerInit = async (stream: Duplex, signal?: AbortSignal) => {
   };
 };
 
+export interface UpstreamSecurityOptions {
+  /** Needed only when the server demands VNC Authentication. Truncated to 8 bytes. */
+  password?: string;
+  signal?: AbortSignal;
+}
+
+export interface UpstreamSecurityResult {
+  version: RfbVersion;
+  security: "none" | "vnc";
+}
+
+export interface UpstreamInitOptions {
+  /** The ClientInit shared flag. QEMU with force-shared drops a client that sends 0. */
+  shared: boolean;
+  signal?: AbortSignal;
+}
+
 /**
- * The RFB client handshake toward a server: version, security (None
- * preferred, else VNC Authentication), ClientInit, ServerInit.
+ * The security phase of the RFB client handshake toward a server: version,
+ * security (None preferred, else VNC Authentication) and SecurityResult. The
+ * password is used here and nowhere after: a stream that this resolved for is
+ * past authentication, and `upstreamInitHandshake` (or
+ * `RfbClient.connect(stream, { securityDone: true })`) takes it from there.
  *
- * It reads in paused mode, so bytes after ServerInit stay in the stream. It
- * writes without waiting for the flush; the caller must have an 'error'
+ * It reads in paused mode, so bytes after SecurityResult stay in the stream.
+ * It writes without waiting for the flush; the caller must have an 'error'
  * listener on the stream, and a failed write surfaces in the next read.
  *
  * Rejects with RfbUnsupportedSecurityError (for example VeNCrypt or SASL),
  * RfbAuthenticationError (no password, or a wrong one), RfbRefusedError,
  * RfbProtocolError or RfbStreamClosedError.
  */
-export const upstreamHandshake = async (
+export const upstreamSecurityHandshake = async (
   stream: Duplex,
-  options: UpstreamHandshakeOptions,
-): Promise<UpstreamHandshakeResult> => {
+  options: UpstreamSecurityOptions = {},
+): Promise<UpstreamSecurityResult> => {
   const { signal } = options;
   const version = negotiateVersion(
     await readExact(stream, versionBytes, signal),
@@ -178,12 +207,35 @@ export const upstreamHandshake = async (
       );
     }
   }
+  return { version, security: useVnc ? "vnc" : "none" };
+};
 
+/**
+ * The init phase of the RFB client handshake, for a stream that is past the
+ * security phase: ClientInit with the shared flag, then ServerInit. Bytes
+ * after ServerInit stay in the stream. Rejects with RfbProtocolError or
+ * RfbStreamClosedError.
+ */
+export const upstreamInitHandshake = async (
+  stream: Duplex,
+  options: UpstreamInitOptions,
+): Promise<ServerInitResult> => {
   stream.write(Buffer.from([options.shared ? 1 : 0]));
+  return readServerInit(stream, options.signal);
+};
+
+/**
+ * The whole RFB client handshake toward a server: the security phase, then
+ * the init phase. See `upstreamSecurityHandshake` and `upstreamInitHandshake`.
+ */
+export const upstreamHandshake = async (
+  stream: Duplex,
+  options: UpstreamHandshakeOptions,
+): Promise<UpstreamHandshakeResult> => {
+  const security = await upstreamSecurityHandshake(stream, options);
   return {
-    version,
-    security: useVnc ? "vnc" : "none",
-    ...(await readServerInit(stream, signal)),
+    ...security,
+    ...(await upstreamInitHandshake(stream, options)),
   };
 };
 

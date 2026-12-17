@@ -744,7 +744,7 @@ describe('console sessions (Seam 1)', () => {
             };
           },
         ],
-      ])('closes within 10 seconds when %s', async (_name, change) => {
+      ])('closes within 11 seconds when %s', async (_name, change) => {
         const { viewer } = await w.openConsole(
           machines.web,
           consoleCallers.alice,
@@ -752,7 +752,7 @@ describe('console sessions (Seam 1)', () => {
         );
 
         change();
-        await advance(10_000);
+        await advance(11_000);
 
         expect(await closing(viewer)).toEqual({
           code: 1008,
@@ -848,7 +848,7 @@ describe('console sessions (Seam 1)', () => {
         });
       });
 
-      it('gives up on a machine that does not answer the handshake within 10 seconds', async () => {
+      it('gives up on a machine that does not answer the security handshake within the adapter’s 5 seconds', async () => {
         w.fake.useVncEndpoints(
           () =>
             new Duplex({
@@ -860,6 +860,37 @@ describe('console sessions (Seam 1)', () => {
               },
             }),
         );
+        const session = await w.mintOk();
+        const viewer = await w.connect(session.sessionId);
+
+        await advance(4_000);
+        expect(viewer.socket.readyState).toBe(1);
+        await advance(2_000);
+
+        expect(await closing(viewer)).toEqual({
+          code: 1011,
+          reason: 'upstream_failed',
+        });
+      });
+
+      it('gives up on a machine that passes security but never sends ServerInit within 10 seconds', async () => {
+        w.fake.useVncEndpoints(() => {
+          let step = 0;
+          const stream: Duplex = new Duplex({
+            read() {
+              // Pushes happen below.
+            },
+            write(_chunk: Buffer, _encoding, callback) {
+              // Version, then the security choice; ClientInit and everything after get no answer.
+              if (step === 0) stream.push(Buffer.from([1, 1]));
+              if (step === 1) stream.push(Buffer.alloc(4));
+              step += 1;
+              callback();
+            },
+          });
+          stream.push(Buffer.from('RFB 003.008\n'));
+          return stream;
+        });
         const session = await w.mintOk();
         const viewer = await w.connect(session.sessionId);
 
@@ -968,13 +999,13 @@ describe('console sessions (Seam 1)', () => {
     });
 
     it('ends what is bound to an earlier run after a resync, whatever else the machine has bound', async () => {
-      const live = (await w.consolePort.getConsoleInfo(ref)).domainId as number;
+      const live = (await w.consolePort.getConsoleInfo(ref)).runId as number;
       const ended = { stale: jest.fn(), current: jest.fn() };
-      const watch = (domainId: number, end: (reason: string) => void) =>
+      const watch = (runId: number, end: (reason: string) => void) =>
         w.service.watchRun({
           hostId: ref.hostId,
           uuid: ref.uuid,
-          domainId,
+          runId,
           end,
         });
       // The current run is registered last: a check keyed by machine would keep only its id.

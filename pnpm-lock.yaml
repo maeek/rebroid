@@ -94,6 +94,9 @@ catalogs:
     rxjs:
       specifier: ^7.8.2
       version: 7.8.2
+    saxes:
+      specifier: ^6.0.0
+      version: 6.0.0
     ssh2:
       specifier: 1.17.0
       version: 1.17.0
@@ -374,6 +377,9 @@ importers:
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
+      saxes:
+        specifier: 'catalog:'
+        version: 6.0.0
       sharp:
         specifier: 0.35.6
         version: 0.35.6(@types/node@26.6.12)

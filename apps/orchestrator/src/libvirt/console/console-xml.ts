@@ -1,10 +1,10 @@
-import type { Element } from '@xmldom/xmldom';
 import {
-  attribute,
-  childElements,
-  firstChild,
-  parseXml,
-} from '../xml/xml-document';
+  parseLightXml,
+  lightAttribute as attribute,
+  lightChildren as childElements,
+  lightFirst as firstChild,
+  type LightElement as Element,
+} from '../xml/light-xml';
 
 /** The port name the SPICE and `qemu-vdagent` channels use unless the XML names another. */
 const AGENT_PORT_NAME = 'com.redhat.spice.0';
@@ -24,8 +24,12 @@ export interface VncFacts {
 export interface ConsoleXmlFacts {
   vnc: VncFacts | null;
   tablet: boolean;
-  /** The `qemu-vdagent` channel and whether a guest process has it open; null without the channel. */
-  vdagent: { connected: boolean } | null;
+  /**
+   * The `qemu-vdagent` channel, whether a guest process has it open and
+   * whether it shares the clipboard (`<clipboard copypaste='yes'/>`; libvirt
+   * leaves sharing off without it); null without the channel.
+   */
+  vdagent: { connected: boolean; copypaste: boolean } | null;
   /** A `spicevmc` channel, or another channel on the agent's port name, owns the guest agent. */
   spiceAgentChannel: boolean;
 }
@@ -62,8 +66,11 @@ const targetName = (channel: Element): string | null => {
  * Reads the console facts from a domain's XML. Throws `XmlParseError` for
  * text that is not a domain document.
  */
-export const readConsoleXml = (xml: string): ConsoleXmlFacts => {
-  const root = parseXml(xml, 'domain').root;
+export const readConsoleXml = (xml: string): ConsoleXmlFacts =>
+  readConsoleFacts(parseLightXml(xml, 'domain'));
+
+/** Reads the console facts from an already parsed `<domain>` element. */
+const readConsoleFacts = (root: Element): ConsoleXmlFacts => {
   const devices = firstChild(root, 'devices');
   if (!devices) {
     return {
@@ -83,6 +90,12 @@ export const readConsoleXml = (xml: string): ConsoleXmlFacts => {
   const vdagentTarget = vdagentChannel
     ? firstChild(vdagentChannel, 'target')
     : null;
+  const vdagentSource = vdagentChannel
+    ? firstChild(vdagentChannel, 'source')
+    : null;
+  const vdagentClipboard = vdagentSource
+    ? firstChild(vdagentSource, 'clipboard')
+    : null;
   return {
     vnc: vncGraphics ? readVnc(vncGraphics) : null,
     tablet: childElements(devices, 'input').some(
@@ -93,6 +106,9 @@ export const readConsoleXml = (xml: string): ConsoleXmlFacts => {
           connected:
             vdagentTarget !== null &&
             attribute(vdagentTarget, 'state') === 'connected',
+          copypaste:
+            vdagentClipboard !== null &&
+            attribute(vdagentClipboard, 'copypaste') === 'yes',
         }
       : null,
     spiceAgentChannel: channels.some(

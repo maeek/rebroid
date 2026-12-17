@@ -29,13 +29,14 @@ import {
   validPacing,
   type AutomationLease,
 } from './console-automation-connection';
+import { abortable } from './abortable';
 import { ConsoleAutomationState } from './console-automation-state';
 import {
   defaultAutomationTimings,
   type ConsoleAutomationTimings,
 } from './console-automation-timings';
+import { VIRTUAL_MACHINES_FEATURE } from '../../../feature-flags/feature-flag.registry';
 
-const feature = 'feature.virtual-machines';
 const maxDimension = 8192;
 
 interface AutomationSettings {
@@ -83,22 +84,6 @@ const validResolution = (resolution: VmConsoleResolution) =>
   [resolution.width, resolution.height].every(
     (size) => Number.isInteger(size) && size >= 1 && size <= maxDimension,
   );
-
-/** Resolves with `promise`, or rejects with the signal's reason when it aborts first. */
-const abortable = <T>(
-  promise: Promise<T>,
-  signal?: AbortSignal,
-): Promise<T> => {
-  if (!signal) return promise;
-  signal.throwIfAborted();
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(signal.reason);
-    signal.addEventListener('abort', onAbort, { once: true });
-    promise.then(resolve, reject).finally(() => {
-      signal.removeEventListener('abort', onAbort);
-    });
-  });
-};
 
 /**
  * The automation console: one RFB connection per machine, shared by every
@@ -151,7 +136,7 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
         'The viewer input must be allow or block, and the key pacing from 0 to 1000 milliseconds.',
       );
     }
-    if (!this.features.isEnabled(feature)) {
+    if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)) {
       throw new VmConsoleAutomationError(
         'feature_disabled',
         'Virtual machines are turned off.',
@@ -270,29 +255,29 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
       watch = {
         hostId: ref.hostId,
         uuid: ref.uuid,
-        domainId: null,
+        runId: null,
         end: (reason) => controller.abort(reason),
       };
       unwatch = this.sessions.watchRun(watch);
       const info = await this.consoles.getConsoleInfo(ref, signal);
       signal.throwIfAborted();
-      if (!this.features.isEnabled(feature)) {
+      if (!this.features.isEnabled(VIRTUAL_MACHINES_FEATURE)) {
         throw new VmConsoleAutomationError(
           'feature_disabled',
           'Virtual machines are turned off.',
         );
       }
-      if (info.domainId === null) {
+      if (info.runId === null) {
         throw unavailable('The machine is not running.');
       }
       if (info.vnc.state !== 'ready') {
         throw unavailable('The console of this machine is not ready.');
       }
-      const { domainId } = info;
-      watch.domainId = domainId;
-      const vnc = await this.consoles.openVnc(ref, domainId, signal);
+      const { runId } = info;
+      watch.runId = runId;
+      const vnc = await this.consoles.openVnc(ref, runId, signal);
       client = await RfbClient.connect(vnc.stream, {
-        ...(vnc.password === null ? {} : { password: vnc.password }),
+        securityDone: true,
         pixelEncodings: pixelEncodingsOf(vnc.transport),
         signal,
       });
@@ -311,14 +296,14 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
       signal.throwIfAborted();
       const connection = new AutomationConnection(
         ref,
-        domainId,
+        runId,
         client,
         { ...resolution },
         resized ? previous : null,
         timings,
         {
           layoutOf: () => this.metadata.keyboardLayoutOf(ref),
-          clipboardAvailable: () => this.clipboardAvailable(ref, domainId),
+          clipboardAvailable: () => this.clipboardAvailable(ref, runId),
           onFinished: cleanUp,
           onLeasesChanged: () =>
             this.state.activate(ref, connection.viewerInput),
@@ -382,12 +367,10 @@ export class ConsoleAutomationService implements VmConsoleAutomationPort {
   }
 
   /** Whether the console reports a connected agent right now, in the run of the connection. */
-  private async clipboardAvailable(ref: MachineRef, domainId: number) {
+  private async clipboardAvailable(ref: MachineRef, runId: number) {
     try {
       const info = await this.consoles.getConsoleInfo(ref);
-      return (
-        info.domainId === domainId && info.clipboard.state === 'agent-connected'
-      );
+      return info.runId === runId && info.clipboard.state === 'agent-connected';
     } catch {
       return false;
     }

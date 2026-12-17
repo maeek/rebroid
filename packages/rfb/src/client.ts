@@ -24,9 +24,15 @@ import {
   RfbUnsupportedError,
 } from "./errors";
 import { Framebuffer, defaultMaxFramebufferPixels } from "./framebuffer";
-import { upstreamHandshake, type UpstreamHandshakeResult } from "./handshake";
+import {
+  upstreamHandshake,
+  upstreamInitHandshake,
+  type ServerInitResult,
+} from "./handshake";
 import { PersistentInflater } from "./inflater";
 import { keysymForCode, qemuKeycode } from "./key-codes";
+
+const shiftCodes = new Set(["ShiftLeft", "ShiftRight"]);
 import {
   encodeFramebufferUpdateRequest,
   encodeKeyEvent,
@@ -73,6 +79,11 @@ const pseudoEncodings: readonly number[] = [
 export interface RfbClientOptions {
   /** Needed only when the server demands VNC Authentication. */
   password?: string;
+  /**
+   * The stream already passed the security phase (`upstreamSecurityHandshake`):
+   * `connect` sends ClientInit and reads ServerInit only, and `password` is ignored.
+   */
+  securityDone?: boolean;
   /** Aborts the connection attempt, and later closes the client. */
   signal?: AbortSignal;
   /** Handshake plus the first framebuffer update. Default 10000 ms. */
@@ -87,6 +98,11 @@ export interface RfbClientOptions {
   maxClipboardBytes?: number;
   /** Default deadline of `setDesktopSize`, `readText` and `writeText`. Default 5000 ms. */
   operationTimeoutMs?: number;
+  /**
+   * The least time between two incremental update requests, so a busy screen is
+   * decoded at most this often. Default 0: ask again as soon as one update is read.
+   */
+  minUpdateIntervalMs?: number;
 }
 
 export interface SetDesktopSizeOptions {
@@ -150,6 +166,9 @@ export class RfbClient {
   readonly #zrle = new PersistentInflater();
   readonly #waiters = new Set<Waiter>();
   readonly #timeoutMs: number;
+  readonly #minUpdateIntervalMs: number;
+  #lastRequest = 0;
+  #requestTimer: NodeJS.Timeout | undefined;
   readonly #maxCompressedBytes: number;
   readonly #maxClipboardBytes: number;
   readonly #serverName: string;
@@ -160,7 +179,11 @@ export class RfbClient {
   #screens: ScreenRect[] = [];
   #lastUpdate = performance.now();
   #updates = 0;
+  /** Updates that carried more than QEMU's Extended Key Event acknowledgement. */
+  #contentUpdates = 0;
   #qemuKeyEvents = false;
+  /** The Shift keys this client holds down. */
+  readonly #shiftsHeld = new Set<string>();
   #sizeEvents = 0;
   #resizeStatus: number | undefined;
   #clipboardCaps: { text: boolean; textMaxBytes: number } | undefined;
@@ -174,7 +197,7 @@ export class RfbClient {
 
   private constructor(
     stream: Duplex,
-    handshake: UpstreamHandshakeResult,
+    handshake: ServerInitResult,
     options: RfbClientOptions,
   ) {
     this.#stream = stream;
@@ -183,6 +206,7 @@ export class RfbClient {
       options.maxFramebufferPixels ?? defaultMaxFramebufferPixels,
     );
     this.#timeoutMs = options.operationTimeoutMs ?? 5000;
+    this.#minUpdateIntervalMs = Math.max(0, options.minUpdateIntervalMs ?? 0);
     this.#maxCompressedBytes =
       options.maxCompressedRectangleBytes ?? 32 * 1024 * 1024;
     this.#maxClipboardBytes = options.maxClipboardBytes ?? 1024 * 1024;
@@ -202,8 +226,9 @@ export class RfbClient {
   /**
    * Connects over `stream`: the upstream handshake with the shared flag set
    * (QEMU's VNC server drops an exclusive client), then the pixel format,
-   * encodings and a first full update request. Resolves once the first
-   * framebuffer update is in.
+   * encodings and a first full update request. Resolves once the first update
+   * other than QEMU's Extended Key Event acknowledgement is in, so an
+   * ExtendedDesktopSize announcement has arrived by then.
    */
   static async connect(
     stream: Duplex,
@@ -215,18 +240,20 @@ export class RfbClient {
       ? AbortSignal.any([options.signal, deadline])
       : deadline;
     try {
-      const handshake = await upstreamHandshake(stream, {
-        shared: true,
-        password: options.password,
-        signal,
-      });
+      const handshake = options.securityDone
+        ? await upstreamInitHandshake(stream, { shared: true, signal })
+        : await upstreamHandshake(stream, {
+            shared: true,
+            password: options.password,
+            signal,
+          });
       const client = new RfbClient(stream, handshake, options);
       client.#start(options.pixelEncodings);
       try {
         await client.#waitUntil(
           "The first framebuffer update",
           timeoutMs,
-          () => client.#updates > 0,
+          () => client.#contentUpdates > 0,
         );
       } catch (error) {
         client.close();
@@ -276,12 +303,13 @@ export class RfbClient {
   }
 
   /** The current framebuffer as a PNG. */
-  screenshot(): Buffer {
+  async screenshot(): Promise<Buffer> {
     this.#assertOpen();
+    // Encoding awaits compression, and updates may land meanwhile: encode a copy.
     return encodePng(
       this.#framebuffer.width,
       this.#framebuffer.height,
-      this.#framebuffer.data,
+      Buffer.from(this.#framebuffer.data),
     );
   }
 
@@ -289,6 +317,29 @@ export class RfbClient {
    * Resolves true once no framebuffer update arrived for `quietMs`, or false
    * when `timeoutMs` passed first (the screen keeps changing).
    */
+  /** How many framebuffer updates have arrived so far. */
+  get updateCount(): number {
+    return this.#updates;
+  }
+
+  /** Resolves true once an update arrives after the `since`th, false at the deadline. */
+  async updatedSince(
+    since: number,
+    options: { timeoutMs?: number } = {},
+  ): Promise<boolean> {
+    try {
+      await this.#waitUntil(
+        "A framebuffer update",
+        options.timeoutMs ?? 5000,
+        () => this.#updates > since,
+      );
+      return true;
+    } catch (error) {
+      if (error instanceof RfbTimeoutError) return false;
+      throw error;
+    }
+  }
+
   settled(options: SettledOptions = {}): Promise<boolean> {
     const quietMs = options.quietMs ?? 250;
     const timeoutMs = options.timeoutMs ?? 5000;
@@ -323,17 +374,38 @@ export class RfbClient {
     });
   }
 
-  /** A key press or release. `code` is a KeyboardEvent.code; the optional keysym overrides the built-in US one. */
+  /**
+   * A key press or release. `code` is a KeyboardEvent.code; the optional
+   * keysym overrides the built-in US one. While this client holds Shift, a
+   * letter key carries its uppercase keysym: QEMU's lock-key sync reads a
+   * lowercase letter with Shift down as Caps Lock on and toggles it.
+   */
   keyEvent(code: string, down: boolean, keysym?: number): void {
     this.#assertOpen();
+    if (shiftCodes.has(code)) {
+      if (down) this.#shiftsHeld.add(code);
+      else this.#shiftsHeld.delete(code);
+    }
     const keycode = qemuKeycode(code);
-    const symbol = keysym ?? keysymForCode(code);
+    const symbol = keysym ?? this.#builtInKeysym(code);
     if (this.#qemuKeyEvents && keycode !== undefined) {
       this.#send(encodeQemuExtendedKeyEvent(down, symbol ?? 0, keycode));
       return;
     }
     if (symbol === undefined) throw new RfbUnknownKeyError(code);
     this.#send(encodeKeyEvent(down, symbol));
+  }
+
+  #builtInKeysym(code: string): number | undefined {
+    const symbol = keysymForCode(code);
+    if (
+      this.#shiftsHeld.size > 0 &&
+      /^Key[A-Z]$/.test(code) &&
+      symbol !== undefined
+    ) {
+      return symbol - 0x20;
+    }
+    return symbol;
   }
 
   /** A pointer position with the button mask (bit 0 left, 1 middle, 2 right, 3 and 4 wheel). */
@@ -446,20 +518,46 @@ export class RfbClient {
   async #readFramebufferUpdate() {
     await this.#reader.bytes(1);
     const count = await this.#reader.u16();
+    let content = false;
     for (let index = 0; index < count; index += 1) {
       const header = await this.#reader.bytes(12);
-      await this.#readRectangle({
+      const rect = {
         x: header.readUInt16BE(0),
         y: header.readUInt16BE(2),
         width: header.readUInt16BE(4),
         height: header.readUInt16BE(6),
         encoding: header.readInt32BE(8),
-      });
+      };
+      if (rect.encoding !== encoding.qemuExtendedKeyEvent) content = true;
+      await this.#readRectangle(rect);
     }
     this.#updates += 1;
+    // QEMU answers the Extended Key Event pseudo-encoding at once, in an update
+    // of its own, before ExtendedDesktopSize and the pixels.
+    if (content) this.#contentUpdates += 1;
     this.#lastUpdate = performance.now();
-    this.#requestUpdate(this.#needFullRefresh ? false : true);
-    this.#needFullRefresh = false;
+    if (this.#needFullRefresh) {
+      this.#needFullRefresh = false;
+      this.#requestUpdate(false);
+    } else {
+      this.#requestIncremental();
+    }
+  }
+
+  /** Asks for the next incremental update, no sooner than `minUpdateIntervalMs` after the last request. */
+  #requestIncremental() {
+    const wait =
+      this.#lastRequest + this.#minUpdateIntervalMs - performance.now();
+    if (wait <= 0) {
+      this.#requestUpdate(true);
+      return;
+    }
+    if (this.#requestTimer) return;
+    this.#requestTimer = setTimeout(() => {
+      this.#requestTimer = undefined;
+      // A full refresh may have gone out meanwhile and cleared the need.
+      if (!this.#isClosed) this.#requestUpdate(true);
+    }, wait);
   }
 
   async #readRectangle(rect: Rect) {
@@ -690,6 +788,7 @@ export class RfbClient {
 
   #requestUpdate(incremental: boolean) {
     if (this.#isClosed) return;
+    this.#lastRequest = performance.now();
     this.#send(
       encodeFramebufferUpdateRequest(incremental, {
         x: 0,
@@ -750,6 +849,7 @@ export class RfbClient {
   #finish(error: Error | undefined) {
     if (this.#isClosed) return;
     this.#isClosed = true;
+    clearTimeout(this.#requestTimer);
     this.#closedWith = error;
     this.#zlib.close();
     this.#zrle.close();

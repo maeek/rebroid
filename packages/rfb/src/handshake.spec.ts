@@ -7,7 +7,12 @@ import {
   RfbStreamClosedError,
   RfbUnsupportedSecurityError,
 } from "./errors";
-import { downstreamHandshake, upstreamHandshake } from "./handshake";
+import {
+  downstreamHandshake,
+  upstreamHandshake,
+  upstreamInitHandshake,
+  upstreamSecurityHandshake,
+} from "./handshake";
 import { encodeKeyEvent } from "./messages";
 import { readExact } from "./reader";
 import { createDuplexPair, createFakeRfbServer } from "./testing";
@@ -195,6 +200,59 @@ describe("upstreamHandshake", () => {
     assert.equal(update[0], 0);
     assert.equal(update.readInt32BE(4 + 8), -223);
     stream.destroy();
+  });
+});
+
+describe("upstreamSecurityHandshake and upstreamInitHandshake", () => {
+  for (const version of versions) {
+    it(`runs security first and init after it, with a password (RFB ${version})`, async () => {
+      const server = createFakeRfbServer({ version, password: "secret" });
+      const stream = server.connect();
+      const security = await upstreamSecurityHandshake(stream, {
+        password: "secret",
+      });
+      assert.deepEqual(security, { version, security: "vnc" });
+      assert.deepEqual(server.authResults, ["ok"]);
+      assert.deepEqual(server.clientInits, []);
+      const init = await upstreamInitHandshake(stream, { shared: true });
+      assert.equal(init.serverInit.width, server.width);
+      assert.deepEqual(server.clientInits, [true]);
+      stream.destroy();
+    });
+
+    it(`runs both phases without a password (RFB ${version})`, async () => {
+      const server = createFakeRfbServer({ version });
+      const stream = server.connect();
+      assert.deepEqual(await upstreamSecurityHandshake(stream), {
+        version,
+        security: "none",
+      });
+      assert.deepEqual(server.clientInits, []);
+      await upstreamInitHandshake(stream, { shared: false });
+      assert.deepEqual(server.clientInits, [false]);
+      stream.destroy();
+    });
+  }
+
+  it("fails the security phase on a wrong password, a missing one and an unsupported type", async () => {
+    const wrong = createFakeRfbServer({ password: "right" }).connect();
+    await assert.rejects(
+      upstreamSecurityHandshake(wrong, { password: "wrong" }),
+      RfbAuthenticationError,
+    );
+    wrong.destroy();
+    const missing = createFakeRfbServer({ password: "right" }).connect();
+    await assert.rejects(
+      upstreamSecurityHandshake(missing),
+      RfbAuthenticationError,
+    );
+    missing.destroy();
+    const veNCrypt = createFakeRfbServer({ securityTypes: [19] }).connect();
+    await assert.rejects(
+      upstreamSecurityHandshake(veNCrypt),
+      RfbUnsupportedSecurityError,
+    );
+    veNCrypt.destroy();
   });
 });
 

@@ -10,6 +10,7 @@ import {
 } from '@rebroid/rfb';
 import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
 import { setTimeout as delay } from 'node:timers/promises';
+import { abortable } from './abortable';
 import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
 import {
   VmConsoleAutomationError,
@@ -62,25 +63,6 @@ const pause = async (ms: number, signal?: AbortSignal) => {
 };
 
 /**
- * Settles as `promise` does, or rejects with the signal's reason as soon as it
- * aborts. The work itself carries on; its outcome is dropped.
- */
-const abortable = <T>(
-  promise: Promise<T>,
-  signal?: AbortSignal,
-): Promise<T> => {
-  if (!signal) return promise;
-  signal.throwIfAborted();
-  return new Promise<T>((resolve, reject) => {
-    const onAbort = () => reject(signal.reason);
-    signal.addEventListener('abort', onAbort, { once: true });
-    promise
-      .finally(() => signal.removeEventListener('abort', onAbort))
-      .then(resolve, reject);
-  });
-};
-
-/**
  * The one RFB connection to a machine's console and the leases that share it.
  * Operations that send input run one at a time, so two leases' key sequences
  * never interleave.
@@ -96,7 +78,7 @@ export class AutomationConnection {
 
   constructor(
     readonly ref: MachineRef,
-    readonly domainId: number,
+    readonly runId: number,
     readonly client: RfbClient,
     readonly resolution: VmConsoleResolution,
     /** The size to put back on the last release; null when the size was not changed. */
@@ -183,10 +165,10 @@ export class AutomationConnection {
     });
     const { width, height } = this.resolution;
     if (this.mode === 'native') {
-      return { png: this.client.screenshot(), width, height };
+      return { png: await this.client.screenshot(), width, height };
     }
     const scaled = resample(this.client.snapshot(), width, height);
-    return { png: encodePng(width, height, scaled.rgb), width, height };
+    return { png: await encodePng(width, height, scaled.rgb), width, height };
   }
 
   pointer(event: { x: number; y: number; buttons: number }) {
@@ -287,8 +269,7 @@ export class AutomationConnection {
             previous = await this.readClipboard(this.timings.clipboardReadMs);
           }
           await this.writeClipboard(step.text);
-          await this.sendKeys(chord, pacingMs, signal);
-          await pause(this.timings.pasteSettleMs, signal);
+          await this.pasteAndWait(chord, pacingMs, signal);
         }
       } finally {
         if (typeof previous === 'string' && !this.reason) {
@@ -296,6 +277,41 @@ export class AutomationConnection {
         }
       }
     });
+  }
+
+  /**
+   * Sends the paste chord and waits for the guest to draw the paste: the
+   * guest fetches the clipboard and pastes some time after the chord, so keys
+   * sent at once could land before it. The screen settles first, so an update
+   * for earlier keys does not count as the paste.
+   */
+  private async pasteAndWait(
+    chord: readonly VmConsoleKeyEvent[],
+    pacingMs: number,
+    signal?: AbortSignal,
+  ) {
+    await abortable(
+      this.client.settled({
+        quietMs: this.timings.settleQuietMs,
+        timeoutMs: this.timings.settleTimeoutMs,
+      }),
+      signal,
+    );
+    const before = this.client.updateCount;
+    await this.sendKeys(chord, pacingMs, signal);
+    await abortable(
+      this.client.updatedSince(before, {
+        timeoutMs: this.timings.pasteLandMs,
+      }),
+      signal,
+    );
+    await abortable(
+      this.client.settled({
+        quietMs: this.timings.pasteSettleMs,
+        timeoutMs: this.timings.settleTimeoutMs,
+      }),
+      signal,
+    );
   }
 
   /** The guest clipboard, or null when it gave none in time (QEMU does not answer for an empty one). */

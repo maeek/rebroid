@@ -83,6 +83,9 @@ const clipboardOf = ({
   live,
   host,
 }: ConsoleInfoInput): MachineConsoleInfo['clipboard'] => {
+  if (live.vdagent && !live.vdagent.copypaste) {
+    return { state: 'unavailable', reason: 'copypaste-off' };
+  }
   if (live.vdagent) {
     return {
       state: live.vdagent.connected ? 'agent-connected' : 'agent-disconnected',
@@ -103,7 +106,7 @@ export const deriveConsoleInfo = (
   input: ConsoleInfoInput,
 ): MachineConsoleInfo => ({
   ref: input.ref,
-  domainId: input.domainId,
+  runId: input.domainId,
   vnc: vncOf(input),
   pointer: input.live.tablet ? 'tablet' : 'relative-only',
   clipboard: clipboardOf(input),

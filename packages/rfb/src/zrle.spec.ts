@@ -126,4 +126,40 @@ describe("decodeZrle", () => {
     assert.equal(maxZrleInflatedBytes(64, 64), 64 * 64 * 4 + 1 + 127 * 3);
     assert.equal(maxZrleInflatedBytes(65, 1), 65 * 4 + 2 * (1 + 127 * 3));
   });
+
+  it("writes runs, solid and raw tiles at the right offsets across several tiles", () => {
+    // 70x66 at (3,2) in a 80x72 framebuffer: tiles of 64x64, 6x64, 64x2, 6x2.
+    const framebuffer = fresh(80, 72);
+    const rect = { x: 3, y: 2, width: 70, height: 66 };
+    const expected = Buffer.alloc(80 * 72 * 3);
+    const put = (x: number, y: number, c: number[]) =>
+      Buffer.from(c).copy(expected, (y * 80 + x) * 3);
+    const bytes: number[] = [];
+    // Tile 1: plain RLE, a 3838-pixel run (1 + 15 * 255 + 12) then a 258-pixel run (1 + 255 + 2).
+    bytes.push(128, ...cpixel(9, 8, 7), ...Array(15).fill(255), 12);
+    bytes.push(...cpixel(4, 4, 4), 255, 2);
+    for (let index = 0; index < 4096; index += 1) {
+      const colour = index < 3838 ? [9, 8, 7] : [4, 4, 4];
+      put(3 + (index % 64), 2 + Math.floor(index / 64), colour);
+    }
+    // Tile 2 (6x64): solid.
+    bytes.push(1, ...cpixel(1, 2, 3));
+    for (let y = 0; y < 64; y += 1) {
+      for (let x = 0; x < 6; x += 1) put(3 + 64 + x, 2 + y, [1, 2, 3]);
+    }
+    // Tile 3 (64x2): raw.
+    bytes.push(0);
+    for (let index = 0; index < 128; index += 1) {
+      const colour = [index, index + 1, index + 2];
+      bytes.push(...cpixel(colour[0], colour[1], colour[2]));
+      put(3 + (index % 64), 2 + 64 + Math.floor(index / 64), colour);
+    }
+    // Tile 4 (6x2): grey run across both rows.
+    bytes.push(128, ...cpixel(7, 7, 7), 11);
+    for (let index = 0; index < 12; index += 1) {
+      put(3 + 64 + (index % 6), 2 + 64 + Math.floor(index / 6), [7, 7, 7]);
+    }
+    decodeZrle(framebuffer, rect, Buffer.from(bytes));
+    assert.deepEqual(framebuffer.data, expected);
+  });
 });

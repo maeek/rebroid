@@ -1,3 +1,4 @@
+import { upstreamInitHandshake } from '@rebroid/rfb';
 import type { LibvirtConsolePort } from '../contracts/libvirt-console.port';
 import type { HostId, MachineRef } from '../contracts/libvirt-host';
 import type { LibvirtMachineLifecyclePort } from '../contracts/libvirt-machine-lifecycle.port';
@@ -89,9 +90,9 @@ export const describeConsoleContract = (
     const info = (ref: MachineRef) => world.console.getConsoleInfo(ref);
 
     const runOf = async (ref: MachineRef): Promise<number> => {
-      const { domainId } = await info(ref);
-      if (domainId === null) throw new Error('The machine is not running.');
-      return domainId;
+      const { runId } = await info(ref);
+      if (runId === null) throw new Error('The machine is not running.');
+      return runId;
     };
 
     const refusedAs = async (action: Promise<unknown>, kind: string) => {
@@ -101,10 +102,49 @@ export const describeConsoleContract = (
       });
     };
 
+    describe('getRun', () => {
+      it('has no domain id while the machine is shut off', async () => {
+        const ref = await stopped(SOCKET);
+        expect(await world.console.getRun(ref)).toEqual({
+          runId: null,
+          state: 'shutoff',
+        });
+      });
+
+      it('names the same run as getConsoleInfo while it runs, and a new run after a restart', async () => {
+        const ref = await running(SOCKET);
+        const run = await world.console.getRun(ref);
+        expect(run).toEqual({
+          runId: await runOf(ref),
+          state: 'running',
+        });
+        await world.lifecycle.forceOff(ref);
+        expect(await world.console.getRun(ref)).toEqual({
+          runId: null,
+          state: 'shutoff',
+        });
+        await world.lifecycle.start(ref);
+        const next = await world.console.getRun(ref);
+        expect(next?.runId).toEqual(expect.any(Number));
+        expect(next?.runId).not.toBe(run?.runId);
+      });
+
+      it('is null for an unknown machine and NotFound for an unknown host', async () => {
+        expect(await world.console.getRun(refOf(UNKNOWN_UUID))).toBeNull();
+        await refusedAs(
+          world.console.getRun({
+            hostId: world.unknownHostId,
+            uuid: UNKNOWN_UUID,
+          }),
+          'NotFound',
+        );
+      });
+    });
+
     describe('getConsoleInfo', () => {
       it('echoes the machine and has no domain id while it is shut off', async () => {
         const ref = await stopped(SOCKET);
-        expect(await info(ref)).toMatchObject({ ref, domainId: null });
+        expect(await info(ref)).toMatchObject({ ref, runId: null });
       });
 
       it('asks for setup when there is no VNC graphics', async () => {
@@ -143,7 +183,7 @@ export const describeConsoleContract = (
       it("is ready with libvirt's socket path once it runs, and has a domain id", async () => {
         const ref = await running(SOCKET);
         const read = await info(ref);
-        expect(read.domainId).toEqual(expect.any(Number));
+        expect(read.runId).toEqual(expect.any(Number));
         expect(read.vnc).toMatchObject({
           state: 'ready',
           socket: { path: expect.stringMatching(/^\/.+vnc\.sock$/) },
@@ -201,14 +241,14 @@ export const describeConsoleContract = (
         await world.lifecycle.start(ref);
         const read = await info(ref);
         expect(read.vnc.state).toBe('ready');
-        expect(read.domainId).not.toBe(firstRun);
+        expect(read.runId).not.toBe(firstRun);
       });
 
       it('gives every run a domain id of its own', async () => {
         const ref = await running(SOCKET);
         const firstRun = await runOf(ref);
         await world.lifecycle.forceOff(ref);
-        expect((await info(ref)).domainId).toBeNull();
+        expect((await info(ref)).runId).toBeNull();
         await world.lifecycle.start(ref);
         expect(await runOf(ref)).not.toBe(firstRun);
       });
@@ -290,11 +330,10 @@ export const describeConsoleContract = (
           passwordSet: true,
         });
         await world.lifecycle.start(ref);
-        const { stream, password } = await world.console.openVnc(
-          ref,
-          await runOf(ref),
-        );
-        expect(password).toBe('hunter2');
+        const { stream } = await world.console.openVnc(ref, await runOf(ref));
+        // Past security already: the next step is ClientInit and ServerInit.
+        const init = await upstreamInitHandshake(stream, { shared: true });
+        expect(init.serverInit.width).toBeGreaterThan(0);
         stream.destroy();
       });
 
@@ -304,14 +343,14 @@ export const describeConsoleContract = (
         expect(await setUp(ref)).toEqual({ appliesAt: 'next-start' });
         const afterSetup = await info(ref);
         expect(afterSetup.vnc).toEqual({ state: 'restart-required' });
-        expect(afterSetup.domainId).toBe(firstRun);
+        expect(afterSetup.runId).toBe(firstRun);
         // Nothing to define again, and the running machine still has to restart.
         expect(await setUp(ref)).toEqual({ appliesAt: 'next-start' });
         await world.lifecycle.forceOff(ref);
         await world.lifecycle.start(ref);
         const afterRestart = await info(ref);
         expect(afterRestart.vnc.state).toBe('ready');
-        expect(afterRestart.domainId).not.toBe(firstRun);
+        expect(afterRestart.runId).not.toBe(firstRun);
         expect(await setUp(ref)).toEqual({ appliesAt: 'already' });
       });
 
@@ -364,29 +403,30 @@ export const describeConsoleContract = (
     });
 
     describe('openVnc', () => {
-      it('opens a stream to the run it is asked for, without a password', async () => {
+      it('opens a stream to the run it is asked for, past security with no password', async () => {
         const ref = await running(SOCKET);
-        const { stream, password, transport } = await world.console.openVnc(
-          ref,
-          await runOf(ref),
-        );
-        expect(password).toBeNull();
-        expect(transport).toBe(world.transport ?? 'local');
-        expect(typeof stream.write).toBe('function');
-        stream.destroy();
+        const opened = await world.console.openVnc(ref, await runOf(ref));
+        expect(opened.transport).toBe(world.transport ?? 'local');
+        expect(opened).not.toHaveProperty('password');
+        const init = await upstreamInitHandshake(opened.stream, {
+          shared: true,
+        });
+        expect(init.serverInit.width).toBeGreaterThan(0);
+        opened.stream.destroy();
       });
 
-      it('returns the password set on the machine', async () => {
+      it('authenticates with the password set on the machine and does not return it', async () => {
         const ref = await running({
           vnc: 'socket',
           password: 'hunter2',
         });
-        const { stream, password } = await world.console.openVnc(
-          ref,
-          await runOf(ref),
-        );
-        expect(password).toBe('hunter2');
-        stream.destroy();
+        const opened = await world.console.openVnc(ref, await runOf(ref));
+        expect(Object.keys(opened).sort()).toEqual(['stream', 'transport']);
+        const init = await upstreamInitHandshake(opened.stream, {
+          shared: true,
+        });
+        expect(init.serverInit.height).toBeGreaterThan(0);
+        opened.stream.destroy();
       });
 
       it('is InvalidState for another run than the machine is in', async () => {

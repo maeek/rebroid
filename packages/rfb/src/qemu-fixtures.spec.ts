@@ -72,7 +72,7 @@ describe(
         await server.waitForClients();
         server.sendRaw(readFileSync(join(directory, `qemu-${name}.rfb`)));
         await client.settled({ quietMs: 100, timeoutMs: 10_000 });
-        const screen = decodePng(client.screenshot());
+        const screen = decodePng(await client.screenshot());
         assert.deepEqual(
           cropRegion(screen, description.region),
           readFileSync(join(directory, "qemu-region.rgb")),

@@ -10,6 +10,12 @@ import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
+import { upstreamInitHandshake } from '@rebroid/rfb';
+import {
+  createFakeRfbServer,
+  type FakeRfbServer,
+  type FakeRfbServerOptions,
+} from '@rebroid/rfb/testing';
 import { mapLibvirtError } from '../connection/error-mapping';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostCallFunction } from '../connection/host-call';
@@ -26,11 +32,27 @@ const REF = { hostId: 'local', uuid: UUID };
 const FIXTURE_SOCKET = '/var/lib/libvirt/qemu/domain-3-console-test/vnc.sock';
 
 describe('LibvirtConsoleService', () => {
-  const root = mkdtempSync(join(tmpdir(), 'rb-'));
+  // macOS caps Unix socket paths at 104 bytes and its tmpdir is long, so use /tmp there.
+  const root = mkdtempSync(
+    join(process.platform === 'darwin' ? '/tmp' : tmpdir(), 'rb-'),
+  );
   const qemuDir = join(root, 'qemu');
   const runDir = join(qemuDir, 'domain-3-console-test');
   const socketPath = join(runDir, 'vnc.sock');
-  const server: Server = createServer((socket) => socket.end('RFB'));
+  // Each connection to the socket is a new fake RFB server with these options.
+  let rfbOptions: FakeRfbServerOptions = {};
+  const rfbServers: FakeRfbServer[] = [];
+  const server: Server = createServer((socket) => {
+    const fake = createFakeRfbServer(rfbOptions);
+    rfbServers.push(fake);
+    const end = fake.connect();
+    socket.pipe(end);
+    end.pipe(socket);
+    socket.on('error', () => undefined);
+    end.on('error', () => undefined);
+    socket.on('close', () => end.destroy());
+    end.on('close', () => socket.destroy());
+  });
 
   let domainId = 3;
   let liveFixture = 'vnc-socket-live.xml';
@@ -68,6 +90,11 @@ describe('LibvirtConsoleService', () => {
       };
     }),
   };
+
+  let domState = 1;
+  Object.assign(client, {
+    domainGetState: jest.fn(async () => ({ state: domState, reason: 1 })),
+  });
 
   const connected = {
     state: 'connected',
@@ -111,7 +138,7 @@ describe('LibvirtConsoleService', () => {
     getOrThrow: () => [qemuDir],
   } as unknown as ConfigService;
   const ssh = {
-    openChannel: jest.fn(async () => new PassThrough()),
+    openChannel: jest.fn(async () => createFakeRfbServer().connect()),
     status: jest.fn(() => ({
       lastFailure: null,
       sshSession: 'idle' as const,
@@ -139,6 +166,8 @@ describe('LibvirtConsoleService', () => {
     inactiveFixture = 'vnc-socket-inactive.xml';
     socketInXml = socketPath;
     hostKind = 'local';
+    rfbOptions = {};
+    rfbServers.length = 0;
     xmlFlags.length = 0;
     defined.length = 0;
     persistent = 1;
@@ -252,12 +281,51 @@ describe('LibvirtConsoleService', () => {
     });
   });
 
+  describe('getRun', () => {
+    it('answers with a lookup and the state, and reads no XML', async () => {
+      client.domainGetXmlDesc.mockClear();
+      client.domainLookupByUuid.mockClear();
+      expect(await service.getRun(REF)).toEqual({
+        runId: 3,
+        state: 'running',
+      });
+      expect(client.domainLookupByUuid).toHaveBeenCalledTimes(1);
+      expect(client.domainGetXmlDesc).not.toHaveBeenCalled();
+    });
+
+    it('has no domain id for a shut off machine', async () => {
+      domainId = -1;
+      domState = 5;
+      try {
+        expect(await service.getRun(REF)).toEqual({
+          runId: null,
+          state: 'shutoff',
+        });
+      } finally {
+        domState = 1;
+      }
+    });
+
+    it('is null for an unknown or malformed machine and NotFound for an unknown host', async () => {
+      expect(
+        await service.getRun({
+          ...REF,
+          uuid: '00000000-0000-4000-8000-00000000dead',
+        }),
+      ).toBeNull();
+      expect(await service.getRun({ ...REF, uuid: 'nope' })).toBeNull();
+      await expect(
+        service.getRun({ ...REF, hostId: 'other' }),
+      ).rejects.toMatchObject({ kind: 'NotFound' });
+    });
+  });
+
   describe('getConsoleInfo', () => {
     it('reads the run id and the live and inactive XML', async () => {
       const info = await service.getConsoleInfo(REF);
       expect(info).toEqual({
         ref: REF,
-        domainId: 3,
+        runId: 3,
         vnc: {
           state: 'ready',
           socket: { path: socketPath },
@@ -277,7 +345,7 @@ describe('LibvirtConsoleService', () => {
       liveFixture = 'vnc-socket-inactive.xml';
       const info = await service.getConsoleInfo(REF);
       expect(info).toMatchObject({
-        domainId: null,
+        runId: null,
         vnc: { state: 'ready', socket: { path: null } },
       });
       expect(xmlFlags).toEqual([DomainXMLFlags.SECURE]);
@@ -342,26 +410,75 @@ describe('LibvirtConsoleService', () => {
   });
 
   describe('openVnc', () => {
-    const read = (stream: NodeJS.ReadableStream) =>
-      new Promise<string>((resolve) =>
-        stream.once('data', (c) => resolve(String(c))),
-      );
-
-    it('returns a stream to the socket and no password', async () => {
-      const { stream, password, transport } = await service.openVnc(REF, 3);
-      expect(password).toBeNull();
-      expect(transport).toBe('local');
-      expect(await read(stream)).toBe('RFB');
-      stream.destroy();
+    it('returns a stream past security and no password', async () => {
+      const opened = await service.openVnc(REF, 3);
+      expect(opened.transport).toBe('local');
+      expect(opened).not.toHaveProperty('password');
+      const init = await upstreamInitHandshake(opened.stream, { shared: true });
+      expect(init.serverInit.width).toBeGreaterThan(0);
+      opened.stream.destroy();
       // The secure flag is how the password is read; the run is checked again after connecting.
       expect(xmlFlags).toEqual([DomainXMLFlags.SECURE]);
     });
 
-    it('returns the password set on the machine', async () => {
+    it('authenticates with the password set on the machine and does not return it', async () => {
       liveFixture = 'vnc-password.xml';
-      const { stream, password } = await service.openVnc(REF, 3);
-      expect(password).toBe('s3cret');
-      stream.destroy();
+      rfbOptions = { password: 's3cret' };
+      const opened = await service.openVnc(REF, 3);
+      expect(Object.keys(opened).sort()).toEqual(['stream', 'transport']);
+      expect(rfbServers[0].authResults).toEqual(['ok']);
+      await upstreamInitHandshake(opened.stream, { shared: true });
+      opened.stream.destroy();
+    });
+
+    it('is Denied when the server rejects the machine password, or asks for one the machine has none of', async () => {
+      liveFixture = 'vnc-password.xml';
+      rfbOptions = { password: 'other' };
+      await expect(service.openVnc(REF, 3)).rejects.toMatchObject({
+        kind: 'Denied',
+      });
+      liveFixture = 'vnc-socket-live.xml';
+      await expect(service.openVnc(REF, 3)).rejects.toMatchObject({
+        kind: 'Denied',
+      });
+    });
+
+    it('is Unsupported with console_auth_unsupported for a security type it cannot speak', async () => {
+      rfbOptions = { securityTypes: [19] };
+      const failure = await service.openVnc(REF, 3).catch((e: unknown) => e);
+      expect(failure).toBeInstanceOf(LibvirtAdapterError);
+      expect(failure).toMatchObject({
+        kind: 'Unsupported',
+        reason: 'console_auth_unsupported',
+      });
+    });
+
+    it('is ConnectionLost when the server hangs up during the handshake', async () => {
+      const hangup = createServer((socket) => socket.end('RFB'));
+      const path = join(runDir, 'hangup.sock');
+      await new Promise<void>((resolve) => hangup.listen(path, resolve));
+      socketInXml = path;
+      try {
+        await expect(service.openVnc(REF, 3)).rejects.toMatchObject({
+          kind: 'ConnectionLost',
+        });
+      } finally {
+        hangup.close();
+      }
+    });
+
+    it('is Failed for a server that does not speak RFB', async () => {
+      const babble = createServer((socket) => socket.write('HELLO WORLD!\n'));
+      const path = join(runDir, 'babble.sock');
+      await new Promise<void>((resolve) => babble.listen(path, resolve));
+      socketInXml = path;
+      try {
+        await expect(service.openVnc(REF, 3)).rejects.toMatchObject({
+          kind: 'Failed',
+        });
+      } finally {
+        babble.close();
+      }
     });
 
     it('is InvalidState for another run, a shut off machine or a run that ends meanwhile', async () => {
@@ -374,7 +491,6 @@ describe('LibvirtConsoleService', () => {
       });
       domainId = 3;
       client.domainLookupByUuid
-        .mockImplementationOnce(async () => ({ dom: dom() }))
         .mockImplementationOnce(async () => ({ dom: dom() }))
         .mockImplementationOnce(async () => ({ dom: { ...dom(), id: 4 } }));
       await expect(service.openVnc(REF, 3)).rejects.toMatchObject({
@@ -437,7 +553,7 @@ describe('LibvirtConsoleService', () => {
 
       it('opens a channel to the path in the live XML, as it is, outside the local mounts', async () => {
         const opened = await service.openVnc(REF, 3);
-        expect(opened.password).toBeNull();
+        expect(opened).not.toHaveProperty('password');
         expect(opened.transport).toBe('ssh');
         expect(ssh.openChannel).toHaveBeenCalledWith(
           'local',
