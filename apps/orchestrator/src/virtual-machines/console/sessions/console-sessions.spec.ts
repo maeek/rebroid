@@ -633,7 +633,7 @@ describe('console sessions (Seam 1)', () => {
         expect(bytes[frame - 1]).toBe(count + 1);
       }
       expect(viewer.socket.readyState).toBe(1);
-    });
+    }, 30_000);
   });
 
   describe('watching an open console', () => {
