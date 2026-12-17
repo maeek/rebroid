@@ -7,7 +7,7 @@ import {
   randomUUID,
 } from 'node:crypto';
 import { z } from 'zod';
-import { workflowEncryptionKeys } from '../../database/workflow-keyring';
+import { workflowEncryptionKeys } from './workflow-keyring';
 export const sealedSecretSchema = z.object({
   revision: z.string(),
   keyId: z.string(),
@@ -20,7 +20,7 @@ function encryptionKeys() {
   const keys = workflowEncryptionKeys();
   if (!keys)
     throw new ServiceUnavailableException(
-      'Configure the workflow input encryption key before using saved secrets.',
+      'Configure the workflow input encryption key before sealing or opening secrets.',
     );
   return keys.map((key) => Buffer.from(key, 'hex'));
 }
@@ -54,7 +54,7 @@ export function openSecret(
   const key = encryptionKeys().find((key) => keyId(key) === value.keyId);
   if (!key)
     throw new ServiceUnavailableException(
-      'The saved workflow secret key is unavailable.',
+      'The sealed secret key is unavailable.',
     );
   try {
     const cipher = createDecipheriv(
@@ -70,7 +70,7 @@ export function openSecret(
     ]).toString('utf8');
   } catch {
     throw new ServiceUnavailableException(
-      'The saved workflow secret could not be opened.',
+      'The sealed secret could not be opened.',
     );
   }
 }

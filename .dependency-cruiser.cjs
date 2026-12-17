@@ -63,6 +63,44 @@ const noDeviceVmImports = [
     to: { path: orchestratorDomainPath(vmDomains) },
   },
 ];
+const vmPlatformModules = [
+  "common",
+  "config",
+  "database",
+  "feature-flags",
+  "health",
+  "instance-admission",
+  "logging",
+  "metrics",
+  "open-machine-ledger",
+  "scheduled-tasks",
+];
+const vmImportsOnlyPlatform = [
+  {
+    // The VM domain stands beside the other domains: it takes platform code
+    // and nothing from another domain's internals.
+    name: "orchestrator-vm-imports-only-platform-modules",
+    severity: "error",
+    from: { path: orchestratorDomainPath(vmDomains) },
+    to: {
+      path: "^apps/orchestrator/src/",
+      pathNot: `^apps/orchestrator/src/(?:${[...vmDomains, ...vmPlatformModules].join("|")})/`,
+    },
+  },
+  {
+    // Production code reaches the platform's services through their contracts.
+    // Specs and test worlds may build the real ones.
+    name: "orchestrator-vm-uses-platform-contracts",
+    severity: "error",
+    from: {
+      path: orchestratorDomainPath(vmDomains),
+      pathNot: "(?:\\.spec\\.ts$|/testing/)",
+    },
+    to: {
+      path: "^apps/orchestrator/src/(?:health|instance-admission|open-machine-ledger|scheduled-tasks)/(?!contracts/|dto/|[^/]+\\.module\\.ts$)",
+    },
+  },
+];
 const noCrossOrchestratorPersistenceImports = orchestratorDomains.flatMap(
   (fromDomain) =>
     orchestratorDomains
@@ -126,6 +164,7 @@ module.exports = {
     ...noCrossWebFeatureImports,
     ...noCrossOrchestratorPersistenceImports,
     ...noDeviceVmImports,
+    ...vmImportsOnlyPlatform,
     {
       name: "orchestrator-ports-do-not-import-adapters",
       severity: "error",
@@ -267,7 +306,13 @@ module.exports = {
     doNotFollow: { path: "node_modules" },
     enhancedResolveOptions: {
       exportsFields: ["exports"],
-      conditionNames: ["@rebroid/source", "import", "require", "node", "default"],
+      conditionNames: [
+        "@rebroid/source",
+        "import",
+        "require",
+        "node",
+        "default",
+      ],
       extensions: [".ts", ".tsx", ".js", ".mjs"],
     },
   },

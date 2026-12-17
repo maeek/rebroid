@@ -4,7 +4,7 @@ import {
   openSecret,
   sealSecret,
   sealedSecretSchema,
-} from '../../automations/definition/secret-envelope';
+} from '../../database/secret-envelope';
 
 /** The private key cannot be opened: the keyring is missing, lacks the key, or the record is damaged. */
 export class HostKeyUnavailableError extends Error {
