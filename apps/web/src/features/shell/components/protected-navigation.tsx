@@ -87,14 +87,14 @@ export function ProtectedNavigation({
         </ul>
       )}
       <SectionHeader
-        title={t('sections.devices')}
+        title={t('sections.machines')}
         variant={variant}
         actionHref={initialUser.canCreateApp || enrollment ? '/devices/new' : undefined}
-        actionLabel={t('addDevice')}
+        actionLabel={t('addMachine')}
         onNavigate={onNavigate}
       />
       <ul className={styles.list}>
-        {link({ ...items[0], name: labels.page('allDevices') }, pathname === '/devices')}
+        {link({ ...items[0], name: labels.page('allMachines') }, pathname === '/devices')}
         {recentAppsQuery?.data
           ?.filter(app => !app.connectionHref || isFeatureEnabled('feature.external-devices'))
           .map(app => (

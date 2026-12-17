@@ -33,24 +33,24 @@ describe('administration navigation expansion', () => {
   it('keeps the group of a page left behind open', () => {
     vi.mocked(usePathname).mockReturnValue('/security/users')
     const { rerender } = render(navigation())
-    expect(groupButton('Users & groups')).toHaveAttribute('aria-expanded', 'true')
-    expect(groupButton('Device settings')).toHaveAttribute('aria-expanded', 'false')
+    expect(groupButton('Security')).toHaveAttribute('aria-expanded', 'true')
+    expect(groupButton('Android')).toHaveAttribute('aria-expanded', 'false')
 
     vi.mocked(usePathname).mockReturnValue('/platform/runtime')
     rerender(navigation())
-    expect(groupButton('Users & groups')).toHaveAttribute('aria-expanded', 'true')
-    expect(groupButton('Device settings')).toHaveAttribute('aria-expanded', 'true')
+    expect(groupButton('Security')).toHaveAttribute('aria-expanded', 'true')
+    expect(groupButton('Android')).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('keeps toggled groups when the navigation mounts again', () => {
     vi.mocked(usePathname).mockReturnValue('/security/users')
     const { unmount } = render(navigation())
-    fireEvent.click(groupButton('Users & groups'))
-    fireEvent.click(groupButton('Device settings'))
+    fireEvent.click(groupButton('Security'))
+    fireEvent.click(groupButton('Android'))
     unmount()
 
     render(navigation())
-    expect(groupButton('Users & groups')).toHaveAttribute('aria-expanded', 'false')
-    expect(groupButton('Device settings')).toHaveAttribute('aria-expanded', 'true')
+    expect(groupButton('Security')).toHaveAttribute('aria-expanded', 'false')
+    expect(groupButton('Android')).toHaveAttribute('aria-expanded', 'true')
   })
 })
