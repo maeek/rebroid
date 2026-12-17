@@ -10,6 +10,7 @@ const renderableRoutes = [
   '(standard)/machines/android/[slug]',
   '(standard)/machines/new',
   '(standard)/machines/new/android',
+  '(standard)/machines/vm/[hostId]/[uuid]',
   '(standard)/machines/(inventory)',
   '(standard)/machines/external/[id]',
   '(standard)/automations/(catalog)',
