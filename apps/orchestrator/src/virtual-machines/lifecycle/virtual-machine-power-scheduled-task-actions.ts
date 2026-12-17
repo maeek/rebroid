@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import {
   OWNER_OPEN_DEVICE_LIMIT,
   type OwnerOpenDeviceLimitPort,
@@ -90,6 +91,7 @@ export class VirtualMachinePowerScheduledTaskActions {
     private readonly model: InventoryReadModel,
     @Inject(OWNER_OPEN_DEVICE_LIMIT)
     private readonly limits: OwnerOpenDeviceLimitPort,
+    private readonly features: FeatureFlagsService,
   ) {
     for (const task of powerTasks) {
       registry.register({
@@ -131,8 +133,13 @@ export class VirtualMachinePowerScheduledTaskActions {
     }
   }
 
-  /** The limit of the machine's owner. An unowned machine does not count. */
-  private limitOf(ref: MachineRef): Promise<number | undefined> {
+  /**
+   * The limit of the machine's owner. An unowned machine does not count, and
+   * with `feature.resource-quota` off the ledger counts nothing, so the web
+   * app is not asked.
+   */
+  private async limitOf(ref: MachineRef): Promise<number | undefined> {
+    if (!this.features.isEnabled('feature.resource-quota')) return undefined;
     return this.limits.openDeviceLimit(this.model.ownerOf(ref));
   }
 }
