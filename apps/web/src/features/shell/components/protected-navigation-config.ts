@@ -8,7 +8,9 @@ import {
   IconCast,
   IconChartHistogram,
   IconDatabase,
+  IconDatabaseCog,
   IconDeviceMobile,
+  IconDeviceDesktop,
   IconDeviceMobileShare,
   IconDevices,
   IconFileCheck,
@@ -19,6 +21,7 @@ import {
   IconPuzzle,
   IconSchema,
   IconServer,
+  IconServer2,
   IconServerSpark,
   IconSettings,
   IconShield,
@@ -27,6 +30,7 @@ import {
   IconStack2,
   IconTextRecognition,
   IconToggleLeft,
+  IconTopologyStar3,
   IconUser,
   IconUsers,
   IconWorld,
@@ -63,9 +67,9 @@ export function workspaceDestinations(
   labels: NavigationLabels,
   surface: 'all' | 'bottom-bar' = 'all'
 ): NavigationItem[] {
-  const devices: NavigationItem = { name: labels.page('devices'), Icon: IconDevices, href: '/devices' }
+  const devices: NavigationItem = { name: labels.page('machines'), Icon: IconDevices, href: '/devices' }
   const workflows: NavigationItem = { name: labels.page('workflows'), Icon: IconSchema, href: '/automations' }
-  const packages: NavigationItem = { name: labels.page('apkLibrary'), Icon: IconPackage, href: '/apks' }
+  const packages: NavigationItem = { name: labels.page('registry'), Icon: IconPackage, href: '/apks' }
   const destinations = [devices]
   if (surface === 'all' && user.canBrowseApks) destinations.push(packages)
   if (user.canManageWorkflows && workflowCatalogEnabled) destinations.push(workflows)
@@ -105,29 +109,48 @@ type NavigationGroupSource = Omit<NavigationGroup, 'label' | 'items'> & { items:
 
 const adminSections: NavigationGroupSource[] = [
   {
-    id: 'server',
-    Icon: IconServer,
-    healthId: 'system',
+    id: 'docker',
+    Icon: IconBrandDocker,
     items: [
-      { name: 'systemHealth', href: '/platform/services', Icon: IconServerSpark, healthId: 'system' },
-      // Search only: the sidebar reaches the operations overview from its own Overview link.
-      { name: 'operationsOverview', href: '/platform', Icon: IconChartHistogram },
-      { name: 'docker', href: '/runtime/docker', Icon: IconBrandDocker, healthId: 'docker' },
+      { name: 'dockerOverview', href: '/runtime/docker', Icon: IconBrandDocker, healthId: 'docker' },
       { name: 'containers', href: '/runtime/containers', Icon: IconBox },
       { name: 'images', href: '/runtime/images', Icon: IconStack2 },
       { name: 'networks', href: '/runtime/networks', Icon: IconNetwork },
-      { name: 'volumes', href: '/runtime/volumes', Icon: IconDatabase },
-      { name: 'maintenanceTasks', href: '/platform/scheduler', Icon: IconCalendarTime },
-      { name: 'backups', href: '/platform/backups', Icon: IconArchive },
-      { name: 'serviceLogs', href: '/platform/logging', Icon: IconLogs }
+      { name: 'volumes', href: '/runtime/volumes', Icon: IconDatabase }
     ]
   },
   {
-    id: 'deviceSettings',
-    Icon: IconDevices,
+    id: 'virtualMachines',
+    Icon: IconDeviceDesktop,
+    items: [
+      // Hosts has no feature: the host routes are not gated, and a host is what makes the feature supported.
+      { name: 'vmHosts', href: '/virtual-machines/hosts', Icon: IconServer2 },
+      {
+        name: 'vmMachines',
+        href: '/virtual-machines/machines',
+        Icon: IconDeviceDesktop,
+        feature: 'feature.virtual-machines'
+      },
+      {
+        name: 'vmNetworks',
+        href: '/virtual-machines/networks',
+        Icon: IconTopologyStar3,
+        feature: 'feature.virtual-machines'
+      },
+      {
+        name: 'vmStoragePools',
+        href: '/virtual-machines/storage-pools',
+        Icon: IconDatabaseCog,
+        feature: 'feature.virtual-machines'
+      }
+    ]
+  },
+  {
+    id: 'android',
+    Icon: IconDeviceMobile,
     items: [
       { name: 'androidDefaults', href: '/platform/runtime', Icon: IconDeviceMobile },
-      { name: 'displayService', href: '/platform/casting', Icon: IconCast, healthId: 'display' },
+      { name: 'sessions', href: '/platform/casting', Icon: IconCast, healthId: 'display' },
       { name: 'viewerDefaults', href: '/platform/console', Icon: IconBrowser },
       {
         name: 'externalDevices',
@@ -157,10 +180,23 @@ const adminSections: NavigationGroupSource[] = [
     ]
   },
   {
-    id: 'featuresIntegrations',
+    id: 'system',
+    Icon: IconServer,
+    healthId: 'system',
+    items: [
+      // Search only: the sidebar reaches System info from its own Overview link.
+      { name: 'systemInfo', href: '/platform', Icon: IconChartHistogram },
+      { name: 'systemMetrics', href: '/platform/services', Icon: IconServerSpark, healthId: 'system' },
+      { name: 'featureManagement', href: '/platform/features', Icon: IconToggleLeft },
+      { name: 'maintenanceTasks', href: '/platform/scheduler', Icon: IconCalendarTime },
+      { name: 'backups', href: '/platform/backups', Icon: IconArchive },
+      { name: 'serviceLogs', href: '/platform/logging', Icon: IconLogs }
+    ]
+  },
+  {
+    id: 'integrations',
     Icon: IconPuzzle,
     items: [
-      { name: 'featureManagement', href: '/platform/features', Icon: IconToggleLeft },
       { name: 'aiProviders', href: '/platform/ai', Icon: GradientSparklesIcon, feature: 'feature.ai' },
       {
         name: 'ocrConfiguration',
@@ -172,44 +208,52 @@ const adminSections: NavigationGroupSource[] = [
     ]
   },
   {
-    id: 'usersGroups',
+    id: 'security',
     Icon: IconUsers,
     items: [
       { name: 'users', href: '/security/users', Icon: IconUser },
       { name: 'groups', href: '/security/groups', Icon: IconUsers },
-      { name: 'accountPolicy', href: '/security/account-policy', Icon: IconShieldLock }
+      { name: 'accountPolicy', href: '/security/account-policy', Icon: IconShieldLock },
+      { name: 'auditLog', href: '/security/audit-log', Icon: IconHistory },
+      { name: 'securityAudit', href: '/security/security-audit', Icon: IconShieldCheck }
     ]
   }
 ]
 
+/** Virtual machine pages that do not exist yet. Their config stays ready; each ticket removes its own entries. */
+const unbuiltPages: ReadonlySet<string> = new Set([
+  '/virtual-machines/hosts',
+  '/virtual-machines/machines',
+  '/virtual-machines/networks',
+  '/virtual-machines/storage-pools'
+])
+const isPageBuilt = (href: string) => !unbuiltPages.has(href)
+
 export function administrationSections(
   user: Pick<ShellUser, 'isPlatformAdmin' | 'canReviewApks'>,
   enabled: (feature: FeatureFlagKey) => boolean,
-  labels: NavigationLabels
+  labels: NavigationLabels,
+  built: (href: string) => boolean = isPageBuilt
 ): NavigationGroup[] {
-  const groups: NavigationGroup[] = user.isPlatformAdmin
-    ? adminSections
-        .map(group => ({
-          ...group,
-          label: labels.group(group.id),
-          items: group.items
-            .filter(item => !item.feature || enabled(item.feature))
-            .map(item => ({ ...item, name: labels.page(item.name) }))
-        }))
-        .filter(group => group.items.length > 0)
-    : []
-  const governance: NavigationItem[] = []
-  if (user.canReviewApks) {
-    governance.push({ name: labels.page('apkReview'), Icon: IconFileCheck, href: '/admin/apk-review' })
+  const review: NavigationItem = { name: labels.page('apkReview'), Icon: IconFileCheck, href: '/admin/apk-review' }
+  if (!user.isPlatformAdmin) {
+    return user.canReviewApks
+      ? [{ id: 'security', label: labels.group('security'), Icon: IconShield, items: [review] }]
+      : []
   }
-  if (user.isPlatformAdmin) {
-    governance.push({ name: labels.page('auditLog'), Icon: IconHistory, href: '/security/audit-log' })
-    governance.push({ name: labels.page('securityAudit'), Icon: IconShieldCheck, href: '/security/security-audit' })
-  }
-  if (governance.length) {
-    groups.push({ id: 'reviewAudit', label: labels.group('reviewAudit'), Icon: IconShield, items: governance })
-  }
-  return groups
+  return adminSections
+    .map(group => ({
+      ...group,
+      label: labels.group(group.id),
+      items: [
+        ...group.items
+          .filter(item => built(item.href) && (!item.feature || enabled(item.feature)))
+          .map(item => ({ ...item, name: labels.page(item.name) })),
+        // APK review stays linked here until the Registry takes it over.
+        ...(group.id === 'security' && user.canReviewApks ? [review] : [])
+      ]
+    }))
+    .filter(group => group.items.length > 0)
 }
 
 export const adminDestinationActive = (path: string, href: string) =>

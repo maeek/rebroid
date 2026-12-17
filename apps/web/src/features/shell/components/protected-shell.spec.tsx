@@ -36,7 +36,7 @@ describe('protected shell service health', () => {
     expect(vi.mocked(usePollingQuery).mock.calls.map(([key]) => key)).not.toContain('orchestrator:health')
   })
 
-  it('keeps System health in the Server group of the sidebar and the collapsed rail', () => {
+  it('keeps System metrics in the System group of the sidebar and the collapsed rail', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
     render(
       <TooltipProvider>
@@ -46,10 +46,10 @@ describe('protected shell service health', () => {
       </TooltipProvider>
     )
     const sidebar = within(screen.getByRole('complementary', { name: 'Primary navigation' }))
-    fireEvent.click(sidebar.getByRole('button', { name: 'Expand Server menu' }))
-    expect(sidebar.getByRole('link', { name: 'System health' })).toHaveAttribute('href', '/platform/services')
+    fireEvent.click(sidebar.getByRole('button', { name: 'Expand System menu' }))
+    expect(sidebar.getByRole('link', { name: 'System metrics' })).toHaveAttribute('href', '/platform/services')
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
-    expect(sidebar.getByRole('button', { name: 'Server' })).toBeInTheDocument()
+    expect(sidebar.getByRole('button', { name: 'System' })).toBeInTheDocument()
   })
 
   it('opens the same inventory from the mobile dock and the drawer', () => {
@@ -64,11 +64,11 @@ describe('protected shell service health', () => {
       </TooltipProvider>
     )
     expect(
-      within(screen.getByRole('navigation', { name: 'Mobile navigation' })).getByRole('link', { name: 'Devices' })
+      within(screen.getByRole('navigation', { name: 'Mobile navigation' })).getByRole('link', { name: 'Machines' })
     ).toHaveAttribute('href', '/devices')
     fireEvent.click(screen.getByRole('button', { name: 'More' }))
     const drawer = within(screen.getByRole('dialog'))
-    expect(drawer.getByRole('link', { name: 'All devices' })).toHaveAttribute('aria-current', 'page')
+    expect(drawer.getByRole('link', { name: 'All machines' })).toHaveAttribute('aria-current', 'page')
     expect(drawer.getByRole('button', { name: 'Account: Operator' })).toBeVisible()
     expect(drawer.queryByRole('link', { name: 'Administration' })).toBeNull()
   })

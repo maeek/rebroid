@@ -82,7 +82,7 @@ test('the mobile More drawer starts with an account entry that opens inline Them
   const entry = navigation.getByRole('button', { name: 'Account: Preview operator' })
   await expect(entry).toBeInViewport()
   expect((await entry.boundingBox())!.y).toBeLessThan(
-    (await navigation.getByRole('link', { name: 'All devices', exact: true }).boundingBox())!.y
+    (await navigation.getByRole('link', { name: 'All machines', exact: true }).boundingBox())!.y
   )
   await entry.click()
   const drawer = page.getByRole('dialog', { name: 'Account', exact: true })

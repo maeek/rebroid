@@ -1,6 +1,6 @@
 # Navigation regrouping
 
-Status: ready-for-agent
+Status: resolved
 Type: task
 Blocked by: none
 
@@ -20,3 +20,10 @@ Regroup the sidebar, the mobile bottom bar and its "More" drawer into the user z
 - **Text:** `shell.json` in English and Polish.
 
 Done when: navigation config tests cover admin, a user with `apks:review` only, and a plain user, each with the VM flag on and off. `pnpm i18n:check` and the web check pass.
+
+## Answer
+
+- Virtual machines group: the four items are fully configured in `adminSections` (Hosts without a flag, the rest behind `feature.virtual-machines`) but are left out of the output until their pages exist. `unbuiltPages` in `protected-navigation-config.ts` lists them; tickets 13, 14 and 16 remove their own hrefs from it. Tests pass a `built` override to cover the group with the flag on and off.
+- Docker's first item is labelled "Docker overview" (not "Overview") so search results do not show two "Overview" entries. Sidebar section "Devices" is now "Machines" ("All machines", "New machine"); links still go to `/devices`, `/devices/new` and `/apks`.
+- APK review stays linked: for a reviewer without admin it is the only item, for an admin who may review it is the last item of Security. Security audit sits in Security with Audit log.
+- "Feature management" keeps its label and moves to System. Page headings are unchanged; only navigation labels changed. Playwright specs that name sidebar labels were updated but not run.

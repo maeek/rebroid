@@ -41,10 +41,10 @@ test('Networking holds Firewall and Egress gateways while Docker networks stay u
     'href',
     '/security/egress-gateways'
   )
-  await navigation.getByRole('button', { name: 'Expand Device settings menu' }).click()
-  await expect(navigation.getByRole('link', { name: 'Display service' })).toBeVisible()
+  await navigation.getByRole('button', { name: 'Expand Android menu' }).click()
+  await expect(navigation.getByRole('link', { name: 'Sessions' })).toBeVisible()
   await expect(navigation.getByRole('link', { name: 'Firewall', exact: true })).toHaveCount(1)
-  await navigation.getByRole('button', { name: 'Expand Server menu' }).click()
+  await navigation.getByRole('button', { name: 'Expand Docker menu' }).click()
   await expect(navigation.getByRole('link', { name: 'Networks', exact: true })).toHaveAttribute(
     'href',
     '/runtime/networks'
