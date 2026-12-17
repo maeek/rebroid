@@ -36,7 +36,7 @@ import {
 } from '../contracts/remote-host';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { LibvirtHostsRepository } from '../persistence/libvirt-hosts.repository';
-import { authorizedKeyLine } from './authorized-key';
+import { authorizedKeyLine, suggestedSshdConfig } from './authorized-key';
 import { HostKeyPins } from './host-key-pins';
 import { HostPrivateKeys } from './host-private-keys';
 
@@ -218,6 +218,7 @@ export class LibvirtHostRegistry
     return {
       publicKey,
       authorizedKey: authorizedKeyLine(publicKey, record.name, options),
+      suggestedSshdConfig: suggestedSshdConfig(record.username ?? ''),
       pending,
     };
   }

@@ -27,10 +27,16 @@ export interface RemoteHostPublicKey {
   publicKey: string;
   /**
    * A suggested `authorized_keys` line:
-   * `restrict,from="<addresses>",command="virt-ssh-helper qemu:///system" <key> rebroid-<name>`.
+   * `restrict,port-forwarding,from="<addresses>",command="virt-ssh-helper qemu:///system" <key> rebroid-<name>`.
    * `from=` appears only when the request gave addresses.
    */
   authorizedKey: string;
+  /**
+   * A suggested `sshd_config` `Match` block for the host's SSH user that
+   * keeps Unix-socket channels (consoles) open and closes reverse forwards,
+   * X11 and the tty.
+   */
+  suggestedSshdConfig: string;
   /** True while this is a re-keyed key that has not connected yet; the old key stays in use until it does. */
   pending: boolean;
 }
