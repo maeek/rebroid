@@ -24,7 +24,8 @@
       "entry": [
         "src/main.ts",
         "src/backups/restore/restore-main.ts",
-        "src/**/*.integration.ts"
+        "src/**/*.integration.ts",
+        "src/**/*.console-integration.ts"
       ],
       "ignoreDependencies": [
         "@types/ws"

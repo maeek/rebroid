@@ -6,7 +6,7 @@ import type { LibvirtMachineLifecyclePort } from '../contracts/libvirt-machine-l
 export interface ConsoleContractSpec {
   /** `socket-not-shared` is a socket listen without `force-shared`. */
   vnc: 'none' | 'tcp' | 'socket' | 'socket-not-shared';
-  /** A `passwd` on the VNC graphics. */
+  /** A `passwd` on the VNC graphics. libvirt refuses more than 8 characters. */
   password?: string;
   /** A USB tablet input. */
   tablet?: boolean;
@@ -151,11 +151,11 @@ export const describeConsoleContract = (
       it('reports a password without returning it', async () => {
         const ref = await stopped({
           vnc: 'socket',
-          password: 'hunter2-secret',
+          password: 'hunter2',
         });
         const read = await info(ref);
         expect(read.vnc).toMatchObject({ state: 'ready', passwordSet: true });
-        expect(JSON.stringify(read)).not.toContain('hunter2-secret');
+        expect(JSON.stringify(read)).not.toContain('hunter2');
       });
 
       it('reports the pointer', async () => {
@@ -281,7 +281,7 @@ export const describeConsoleContract = (
       });
 
       it('keeps a password set outside Rebroid', async () => {
-        const ref = await stopped({ vnc: 'tcp', password: 'hunter2-secret' });
+        const ref = await stopped({ vnc: 'tcp', password: 'hunter2' });
         await setUp(ref);
         expect((await info(ref)).vnc).toMatchObject({
           state: 'ready',
@@ -292,7 +292,7 @@ export const describeConsoleContract = (
           ref,
           await runOf(ref),
         );
-        expect(password).toBe('hunter2-secret');
+        expect(password).toBe('hunter2');
         stream.destroy();
       });
 
@@ -376,13 +376,13 @@ export const describeConsoleContract = (
       it('returns the password set on the machine', async () => {
         const ref = await running({
           vnc: 'socket',
-          password: 'hunter2-secret',
+          password: 'hunter2',
         });
         const { stream, password } = await world.console.openVnc(
           ref,
           await runOf(ref),
         );
-        expect(password).toBe('hunter2-secret');
+        expect(password).toBe('hunter2');
         stream.destroy();
       });
 

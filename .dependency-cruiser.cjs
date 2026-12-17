@@ -152,11 +152,12 @@ module.exports = {
       to: { path: "^(?:apps/|packages/core/|@rebroid/core(?:/|$))" },
     },
     {
-      // The VM domain owns the console pipe and its fake RFB server wiring.
+      // The VM domain owns the console pipe and its fake RFB server wiring; the
+      // console integration suites speak RFB to a real QEMU.
       name: "rfb-only-through-orchestrator-virtual-machines",
       severity: "error",
       from: {
-        path: "^(?:apps/(?!orchestrator/src/virtual-machines/)|packages/(?!rfb/))",
+        path: "^(?:apps/(?!orchestrator/src/(?:virtual-machines|libvirt/integration)/)|packages/(?!rfb/))",
       },
       to: { path: "^(?:packages/rfb/|@rebroid/rfb(?:/|$))" },
     },
