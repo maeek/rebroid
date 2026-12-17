@@ -1,4 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { deriveConsoleInfo } from '../console/console-info';
+import { isUnderDirs } from '../console/console-sockets';
+import type {
+  LibvirtConsolePort,
+  MachineConsoleInfo,
+  OpenedVnc,
+} from '../contracts/libvirt-console.port';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import {
   type HostId,
@@ -31,6 +38,14 @@ import type {
   RemoteHostPublicKey,
   RemoteHostUpdate,
 } from '../contracts/remote-host';
+import {
+  defaultFakeConsole,
+  factsOfFakeConsole,
+  stubVncEndpoints,
+  type FakeConsoleConfig,
+  type StubVncPeer,
+  type VncEndpointFactory,
+} from './fake-console';
 import type {
   SeedHost,
   SeedMachine,
@@ -45,6 +60,8 @@ export type InMemoryLibvirtCall =
   | 'listMachines'
   | 'getMachine'
   | 'getMachineXml'
+  | 'getConsoleInfo'
+  | 'openVnc'
   | 'listNetworks'
   | 'listStoragePools'
   | 'listVolumes'
@@ -57,8 +74,17 @@ export type InMemoryLibvirtCall =
   | 'resume'
   | 'setAutostart';
 
+/** A machine's console: what the running machine has and what its next start will have. */
+interface StoredConsole {
+  live: FakeConsoleConfig;
+  inactive: FakeConsoleConfig;
+}
+
 interface StoredMachine {
   detail: MachineDetail;
+  /** libvirt's id of the current run; null while shut off. */
+  domainId: number | null;
+  console: StoredConsole;
   title: string;
   /** A guest that never acts on a shutdown request: the call is accepted and nothing happens. */
   ignoresShutdown: boolean;
@@ -122,9 +148,22 @@ const stateReasonOf = (state: MachineState): MachineStateReason => {
   return 'unknown';
 };
 
-const machineOf = (hostId: HostId, seed: SeedMachine): StoredMachine => ({
+const consoleOf = (seed: SeedMachine): FakeConsoleConfig => ({
+  ...defaultFakeConsole(),
+  // A seeded VNC graphics listens on an address, as the seed says.
+  vnc: seed.graphics.some(({ type }) => type === 'vnc') ? 'tcp' : 'none',
+  password: seed.graphicsPassword ?? null,
+});
+
+const machineOf = (
+  hostId: HostId,
+  seed: SeedMachine,
+  domainId: number | null,
+): StoredMachine => ({
   title: '',
   ignoresShutdown: false,
+  domainId,
+  console: { live: consoleOf(seed), inactive: consoleOf(seed) },
   detail: {
     hostId,
     uuid: seed.uuid,
@@ -276,6 +315,11 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   readonly #changeListeners = new Set<(change: InventoryChange) => void>();
   readonly #failures: InjectedFailure[] = [];
   readonly #holds = new Set<Hold>();
+  /** The stub endpoints `openVnc` opened, while the default factory is in use. */
+  readonly vncPeers: StubVncPeer[] = [];
+  #vncEndpoints: VncEndpointFactory = stubVncEndpoints(this.vncPeers);
+  #consoleSocketDirs: readonly string[] = ['/var/lib/libvirt/qemu'];
+  #lastDomainId = 0;
 
   constructor(hosts: readonly InMemoryHostOptions[] = []) {
     for (const host of hosts) this.addHost(host);
@@ -306,7 +350,11 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     host.machines = new Map(
       seed.machines.map((machine) => [
         machine.uuid,
-        machineOf(host.id, machine),
+        machineOf(
+          host.id,
+          machine,
+          machine.state === 'shutoff' ? null : this.#newDomainId(),
+        ),
       ]),
     );
     host.networks = new Map(
@@ -431,18 +479,22 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     const host = this.#host(hostId);
     host.machines.set(
       uuid,
-      machineOf(hostId, {
-        name: spec.name,
-        uuid,
-        vcpus: spec.vcpus ?? 1,
-        memoryMiB: spec.memoryMiB ?? 128,
-        state: 'shutoff',
-        autostart: false,
-        persistent: true,
-        disks: [],
-        interfaces: [],
-        graphics: [],
-      }),
+      machineOf(
+        hostId,
+        {
+          name: spec.name,
+          uuid,
+          vcpus: spec.vcpus ?? 1,
+          memoryMiB: spec.memoryMiB ?? 128,
+          state: 'shutoff',
+          autostart: false,
+          persistent: true,
+          disks: [],
+          interfaces: [],
+          graphics: [],
+        },
+        null,
+      ),
     );
     this.#emitMachine(hostId, uuid, 'defined');
     return uuid;
@@ -531,6 +583,56 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       allocationBytes: 0,
     });
     this.#emitObject(hostId, 'storage-pool', poolUuid, 'config');
+  }
+
+  // ---- scripting: the console ----
+
+  /**
+   * Changes a machine's console definition, the next start's XML. A shut off
+   * machine takes it at once; a running one keeps its live console until it
+   * restarts, so its info reads `restart-required` when the change sets the
+   * console up.
+   */
+  configureConsole(
+    hostId: HostId,
+    uuid: string,
+    patch: Partial<FakeConsoleConfig>,
+  ): void {
+    const machine = this.#machine(hostId, uuid);
+    Object.assign(machine.console.inactive, patch);
+    if (machine.domainId === null) {
+      Object.assign(machine.console.live, patch);
+    }
+    this.#emitMachine(hostId, machine.detail.uuid, 'config');
+  }
+
+  /** Changes only what the running machine has, such as a guest agent that connects. */
+  changeLiveConsole(
+    hostId: HostId,
+    uuid: string,
+    patch: Partial<FakeConsoleConfig>,
+  ): void {
+    Object.assign(this.#machine(hostId, uuid).console.live, patch);
+  }
+
+  /** Replaces what streams `openVnc` hands out, for example with a fake RFB server. */
+  useVncEndpoints(factory: VncEndpointFactory): void {
+    this.#vncEndpoints = factory;
+  }
+
+  /** The directories the local host's sockets can be reached under (default libvirt's state directory). */
+  setConsoleSocketDirs(dirs: readonly string[]): void {
+    this.#consoleSocketDirs = dirs;
+  }
+
+  /** Changes the versions a connected host reports. */
+  setHostVersions(
+    hostId: HostId,
+    versions: { libvirtVersion?: string; qemuVersion?: string },
+  ): void {
+    const { state } = this.#host(hostId);
+    if (state.state !== 'connected') return;
+    Object.assign(state.info, versions);
   }
 
   // ---- scripting: failures and holds ----
@@ -692,6 +794,20 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     };
   }
 
+  /**
+   * The `LIBVIRT_CONSOLE` view of the fake. It answers with the adapter's
+   * console policy over scripted data (`configureConsole`, `changeLiveConsole`).
+   * `openVnc` follows the adapter's checks (the run, a socket, the local
+   * host's mounts) and hands out `useVncEndpoints`' streams, whatever the
+   * host's kind: unlike the adapter, the fake serves SSH hosts too.
+   */
+  get consolePort(): LibvirtConsolePort {
+    return {
+      getConsoleInfo: (ref, signal) => this.#consoleInfo(ref, signal),
+      openVnc: (ref, domainId, signal) => this.#openVnc(ref, domainId, signal),
+    };
+  }
+
   // ---- LIBVIRT_INVENTORY ----
 
   async listMachines(hostId: HostId, signal?: AbortSignal) {
@@ -755,6 +871,78 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   }
 
   // ---- internals ----
+
+  #newDomainId(): number {
+    this.#lastDomainId += 1;
+    return this.#lastDomainId;
+  }
+
+  #runOf(machine: StoredMachine) {
+    return machine.domainId === null
+      ? null
+      : { domainId: machine.domainId, name: machine.detail.name };
+  }
+
+  async #consoleInfo(
+    ref: MachineRef,
+    signal: AbortSignal | undefined,
+  ): Promise<MachineConsoleInfo> {
+    const host = await this.#read(
+      'getConsoleInfo',
+      ref.hostId,
+      ref.uuid,
+      signal,
+    );
+    const machine = this.#storedMachine(host, ref.uuid);
+    const run = this.#runOf(machine);
+    const { state } = host;
+    if (state.state !== 'connected') {
+      throw new LibvirtAdapterError('HostUnavailable');
+    }
+    return deriveConsoleInfo({
+      ref,
+      domainId: machine.domainId,
+      live: factsOfFakeConsole(machine.console.live, run),
+      inactive: run ? factsOfFakeConsole(machine.console.inactive, null) : null,
+      host: {
+        kind: host.kind,
+        libvirtVersion: state.info.libvirtVersion,
+        qemuVersion: state.info.qemuVersion,
+      },
+      mounts: this.#consoleSocketDirs,
+    });
+  }
+
+  async #openVnc(
+    ref: MachineRef,
+    domainId: number,
+    signal: AbortSignal | undefined,
+  ): Promise<OpenedVnc> {
+    const host = await this.#read('openVnc', ref.hostId, ref.uuid, signal);
+    const machine = this.#storedMachine(host, ref.uuid);
+    if (machine.domainId === null || machine.domainId !== domainId) {
+      throw new LibvirtAdapterError('InvalidState');
+    }
+    const vnc = factsOfFakeConsole(
+      machine.console.live,
+      this.#runOf(machine),
+    ).vnc;
+    if (!vnc || vnc.listen !== 'socket' || vnc.socketPath === null) {
+      throw new LibvirtAdapterError('InvalidState');
+    }
+    if (
+      host.kind === 'local' &&
+      !isUnderDirs(vnc.socketPath, this.#consoleSocketDirs)
+    ) {
+      throw new LibvirtAdapterError('Unsupported');
+    }
+    const stream = this.#vncEndpoints({
+      ref,
+      domainId,
+      password: vnc.password,
+    });
+    return { stream, password: vnc.password };
+  }
 
   async #read(
     call: InMemoryLibvirtCall,
@@ -837,6 +1025,13 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   ): void {
     machine.detail.state = state;
     machine.detail.stateReason = reason;
+    if (state === 'shutoff') {
+      machine.domainId = null;
+    } else if (machine.domainId === null) {
+      // A start: a new run with a new id, whose console is the stored definition.
+      machine.domainId = this.#newDomainId();
+      machine.console.live = { ...machine.console.inactive };
+    }
   }
 
   /** The machine stopped: its event, and its removal when it is transient. */

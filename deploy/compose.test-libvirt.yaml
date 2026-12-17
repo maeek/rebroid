@@ -6,6 +6,7 @@ services:
     environment:
       LIBVIRT_LOCAL_HOST_ENABLED: "true"
       LIBVIRT_SOCKET_DIR: /var/run/libvirt
+      LIBVIRT_CONSOLE_SOCKET_DIRS: ${TEST_LIBVIRT_QEMU_DIR:-/var/lib/libvirt/qemu}
     volumes:
       # The directory, not the socket file, so the mount survives libvirtd
       # recreating the socket when it restarts. Set TEST_LIBVIRT_DIR if your
@@ -13,5 +14,14 @@ services:
       - type: bind
         source: ${TEST_LIBVIRT_DIR:-/var/run/libvirt}
         target: /var/run/libvirt
+        bind:
+          create_host_path: false
+      # Where libvirt generates the VNC sockets of the machines (read-only: the
+      # orchestrator only connects to them). Set TEST_LIBVIRT_QEMU_DIR if your
+      # distribution keeps it elsewhere.
+      - type: bind
+        source: ${TEST_LIBVIRT_QEMU_DIR:-/var/lib/libvirt/qemu}
+        target: ${TEST_LIBVIRT_QEMU_DIR:-/var/lib/libvirt/qemu}
+        read_only: true
         bind:
           create_host_path: false

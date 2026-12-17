@@ -55,7 +55,11 @@ describe('appConfig', () => {
   });
 
   describe('libvirt local host', () => {
-    const keys = ['LIBVIRT_LOCAL_HOST_ENABLED', 'LIBVIRT_SOCKET_DIR'] as const;
+    const keys = [
+      'LIBVIRT_LOCAL_HOST_ENABLED',
+      'LIBVIRT_SOCKET_DIR',
+      'LIBVIRT_CONSOLE_SOCKET_DIRS',
+    ] as const;
     const withEnvironment = (
       values: Partial<Record<(typeof keys)[number], string>>,
       check: () => void,
@@ -78,7 +82,11 @@ describe('appConfig', () => {
     it('is off and uses the mounted run directory by default', () => {
       withEnvironment({}, () =>
         expect(load()).toMatchObject({
-          libvirt: { localHostEnabled: false, socketDir: '/var/run/libvirt' },
+          libvirt: {
+            localHostEnabled: false,
+            socketDir: '/var/run/libvirt',
+            consoleSocketDirs: [],
+          },
         }),
       );
     });
@@ -104,7 +112,33 @@ describe('appConfig', () => {
       );
     });
 
+    it('reaches the VNC sockets in the QEMU state directory when the local host is on', () => {
+      withEnvironment({ LIBVIRT_LOCAL_HOST_ENABLED: 'true' }, () =>
+        expect(load()).toMatchObject({
+          libvirt: { consoleSocketDirs: ['/var/lib/libvirt/qemu'] },
+        }),
+      );
+    });
+
+    it('takes a list of console socket directories, normalized', () => {
+      withEnvironment(
+        {
+          LIBVIRT_LOCAL_HOST_ENABLED: 'true',
+          LIBVIRT_CONSOLE_SOCKET_DIRS: ' /srv/qemu/ , /run/vnc,/srv/qemu',
+        },
+        () =>
+          expect(load()).toMatchObject({
+            libvirt: { consoleSocketDirs: ['/srv/qemu', '/run/vnc'] },
+          }),
+      );
+    });
+
     it.each([
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: 'qemu' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/var/lib/libvirt/qemu,run' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/srv/../' }],
+      [{ LIBVIRT_CONSOLE_SOCKET_DIRS: '/srv\0' }],
       [{ LIBVIRT_LOCAL_HOST_ENABLED: 'yes' }],
       [{ LIBVIRT_SOCKET_DIR: 'run/libvirt' }],
       [{ LIBVIRT_SOCKET_DIR: '/run/libvirt\0' }],

@@ -1,6 +1,7 @@
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
 import { logLevels } from '@rebroid/core/logging/log-level';
+import { isConsoleSocketDirList } from './console-socket-dirs';
 import { redroidContainerProfiles } from './redroid-container-profile';
 
 const optionalInteger = (minimum: number, maximum: number) =>
@@ -53,6 +54,13 @@ export const orchestratorEnvironmentSchema = z.object({
     })
     .refine((value) => !value.includes('\0'), {
       message: 'must not contain a null byte',
+    })
+    .optional(),
+  LIBVIRT_CONSOLE_SOCKET_DIRS: z
+    .string()
+    .refine(isConsoleSocketDirList, {
+      message:
+        'must be a comma-separated list of absolute directories other than /',
     })
     .optional(),
   VM_ORPHAN_GRACE_DAYS: optionalInteger(1, 3_650),
