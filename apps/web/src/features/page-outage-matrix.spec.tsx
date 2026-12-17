@@ -2,7 +2,9 @@ import { isValidElement, Suspense, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { CreateAppPageEntry } from '@/features/applications/pages/create-app/page-entry'
+import { DevicesPageEntry } from '@/features/applications/pages/devices/page-entry'
 import { AutomationTracesPageEntry } from '@/features/automations/pages/automation-traces/page-entry'
 import { FirewallPageEntry } from '@/features/platform/pages/firewall/page-entry'
 import PlatformFeaturesPageEntry from '@/features/platform/pages/platform-features/page-entry'
@@ -18,13 +20,24 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { inventoryLabels } from '@/shared/model/applications/inventory-labels'
 import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-context'
 import { PlatformRouteUnavailable } from '@/shared/ui/page/platform-route-unavailable'
+import { WorkspaceSearchContext } from '@/shared/ui/workspace-search/search-context'
 
-const { health, load, currentUser } = vi.hoisted(() => ({
+const { health, load, currentUser, machines } = vi.hoisted(() => ({
+  machines: {
+    apps: vi.fn(),
+    external: vi.fn(),
+    flags: vi.fn(),
+    virtualMachines: vi.fn()
+  },
   currentUser: vi.fn(() => Promise.resolve({ id: 'preview-admin', isPlatformAdmin: true })),
   health: vi.fn(() => Promise.resolve({ services: { orchestrator: { ok: false } } })),
   load: vi.fn()
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }), unstable_rethrow: vi.fn() }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  unstable_rethrow: vi.fn()
+}))
 // Server Component entries translate on the server; the client test project has no request config.
 vi.mock('next-intl/server', async () => {
   const { createTranslator } = await import('next-intl')
@@ -44,6 +57,19 @@ vi.mock('@/server/orchestrator/orchestrator-page-read', async importOriginal => 
   getOrchestratorPageHealth: health
 }))
 vi.mock('@/features/applications/pages/create-app/page-data.server', () => ({ getCreateAppPageData: load }))
+vi.mock('@/features/applications/pages/apps-list/page-data.server', () => ({ getAppsListPageData: machines.apps }))
+vi.mock('@/features/applications/pages/devices/virtual-machine-inventory.server', () => ({
+  loadVirtualMachineInventory: machines.virtualMachines
+}))
+vi.mock('@/server/orchestrator/external-devices/operations', () => ({ loadExternalDeviceInventory: machines.external }))
+vi.mock('@/server/orchestrator/features', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/server/orchestrator/features')>()),
+  loadFeatureFlags: machines.flags
+}))
+vi.mock('@/shared/model/virtual-machines/virtual-machine-event-stream', () => ({
+  startVirtualMachineStream: () => () => undefined
+}))
+vi.mock('@/server/recent-apps/store', () => ({ listStoredRecentApps: () => [] }))
 vi.mock('@/server/orchestrator/current-user', () => ({
   getCurrentUserContext: () => Promise.resolve({ permissions: { 'applications:create': true } })
 }))
@@ -143,5 +169,32 @@ describe('runtime page outage matrix', () => {
     const denied = new OrchestratorRequestError('denied', 403)
     vi.mocked(loadRuntimeContainersPageData).mockRejectedValueOnce(denied)
     await expect(resolveBoundary(RuntimeContainersPageEntry({}))).rejects.toBe(denied)
+  })
+
+  it('keeps devices on the Machines page and shows a notice in place of the machines when their read fails', async () => {
+    const { inventoryPreviewManaged } = await import('@/features/applications/pages/devices/inventory-preview-data')
+    const { virtualMachineAbilities } = await import('@/shared/permissions/virtual-machines')
+    machines.apps.mockResolvedValue(inventoryPreviewManaged)
+    machines.flags.mockResolvedValue({ revision: 1, features: [] })
+    machines.virtualMachines.mockResolvedValue({
+      status: 'unavailable',
+      abilities: virtualMachineAbilities({}, true)
+    })
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
+        <TooltipProvider>
+          <WorkspaceSearchContext.Provider
+            value={{ register: () => () => {}, open: vi.fn(), host: null, gridReaders: new Map() }}
+          >
+            {await DevicesPageEntry()}
+          </WorkspaceSearchContext.Provider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Machines' })).toBeVisible()
+    expect(screen.getByText('Virtual machines could not be loaded')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Open Warehouse scanner' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
+    expect(screen.queryByRole('link', { name: /^Open .*server$/ })).toBeNull()
   })
 })

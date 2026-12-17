@@ -1,6 +1,16 @@
 'use client'
-import { useCallback, useLayoutEffect, useMemo, useTransition, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode
+} from 'react'
 import { IconListCheck, IconPlus } from '@tabler/icons-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -13,15 +23,29 @@ import { AppsListProvider } from '@/features/applications/list/components/apps-l
 import { AppsListItem } from '@/features/applications/list/components/apps-list-item'
 import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
+import {
+  ConfirmVirtualMachineActionDialog,
+  type ConfirmedVirtualMachineAction
+} from '@/features/virtual-machines/confirm-virtual-machine-action-dialog'
+import { useVirtualMachineActionRunner } from '@/features/virtual-machines/use-virtual-machine-action-runner'
 import { managedDeviceSearchArtwork, externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search'
 import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
+import { toVirtualMachineListItems, type VirtualMachineListItem } from '@/shared/model/machines/machine-list-item'
+import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
+import {
+  isVirtualMachineRunning,
+  isVirtualMachineStartable
+} from '@/shared/model/machines/virtual-machine-power-actions'
+import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
+import { readVirtualMachines, virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DeviceGallery, DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { AddDeviceTile } from '@/shared/ui/device-frame/add-device-tile'
 import { ConnectDeviceLink, connectDeviceHref } from '@/shared/ui/device-frame/connect-device-link'
+import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
@@ -39,8 +63,12 @@ import {
 } from './inventory-model'
 import { InventoryRow } from './inventory-row'
 import { useInventoryText } from './inventory-text'
+import { VirtualMachineInventoryRow } from './virtual-machine-row'
+import { VirtualMachineInventoryTile, virtualMachineTileRatio } from './virtual-machine-tile'
 import type { getAppsListPageData } from '../apps-list/page-data.server'
 import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
+import type { VirtualMachineLifecycleAction, VirtualMachineList } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineInventory } from '@/shared/model/machines/virtual-machine-inventory'
 
 type Props = {
   openedAt: Record<string, number>
@@ -51,9 +79,54 @@ type Props = {
   }
   external: ExternalInventory | null
   externalError: boolean
+  virtualMachines: VirtualMachineInventory
+  /** Whether the live stream keeps virtual machine states current. Previews and tests turn it off. */
+  live?: boolean
 }
-export function DeviceInventory({ managed, external, externalError, openedAt }: Props) {
+export function DeviceInventory({ live = true, ...props }: Props) {
+  return (
+    <VirtualMachineEventsProvider enabled={live && props.virtualMachines.status !== 'hidden'}>
+      <DeviceInventoryContent {...props} />
+    </VirtualMachineEventsProvider>
+  )
+}
+const noVirtualMachines: VirtualMachineListItem[] = []
+const pageKeys = new Set(['page', 'externalPage', 'vmPage'])
+function DeviceInventoryContent({ managed, external, externalError, virtualMachines, openedAt }: Props) {
   const t = useTranslations('applications.devices')
+  const queryClient = useQueryClient()
+  const vmRunner = useVirtualMachineActionRunner()
+  const [confirming, setConfirming] = useState<{
+    item: VirtualMachineListItem
+    action: ConfirmedVirtualMachineAction
+  } | null>(null)
+  const [vmManaging, setVmManaging] = useState(false)
+  const [vmBulkRunning, setVmBulkRunning] = useState(false)
+  const [vmSelectedIds, setVmSelectedIds] = useState<ReadonlySet<string>>(new Set())
+  const vmReady = virtualMachines.status === 'ready' ? virtualMachines : null
+  const { data: vmList } = useQuery<VirtualMachineList>({
+    queryKey: virtualMachinesQueryKey,
+    queryFn: ({ signal }) => readVirtualMachines(signal),
+    // The live stream and the actions keep the cache current; the server's read seeds it.
+    enabled: false,
+    initialData: vmReady?.list,
+    initialDataUpdatedAt: vmReady?.loadedAt
+  })
+  useEffect(() => {
+    if (!vmReady) return
+    const cached = queryClient.getQueryState(virtualMachinesQueryKey)
+    if (!cached?.dataUpdatedAt || cached.dataUpdatedAt < vmReady.loadedAt)
+      queryClient.setQueryData(virtualMachinesQueryKey, vmReady.list, { updatedAt: vmReady.loadedAt })
+  }, [vmReady, queryClient])
+  const vmShown = virtualMachines.status !== 'hidden'
+  const liveList = vmShown ? vmList : undefined
+  const vmOwnerNames = vmReady?.ownerNames
+  const vmItems = useMemo(
+    () => (liveList ? toVirtualMachineListItems(liveList.machines, liveList.hosts, vmOwnerNames) : noVirtualMachines),
+    [liveList, vmOwnerNames]
+  )
+  const vmAbilities = virtualMachines.status === 'hidden' ? null : virtualMachines.abilities
+  const vmUnavailable = virtualMachines.status === 'unavailable' && !liveList
   const text = useInventoryText()
   const router = useRouter()
   const [retrying, retry] = useTransition()
@@ -77,29 +150,34 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
   } = useAppsListController({ ...managed, yourApps: managed.apps, inventoryFilter })
   const rows = useMemo(
     () =>
-      [...visibleApps, ...(external?.devices ?? []).filter(device => matchesInventory(device, filters, userId))].sort(
-        (a, b) => {
-          if (sort === 'recent') {
-            const difference = (openedAt[b.id] ?? -1) - (openedAt[a.id] ?? -1)
-            if (difference) return difference
-          }
-          if (sort === 'running' || sort === 'smart') {
-            const running = (device: typeof a) =>
-              device.kind === 'managed' ? device.running : device.connection.state === 'ready'
-            const difference = Number(running(b)) - Number(running(a))
-            if (difference) return difference
-          }
-          const comparison =
-            a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id)
-          return sort === 'descending' ? -comparison : comparison
+      [
+        ...visibleApps,
+        ...(external?.devices ?? []).filter(device => matchesInventory(device, filters, userId)),
+        ...vmItems.filter(item => matchesInventory(item, filters, userId))
+      ].sort((a, b) => {
+        if (sort === 'recent') {
+          const difference = (openedAt[b.id] ?? -1) - (openedAt[a.id] ?? -1)
+          if (difference) return difference
         }
-      ),
-    [visibleApps, external, filters, userId, sort, openedAt]
+        if (sort === 'running' || sort === 'smart') {
+          const running = (device: typeof a) => {
+            if (device.kind === 'vm') return isVirtualMachineRunning(device.machine.state)
+            return device.kind === 'managed' ? device.running : device.connection.state === 'ready'
+          }
+          const difference = Number(running(b)) - Number(running(a))
+          if (difference) return difference
+        }
+        const comparison =
+          a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id)
+        return sort === 'descending' ? -comparison : comparison
+      }),
+    [visibleApps, external, vmItems, filters, userId, sort, openedAt]
   )
   const pageSize = 30
   const screenRatios = useDeviceScreenRatios()
   const managedRows = rows.filter(device => device.kind === 'managed')
   const externalRows = rows.filter(device => device.kind === 'external')
+  const vmRows = rows.filter(device => device.kind === 'vm')
   const groupPage = (key: string, count: number) => {
     // The gallery mounts only the rows near the viewport, so it shows every device on one page.
     if (gallery) return { start: 0, end: count, page: 1, total: 1, key }
@@ -109,10 +187,11 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
   }
   const managedPage = groupPage('page', managedRows.length)
   const externalPage = groupPage('externalPage', externalRows.length)
+  const vmPage = groupPage('vmPage', vmRows.length)
   const searchDevices = (searchText: string) => {
     const query = searchText.trim()
     const scope = { ...filters, query }
-    const candidates = query ? [...allApps, ...(external?.devices ?? [])] : rows
+    const candidates = query ? [...allApps, ...(external?.devices ?? []), ...vmItems] : rows
     return candidates
       .filter(device => matchesInventory(device, scope, userId))
       .map(device => {
@@ -121,6 +200,9 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
         const keywords = [device.id]
         if (device.kind === 'managed') {
           keywords.push(device.apkLabel ?? '', device.apkPackageName ?? '', device.ownerDisplayName ?? '')
+        }
+        if (device.kind === 'vm') {
+          keywords.push(device.machine.name, device.machine.note, ...device.machine.tags, device.ownerDisplayName ?? '')
         }
         return {
           key: href,
@@ -139,14 +221,11 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
       value === 'all' ||
       (name === 'sort' && value === defaultSort) ||
       (name === 'view' && value === 'gallery') ||
-      ((name === 'page' || name === 'externalPage') && value === '1')
+      (pageKeys.has(name) && value === '1')
     )
       url.searchParams.delete(name)
     else url.searchParams.set(name, value)
-    if (name !== 'page' && name !== 'externalPage') {
-      url.searchParams.delete('page')
-      url.searchParams.delete('externalPage')
-    }
+    if (!pageKeys.has(name)) for (const key of pageKeys) url.searchParams.delete(key)
     window.history.replaceState({ deviceInventoryScroll: 0 }, '', url)
   }
   useLayoutEffect(() => {
@@ -178,10 +257,13 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
       {retrying ? t('retrying') : t('retry')}
     </Button>
   )
-  const unavailable = managedUnavailable || externalError
+  const failures = [managedUnavailable, externalError, vmUnavailable].filter(Boolean).length
+  const unavailable = failures > 0
   let unavailableTitle = t('unavailable.external')
-  if (managedUnavailable) unavailableTitle = externalError ? t('unavailable.all') : t('unavailable.managed')
-  const hasInventory = hasApps || (external?.devices.length ?? 0) > 0
+  if (failures > 1) unavailableTitle = t('unavailable.all')
+  else if (managedUnavailable) unavailableTitle = t('unavailable.managed')
+  else if (vmUnavailable) unavailableTitle = t('unavailable.vm')
+  const hasInventory = hasApps || (external?.devices.length ?? 0) > 0 || vmItems.length > 0
   const firstUse = !hasInventory && !unavailable
   let emptyDescription = t('empty.description')
   if (add?.href === '/machines/new/android') emptyDescription = t('empty.descriptionAny')
@@ -189,7 +271,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
   else if (add) emptyDescription = t('empty.descriptionExternal')
   const resetFilters = (includeSearch = false) => {
     const url = new URL(window.location.href)
-    for (const key of ['source', 'status', 'owner', 'sort', 'page', 'externalPage']) url.searchParams.delete(key)
+    for (const key of ['source', 'status', 'owner', 'host', 'tag', 'sort', ...pageKeys]) url.searchParams.delete(key)
     if (includeSearch) url.searchParams.delete('q')
     window.history.replaceState(null, '', url)
   }
@@ -200,10 +282,112 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
     if (namesSeen.has(folded)) duplicateNames.add(folded)
     namesSeen.add(folded)
   }
+  const managing = c.isManaging || vmManaging
+  const vmBulkWorking = vmBulkRunning
+  const vmTarget = (item: VirtualMachineListItem) => ({ hostId: item.machine.hostId, uuid: item.machine.uuid })
+  const requestVmAction = (item: VirtualMachineListItem, action: VirtualMachineLifecycleAction) => {
+    if (action === 'force-off' || action === 'reset') setConfirming({ item, action })
+    else void vmRunner.run(vmTarget(item), action)
+  }
+  const toggleVmSelected = (id: string) =>
+    setVmSelectedIds(current => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  const startVmManaging = (id?: string) => {
+    setVmSelectedIds(new Set(id ? [id] : []))
+    setVmManaging(true)
+    c.startManaging()
+  }
+  const exitManaging = () => {
+    c.exitManageMode()
+    setVmManaging(false)
+    setVmSelectedIds(new Set())
+  }
+  // The managed selection ends on its own after a bulk action; the machine selection ends with it.
+  const wasManaging = useRef(false)
+  useEffect(() => {
+    if (wasManaging.current && !c.isManaging) {
+      setVmManaging(false)
+      setVmSelectedIds(new Set())
+    }
+    wasManaging.current = c.isManaging
+  }, [c.isManaging])
+  const vmSelected = vmRows.filter(item => vmSelectedIds.has(item.id))
+  const vmOnHost = (item: VirtualMachineListItem) => isVirtualMachineHostCurrent(item.host)
+  const vmStartable = vmAbilities?.start
+    ? vmSelected.filter(item => vmOnHost(item) && isVirtualMachineStartable(item.machine.state))
+    : []
+  const vmShutdownable = vmAbilities?.stop
+    ? vmSelected.filter(item => vmOnHost(item) && isVirtualMachineRunning(item.machine.state))
+    : []
+  const runVmBulk = async (action: 'start' | 'shutdown', items: VirtualMachineListItem[]) => {
+    if (items.length === 0 || vmBulkRunning) return
+    setVmBulkRunning(true)
+    try {
+      const results = await Promise.allSettled(items.map(item => vmRunner.run(vmTarget(item), action)))
+      const failed = items.filter((_, index) => {
+        const result = results[index]
+        return result.status === 'rejected' || !result.value.ok
+      })
+      setVmSelectedIds(new Set(failed.map(item => item.id)))
+      if (failed.length === 0 && c.selectionCount === 0) exitManaging()
+    } finally {
+      setVmBulkRunning(false)
+    }
+  }
+  const machineSelection =
+    vmAbilities && vmRows.length > 0
+      ? {
+          canStart: vmAbilities.start,
+          canShutdown: vmAbilities.stop,
+          startableCount: vmStartable.length,
+          shutdownableCount: vmShutdownable.length,
+          selectionCount: vmSelected.length,
+          allSelected: vmSelected.length === vmRows.length,
+          working: vmBulkRunning,
+          onStart: () => void runVmBulk('start', vmStartable),
+          onShutdown: () => void runVmBulk('shutdown', vmShutdownable),
+          onSelectAll: () => setVmSelectedIds(new Set(vmRows.map(item => item.id))),
+          onClear: () => setVmSelectedIds(new Set())
+        }
+      : undefined
   const renderDevice = (device: (typeof rows)[number]) => {
     const owned = device.ownerUserId === userId
     const primary = deviceAction(device, access)
     const identifier = duplicateNames.has(device.name.toLocaleLowerCase()) ? device.id.slice(-8) : undefined
+    if (device.kind === 'vm' && vmAbilities) {
+      const target = vmTarget(device)
+      const selection = managing
+        ? { selected: vmSelectedIds.has(device.id), onToggle: () => toggleVmSelected(device.id) }
+        : undefined
+      const props = {
+        item: device,
+        abilities: vmAbilities,
+        busy: vmRunner.pending(target) !== undefined || vmBulkWorking,
+        shuttingDown: vmRunner.shutdownInFlight(target),
+        selection,
+        onAction: (action: VirtualMachineLifecycleAction) => requestVmAction(device, action)
+      }
+      if (!gallery)
+        return (
+          <VirtualMachineInventoryRow
+            key={device.id}
+            showOwner={managed.canFilterByOwner}
+            {...props}
+          />
+        )
+      return (
+        <VirtualMachineInventoryTile
+          key={device.id}
+          identifier={identifier}
+          onSelect={vmAbilities.start || vmAbilities.stop ? () => startVmManaging(device.id) : undefined}
+          {...props}
+        />
+      )
+    }
+    if (device.kind === 'vm') return null
     if (!gallery)
       return (
         <InventoryRow
@@ -225,7 +409,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
           canPreview={!!external?.canPreview}
           identifier={identifier}
           primaryAction={primary.href ? { label: text.action(primary.action), href: primary.href } : undefined}
-          inactive={c.isManaging}
+          inactive={managing}
         />
       )
     const match = text.packageMatch(packageMatch(device, filters.query))
@@ -258,10 +442,13 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
   const galleryItems = (devices: typeof rows) =>
     devices.map(device => ({
       key: device.kind + ':' + device.id,
-      ratio: resolveDeviceScreenRatio(
-        screenRatios[device.id],
-        device.kind === 'managed' ? device.displaySize : device.connection.displaySize
-      ),
+      ratio:
+        device.kind === 'vm'
+          ? virtualMachineTileRatio
+          : resolveDeviceScreenRatio(
+              screenRatios[device.id],
+              device.kind === 'managed' ? device.displaySize : device.connection.displaySize
+            ),
       node: renderDevice(device)
     }))
   const pagination = (label: string, { page, total, key }: typeof managedPage) =>
@@ -289,11 +476,34 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
         </Button>
       </nav>
     )
+  const hostChoices = {
+    all: t('filters.host.all'),
+    ...Object.fromEntries((liveList?.hosts ?? []).map(host => [host.hostId, host.name]))
+  }
+  const tagChoices = {
+    all: t('filters.tag.all'),
+    ...Object.fromEntries([...new Set(vmItems.flatMap(item => item.machine.tags))].sort().map(tag => [tag, tag]))
+  }
+  const withoutChoices = (choices: Record<string, string>, omitted: string[]) =>
+    Object.fromEntries(Object.entries(choices).filter(([id]) => !omitted.includes(id)))
+  const sourceChoices = withoutChoices(text.choices.source, [
+    ...(external || externalError ? [] : ['external']),
+    ...(vmShown ? [] : ['vm'])
+  ])
+  const statusChoices = withoutChoices(text.choices.status, vmShown ? [] : ['paused'])
   const filterDefinitions = [
-    ...(external || externalError
-      ? [{ label: t('filters.source.label'), param: 'source', value: filters.source, choices: text.choices.source }]
+    ...(external || externalError || vmShown
+      ? [{ label: t('filters.source.label'), param: 'source', value: filters.source, choices: sourceChoices }]
       : []),
-    { label: t('filters.status.label'), param: 'status', value: filters.status, choices: text.choices.status },
+    { label: t('filters.status.label'), param: 'status', value: filters.status, choices: statusChoices },
+    ...(vmItems.length > 0
+      ? [
+          { label: t('filters.host.label'), param: 'host', value: filters.host, choices: hostChoices },
+          ...(Object.keys(tagChoices).length > 1
+            ? [{ label: t('filters.tag.label'), param: 'tag', value: filters.tag, choices: tagChoices }]
+            : [])
+        ]
+      : []),
     ...(managed.canFilterByOwner
       ? [{ label: t('filters.owner.label'), param: 'owner', value: filters.owner, choices: text.choices.owner }]
       : []),
@@ -347,7 +557,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
             (hasInventory ? (
               <Notice
                 tone='warning'
-                title={managedUnavailable && externalError ? t('unavailable.refreshFailed') : unavailableTitle}
+                title={failures > 1 ? t('unavailable.refreshFailed') : unavailableTitle}
                 description={t('unavailable.partialDescription')}
                 actions={retryButton}
               />
@@ -369,6 +579,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
               administrator={external.administrator}
             />
           )}
+          {vmShown && <HostReadStatusNotices hosts={liveList?.hosts ?? []} />}
           {firstUse && (
             <StateView
               scope='grid'
@@ -385,28 +596,30 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
       </PageContent>
     </StandardPage>
   )
-  const canSelect = managedRows.length > 0 && (managed.canStart || managed.canStop || managed.canDelete)
+  const canSelectManaged = managedRows.length > 0 && (managed.canStart || managed.canStop || managed.canDelete)
+  const canSelectVms = vmRows.length > 0 && !!vmAbilities && (vmAbilities.start || vmAbilities.stop)
+  const canSelect = canSelectManaged || canSelectVms
   const selectionBar = (heading: ReactNode) => (
     <DataGridSelectionBar
-      active={c.isManaging}
-      count={c.selectionCount}
+      active={managing}
+      count={c.selectionCount + vmSelected.length}
       heading={heading}
       idle={null}
       toggle={
         <Button
-          variant={c.isManaging ? 'ghost' : 'outline'}
+          variant={managing ? 'ghost' : 'outline'}
           size='sm'
-          aria-label={c.isManaging ? t('selection.done') : t('selection.selectManaged')}
-          aria-pressed={c.isManaging}
-          disabled={c.isBulkWorking}
-          onClick={c.isManaging ? c.exitManageMode : () => c.startManaging()}
+          aria-label={managing ? t('selection.done') : t('selection.selectMachines')}
+          aria-pressed={managing}
+          disabled={c.isBulkWorking || vmBulkRunning}
+          onClick={managing ? exitManaging : () => startVmManaging()}
         >
-          {!c.isManaging && <IconListCheck aria-hidden />}
-          {c.isManaging ? t('selection.done') : t('selection.select')}
+          {!managing && <IconListCheck aria-hidden />}
+          {managing ? t('selection.done') : t('selection.select')}
         </Button>
       }
     >
-      <AppsSelectionActions />
+      <AppsSelectionActions machines={machineSelection} />
     </DataGridSelectionBar>
   )
   return (
@@ -511,7 +724,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                 aria-label={t('sections.managed')}
                 className='grid min-w-0 gap-3'
               >
-                {canSelect ? (
+                {canSelectManaged ? (
                   selectionBar(<h2 className='font-medium'>{t('sections.managed')}</h2>)
                 ) : (
                   <h2 className='font-medium'>{t('sections.managed')}</h2>
@@ -537,6 +750,25 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                 {pagination(t('sections.external'), externalPage)}
               </section>
             )}
+            {!gallery && vmRows.length > 0 && (
+              <section
+                aria-label={t('sections.vm')}
+                className='grid min-w-0 gap-3'
+              >
+                {canSelectVms && !canSelectManaged ? (
+                  selectionBar(<h2 className='font-medium'>{t('sections.vm')}</h2>)
+                ) : (
+                  <h2 className='font-medium'>{t('sections.vm')}</h2>
+                )}
+                <ul
+                  aria-label={t('sections.vm')}
+                  className='divide-y divide-surface-border rounded-panel border border-surface-border bg-surface-panel'
+                >
+                  {vmRows.slice(vmPage.start, vmPage.end).map(renderDevice)}
+                </ul>
+                {pagination(t('sections.vm'), vmPage)}
+              </section>
+            )}
             {!rows.length && (
               <StateView
                 scope='grid'
@@ -555,6 +787,19 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
         renderPage(null, null)
       )}
       <AppsListBulkDialog />
+      <ConfirmVirtualMachineActionDialog
+        action={confirming?.action ?? null}
+        machineName={confirming?.item.name ?? ''}
+        pending={confirming ? vmRunner.pending(vmTarget(confirming.item)) !== undefined : false}
+        onOpenChange={open => {
+          if (!open) setConfirming(null)
+        }}
+        onConfirm={action => {
+          if (!confirming) return
+          const { item } = confirming
+          void vmRunner.run(vmTarget(item), action).then(() => setConfirming(null))
+        }}
+      />
     </AppsListProvider>
   )
 }

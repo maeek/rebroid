@@ -140,6 +140,7 @@
     "actionsFor": "Działania dla: {label}",
     "viewDevice": "Wyświetl urządzenie",
     "openDevice": "Otwórz urządzenie",
+    "openMachine": "Otwórz maszynę",
     "connection": "Połączenie",
     "configuration": "Konfiguracja",
     "start": "Uruchom aplikację",

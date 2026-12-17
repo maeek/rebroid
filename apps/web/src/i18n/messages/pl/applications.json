@@ -860,11 +860,12 @@
     "refresh": "Odśwież urządzenia",
     "retry": "Spróbuj ponownie",
     "retrying": "Ponawianie…",
-    "count": "{count, plural, one {# urządzenie} few {# urządzenia} many {# urządzeń} other {# urządzenia}}",
-    "countAvailable": "{count, plural, one {# urządzenie w dostępnych wynikach} few {# urządzenia w dostępnych wynikach} many {# urządzeń w dostępnych wynikach} other {# urządzenia w dostępnych wynikach}}",
+    "count": "{count, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}}",
+    "countAvailable": "{count, plural, one {# maszyna w dostępnych wynikach} few {# maszyny w dostępnych wynikach} many {# maszyn w dostępnych wynikach} other {# maszyny w dostępnych wynikach}}",
     "source": {
       "managed": "Urządzenie wirtualne",
-      "external": "Zewnętrzne"
+      "external": "Zewnętrzne",
+      "vm": "Maszyna wirtualna"
     },
     "packageMatch": {
       "apk": "APK · {value}",
@@ -888,26 +889,28 @@
     },
     "sections": {
       "managed": "Urządzenia wirtualne",
-      "external": "Urządzenia zewnętrzne"
+      "external": "Urządzenia zewnętrzne",
+      "vm": "Maszyny wirtualne"
     },
     "selection": {
       "done": "Gotowe",
       "select": "Zaznacz",
-      "selectManaged": "Zaznacz urządzenia wirtualne"
+      "selectMachines": "Zaznacz maszyny"
     },
     "search": {
-      "placeholder": "Szukaj urządzeń",
-      "label": "Szukaj po nazwie urządzenia, APK lub pakiecie"
+      "placeholder": "Szukaj maszyn",
+      "label": "Szukaj po nazwie, tagu, notatce, APK lub pakiecie"
     },
     "filters": {
       "button": "Filtruj i sortuj",
       "title": "Filtruj i sortuj urządzenia",
       "description": "Zmiany są stosowane od razu.",
       "source": {
-        "label": "Zarządzanie",
+        "label": "Rodzaj",
         "all": "Wszystkie źródła",
         "managed": "Urządzenie wirtualne",
-        "external": "Zewnętrzne"
+        "external": "Zewnętrzne",
+        "vm": "Maszyna wirtualna"
       },
       "status": {
         "label": "Stan",
@@ -918,7 +921,8 @@
         "error": "Wymaga uwagi",
         "ready": "Zweryfikowane i połączone",
         "disconnected": "Rozłączone",
-        "verification": "Wymaga weryfikacji"
+        "verification": "Wymaga weryfikacji",
+        "paused": "Wstrzymane lub uśpione"
       },
       "owner": {
         "label": "Własność",
@@ -938,6 +942,14 @@
         "label": "Widok",
         "gallery": "Galeria",
         "list": "Lista"
+      },
+      "host": {
+        "label": "Host",
+        "all": "Wszystkie hosty"
+      },
+      "tag": {
+        "label": "Tag",
+        "all": "Wszystkie tagi"
       }
     },
     "pagination": {
@@ -951,8 +963,9 @@
       "managed": "Nie udało się wczytać urządzeń wirtualnych",
       "all": "Lista urządzeń jest niedostępna",
       "refreshFailed": "Nie udało się odświeżyć listy urządzeń",
-      "partialDescription": "Wyświetlane są dostępne urządzenia. Stan może być nieaktualny.",
-      "description": "Spróbuj ponownie wczytać listę urządzeń."
+      "partialDescription": "Wyświetlane są dostępne maszyny. Stan może być nieaktualny.",
+      "description": "Spróbuj ponownie wczytać listę urządzeń.",
+      "vm": "Nie udało się wczytać maszyn wirtualnych"
     },
     "empty": {
       "title": "Brak urządzeń",
@@ -993,6 +1006,21 @@
       "external": {
         "title": "Połącz istniejące urządzenie",
         "description": "Zarejestruj telefon z Androidem lub maszynę wirtualną, które już masz, a potem zweryfikuj połączenie."
+      }
+    },
+    "vm": {
+      "open": "Otwórz",
+      "select": "Zaznacz",
+      "selectNamed": "Zaznacz {name} ({id})",
+      "actionsFor": "Działania dla {name}",
+      "action": {
+        "start": "Uruchom",
+        "resume": "Wznów",
+        "shutdown": "Wyłącz",
+        "reboot": "Zrestartuj",
+        "pause": "Wstrzymaj",
+        "force-off": "Wymuś wyłączenie…",
+        "reset": "Zresetuj…"
       }
     }
   },
@@ -1347,12 +1375,13 @@
     },
     "selection": {
       "actions": "Działania",
-      "menuLabel": "Działania na zarządzanych urządzeniach",
+      "menuLabel": "Działania na maszynach",
       "start": "{count, plural, one {Uruchom # element} few {Uruchom # elementy} many {Uruchom # elementów} other {Uruchom # elementu}}",
       "stop": "{count, plural, one {Zatrzymaj # element} few {Zatrzymaj # elementy} many {Zatrzymaj # elementów} other {Zatrzymaj # elementu}}",
       "delete": "{count, plural, one {Usuń # element} few {Usuń # elementy} many {Usuń # elementów} other {Usuń # elementu}}",
       "selectAll": "Zaznacz wszystko",
-      "clearSelection": "Wyczyść zaznaczenie"
+      "clearSelection": "Wyczyść zaznaczenie",
+      "shutdown": "{count, plural, one {Wyłącz # maszynę} few {Wyłącz # maszyny} many {Wyłącz # maszyn} other {Wyłącz # maszyny}}"
     },
     "item": {
       "unknownOwner": "Nieznany właściciel",

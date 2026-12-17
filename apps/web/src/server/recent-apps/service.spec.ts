@@ -4,6 +4,7 @@ import { orchestratorAppCatalogClient } from '@/server/orchestrator/applications
 import { getCurrentUserContext } from '@/server/orchestrator/current-user'
 import { externalDeviceClient } from '@/server/orchestrator/external-devices/client'
 import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { orchestratorVirtualMachinesClient } from '@/server/orchestrator/virtual-machines/client'
 import { getVisibleOwnerDisplayNames } from '@/server/users/owner-display-names'
 import { listRecentlyOpenedApps, listVisibleRecentApps } from './service'
 import { listDismissedRecentAppIds, listStoredRecentApps } from './store'
@@ -16,6 +17,9 @@ vi.mock('@/server/orchestrator/applications/catalog-client', () => ({
 vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
 vi.mock('@/server/orchestrator/external-devices/client', () => ({ externalDeviceClient: { list: vi.fn() } }))
 vi.mock('@/server/orchestrator/features', () => ({ loadFeatureFlags: vi.fn() }))
+vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
+  orchestratorVirtualMachinesClient: { listMachines: vi.fn() }
+}))
 vi.mock('@/server/users/owner-display-names', async importOriginal => ({
   ...(await importOriginal<typeof import('@/server/users/owner-display-names')>()),
   getVisibleOwnerDisplayNames: vi.fn()
@@ -177,5 +181,96 @@ describe('authorized recent application reads', () => {
       { id: 'newest', ownerDisplayName: 'Operations', canStart: false, canStop: false, canClone: true },
       { id: 'older', ownerDisplayName: null, canStart: true, canStop: true, canClone: false }
     ])
+  })
+})
+
+describe('recent virtual machines', () => {
+  const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
+  const machine = {
+    hostId: 'lab-2',
+    uuid,
+    name: 'ci-runner',
+    state: 'running',
+    stateReason: 'booted',
+    ownerUserId: 'signed-in-user',
+    displayName: 'Build server',
+    icon: 'ubuntu',
+    tags: [],
+    note: ''
+  } as unknown as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>['machines'][number]
+  const host = { hostId: 'lab-2', name: 'Lab 2', kind: 'ssh', state: 'connected', available: true, stale: false }
+
+  beforeEach(async () => {
+    const user = await getCurrentUserContext()
+    vi.mocked(getCurrentUserContext).mockResolvedValue({
+      ...user,
+      permissions: { 'virtual-machines:view': true }
+    })
+    vi.mocked(loadFeatureFlags).mockResolvedValue({
+      revision: 1,
+      features: [{ key: 'feature.virtual-machines', effective: true }]
+    } as unknown as Awaited<ReturnType<typeof loadFeatureFlags>>)
+    vi.mocked(listStoredRecentApps).mockReturnValue([
+      { id: 'older', openedAt: 100 },
+      { id: `vm:lab-2:${uuid}`, openedAt: 200 },
+      { id: 'vm:lab-2:6f2c5d1a-3b8e-4c47-9a10-000000000000', openedAt: 150 }
+    ])
+    vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockResolvedValue({
+      hosts: [host],
+      machines: [machine]
+    } as unknown as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>)
+  })
+
+  it('lists machines the user can still see among the recent ones, in visit order, with their record', async () => {
+    const apps = await listRecentlyOpenedApps()
+    expect(apps.map(app => app.id)).toEqual([`vm:lab-2:${uuid}`, 'older'])
+    expect(apps[0]).toMatchObject({
+      name: 'Build server',
+      href: `/machines/vm/lab-2/${uuid}`,
+      status: 'running',
+      vm: { hostId: 'lab-2', hostName: 'Lab 2', icon: 'ubuntu', state: 'running', stale: false }
+    })
+    expect(orchestratorVirtualMachinesClient.listMachines).toHaveBeenCalledWith({
+      userId: 'signed-in-user',
+      scope: 'owner'
+    })
+  })
+
+  it('keeps machine ids away from the device catalog', async () => {
+    await listRecentlyOpenedApps()
+    expect(orchestratorAppCatalogClient.listApplicationNavigation).toHaveBeenCalledExactlyOnceWith({
+      ownerUserId: 'signed-in-user',
+      applicationIds: ['older'],
+      includeRunning: false
+    })
+  })
+
+  it('shows a machine without asking the device catalog when it is the only visit', async () => {
+    vi.mocked(listStoredRecentApps).mockReturnValue([{ id: `vm:lab-2:${uuid}`, openedAt: 200 }])
+    expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual([`vm:lab-2:${uuid}`])
+    expect(orchestratorAppCatalogClient.listApplicationNavigation).not.toHaveBeenCalled()
+  })
+
+  it('leaves machines out without the permission, with the feature off, and when the read fails', async () => {
+    const user = await getCurrentUserContext()
+    vi.mocked(getCurrentUserContext).mockResolvedValueOnce({ ...user, permissions: {} })
+    expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])
+    vi.mocked(loadFeatureFlags).mockResolvedValueOnce({ revision: 1, features: [] })
+    expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])
+    vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockRejectedValueOnce(new Error('down'))
+    expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])
+  })
+
+  it('marks machines of a stale host and leaves out unowned ones', async () => {
+    vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockResolvedValue({
+      hosts: [{ ...host, stale: true }],
+      machines: [machine]
+    } as unknown as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>)
+    expect((await listRecentlyOpenedApps())[0].vm?.stale).toBe(true)
+    vi.mocked(orchestratorVirtualMachinesClient.listMachines).mockResolvedValue({
+      hosts: [host],
+      machines: [{ ...machine, ownerUserId: null }]
+    } as unknown as Awaited<ReturnType<typeof orchestratorVirtualMachinesClient.listMachines>>)
+    expect((await listRecentlyOpenedApps()).map(app => app.id)).toEqual(['older'])
   })
 })

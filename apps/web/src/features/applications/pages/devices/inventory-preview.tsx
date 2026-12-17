@@ -1,13 +1,32 @@
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { DeviceInventory } from './device-inventory'
-import { inventoryPreviewExternal, inventoryPreviewManaged } from './inventory-preview-data'
+import {
+  inventoryPreviewExternal,
+  inventoryPreviewManaged,
+  inventoryPreviewVirtualMachineInventory
+} from './inventory-preview-data'
+import type { VirtualMachineInventory } from '@/shared/model/machines/virtual-machine-inventory'
 const owner = inventoryPreviewManaged.currentOwnerUserId
+const resolveVirtualMachines = (
+  value: VirtualMachineInventory | 'hidden' | 'ready' | 'outage',
+  admin: boolean
+): VirtualMachineInventory => {
+  if (value === 'ready') return inventoryPreviewVirtualMachineInventory({ admin })
+  if (value === 'outage') return { status: 'unavailable', abilities: virtualMachineAbilities({}, admin) }
+  return value === 'hidden' ? { status: 'hidden' } : value
+}
 export const InventoryPreview = ({
   partial = false,
   outage = false,
   empty = false,
   enrollOnly = false,
-  snapshots = false
+  snapshots = false,
+  virtualMachines = 'hidden',
+  admin = true
 }: {
+  /** `ready` lists a mixed inventory of machines, `outage` fails their read, `hidden` leaves them out. */
+  virtualMachines?: VirtualMachineInventory | 'hidden' | 'ready' | 'outage'
+  admin?: boolean
   empty?: boolean
   outage?: boolean
   partial?: boolean
@@ -15,6 +34,8 @@ export const InventoryPreview = ({
   snapshots?: boolean
 }) => (
   <DeviceInventory
+    live={false}
+    virtualMachines={resolveVirtualMachines(virtualMachines, admin)}
     managed={{
       ...inventoryPreviewManaged,
       orchestratorError: outage ? 'Unavailable' : null,

@@ -140,6 +140,7 @@
     "actionsFor": "Actions for {label}",
     "viewDevice": "View device",
     "openDevice": "Open device",
+    "openMachine": "Open machine",
     "connection": "Connection",
     "configuration": "Configuration",
     "start": "Start app",

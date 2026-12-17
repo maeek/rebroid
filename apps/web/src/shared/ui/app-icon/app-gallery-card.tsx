@@ -126,14 +126,16 @@ const AppGalleryLink = ({
           <IconCopy className='size-4' /> {launcher ? t('copyToMyDevices') : t('copyToMyApps')}
         </DropdownMenuItem>
       ) : null}
-      <DropdownMenuItem
-        asChild
-        className='gap-2'
-      >
-        <Link href={app.connectionHref ?? appResourceHref(app.id, 'configuration')}>
-          <IconSettings className='size-4' /> {app.connectionHref ? t('connection') : t('configuration')}
-        </Link>
-      </DropdownMenuItem>
+      {app.vm ? null : (
+        <DropdownMenuItem
+          asChild
+          className='gap-2'
+        >
+          <Link href={app.connectionHref ?? appResourceHref(app.id, 'configuration')}>
+            <IconSettings className='size-4' /> {app.connectionHref ? t('connection') : t('configuration')}
+          </Link>
+        </DropdownMenuItem>
+      )}
       {actions}
     </>
   )

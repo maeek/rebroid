@@ -19,7 +19,22 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAppsListContext } from './apps-list-context'
 
-export function AppsSelectionActions() {
+/** Virtual machines selected next to the managed devices; they join Start and add their own Shut down. */
+export type MachineSelectionActions = {
+  canStart: boolean
+  canShutdown: boolean
+  startableCount: number
+  shutdownableCount: number
+  selectionCount: number
+  allSelected: boolean
+  working: boolean
+  onStart: () => void
+  onShutdown: () => void
+  onSelectAll: () => void
+  onClear: () => void
+}
+
+export function AppsSelectionActions({ machines }: { machines?: MachineSelectionActions }) {
   const {
     allSelected,
     canStart,
@@ -35,6 +50,9 @@ export function AppsSelectionActions() {
     stoppableSelectedCount
   } = useAppsListContext()
   const t = useTranslations('applications.list.selection')
+  const working = isBulkWorking || machines?.working === true
+  const startCount = startableSelectedCount + (machines?.startableCount ?? 0)
+  const total = selectionCount + (machines?.selectionCount ?? 0)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -42,7 +60,7 @@ export function AppsSelectionActions() {
           type='button'
           variant='outline'
           size='sm'
-          disabled={isBulkWorking}
+          disabled={working}
         >
           {t('actions')}{' '}
           <IconChevronDown
@@ -52,16 +70,19 @@ export function AppsSelectionActions() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent aria-label={t('menuLabel')}>
-        {canStart && (
+        {(canStart || machines?.canStart) && (
           <DropdownMenuItem
-            disabled={isBulkWorking || startableSelectedCount === 0}
-            onSelect={() => openBulkAction('start')}
+            disabled={working || startCount === 0}
+            onSelect={() => {
+              if (startableSelectedCount > 0) openBulkAction('start')
+              machines?.onStart()
+            }}
           >
             <IconPlayerPlayFilled
               aria-hidden
               className='size-4'
             />{' '}
-            {t('start', { count: startableSelectedCount })}
+            {t('start', { count: startCount })}
           </DropdownMenuItem>
         )}
         {canStop && (
@@ -74,6 +95,18 @@ export function AppsSelectionActions() {
               className='size-4'
             />{' '}
             {t('stop', { count: stoppableSelectedCount })}
+          </DropdownMenuItem>
+        )}
+        {machines?.canShutdown && (
+          <DropdownMenuItem
+            disabled={working || machines.shutdownableCount === 0}
+            onSelect={machines.onShutdown}
+          >
+            <IconPlayerStopFilled
+              aria-hidden
+              className='size-4'
+            />{' '}
+            {t('shutdown', { count: machines.shutdownableCount })}
           </DropdownMenuItem>
         )}
         {canDelete && (
@@ -91,8 +124,11 @@ export function AppsSelectionActions() {
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          disabled={isBulkWorking || allSelected}
-          onSelect={selectAll}
+          disabled={working || (allSelected && (machines?.allSelected ?? true))}
+          onSelect={() => {
+            selectAll()
+            machines?.onSelectAll()
+          }}
         >
           <IconListCheck
             aria-hidden
@@ -101,8 +137,11 @@ export function AppsSelectionActions() {
           {t('selectAll')}
         </DropdownMenuItem>
         <DropdownMenuItem
-          disabled={isBulkWorking || selectionCount === 0}
-          onSelect={clearSelection}
+          disabled={working || total === 0}
+          onSelect={() => {
+            clearSelection()
+            machines?.onClear()
+          }}
         >
           <IconDeselect
             aria-hidden

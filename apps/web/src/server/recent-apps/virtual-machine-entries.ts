@@ -1,0 +1,67 @@
+import 'server-only'
+import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { loadFeatureFlags } from '@/server/orchestrator/features'
+import { orchestratorVirtualMachinesClient } from '@/server/orchestrator/virtual-machines/client'
+import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
+import {
+  parseVirtualMachineRecentId,
+  virtualMachineHref,
+  virtualMachineTileSize
+} from '@/shared/model/machines/virtual-machine-links'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import type { RecentApp } from '@/shared/contracts/recent-app'
+
+type User = Awaited<ReturnType<typeof getCurrentUserContext>>
+
+/**
+ * The virtual machines among a user's recent visits, as recent machines. A machine the user can no longer see, a
+ * feature that is off and a read that fails all leave the entries out, so a recent list never fails on them.
+ */
+export const listRecentVirtualMachines = async (
+  user: User,
+  visits: ReadonlyArray<{ id: string; openedAt: number }>
+): Promise<RecentApp[]> => {
+  const targets = visits.flatMap(visit => {
+    const target = parseVirtualMachineRecentId(visit.id)
+    return target ? [{ ...visit, ...target }] : []
+  })
+  if (targets.length === 0 || !virtualMachineAbilities(user.permissions, user.isPlatformAdmin).view) return []
+  const flags = await loadFeatureFlags()
+  if (!flags || !isFeatureEffective(flags, 'feature.virtual-machines')) return []
+  try {
+    const { hosts, machines } = await orchestratorVirtualMachinesClient.listMachines({
+      userId: user.ownerUserId,
+      scope: user.isPlatformAdmin ? 'all' : 'owner'
+    })
+    return targets.flatMap(({ id, openedAt, hostId, uuid }): RecentApp[] => {
+      const machine = machines.find(candidate => candidate.hostId === hostId && candidate.uuid === uuid)
+      if (!machine?.ownerUserId) return []
+      const host = hosts.find(candidate => candidate.hostId === hostId)
+      const running = machine.state === 'running' || machine.state === 'blocked'
+      return [
+        {
+          id,
+          name: virtualMachineName(machine),
+          openedAt,
+          href: virtualMachineHref(hostId, uuid),
+          status: running ? 'running' : 'stopped',
+          statusKey: running ? 'running' : 'stopped',
+          statusLabel: running ? 'Running' : 'Stopped',
+          displaySize: virtualMachineTileSize,
+          vm: {
+            hostId,
+            uuid,
+            hostName: host?.name ?? hostId,
+            icon: machine.icon,
+            state: machine.state,
+            stateReason: machine.stateReason,
+            stale: host?.stale ?? false
+          }
+        }
+      ]
+    })
+  } catch {
+    return []
+  }
+}

@@ -1,10 +1,14 @@
 import { isAppInProgress, isAppStartable } from '@/shared/model/applications/app-gallery-status'
 import { appResourceHref } from '@/shared/model/applications/app-resource-links'
 import { externalDeviceHref, externalDeviceViewerHref } from '@/shared/model/applications/external-device-links'
-import type { AppGalleryItem } from '@/shared/contracts/application-gallery'
+import {
+  virtualMachineSearchText,
+  type MachineListItem,
+  type VirtualMachineListItem
+} from '@/shared/model/machines/machine-list-item'
 import type { ExternalDevice, ExternalDeviceAvailability } from '@/shared/contracts/external-device'
 
-export type InventoryDevice = AppGalleryItem | ExternalDevice
+export type InventoryDevice = MachineListItem
 export type ExternalInventory = {
   devices: ExternalDevice[]
   availability: ExternalDeviceAvailability
@@ -16,8 +20,8 @@ export type ExternalInventory = {
 }
 /** Filter and sort choices by id; the page labels them as `applications.devices.filters.<filter>.<id>`. */
 export const inventoryChoices = {
-  source: ['all', 'managed', 'external'],
-  status: ['all', 'running', 'stopped', 'working', 'error', 'ready', 'disconnected', 'verification'],
+  source: ['all', 'managed', 'external', 'vm'],
+  status: ['all', 'running', 'paused', 'stopped', 'working', 'error', 'ready', 'disconnected', 'verification'],
   owner: ['all', 'mine', 'others'],
   sort: ['smart', 'name', 'descending', 'running', 'recent'],
   view: ['gallery', 'list']
@@ -32,12 +36,29 @@ export const readFilters = (params: Pick<URLSearchParams, 'get'>) => ({
   query: params.get('q')?.trim() ?? '',
   source: params.get('source') ?? 'all',
   status: params.get('status') ?? 'all',
-  owner: params.get('owner') ?? 'all'
+  owner: params.get('owner') ?? 'all',
+  /** A host id, or `all`. Only virtual machines have a host. */
+  host: params.get('host') ?? 'all',
+  /** A tag, or `all`. Only virtual machines have tags. */
+  tag: params.get('tag') ?? 'all'
 })
-export const titleForDevice = (device: InventoryDevice) =>
-  device.kind === 'managed' ? appResourceHref(device.id) : externalDeviceHref(device.id)
+export const titleForDevice = (device: InventoryDevice) => {
+  if (device.kind === 'vm') return device.href
+  return device.kind === 'managed' ? appResourceHref(device.id) : externalDeviceHref(device.id)
+}
+const virtualMachineStatusMatches = (device: VirtualMachineListItem, filter: string) => {
+  const { state } = device.machine
+  if (filter === 'running') return state === 'running' || state === 'blocked'
+  if (filter === 'paused') return state === 'paused' || state === 'suspended'
+  if (filter === 'stopped') return state === 'shutoff'
+  if (filter === 'working') return state === 'shutting-down'
+  if (filter === 'error') return state === 'crashed'
+  return false
+}
 const statusMatches = (device: InventoryDevice, filter: string) => {
   if (!isInventoryChoice('status', filter) || filter === 'all') return true
+  if (device.kind === 'vm') return virtualMachineStatusMatches(device, filter)
+  if (filter === 'paused') return false
   if (device.kind === 'managed')
     return filter === 'working' ? isAppInProgress(device.status, device.lifecycleStage) : device.status === filter
   const { state } = device.connection
@@ -58,16 +79,23 @@ export function packageMatch(device: InventoryDevice, query: string): PackageMat
   return null
 }
 export function matchesInventory(device: InventoryDevice, filters: ReturnType<typeof readFilters>, userId: string) {
-  const { source, status, owner, query } = filters
-  if ((source === 'external' || source === 'managed') && device.kind !== source) return false
+  const { source, status, owner, query, host, tag } = filters
+  if ((source === 'external' || source === 'managed' || source === 'vm') && device.kind !== source) return false
   if ((owner === 'mine' || owner === 'others') && (device.ownerUserId === userId) !== (owner === 'mine')) return false
+  if (host !== 'all' && (device.kind !== 'vm' || device.machine.hostId !== host)) return false
+  if (tag !== 'all' && (device.kind !== 'vm' || !device.machine.tags.includes(tag))) return false
   if (!statusMatches(device, status)) return false
+  if (!query) return true
+  const search = query.toLocaleLowerCase()
+  if (device.kind === 'vm')
+    return (
+      virtualMachineSearchText(device).includes(search) ||
+      !!device.ownerDisplayName?.toLocaleLowerCase().includes(search)
+    )
   return (
-    !query ||
     [device.name, device.id, device.kind === 'managed' ? device.ownerDisplayName : null].some(value =>
-      value?.toLocaleLowerCase().includes(query.toLocaleLowerCase())
-    ) ||
-    !!packageMatch(device, query)
+      value?.toLocaleLowerCase().includes(search)
+    ) || !!packageMatch(device, query)
   )
 }
 /** A device's primary action; the page labels it as `applications.devices.action.<action>`. */
@@ -78,6 +106,7 @@ export function deviceAction(
 ): { action: DeviceActionId; href: string | null } {
   const owned = device.ownerUserId === access.userId
   const detail = { action: 'details' as const, href: titleForDevice(device) }
+  if (device.kind === 'vm') return detail
   if (device.kind === 'managed') {
     if (!owned || isAppInProgress(device.status, device.lifecycleStage)) return detail
     if (device.status === 'running' && device.lifecycleStage === 'ready')

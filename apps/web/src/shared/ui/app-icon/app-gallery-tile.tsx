@@ -21,7 +21,9 @@ import {
   type DeviceFrameState
 } from '@/shared/ui/device-frame/device-frame'
 import { ExternalDeviceFrame, externalDeviceDetail } from '@/shared/ui/device-frame/external-device-frame'
+import { MachineIcon } from '@/shared/ui/machine-icon/machine-icon'
 import { EgressRouteKey } from '@/shared/ui/network/egress-route-key'
+import { VirtualMachineTile } from './virtual-machine-tile'
 import type { AndroidEgressRoute } from '@/shared/contracts/application'
 import type { RecentApp } from '@/shared/contracts/recent-app'
 
@@ -37,6 +39,7 @@ export type AppGalleryCardData = Pick<
   | 'canClone'
   | 'canViewSnapshot'
   | 'external'
+  | 'vm'
 > & {
   href?: string
   connectionHref?: string
@@ -49,6 +52,14 @@ export type AppGalleryCardData = Pick<
 }
 
 function RecentDeviceArtwork({ app }: { app: AppGalleryCardData }) {
+  if (app.vm)
+    return (
+      <MachineIcon
+        icon={app.vm.icon}
+        className='size-10'
+        glyphClassName='size-6'
+      />
+    )
   if (app.connectionHref) return <ExternalDeviceArtwork className='size-10' />
   return (
     <AppIcon
@@ -193,6 +204,13 @@ export function VirtualDeviceTile({ app }: { app?: AppGalleryCardData }) {
         <Skeleton className='mt-2.5 h-4 w-20 max-w-full' />
         <Skeleton className='mt-1.5 h-3 w-14 max-w-full' />
       </div>
+    )
+  if (app.vm)
+    return (
+      <VirtualMachineTile
+        name={app.name}
+        vm={app.vm}
+      />
     )
   if (app.external)
     return (

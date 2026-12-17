@@ -131,6 +131,11 @@ import { WorkspaceSearchPreview } from './workspace-search-preview'
 
 export const dynamic = 'force-dynamic'
 
+const virtualMachinesPreview: Record<string, 'ready' | 'outage'> = {
+  'device-inventory-vm': 'ready',
+  'device-inventory-vm-outage': 'outage'
+}
+
 export default async function SkeletonContractPage({
   searchParams
 }: {
@@ -295,7 +300,9 @@ export default async function SkeletonContractPage({
     editor === 'device-inventory-outage' ||
     editor === 'device-inventory-empty' ||
     editor === 'device-inventory-empty-partial' ||
-    editor === 'device-inventory-snapshot'
+    editor === 'device-inventory-snapshot' ||
+    editor === 'device-inventory-vm' ||
+    editor === 'device-inventory-vm-outage'
   )
     return (
       <ConsoleShellPreview
@@ -305,9 +312,10 @@ export default async function SkeletonContractPage({
       >
         <InventoryPreview
           empty={editor.startsWith('device-inventory-empty')}
-          outage={editor.endsWith('-outage')}
+          outage={editor === 'device-inventory-outage'}
           partial={editor === 'device-inventory-empty-partial'}
           snapshots={editor === 'device-inventory-snapshot'}
+          virtualMachines={virtualMachinesPreview[editor] ?? 'hidden'}
         />
       </ConsoleShellPreview>
     )
