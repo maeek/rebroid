@@ -1,0 +1,226 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { getCurrentUserContext } from '@/server/orchestrator/current-user'
+import { requireFeature } from '@/server/orchestrator/features'
+import { OrchestratorRequestError } from '@/server/orchestrator/request'
+import { orchestratorVirtualMachinesClient as client } from '@/server/orchestrator/virtual-machines/client'
+import { GET as getNetworks } from './hosts/[hostId]/networks/route'
+import { GET as getPublicKey } from './hosts/[hostId]/public-key/route'
+import { GET as getHost } from './hosts/[hostId]/route'
+import { GET as getVolumes } from './hosts/[hostId]/storage-pools/[poolUuid]/volumes/route'
+import { GET as getPools } from './hosts/[hostId]/storage-pools/route'
+import { GET as getHosts } from './hosts/route'
+import { GET as getMachine } from './machines/[hostId]/[uuid]/route'
+import { GET as getMachineXml } from './machines/[hostId]/[uuid]/xml/route'
+import { GET as getMachines } from './machines/route'
+import type { PermissionMap } from '@/shared/permissions/permissions'
+
+vi.mock('@/server/orchestrator/current-user', () => ({ getCurrentUserContext: vi.fn() }))
+vi.mock('@/server/orchestrator/features', () => ({ requireFeature: vi.fn() }))
+vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
+  orchestratorVirtualMachinesClient: {
+    listMachines: vi.fn(),
+    getMachine: vi.fn(),
+    getConsoleInfo: vi.fn(),
+    getMachineXml: vi.fn(),
+    listHosts: vi.fn(),
+    getHostPublicKey: vi.fn(),
+    listNetworks: vi.fn(),
+    listStoragePools: vi.fn(),
+    listVolumes: vi.fn()
+  }
+}))
+vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
+vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
+
+const hostId = 'local'
+const uuid = '0b8f8a1e-5d4c-4a8e-9a43-3f0c4c3ad111'
+const hostStatus = { hostId, name: 'Local', kind: 'local', state: 'connected', available: true, stale: false }
+const hardware = { disks: [{ target: 'vda' }], interfaces: [], graphics: [] }
+const consoleInfo = { vnc: { state: 'ready' } }
+
+const permissionMap = (...ids: string[]) => Object.fromEntries(ids.map(id => [id, true])) as PermissionMap
+const signInAs = (ownerUserId: string, permissions: PermissionMap, isPlatformAdmin = false) =>
+  vi
+    .mocked(getCurrentUserContext)
+    .mockResolvedValue({ ownerUserId, isPlatformAdmin, permissions, quotas: {} } as Awaited<
+      ReturnType<typeof getCurrentUserContext>
+    >)
+
+const get = (handler: (request: Request, context: { params: Promise<never> }) => Promise<Response>, params = {}) =>
+  handler(new Request('https://rebroid.example/api/bff/virtual-machines'), { params: Promise.resolve(params as never) })
+
+const machineParams = { hostId, uuid }
+const hostParams = { hostId }
+
+type Route = { name: string; call: () => Promise<Response>; permission: 'view' | 'view-backend-details' | 'admin' }
+const routes: Route[] = [
+  { name: 'machines', call: () => get(getMachines as never), permission: 'view' },
+  { name: 'machine', call: () => get(getMachine as never, machineParams), permission: 'view' },
+  { name: 'machine XML', call: () => get(getMachineXml as never, machineParams), permission: 'view-backend-details' },
+  { name: 'hosts', call: () => get(getHosts as never), permission: 'admin' },
+  { name: 'host', call: () => get(getHost as never, hostParams), permission: 'admin' },
+  { name: 'host public key', call: () => get(getPublicKey as never, hostParams), permission: 'admin' },
+  { name: 'networks', call: () => get(getNetworks as never, hostParams), permission: 'admin' },
+  { name: 'storage pools', call: () => get(getPools as never, hostParams), permission: 'admin' },
+  { name: 'volumes', call: () => get(getVolumes as never, { hostId, poolUuid: uuid }), permission: 'admin' }
+]
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.mocked(requireFeature).mockResolvedValue(undefined)
+  signInAs('admin-1', {}, true)
+  vi.mocked(client.listMachines).mockResolvedValue({ hosts: [hostStatus], machines: [] } as never)
+  vi.mocked(client.getMachine).mockResolvedValue({
+    host: hostStatus,
+    machine: { hostId, uuid, name: 'vm', ...hardware }
+  } as never)
+  vi.mocked(client.getConsoleInfo).mockResolvedValue(consoleInfo as never)
+  vi.mocked(client.getMachineXml).mockResolvedValue({ host: hostStatus, xml: '<domain/>' } as never)
+  vi.mocked(client.listHosts).mockResolvedValue([{ id: hostId, name: 'Local', kind: 'local', state: {} }] as never)
+  vi.mocked(client.getHostPublicKey).mockResolvedValue({ publicKey: 'ssh-ed25519 AAAA' } as never)
+  vi.mocked(client.listNetworks).mockResolvedValue({ host: hostStatus, networks: [] } as never)
+  vi.mocked(client.listStoragePools).mockResolvedValue({ host: hostStatus, pools: [] } as never)
+  vi.mocked(client.listVolumes).mockResolvedValue({ host: hostStatus, poolUuid: uuid, volumes: [] } as never)
+})
+
+describe.each(routes)('GET $name', ({ call, permission }) => {
+  it('answers 401 without a signed-in account and never calls the orchestrator', async () => {
+    vi.mocked(getCurrentUserContext).mockRejectedValue(
+      new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
+    )
+    expect((await call()).status).toBe(401)
+    expect(requireFeature).not.toHaveBeenCalled()
+    for (const read of Object.values(client)) expect(read).not.toHaveBeenCalled()
+  })
+
+  it('answers 403 without the permission', async () => {
+    signInAs('user-1', permissionMap('virtual-machines:open-console'))
+    expect((await call()).status).toBe(403)
+    for (const read of Object.values(client)) expect(read).not.toHaveBeenCalled()
+  })
+
+  it('answers 200 with the permission', async () => {
+    if (permission === 'admin') signInAs('admin-1', {}, true)
+    else signInAs('user-1', permissionMap('virtual-machines:view', `virtual-machines:${permission}`))
+    expect((await call()).status).toBe(200)
+  })
+})
+
+describe('feature flag', () => {
+  it('answers 404 for machine and inventory routes while the feature is off', async () => {
+    vi.mocked(requireFeature).mockRejectedValue(
+      new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
+    )
+    for (const { name, call } of routes.filter(route => !/^host(s| public key)?$/.test(route.name))) {
+      expect((await call()).status, name).toBe(404)
+    }
+    expect(requireFeature).toHaveBeenCalledWith('feature.virtual-machines', 'api')
+    for (const read of Object.values(client)) expect(read).not.toHaveBeenCalled()
+  })
+
+  it('keeps the host routes working so the first remote host can be added', async () => {
+    vi.mocked(requireFeature).mockRejectedValue(
+      new PublicActionError('Feature unavailable.', { code: 'not_found', status: 404 })
+    )
+    expect((await get(getHosts as never)).status).toBe(200)
+    expect((await get(getHost as never, hostParams)).status).toBe(200)
+    expect((await get(getPublicKey as never, hostParams)).status).toBe(200)
+    expect(requireFeature).not.toHaveBeenCalled()
+  })
+})
+
+describe('scope', () => {
+  it('reads as the owner for users and as all for administrators', async () => {
+    signInAs('user-1', permissionMap('virtual-machines:view'))
+    await get(getMachines as never)
+    expect(client.listMachines).toHaveBeenLastCalledWith({ userId: 'user-1', scope: 'owner' })
+
+    signInAs('admin-1', {}, true)
+    await get(getMachines as never)
+    expect(client.listMachines).toHaveBeenLastCalledWith({ userId: 'admin-1', scope: 'all' })
+  })
+
+  it('answers 404 for a machine outside the caller scope, as the orchestrator does', async () => {
+    signInAs('user-1', permissionMap('virtual-machines:view'))
+    vi.mocked(client.getMachine).mockRejectedValue(
+      new OrchestratorRequestError('Machine not found.', 404, 'request-id', { code: 'not_found' })
+    )
+    const response = await get(getMachine as never, machineParams)
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ ok: false, error: { code: 'not_found' } })
+  })
+
+  it('answers 404 for an unknown host', async () => {
+    expect((await get(getHost as never, { hostId: 'missing' })).status).toBe(404)
+  })
+})
+
+describe('machine detail', () => {
+  it('leaves out the hardware without view-backend-details', async () => {
+    signInAs('user-1', permissionMap('virtual-machines:view'))
+    const body = await (await get(getMachine as never, machineParams)).json()
+    expect(body.data.machine).toMatchObject({ uuid, name: 'vm' })
+    expect(body.data.machine).not.toHaveProperty('disks')
+    expect(body.data.machine).not.toHaveProperty('interfaces')
+    expect(body.data.machine).not.toHaveProperty('graphics')
+    expect(body.data.console).toEqual(consoleInfo)
+  })
+
+  it('includes the hardware with view-backend-details', async () => {
+    signInAs('user-1', permissionMap('virtual-machines:view', 'virtual-machines:view-backend-details'))
+    const body = await (await get(getMachine as never, machineParams)).json()
+    expect(body.data.machine.disks).toEqual(hardware.disks)
+  })
+
+  it('refuses an identifier that is not a machine UUID', async () => {
+    expect((await get(getMachine as never, { hostId, uuid: 'not-a-uuid' })).status).toBe(400)
+    expect(client.getMachine).not.toHaveBeenCalled()
+  })
+})
+
+describe('host public key', () => {
+  it('forwards the address list', async () => {
+    const request = new Request('https://rebroid.example/x?from=10.0.0.1,192.0.2.0/24')
+    await getPublicKey(request, { params: Promise.resolve(hostParams) })
+    expect(client.getHostPublicKey).toHaveBeenCalledWith(hostId, '10.0.0.1,192.0.2.0/24')
+  })
+
+  it('asks without addresses when none are given', async () => {
+    await get(getPublicKey as never, hostParams)
+    expect(client.getHostPublicKey).toHaveBeenCalledWith(hostId, undefined)
+  })
+})
+
+describe('error mapping', () => {
+  it('maps a host that is down to an unavailable answer and its own copy', async () => {
+    vi.mocked(client.listMachines).mockRejectedValue(
+      new OrchestratorRequestError('ssh: kvm1.internal refused', 503, 'request-id', {
+        code: 'host_unavailable',
+        retryable: true
+      })
+    )
+    const response = await get(getMachines as never)
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({
+      ok: false,
+      error: {
+        code: 'upstream_unavailable',
+        message: 'The host is unavailable.',
+        messageKey: 'errors.orchestrator.host_unavailable',
+        retryable: true
+      }
+    })
+  })
+
+  it('maps an unsupported request to a validation answer', async () => {
+    vi.mocked(client.getMachineXml).mockRejectedValue(
+      new OrchestratorRequestError('transient', 422, 'request-id', { code: 'unsupported' })
+    )
+    const response = await get(getMachineXml as never, machineParams)
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({
+      error: { code: 'validation', message: expect.stringContaining('not support') }
+    })
+  })
+})

@@ -108,7 +108,16 @@
     "restore_preflight_unavailable": "Ta kontrola przywracania wygasła albo już została użyta. Sprawdź kopię zapasową ponownie, a następnie ją przywróć.",
     "restore_requires_supervisor": "Ta instalacja nie może być przywracana z konsoli. Użyj przywracania z wiersza poleceń na zatrzymanym stosie.",
     "upstream_error": "Usługa platformy jest niedostępna. Spróbuj ponownie lub poproś administratora platformy o sprawdzenie stanu usług.",
-    "unavailable": "Usługa platformy jest niedostępna. Spróbuj ponownie lub poproś administratora platformy o sprawdzenie stanu usług."
+    "unavailable": "Usługa platformy jest niedostępna. Spróbuj ponownie lub poproś administratora platformy o sprawdzenie stanu usług.",
+    "open_machine_quota_exceeded": "Osiągnięto limit otwartych maszyn.",
+    "console_unavailable_state": "Konsola jest niedostępna w obecnym stanie maszyny.",
+    "console_setup_required": "Maszyna wymaga konfiguracji konsoli, zanim konsola się otworzy.",
+    "console_restart_required": "Konfiguracja konsoli zaczyna działać przy następnym uruchomieniu maszyny.",
+    "console_unreachable": "Nie udało się połączyć z konsolą na hoście.",
+    "console_session_limit": "Maszyna osiągnęła limit otwartych konsol.",
+    "console_forwarding_refused": "Host odmówił przekazania połączenia z konsolą.",
+    "host_unavailable": "Host jest niedostępny.",
+    "unsupported": "Host lub maszyna tego nie obsługuje."
   },
   "external": {
     "quotaReached": "Osiągnięto limit otwartych urządzeń. Najpierw rozłącz albo zatrzymaj urządzenie.",

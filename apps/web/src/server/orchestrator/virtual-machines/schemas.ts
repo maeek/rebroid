@@ -1,0 +1,239 @@
+import { z } from 'zod'
+import { contractObject } from '../response-schema'
+import type {
+  HostReadStatus,
+  VirtualMachineConsoleInfo,
+  VirtualMachineHost,
+  VirtualMachineHostPublicKey,
+  VirtualMachineList,
+  VirtualMachineNetworkList,
+  VirtualMachineSummary,
+  VirtualMachineStoragePoolList,
+  VirtualMachineVolumeList,
+  VirtualMachineXml
+} from '@/shared/contracts/virtual-machines'
+import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
+
+type Schemas = OrchestratorApiSchemas
+
+const hostStateName = z.enum(['disabled', 'connecting', 'connected', 'unreachable', 'unsupported', 'host-key-changed'])
+const hostKind = z.enum(['local', 'ssh'])
+
+const warningSchema = z.object({ code: z.literal('xml-unreadable'), message: z.string() })
+
+const hostReadStatusSchema = contractObject<HostReadStatus>()({
+  hostId: z.string(),
+  name: z.string(),
+  kind: hostKind,
+  state: hostStateName,
+  available: z.boolean(),
+  stale: z.boolean(),
+  refreshedAt: z.string().nullable()
+})
+
+const machineSummarySchema = contractObject<VirtualMachineSummary>()({
+  hostId: z.string(),
+  uuid: z.string(),
+  name: z.string(),
+  state: z.enum(['running', 'blocked', 'paused', 'shutting-down', 'shutoff', 'crashed', 'suspended', 'unknown']),
+  stateReason: z.string() as z.ZodType<VirtualMachineSummary['stateReason']>,
+  vcpus: z.number().nullable(),
+  memoryBytes: z.number().nullable(),
+  firmware: z.object({ type: z.enum(['bios', 'uefi']), secureBoot: z.boolean() }).nullable(),
+  autostart: z.boolean(),
+  persistent: z.boolean(),
+  ownerUserId: z.string().nullable(),
+  warning: warningSchema.optional(),
+  tags: z.array(z.string()),
+  note: z.string()
+})
+
+export const machineListSchema = contractObject<VirtualMachineList>()({
+  hosts: z.array(hostReadStatusSchema),
+  machines: z.array(machineSummarySchema)
+})
+
+const diskSchema = z.object({
+  target: z.string(),
+  bus: z.string().nullable(),
+  device: z.enum(['disk', 'cdrom', 'floppy', 'lun']),
+  source: z
+    .object({
+      kind: z.enum(['file', 'block', 'directory', 'volume', 'network', 'other']),
+      path: z.string().optional(),
+      pool: z.string().optional(),
+      volume: z.string().optional(),
+      protocol: z.string().optional(),
+      name: z.string().nullable().optional()
+    })
+    .nullable()
+})
+
+const interfaceSchema = z.object({
+  mac: z.string(),
+  model: z.string().nullable(),
+  attachment: z.object({
+    kind: z.enum(['network', 'bridge', 'direct', 'other']),
+    network: z.string().optional(),
+    bridge: z.string().optional(),
+    device: z.string().optional(),
+    type: z.string().optional()
+  })
+})
+
+const graphicsSchema = z.object({
+  type: z.string(),
+  listen: z.object({
+    kind: z.enum(['address', 'socket', 'network', 'none']),
+    address: z.string().optional(),
+    port: z.number().nullable().optional(),
+    path: z.string().nullable().optional(),
+    network: z.string().optional()
+  })
+})
+
+/** The orchestrator's machine detail: the BFF removes the hardware before an account without the permission sees it. */
+export const machineDetailResponseSchema = contractObject<Schemas['MachineDetailResponseDto']>()({
+  host: hostReadStatusSchema,
+  machine: machineSummarySchema.and(
+    z.object({ disks: z.array(diskSchema), interfaces: z.array(interfaceSchema), graphics: z.array(graphicsSchema) })
+  )
+})
+
+const keyboardLayout = z.enum(['us', 'gb', 'de', 'fr', 'es', 'it', 'pl', 'se', 'ch-de'])
+const automationSchema = z.object({ automation: z.enum(['idle', 'active']), viewerInput: z.enum(['allow', 'block']) })
+
+export const machineConsoleInfoSchema = contractObject<VirtualMachineConsoleInfo>()({
+  vnc: z.object({
+    state: z.enum(['ready', 'restart-required', 'setup-required', 'unreachable']),
+    reason: z.enum(['no-vnc', 'tcp-listen', 'not-shared', 'outside-mounts']).nullable(),
+    hasPassword: z.boolean().nullable()
+  }),
+  pointer: z.enum(['tablet', 'relative-only']),
+  clipboard: z.object({
+    state: z.enum(['agent-connected', 'agent-disconnected', 'unavailable']),
+    reason: z.enum(['no-channel', 'spice-agent-channel', 'host-too-old']).nullable()
+  }),
+  keyboardLayout,
+  automation: automationSchema
+})
+
+export const machineXmlSchema = contractObject<VirtualMachineXml>()({
+  host: hostReadStatusSchema,
+  xml: z.string()
+})
+
+const hostStateSchema = z.object({
+  state: hostStateName,
+  since: z.string().optional(),
+  reason: z.object({ code: z.string(), message: z.string() }).optional(),
+  info: z
+    .object({ hostname: z.string(), libvirtVersion: z.string(), qemuVersion: z.string(), kvm: z.boolean() })
+    .optional()
+})
+
+const hostSchema = contractObject<VirtualMachineHost>()({
+  id: z.string(),
+  name: z.string(),
+  kind: hostKind,
+  state: hostStateSchema,
+  remote: z
+    .object({
+      address: z.string(),
+      port: z.number(),
+      username: z.string(),
+      enabled: z.boolean(),
+      poolSize: z.number(),
+      pinnedFingerprint: z.string().nullable(),
+      presentedFingerprint: z.string().nullable()
+    })
+    .optional()
+})
+
+export const hostListSchema = z.array(hostSchema)
+
+export const hostPublicKeySchema = contractObject<VirtualMachineHostPublicKey>()({
+  publicKey: z.string(),
+  authorizedKey: z.string(),
+  suggestedSshdConfig: z.string(),
+  pending: z.boolean()
+})
+
+export const networkListSchema = contractObject<VirtualMachineNetworkList>()({
+  host: hostReadStatusSchema,
+  networks: z.array(
+    contractObject<Schemas['NetworkDto']>()({
+      hostId: z.string(),
+      uuid: z.string(),
+      name: z.string(),
+      state: z.enum(['active', 'inactive']),
+      autostart: z.boolean(),
+      forward: z
+        .enum(['isolated', 'nat', 'route', 'open', 'bridge', 'private', 'vepa', 'passthrough', 'hostdev', 'other'])
+        .nullable(),
+      bridge: z.string().nullable(),
+      ipRanges: z.array(
+        z.object({
+          family: z.enum(['ipv4', 'ipv6']),
+          address: z.string(),
+          prefix: z.number().nullable(),
+          dhcpRanges: z.array(z.object({ start: z.string(), end: z.string() }))
+        })
+      ),
+      warning: warningSchema.optional()
+    })
+  )
+})
+
+export const storagePoolListSchema = contractObject<VirtualMachineStoragePoolList>()({
+  host: hostReadStatusSchema,
+  pools: z.array(
+    contractObject<Schemas['StoragePoolDto']>()({
+      hostId: z.string(),
+      uuid: z.string(),
+      name: z.string(),
+      state: z.enum(['inactive', 'building', 'running', 'degraded', 'inaccessible']),
+      autostart: z.boolean(),
+      capacityBytes: z.number(),
+      allocationBytes: z.number(),
+      availableBytes: z.number(),
+      type: z
+        .enum([
+          'dir',
+          'fs',
+          'netfs',
+          'logical',
+          'disk',
+          'iscsi',
+          'iscsi-direct',
+          'scsi',
+          'mpath',
+          'rbd',
+          'gluster',
+          'zfs',
+          'vstorage',
+          'other'
+        ])
+        .nullable(),
+      path: z.string().nullable(),
+      warning: warningSchema.optional()
+    })
+  )
+})
+
+export const volumeListSchema = contractObject<VirtualMachineVolumeList>()({
+  host: hostReadStatusSchema,
+  poolUuid: z.string(),
+  volumes: z.array(
+    contractObject<Schemas['VolumeDto']>()({
+      hostId: z.string(),
+      poolUuid: z.string(),
+      name: z.string(),
+      format: z.string().nullable(),
+      capacityBytes: z.number().nullable(),
+      allocationBytes: z.number().nullable(),
+      warning: warningSchema.optional()
+    })
+  ),
+  refreshedAt: z.string().nullable()
+})

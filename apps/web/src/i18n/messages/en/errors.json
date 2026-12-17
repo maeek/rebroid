@@ -108,7 +108,16 @@
     "restore_preflight_unavailable": "This restore check has expired or was already used. Check the backup again, then restore.",
     "restore_requires_supervisor": "This deployment cannot restore from the console. Use the command-line restore against a stopped stack.",
     "upstream_error": "A platform service is unavailable. Try again, or ask a platform administrator to check service health.",
-    "unavailable": "A platform service is unavailable. Try again, or ask a platform administrator to check service health."
+    "unavailable": "A platform service is unavailable. Try again, or ask a platform administrator to check service health.",
+    "open_machine_quota_exceeded": "Open machine limit reached.",
+    "console_unavailable_state": "The console is not available in the machine's current state.",
+    "console_setup_required": "The machine needs console setup before its console can open.",
+    "console_restart_required": "Console setup applies at the machine's next start.",
+    "console_unreachable": "The console could not be reached on the host.",
+    "console_session_limit": "The machine has reached its limit of open consoles.",
+    "console_forwarding_refused": "The host refused to forward the console connection.",
+    "host_unavailable": "The host is unavailable.",
+    "unsupported": "The host or machine does not support that."
   },
   "external": {
     "quotaReached": "Open device limit reached. Disconnect or stop a device first.",
