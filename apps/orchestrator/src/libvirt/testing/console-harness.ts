@@ -29,7 +29,7 @@ const GUEST_KERNEL = '/opt/console-guest/vmlinuz';
 const GUEST_INITRD = '/opt/console-guest/initrd.img';
 const GUEST_CMDLINE = 'console=tty0 loglevel=0 vt.global_cursor_default=0';
 
-export const HOST_ID = 'console-local';
+const HOST_ID = 'console-local';
 
 const required = (name: string): string => {
   const value = process.env[name];
@@ -68,7 +68,7 @@ const channelXml = (spec: ConsoleContractSpec): string => {
 };
 
 /** A TCG guest on the q35 machine with the harness kernel, virtio-gpu and the devices `spec` asks for. */
-export const consoleDomainXml = (
+const consoleDomainXml = (
   name: string,
   uuid: string,
   spec: ConsoleContractSpec,

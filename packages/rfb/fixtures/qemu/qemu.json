@@ -34,11 +34,11 @@
       "messages": [
         {
           "offset": 0,
-          "length": 115172,
+          "length": 81936,
           "checkpoint": "prompt"
         },
         {
-          "offset": 115172,
+          "offset": 81936,
           "length": 83048,
           "checkpoint": "typed"
         }
@@ -49,11 +49,11 @@
       "messages": [
         {
           "offset": 0,
-          "length": 2271,
+          "length": 716,
           "checkpoint": "prompt"
         },
         {
-          "offset": 2271,
+          "offset": 716,
           "length": 804,
           "checkpoint": "typed"
         }
@@ -64,12 +64,12 @@
       "messages": [
         {
           "offset": 0,
-          "length": 1665,
+          "length": 440,
           "checkpoint": "prompt"
         },
         {
-          "offset": 1665,
-          "length": 122,
+          "offset": 440,
+          "length": 127,
           "checkpoint": "typed"
         }
       ]

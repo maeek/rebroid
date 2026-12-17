@@ -1,6 +1,13 @@
 {
   "readTextWithoutGuest": "rejected: RfbTimeoutError",
   "writeTextWithoutGuest": "rejected: RfbTimeoutError",
+  "firstUpdateEncodings": [
+    -308
+  ],
+  "firstUpdateExtendedDesktopSize": {
+    "reason": 0,
+    "status": 0
+  },
   "clipboardCapsFlags": 452984833,
   "clipboardCapsSizes": [
     0
