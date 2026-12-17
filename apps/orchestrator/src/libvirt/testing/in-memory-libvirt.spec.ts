@@ -1,6 +1,12 @@
+import { PassThrough } from 'node:stream';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostId } from '../contracts/libvirt-host';
 import { freshHostSeed, InMemoryLibvirt } from './in-memory-libvirt';
+import {
+  describeConsoleContract,
+  type ConsoleContractSpec,
+} from './console-contract';
+import { defaultFakeConsole, type FakeConsoleConfig } from './fake-console';
 import { describeInventoryContract } from './inventory-contract';
 import {
   describeInventoryEventsContract,
@@ -218,6 +224,148 @@ describe('InMemoryLibvirt scripting', () => {
         uuid: seed.machines[0].uuid,
       });
       await expect(fake.inventoryPort.listMachines('a')).resolves.toEqual([]);
+    });
+  });
+});
+
+const consoleOf = (spec: ConsoleContractSpec): FakeConsoleConfig => ({
+  ...defaultFakeConsole(),
+  ...spec,
+  password: spec.password ?? null,
+  clipboard: spec.clipboard ?? 'none',
+  tablet: spec.tablet ?? false,
+});
+
+describeConsoleContract('the in-memory fake', async () => {
+  const fake = new InMemoryLibvirt([{ id: 'h1', kind: 'local' }]);
+  return {
+    console: fake.consolePort,
+    lifecycle: fake.lifecyclePort,
+    hostId: 'h1',
+    unknownHostId: 'nope',
+    defineMachine: async (name, spec) => {
+      const uuid = fake.defineMachine('h1', { name });
+      fake.configureConsole('h1', uuid, consoleOf(spec));
+      return uuid;
+    },
+    redefineMachine: async (uuid, spec) =>
+      fake.configureConsole('h1', uuid, consoleOf(spec)),
+  };
+});
+
+describe('the in-memory fake: console scripting', () => {
+  const fixture = () => {
+    const fake = new InMemoryLibvirt([{ id: 'h1', kind: 'local' }]);
+    const uuid = fake.defineMachine('h1', { name: 'vm' });
+    const ref = { hostId: 'h1', uuid };
+    fake.configureConsole('h1', uuid, { vnc: 'socket', tablet: true });
+    return { fake, uuid, ref };
+  };
+
+  it("generates the socket path of a run in libvirt's directory", async () => {
+    const { fake, ref } = fixture();
+    await fake.lifecyclePort.start(ref);
+    const info = await fake.consolePort.getConsoleInfo(ref);
+    expect(info.vnc).toMatchObject({
+      socket: {
+        path: `/var/lib/libvirt/qemu/domain-${info.domainId}-vm/vnc.sock`,
+      },
+    });
+  });
+
+  it('keeps the run id through a reboot and pause', async () => {
+    const { fake, ref } = fixture();
+    await fake.lifecyclePort.start(ref);
+    const first = (await fake.consolePort.getConsoleInfo(ref)).domainId;
+    await fake.lifecyclePort.reboot(ref);
+    await fake.lifecyclePort.pause(ref);
+    expect((await fake.consolePort.getConsoleInfo(ref)).domainId).toBe(first);
+  });
+
+  it('reads the agent as connected once a guest opens it', async () => {
+    const { fake, uuid, ref } = fixture();
+    fake.configureConsole('h1', uuid, { clipboard: 'agent-disconnected' });
+    await fake.lifecyclePort.start(ref);
+    fake.changeLiveConsole('h1', uuid, { clipboard: 'agent-connected' });
+    expect((await fake.consolePort.getConsoleInfo(ref)).clipboard).toEqual({
+      state: 'agent-connected',
+    });
+  });
+
+  it('reports a host below libvirt 8.4 or QEMU 6.1 as too old for the clipboard', async () => {
+    const { fake, ref } = fixture();
+    fake.setHostVersions('h1', { libvirtVersion: '8.0.0' });
+    expect((await fake.consolePort.getConsoleInfo(ref)).clipboard).toEqual({
+      state: 'unavailable',
+      reason: 'host-too-old',
+    });
+  });
+
+  it('reports a local socket outside the mounts as unreachable and refuses to open it', async () => {
+    const { fake, uuid, ref } = fixture();
+    fake.configureConsole('h1', uuid, {
+      socketPath: '/run/elsewhere/vnc.sock',
+    });
+    await fake.lifecyclePort.start(ref);
+    const info = await fake.consolePort.getConsoleInfo(ref);
+    expect(info.vnc).toEqual({
+      state: 'unreachable',
+      reason: 'outside-mounts',
+    });
+    await expect(
+      fake.consolePort.openVnc(ref, info.domainId as number),
+    ).rejects.toMatchObject({ kind: 'Unsupported' });
+  });
+
+  it('hands out a stub Duplex pair that a test drives', async () => {
+    const { fake, ref } = fixture();
+    await fake.lifecyclePort.start(ref);
+    const domainId = (await fake.consolePort.getConsoleInfo(ref))
+      .domainId as number;
+    const { stream } = await fake.consolePort.openVnc(ref, domainId);
+    const [peer] = fake.vncPeers;
+    expect(peer).toMatchObject({ ref, domainId });
+
+    const fromServer = new Promise<string>((resolve) =>
+      stream.once('data', (chunk) => resolve(String(chunk))),
+    );
+    peer.server.write('RFB 003.008\n');
+    expect(await fromServer).toBe('RFB 003.008\n');
+
+    const fromClient = new Promise<string>((resolve) =>
+      peer.server.once('data', (chunk) => resolve(String(chunk))),
+    );
+    stream.write('RFB 003.008\n');
+    expect(await fromClient).toBe('RFB 003.008\n');
+
+    const closed = new Promise((resolve) => peer.server.once('close', resolve));
+    stream.destroy();
+    await closed;
+  });
+
+  it('lets a test plug in its own endpoints', async () => {
+    const { fake, ref } = fixture();
+    const own = new PassThrough();
+    fake.useVncEndpoints((request) => {
+      expect(request.ref).toEqual(ref);
+      return own;
+    });
+    await fake.lifecyclePort.start(ref);
+    const domainId = (await fake.consolePort.getConsoleInfo(ref))
+      .domainId as number;
+    expect((await fake.consolePort.openVnc(ref, domainId)).stream).toBe(own);
+  });
+
+  it('fails and holds console calls like the others', async () => {
+    const { fake, ref } = fixture();
+    fake.failNext('getConsoleInfo', new LibvirtAdapterError('ConnectionLost'));
+    await expect(fake.consolePort.getConsoleInfo(ref)).rejects.toMatchObject({
+      kind: 'ConnectionLost',
+    });
+    expect((await fake.consolePort.getConsoleInfo(ref)).ref).toEqual(ref);
+    fake.drop('h1');
+    await expect(fake.consolePort.getConsoleInfo(ref)).rejects.toMatchObject({
+      kind: 'HostUnavailable',
     });
   });
 });
