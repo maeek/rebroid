@@ -1,0 +1,26 @@
+# libvirt hosts are first-class, reached by local socket or SSH
+
+Rebroid manages **Virtual machines** on several **Hosts** from the start. A machine's identity is its host plus its libvirt UUID, and every contract, route and table carries the host.
+
+There are two kinds of host:
+- **The local host:** reached through the host's libvirt socket directory, bind-mounted into the orchestrator container. Mounting the directory, not the socket file, means the mount survives libvirtd recreating the socket on restart. The orchestrator starts as root, so libvirt lets it in without polkit.
+- **Remote hosts:** reached over `qemu+ssh`, with a key pair Rebroid generates for each host. Each host's key fingerprint is pinned on first connect, and its private key is stored encrypted with the orchestrator's keyring.
+
+TLS connections are not offered: SSH covers remote hosts, and certificates would add a second credential system.
+
+Each host has one connection that receives events and a small pool of connections for calls. Bulk streams and the serial console use short-lived dedicated connections. libvirtd limits concurrent calls per client, which defaults to five, so slow lifecycle and guest-agent calls must never queue behind events.
+
+Rebroid supports libvirt 8.0 and QEMU 6.2 or newer, the floor set by Ubuntu 22.04 LTS. A host below that shows as unsupported and isn't used.
+
+## Considered Options
+
+- **One libvirt connection, with more hosts added later.** Less work now, but every ID, route and table would change later.
+- **Remote hosts over TLS.** Needs a certificate authority and client certificates for every host, for no gain over SSH.
+- **A Rebroid agent container on each remote host.** Could add out-of-band disk transfer, console tunnelling and firewall control. Kept as a possible later addition, not needed to start.
+
+## Consequences
+
+- A remote host's private key is sealed with the orchestrator keyring (ADR-0006). That protects it in a database copy or a passphrase-protected backup, but not against a compromised orchestrator. Rebroid suggests a restricted `authorized_keys` line so a leaked key only works from the Rebroid host. Losing the keyring means generating a new key for each remote host.
+- A remote host gets no Rebroid firewall or egress control for its VMs.
+- Console and bulk disk traffic for a remote host goes through its SSH connection. Disk traffic for the local host goes through a mounted directory, not through libvirt.
+- Rebroid runs on Linux hosts only. Development and verification need a Linux machine with KVM.

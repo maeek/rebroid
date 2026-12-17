@@ -1,0 +1,21 @@
+# Stored credentials are sealed with the orchestrator keyring
+
+Rebroid seals the credentials it stores with the orchestrator's existing keyring, starting with the private keys of remote libvirt **Hosts**. Each value is encrypted with AES-256-GCM using its own random nonce, with additional authenticated data that names the record it belongs to. The keyring is a file on its own volume, created on first start. Backups carry it inside their passphrase-sealed secrets entry.
+
+This protects a copy of the orchestrator database and a backup made with a passphrase. It doesn't protect against a compromised orchestrator or host root, because the orchestrator is already root-equivalent through the engine socket. To cover that, Rebroid also suggests a restricted `authorized_keys` line: `restrict`, an optional `from=` address and a forced `virt-ssh-helper`. A leaked key is then useless from anywhere but the Rebroid host.
+
+A missing keyring disables only what needs it; the rest keeps running. The keyring is never regenerated while sealed values exist. Losing it loses sealed workflow inputs and means generating new keys for remote hosts.
+
+## Considered Options
+
+- **Plaintext with file permissions.** Gives the same protection against a compromised host, but any database copy or backup leaks root access to every remote host.
+- **A master key supplied by the operator, kept outside volumes and backups.** Covers backups without a passphrase and copies of the volumes, but every restore or move needs the operator's key, and an environment variable would reach the web process.
+- **systemd-creds or TPM sealing.** Also covers a stolen disk, but depends on how the host runs the stack, can't move between hosts, and Rebroid can't set it up.
+- **A passphrase entered on every start.** The strongest option at rest, but nothing that needs a credential works after a restart until an admin unlocks it.
+- **ssh-agent, or keys the operator mounts.** Keeps keys out of Rebroid's storage, but Rebroid can't generate the keys, and the agent has to be loaded again after every reboot.
+
+## Consequences
+
+- Backups without a passphrase carry the keyring in the clear, so sealed values are only as safe as the backup file. A passphrase isn't required: the backup dialog says what the keyring opens once remote hosts exist.
+- Rotating a host key means generating a new key for that host. Rotating the keyring stays manual.
+- AI provider API keys move into the keyring in a later change. The web console's MFA key stays separate, because the web process never holds the orchestrator keyring.
