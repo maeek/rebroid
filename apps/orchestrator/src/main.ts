@@ -12,7 +12,7 @@ import { AutomationRunEventStreamService } from './automations/events/automation
 import { registerDockerTerminalWebSocket } from './docker-maintenance/containers/controllers/docker-terminal-websocket';
 import { DockerTerminalAuthorizationService } from './docker-maintenance/containers/services/docker-terminal-authorization.service';
 import { DockerTerminalSessionService } from './docker-maintenance/containers/services/docker-terminal-session.service';
-import { terminalFrameLimit } from './docker-maintenance/containers/services/docker-terminal-stream';
+import { websocketMaxPayload } from './common/websocket-frame-limit';
 import {
   configureFastifyPlatform,
   createOrchestratorApplication,
@@ -84,7 +84,7 @@ async function bootstrap() {
 
   const fastify = app.getHttpAdapter().getInstance();
   await fastify.register(websocket, {
-    options: { maxPayload: terminalFrameLimit },
+    options: { maxPayload: websocketMaxPayload },
   });
   app.get(AutomationRunEventStreamService).register(fastify);
   app.get(VirtualMachineEventStreamService).register(fastify);

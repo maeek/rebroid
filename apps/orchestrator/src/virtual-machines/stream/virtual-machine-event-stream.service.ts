@@ -7,6 +7,10 @@ import {
 import type { WebSocket } from '@fastify/websocket';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
+import {
+  refuseOversizedFrames,
+  serverPushFrameLimit,
+} from '../../common/websocket-frame-limit';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { VirtualMachineStreamTokenDto } from '../dto/inventory-stream.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -126,6 +130,7 @@ export class VirtualMachineEventStreamService implements OnModuleDestroy {
     this.closers.add(end);
     socket.once('close', cleanup);
     socket.once('error', cleanup);
+    refuseOversizedFrames(socket, serverPushFrameLimit, cleanup);
 
     // Subscribe and take the snapshot in one turn, so no change falls between them.
     const feed = new ScopedFeed(subscription.caller, this.model);

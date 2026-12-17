@@ -3,6 +3,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { serverPushFrameLimit } from '../../common/websocket-frame-limit';
 import { AutomationRunEventStreamService } from './automation-run-event-stream.service';
 
 type StreamHandler = (
@@ -115,6 +116,24 @@ describe('AutomationRunEventStreamService', () => {
       1008,
       'Automation event stream authorization expired.',
     );
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses client frames over its limit and keeps small ones', async () => {
+    const unsubscribe = jest.fn();
+    const service = new AutomationRunEventStreamService({
+      subscribeWithReplay: jest.fn().mockResolvedValue(unsubscribe),
+    } as never);
+    const handler = await registerHandler(service);
+    const { token } = service.createSubscribeToken('owner-1', 'run-1');
+    const socket = createSocket();
+    await handler(socket, { url: `/?token=${token}` });
+
+    socket.emit('message', Buffer.alloc(serverPushFrameLimit), true);
+    expect(socket.close).not.toHaveBeenCalled();
+
+    socket.emit('message', Buffer.alloc(serverPushFrameLimit + 1), true);
+    expect(socket.close).toHaveBeenCalledWith(1009, expect.any(String));
     expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 

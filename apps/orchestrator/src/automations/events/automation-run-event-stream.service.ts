@@ -7,6 +7,10 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { WebSocket } from '@fastify/websocket';
+import {
+  refuseOversizedFrames,
+  serverPushFrameLimit,
+} from '../../common/websocket-frame-limit';
 import { AutomationRunEventBus } from './automation-run-event-bus.service';
 
 interface SubscribeToken {
@@ -99,6 +103,7 @@ export class AutomationRunEventStreamService {
         );
         socket.once('close', cleanup);
         socket.once('error', cleanup);
+        refuseOversizedFrames(socket, serverPushFrameLimit, cleanup);
         try {
           unsubscribe = await this.events.subscribeWithReplay(
             subscription.ownerUserId,

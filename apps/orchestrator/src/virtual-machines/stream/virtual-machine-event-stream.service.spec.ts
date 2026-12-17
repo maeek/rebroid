@@ -4,6 +4,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { serverPushFrameLimit } from '../../common/websocket-frame-limit';
 import { FeatureDisabledException } from '../../feature-flags/feature-flags.service';
 import type { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
 import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
@@ -130,6 +131,23 @@ describe('VirtualMachineEventStreamService', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  describe('client frames', () => {
+    it('are refused over the limit, ending the stream', async () => {
+      const { connect } = await setup();
+      const socket = connect(admin);
+      const sentBefore = socket.send.mock.calls.length;
+
+      socket.emit('message', Buffer.alloc(serverPushFrameLimit), true);
+      expect(socket.close).not.toHaveBeenCalled();
+
+      socket.emit('message', [Buffer.alloc(serverPushFrameLimit + 1)], false);
+      expect(socket.close).toHaveBeenCalledWith(1009, expect.any(String));
+
+      await wait(30_000);
+      expect(socket.send.mock.calls).toHaveLength(sentBefore);
+    });
   });
 
   describe('tokens', () => {
