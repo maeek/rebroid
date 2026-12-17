@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { deriveConsoleInfo } from '../console/console-info';
+import { deriveConsoleInfo, vdagentSupported } from '../console/console-info';
 import { isUnderDirs } from '../console/console-sockets';
 import type {
+  ConsoleSetupResult,
   LibvirtConsolePort,
   MachineConsoleInfo,
   OpenedVnc,
@@ -41,6 +42,7 @@ import type {
 import {
   defaultFakeConsole,
   factsOfFakeConsole,
+  setUpFakeConsole,
   stubVncEndpoints,
   type FakeConsoleConfig,
   type StubVncPeer,
@@ -61,6 +63,7 @@ export type InMemoryLibvirtCall =
   | 'getMachine'
   | 'getMachineXml'
   | 'getConsoleInfo'
+  | 'setUpConsole'
   | 'openVnc'
   | 'listNetworks'
   | 'listStoragePools'
@@ -470,6 +473,14 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     this.#emitMachine(hostId, uuid, 'resumed');
   }
 
+  /** Undefines a running machine; it keeps running as a transient one, like `virsh undefine` on a running domain. */
+  undefineRunningMachine(hostId: HostId, uuid: string): void {
+    const machine = this.#machine(hostId, uuid);
+    this.#expectState(machine, ['running', 'paused', 'blocked']);
+    machine.detail.persistent = false;
+    this.#emitMachine(hostId, uuid, 'config');
+  }
+
   /** Defines a stopped, persistent machine and returns its UUID. */
   defineMachine(
     hostId: HostId,
@@ -804,6 +815,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   get consolePort(): LibvirtConsolePort {
     return {
       getConsoleInfo: (ref, signal) => this.#consoleInfo(ref, signal),
+      setUpConsole: (ref, signal) => this.#setUpConsole(ref, signal),
       openVnc: (ref, domainId, signal) => this.#openVnc(ref, domainId, signal),
     };
   }
@@ -911,6 +923,37 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       },
       mounts: this.#consoleSocketDirs,
     });
+  }
+
+  async #setUpConsole(
+    ref: MachineRef,
+    signal: AbortSignal | undefined,
+  ): Promise<ConsoleSetupResult> {
+    const host = await this.#read('setUpConsole', ref.hostId, ref.uuid, signal);
+    const machine = this.#storedMachine(host, ref.uuid);
+    if (!machine.detail.persistent)
+      throw new LibvirtAdapterError('Unsupported');
+    const { state } = host;
+    if (state.state !== 'connected') {
+      throw new LibvirtAdapterError('HostUnavailable');
+    }
+    const supported = vdagentSupported(
+      state.info.libvirtVersion,
+      state.info.qemuVersion,
+    );
+    const stored = setUpFakeConsole(machine.console.inactive, supported);
+    if (stored.changed) {
+      machine.console.inactive = stored.config;
+      // A shut off machine's definition is what it has.
+      if (machine.domainId === null)
+        machine.console.live = { ...stored.config };
+      this.#emitMachine(ref.hostId, machine.detail.uuid, 'config');
+      return { appliesAt: 'next-start' };
+    }
+    const live =
+      machine.domainId !== null &&
+      setUpFakeConsole(machine.console.live, supported).changed;
+    return { appliesAt: live ? 'next-start' : 'already' };
   }
 
   async #openVnc(

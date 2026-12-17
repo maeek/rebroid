@@ -50,6 +50,20 @@ export interface MachineConsoleInfo {
       };
 }
 
+/**
+ * When a console setup takes effect: `next-start` when the machine's
+ * definition changed or a running machine still has to restart to get the
+ * definition it has, `already` when the machine is set up. libvirt cannot
+ * change the graphics of a running machine, so it is never `now`.
+ * @public
+ */
+export type ConsoleSetupAppliesAt = 'next-start' | 'already';
+
+/** What `setUpConsole` did. */
+export interface ConsoleSetupResult {
+  appliesAt: ConsoleSetupAppliesAt;
+}
+
 /** An open byte stream to a machine's VNC server. */
 export interface OpenedVnc {
   stream: Duplex;
@@ -70,6 +84,20 @@ export interface LibvirtConsolePort {
     ref: MachineRef,
     signal?: AbortSignal,
   ): Promise<MachineConsoleInfo>;
+  /**
+   * Edits the machine's stored definition so the console works: the VNC
+   * graphics listens on a Unix socket libvirt names and is shared, a USB
+   * tablet exists and, where the host supports it, a clipboard channel.
+   * Nothing else changes and nothing is defined when nothing needs to change.
+   * It never restarts the machine: a running one gets the definition at its
+   * next start. `Unsupported` for a transient machine, which has no stored
+   * definition; `NotFound`, `HostUnavailable`, `ConnectionLost` and `Timeout`
+   * as the other methods.
+   */
+  setUpConsole(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<ConsoleSetupResult>;
   /**
    * A byte stream to the VNC server of the run named by `domainId`.
    * `InvalidState` when the run changed or the VNC console is not ready;
