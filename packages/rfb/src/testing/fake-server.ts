@@ -60,6 +60,20 @@ export interface FakeRfbServerOptions {
   name?: string;
   pixelFormat?: PixelFormat;
   resize?: FakeResizeBehavior;
+  /**
+   * Behave like QEMU toward an RfbClient: the first FramebufferUpdateRequest
+   * after a SetEncodings is answered with one update holding the pseudo
+   * rectangles the client announced (the QEMU Extended Key Event
+   * acknowledgement, the initial ExtendedDesktopSize) and a black Raw frame.
+   * Off by default, so earlier tests keep seeing only what they script.
+   */
+  qemuLike?: boolean;
+  /** With `qemuLike`, acknowledge the QEMU Extended Key Event pseudo-encoding. Default true. */
+  acknowledgeQemuKeys?: boolean;
+  /** Answer SetEncodings that carry the extended clipboard pseudo-encoding with caps. Default true; false models a server without it. */
+  extendedClipboard?: boolean;
+  /** The text size limit the automatic clipboard caps message announces. Default 0 (everything goes through notify). */
+  clipboardTextMaxBytes?: number;
 }
 
 export interface FakeRect {
@@ -111,12 +125,16 @@ export interface FakeRfbServer {
   sendDesktopSize(width: number, height: number): void;
   /** Sends an ExtendedDesktopSize rectangle; a status 0 takes the new size. */
   sendExtendedDesktopSize(update: FakeExtendedDesktopSize): void;
+  /** Writes these bytes, unframed, to every connection that finished its handshake. */
+  sendRaw(bytes: Uint8Array): void;
   /** Sends legacy ServerCutText (Latin-1). */
   sendServerCutText(text: string): void;
   /** Sends the extended clipboard capabilities message. */
   sendClipboardCaps(formats?: number, maxSizes?: readonly number[]): void;
   /** Sends an extended clipboard notify for the given format flags (default text). */
   sendClipboardNotify(formats?: number): void;
+  /** Sends an extended clipboard request for the given format flags (default text). */
+  sendClipboardRequest(formats?: number): void;
   /** Sends an extended clipboard provide with these texts (UTF-8, zlib compressed). */
   sendClipboardProvide(text: string): void;
   /** Ends every connection. */
@@ -128,6 +146,9 @@ interface Connection {
   ready: boolean;
   /** The client announced the extended clipboard pseudo-encoding. */
   extendedClipboard: boolean;
+  /** The pseudo-encodings of the last SetEncodings still await their qemuLike announcement. */
+  announcePending: boolean;
+  advertised: readonly number[];
 }
 
 const u32 = (value: number) => {
@@ -289,18 +310,62 @@ export const createFakeRfbServer = (
     });
   };
 
+  const announce = (connection: Connection) => {
+    const rects: FakeRect[] = [];
+    if (
+      options.acknowledgeQemuKeys !== false &&
+      connection.advertised.includes(encoding.qemuExtendedKeyEvent)
+    ) {
+      rects.push({
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        encoding: encoding.qemuExtendedKeyEvent,
+      });
+    }
+    if (connection.advertised.includes(encoding.extendedDesktopSize)) {
+      rects.push(extendedDesktopSizeRect({ width, height }));
+    }
+    rects.push({
+      x: 0,
+      y: 0,
+      width,
+      height,
+      data: Buffer.alloc(width * height * bytesPerPixel(pixelFormat)),
+    });
+    connection.stream.write(framebufferUpdate(rects));
+  };
+
   const onMessage = (connection: Connection, message: ClientMessage) => {
     messages.push(message);
     if (message.type === "setEncodings") {
       lastEncodings = message.encodings;
-      if (message.encodings.includes(encoding.extendedClipboard)) {
+      connection.advertised = message.encodings;
+      connection.announcePending = options.qemuLike === true;
+      if (
+        options.extendedClipboard !== false &&
+        message.encodings.includes(encoding.extendedClipboard)
+      ) {
         connection.extendedClipboard = true;
         // rfbproto: answer every SetEncodings that carries the pseudo-encoding with caps.
-        connection.stream.write(extendedCutText(clipboardCapsFlags, u32(0)));
+        connection.stream.write(
+          extendedCutText(
+            clipboardCapsFlags,
+            u32(options.clipboardTextMaxBytes ?? 0),
+          ),
+        );
       }
     }
     if (message.type === "setDesktopSize") {
       handleResize(message);
+    }
+    if (
+      message.type === "framebufferUpdateRequest" &&
+      connection.announcePending
+    ) {
+      connection.announcePending = false;
+      announce(connection);
     }
     for (const waiter of messageWaiters) {
       if (waiter.predicate(message)) {
@@ -423,6 +488,8 @@ export const createFakeRfbServer = (
         stream: serverEnd,
         ready: false,
         extendedClipboard: false,
+        announcePending: false,
+        advertised: [],
       };
       connections.add(connection);
       serverEnd.on("close", () => connections.delete(connection));
@@ -477,6 +544,7 @@ export const createFakeRfbServer = (
       );
     },
     sendExtendedDesktopSize,
+    sendRaw: (bytes) => broadcast(Buffer.from(bytes)),
     sendServerCutText: (text) => {
       const body = Buffer.from(text, "latin1");
       broadcast(cutText(body.length, body));
@@ -484,6 +552,8 @@ export const createFakeRfbServer = (
     sendClipboardCaps,
     sendClipboardNotify: (formats = clipboardFlag.text) =>
       broadcast(extendedCutText((clipboardFlag.notify | formats) >>> 0)),
+    sendClipboardRequest: (formats = clipboardFlag.text) =>
+      broadcast(extendedCutText((clipboardFlag.request | formats) >>> 0)),
     sendClipboardProvide(text) {
       // rfbproto: text is UTF-8 with CRLF line ends and a terminating NUL.
       const data = Buffer.from(`${text.replace(/\r?\n/g, "\r\n")}\0`, "utf8");
