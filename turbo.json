@@ -36,6 +36,10 @@
       "dependsOn": ["build"],
       "outputs": []
     },
+    "@rebroid/rfb#test": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
     "@rebroid/display-sidecar#test": {
       "dependsOn": ["^build", "build"],
       "outputs": []

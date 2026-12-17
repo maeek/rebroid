@@ -66,6 +66,8 @@ Virtual machines run on libvirt hosts, beside devices and not behind a shared ba
 - **`libvirt`** is the adapter. It alone imports `@rebroid/libvirt-rpc` and handles libvirt XML and error numbers. Its `contracts` folder speaks Rebroid's language (hosts, machines, networks, storage), never libvirt domains.
 - **`virtual-machines`** is the domain and depends only on those contracts. Its own `contracts` folder holds what other modules may use later.
 
+`packages/rfb` (`@rebroid/rfb`) is the standalone RFB (VNC) library: the client and server handshakes, a streaming client-message parser and filter, and an in-memory fake server under `@rebroid/rfb/testing`. Only `virtual-machines` imports it, and the in-memory libvirt fake in `libvirt/testing` imports its fake server.
+
 `pnpm boundaries` enforces the rules:
 
 - Outside `libvirt`, code imports only `libvirt/contracts` and `libvirt.module.ts`. Type-only imports are exempt, as for `docker`.

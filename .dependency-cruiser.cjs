@@ -145,6 +145,23 @@ module.exports = {
       to: { path: "^(?:apps/|packages/core/|@rebroid/core(?:/|$))" },
     },
     {
+      // A standalone protocol library knows nothing about Rebroid.
+      name: "rfb-is-standalone",
+      severity: "error",
+      from: { path: "^packages/rfb/" },
+      to: { path: "^(?:apps/|packages/core/|@rebroid/core(?:/|$))" },
+    },
+    {
+      // The VM domain owns the console pipe; the in-memory libvirt fake serves
+      // a fake RFB server from @rebroid/rfb/testing.
+      name: "rfb-only-through-orchestrator-virtual-machines",
+      severity: "error",
+      from: {
+        path: "^(?:apps/(?!orchestrator/src/(?:virtual-machines|libvirt/testing)/)|packages/(?!rfb/))",
+      },
+      to: { path: "^(?:packages/rfb/|@rebroid/rfb(?:/|$))" },
+    },
+    {
       // The orchestrator libvirt module adapts the client to Rebroid contracts.
       name: "libvirt-rpc-only-through-orchestrator-libvirt",
       severity: "error",

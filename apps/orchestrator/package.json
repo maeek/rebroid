@@ -36,6 +36,7 @@
     "@rebroid/core": "workspace:*",
     "@rebroid/display-sidecar-contracts": "workspace:*",
     "@rebroid/libvirt-rpc": "workspace:*",
+    "@rebroid/rfb": "workspace:*",
     "@xmldom/xmldom": "catalog:",
     "better-sqlite3": "catalog:",
     "busboy": "^1.6.0",
