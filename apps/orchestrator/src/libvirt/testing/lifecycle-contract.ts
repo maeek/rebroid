@@ -32,10 +32,7 @@ const actions: readonly [string, Action][] = [
   ['reset', (port, ref, signal) => port.reset(ref, signal)],
   ['pause', (port, ref, signal) => port.pause(ref, signal)],
   ['resume', (port, ref, signal) => port.resume(ref, signal)],
-  [
-    'setAutostart',
-    (port, ref, signal) => port.setAutostart(ref, true, signal),
-  ],
+  ['setAutostart', (port, ref, signal) => port.setAutostart(ref, true, signal)],
 ];
 
 /**
@@ -235,10 +232,7 @@ export const describeLifecycleContract = (
 
     describe.each(actions)('%s on something that does not exist', (_, act) => {
       it('is NotFound for an unknown machine', async () => {
-        await refusedAs(
-          act(world.lifecycle, refOf(UNKNOWN_UUID)),
-          'NotFound',
-        );
+        await refusedAs(act(world.lifecycle, refOf(UNKNOWN_UUID)), 'NotFound');
       });
 
       it('is NotFound for a malformed UUID', async () => {

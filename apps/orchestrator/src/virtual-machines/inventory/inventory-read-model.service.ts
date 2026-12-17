@@ -130,7 +130,7 @@ const objectKey = (change: { kind: string; uuid: string }) =>
  * caller's scope decides which machines a read shows; host-level reads are for
  * `all` only. Detail and XML are read from libvirt on request.
  *
- * Public surface: `listMachines`, `getMachine`, `getMachineXml`, `listNetworks`,
+ * Public surface: `listMachines`, `getMachine`, `getMachineXml`, `readFresh`, `listNetworks`,
  * `listStoragePools`, `listVolumes`, `hostStatuses`, `subscribe`, and for the
  * metadata service `annotationOf`, `snapshotOf`, `liveHostIds` and
  * `refreshMachineView`.
@@ -266,6 +266,25 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
   ): Promise<{ host: HostReadStatus; machine: MachineDetail }> {
     this.assertVisible(caller, ref);
     const machine = await this.inventory.getMachine(ref, signal);
+    return { host: this.statusOfHost(ref.hostId), machine };
+  }
+
+  /**
+   * Reads a machine from its host now, without a scope check (the caller has
+   * made it), and puts what it read in the host's snapshot, so a change Rebroid
+   * just made shows at once and does not wait for the machine's event.
+   */
+  async readFresh(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<{ host: HostReadStatus; machine: MachineSummary }> {
+    const machine = summaryOf(await this.inventory.getMachine(ref, signal));
+    const entry = this.entries.get(ref.hostId);
+    if (entry?.live && !entry.changedDuringBuild) {
+      entry.machines.set(machine.uuid, machine);
+      entry.refreshedAt = new Date();
+      this.emit({ kind: 'machine', machine });
+    }
     return { host: this.statusOfHost(ref.hostId), machine };
   }
 

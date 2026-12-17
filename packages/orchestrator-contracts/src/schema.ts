@@ -3651,6 +3651,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts, shuts down, forces off, reboots, resets, pauses or resumes a machine, and returns it read again. A shutdown returns once libvirt accepts the request. Not found when the machine is outside the caller’s scope; 409 when the state does not allow the action, a restore is running or a start would pass the open-machine limit. */
+        post: operations["MachineActionsController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/autostart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Turns a machine’s autostart on or off and returns the machine read again. Not found when the machine is outside the caller’s scope. */
+        put: operations["MachineActionsController_autostart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/owners/clear": {
         parameters: {
             query?: never;
@@ -7150,6 +7184,15 @@ export interface components {
         AssignMachineOwnerDto: {
             /** @description The user who owns the machine from now on, or null for no owner. */
             ownerUserId: string | null;
+        };
+        MachineActionResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The machine read again after the action. After a shutdown request it usually still runs: the stop arrives through the inventory. */
+            machine: components["schemas"]["MachineSummaryDto"];
+        };
+        SetMachineAutostartDto: {
+            /** @description Whether libvirt starts the machine when its host starts. */
+            enabled: boolean;
         };
         ClearMachineOwnersDto: {
             ownerUserIds: string[];
@@ -14197,6 +14240,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineAnnotationDto"];
+                };
+            };
+        };
+    };
+    MachineActionsController_act: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+                /** @description The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused. */
+                "x-rebroid-max-open-apps"?: number;
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                action: "start" | "shutdown" | "force-off" | "reboot" | "reset" | "pause" | "resume";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineActionResponseDto"];
+                };
+            };
+        };
+    };
+    MachineActionsController_autostart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMachineAutostartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineActionResponseDto"];
                 };
             };
         };
