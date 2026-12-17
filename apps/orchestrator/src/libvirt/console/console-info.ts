@@ -23,6 +23,14 @@ const atLeast = (version: string, minimum: readonly number[]): boolean => {
   return true;
 };
 
+/** Whether a host's libvirt and QEMU can run a `qemu-vdagent` channel. */
+export const vdagentSupported = (
+  libvirtVersion: string,
+  qemuVersion: string,
+): boolean =>
+  atLeast(libvirtVersion, VDAGENT_MIN_LIBVIRT) &&
+  atLeast(qemuVersion, VDAGENT_MIN_QEMU);
+
 /** What the host contributes to the console's capabilities. */
 export interface ConsoleHostFacts {
   kind: HostKind;
@@ -83,12 +91,10 @@ const clipboardOf = ({
   if (live.spiceAgentChannel) {
     return { state: 'unavailable', reason: 'spice-agent-channel' };
   }
-  const tooOld =
-    !atLeast(host.libvirtVersion, VDAGENT_MIN_LIBVIRT) ||
-    !atLeast(host.qemuVersion, VDAGENT_MIN_QEMU);
+  const supported = vdagentSupported(host.libvirtVersion, host.qemuVersion);
   return {
     state: 'unavailable',
-    reason: tooOld ? 'host-too-old' : 'no-channel',
+    reason: supported ? 'no-channel' : 'host-too-old',
   };
 };
 

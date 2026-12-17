@@ -15,6 +15,7 @@ import type { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service
 import { parseUuid } from '../inventory/uuid';
 import { libvirtError } from '../testing/fake-libvirt';
 import { readConsoleFixture } from '../testing/read-fixture';
+import { readConsoleXml } from './console-xml';
 import { LibvirtConsoleService } from './libvirt-console.service';
 
 const UUID = '5d1c6f2a-7b3e-4c88-9a41-0e2f6b7d8c19';
@@ -50,7 +51,7 @@ describe('LibvirtConsoleService', () => {
     }),
     domainGetXmlDesc: jest.fn(async ({ flags }: { flags: number }) => {
       xmlFlags.push(flags);
-      if (flags === DomainXMLFlags.INACTIVE) {
+      if ((flags & DomainXMLFlags.INACTIVE) !== 0) {
         if (inactiveFixture === 'unsupported') {
           throw libvirtError(ErrorNumber.ERR_OPERATION_INVALID);
         }
@@ -69,6 +70,17 @@ describe('LibvirtConsoleService', () => {
     state: 'connected',
     info: { libvirtVersion: '12.10.0', qemuVersion: '9.2.0' },
   };
+  const defined: { xml: string; flags: number }[] = [];
+  let persistent = 1;
+  Object.assign(client, {
+    domainIsPersistent: jest.fn(async () => ({ persistent })),
+    domainDefineXmlFlags: jest.fn(
+      async (args: { xml: string; flags: number }) => {
+        defined.push(args);
+        return { dom: dom() };
+      },
+    ),
+  });
   const registry = {
     connection: jest.fn((hostId: string) => {
       if (hostId !== 'local')
@@ -117,7 +129,116 @@ describe('LibvirtConsoleService', () => {
     socketInXml = socketPath;
     hostKind = 'local';
     xmlFlags.length = 0;
+    defined.length = 0;
+    persistent = 1;
+    connected.info = { libvirtVersion: '12.10.0', qemuVersion: '9.2.0' };
     jest.clearAllMocks();
+  });
+
+  describe('setUpConsole', () => {
+    it('reads the inactive XML with the secure flag and defines the edit with flags 0', async () => {
+      domainId = -1;
+      inactiveFixture = 'vnc-tcp.xml';
+      expect(await service.setUpConsole(REF)).toEqual({
+        appliesAt: 'next-start',
+      });
+      expect(xmlFlags).toEqual([
+        DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE,
+      ]);
+      expect(defined).toHaveLength(1);
+      expect(defined[0].flags).toBe(0);
+      expect(readConsoleXml(defined[0].xml)).toMatchObject({
+        vnc: { listen: 'socket', shared: true },
+        tablet: true,
+        vdagent: { connected: false },
+      });
+      expect(registry.call).toHaveBeenCalledWith(
+        'local',
+        expect.objectContaining({ kind: 'lifecycle' }),
+        expect.any(Function),
+      );
+    });
+
+    it('keeps the password of the definition it read', async () => {
+      domainId = -1;
+      inactiveFixture = 'vnc-tcp-password.xml';
+      await service.setUpConsole(REF);
+      expect(readConsoleXml(defined[0].xml).vnc).toMatchObject({
+        listen: 'socket',
+        password: 's3cret',
+      });
+    });
+
+    it('defines nothing for a shut off machine that is set up', async () => {
+      domainId = -1;
+      inactiveFixture = 'vnc-socket-live.xml';
+      expect(await service.setUpConsole(REF)).toEqual({
+        appliesAt: 'already',
+      });
+      expect(defined).toHaveLength(0);
+    });
+
+    it('does not add the clipboard channel on libvirt older than 8.4', async () => {
+      domainId = -1;
+      inactiveFixture = 'vnc-tcp.xml';
+      connected.info = { libvirtVersion: '8.0.0', qemuVersion: '9.2.0' };
+      await service.setUpConsole(REF);
+      expect(readConsoleXml(defined[0].xml).vdagent).toBeNull();
+    });
+
+    it('tells a running machine whose stored definition is set up that it still has to restart', async () => {
+      inactiveFixture = 'vnc-socket-live.xml';
+      liveFixture = 'vnc-tcp.xml';
+      expect(await service.setUpConsole(REF)).toEqual({
+        appliesAt: 'next-start',
+      });
+      expect(defined).toHaveLength(0);
+      expect(xmlFlags).toEqual([
+        DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE,
+        DomainXMLFlags.SECURE,
+      ]);
+    });
+
+    it('is already set up for a running machine whose live definition is', async () => {
+      inactiveFixture = 'vnc-socket-live.xml';
+      liveFixture = 'vnc-socket-live.xml';
+      expect(await service.setUpConsole(REF)).toEqual({
+        appliesAt: 'already',
+      });
+    });
+
+    it('is Unsupported for a transient machine, before it reads or defines anything', async () => {
+      persistent = 0;
+      await expect(service.setUpConsole(REF)).rejects.toMatchObject({
+        kind: 'Unsupported',
+      });
+      expect(xmlFlags).toEqual([]);
+      expect(defined).toHaveLength(0);
+    });
+
+    it('is Failed for XML it cannot parse', async () => {
+      domainId = -1;
+      client.domainGetXmlDesc.mockResolvedValueOnce({ xml: '<domain>' });
+      await expect(service.setUpConsole(REF)).rejects.toMatchObject({
+        kind: 'Failed',
+      });
+      expect(defined).toHaveLength(0);
+    });
+
+    it('is NotFound for an unknown machine, a malformed UUID or an unknown host', async () => {
+      await expect(
+        service.setUpConsole({
+          ...REF,
+          uuid: '00000000-0000-4000-8000-00000000dead',
+        }),
+      ).rejects.toMatchObject({ kind: 'NotFound' });
+      await expect(
+        service.setUpConsole({ ...REF, uuid: 'nope' }),
+      ).rejects.toMatchObject({ kind: 'NotFound' });
+      await expect(
+        service.setUpConsole({ ...REF, hostId: 'other' }),
+      ).rejects.toMatchObject({ kind: 'NotFound' });
+    });
   });
 
   describe('getConsoleInfo', () => {

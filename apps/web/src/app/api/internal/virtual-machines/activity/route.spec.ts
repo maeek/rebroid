@@ -110,6 +110,17 @@ describe('virtual machine activity from the orchestrator', () => {
     )
   })
 
+  it('records a console setup with when it applies', async () => {
+    await send(report({ action: 'console-setup', appliesAt: 'next-start' }))
+
+    expect(mocks.recordAuditEventNow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'virtual_machine.console_setup',
+        details: expect.objectContaining({ appliesAt: 'next-start' })
+      })
+    )
+  })
+
   it('falls back to the user id when the account is gone', async () => {
     mocks.readUserDisplayNames.mockReturnValue(new Map())
 

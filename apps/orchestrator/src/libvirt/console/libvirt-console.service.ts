@@ -14,6 +14,7 @@ import {
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type {
   LibvirtConsolePort,
+  ConsoleSetupResult,
   MachineConsoleInfo,
   OpenedVnc,
 } from '../contracts/libvirt-console.port';
@@ -22,6 +23,7 @@ import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
 import { parseUuid } from '../inventory/uuid';
 import { XmlParseError } from '../xml/xml-document';
 import { deriveConsoleInfo, type ConsoleHostFacts } from './console-info';
+import { editConsoleXml, type ConsoleSetupHost } from './console-setup-xml';
 import { isUnderDirs, type ConsoleSocketDirs } from './console-sockets';
 import { readConsoleXml, type ConsoleXmlFacts } from './console-xml';
 import {
@@ -102,6 +104,67 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
       host,
       mounts: this.mounts(),
     });
+  }
+
+  async setUpConsole(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<ConsoleSetupResult> {
+    const uuid = uuidBytes(ref.uuid);
+    const connection = this.registry.connection(ref.hostId);
+    return this.registry.call(
+      ref.hostId,
+      { procedure: 'domainDefineXmlFlags', kind: 'lifecycle', signal },
+      async (client, callSignal) => {
+        const options = { signal: callSignal };
+        const { dom } = await client.domainLookupByUuid({ uuid }, options);
+        // A transient machine has no stored definition to edit.
+        const { persistent } = await client.domainIsPersistent(
+          { dom },
+          options,
+        );
+        if (persistent === 0) throw new LibvirtAdapterError('Unsupported');
+        const { xml } = await client.domainGetXmlDesc(
+          { dom, flags: DomainXMLFlags.INACTIVE | DomainXMLFlags.SECURE },
+          options,
+        );
+        const state = connection.state;
+        if (state.state !== 'connected') {
+          throw new LibvirtAdapterError('HostUnavailable');
+        }
+        const edit = this.edit(xml, state.info);
+        if (edit.changed) {
+          await client.domainDefineXmlFlags(
+            { xml: edit.xml, flags: 0 },
+            options,
+          );
+          return { appliesAt: 'next-start' };
+        }
+        if (dom.id < 0) return { appliesAt: 'already' };
+        // The stored definition is set up; the running machine may not be.
+        const live = await client.domainGetXmlDesc(
+          { dom, flags: DomainXMLFlags.SECURE },
+          options,
+        );
+        return {
+          appliesAt: this.edit(live.xml, state.info).changed
+            ? 'next-start'
+            : 'already',
+        };
+      },
+    );
+  }
+
+  private edit(xml: string, host: ConsoleSetupHost) {
+    try {
+      return editConsoleXml(xml, host);
+    } catch (error) {
+      if (!(error instanceof XmlParseError)) throw error;
+      logger.warn(
+        `A machine's XML could not be edited: ${rawErrorDetail(error)}`,
+      );
+      throw new LibvirtAdapterError('Failed');
+    }
   }
 
   async openVnc(

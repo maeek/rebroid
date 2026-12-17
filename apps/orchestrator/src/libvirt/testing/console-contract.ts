@@ -25,6 +25,12 @@ export interface ConsoleContractWorld {
   defineMachine(name: string, spec: ConsoleContractSpec): Promise<string>;
   /** Replaces the stored definition of a machine. A running machine keeps its live definition. */
   redefineMachine(uuid: string, spec: ConsoleContractSpec): Promise<void>;
+  /**
+   * Undefines a running machine, which keeps running as a transient one
+   * (`virsh undefine` on a running domain). Optional: the transient case
+   * passes without checking anything when a binding has no way to do it.
+   */
+  undefineWhileRunning?(uuid: string): Promise<void>;
   /** Called after the suite's last test. */
   dispose?: () => Promise<void>;
 }
@@ -220,6 +226,138 @@ export const describeConsoleContract = (
         await expect(
           world.console.getConsoleInfo(ref, AbortSignal.abort(reason)),
         ).rejects.toBe(reason);
+      });
+    });
+
+    describe('setUpConsole', () => {
+      const setUp = (ref: MachineRef) => world.console.setUpConsole(ref);
+
+      it.each<[string, ConsoleContractSpec, string]>([
+        ['has no VNC', { vnc: 'none' }, 'no-vnc'],
+        ['listens on TCP', { vnc: 'tcp' }, 'tcp-listen'],
+        ['is not force-shared', { vnc: 'socket-not-shared' }, 'not-shared'],
+      ])(
+        'sets up a shut off machine whose VNC %s for its next start, and only once',
+        async (_label, spec, reason) => {
+          const ref = await stopped(spec);
+          expect((await info(ref)).vnc).toEqual({
+            state: 'setup-required',
+            reason,
+          });
+          expect(await setUp(ref)).toEqual({ appliesAt: 'next-start' });
+          expect((await info(ref)).vnc).toEqual({
+            state: 'ready',
+            socket: { path: null },
+            passwordSet: false,
+          });
+          expect(await setUp(ref)).toEqual({ appliesAt: 'already' });
+        },
+      );
+
+      it('adds the tablet and the clipboard channel the host supports', async () => {
+        const ref = await stopped({ vnc: 'socket' });
+        expect((await info(ref)).pointer).toBe('relative-only');
+        await setUp(ref);
+        const read = await info(ref);
+        expect(read.pointer).toBe('tablet');
+        // A host below libvirt 8.4 or QEMU 6.1 cannot have the channel.
+        expect(read.clipboard).toEqual(
+          expect.objectContaining({
+            state: expect.stringMatching(/^(agent-disconnected|unavailable)$/),
+          }),
+        );
+        if (read.clipboard.state === 'unavailable') {
+          expect(read.clipboard.reason).toBe('host-too-old');
+        }
+      });
+
+      it('leaves a machine that is set up alone', async () => {
+        const ref = await stopped({
+          vnc: 'socket',
+          tablet: true,
+          clipboard: 'spicevmc',
+        });
+        expect(await setUp(ref)).toEqual({ appliesAt: 'already' });
+      });
+
+      it('keeps a password set outside Rebroid', async () => {
+        const ref = await stopped({ vnc: 'tcp', password: 'hunter2-secret' });
+        await setUp(ref);
+        expect((await info(ref)).vnc).toMatchObject({
+          state: 'ready',
+          passwordSet: true,
+        });
+        await world.lifecycle.start(ref);
+        const { stream, password } = await world.console.openVnc(
+          ref,
+          await runOf(ref),
+        );
+        expect(password).toBe('hunter2-secret');
+        stream.destroy();
+      });
+
+      it('leaves a running machine to restart: restart-required, then ready after a restart', async () => {
+        const ref = await running({ vnc: 'tcp' });
+        const firstRun = await runOf(ref);
+        expect(await setUp(ref)).toEqual({ appliesAt: 'next-start' });
+        const afterSetup = await info(ref);
+        expect(afterSetup.vnc).toEqual({ state: 'restart-required' });
+        expect(afterSetup.domainId).toBe(firstRun);
+        // Nothing to define again, and the running machine still has to restart.
+        expect(await setUp(ref)).toEqual({ appliesAt: 'next-start' });
+        await world.lifecycle.forceOff(ref);
+        await world.lifecycle.start(ref);
+        const afterRestart = await info(ref);
+        expect(afterRestart.vnc.state).toBe('ready');
+        expect(afterRestart.domainId).not.toBe(firstRun);
+        expect(await setUp(ref)).toEqual({ appliesAt: 'already' });
+      });
+
+      it('is already set up for a running machine that is', async () => {
+        const ref = await running({ vnc: 'tcp' });
+        await setUp(ref);
+        await world.lifecycle.forceOff(ref);
+        await world.lifecycle.start(ref);
+        expect(await setUp(ref)).toEqual({ appliesAt: 'already' });
+      });
+
+      it('sets up a paused machine without changing its run', async () => {
+        const ref = await running({ vnc: 'none' });
+        const run = await runOf(ref);
+        await world.lifecycle.pause(ref);
+        expect(await setUp(ref)).toEqual({ appliesAt: 'next-start' });
+        expect(await runOf(ref)).toBe(run);
+        expect((await info(ref)).vnc).toEqual({ state: 'restart-required' });
+      });
+
+      it('is Unsupported for a transient machine, and leaves it as it is', async () => {
+        // A binding without a way to make one skips this case.
+        if (!world.undefineWhileRunning) return;
+        const ref = await running({ vnc: 'tcp' });
+        await world.undefineWhileRunning(ref.uuid);
+        await refusedAs(setUp(ref), 'Unsupported');
+        expect((await info(ref)).vnc).toEqual({
+          state: 'setup-required',
+          reason: 'tcp-listen',
+        });
+      });
+
+      it('is NotFound for an unknown machine, a malformed UUID and an unknown host', async () => {
+        await refusedAs(setUp(refOf(UNKNOWN_UUID)), 'NotFound');
+        await refusedAs(setUp(refOf('not-a-uuid')), 'NotFound');
+        await refusedAs(
+          setUp({ hostId: world.unknownHostId, uuid: UNKNOWN_UUID }),
+          'NotFound',
+        );
+      });
+
+      it('rejects with the reason of an aborted signal', async () => {
+        const ref = await stopped({ vnc: 'tcp' });
+        const reason = new Error('stop');
+        await expect(
+          world.console.setUpConsole(ref, AbortSignal.abort(reason)),
+        ).rejects.toBe(reason);
+        expect((await info(ref)).vnc.state).toBe('setup-required');
       });
     });
 

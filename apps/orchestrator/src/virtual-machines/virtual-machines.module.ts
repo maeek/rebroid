@@ -7,10 +7,12 @@ import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-led
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
 import { ActivityOutboxSender } from './activity/activity-outbox.sender';
 import { MachineActivityRecorder } from './activity/machine-activity.recorder';
+import { VmConsoleService } from './console/vm-console.service';
 import { MachineActionsController } from './controllers/machine-actions.controller';
 import { MachineOwnersController } from './controllers/machine-owners.controller';
 import { HostInventoryController } from './controllers/host-inventory.controller';
 import { HostsController } from './controllers/hosts.controller';
+import { VmConsoleController } from './controllers/vm-console.controller';
 import { VirtualMachineEventsController } from './controllers/events.controller';
 import { MachinesController } from './controllers/machines.controller';
 import { VirtualMachinesHealthContribution } from './hosts/virtual-machines-health.contribution';
@@ -49,6 +51,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     HostsController,
     MachinesController,
     MachineActionsController,
+    VmConsoleController,
     MachineOwnersController,
     HostInventoryController,
     VirtualMachineEventsController,
@@ -68,6 +71,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     MachineActivityRecorder,
     { provide: MACHINE_ACTION_JOURNAL, useExisting: MachineActivityRecorder },
     VirtualMachineLifecycleService,
+    VmConsoleService,
     VirtualMachinePowerScheduledTaskActions,
     VirtualMachineEventStreamService,
   ],

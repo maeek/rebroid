@@ -3685,6 +3685,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads what a machine’s console can do now and after its next start, from the machine’s live and stored definitions. Never includes the socket path or the password. Not found when the machine is outside the caller’s scope. */
+        get: operations["VmConsoleController_info"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Edits the machine’s stored definition so the console works: VNC on a Unix socket, shared, a USB tablet and, where the host supports it, a clipboard channel. Everything else stays. It never restarts a running machine, which gets the change at its next start. Not found outside the caller’s scope; 409 during a restore; 422 for a transient machine, which has no stored definition. */
+        post: operations["VmConsoleController_setUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/owners/clear": {
         parameters: {
             query?: never;
@@ -7193,6 +7227,45 @@ export interface components {
         SetMachineAutostartDto: {
             /** @description Whether libvirt starts the machine when its host starts. */
             enabled: boolean;
+        };
+        ConsoleVncDto: {
+            /**
+             * @description `ready`: the console can open. `restart-required`: the machine’s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`.
+             * @enum {string}
+             */
+            state: "ready" | "restart-required" | "setup-required" | "unreachable";
+            /**
+             * @description Why a console that is not ready is not: `no-vnc`, `tcp-listen` and `not-shared` need a console setup; `outside-mounts` means the socket is outside the directories this orchestrator can reach. Null otherwise.
+             * @enum {string|null}
+             */
+            reason: "no-vnc" | "tcp-listen" | "not-shared" | "outside-mounts" | null;
+            /** @description Whether the machine has a VNC password set outside Rebroid. Null unless `state` is `ready`. The password itself is never returned. */
+            hasPassword: boolean | null;
+        };
+        ConsoleClipboardDto: {
+            /** @enum {string} */
+            state: "agent-connected" | "agent-disconnected" | "unavailable";
+            /**
+             * @description Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, or the host has libvirt older than 8.4 or QEMU older than 6.1. Null otherwise.
+             * @enum {string|null}
+             */
+            reason: "no-channel" | "spice-agent-channel" | "host-too-old" | null;
+        };
+        MachineConsoleInfoDto: {
+            vnc: components["schemas"]["ConsoleVncDto"];
+            /**
+             * @description `tablet` when the machine has an absolute pointer; `relative-only` otherwise, so a viewer has to capture the pointer.
+             * @enum {string}
+             */
+            pointer: "tablet" | "relative-only";
+            clipboard: components["schemas"]["ConsoleClipboardDto"];
+        };
+        ConsoleSetupResponseDto: {
+            /**
+             * @description `next-start`: the machine’s definition is set up (or was changed) and the console works from the next start; a running machine has to be restarted, which Rebroid never does itself. `already`: nothing to do.
+             * @enum {string}
+             */
+            appliesAt: "next-start" | "already";
         };
         ClearMachineOwnersDto: {
             ownerUserIds: string[];
@@ -14301,6 +14374,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineActionResponseDto"];
+                };
+            };
+        };
+    };
+    VmConsoleController_info: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineConsoleInfoDto"];
+                };
+            };
+        };
+    };
+    VmConsoleController_setUp: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSetupResponseDto"];
                 };
             };
         };

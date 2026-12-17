@@ -1,3 +1,4 @@
+import type { ConsoleSetupAppliesAt } from '../../libvirt/contracts/libvirt-console.port';
 import type { InventoryChange } from '../../libvirt/contracts/libvirt-inventory-events.port';
 import type { MachineAction, MachineActor } from '../lifecycle/machine-actions';
 
@@ -39,6 +40,8 @@ const producedBy: Readonly<
   pause: ['paused'],
   resume: ['resumed'],
   autostart: [],
+  // libvirt reports a definition that updates a machine as `config`, which is never reported.
+  'console-setup': [],
 };
 
 export const eventsProducedBy = (action: MachineAction) => producedBy[action];
@@ -92,4 +95,6 @@ export interface ActivityReport {
   };
   /** For `autostart`: the value that was set. */
   enabled?: boolean;
+  /** For `console-setup`: when the change takes effect. */
+  appliesAt?: ConsoleSetupAppliesAt;
 }

@@ -60,6 +60,31 @@ export const factsOfFakeConsole = (
   };
 };
 
+/**
+ * What `setUpConsole` makes of a configuration: the same changes as the
+ * adapter's XML edit (a shared socket listen, a tablet, the clipboard channel
+ * when the host supports it and nothing owns the agent), on plain data.
+ */
+export const setUpFakeConsole = (
+  config: FakeConsoleConfig,
+  hostSupportsVdagent: boolean,
+): { config: FakeConsoleConfig; changed: boolean } => {
+  const next: FakeConsoleConfig = {
+    ...config,
+    vnc: 'socket',
+    tablet: true,
+    clipboard:
+      config.clipboard === 'none' && hostSupportsVdagent
+        ? 'agent-disconnected'
+        : config.clipboard,
+  };
+  const changed =
+    next.vnc !== config.vnc ||
+    next.tablet !== config.tablet ||
+    next.clipboard !== config.clipboard;
+  return { config: changed ? next : config, changed };
+};
+
 /** What a factory is asked for: the run a viewer asked to open. */
 interface VncEndpointRequest {
   ref: MachineRef;
