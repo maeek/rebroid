@@ -18,6 +18,7 @@ import { HostInventoryController } from './controllers/host-inventory.controller
 import { HostsController } from './controllers/hosts.controller';
 import { VmConsoleController } from './controllers/vm-console.controller';
 import { VirtualMachineEventsController } from './controllers/events.controller';
+import { VmConsoleRevocationController } from './controllers/vm-console-revocation.controller';
 import { VmConsoleSessionsController } from './controllers/vm-console-sessions.controller';
 import { MachinesController } from './controllers/machines.controller';
 import { VirtualMachinesHealthContribution } from './hosts/virtual-machines-health.contribution';
@@ -62,6 +63,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     HostInventoryController,
     VirtualMachineEventsController,
     VmConsoleSessionsController,
+    VmConsoleRevocationController,
   ],
   providers: [
     VirtualMachinesHealthContribution,

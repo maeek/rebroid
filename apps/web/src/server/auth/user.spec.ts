@@ -101,7 +101,7 @@ describe('userService.changeOwnPassword', () => {
 
     vi.mocked(revokeViewerSessionsForUsers).mockRejectedValueOnce(new Error('sidecar unavailable'))
     await userService.changeOwnPassword(user.id, 'temporary-cleared', 'replacement-password')
-    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([user.id], expect.any(AbortSignal))
+    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([user.id], expect.any(AbortSignal), 'vm-console')
     expect(hasPendingViewerRevocation(user.id)).toBe(true)
 
     await expect(userService.authenticate('user', 'temporary-cleared')).resolves.toBeNull()
@@ -358,11 +358,15 @@ describe('userService.changeOwnPassword', () => {
     })
     const defaultUser = await createUser({ username: 'default-user', password: 'original-password' })
     await userService.deleteGroup(group.id, await administrator())
-    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([operator.id], expect.any(AbortSignal))
+    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([operator.id], expect.any(AbortSignal), 'vm-console')
     expect(await userService.getUserById(operator.id)).toMatchObject({ groupIds: [], effectivePermissions: {} })
 
     await userService.updateGroup('users', { permissions: {} }, await administrator())
-    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith([defaultUser.id], expect.any(AbortSignal))
+    expect(revokeViewerSessionsForUsers).toHaveBeenLastCalledWith(
+      [defaultUser.id],
+      expect.any(AbortSignal),
+      'vm-console'
+    )
     expect(
       (await userService.getUserById(defaultUser.id))?.effectivePermissions['applications:control-viewer']
     ).toBeUndefined()

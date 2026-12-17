@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   HttpException,
   Inject,
   Injectable,
@@ -83,6 +84,11 @@ export interface AdmittedConsole {
   controller: AbortController;
 }
 
+interface MintInFlight {
+  userId: string;
+  revoked: boolean;
+}
+
 const isRunning = (state: string) => state === 'running' || state === 'paused';
 
 const conflict = (
@@ -164,6 +170,8 @@ export class ConsoleSessionService
   private readonly store = new ConsoleSessionStore();
   /** Open consoles; aborting a controller with a close reason ends its console. */
   private readonly active = new Map<ConsoleSession, AbortController>();
+  /** Mints between the permission check and the stored session; a revocation in that window refuses the mint. */
+  private readonly minting = new Set<MintInFlight>();
   private stops: (() => void)[] = [];
 
   constructor(
@@ -219,11 +227,15 @@ export class ConsoleSessionService
   /** Closes the consoles of these users and forgets their unopened sessions. Returns how many were closed or forgotten. */
   revokeForUsers(userIds: readonly string[]): number {
     const users = new Set(userIds);
+    for (const attempt of this.minting) {
+      if (users.has(attempt.userId)) attempt.revoked = true;
+    }
     return this.closeWhere((session) => users.has(session.userId), 'revoked');
   }
 
   /** Closes every console and forgets every unopened session. */
   closeAll(reason: ConsoleCloseReason) {
+    for (const attempt of this.minting) attempt.revoked = true;
     return this.closeWhere(() => true, reason);
   }
 
@@ -241,6 +253,22 @@ export class ConsoleSessionService
     capabilities: ConsoleCapabilities,
     signal?: AbortSignal,
   ): Promise<MintedConsole> {
+    const attempt: MintInFlight = { userId: caller.userId, revoked: false };
+    this.minting.add(attempt);
+    try {
+      return await this.mintChecked(caller, ref, capabilities, attempt, signal);
+    } finally {
+      this.minting.delete(attempt);
+    }
+  }
+
+  private async mintChecked(
+    caller: Caller,
+    ref: MachineRef,
+    capabilities: ConsoleCapabilities,
+    attempt: MintInFlight,
+    signal?: AbortSignal,
+  ): Promise<MintedConsole> {
     const { machine } = await this.model.getMachine(caller, ref, signal);
     if (!isRunning(machine.state)) {
       this.metrics.mint('unavailable_state');
@@ -256,6 +284,14 @@ export class ConsoleSessionService
       throw (
         refusal?.error ??
         conflict('console_unavailable_state', 'The machine is not running.')
+      );
+    }
+    if (attempt.revoked || !this.features.isEnabled(feature)) {
+      this.metrics.mint('unavailable_state');
+      throw new ForbiddenException(
+        errorBody('forbidden', 'Console access was revoked.', {
+          statusCode: 403,
+        }),
       );
     }
     const minted = this.store.mint(
@@ -327,6 +363,25 @@ export class ConsoleSessionService
     return { session, identity, credentials, controller };
   }
 
+  /** Asks web again for an open console. An owner-scoped session whose machine has another owner now is no longer vouched for, whatever web says. */
+  private async reauthorize(
+    session: ConsoleSession,
+    credentials: BrowserCredentials,
+    signal: AbortSignal,
+  ) {
+    const identity = await this.authorization.authorize(
+      credentials,
+      session,
+      signal,
+    );
+    if (!identity) return null;
+    const ref = { hostId: session.hostId, uuid: session.uuid };
+    return session.scope === 'owner' &&
+      this.model.ownerOf(ref) !== session.userId
+      ? null
+      : identity;
+  }
+
   /** Whether the machine is still visible to the session's scope, running, and in the run the session was minted for. */
   private async runIsCurrent(session: ConsoleSession, signal?: AbortSignal) {
     const ref = { hostId: session.hostId, uuid: session.uuid };
@@ -396,7 +451,7 @@ export class ConsoleSessionService
         capabilities: session.capabilities,
       },
       (reauthorizeSignal) =>
-        this.authorization.authorize(credentials, session, reauthorizeSignal),
+        this.reauthorize(session, credentials, reauthorizeSignal),
       {
         setupMs: consoleSetupMs,
         recheckMs: consoleRecheckMs,

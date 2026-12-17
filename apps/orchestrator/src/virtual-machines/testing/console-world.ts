@@ -29,6 +29,7 @@ import {
 import { ConsoleMetrics } from '../console/sessions/console-metrics';
 import { registerConsoleSessionWebSocket } from '../console/sessions/console-session-websocket';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
+import { VmConsoleRevocationController } from '../controllers/vm-console-revocation.controller';
 import { VmConsoleSessionsController } from '../controllers/vm-console-sessions.controller';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import { ConsoleViewer } from './console-viewer';
@@ -214,7 +215,7 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
   recorder.onModuleInit();
 
   const module = await Test.createTestingModule({
-    controllers: [VmConsoleSessionsController],
+    controllers: [VmConsoleSessionsController, VmConsoleRevocationController],
     providers: [
       ConsoleSessionService,
       ConsoleAuthorizationClient,
