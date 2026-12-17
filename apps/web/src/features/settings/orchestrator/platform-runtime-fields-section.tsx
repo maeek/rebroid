@@ -14,6 +14,7 @@ import {
 import { ResourceLink } from '@/shared/ui/resource-link'
 import { RuntimeImagePicker } from '@/shared/ui/runtime-image/runtime-image-picker'
 import { SettingsField, SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
+import { AndroidContainerSecuritySection } from './android-container-security-section'
 import { AndroidRenderingSection } from './android-rendering-section'
 import type { PlatformImage } from '@/shared/contracts/platform'
 import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
@@ -115,6 +116,13 @@ export const PlatformRuntimeFieldsSection = ({
           loading={loading}
           disabled={disabled}
           onChange={androidRendering => onSettingsChange({ androidRendering })}
+        />
+        <AndroidContainerSecuritySection
+          settings={settings.androidContainerSecurity}
+          savedSettings={savedSettings.androidContainerSecurity}
+          loading={loading}
+          disabled={disabled}
+          onChange={androidContainerSecurity => onSettingsChange({ androidContainerSecurity })}
         />
 
         <SettingsSection

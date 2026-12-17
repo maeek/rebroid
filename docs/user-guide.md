@@ -146,6 +146,7 @@ Administrators can open a shell in a running Android container under **Administr
 - **Account → Security** changes your password, sets up MFA and recovery codes, and signs out other sessions.
 - **Administration → Users & groups** manages accounts. Permissions are granted through groups; a user's **Permissions** tab shows which group grants each one.
 - **Administration → Review and audit → Audit log** records sign-ins and administrative actions.
+- **Administration → Review and audit → Security audit** checks how Android containers, the container engine and the host are set up, and shows what to change for each finding. It covers known weaknesses only: a check marked **In place** does not mean the deployment is secure. Settings it reads from the host kernel show as **Not checked** when the orchestrator runs on a different kernel from the container engine.
 
 ## Language
 

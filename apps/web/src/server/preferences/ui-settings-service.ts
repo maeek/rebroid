@@ -74,6 +74,16 @@ export const saveRuntimeUiSettings = async (settings: RuntimeUiSettingsPatch) =>
       details: orchestrator.androidRendering
     })
   }
+  if (runtimeSettings.androidContainerSecurity) {
+    recordAuditEvent({
+      actorUserId: admin.id,
+      actorLabel: auditActorLabel(admin),
+      category: 'settings',
+      action: 'settings.android_container_security.update',
+      resourceType: 'android_container_security',
+      details: orchestrator.androidContainerSecurity
+    })
+  }
   if (removeDataOnDelete !== undefined) {
     try {
       web = await saveWebSettings({ removeDataOnDelete })

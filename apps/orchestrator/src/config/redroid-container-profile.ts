@@ -1,12 +1,15 @@
+import { androidContainerProfiles } from '@rebroid/core/android/redroid-runtime';
 import { environmentBoolean } from './environment-values';
 
-/** Profiles an operator can choose with `REDROID_CONTAINER_PROFILE`. */
-export const redroidContainerProfiles = ['privileged', 'restricted'] as const;
+/** Profiles an operator can choose, in the console or as the default with `REDROID_CONTAINER_PROFILE`. */
+export const redroidContainerProfiles = androidContainerProfiles;
 
 /**
  * How Android containers are started:
  * - `privileged`: `--privileged`.
  * - `restricted`: the reduced capability set ReDroid needs to boot, without `--privileged`.
+ * - `hardened`: `restricted` with only binder's device numbers, the host's `/sys` without its
+ *   submounts, and a seccomp profile that blocks `open_by_handle_at`.
  * - `unprivileged`: no added privileges. Only reachable through the legacy `REDROID_PRIVILEGED=false`.
  */
 export type RedroidContainerProfile =

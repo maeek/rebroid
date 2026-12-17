@@ -22,6 +22,7 @@ import {
   IconServerSpark,
   IconSettings,
   IconShield,
+  IconShieldCheck,
   IconShieldLock,
   IconStack2,
   IconTextRecognition,
@@ -203,6 +204,7 @@ export function administrationSections(
   }
   if (user.isPlatformAdmin) {
     governance.push({ name: labels.page('auditLog'), Icon: IconHistory, href: '/security/audit-log' })
+    governance.push({ name: labels.page('securityAudit'), Icon: IconShieldCheck, href: '/security/security-audit' })
   }
   if (governance.length) {
     groups.push({ id: 'reviewAudit', label: labels.group('reviewAudit'), Icon: IconShield, items: governance })

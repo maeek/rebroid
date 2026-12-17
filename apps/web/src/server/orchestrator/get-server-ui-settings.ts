@@ -33,6 +33,7 @@ const loadServerUiSettings = async (required: boolean, response?: 'api'): Promis
   return {
     ...settings,
     androidRendering: defaultRuntimeSettingsResponse.androidRendering,
+    androidContainerSecurity: defaultRuntimeSettingsResponse.androidContainerSecurity,
     orchestratorApiUrl: '',
     dockerImageRegistry: null,
     auditRetentionDays: defaultWebSettingsResponse.auditRetentionDays,

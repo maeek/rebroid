@@ -3,10 +3,11 @@ import { passwordMinimumLengthLimits } from '@/shared/model/settings/password-mi
 import { isViewerStreamingPreset, type ViewerStreamingPreset } from '@/shared/model/settings/viewer-streaming-preset'
 import type { ScrcpyTransport } from '@/shared/contracts/application'
 import type { OrchestratorSettingsResponse, WebSettingsResponse } from '@/shared/contracts/ui-settings'
-import type { AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
+import type { AndroidContainerSecuritySettings, AndroidRenderingSettings } from '@rebroid/core/android/redroid-runtime'
 
 export interface OrchestratorUiSettings {
   androidRendering: AndroidRenderingSettings
+  androidContainerSecurity: AndroidContainerSecuritySettings
   orchestratorApiUrl: string
   defaultContainerImage: string
   dockerImageRegistry: string | null
@@ -79,7 +80,7 @@ type RuntimeUiSettings = Pick<
 >
 
 type RuntimeAdminUiSettings = RuntimeUiSettings &
-  Pick<OrchestratorUiSettings, 'androidRendering' | 'removeDataOnDelete'>
+  Pick<OrchestratorUiSettings, 'androidRendering' | 'androidContainerSecurity' | 'removeDataOnDelete'>
 
 export type RuntimeUiSettingsPatch = Partial<Omit<RuntimeAdminUiSettings, 'services'>> & {
   services?: Partial<OptionalServicesUiSettings>
@@ -89,6 +90,7 @@ export type AiUiSettings = Pick<OrchestratorUiSettings, 'aiContextualSuggestions
 
 export const defaultOrchestratorUiSettings: OrchestratorUiSettings = {
   androidRendering: { mode: 'software', renderDevice: null },
+  androidContainerSecurity: { profile: 'privileged', cgroupnsMode: 'private' },
   orchestratorApiUrl: 'http://localhost:4100',
   defaultContainerImage: 'redroid/redroid:14.0.0-latest',
   dockerImageRegistry: null,
@@ -141,6 +143,7 @@ export const defaultWebSettingsResponse: WebSettingsResponse = {
 
 export const defaultRuntimeSettingsResponse: OrchestratorSettingsResponse = {
   androidRendering: defaultOrchestratorUiSettings.androidRendering,
+  androidContainerSecurity: defaultOrchestratorUiSettings.androidContainerSecurity,
   defaultContainerImage: defaultOrchestratorUiSettings.defaultContainerImage,
   dockerImageRegistry: defaultOrchestratorUiSettings.dockerImageRegistry,
   removeRuntimeOnStop: defaultOrchestratorUiSettings.removeRuntimeOnStop,
@@ -182,6 +185,8 @@ export const normalizeOrchestratorUiSettings = (
   orchestratorApiUrl = defaultOrchestratorUiSettings.orchestratorApiUrl
 ): OrchestratorUiSettings => ({
   androidRendering: orchestrator.androidRendering ?? defaultOrchestratorUiSettings.androidRendering,
+  androidContainerSecurity:
+    orchestrator.androidContainerSecurity ?? defaultOrchestratorUiSettings.androidContainerSecurity,
   orchestratorApiUrl,
   appListRefreshIntervalSeconds:
     Number(web.appListRefreshIntervalSeconds) || defaultOrchestratorUiSettings.appListRefreshIntervalSeconds,

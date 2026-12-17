@@ -3411,6 +3411,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/security-audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SecurityAuditController_run"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts": {
         parameters: {
             query?: never;
@@ -3856,6 +3872,15 @@ export interface components {
             /** @example /dev/dri/renderD128 */
             renderDevice: string | null;
         };
+        AndroidContainerSecuritySettingsDto: {
+            /**
+             * @description How Android containers start. A stopped device picks up a change on its next start.
+             * @enum {string}
+             */
+            profile: "privileged" | "restricted" | "hardened";
+            /** @enum {string} */
+            cgroupnsMode: "private" | "host";
+        };
         OcrServiceSettingsDto: {
             /**
              * @description Service endpoint. HTTP(S) URL for HTTP sidecars; socket path for local agent integrations.
@@ -3886,6 +3911,7 @@ export interface components {
         };
         OrchestratorSettingsDto: {
             androidRendering: components["schemas"]["AndroidRenderingSettingsDto"];
+            androidContainerSecurity: components["schemas"]["AndroidContainerSecuritySettingsDto"];
             /** @example redroid/redroid:14.0.0-latest */
             defaultContainerImage: string;
             /**
@@ -3939,6 +3965,7 @@ export interface components {
             /** @default false */
             removeRuntimeOnStop: boolean;
             androidRendering?: components["schemas"]["AndroidRenderingSettingsDto"];
+            androidContainerSecurity?: components["schemas"]["AndroidContainerSecuritySettingsDto"];
             services?: components["schemas"]["UpdateOptionalServicesSettingsDto"];
         };
         AutomationAiProviderModelSettingsDto: {
@@ -6919,6 +6946,18 @@ export interface components {
             sources: components["schemas"]["ServiceLogSourceDto"][];
             /** @description The newest lines across the sources, oldest first. */
             entries: components["schemas"]["ServiceLogEntryDto"][];
+        };
+        SecurityAuditCheckDto: {
+            /** @enum {string} */
+            id: "container_profile" | "container_security_options" | "device_mappings" | "cgroup_namespace" | "cgroup_version" | "engine_seccomp" | "user_namespaces" | "unprivileged_bpf" | "host_virtualization" | "host_gpu" | "kernel_updates";
+            /** @enum {string} */
+            status: "attention" | "review" | "in_place" | "unknown";
+            /** @description The raw value the status is based on. */
+            observed: string | null;
+        };
+        SecurityAuditDto: {
+            checkedAt: string;
+            checks: components["schemas"]["SecurityAuditCheckDto"][];
         };
         HostReasonDto: {
             /** @example connection-refused */
@@ -14051,6 +14090,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceLogsDto"];
+                };
+            };
+        };
+    };
+    SecurityAuditController_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecurityAuditDto"];
                 };
             };
         };

@@ -54,6 +54,7 @@ const renderableRoutes = [
   '(standard)/security/firewall',
   '(standard)/security/groups',
   '(standard)/security/groups/[id]',
+  '(standard)/security/security-audit',
   '(standard)/security/users',
   '(standard)/security/users/[id]',
   'account/required-password-change',

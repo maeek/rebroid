@@ -18,6 +18,7 @@ import {
   viewerTransports,
   type ViewerTransport,
 } from '@rebroid/core/android/viewer-control';
+import { AndroidContainerSecuritySettingsDto } from './android-container-security-settings.dto';
 import { AndroidRenderingSettingsDto } from './android-rendering-settings.dto';
 
 export class OptionalServiceSettingsDto {
@@ -78,6 +79,9 @@ export class OptionalServicesSettingsDto {
 export class OrchestratorSettingsDto {
   @ApiProperty({ type: AndroidRenderingSettingsDto })
   androidRendering!: AndroidRenderingSettingsDto;
+
+  @ApiProperty({ type: AndroidContainerSecuritySettingsDto })
+  androidContainerSecurity!: AndroidContainerSecuritySettingsDto;
 
   @ApiProperty({ example: 'redroid/redroid:14.0.0-latest' })
   @IsString()

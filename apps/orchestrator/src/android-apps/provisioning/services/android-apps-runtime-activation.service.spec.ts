@@ -80,7 +80,13 @@ describe('AndroidAppsRuntimeActivationService', () => {
       { append: jest.fn() } as never,
       new AndroidAppsRuntimeConfigurationService(
         config,
-        { readAndroidRendering } as never,
+        {
+          readAndroidRendering,
+          readAndroidContainerSecurity: jest.fn().mockResolvedValue({
+            profile: 'privileged',
+            cgroupnsMode: 'private',
+          }),
+        } as never,
         lifecycle as never,
         { remove: jest.fn() } as never,
       ),

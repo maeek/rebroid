@@ -31,6 +31,33 @@
       "applyHint": "Zatrzymaj i uruchom aplikację, aby zastosować zapisany tryb. Trwałe profile zostaną zachowane.",
       "renderDeviceError": "Wpisz urządzenie renderowania DRM, na przykład /dev/dri/renderD128."
     },
+    "containerSecurity": {
+      "title": "Zabezpieczenia kontenerów",
+      "description": "Jak Rebroid uruchamia kontenery Androida. Działające aplikacje zachowują swoje ustawienia do ponownego uruchomienia.",
+      "profile": "Profil kontenera",
+      "profiles": {
+        "privileged": {
+          "label": "Uprzywilejowany",
+          "description": "Uruchamia Androida z --privileged: wszystkie uprawnienia, wszystkie urządzenia hosta i brak ograniczeń AppArmor, SELinux i seccomp."
+        },
+        "restricted": {
+          "label": "Ograniczony",
+          "description": "Uruchamia Androida bez --privileged, z uprawnieniami potrzebnymi ReDroidowi, katalogiem /sys hosta z jego punktami montowania i dostępem do każdego urządzenia znakowego tworzonego przez Androida."
+        },
+        "hardened": {
+          "label": "Wzmocniony",
+          "description": "Ograniczony, ale tylko z urządzeniami znakowymi bindera, katalogiem /sys hosta bez zamontowanych w nim systemów plików i filtrem seccomp blokującym otwieranie plików przez uchwyt. Nie został jeszcze sprawdzony ze wszystkimi obrazami ReDroid; orkiestrator musi działać na tym samym hoście co silnik kontenerów."
+        }
+      },
+      "cgroupns": {
+        "label": "Przestrzeń nazw cgroup",
+        "private": "Prywatna",
+        "host": "Hosta",
+        "privateDescription": "Każdy kontener Androida ma własną przestrzeń nazw cgroup. Wymagają tego limity CPU i pamięci.",
+        "hostDescription": "Kontenery Androida współdzielą przestrzeń nazw cgroup hosta."
+      },
+      "applyHint": "Zatrzymaj i uruchom aplikację, aby zastosować zmianę. Trwałe profile są zachowywane. <link>Audyt bezpieczeństwa</link> pokazuje aktualny wynik."
+    },
     "lifecycle": {
       "title": "Cykl życia",
       "description": "Kiedy bezczynne aplikacje są zatrzymywane i co usuwa zatrzymanie.",
@@ -76,6 +103,13 @@
       "detailsLabel": "Jak przywrócić ADB",
       "details": "Jeśli po uruchomieniu aplikacja nie może połączyć się z ADB, użyj opcji Uruchom ponownie usługę wyświetlania w Administracja → Przesyłanie obrazu, a następnie ponów próbę. Ponowne uruchomienie usługi przerywa aktywne sesje wyświetlania.",
       "confirm": "Zapisz zmianę renderowania"
+    },
+    "securityConfirm": {
+      "title": "Zapisać zmiany zabezpieczeń kontenerów?",
+      "description": "Zatrzymaj i uruchom odpowiednie aplikacje Redroid, aby zastosować nowe ustawienie. Zastąpienie kontenera może usunąć dane tymczasowe. Trwałe profile są zachowywane.",
+      "detailsLabel": "Jeśli Android się nie uruchomi",
+      "details": "Jeśli aplikacja nie zakończy uruchamiania z nowym profilem, wybierz poprzedni profil, zapisz, a następnie zatrzymaj i uruchom aplikację ponownie. Jej dziennik środowiska pokazuje, dlaczego Android się zatrzymał.",
+      "confirm": "Zapisz zmianę zabezpieczeń"
     },
     "restoreConfirm": {
       "title": "Przywrócić domyślne ustawienia środowiska?",

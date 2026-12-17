@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { readFile } from 'node:fs/promises';
+import { release } from 'node:os';
 import { DockerEngineService } from '../../engine/services/docker-engine.service';
 import { ApplicationContainerSpec } from '../../docker.types';
 import { parseCommandLine } from '@rebroid/core/android/redroid-runtime';
@@ -14,9 +16,11 @@ import {
 import { dockerResource } from '../../engine/utils/docker-mutation-queue';
 import { RequestRejectedError } from '../../../common/errors/request-rejected.error';
 import {
+  binderMajorOf,
   redroidContainerProfileHostConfig,
   redroidContainerProfileLabel,
   redroidContainerProfileOf,
+  redroidContainerProfileOptionalDevices,
   runtimeDeviceMappingsMatch,
 } from '../../contracts/docker-container-profile';
 
@@ -39,7 +43,12 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
       return this.reuseExistingContainer(existing.Id, spec);
     }
 
-    const profile = redroidContainerProfileHostConfig(spec.securityProfile);
+    const profile = redroidContainerProfileHostConfig(
+      spec.securityProfile,
+      spec.securityProfile === 'hardened'
+        ? { binderMajor: await this.hostBinderMajor() }
+        : undefined,
+    );
     const hostConfig: import('dockerode').HostConfig = {
       ...profile.hostConfig,
       NetworkMode: spec.networkName,
@@ -52,6 +61,7 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
 
     if (spec.persistentData) {
       hostConfig.Mounts = [
+        ...(profile.hostConfig.Mounts ?? []),
         {
           Type: 'volume',
           Source: spec.volumeName,
@@ -132,6 +142,19 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
     }
   }
 
+  /**
+   * Binder's device major on the engine's host. The orchestrator's `/proc/devices` describes that
+   * host only when both run on the same kernel, so a different kernel counts as unknown.
+   */
+  private async hostBinderMajor() {
+    const [info, devices] = await Promise.all([
+      this.engine.info(),
+      readFile('/proc/devices', 'utf8').catch(() => null),
+    ]);
+    if (!devices || info.KernelVersion?.trim() !== release()) return null;
+    return binderMajorOf(devices);
+  }
+
   private optionalDevicesOf(spec: ApplicationContainerSpec) {
     const required = new Set(
       parseDockerDeviceMappings(spec.devices).map(
@@ -141,8 +164,7 @@ export class DockerContainerProvisioningService implements DockerContainerProvis
     const seen = new Set<string>();
     return parseDockerDeviceMappings([
       ...(spec.optionalDevices ?? []),
-      ...redroidContainerProfileHostConfig(spec.securityProfile)
-        .optionalDevices,
+      ...redroidContainerProfileOptionalDevices(spec.securityProfile),
     ]).filter((device) => {
       if (required.has(device.PathOnHost) || seen.has(device.PathOnHost))
         return false;

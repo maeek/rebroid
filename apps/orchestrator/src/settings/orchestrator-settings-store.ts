@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { isDrmRenderDevice } from '@rebroid/core/android/redroid-runtime';
+import {
+  androidCgroupnsModes,
+  androidContainerProfiles,
+  isDrmRenderDevice,
+  type AndroidContainerSecuritySettings,
+} from '@rebroid/core/android/redroid-runtime';
 import { viewerTransport } from '@rebroid/core/android/viewer-control';
 import {
   defaultExternalDeviceTrustPolicy,
@@ -82,6 +87,11 @@ const normalizeLogLevels = (
     adjustableLogServices.map((service) => [service, legacy]),
   );
 };
+
+const isOneOf = <T extends string>(
+  values: readonly T[],
+  value: unknown,
+): value is T => (values as readonly unknown[]).includes(value);
 
 /**
  * Owns the settings file. The normalised document is read once and then kept
@@ -211,9 +221,27 @@ export class OrchestratorSettingsStore
     this.subscribers.notify(settings);
   }
 
+  /** The deployment's `REDROID_CONTAINER_PROFILE` and `REDROID_CGROUPNS_MODE`, until an administrator saves a choice. */
+  private defaultContainerSecurity(): AndroidContainerSecuritySettings {
+    const profile = this.config.get<string>('app.redroid.containerProfile');
+    const cgroupnsMode = this.config
+      .get<string>('app.redroid.cgroupnsMode')
+      ?.trim()
+      .toLowerCase();
+    return {
+      profile: isOneOf(androidContainerProfiles, profile)
+        ? profile
+        : 'privileged',
+      cgroupnsMode: isOneOf(androidCgroupnsModes, cgroupnsMode)
+        ? cgroupnsMode
+        : 'private',
+    };
+  }
+
   defaults(): StoredOrchestratorSettings {
     return {
       androidRendering: { mode: 'software', renderDevice: null },
+      androidContainerSecurity: this.defaultContainerSecurity(),
       defaultContainerImage: this.config.getOrThrow<string>(
         'app.container.image',
       ),
@@ -249,6 +277,20 @@ export class OrchestratorSettingsStore
             ? 'host'
             : 'software',
         renderDevice,
+      },
+      androidContainerSecurity: {
+        profile: isOneOf(
+          androidContainerProfiles,
+          value.androidContainerSecurity?.profile,
+        )
+          ? value.androidContainerSecurity.profile
+          : defaults.androidContainerSecurity.profile,
+        cgroupnsMode: isOneOf(
+          androidCgroupnsModes,
+          value.androidContainerSecurity?.cgroupnsMode,
+        )
+          ? value.androidContainerSecurity.cgroupnsMode
+          : defaults.androidContainerSecurity.cgroupnsMode,
       },
       defaultContainerImage:
         value.defaultContainerImage?.trim() || defaults.defaultContainerImage,
@@ -333,6 +375,7 @@ export class OrchestratorSettingsStore
   ): OrchestratorSettingsDto {
     return {
       androidRendering: settings.androidRendering,
+      androidContainerSecurity: settings.androidContainerSecurity,
       defaultContainerImage: settings.defaultContainerImage,
       dockerImageRegistry: settings.dockerImageRegistry,
       defaultScrcpyTransport: settings.defaultScrcpyTransport,

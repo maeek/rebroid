@@ -47,6 +47,7 @@
       "accountPolicy": "Account policy",
       "apkReview": "APK review",
       "auditLog": "Audit log",
+      "securityAudit": "Security audit",
       "allTriggers": "All triggers",
       "runHistory": "Run history",
       "activeRuns": "Active runs",

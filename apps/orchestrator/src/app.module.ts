@@ -19,6 +19,7 @@ import { MetricsModule } from './metrics/metrics.module';
 import { NetworkPolicyModule } from './network-policy/network-policy.module';
 import { ScheduledTasksModule } from './scheduled-tasks/scheduled-tasks.module';
 import { SecurityModule } from './security/security.module';
+import { SecurityAuditModule } from './security-audit/security-audit.module';
 import { SettingsModule } from './settings/settings.module';
 import { SystemResourcesModule } from './system-resources/system-resources.module';
 import { VirtualMachinesModule } from './virtual-machines/virtual-machines.module';
@@ -48,6 +49,7 @@ import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
     ServiceLogsModule,
     MetricsModule,
     SecurityModule,
+    SecurityAuditModule,
     LibvirtModule,
     VirtualMachinesModule,
   ],

@@ -6,14 +6,8 @@ describe('AndroidAppsRuntimeConfigurationService.removeIfConfigurationChanged', 
     PathInContainer: path,
     CgroupPermissions: permissions,
   });
-  const configuration = {
-    containerArgs: ['androidboot.redroid_gpu_mode=guest'],
-    devices: [],
-    optionalDevices: ['/dev/ashmem:/dev/ashmem:rwm'],
-    rendering: { mode: 'software' as const, renderDevice: null },
-  };
   const setup = (
-    containerProfile: string,
+    containerProfile: 'privileged' | 'restricted' | 'hardened',
     inspect: { labels?: Record<string, string>; hostConfig: object },
   ) => {
     const lifecycle = {
@@ -37,7 +31,13 @@ describe('AndroidAppsRuntimeConfigurationService.removeIfConfigurationChanged', 
     const changed = () =>
       service.removeIfConfigurationChanged(
         { id: 'app', containerId: 'container' } as never,
-        configuration,
+        {
+          containerArgs: ['androidboot.redroid_gpu_mode=guest'],
+          devices: [],
+          optionalDevices: ['/dev/ashmem:/dev/ashmem:rwm'],
+          rendering: { mode: 'software', renderDevice: null },
+          security: { profile: containerProfile, cgroupnsMode: 'private' },
+        },
       );
     return { changed, lifecycle };
   };
@@ -97,5 +97,41 @@ describe('AndroidAppsRuntimeConfigurationService.removeIfConfigurationChanged', 
       },
     });
     await expect(changed()).resolves.toBe(true);
+  });
+
+  it('replaces a stopped restricted container once devices run hardened', async () => {
+    const { changed } = setup('hardened', {
+      labels: { 'com.rebroid.container-profile': 'restricted' },
+      hostConfig: { Privileged: false, Devices: [device('/dev/ashmem')] },
+    });
+    await expect(changed()).resolves.toBe(true);
+  });
+});
+
+describe('AndroidAppsRuntimeConfigurationService.resolveSecurity', () => {
+  const resolve = (containerProfile: string) =>
+    new AndroidAppsRuntimeConfigurationService(
+      { containerProfile } as never,
+      {
+        readAndroidContainerSecurity: jest
+          .fn()
+          .mockResolvedValue({ profile: 'hardened', cgroupnsMode: 'host' }),
+      } as never,
+      {} as never,
+      {} as never,
+    ).resolveSecurity();
+
+  it('uses the profile an administrator saved', async () => {
+    await expect(resolve('privileged')).resolves.toEqual({
+      profile: 'hardened',
+      cgroupnsMode: 'host',
+    });
+  });
+
+  it('keeps the legacy unprivileged deployment setting', async () => {
+    await expect(resolve('unprivileged')).resolves.toEqual({
+      profile: 'unprivileged',
+      cgroupnsMode: 'host',
+    });
   });
 });

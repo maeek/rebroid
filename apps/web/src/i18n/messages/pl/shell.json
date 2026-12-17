@@ -47,6 +47,7 @@
       "accountPolicy": "Zasady kont",
       "apkReview": "Weryfikacja APK",
       "auditLog": "Dziennik audytu",
+      "securityAudit": "Audyt bezpieczeństwa",
       "allTriggers": "Wszystkie wyzwalacze",
       "runHistory": "Historia uruchomień",
       "activeRuns": "Aktywne uruchomienia",

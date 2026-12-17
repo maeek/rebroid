@@ -31,6 +31,33 @@
       "applyHint": "Stop and start an app to apply the saved mode. Persistent profiles are kept.",
       "renderDeviceError": "Enter a DRM render device such as /dev/dri/renderD128."
     },
+    "containerSecurity": {
+      "title": "Container security",
+      "description": "How Rebroid starts Android containers. Running apps keep their settings until they restart.",
+      "profile": "Container profile",
+      "profiles": {
+        "privileged": {
+          "label": "Privileged",
+          "description": "Starts Android with --privileged: every capability, every host device and no AppArmor, SELinux or seccomp confinement."
+        },
+        "restricted": {
+          "label": "Restricted",
+          "description": "Starts Android without --privileged, with the capabilities ReDroid needs, the host's /sys and its mounts, and access to every character device Android creates."
+        },
+        "hardened": {
+          "label": "Hardened",
+          "description": "Restricted, with only binder's character devices, the host's /sys without the mounts beneath it, and a seccomp filter that blocks opening files by handle. Not yet verified with every ReDroid image; the orchestrator must run on the same host as the container engine."
+        }
+      },
+      "cgroupns": {
+        "label": "Cgroup namespace",
+        "private": "Private",
+        "host": "Host",
+        "privateDescription": "Each Android container has its own cgroup namespace. CPU and memory limits need this.",
+        "hostDescription": "Android containers share the host's cgroup namespace."
+      },
+      "applyHint": "Stop and start an app to apply a change. Persistent profiles are kept. The <link>security audit</link> shows the current result."
+    },
     "lifecycle": {
       "title": "Lifecycle",
       "description": "When idle apps stop and what stopping removes.",
@@ -76,6 +103,13 @@
       "detailsLabel": "ADB recovery steps",
       "details": "If an app cannot connect to ADB after starting, use Restart display service in Administration → Casting, then retry the app. Restarting the sidecar interrupts active display sessions.",
       "confirm": "Save rendering change"
+    },
+    "securityConfirm": {
+      "title": "Save container security changes?",
+      "description": "Stop and start affected Redroid apps to apply the new setting. Replacing a container can clear temporary data. Persistent profiles are kept.",
+      "detailsLabel": "If Android does not start",
+      "details": "If an app does not finish booting with the new profile, choose the previous profile, save, and stop and start the app again. Its runtime log shows why Android stopped.",
+      "confirm": "Save security change"
     },
     "restoreConfirm": {
       "title": "Restore runtime defaults?",

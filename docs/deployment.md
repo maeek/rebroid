@@ -14,7 +14,7 @@ Rebroid ships as a Docker Compose stack for a single Linux host. For settings no
 - Internet access for image pulls or builds, Android images and OCR models. OCR models (about 40 MB) download from Hugging Face on first start, with Baidu AI Studio, ModelScope and Baidu BOS as fallbacks.
 - For Google Play images: at least 10 GB free disk and 3 GB (4 GB recommended) of memory available to Docker.
 
-Rebroid starts privileged Android containers, or [restricted](#restricted-android-containers) ones that keep `SYS_ADMIN`, and controls the container engine through its socket. Treat administrator access to Rebroid as root access to the host.
+Rebroid starts privileged Android containers, or [restricted and hardened](#android-container-profiles) ones that keep `SYS_ADMIN`, and controls the container engine through its socket. Treat administrator access to Rebroid as root access to the host.
 
 ## Install
 
@@ -274,21 +274,37 @@ If `modprobe` cannot find a module, install your distribution's extra kernel mod
 
 Rebroid is tested with ReDroid 13 to 16 images. Other images may work.
 
-## Restricted Android containers
+## Android container profiles
 
-By default Android containers start with `--privileged`. With `REDROID_CONTAINER_PROFILE=restricted` in `deploy/.env`, they start without it and get only this:
+Choose how Android containers start under **Administration → Device settings → Android defaults → Container security**. `REDROID_CONTAINER_PROFILE` and `REDROID_CGROUPNS_MODE` in `deploy/.env` only set the starting value until an administrator saves this section. **Review and audit → Security audit** shows the result of the current settings and what the host still exposes.
+
+| Profile    | How Android starts                                                                                                                     |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Privileged | With `--privileged`: every capability, every host device and no AppArmor, SELinux or seccomp confinement. This is the default.         |
+| Restricted | Without `--privileged`, with the access listed below.                                                                                  |
+| Hardened   | Like Restricted, with narrower device access, `/sys` and system calls. Not yet verified with every ReDroid image and container engine. |
+
+A **Restricted** container gets only this:
 
 - Capabilities: all are dropped, then `SYS_ADMIN`, `NET_ADMIN`, `NET_RAW`, `NET_BIND_SERVICE`, `SYS_PTRACE`, `SYS_NICE`, `SYS_RESOURCE`, `IPC_LOCK`, `KILL`, `CHOWN`, `FOWNER`, `FSETID`, `DAC_OVERRIDE`, `DAC_READ_SEARCH`, `SETUID`, `SETGID`, `SETPCAP`, `WAKE_ALARM`, `BLOCK_SUSPEND`, `AUDIT_CONTROL` and `SYSLOG` are added.
-- The host's `/sys`, mounted read-write.
-- Access to character devices the container creates, which Android's binder devices need.
+- The host's `/sys`, mounted read-write, including the cgroup, BPF, debugfs and tracefs file systems mounted beneath it.
+- Access to every character device the container creates, which Android's binder devices need.
 - `apparmor=unconfined` and `label=disable` security options, which `--privileged` also implies.
 - `/dev/dma_heap`, `/dev/uinput` and `/dev/fuse` when the host has them, besides `REDROID_DEVICES` and `REDROID_OPTIONAL_DEVICES`. The screen encoder of the live viewer needs `/dev/dma_heap`, which kernels built with `CONFIG_DMABUF_HEAPS` provide.
 
-Other host devices are not visible inside Android, unlike with `--privileged`. Map any that devices need with `REDROID_DEVICES`. **Host GPU** rendering maps its render node itself.
+A **Hardened** container gets the same, except:
+
+- Only binder's character devices, by the major number the host lists in `/proc/devices`, besides the devices mapped above.
+- The host's `/sys` without the file systems mounted beneath it.
+- The container engine's default seccomp profile without the rule that allows `open_by_handle_at`.
+
+Hardened needs the orchestrator to run on the same host as the container engine, to read the binder major number. A device does not start with it otherwise. The engine must support non-recursive bind mounts, which Docker does from version 19.03. Podman support is not verified.
+
+In both profiles Android's init still changes some kernel settings that apply to the whole host, and the container keeps `SYS_ADMIN` without AppArmor confinement. Other host devices are not visible inside Android, unlike with `--privileged`. Map any that devices need with `REDROID_DEVICES`. **Host GPU** rendering maps its render node itself.
 
 The host needs the same binder support as for privileged containers: the kernel must offer the `binder` filesystem, listed in `/proc/filesystems`.
 
-A stopped device created with the other profile is replaced with a new container on its next start, so a change applies once each device is stopped and started again. Persistent profiles are kept. If Android does not finish booting with `restricted`, set `REDROID_CONTAINER_PROFILE=privileged` again and stop and start the device.
+A stopped device created with another profile or cgroup namespace is replaced with a new container on its next start, so a change applies once each device is stopped and started again. Persistent profiles are kept. If Android does not finish booting, choose the previous profile, save, and stop and start the device again.
 
 ## Android GPU rendering on Linux
 

@@ -10,7 +10,10 @@ import {
   saveGeneralUiSettings,
   saveRuntimeUiSettings
 } from '@/server/preferences/ui-settings-service'
-import { androidRenderingSettingsSchema } from '@/shared/contracts/android-rendering-settings'
+import {
+  androidContainerSecuritySettingsSchema,
+  androidRenderingSettingsSchema
+} from '@/shared/contracts/android-rendering-settings'
 import { firewallServiceSettingsSchema } from '@/shared/contracts/firewall-service-settings'
 import { ocrServiceSettingsSchema } from '@/shared/contracts/ocr-service-settings'
 import { defaultImageReferenceSchema, runtimeSettingsSchema, webSettingsSchema } from '@/shared/contracts/ui-settings'
@@ -33,6 +36,7 @@ const generalSettingsSchema = webSettingsSchema
 const runtimeUpdateSchema = z
   .object({
     androidRendering: androidRenderingSettingsSchema,
+    androidContainerSecurity: androidContainerSecuritySettingsSchema,
     defaultContainerImage: defaultImageReferenceSchema,
     dockerImageRegistry: z.string().trim().min(1).max(2048).nullable(),
     ...runtimeSettingsSchema.shape,

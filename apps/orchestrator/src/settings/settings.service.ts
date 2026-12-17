@@ -60,6 +60,10 @@ export class SettingsService {
     return updated.externalDeviceTrustPolicy;
   }
 
+  async readAndroidContainerSecurity() {
+    return (await this.store.getStoredSettings()).androidContainerSecurity;
+  }
+
   async readAndroidRendering() {
     return (await this.store.getStoredSettings()).androidRendering;
   }

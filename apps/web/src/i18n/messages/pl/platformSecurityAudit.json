@@ -1,0 +1,131 @@
+{
+  "page": {
+    "section": "Weryfikacja i audyt",
+    "title": "Audyt bezpieczeństwa",
+    "description": "Jak skonfigurowano kontenery Androida, silnik kontenerów i hosta oraz co można zmienić."
+  },
+  "scope": {
+    "title": "Te testy obejmują tylko znane słabości",
+    "description": "Kontenery Androida współdzielą jądro hosta. Wynik „Wdrożone” oznacza tylko, że wykryto dany środek, a nie że wdrożenie jest bezpieczne. Niektórych zagrożeń, takich jak niezałatane błędy jądra lub sterowników, nie da się stąd sprawdzić."
+  },
+  "unavailable": {
+    "title": "Nie udało się przeprowadzić audytu",
+    "description": "Orkiestrator nie odpowiedział. Odśwież, aby spróbować ponownie."
+  },
+  "summary": {
+    "label": "Wyniki",
+    "attention": "{count, plural, one {# wymaga uwagi} few {# wymagają uwagi} many {# wymaga uwagi} other {# wymaga uwagi}}",
+    "review": "{count, plural, one {# do przejrzenia} few {# do przejrzenia} many {# do przejrzenia} other {# do przejrzenia}}",
+    "unknown": "{count, plural, one {# niesprawdzony} few {# niesprawdzone} many {# niesprawdzonych} other {# niesprawdzonego}}",
+    "in_place": "{count, plural, one {# wdrożony} few {# wdrożone} many {# wdrożonych} other {# wdrożonego}}",
+    "checkedAt": "Sprawdzono {time}"
+  },
+  "status": {
+    "attention": "Wymaga uwagi",
+    "review": "Do przejrzenia",
+    "unknown": "Niesprawdzone",
+    "in_place": "Wdrożone"
+  },
+  "observed": "Wykryto:",
+  "snippet": {
+    "shell": "Na hoście"
+  },
+  "groups": {
+    "android": {
+      "title": "Kontenery Androida",
+      "description": "Jak Rebroid uruchamia każde urządzenie z Androidem."
+    },
+    "engine": {
+      "title": "Silnik kontenerów",
+      "description": "Zabezpieczenia zgłaszane przez silnik kontenerów."
+    },
+    "host": {
+      "title": "Jądro hosta",
+      "description": "Ustawienia jądra odczytane z hosta, na którym działa orkiestrator."
+    }
+  },
+  "checks": {
+    "container_profile": {
+      "title": "Profil kontenera",
+      "profiles": {
+        "privileged": "Kontenery Androida uruchamiają się z --privileged. Proces, który uzyska uprawnienia roota w Androidzie, ma pełny dostęp do hosta.",
+        "restricted": "Kontenery Androida uruchamiają się bez --privileged, ale zachowują SYS_ADMIN bez ograniczeń AppArmor, dostęp do każdego urządzenia znakowego tworzonego przez Androida oraz katalog /sys hosta z zamontowanymi w nim systemami cgroup, BPF, debugfs i tracefs. Root w Androidzie może zamontować devtmpfs i otworzyć dowolne urządzenie hosta.",
+        "hardened": "Kontenery Androida uruchamiają się bez --privileged, tylko z urządzeniami znakowymi bindera, katalogiem /sys hosta bez zamontowanych w nim systemów plików i filtrem seccomp blokującym otwieranie plików przez uchwyt. Nadal zachowują SYS_ADMIN bez ograniczeń AppArmor, a proces init Androida nadal zmienia ustawienia jądra obowiązujące na całym hoście.",
+        "unprivileged": "Kontenery Androida uruchamiają się bez --privileged i bez dodatkowych uprawnień, zgodnie ze starszym ustawieniem REDROID_PRIVILEGED=false."
+      },
+      "change": "Wybierz Wzmocniony w sekcji Zabezpieczenia kontenerów w ustawieniach domyślnych Androida, a następnie zatrzymaj i uruchom urządzenie. Jeśli Android nie zakończy uruchamiania, wybierz poprzedni profil."
+    },
+    "container_security_options": {
+      "title": "Dodatkowe opcje bezpieczeństwa",
+      "attention": "CONTAINER_SECURITY_OPTS wyłącza filtrowanie seccomp lub odsłania ścieżki jądra w każdym kontenerze Androida.",
+      "in_place": "CONTAINER_SECURITY_OPTS nie wyłącza filtrowania seccomp ani nie odsłania ścieżek jądra.",
+      "change": "Usuń seccomp=unconfined i systempaths=unconfined z CONTAINER_SECURITY_OPTS."
+    },
+    "device_mappings": {
+      "title": "Zmapowane urządzenia hosta",
+      "attention": "REDROID_DEVICES lub REDROID_OPTIONAL_DEVICES mapuje urządzenia hosta, które dają dostęp do pamięci hosta, surowych dysków, dziennika jądra lub wyświetlacza.",
+      "review": "REDROID_DEVICES lub REDROID_OPTIONAL_DEVICES mapuje urządzenia, których Rebroid nie rozpoznaje.",
+      "in_place": "Zmapowane są tylko urządzenia, których Android używa do bindera, pamięci współdzielonej, wejścia, pamięci masowej lub renderowania.",
+      "change": "Usuń wymienione wyżej urządzenia z REDROID_DEVICES i REDROID_OPTIONAL_DEVICES, chyba że potrzebuje ich któreś urządzenie."
+    },
+    "cgroup_namespace": {
+      "title": "Przestrzeń nazw cgroup",
+      "attention": "Kontenery Androida współdzielą przestrzeń nazw cgroup hosta i widzą każdą grupę cgroup na hoście.",
+      "in_place": "Każdy kontener Androida ma własną przestrzeń nazw cgroup.",
+      "change": "Wybierz Prywatna w sekcji Zabezpieczenia kontenerów w ustawieniach domyślnych Androida, a następnie zatrzymaj i uruchom każde urządzenie."
+    },
+    "host_gpu": {
+      "title": "Dostęp do GPU",
+      "review": "Android renderuje na GPU hosta i ma dostęp do sterownika GPU hosta przez urządzenie wymienione wyżej. Błąd w tym sterowniku jest osiągalny z Androida.",
+      "in_place": "Android renderuje programowo i nie ma dostępu do sterownika GPU hosta.",
+      "change": "Aktualizuj sterownik GPU i jądro hosta. Renderowanie programowe usuwa ten dostęp kosztem wydajności."
+    },
+    "engine_seccomp": {
+      "title": "Seccomp",
+      "attention": "Silnik nie zgłasza obsługi seccomp albo jego domyślny profil jest nieograniczony. Kontenery mogą wywołać każde wywołanie systemowe jądra.",
+      "unknown": "Nie udało się połączyć z silnikiem kontenerów.",
+      "in_place": "Silnik filtruje wywołania systemowe profilem seccomp. Kontenery uprzywilejowane działają bez niego.",
+      "change": "Użyj jądra zbudowanego z obsługą seccomp i usuń z konfiguracji silnika nieograniczony domyślny profil seccomp."
+    },
+    "user_namespaces": {
+      "title": "Mapowanie przestrzeni nazw użytkowników",
+      "review": "Silnik nie mapuje użytkowników kontenerów, więc root w kontenerze jest rootem na hoście.",
+      "unknown": "Nie udało się połączyć z silnikiem kontenerów.",
+      "in_place": "Silnik mapuje użytkowników kontenerów na nieuprzywilejowanych użytkowników hosta.",
+      "change": "Mapowanie dotyczy każdego kontenera w silniku, także usług samego Rebroida. Nie zostało przetestowane z Rebroidem ani ReDroidem, więc najpierw wypróbuj je na osobnym hoście."
+    },
+    "cgroup_version": {
+      "title": "Wersja cgroup",
+      "attention": "Host używa cgroup v1. Kontener z SYS_ADMIN może użyć mechanizmu release_agent z v1, aby uruchamiać polecenia na hoście.",
+      "unknown": "Silnik kontenerów nie zgłosił wersji cgroup.",
+      "in_place": "Host używa cgroup v2, które nie ma mechanizmu release_agent.",
+      "change": "Uruchom hosta z cgroup v2, na przykład z systemd.unified_cgroup_hierarchy=1 w wierszu poleceń jądra. Polecenie poniżej wypisze cgroup2fs, gdy będzie aktywne."
+    },
+    "unprivileged_bpf": {
+      "title": "Nieuprzywilejowany BPF",
+      "attention": "Każdy proces na hoście może ładować programy BPF, co jest częstą drogą ataków na jądro.",
+      "unknown": "Nie udało się odczytać ustawienia, ponieważ orkiestrator nie działa na jądrze silnika kontenerów. Sprawdź je na hoście poleceniem sysctl kernel.unprivileged_bpf_disabled.",
+      "in_place": "Tylko procesy uprzywilejowane mogą ładować programy BPF.",
+      "change": "Ustaw kernel.unprivileged_bpf_disabled na 2. Wartość 1 też działa, ale nie da się jej cofnąć do następnego restartu."
+    },
+    "host_virtualization": {
+      "title": "Izolacja hosta",
+      "review": "Host wygląda na fizyczną maszynę. Ucieczka z kontenera dociera do samej maszyny.",
+      "unknown": "Nie udało się ustalić, czy host jest maszyną wirtualną, ponieważ orkiestrator nie działa na jądrze silnika kontenerów.",
+      "in_place": "Host działa w maszynie wirtualnej, więc ucieczka z kontenera dociera do tej maszyny wirtualnej, a nie do fizycznej maszyny.",
+      "change": "Uruchom silnik kontenerów w maszynie wirtualnej. Do renderowania na GPU hosta przekaż do niej GPU lub jego część."
+    },
+    "kernel_updates": {
+      "title": "Aktualizacje jądra",
+      "review": "Każdy kontener Androida współdzieli jądro hosta wymienione wyżej. Rebroid nie może sprawdzić, czy ma ono najnowsze poprawki bezpieczeństwa.",
+      "change": "Zainstaluj aktualizacje jądra z dystrybucji i uruchom hosta ponownie."
+    }
+  },
+  "fallback": {
+    "attention": "Ten test wykrył znaną słabość.",
+    "review": "Ten test wymaga ręcznego przejrzenia.",
+    "unknown": "Nie udało się przeprowadzić tego testu.",
+    "in_place": "Wykryto ten środek."
+  },
+  "settingsLink": "Otwórz ustawienia domyślne Androida"
+}

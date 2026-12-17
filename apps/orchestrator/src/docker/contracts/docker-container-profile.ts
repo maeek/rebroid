@@ -1,5 +1,6 @@
-import type { HostConfig } from 'dockerode';
+import type { HostConfig, MountSettings } from 'dockerode';
 import type { RedroidContainerProfile } from '../../config/redroid-container-profile';
+import { hardenedSeccompProfile } from './hardened-seccomp-profile';
 import {
   dockerDeviceMappingsMatch,
   parseDockerDeviceMappings,
@@ -41,14 +42,37 @@ const restrictedOptionalDevices = [
 interface RedroidContainerProfileHostConfig {
   hostConfig: Pick<
     HostConfig,
-    'Privileged' | 'CapAdd' | 'CapDrop' | 'Binds' | 'DeviceCgroupRules'
+    | 'Privileged'
+    | 'CapAdd'
+    | 'CapDrop'
+    | 'Binds'
+    | 'Mounts'
+    | 'DeviceCgroupRules'
   >;
   securityOptions: string[];
   optionalDevices: string[];
 }
 
+/** What the hardened profile needs to know about the host. */
+export interface RedroidContainerHost {
+  /** The character device major binder registered, from the host's `/proc/devices`. */
+  binderMajor: number | null;
+}
+
+export class HardenedProfileUnavailableError extends Error {
+  constructor() {
+    super(
+      'The hardened container profile needs the host binder device number, which Rebroid could not read from the host. Choose the restricted profile, or run the orchestrator on the same host as the container engine.',
+    );
+    this.name = 'HardenedProfileUnavailableError';
+  }
+}
+
+const restrictedSecurityOptions = ['apparmor=unconfined', 'label=disable'];
+
 export const redroidContainerProfileHostConfig = (
   profile: RedroidContainerProfile,
+  host: RedroidContainerHost = { binderMajor: null },
 ): RedroidContainerProfileHostConfig => {
   if (profile === 'privileged') {
     return {
@@ -64,6 +88,38 @@ export const redroidContainerProfileHostConfig = (
       optionalDevices: [],
     };
   }
+  if (profile === 'hardened') {
+    if (host.binderMajor === null) throw new HardenedProfileUnavailableError();
+    return {
+      hostConfig: {
+        Privileged: false,
+        CapDrop: ['ALL'],
+        // installd and netd request DAC_READ_SEARCH, and init stops a service whose capability is missing.
+        CapAdd: [...restrictedCapabilities],
+        // The host's sysfs without the cgroup, bpf, debugfs and tracefs mounts beneath it.
+        Mounts: [
+          {
+            Type: 'bind',
+            Source: '/sys',
+            Target: '/sys',
+            ReadOnly: false,
+            // Docker API 1.40+; the dockerode types predate it.
+            BindOptions: { NonRecursive: true } as unknown as NonNullable<
+              MountSettings['BindOptions']
+            >,
+          },
+        ],
+        // Only the devices binderfs creates; mapped devices get their own rules from the engine.
+        DeviceCgroupRules: [`c ${host.binderMajor}:* rwm`],
+      },
+      securityOptions: [
+        ...restrictedSecurityOptions,
+        // Docker's default filter, except that DAC_READ_SEARCH no longer allows open_by_handle_at.
+        `seccomp=${JSON.stringify(hardenedSeccompProfile)}`,
+      ],
+      optionalDevices: [...restrictedOptionalDevices],
+    };
+  }
   return {
     hostConfig: {
       Privileged: false,
@@ -76,9 +132,28 @@ export const redroidContainerProfileHostConfig = (
     },
     // The engine's AppArmor profile blocks the mounts init does, and an SELinux label blocks its
     // devices and sysfs writes. --privileged turns both off too.
-    securityOptions: ['apparmor=unconfined', 'label=disable'],
+    securityOptions: [...restrictedSecurityOptions],
     optionalDevices: [...restrictedOptionalDevices],
   };
+};
+
+/** Host devices a profile maps when the host has them. */
+export const redroidContainerProfileOptionalDevices = (
+  profile: RedroidContainerProfile,
+): string[] =>
+  profile === 'restricted' || profile === 'hardened'
+    ? [...restrictedOptionalDevices]
+    : [];
+
+/** The binder major in a `/proc/devices` listing, or null when binder is not registered. */
+export const binderMajorOf = (procDevices: string) => {
+  const characterDevices = procDevices.split(/\n\s*\n/)[0] ?? '';
+  const line = characterDevices
+    .split('\n')
+    .map((entry) => entry.trim().split(/\s+/))
+    .find(([, name]) => name === 'binder');
+  const major = Number(line?.[0]);
+  return Number.isInteger(major) && major > 0 ? major : null;
 };
 
 /** Records the profile, since engines report capabilities back differently. */
@@ -87,6 +162,7 @@ export const redroidContainerProfileLabel = 'com.rebroid.container-profile';
 const recordedProfiles: readonly string[] = [
   'privileged',
   'restricted',
+  'hardened',
   'unprivileged',
 ] satisfies RedroidContainerProfile[];
 
@@ -109,7 +185,7 @@ const isProfileDevice = (
   profile: RedroidContainerProfile,
   pathOnHost: string,
 ) =>
-  redroidContainerProfileHostConfig(profile).optionalDevices.some((device) => {
+  redroidContainerProfileOptionalDevices(profile).some((device) => {
     const [path] = device.split(':');
     return pathOnHost === path || pathOnHost.startsWith(`${path}/`);
   });

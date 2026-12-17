@@ -374,3 +374,34 @@ describe('container profiles', () => {
     },
   );
 });
+
+it('refuses a hardened device when the engine runs on another kernel', async () => {
+  const createContainer = jest.fn();
+  const provisioner = new DockerContainerProvisioningService(
+    {
+      docker: { createContainer },
+      info: jest.fn().mockResolvedValue({ KernelVersion: 'another-kernel' }),
+      mutate: (operation: () => Promise<unknown>) => operation(),
+      labels: () => ({}),
+      errorMessage: (error: Error) => error.message,
+      isResourceAlreadyExists: () => false,
+    } as never,
+    { ensureImage: jest.fn() } as never,
+    { findContainerByName: jest.fn() } as never,
+  );
+
+  await expect(
+    provisioner.createApplicationContainer({
+      applicationId: 'app',
+      containerName: 'app-container',
+      networkName: 'app-network',
+      volumeName: 'saved-profile',
+      dataMountPath: '/data',
+      image: 'redroid/redroid:16.0.0-latest',
+      adbPort: 5555,
+      securityProfile: 'hardened',
+      persistentData: true,
+    }),
+  ).rejects.toThrow('binder device number');
+  expect(createContainer).not.toHaveBeenCalled();
+});

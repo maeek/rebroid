@@ -17,6 +17,7 @@ export interface DockerResourceRuntimePort {
     dockerRootDir?: string;
     cgroupVersion?: string;
     cgroupDriver?: string;
+    kernelVersion?: string;
     securityOptions: string[];
   }>;
   hostCapacity(): Promise<{

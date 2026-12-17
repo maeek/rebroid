@@ -62,6 +62,7 @@ class SettingsStoreStub {
 
 const settings = (): StoredOrchestratorSettings => ({
   androidRendering: { mode: 'software', renderDevice: null },
+  androidContainerSecurity: { profile: 'privileged', cgroupnsMode: 'private' },
   defaultContainerImage: 'rebroid:test',
   externalDeviceTrustPolicy: { enabled: true, days: 30 },
   dockerImageRegistry: null,

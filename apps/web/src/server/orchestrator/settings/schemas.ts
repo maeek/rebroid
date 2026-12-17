@@ -49,6 +49,7 @@ const featureFlagStateSchema = contractObject<FeatureFlagState>()({
 
 export const orchestratorSettingsSchema = contractObject<OrchestratorSettingsResponse>()({
   androidRendering: jsonObject,
+  androidContainerSecurity: jsonObject,
   defaultContainerImage: z.string(),
   dockerImageRegistry: z.string().nullable().optional(),
   defaultScrcpyTransport: z.enum(['webrtc', 'websocket']),

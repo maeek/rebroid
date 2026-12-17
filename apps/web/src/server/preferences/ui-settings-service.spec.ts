@@ -60,6 +60,23 @@ describe('Runtime settings patch scope', () => {
     )
   })
 
+  it('records a change to the Android container security profile', async () => {
+    const androidContainerSecurity = { profile: 'hardened', cgroupnsMode: 'private' } as const
+    vi.mocked(orchestratorSettingsClient.updateSettings).mockResolvedValueOnce({
+      ...defaultRuntimeSettingsResponse,
+      androidContainerSecurity
+    })
+    await expect(saveRuntimeUiSettings({ androidContainerSecurity })).resolves.toMatchObject({
+      androidContainerSecurity
+    })
+    expect(recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'settings.android_container_security.update',
+        details: androidContainerSecurity
+      })
+    )
+  })
+
   it('saves a web-owned deletion policy without calling the orchestrator update', async () => {
     await saveRuntimeUiSettings({ removeDataOnDelete: false })
     expect(saveWebSettings).toHaveBeenCalledExactlyOnceWith({ removeDataOnDelete: false })

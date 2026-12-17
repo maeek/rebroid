@@ -6,6 +6,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { AndroidContainerSecuritySettingsDto } from './android-container-security-settings.dto';
 import { AndroidRenderingSettingsDto } from './android-rendering-settings.dto';
 import {
   OptionalServicesSettingsDto,
@@ -20,6 +21,7 @@ class UpdateOptionalServicesSettingsDto extends PartialType(
 export class UpdateOrchestratorSettingsDto extends PartialType(
   OmitType(OrchestratorSettingsDto, [
     'androidRendering',
+    'androidContainerSecurity',
     'services',
     'removeRuntimeOnStop',
   ] as const),
@@ -35,6 +37,13 @@ export class UpdateOrchestratorSettingsDto extends PartialType(
   @ValidateNested()
   @Type(() => AndroidRenderingSettingsDto)
   androidRendering?: AndroidRenderingSettingsDto;
+
+  @ApiPropertyOptional({ type: AndroidContainerSecuritySettingsDto })
+  @ValidateIf((_, value: unknown) => value !== undefined)
+  @IsObject()
+  @ValidateNested()
+  @Type(() => AndroidContainerSecuritySettingsDto)
+  androidContainerSecurity?: AndroidContainerSecuritySettingsDto;
 
   @ApiPropertyOptional({ type: UpdateOptionalServicesSettingsDto })
   @ValidateIf((_, value: unknown) => value !== undefined)

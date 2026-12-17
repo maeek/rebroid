@@ -23,6 +23,7 @@ import {
 } from '../../../docker/contracts/docker-container-profile';
 import { NetworkPolicyService } from '../../../network-policy/services/network-policy.service';
 import { SettingsService } from '../../../settings/settings.service';
+import type { RedroidContainerProfile } from '../../../config/redroid-container-profile';
 import type { AndroidApplication } from '../../android-application.entity';
 
 interface RuntimeConfiguration {
@@ -30,6 +31,7 @@ interface RuntimeConfiguration {
   devices: string[];
   optionalDevices: string[];
   rendering: AndroidRenderingSettings | null;
+  security: { profile: RedroidContainerProfile; cgroupnsMode: string };
 }
 
 @Injectable()
@@ -42,15 +44,29 @@ export class AndroidAppsRuntimeConfigurationService {
     private readonly networkPolicy: NetworkPolicyService,
   ) {}
 
+  /** The saved profile, unless the deployment still uses the legacy `REDROID_PRIVILEGED=false`. */
+  async resolveSecurity(): Promise<RuntimeConfiguration['security']> {
+    const saved = await this.settings.readAndroidContainerSecurity();
+    return {
+      profile:
+        this.config.containerProfile === 'unprivileged'
+          ? 'unprivileged'
+          : saved.profile,
+      cgroupnsMode: saved.cgroupnsMode,
+    };
+  }
+
   async resolve(app: AndroidApplication): Promise<RuntimeConfiguration> {
     const devices = [...this.config.devices];
     const optionalDevices = [...this.config.optionalDevices];
+    const security = await this.resolveSecurity();
     if (app.runtimeKind !== 'redroid') {
       return {
         containerArgs: app.containerArgs,
         devices,
         optionalDevices,
         rendering: null,
+        security,
       };
     }
 
@@ -85,6 +101,7 @@ export class AndroidAppsRuntimeConfigurationService {
       devices,
       optionalDevices,
       rendering: { mode: saved.mode, renderDevice },
+      security,
     };
   }
 
@@ -103,7 +120,7 @@ export class AndroidAppsRuntimeConfigurationService {
     );
     const cgroupnsMode = (inspect.HostConfig as { CgroupnsMode?: string })
       .CgroupnsMode;
-    const expectedCgroupnsMode = this.config.cgroupnsMode?.trim();
+    const expectedCgroupnsMode = configuration.security.cgroupnsMode;
     if (
       currentArgs.length === desiredArgs.length &&
       desiredArgs.every((argument) => currentArgs.includes(argument)) &&
@@ -113,10 +130,10 @@ export class AndroidAppsRuntimeConfigurationService {
         {
           devices: configuration.devices,
           optionalDevices: configuration.optionalDevices,
-          profile: this.config.containerProfile,
+          profile: configuration.security.profile,
         },
       ) &&
-      redroidContainerProfileOf(inspect) === this.config.containerProfile
+      redroidContainerProfileOf(inspect) === configuration.security.profile
     )
       return false;
 

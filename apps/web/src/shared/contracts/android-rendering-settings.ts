@@ -1,6 +1,9 @@
 import {
+  androidCgroupnsModes,
+  androidContainerProfiles,
   androidRenderingModes,
   isDrmRenderDevice,
+  type AndroidContainerSecuritySettings,
   type AndroidRenderingSettings
 } from '@rebroid/core/android/redroid-runtime'
 import { z } from 'zod'
@@ -16,3 +19,8 @@ export const androidRenderingSettingsSchema = z
     ({ mode, renderDevice }) => (mode === 'software' && renderDevice === null) || isDrmRenderDevice(renderDevice),
     { path: ['renderDevice'], message: renderDeviceError }
   ) satisfies z.ZodType<AndroidRenderingSettings>
+
+export const androidContainerSecuritySettingsSchema = z.strictObject({
+  profile: z.enum(androidContainerProfiles),
+  cgroupnsMode: z.enum(androidCgroupnsModes)
+}) satisfies z.ZodType<AndroidContainerSecuritySettings>

@@ -141,7 +141,10 @@ describe.each([false, true])('cleanup on stop %s', (removeRuntimeOnStop) => {
         tracker,
         logs as never,
         {
-          resolve: async () => ({ rendering: null }),
+          resolve: async () => ({
+            rendering: null,
+            security: { profile: 'privileged', cgroupnsMode: 'private' },
+          }),
           removeIfConfigurationChanged: async () => false,
           explainDeviceError: (error: unknown) => error,
         } as never,

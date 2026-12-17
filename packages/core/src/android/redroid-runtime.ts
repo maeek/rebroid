@@ -20,6 +20,21 @@ export interface AndroidRenderingSettings {
   renderDevice: string | null;
 }
 
+/** How Android containers start. `restricted` and `hardened` start them without `--privileged`. */
+export const androidContainerProfiles = [
+  "privileged",
+  "restricted",
+  "hardened",
+] as const;
+export type AndroidContainerProfile = (typeof androidContainerProfiles)[number];
+
+export const androidCgroupnsModes = ["private", "host"] as const;
+
+export interface AndroidContainerSecuritySettings {
+  profile: AndroidContainerProfile;
+  cgroupnsMode: (typeof androidCgroupnsModes)[number];
+}
+
 export const drmRenderDevicePattern = /^\/dev\/dri\/renderD[0-9]+(?![\s\S])/;
 export const drmRenderDeviceMaxLength = 64;
 

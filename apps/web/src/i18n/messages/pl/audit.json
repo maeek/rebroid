@@ -202,6 +202,9 @@
       "android_rendering": {
         "update": "Aktualizacja renderowania Androida"
       },
+      "android_container_security": {
+        "update": "Aktualizacja zabezpieczeń kontenerów Androida"
+      },
       "docker_limits": {
         "update": "Aktualizacja limitów Dockera"
       },
@@ -273,6 +276,7 @@
     "account_policy": "Zasady kont",
     "ai_provider": "Dostawca AI",
     "android_rendering": "Renderowanie Androida",
+    "android_container_security": "Zabezpieczenia kontenerów Androida",
     "api_access": "Dostęp do API",
     "audit_log": "Dziennik audytu",
     "backup_file": "Plik kopii zapasowej",

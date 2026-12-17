@@ -28,7 +28,8 @@ const runtimeFields = [
   'maxApkUploadSizeMb',
   'removeRuntimeOnStop',
   'removeDataOnDelete',
-  'androidRendering'
+  'androidRendering',
+  'androidContainerSecurity'
 ] as const satisfies ReadonlyArray<keyof Omit<RuntimeUiSettingsPatch, 'services'>>
 
 const getRuntimeSettingsPatch = (settings: OrchestratorUiSettings, savedSettings: OrchestratorUiSettings) => {
@@ -58,13 +59,29 @@ export const PlatformRuntimeForm = ({
   const { settings, savedSettings } = form
   const saveFeedback = useSaveFeedback(JSON.stringify(settings))
   const [operation, setOperation] = useState<'save' | 'restore' | null>(null)
-  const [renderingSaveOpen, setRenderingSaveOpen] = useState(false)
+  const [confirmSave, setConfirmSave] = useState<'rendering' | 'security' | null>(null)
   const [restoreOpen, setRestoreOpen] = useState(false)
   const initialSnapshot = useRef(JSON.stringify(initialSettings))
   const patch = getRuntimeSettingsPatch(settings, savedSettings)
   const hasChanges = Object.keys(patch).length > 0
   const renderingValid = androidRenderingSettingsSchema.safeParse(settings.androidRendering).success
   const isBusy = operation !== null || unavailable
+  const confirmText =
+    confirmSave === 'security'
+      ? {
+          title: t('runtime.securityConfirm.title'),
+          description: t('runtime.securityConfirm.description'),
+          detailsLabel: t('runtime.securityConfirm.detailsLabel'),
+          details: t('runtime.securityConfirm.details'),
+          confirm: t('runtime.securityConfirm.confirm')
+        }
+      : {
+          title: t('runtime.renderingConfirm.title'),
+          description: t('runtime.renderingConfirm.description'),
+          detailsLabel: t('runtime.renderingConfirm.detailsLabel'),
+          details: t('runtime.renderingConfirm.details'),
+          confirm: t('runtime.renderingConfirm.confirm')
+        }
 
   useEffect(() => {
     const snapshot = JSON.stringify(initialSettings)
@@ -86,7 +103,7 @@ export const PlatformRuntimeForm = ({
       const saved = await saveOrchestratorUiSettings(patch)
       setForm({ settings: saved, savedSettings: saved })
       saveFeedback.confirmSaved(JSON.stringify(saved))
-      setRenderingSaveOpen(false)
+      setConfirmSave(null)
     } catch (error) {
       toast({
         title: t('runtime.saveFailed'),
@@ -141,8 +158,10 @@ export const PlatformRuntimeForm = ({
         onSubmit={event => {
           event.preventDefault()
           if (isBusy || !hasChanges || !renderingValid) return
-          if (patch.androidRendering) {
-            setRenderingSaveOpen(true)
+          if (patch.androidContainerSecurity) {
+            setConfirmSave('security')
+          } else if (patch.androidRendering) {
+            setConfirmSave('rendering')
           } else {
             void saveSettings()
           }
@@ -162,16 +181,15 @@ export const PlatformRuntimeForm = ({
         onDiscard={discardChanges}
       />
       <ConfirmMutationDialog
-        open={renderingSaveOpen}
-        onOpenChange={setRenderingSaveOpen}
-        title={t('runtime.renderingConfirm.title')}
-        description={t('runtime.renderingConfirm.description')}
-        details={{
-          label: t('runtime.renderingConfirm.detailsLabel'),
-          content: t('runtime.renderingConfirm.details')
+        open={confirmSave !== null}
+        onOpenChange={open => {
+          if (!open) setConfirmSave(null)
         }}
-        confirmLabel={t('runtime.renderingConfirm.confirm')}
-        confirmDisabled={isBusy || !patch.androidRendering || !renderingValid}
+        title={confirmText.title}
+        description={confirmText.description}
+        details={{ label: confirmText.detailsLabel, content: confirmText.details }}
+        confirmLabel={confirmText.confirm}
+        confirmDisabled={isBusy || !hasChanges || !renderingValid}
         tone='warning'
         pending={operation === 'save'}
         pendingLabel={t('saving')}

@@ -54,6 +54,7 @@ async function bootstrap() {
     .addTag('virtual-machines')
     .addTag('virtual-machines-hosts')
     .addTag('platform-system-resources')
+    .addTag('platform-security-audit')
     .addTag('settings')
     .addTag('features')
     .addTag('health')

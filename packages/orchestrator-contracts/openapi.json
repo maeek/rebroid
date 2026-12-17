@@ -12140,6 +12140,27 @@
         ]
       }
     },
+    "/api/v1/platform/security-audit": {
+      "get": {
+        "operationId": "SecurityAuditController_run",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityAuditDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "platform-security-audit"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts": {
       "get": {
         "operationId": "HostsController_list",
@@ -13453,6 +13474,10 @@
       "description": ""
     },
     {
+      "name": "platform-security-audit",
+      "description": ""
+    },
+    {
       "name": "settings",
       "description": ""
     },
@@ -13745,6 +13770,31 @@
           "renderDevice"
         ]
       },
+      "AndroidContainerSecuritySettingsDto": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "enum": [
+              "privileged",
+              "restricted",
+              "hardened"
+            ],
+            "description": "How Android containers start. A stopped device picks up a change on its next start."
+          },
+          "cgroupnsMode": {
+            "type": "string",
+            "enum": [
+              "private",
+              "host"
+            ]
+          }
+        },
+        "required": [
+          "profile",
+          "cgroupnsMode"
+        ]
+      },
       "OcrServiceSettingsDto": {
         "type": "object",
         "properties": {
@@ -13825,6 +13875,9 @@
           "androidRendering": {
             "$ref": "#/components/schemas/AndroidRenderingSettingsDto"
           },
+          "androidContainerSecurity": {
+            "$ref": "#/components/schemas/AndroidContainerSecuritySettingsDto"
+          },
           "defaultContainerImage": {
             "type": "string",
             "example": "redroid/redroid:14.0.0-latest"
@@ -13867,6 +13920,7 @@
         },
         "required": [
           "androidRendering",
+          "androidContainerSecurity",
           "defaultContainerImage",
           "defaultScrcpyTransport",
           "defaultInactivityTimeoutSeconds",
@@ -13926,6 +13980,9 @@
           },
           "androidRendering": {
             "$ref": "#/components/schemas/AndroidRenderingSettingsDto"
+          },
+          "androidContainerSecurity": {
+            "$ref": "#/components/schemas/AndroidContainerSecuritySettingsDto"
           },
           "services": {
             "$ref": "#/components/schemas/UpdateOptionalServicesSettingsDto"
@@ -24333,6 +24390,64 @@
           "collectedAt",
           "sources",
           "entries"
+        ]
+      },
+      "SecurityAuditCheckDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "container_profile",
+              "container_security_options",
+              "device_mappings",
+              "cgroup_namespace",
+              "cgroup_version",
+              "engine_seccomp",
+              "user_namespaces",
+              "unprivileged_bpf",
+              "host_virtualization",
+              "host_gpu",
+              "kernel_updates"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "attention",
+              "review",
+              "in_place",
+              "unknown"
+            ]
+          },
+          "observed": {
+            "type": "string",
+            "nullable": true,
+            "description": "The raw value the status is based on."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "observed"
+        ]
+      },
+      "SecurityAuditDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecurityAuditCheckDto"
+            }
+          }
+        },
+        "required": [
+          "checkedAt",
+          "checks"
         ]
       },
       "HostReasonDto": {

@@ -66,6 +66,7 @@ export class DockerResourceRuntimeService implements DockerResourceRuntimePort {
       dockerRootDir: info.DockerRootDir,
       cgroupVersion: info.CgroupVersion,
       cgroupDriver: info.CgroupDriver,
+      kernelVersion: info.KernelVersion,
       securityOptions: info.SecurityOptions ?? [],
     };
   }

@@ -233,6 +233,7 @@ describe('OrchestratorSettingsStore', () => {
   it('exposes only the public settings fields', () => {
     const stored = { ...store.defaults(), privateExtension: 'internal' };
     expect(Object.keys(store.toPublicSettings(stored)).sort()).toEqual([
+      'androidContainerSecurity',
       'androidRendering',
       'defaultContainerImage',
       'defaultInactivityTimeoutSeconds',

@@ -1,0 +1,131 @@
+{
+  "page": {
+    "section": "Review and audit",
+    "title": "Security audit",
+    "description": "How Android containers, the container engine and the host are set up, and what can be changed."
+  },
+  "scope": {
+    "title": "These checks cover known weaknesses only",
+    "description": "Android containers share the host's kernel. A result marked in place means only that this measure was detected, not that the deployment is secure. Some risks, such as unpatched kernel or driver bugs, cannot be checked from here."
+  },
+  "unavailable": {
+    "title": "Could not run the audit",
+    "description": "The orchestrator did not answer. Refresh to try again."
+  },
+  "summary": {
+    "label": "Results",
+    "attention": "{count, plural, one {# needs attention} other {# need attention}}",
+    "review": "{count, plural, other {# to review}}",
+    "unknown": "{count, plural, other {# not checked}}",
+    "in_place": "{count, plural, other {# in place}}",
+    "checkedAt": "Checked {time}"
+  },
+  "status": {
+    "attention": "Needs attention",
+    "review": "Review",
+    "unknown": "Not checked",
+    "in_place": "In place"
+  },
+  "observed": "Observed:",
+  "snippet": {
+    "shell": "On the host"
+  },
+  "groups": {
+    "android": {
+      "title": "Android containers",
+      "description": "How Rebroid starts each Android device."
+    },
+    "engine": {
+      "title": "Container engine",
+      "description": "Protections the container engine reports."
+    },
+    "host": {
+      "title": "Host kernel",
+      "description": "Kernel settings read from the host the orchestrator runs on."
+    }
+  },
+  "checks": {
+    "container_profile": {
+      "title": "Container profile",
+      "profiles": {
+        "privileged": "Android containers start with --privileged. A process that gains root in Android has full access to the host.",
+        "restricted": "Android containers start without --privileged, but keep SYS_ADMIN without AppArmor confinement, access to every character device Android creates, and the host's /sys with the cgroup, BPF, debugfs and tracefs mounts beneath it. Root in Android can mount a devtmpfs and open any host device.",
+        "hardened": "Android containers start without --privileged, with only binder's character devices, the host's /sys without the mounts beneath it, and a seccomp filter that blocks opening files by handle. They still keep SYS_ADMIN without AppArmor confinement, and Android's init still changes kernel settings that apply to the whole host.",
+        "unprivileged": "Android containers start without --privileged or added capabilities, set by the legacy REDROID_PRIVILEGED=false."
+      },
+      "change": "Choose Hardened under Container security in Android defaults, then stop and start a device. If Android does not finish booting, choose the previous profile."
+    },
+    "container_security_options": {
+      "title": "Extra security options",
+      "attention": "CONTAINER_SECURITY_OPTS turns off seccomp filtering or unmasks kernel paths in every Android container.",
+      "in_place": "CONTAINER_SECURITY_OPTS does not turn off seccomp filtering or unmask kernel paths.",
+      "change": "Remove seccomp=unconfined and systempaths=unconfined from CONTAINER_SECURITY_OPTS."
+    },
+    "device_mappings": {
+      "title": "Mapped host devices",
+      "attention": "REDROID_DEVICES or REDROID_OPTIONAL_DEVICES maps host devices that expose host memory, raw disks, the kernel log or the display.",
+      "review": "REDROID_DEVICES or REDROID_OPTIONAL_DEVICES maps devices Rebroid does not recognise.",
+      "in_place": "Only devices that Android uses for binder, shared memory, input, storage or rendering are mapped.",
+      "change": "Remove the devices listed above from REDROID_DEVICES and REDROID_OPTIONAL_DEVICES unless a device needs them."
+    },
+    "cgroup_namespace": {
+      "title": "Cgroup namespace",
+      "attention": "Android containers share the host's cgroup namespace and can see every cgroup on the host.",
+      "in_place": "Each Android container has its own cgroup namespace.",
+      "change": "Choose Private under Container security in Android defaults, then stop and start each device."
+    },
+    "host_gpu": {
+      "title": "GPU access",
+      "review": "Android renders with the host GPU and can reach the host's GPU driver through the device above. A bug in that driver is reachable from Android.",
+      "in_place": "Android renders in software and does not reach a host GPU driver.",
+      "change": "Keep the host's GPU driver and kernel updated. Software rendering removes this access, at the cost of speed."
+    },
+    "engine_seccomp": {
+      "title": "Seccomp",
+      "attention": "The engine reports no seccomp support, or its default profile is unconfined. Containers can call every system call the kernel offers.",
+      "unknown": "The container engine could not be reached.",
+      "in_place": "The engine filters system calls with a seccomp profile. Privileged containers run without it.",
+      "change": "Use a kernel built with seccomp, and remove any unconfined default seccomp profile from the engine's configuration."
+    },
+    "user_namespaces": {
+      "title": "User namespace remapping",
+      "review": "The engine does not remap container users, so root in a container is root on the host.",
+      "unknown": "The container engine could not be reached.",
+      "in_place": "The engine remaps container users to unprivileged users on the host.",
+      "change": "Remapping applies to every container on the engine, including Rebroid's own services. It has not been tested with Rebroid or ReDroid, so try it on a separate host first."
+    },
+    "cgroup_version": {
+      "title": "Cgroup version",
+      "attention": "The host uses cgroup v1. A container with SYS_ADMIN can use the v1 release_agent to run commands on the host.",
+      "unknown": "The container engine did not report its cgroup version.",
+      "in_place": "The host uses cgroup v2, which has no release_agent.",
+      "change": "Boot the host with cgroup v2, for example with systemd.unified_cgroup_hierarchy=1 on the kernel command line. The command below prints cgroup2fs once it is active."
+    },
+    "unprivileged_bpf": {
+      "title": "Unprivileged BPF",
+      "attention": "Any process on the host can load BPF programs, a common route for kernel exploits.",
+      "unknown": "The setting could not be read, because the orchestrator does not run on the container engine's kernel. Check it on the host with sysctl kernel.unprivileged_bpf_disabled.",
+      "in_place": "Only privileged processes can load BPF programs.",
+      "change": "Set kernel.unprivileged_bpf_disabled to 2. A value of 1 also works, but cannot be undone until the next reboot."
+    },
+    "host_virtualization": {
+      "title": "Host isolation",
+      "review": "The host appears to be a physical machine. A container escape reaches the machine itself.",
+      "unknown": "Could not tell whether the host is a virtual machine, because the orchestrator does not run on the container engine's kernel.",
+      "in_place": "The host runs inside a virtual machine, so a container escape reaches that virtual machine rather than the physical machine.",
+      "change": "Run the container engine in a virtual machine. For host GPU rendering, pass the GPU or a slice of it through to that virtual machine."
+    },
+    "kernel_updates": {
+      "title": "Kernel updates",
+      "review": "Every Android container shares the host kernel shown above. Rebroid cannot tell whether it has the latest security fixes.",
+      "change": "Install your distribution's kernel updates and reboot the host."
+    }
+  },
+  "fallback": {
+    "attention": "This check found a known weakness.",
+    "review": "This check needs a manual review.",
+    "unknown": "This check could not be run.",
+    "in_place": "This measure was detected."
+  },
+  "settingsLink": "Open Android defaults"
+}
