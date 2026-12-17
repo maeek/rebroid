@@ -1,0 +1,23 @@
+{
+  "hostState": {
+    "disabled": "Wyłączony",
+    "connecting": "Łączenie",
+    "connected": "Połączony",
+    "unreachable": "Nieosiągalny",
+    "unsupported": "Nieobsługiwany",
+    "host-key-changed": "Klucz hosta się zmienił"
+  },
+  "hostReason": {
+    "socket-missing": "Nie znaleziono gniazda libvirt.",
+    "permission-denied": "Odmówiono uprawnień do gniazda libvirt.",
+    "connection-refused": "Host odrzucił połączenie.",
+    "connect-timeout": "Upłynął czas łączenia z hostem.",
+    "connection-lost": "Utracono połączenie z hostem.",
+    "authentication-failed": "Host nie przyjął danych logowania.",
+    "version-unsupported": "Host jest starszy, niż obsługuje Rebroid.",
+    "protocol-error": "Host wysłał nieoczekiwaną odpowiedź.",
+    "host-key-changed": "Klucz hosta się zmienił.",
+    "key_unavailable": "Nie można otworzyć klucza prywatnego hosta.",
+    "unknown": "Nie udało się połączyć z hostem."
+  }
+}

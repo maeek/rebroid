@@ -1,0 +1,23 @@
+{
+  "hostState": {
+    "disabled": "Disabled",
+    "connecting": "Connecting",
+    "connected": "Connected",
+    "unreachable": "Unreachable",
+    "unsupported": "Unsupported",
+    "host-key-changed": "Host key changed"
+  },
+  "hostReason": {
+    "socket-missing": "The libvirt socket was not found.",
+    "permission-denied": "Permission to use the libvirt socket was denied.",
+    "connection-refused": "The host refused the connection.",
+    "connect-timeout": "Connecting to the host timed out.",
+    "connection-lost": "The connection to the host was lost.",
+    "authentication-failed": "The host did not accept the credentials.",
+    "version-unsupported": "The host is older than Rebroid supports.",
+    "protocol-error": "The host sent an unexpected response.",
+    "host-key-changed": "The host's key changed.",
+    "key_unavailable": "The host's private key cannot be opened.",
+    "unknown": "The host could not be reached."
+  }
+}
