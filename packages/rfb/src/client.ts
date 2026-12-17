@@ -260,6 +260,21 @@ export class RfbClient {
     return this.#qemuKeyEvents;
   }
 
+  /** The server announced ExtendedDesktopSize, so `setDesktopSize` can be answered. */
+  get extendedDesktopSize(): boolean {
+    return this.#screens.length > 0;
+  }
+
+  /** A copy of the current framebuffer: RGB, three bytes per pixel, row after row. */
+  snapshot(): { width: number; height: number; rgb: Buffer } {
+    this.#assertOpen();
+    return {
+      width: this.#framebuffer.width,
+      height: this.#framebuffer.height,
+      rgb: Buffer.from(this.#framebuffer.data),
+    };
+  }
+
   /** The current framebuffer as a PNG. */
   screenshot(): Buffer {
     this.#assertOpen();

@@ -74,6 +74,23 @@ export class ConsoleClipboardDto {
   reason!: (typeof clipboardReasons)[number] | null;
 }
 
+/** Whether an automation holds a machine's console. */
+export class ConsoleAutomationDto {
+  @ApiProperty({
+    enum: ['idle', 'active'],
+    description:
+      '`active` while an automation holds the console and its resolution: viewers cannot resize it.',
+  })
+  automation!: 'idle' | 'active';
+
+  @ApiProperty({
+    enum: ['allow', 'block'],
+    description:
+      '`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.',
+  })
+  viewerInput!: 'allow' | 'block';
+}
+
 /** What a machine's console can do now and after its next start. */
 export class MachineConsoleInfoDto {
   @ApiProperty({ type: ConsoleVncDto }) vnc!: ConsoleVncDto;
@@ -94,8 +111,12 @@ export class MachineConsoleInfoDto {
   })
   keyboardLayout!: KeyboardLayoutId;
 
-  // The automation state joins this DTO with the ticket that owns it. Add it
-  // here, after `keyboardLayout`.
+  @ApiProperty({
+    type: ConsoleAutomationDto,
+    description:
+      'Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input.',
+  })
+  automation!: ConsoleAutomationDto;
 }
 
 export class UpdateConsoleSettingsDto {
@@ -137,5 +158,6 @@ export const machineConsoleInfoDto = (
       reason: 'reason' in clipboard ? clipboard.reason : null,
     },
     keyboardLayout: info.keyboardLayout,
+    automation: info.automation,
   };
 };

@@ -188,6 +188,8 @@ describe('appConfig', () => {
       'VM_CONSOLE_MAX_SESSIONS',
       'VM_CONSOLE_IDLE_MINUTES',
       'VM_CONSOLE_MAX_HOURS',
+      'VM_CONSOLE_MAX_AUTOMATION',
+      'VM_CONSOLE_KEY_PACING_MS',
     ] as const;
     const withConsole = (
       values: Partial<Record<(typeof keys)[number], string>>,
@@ -218,6 +220,8 @@ describe('appConfig', () => {
               maxSessions: 64,
               idleMinutes: 60,
               maxHours: 8,
+              maxAutomation: 32,
+              keyPacingMs: 10,
             },
           },
         }),
@@ -232,6 +236,8 @@ describe('appConfig', () => {
           VM_CONSOLE_MAX_SESSIONS: '10',
           VM_CONSOLE_IDLE_MINUTES: '15',
           VM_CONSOLE_MAX_HOURS: '1',
+          VM_CONSOLE_MAX_AUTOMATION: '5',
+          VM_CONSOLE_KEY_PACING_MS: '0',
         },
         () =>
           expect(load()).toMatchObject({
@@ -242,6 +248,8 @@ describe('appConfig', () => {
                 maxSessions: 10,
                 idleMinutes: 15,
                 maxHours: 1,
+                maxAutomation: 5,
+                keyPacingMs: 0,
               },
             },
           }),
@@ -254,6 +262,8 @@ describe('appConfig', () => {
       [{ VM_CONSOLE_MAX_SESSIONS: '1.5' }],
       [{ VM_CONSOLE_IDLE_MINUTES: 'long' }],
       [{ VM_CONSOLE_MAX_HOURS: '0' }],
+      [{ VM_CONSOLE_MAX_AUTOMATION: '0' }],
+      [{ VM_CONSOLE_KEY_PACING_MS: '-1' }],
     ])('rejects an invalid limit at startup %#', (values) => {
       withConsole(values, () => expect(() => load()).toThrow());
     });

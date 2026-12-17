@@ -7241,13 +7241,16 @@ export interface components {
         };
         VirtualMachineStreamEventDto: {
             /** @enum {string} */
-            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed";
+            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
             hosts?: components["schemas"]["HostReadStatusDto"][];
             host?: components["schemas"]["HostReadStatusDto"];
             machines?: components["schemas"]["MachineSummaryDto"][];
             machine?: components["schemas"]["MachineSummaryDto"];
             hostId?: string;
             uuid?: string;
+            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
+            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
+            console?: components["schemas"]["ConsoleAutomationDto"];
         };
         VirtualMachineStreamMessageDto: {
             /** @enum {string} */
@@ -7318,6 +7321,8 @@ export interface components {
              * @enum {string}
              */
             keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+            /** @description Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input. */
+            automation: components["schemas"]["ConsoleAutomationDto"];
         };
         ConsoleSetupResponseDto: {
             /**
@@ -7389,6 +7394,23 @@ export interface components {
         RevokedConsoleSessionsDto: {
             /** @description Consoles closed and unopened sessions forgotten. */
             revoked: number;
+        };
+        ConsoleAutomationDto: {
+            /**
+             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
+             * @enum {string}
+             */
+            automation: "idle" | "active";
+            /**
+             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
+             * @enum {string}
+             */
+            viewerInput: "allow" | "block";
+        };
+        VirtualMachineConsoleStateDto: {
+            hostId: string;
+            uuid: string;
+            console: components["schemas"]["ConsoleAutomationDto"];
         };
     };
     responses: never;

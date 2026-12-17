@@ -99,6 +99,31 @@ describe("RfbClient connect", () => {
     assert.equal(client.qemuKeyEvents, true);
   });
 
+  it("knows whether the server announced ExtendedDesktopSize", async () => {
+    const { client } = await connect();
+    assert.equal(client.extendedDesktopSize, true);
+  });
+
+  it("hands out a copy of the framebuffer as RGB", async () => {
+    const { server, client } = await connect({ width: 2, height: 1 });
+    server.sendFramebufferUpdate([
+      {
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+        // BGRX little-endian: blue 3, green 2, red 1.
+        data: Buffer.from([3, 2, 1, 0]),
+      },
+    ]);
+    await client.settled({ quietMs: 20, timeoutMs: 1000 });
+    const shot = client.snapshot();
+    assert.deepEqual([shot.width, shot.height], [2, 1]);
+    assert.deepEqual([...shot.rgb], [1, 2, 3, 0, 0, 0]);
+    shot.rgb[0] = 99;
+    assert.equal(client.snapshot().rgb[0], 1);
+  });
+
   it("keeps asking for incremental updates while it is open", async () => {
     const { server } = await connect();
     server.sendFramebufferUpdate([]);

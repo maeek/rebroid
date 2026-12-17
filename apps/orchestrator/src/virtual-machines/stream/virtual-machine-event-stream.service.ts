@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Optional,
   type OnModuleDestroy,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -12,6 +13,7 @@ import {
   serverPushFrameLimit,
 } from '../../common/websocket-frame-limit';
 import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { ConsoleAutomationState } from '../console/automation/console-automation-state';
 import type { VirtualMachineStreamTokenDto } from '../dto/inventory-stream.dto';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { Caller } from '../scope/caller';
@@ -48,6 +50,7 @@ export class VirtualMachineEventStreamService implements OnModuleDestroy {
   constructor(
     private readonly model: InventoryReadModel,
     private readonly features: FeatureFlagsService,
+    @Optional() private readonly automation?: ConsoleAutomationState,
   ) {
     this.stopFlagWatch = this.features.subscribe(() => {
       if (this.features.isEnabled(feature)) return;
@@ -134,13 +137,29 @@ export class VirtualMachineEventStreamService implements OnModuleDestroy {
 
     // Subscribe and take the snapshot in one turn, so no change falls between them.
     const feed = new ScopedFeed(subscription.caller, this.model);
-    unsubscribe = this.model.subscribe((event) => {
+    const stopModel = this.model.subscribe((event) => {
       for (const translated of feed.translate(event)) {
         send({ type: 'event', event: translated });
       }
     });
+    const stopAutomation = this.automation?.subscribe((ref, view) => {
+      for (const translated of feed.console(ref, view)) {
+        send({ type: 'event', event: translated });
+      }
+    });
+    unsubscribe = () => {
+      stopModel();
+      stopAutomation?.();
+    };
     const { hosts, machines } = this.model.snapshotAll();
-    send({ type: 'event', event: feed.snapshot(hosts, machines) });
+    send({
+      type: 'event',
+      event: feed.snapshot(
+        hosts,
+        machines,
+        this.automation?.activeViews() ?? [],
+      ),
+    });
     heartbeat = setInterval(
       () => send({ type: 'heartbeat', at: new Date().toISOString() }),
       heartbeatMs,

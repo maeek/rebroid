@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ConsoleAutomationDto } from './vm-console.dto';
 import { HostReadStatusDto } from './host-read-status.dto';
 import { MachineSummaryDto } from './machine.dto';
 
@@ -23,14 +24,24 @@ export const streamEventKinds = [
   'host-machines',
   'machine',
   'machine-removed',
+  'console',
 ] as const;
+
+/** A machine whose console an automation holds, in a snapshot. */
+export class VirtualMachineConsoleStateDto {
+  @ApiProperty() hostId!: string;
+  @ApiProperty() uuid!: string;
+  @ApiProperty({ type: ConsoleAutomationDto }) console!: ConsoleAutomationDto;
+}
 
 /**
  * One change of the caller's inventory. Only the fields of its `kind` are set:
  * `snapshot` (hosts, machines: everything the caller sees, sent first),
  * `host` (host: its state or freshness changed), `host-machines` (host,
  * machines: the host was read again, replace its machines), `machine`
- * (machine: added or changed), `machine-removed` (hostId, uuid).
+ * (machine: added or changed), `machine-removed` (hostId, uuid), `console`
+ * (hostId, uuid, console: an automation took or left the machine's console, or
+ * changed whether viewers' input is blocked; a machine without one is idle).
  */
 export class VirtualMachineStreamEventDto {
   @ApiProperty({ enum: streamEventKinds })
@@ -47,6 +58,17 @@ export class VirtualMachineStreamEventDto {
 
   @ApiPropertyOptional({ type: MachineSummaryDto })
   machine?: MachineSummaryDto;
+
+  @ApiPropertyOptional({
+    type: VirtualMachineConsoleStateDto,
+    isArray: true,
+    description:
+      'In a snapshot: the machines whose console an automation holds. Absent when none does.',
+  })
+  consoles?: VirtualMachineConsoleStateDto[];
+
+  @ApiPropertyOptional({ type: ConsoleAutomationDto })
+  console?: ConsoleAutomationDto;
 
   @ApiPropertyOptional() hostId?: string;
   @ApiPropertyOptional() uuid?: string;

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
 import {
   LIBVIRT_CONSOLE,
@@ -13,10 +13,20 @@ import type { MachineActionContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import type { Caller } from '../scope/caller';
+import {
+  ConsoleAutomationState,
+  type ConsoleAutomationView,
+} from './automation/console-automation-state';
 
 /** What a machine's console can do, and the keyboard layout its automations type with. */
 export type VmConsoleInfo = MachineConsoleInfo & {
   keyboardLayout: KeyboardLayoutId;
+  automation: ConsoleAutomationView;
+};
+
+const idleAutomation: ConsoleAutomationView = {
+  automation: 'idle',
+  viewerInput: 'allow',
 };
 
 /**
@@ -30,6 +40,7 @@ export class VmConsoleService {
     private readonly lifecycle: VirtualMachineLifecycleService,
     private readonly model: InventoryReadModel,
     private readonly metadata: MachineMetadataService,
+    @Optional() private readonly automation?: ConsoleAutomationState,
   ) {}
 
   /** `NotFound` when the machine is outside the caller's scope, as when it does not exist. */
@@ -42,7 +53,11 @@ export class VmConsoleService {
       throw new LibvirtAdapterError('NotFound');
     }
     const info = await this.console.getConsoleInfo(ref, signal);
-    return { ...info, keyboardLayout: this.metadata.keyboardLayoutOf(ref) };
+    return {
+      ...info,
+      keyboardLayout: this.metadata.keyboardLayoutOf(ref),
+      automation: this.automation?.viewOf(ref) ?? idleAutomation,
+    };
   }
 
   /**

@@ -26,12 +26,16 @@ import {
   consoleAuthorizePath,
   type ConsoleIdentity,
 } from '../console/sessions/console-authorization.client';
+import { ConsoleAutomationService } from '../console/automation/console-automation.service';
+import { ConsoleAutomationState } from '../console/automation/console-automation-state';
+import type { ConsoleAutomationTimings } from '../console/automation/console-automation-timings';
 import { ConsoleMetrics } from '../console/sessions/console-metrics';
 import { registerConsoleSessionWebSocket } from '../console/sessions/console-session-websocket';
 import { ConsoleSessionService } from '../console/sessions/console-session.service';
 import { VmConsoleRevocationController } from '../controllers/vm-console-revocation.controller';
 import { VmConsoleSessionsController } from '../controllers/vm-console-sessions.controller';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import { ConsoleViewer } from './console-viewer';
 import { makeConsoleReady, useFakeRfbServers } from './fake-rfb-consoles';
 import { lifecycleMachines, openLifecycleWorld } from './lifecycle-world';
@@ -92,6 +96,10 @@ interface ConsoleSettingsForTests {
   maxSessions: number;
   idleMinutes: number;
   maxHours: number;
+  maxAutomation: number;
+  keyPacingMs: number;
+  /** Short waits for the automation console, so specs do not sit through production ones. */
+  timings: Partial<ConsoleAutomationTimings>;
 }
 
 /** A minted session as the mint answers. */
@@ -155,6 +163,17 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     maxSessions: 64,
     idleMinutes: 60,
     maxHours: 8,
+    maxAutomation: 32,
+    keyPacingMs: 0,
+    timings: {
+      settleQuietMs: 20,
+      settleTimeoutMs: 200,
+      pasteSettleMs: 10,
+      clipboardReadMs: 150,
+      clipboardWriteMs: 1_000,
+      resizeMs: 300,
+      restoreMs: 300,
+    },
   };
   const config = new ConfigService({
     app: {
@@ -227,6 +246,9 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
       { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
       { provide: FeatureFlagsService, useValue: features },
       { provide: MachineActivityRecorder, useValue: recorder },
+      { provide: MachineMetadataService, useValue: world.metadata },
+      ConsoleAutomationState,
+      ConsoleAutomationService,
     ],
   }).compile();
   const app = module.createNestApplication<NestFastifyApplication>(
@@ -250,6 +272,8 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     options: { maxPayload: websocketMaxPayload },
   });
   const service = module.get(ConsoleSessionService);
+  const automation = module.get(ConsoleAutomationService);
+  const automationState = module.get(ConsoleAutomationState);
   registerConsoleSessionWebSocket(fastify, service);
   await app.init();
   await fastify.ready();
@@ -351,6 +375,8 @@ export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
     settings,
     web,
     service,
+    automation,
+    automationState,
     app,
     fastify,
     flush,

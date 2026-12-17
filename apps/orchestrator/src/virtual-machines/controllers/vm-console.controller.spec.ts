@@ -144,6 +144,7 @@ describe('virtual machine console routes', () => {
         pointer: 'tablet',
         clipboard: { state: 'unavailable', reason: 'no-channel' },
         keyboardLayout: 'us',
+        automation: { automation: 'idle', viewerInput: 'allow' },
       });
       expect(ready.body).not.toContain('hunter2-secret');
       expect(ready.body).not.toContain('.sock');

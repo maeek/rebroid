@@ -19,6 +19,7 @@ export type ConsoleAdmissionOutcome = 'admitted' | 'refused' | 'limit';
 @Injectable()
 export class ConsoleMetrics {
   private readonly open: Gauge<'host'>;
+  private readonly automations: Gauge<'host'>;
   private readonly mints: Counter<'outcome'>;
   private readonly admissions: Counter<'outcome'>;
   private readonly closes: Counter<'reason'>;
@@ -29,6 +30,12 @@ export class ConsoleMetrics {
     this.open = new Gauge({
       name: 'rebroid_vm_console_sessions_open',
       help: 'Viewer consoles open now, by host.',
+      labelNames: ['host'],
+      registers,
+    });
+    this.automations = new Gauge({
+      name: 'rebroid_vm_console_automation_open',
+      help: 'Automation consoles (one connection per machine) open now, by host.',
       labelNames: ['host'],
       registers,
     });
@@ -73,6 +80,14 @@ export class ConsoleMetrics {
   closed(hostId: string, reason: ConsoleCloseReason) {
     this.open.dec({ host: hostId });
     this.closes.inc({ reason });
+  }
+
+  automationOpened(hostId: string) {
+    this.automations.inc({ host: hostId });
+  }
+
+  automationClosed(hostId: string) {
+    this.automations.dec({ host: hostId });
   }
 
   transferred(direction: ConsoleDirection, bytes: number) {
