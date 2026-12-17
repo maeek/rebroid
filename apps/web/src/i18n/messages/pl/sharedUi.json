@@ -434,5 +434,29 @@
       "webhooks": "Webhooki",
       "workflows": "Przepływy pracy"
     }
+  },
+  "machineState": {
+    "stale": "Nieaktualny",
+    "state": {
+      "running": "Uruchomiona",
+      "paused": "Wstrzymana",
+      "stopped": "Zatrzymana",
+      "crashed": "Awaria",
+      "suspended": "Uśpiona",
+      "shuttingDown": "Wyłączanie",
+      "unknown": "Nieznany"
+    },
+    "reason": {
+      "user": "Przez użytkownika",
+      "migration": "Migracja",
+      "save": "Zapisywanie",
+      "dump": "Zrzut",
+      "io-error": "Błąd dysku",
+      "watchdog": "Watchdog",
+      "snapshot": "Migawka",
+      "api-error": "Błąd API",
+      "postcopy": "Migracja post-copy",
+      "postcopy-failed": "Błąd post-copy"
+    }
   }
 }

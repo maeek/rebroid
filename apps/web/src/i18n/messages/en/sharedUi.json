@@ -434,5 +434,29 @@
       "webhooks": "Webhooks",
       "workflows": "Workflows"
     }
+  },
+  "machineState": {
+    "stale": "Stale",
+    "state": {
+      "running": "Running",
+      "paused": "Paused",
+      "stopped": "Stopped",
+      "crashed": "Crashed",
+      "suspended": "Suspended",
+      "shuttingDown": "Shutting down",
+      "unknown": "Unknown"
+    },
+    "reason": {
+      "user": "By user",
+      "migration": "Migrating",
+      "save": "Saving",
+      "dump": "Dumping",
+      "io-error": "Disk error",
+      "watchdog": "Watchdog",
+      "snapshot": "Snapshot",
+      "api-error": "API error",
+      "postcopy": "Post-copy migration",
+      "postcopy-failed": "Post-copy failed"
+    }
   }
 }
