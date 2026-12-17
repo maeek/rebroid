@@ -5,6 +5,10 @@ import {
   environmentCsv,
   environmentNumber,
 } from './environment-values';
+import {
+  consoleSocketDirsOf,
+  defaultConsoleSocketDir,
+} from './console-socket-dirs';
 import { redroidContainerProfileFromEnvironment } from './redroid-container-profile';
 
 type Environment = NodeJS.ProcessEnv;
@@ -172,11 +176,22 @@ const egressAdapterSection = (env: Environment) => {
 
 const defaultLibvirtSocketDir = '/var/run/libvirt';
 
-const libvirtSection = (env: Environment) => ({
+const libvirtSection = (env: Environment) => {
   // Off unless the operator mounts the host's libvirt socket directory.
-  localHostEnabled: environmentBoolean(env.LIBVIRT_LOCAL_HOST_ENABLED, false),
-  socketDir: env.LIBVIRT_SOCKET_DIR?.trim() || defaultLibvirtSocketDir,
-});
+  const localHostEnabled = environmentBoolean(
+    env.LIBVIRT_LOCAL_HOST_ENABLED,
+    false,
+  );
+  const configured = consoleSocketDirsOf(env.LIBVIRT_CONSOLE_SOCKET_DIRS ?? '');
+  // The default applies only with the local host.
+  const defaults = localHostEnabled ? [defaultConsoleSocketDir] : [];
+  return {
+    localHostEnabled,
+    socketDir: env.LIBVIRT_SOCKET_DIR?.trim() || defaultLibvirtSocketDir,
+    // Where the local host's VNC sockets can be reached.
+    consoleSocketDirs: configured.length > 0 ? configured : defaults,
+  };
+};
 
 const virtualMachinesSection = (env: Environment) => ({
   // Days a machine can be missing from connected hosts before its owner, tags and note are deleted.
