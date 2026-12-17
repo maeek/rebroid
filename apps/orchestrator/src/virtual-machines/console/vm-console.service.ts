@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
 import {
   LIBVIRT_CONSOLE,
   type ConsoleSetupResult,
@@ -10,7 +11,13 @@ import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { MachineActionContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
+import { MachineMetadataService } from '../metadata/machine-metadata.service';
 import type { Caller } from '../scope/caller';
+
+/** What a machine's console can do, and the keyboard layout its automations type with. */
+export type VmConsoleInfo = MachineConsoleInfo & {
+  keyboardLayout: KeyboardLayoutId;
+};
 
 /**
  * The console of a machine as the domain sees it: what it can do, and the
@@ -22,6 +29,7 @@ export class VmConsoleService {
     @Inject(LIBVIRT_CONSOLE) private readonly console: LibvirtConsolePort,
     private readonly lifecycle: VirtualMachineLifecycleService,
     private readonly model: InventoryReadModel,
+    private readonly metadata: MachineMetadataService,
   ) {}
 
   /** `NotFound` when the machine is outside the caller's scope, as when it does not exist. */
@@ -29,11 +37,26 @@ export class VmConsoleService {
     caller: Caller,
     ref: MachineRef,
     signal?: AbortSignal,
-  ): Promise<MachineConsoleInfo> {
+  ): Promise<VmConsoleInfo> {
     if (!this.model.isVisible(caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
     }
-    return this.console.getConsoleInfo(ref, signal);
+    const info = await this.console.getConsoleInfo(ref, signal);
+    return { ...info, keyboardLayout: this.metadata.keyboardLayoutOf(ref) };
+  }
+
+  /**
+   * Sets the keyboard layout of the machine's guest, for the owner or `all`.
+   * It is Rebroid's own record about the machine, not libvirt configuration,
+   * so it needs no queue slot and leaves no activity entry. A 400 for a layout
+   * the keyboard tables do not have.
+   */
+  setKeyboardLayout(
+    caller: Caller,
+    ref: MachineRef,
+    layout: unknown,
+  ): Promise<KeyboardLayoutId> {
+    return this.metadata.setKeyboardLayout(caller, ref, layout);
   }
 
   /**

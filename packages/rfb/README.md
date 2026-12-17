@@ -65,6 +65,20 @@ await client.close();
 
 It connects shared, requests a 32-bit little-endian true-colour format and decodes Raw, CopyRect, Zlib and ZRLE (one zlib stream per encoding and connection, output bounded by the rectangle) plus DesktopSize, ExtendedDesktopSize, QEMU Extended Key Event and extended clipboard. Failures are typed: `RfbTimeoutError`, `RfbUnsupportedError`, `RfbUnknownKeyError`, `RfbProtocolError` and `RfbStreamClosedError`; `client.closed` resolves with the reason when the connection ends. The key tables (`xtScancode`, `qemuKeycode`, `keysymForCode`) are exported for other keyboard code.
 
+## Keyboard layouts
+
+`@rebroid/rfb/keyboard` turns text into key strokes for a guest whose keyboard layout is known: `us`, `gb`, `de`, `fr`, `es`, `it`, `pl` (programmer), `se` and `ch-de`. It maps each character to a `KeyboardEvent.code` with Shift and AltGr, or to a dead key and the key it combines with (`ê` on `fr` is the circumflex key, then `e`).
+
+```ts
+import { planText } from "@rebroid/rfb/keyboard";
+
+const { strokes, unmapped } = planText("Grüße\n", "de");
+// strokes: [{ code: "KeyG", shift: true, altGr: false, offset: 0 }, ...]
+// unmapped: runs no key produces, with their offsets in the text
+```
+
+The tables in `src/keyboard/layouts/` are generated from xkeyboard-config's symbols and libX11's Compose table by `scripts/generate-keyboard-layouts.mts`; edit the script, not the tables. Download the sources, then run `node scripts/generate-keyboard-layouts.mts --xkb <xkeyboard-config dir> --keysyms <X11/keysymdef.h> --compose <nls/en_US.UTF-8/Compose.pre>`.
+
 ## Testing
 
 `@rebroid/rfb/testing` has an in-memory RFB server for tests:

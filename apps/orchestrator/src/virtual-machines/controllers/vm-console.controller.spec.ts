@@ -6,6 +6,7 @@ import {
   type NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
+import { keyboardLayoutIds } from '@rebroid/rfb/keyboard';
 import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
 import {
   FeatureDisabledException,
@@ -17,6 +18,8 @@ import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
 import { seedHosts } from '../../libvirt/testing/inventory-seed';
 import { VmConsoleService } from '../console/vm-console.service';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { MachineMetadataService } from '../metadata/machine-metadata.service';
+import { MachineMetadataStore } from '../metadata/machine-metadata.store';
 import { userContext } from '../lifecycle/machine-actions';
 import { VirtualMachineLifecycleService } from '../lifecycle/virtual-machine-lifecycle.service';
 import {
@@ -58,6 +61,7 @@ describe('virtual machine console routes', () => {
         VmConsoleService,
         { provide: LIBVIRT_CONSOLE, useValue: fake.consolePort },
         { provide: InventoryReadModel, useValue: world.model },
+        { provide: MachineMetadataService, useValue: world.metadata },
         { provide: VirtualMachineLifecycleService, useValue: world.lifecycle },
         {
           provide: FeatureFlagsService,
@@ -99,6 +103,29 @@ describe('virtual machine console routes', () => {
   const setUp = (ref: Ref, headers: Record<string, string> = admin) =>
     server.inject({ method: 'POST', url: `${base(ref)}/setup`, headers });
 
+  const putSettings = (
+    ref: Ref,
+    payload: unknown,
+    headers: Record<string, string> = admin,
+  ) =>
+    server.inject({
+      method: 'PUT',
+      url: `${base(ref)}/settings`,
+      headers,
+      payload: payload as object,
+    });
+
+  /** The stored layout of a machine, read from the table. */
+  const storedLayout = async (ref: Ref) => {
+    const rows = await world.database.db.query<
+      { keyboardLayout: string | null }[]
+    >(
+      'SELECT keyboardLayout FROM virtual_machine_metadata WHERE hostId = ? AND uuid = ?',
+      [ref.hostId, ref.uuid],
+    );
+    return rows[0]?.keyboardLayout;
+  };
+
   describe('GET console', () => {
     it('reports what the machine needs, without the socket path or the password', async () => {
       world.fake.configureConsole('a', machines.db.uuid, {
@@ -116,6 +143,7 @@ describe('virtual machine console routes', () => {
         vnc: { state: 'ready', reason: null, hasPassword: true },
         pointer: 'tablet',
         clipboard: { state: 'unavailable', reason: 'no-channel' },
+        keyboardLayout: 'us',
       });
       expect(ready.body).not.toContain('hunter2-secret');
       expect(ready.body).not.toContain('.sock');
@@ -257,6 +285,168 @@ describe('virtual machine console routes', () => {
     });
   });
 
+  describe('PUT console/settings', () => {
+    it('sets the keyboard layout, which GET then reports', async () => {
+      expect((await get(machines.db)).json().keyboardLayout).toBe('us');
+
+      const response = await putSettings(machines.db, {
+        keyboardLayout: 'fr',
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual({ keyboardLayout: 'fr' });
+      expect((await get(machines.db)).json().keyboardLayout).toBe('fr');
+      expect((await get(machines.web)).json().keyboardLayout).toBe('us');
+      expect(await storedLayout(machines.db)).toBe('fr');
+    });
+
+    it('accepts every layout of the keyboard tables', async () => {
+      for (const keyboardLayout of keyboardLayoutIds) {
+        const response = await putSettings(machines.db, { keyboardLayout });
+        expect([keyboardLayout, response.statusCode]).toEqual([
+          keyboardLayout,
+          200,
+        ]);
+        expect((await get(machines.db)).json().keyboardLayout).toBe(
+          keyboardLayout,
+        );
+      }
+    });
+
+    it('is open to the owner and to all, and 404 for another owner', async () => {
+      expect(
+        (await putSettings(machines.db, { keyboardLayout: 'de' }, bob))
+          .statusCode,
+      ).toBe(404);
+      expect(
+        (await putSettings(machines.ci, { keyboardLayout: 'de' }, alice))
+          .statusCode,
+      ).toBe(404);
+      expect(
+        (await putSettings(machines.db, { keyboardLayout: 'de' }, alice))
+          .statusCode,
+      ).toBe(200);
+      expect(
+        (await putSettings(machines.ci, { keyboardLayout: 'it' }, admin))
+          .statusCode,
+      ).toBe(200);
+      expect(
+        (await putSettings(machines.archive, { keyboardLayout: 'es' }, bob))
+          .statusCode,
+      ).toBe(200);
+      expect(await storedLayout(machines.db)).toBe('de');
+      expect(await storedLayout(machines.ci)).toBe('it');
+      expect(await storedLayout(machines.archive)).toBe('es');
+      // The refused calls changed nothing, for the owner who was refused too.
+      expect((await get(machines.db, alice)).json().keyboardLayout).toBe('de');
+    });
+
+    it('answers 400 for a layout that is not in the list, and changes nothing', async () => {
+      await putSettings(machines.db, { keyboardLayout: 'fr' });
+
+      for (const payload of [
+        { keyboardLayout: 'xx' },
+        { keyboardLayout: 'FR' },
+        { keyboardLayout: 'toString' },
+        { keyboardLayout: '' },
+        { keyboardLayout: null },
+        { keyboardLayout: 7 },
+        {},
+        { keyboardLayout: 'de', extra: true },
+      ]) {
+        const response = await putSettings(machines.db, payload);
+        expect([payload, response.statusCode]).toEqual([payload, 400]);
+      }
+      expect(await storedLayout(machines.db)).toBe('fr');
+    });
+
+    it('does not tell a user without access that the layout is wrong', async () => {
+      expect(
+        (await putSettings(machines.db, { keyboardLayout: 'fr' }, bob))
+          .statusCode,
+      ).toBe(404);
+    });
+
+    it('stores the default layout as no value, so a machine keeps no row of its own for it', async () => {
+      // Without an owner, tags or note, the machine has no row at all.
+      const unowned = machines.db;
+      await world.metadata.assignOwner(
+        { userId: 'admin', scope: 'all' },
+        unowned,
+        null,
+      );
+      expect(await storedLayout(unowned)).toBeUndefined();
+
+      expect(
+        (await putSettings(unowned, { keyboardLayout: 'us' })).json(),
+      ).toEqual({ keyboardLayout: 'us' });
+      expect(await storedLayout(unowned)).toBeUndefined();
+
+      await putSettings(unowned, { keyboardLayout: 'pl' });
+      expect(await storedLayout(unowned)).toBe('pl');
+      await putSettings(unowned, { keyboardLayout: 'us' });
+      expect(await storedLayout(unowned)).toBeUndefined();
+    });
+
+    it('keeps the row, and the layout, when the machine loses its owner', async () => {
+      await putSettings(machines.db, { keyboardLayout: 'se' });
+
+      await world.metadata.assignOwner(
+        { userId: 'admin', scope: 'all' },
+        machines.db,
+        null,
+      );
+
+      expect(await storedLayout(machines.db)).toBe('se');
+      expect((await get(machines.db, admin)).json().keyboardLayout).toBe('se');
+    });
+
+    it('keeps a layout across a restart of the store', async () => {
+      await putSettings(machines.db, { keyboardLayout: 'ch-de' });
+      const reloaded = new MachineMetadataStore(world.database.repository);
+
+      await reloaded.onModuleInit();
+
+      expect(reloaded.keyboardLayoutOf(machines.db)).toBe('ch-de');
+    });
+
+    it('reads a stored layout the tables no longer have as us', async () => {
+      await world.database.db.query(
+        "UPDATE virtual_machine_metadata SET keyboardLayout = 'retired' WHERE uuid = ?",
+        [machines.db.uuid],
+      );
+      const reloaded = new MachineMetadataStore(world.database.repository);
+      await reloaded.onModuleInit();
+
+      expect(reloaded.keyboardLayoutOf(machines.db)).toBe('us');
+    });
+
+    it('answers 404 for an unknown machine and 503 while the host is down', async () => {
+      const unknown = {
+        hostId: 'a',
+        uuid: '00000000-0000-4000-8000-00000000dead',
+      };
+      expect(
+        (await putSettings(unknown, { keyboardLayout: 'fr' })).statusCode,
+      ).toBe(404);
+
+      world.fake.drop('a');
+      const response = await putSettings(machines.db, { keyboardLayout: 'fr' });
+
+      expect(response.statusCode).toBe(503);
+      expect(response.json()).toMatchObject({ code: 'host_unavailable' });
+      expect(await storedLayout(machines.db)).toBeNull();
+    });
+
+    it('needs no change slot: it answers during a restore', async () => {
+      await world.admission.close();
+
+      expect(
+        (await putSettings(machines.db, { keyboardLayout: 'fr' })).statusCode,
+      ).toBe(200);
+    });
+  });
+
   describe('feature guard', () => {
     const routes = () =>
       Object.getOwnPropertyNames(VmConsoleController.prototype).flatMap(
@@ -285,7 +475,7 @@ describe('virtual machine console routes', () => {
         },
       );
 
-    it('covers the info route and the setup route', () => {
+    it('covers the info, setup and settings routes', () => {
       expect(
         routes()
           .map(({ method, url }) => `${method} ${url}`)
@@ -293,15 +483,16 @@ describe('virtual machine console routes', () => {
       ).toEqual([
         `GET /virtual-machines/hosts/a/machines/${machines.db.uuid}/console`,
         `POST /virtual-machines/hosts/a/machines/${machines.db.uuid}/console/setup`,
+        `PUT /virtual-machines/hosts/a/machines/${machines.db.uuid}/console/settings`,
       ]);
     });
 
-    it('refuses both while the feature is off, without touching libvirt', async () => {
+    it('refuses all of them while the feature is off, without touching libvirt', async () => {
       featureEnabled = false;
 
       for (const { method, url } of routes()) {
         const response = await server.inject({
-          method: method as 'GET' | 'POST',
+          method: method as 'GET' | 'POST' | 'PUT',
           url,
           headers: admin,
         });

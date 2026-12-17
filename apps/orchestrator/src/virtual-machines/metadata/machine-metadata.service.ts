@@ -7,6 +7,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { KeyboardLayoutId } from '@rebroid/rfb/keyboard';
 import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
 import type { HostId, MachineRef } from '../../libvirt/contracts/libvirt-host';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
@@ -20,7 +21,9 @@ import {
   newRecord,
   normalizeNote,
   normalizeTags,
+  parseKeyboardLayout,
   seen,
+  storedKeyboardLayout,
   unseen,
 } from './machine-metadata.rules';
 import { MachineMetadataStore } from './machine-metadata.store';
@@ -127,6 +130,39 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
     }));
     this.model.refreshMachineView(ref);
     return this.model.annotationOf(ref);
+  }
+
+  /** The layout of the machine's guest keyboard, `us` when none is set. */
+  keyboardLayoutOf(ref: MachineRef): KeyboardLayoutId {
+    return this.store.keyboardLayoutOf(ref);
+  }
+
+  /**
+   * Sets the layout of a machine's guest keyboard. For its owner or `all`;
+   * a 400 for a layout the tables do not have. The default layout is stored
+   * as no value, so a machine set back to it keeps no row of its own.
+   */
+  async setKeyboardLayout(
+    caller: Caller,
+    ref: MachineRef,
+    layout: unknown,
+  ): Promise<KeyboardLayoutId> {
+    const chosen = parseKeyboardLayout(layout);
+    if (!this.model.isVisible(caller, ref)) {
+      throw new LibvirtAdapterError('NotFound');
+    }
+    this.assertInLiveSnapshot(ref);
+    const now = new Date();
+    const keyboardLayout = storedKeyboardLayout(chosen);
+    await this.store.update([ref], (current) => {
+      if (!current && keyboardLayout === null) return undefined;
+      return {
+        ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
+        keyboardLayout,
+        updatedAt: now,
+      };
+    });
+    return this.store.keyboardLayoutOf(ref);
   }
 
   /** A user was deleted: their machines have no owner. Tags and notes stay. Returns how many machines changed. */

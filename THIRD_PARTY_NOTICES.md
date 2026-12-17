@@ -18,4 +18,12 @@ Rebroid ships build tools and package checksums. The optional builder fetches pr
 - **OpenCV** is installed through `opencv-contrib-python-headless`. The build repacks PaddleOCR, imgaug, Albumentations, and albucore with dependency metadata that selects this wheel. Each repacked wheel retains its upstream code and license files. [OpenCV wheel source and license](https://github.com/opencv/opencv-python)
 - Pillow, NumPy, FastAPI, Uvicorn, and their transitive dependencies are installed from the pinned requirements files and retain their respective licenses.
 
+## Keyboard layout tables
+
+The generated files in `packages/rfb/src/keyboard/layouts/` derive from data of the X.Org project. `packages/rfb/scripts/generate-keyboard-layouts.mts` reads the sources from a path you give it; they are not in the repository.
+
+- **xkeyboard-config 2.48**, Copyright the xkeyboard-config contributors (the holders are listed in its `COPYING`), MIT-style license that allows copying, modification and distribution with the notice kept. The generator reads the symbol files of the default `us`, `gb`, `de`, `fr`, `es`, `it`, `pl`, `se` and `ch` layouts. [Source and license](https://gitlab.freedesktop.org/xkeyboard-config/xkeyboard-config)
+- **xorgproto 2026.1** `keysymdef.h` (keysym names and their Unicode values), Copyright The Open Group, MIT-style license in the file header. [Source and license](https://gitlab.freedesktop.org/xorg/proto/xorgproto)
+- **libX11 1.8.14** `nls/en_US.UTF-8/Compose.pre` (the dead-key compositions), Copyright the X.Org Foundation and contributors, under the licenses in its `COPYING`. [Source and license](https://gitlab.freedesktop.org/xorg/lib/libx11)
+
 Rebroid itself is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). The production npm dependencies (`pnpm licenses list --prod`) use MIT, Apache-2.0, ISC, BSD, BlueOak-1.0.0, 0BSD, CC0-1.0, Unlicense, Python-2.0, MPL-2.0 or Apache-2.0, CC-BY-4.0 and LGPL-3.0-or-later (libvips through sharp) licenses, all compatible with it. Recheck when adding dependencies, and review model-file provenance for the selected OCR language before distributing OCR models.

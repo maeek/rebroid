@@ -3719,6 +3719,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the keyboard layout of the machine’s guest, which automations type with. For the machine’s owner or `all`; the machine must be in a connected host’s snapshot. 400 for a layout that is not in the list; not found outside the caller’s scope. */
+        put: operations["VmConsoleController_putSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/owners/clear": {
         parameters: {
             query?: never;
@@ -7259,6 +7276,11 @@ export interface components {
              */
             pointer: "tablet" | "relative-only";
             clipboard: components["schemas"]["ConsoleClipboardDto"];
+            /**
+             * @description The keyboard layout of the guest, which automations type with. `us` when none was set.
+             * @enum {string}
+             */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
         };
         ConsoleSetupResponseDto: {
             /**
@@ -7266,6 +7288,17 @@ export interface components {
              * @enum {string}
              */
             appliesAt: "next-start" | "already";
+        };
+        ConsoleSettingsDto: {
+            /** @enum {string} */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+        };
+        UpdateConsoleSettingsDto: {
+            /**
+             * @description The keyboard layout of the guest.
+             * @enum {string}
+             */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
         };
         ClearMachineOwnersDto: {
             ownerUserIds: string[];
@@ -14428,6 +14461,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleSetupResponseDto"];
+                };
+            };
+        };
+    };
+    VmConsoleController_putSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateConsoleSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSettingsDto"];
                 };
             };
         };

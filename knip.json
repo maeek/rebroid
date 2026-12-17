@@ -80,10 +80,12 @@
     },
     "packages/rfb": {
       "entry": [
-        "src/**/*.spec.ts"
+        "src/**/*.spec.ts",
+        "scripts/generate-keyboard-layouts.mts"
       ],
       "project": [
-        "src/**/*.ts"
+        "src/**/*.ts",
+        "scripts/**/*.mts"
       ]
     },
     "packages/orchestrator-contracts": {
