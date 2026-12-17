@@ -3,9 +3,8 @@ import type { TestDaemon } from './test-daemon';
 
 /**
  * Triggers inventory events on a test daemon the way an operator would, with
- * `virsh` in its container. The libvirt-rpc package exposes only the read
- * procedures the adapter uses, so the lifecycle calls of ticket 11 do not
- * exist yet; this stands in for them in the contract suite.
+ * `virsh` in its container, so the events do not depend on the adapter's own
+ * lifecycle calls.
  */
 export const virshEventActions = (
   daemon: TestDaemon,

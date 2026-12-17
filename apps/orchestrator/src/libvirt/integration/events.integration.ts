@@ -48,7 +48,7 @@ const until = async (
   }
 };
 
-// The ticket's daemons are two containers, one per host.
+// Two daemon containers, one per host.
 describeInventoryEventsContract(
   'two libvirtd containers',
   async (): Promise<InventoryEventsContractHarness> => {

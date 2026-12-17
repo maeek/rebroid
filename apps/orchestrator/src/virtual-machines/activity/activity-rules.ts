@@ -24,7 +24,7 @@ export const isReportedTransition = (
 ): change is ReportedTransition => change !== 'config';
 
 /**
- * The events an action makes libvirt send, from the mapping of ticket 08 and
+ * The events an action makes libvirt send, from the adapter's event mapping and
  * what the QEMU driver does: a start sends `started` and then `resumed` (the
  * vCPUs begin running); reboot, reset and autostart send no lifecycle event.
  */

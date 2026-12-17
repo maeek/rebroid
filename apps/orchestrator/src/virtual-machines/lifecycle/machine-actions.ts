@@ -79,8 +79,8 @@ export interface MachineActionHandle {
 }
 
 /**
- * Hears about every action around its libvirt call. The activity ticket binds
- * its recorder here; until then nothing listens.
+ * Hears about every action around its libvirt call. `MachineActivityRecorder`
+ * binds here and reports the action to the audit log.
  */
 export interface MachineActionJournal {
   /** Called inside the machine's queue, right before the libvirt call. */

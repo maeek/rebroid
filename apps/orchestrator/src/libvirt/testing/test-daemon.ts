@@ -36,7 +36,7 @@ export interface TestDaemon {
 }
 
 export interface TestDaemonOptions {
-  /** Goes into the container name, so a suite's containers are recognisable (for example a ticket number). */
+  /** Goes into the container name, so a suite's containers are recognisable (for example the suite's name). */
   label?: string;
 }
 

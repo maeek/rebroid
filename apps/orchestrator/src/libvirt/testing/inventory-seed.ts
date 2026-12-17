@@ -6,8 +6,8 @@ import type { StoragePoolType } from '../contracts/libvirt-storage';
 /**
  * What the inventory contract suite expects a host to hold, as plain data.
  * Each binding builds its world from it: the real adapter writes it into a
- * libvirt test daemon (`daemon-seed.ts`); the in-memory fake of ticket 09
- * loads it into its own host objects. The suite then checks that reads return
+ * libvirt test daemon (`daemon-seed.ts`); the in-memory fake
+ * (`InMemoryLibvirt`) loads it into its own host objects. The suite then checks that reads return
  * exactly these objects, found by UUID (hosts may hold others too, such as the
  * test driver's default `test` machine).
  */
