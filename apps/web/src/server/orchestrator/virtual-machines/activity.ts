@@ -1,3 +1,4 @@
+import { machineIconKeys } from '@rebroid/core/machines/icons'
 import 'server-only'
 import { z } from 'zod'
 import { recordAuditEventNow } from '@/server/audit/events'
@@ -39,7 +40,9 @@ const virtualMachineReport = z.strictObject({
     hostId: text(200),
     hostName: text(200),
     uuid: text(100),
-    name: text(200)
+    name: text(200),
+    displayName: text(64).optional(),
+    icon: z.enum(machineIconKeys).optional()
   }),
   enabled: z.boolean().optional(),
   appliesAt: z.enum(['next-start', 'already']).optional(),
@@ -93,6 +96,8 @@ export const recordVirtualMachineActivity = async (report: VirtualMachineReport)
         reportId: report.reportId,
         hostId: machine.hostId,
         hostName: machine.hostName,
+        ...(machine.displayName === undefined ? {} : { displayName: machine.displayName }),
+        ...(machine.icon === undefined ? {} : { icon: machine.icon }),
         ...(report.enabled === undefined ? {} : { enabled: report.enabled }),
         ...(report.appliesAt === undefined ? {} : { appliesAt: report.appliesAt }),
         ...(report.console === undefined

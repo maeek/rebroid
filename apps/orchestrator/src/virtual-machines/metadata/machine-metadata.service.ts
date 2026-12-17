@@ -19,8 +19,10 @@ import type { Caller } from '../scope/caller';
 import {
   type MachineAnnotation,
   newRecord,
+  normalizeDisplayName,
   normalizeNote,
   normalizeTags,
+  parseIcon,
   parseKeyboardLayout,
   seen,
   storedKeyboardLayout,
@@ -35,7 +37,7 @@ const isLive = (host: HostReadStatus) =>
   host.state === 'connected' && host.available && !host.stale;
 
 /**
- * Owner, tags and note of machines, and what keeps the table honest.
+ * Owner, tags, note, display name and icon of machines, and what keeps the table honest.
  *
  * Writes need the machine in a connected snapshot (`HostUnavailable` while the
  * host is down, `NotFound` for a machine the host does not have or the caller
@@ -86,25 +88,46 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
 
   // ---- writes ----
 
-  /** Sets a machine's tags and note. For its owner or `all`. */
+  /**
+   * Sets a machine's tags, note, display name and icon. For its owner or
+   * `all`. A field left out (undefined) stays as it is; null clears the
+   * display name and the icon.
+   */
   async updateMetadata(
     caller: Caller,
     ref: MachineRef,
-    input: { tags: readonly unknown[]; note: unknown },
+    input: {
+      tags?: readonly unknown[];
+      note?: unknown;
+      displayName?: unknown;
+      icon?: unknown;
+    },
   ): Promise<MachineAnnotation> {
-    const tags = normalizeTags(input.tags);
-    const note = normalizeNote(input.note);
+    const tags =
+      input.tags === undefined ? undefined : normalizeTags(input.tags);
+    const note =
+      input.note === undefined ? undefined : normalizeNote(input.note);
+    const displayName =
+      input.displayName === undefined
+        ? undefined
+        : normalizeDisplayName(input.displayName);
+    const icon = input.icon === undefined ? undefined : parseIcon(input.icon);
     if (!this.model.isVisible(caller, ref)) {
       throw new LibvirtAdapterError('NotFound');
     }
     this.assertInLiveSnapshot(ref);
     const now = new Date();
-    await this.store.update([ref], (current) => ({
-      ...(current ?? newRecord(ref.hostId, ref.uuid, now)),
-      tags,
-      note,
-      updatedAt: now,
-    }));
+    await this.store.update([ref], (current) => {
+      const base = current ?? newRecord(ref.hostId, ref.uuid, now);
+      return {
+        ...base,
+        tags: tags ?? base.tags,
+        note: note ?? base.note,
+        displayName: displayName === undefined ? base.displayName : displayName,
+        icon: icon === undefined ? base.icon : icon,
+        updatedAt: now,
+      };
+    });
     this.model.refreshMachineView(ref);
     return this.model.annotationOf(ref);
   }

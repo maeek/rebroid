@@ -144,6 +144,21 @@ describe('virtual machine activity reporting', () => {
       expect(await outbox.count()).toBe(0);
     });
 
+    it('carries the machine record’s display name and icon', async () => {
+      await world.metadata.updateMetadata(admin, machines.db, {
+        displayName: 'Database',
+        icon: 'debian',
+      });
+      await act('start', machines.db);
+      await settle();
+
+      expect(web.received[0].report.machine).toMatchObject({
+        name: 'a-db',
+        displayName: 'Database',
+        icon: 'debian',
+      });
+    });
+
     it('does not report the machine event of a force off that Rebroid ran', async () => {
       await act('force-off', machines.web);
       await settle();

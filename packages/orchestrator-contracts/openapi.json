@@ -25040,9 +25040,6 @@
             "nullable": true,
             "description": "The owning user; null for a machine nobody owns."
           },
-          "warning": {
-            "$ref": "#/components/schemas/InventoryWarningDto"
-          },
           "tags": {
             "description": "Tags the owner or an administrator set.",
             "type": "array",
@@ -25053,6 +25050,33 @@
           "note": {
             "type": "string",
             "description": "A free text note. Empty when there is none."
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "description": "What Rebroid calls the machine; null means it shows the libvirt name."
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "linux",
+              "ubuntu",
+              "debian",
+              "fedora",
+              "arch",
+              "opensuse",
+              "windows",
+              "freebsd",
+              "android",
+              "server",
+              "desktop",
+              "terminal"
+            ],
+            "description": "A key of the machine icon set; null means the generic desktop icon."
+          },
+          "warning": {
+            "$ref": "#/components/schemas/InventoryWarningDto"
           }
         },
         "required": [
@@ -25068,7 +25092,9 @@
           "persistent",
           "ownerUserId",
           "tags",
-          "note"
+          "note",
+          "displayName",
+          "icon"
         ]
       },
       "MachineListDto": {
@@ -25348,6 +25374,41 @@
             "nullable": true,
             "description": "The owning user; null for a machine nobody owns."
           },
+          "tags": {
+            "description": "Tags the owner or an administrator set.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string",
+            "description": "A free text note. Empty when there is none."
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "description": "What Rebroid calls the machine; null means it shows the libvirt name."
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "linux",
+              "ubuntu",
+              "debian",
+              "fedora",
+              "arch",
+              "opensuse",
+              "windows",
+              "freebsd",
+              "android",
+              "server",
+              "desktop",
+              "terminal"
+            ],
+            "description": "A key of the machine icon set; null means the generic desktop icon."
+          },
           "warning": {
             "$ref": "#/components/schemas/InventoryWarningDto"
           },
@@ -25368,17 +25429,6 @@
             "items": {
               "$ref": "#/components/schemas/MachineGraphicsDto"
             }
-          },
-          "tags": {
-            "description": "Tags the owner or an administrator set.",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "note": {
-            "type": "string",
-            "description": "A free text note. Empty when there is none."
           }
         },
         "required": [
@@ -25395,6 +25445,8 @@
           "ownerUserId",
           "tags",
           "note",
+          "displayName",
+          "icon",
           "disks",
           "interfaces",
           "graphics"
@@ -25767,12 +25819,6 @@
           "machine": {
             "$ref": "#/components/schemas/MachineSummaryDto"
           },
-          "hostId": {
-            "type": "string"
-          },
-          "uuid": {
-            "type": "string"
-          },
           "consoles": {
             "description": "In a snapshot: the machines whose console an automation holds. Absent when none does.",
             "type": "array",
@@ -25782,6 +25828,12 @@
           },
           "console": {
             "$ref": "#/components/schemas/ConsoleAutomationDto"
+          },
+          "hostId": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string"
           }
         },
         "required": [
@@ -25815,7 +25867,7 @@
         "properties": {
           "tags": {
             "maxItems": 20,
-            "description": "Replaces the tags. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped.",
+            "description": "Replaces the tags; left out, they stay. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped.",
             "type": "array",
             "items": {
               "type": "string"
@@ -25824,13 +25876,35 @@
           "note": {
             "type": "string",
             "maxLength": 2000,
-            "description": "Replaces the note. At most 2000 characters; an empty string clears it."
+            "description": "Replaces the note; left out, it stays. At most 2000 characters; an empty string clears it."
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Sets the name Rebroid shows for the machine; left out, it stays; null shows the libvirt name again. 1 to 64 characters after trimming."
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "linux",
+              "ubuntu",
+              "debian",
+              "fedora",
+              "arch",
+              "opensuse",
+              "windows",
+              "freebsd",
+              "android",
+              "server",
+              "desktop",
+              "terminal"
+            ],
+            "description": "Sets the machine icon; left out, it stays; null shows the generic desktop icon."
           }
-        },
-        "required": [
-          "tags",
-          "note"
-        ]
+        }
       },
       "MachineAnnotationDto": {
         "type": "object",
@@ -25853,6 +25927,28 @@
           },
           "note": {
             "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "icon": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "linux",
+              "ubuntu",
+              "debian",
+              "fedora",
+              "arch",
+              "opensuse",
+              "windows",
+              "freebsd",
+              "android",
+              "server",
+              "desktop",
+              "terminal"
+            ]
           }
         },
         "required": [
@@ -25860,7 +25956,9 @@
           "uuid",
           "ownerUserId",
           "tags",
-          "note"
+          "note",
+          "displayName",
+          "icon"
         ]
       },
       "AssignMachineOwnerDto": {

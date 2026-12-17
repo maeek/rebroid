@@ -5,6 +5,10 @@ import {
   keyboardLayoutIds,
   type KeyboardLayoutId,
 } from '@rebroid/rfb/keyboard';
+import {
+  isMachineIconKey,
+  type MachineIconKey,
+} from '@rebroid/core/machines/icons';
 import type { MachineMetadata } from '../persistence/machine-metadata.entity';
 
 /** What a user may put on a machine. The DTO documents the same bounds. */
@@ -12,6 +16,7 @@ export const machineMetadataLimits = {
   maxTags: 20,
   maxTagLength: 32,
   maxNoteLength: 2_000,
+  maxDisplayNameLength: 64,
   maxUserIdLength: 200,
 } as const;
 
@@ -20,6 +25,10 @@ export interface MachineAnnotation {
   ownerUserId: string | null;
   tags: string[];
   note: string;
+  /** What the machine is called in Rebroid; null means its libvirt name. */
+  displayName: string | null;
+  /** A key of the icon set; null means the generic desktop icon. */
+  icon: MachineIconKey | null;
 }
 
 const controlCharacters = /\p{Cc}/u;
@@ -65,6 +74,34 @@ export const normalizeNote = (note: unknown): string => {
   return trimmed;
 };
 
+/** Trims the name. Null clears it. A 400 for anything empty, too long or with control characters. */
+export const normalizeDisplayName = (name: unknown): string | null => {
+  if (name === null) return null;
+  const { maxDisplayNameLength } = machineMetadataLimits;
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (
+    trimmed.length === 0 ||
+    trimmed.length > maxDisplayNameLength ||
+    controlCharacters.test(trimmed)
+  ) {
+    throw new BadRequestException(
+      `The display name must be 1 to ${maxDisplayNameLength} characters without control characters, or null.`,
+    );
+  }
+  return trimmed;
+};
+
+/** A key of the icon set, or null to clear it. A 400 for any other value. */
+export const parseIcon = (icon: unknown): MachineIconKey | null => {
+  if (icon === null) return null;
+  if (!isMachineIconKey(icon)) {
+    throw new BadRequestException(
+      'The icon must be a key of the machine icon set, or null.',
+    );
+  }
+  return icon;
+};
+
 /** Throws a 400 for a layout the keyboard tables do not have. */
 export const parseKeyboardLayout = (layout: unknown): KeyboardLayoutId => {
   if (!isKeyboardLayoutId(layout)) {
@@ -95,20 +132,30 @@ export const storedKeyboardLayout = (
 export const isBlank = (
   record: Pick<
     MachineMetadata,
-    'ownerUserId' | 'tags' | 'note' | 'keyboardLayout'
+    'ownerUserId' | 'tags' | 'note' | 'keyboardLayout' | 'displayName' | 'icon'
   >,
 ): boolean =>
   record.ownerUserId === null &&
+  record.displayName === null &&
+  record.icon === null &&
   record.tags.length === 0 &&
   !record.note &&
   record.keyboardLayout === null;
 
 export const annotationOf = (
-  record: Pick<MachineMetadata, 'ownerUserId' | 'tags' | 'note'> | undefined,
+  record:
+    | Pick<
+        MachineMetadata,
+        'ownerUserId' | 'tags' | 'note' | 'displayName' | 'icon'
+      >
+    | undefined,
 ): MachineAnnotation => ({
   ownerUserId: record?.ownerUserId ?? null,
   tags: record?.tags ?? [],
   note: record?.note ?? '',
+  displayName: record?.displayName ?? null,
+  // A key dropped in a later release shows the generic icon.
+  icon: isMachineIconKey(record?.icon) ? record.icon : null,
 });
 
 /** A live snapshot showed the machine: the orphan clock starts over. */
@@ -147,6 +194,8 @@ export const newRecord = (
   tags: [],
   note: '',
   keyboardLayout: null,
+  displayName: null,
+  icon: null,
   createdAt: now,
   updatedAt: now,
   lastSeenAt: now,

@@ -7114,11 +7114,18 @@ export interface components {
             persistent: boolean;
             /** @description The owning user; null for a machine nobody owns. */
             ownerUserId: string | null;
-            warning?: components["schemas"]["InventoryWarningDto"];
             /** @description Tags the owner or an administrator set. */
             tags: string[];
             /** @description A free text note. Empty when there is none. */
             note: string;
+            /** @description What Rebroid calls the machine; null means it shows the libvirt name. */
+            displayName: string | null;
+            /**
+             * @description A key of the machine icon set; null means the generic desktop icon.
+             * @enum {string|null}
+             */
+            icon: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            warning?: components["schemas"]["InventoryWarningDto"];
         };
         MachineListDto: {
             hosts: components["schemas"]["HostReadStatusDto"][];
@@ -7185,14 +7192,21 @@ export interface components {
             persistent: boolean;
             /** @description The owning user; null for a machine nobody owns. */
             ownerUserId: string | null;
-            warning?: components["schemas"]["InventoryWarningDto"];
-            disks: components["schemas"]["MachineDiskDto"][];
-            interfaces: components["schemas"]["MachineInterfaceDto"][];
-            graphics: components["schemas"]["MachineGraphicsDto"][];
             /** @description Tags the owner or an administrator set. */
             tags: string[];
             /** @description A free text note. Empty when there is none. */
             note: string;
+            /** @description What Rebroid calls the machine; null means it shows the libvirt name. */
+            displayName: string | null;
+            /**
+             * @description A key of the machine icon set; null means the generic desktop icon.
+             * @enum {string|null}
+             */
+            icon: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+            warning?: components["schemas"]["InventoryWarningDto"];
+            disks: components["schemas"]["MachineDiskDto"][];
+            interfaces: components["schemas"]["MachineInterfaceDto"][];
+            graphics: components["schemas"]["MachineGraphicsDto"][];
         };
         MachineDetailResponseDto: {
             host: components["schemas"]["HostReadStatusDto"];
@@ -7285,11 +7299,11 @@ export interface components {
             host?: components["schemas"]["HostReadStatusDto"];
             machines?: components["schemas"]["MachineSummaryDto"][];
             machine?: components["schemas"]["MachineSummaryDto"];
-            hostId?: string;
-            uuid?: string;
             /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
             consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
             console?: components["schemas"]["ConsoleAutomationDto"];
+            hostId?: string;
+            uuid?: string;
         };
         VirtualMachineStreamMessageDto: {
             /** @enum {string} */
@@ -7299,10 +7313,17 @@ export interface components {
             at?: string;
         };
         UpdateMachineMetadataDto: {
-            /** @description Replaces the tags. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped. */
-            tags: string[];
-            /** @description Replaces the note. At most 2000 characters; an empty string clears it. */
-            note: string;
+            /** @description Replaces the tags; left out, they stay. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped. */
+            tags?: string[];
+            /** @description Replaces the note; left out, it stays. At most 2000 characters; an empty string clears it. */
+            note?: string;
+            /** @description Sets the name Rebroid shows for the machine; left out, it stays; null shows the libvirt name again. 1 to 64 characters after trimming. */
+            displayName?: string | null;
+            /**
+             * @description Sets the machine icon; left out, it stays; null shows the generic desktop icon.
+             * @enum {string|null}
+             */
+            icon?: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
         };
         MachineAnnotationDto: {
             hostId: string;
@@ -7310,6 +7331,9 @@ export interface components {
             ownerUserId: string | null;
             tags: string[];
             note: string;
+            displayName: string | null;
+            /** @enum {string|null} */
+            icon: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
         };
         AssignMachineOwnerDto: {
             /** @description The user who owns the machine from now on, or null for no owner. */

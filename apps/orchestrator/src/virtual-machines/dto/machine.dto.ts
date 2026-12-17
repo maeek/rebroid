@@ -1,4 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  machineIconKeys,
+  type MachineIconKey,
+} from '@rebroid/core/machines/icons';
 import type {
   DiskDevice,
   GraphicsListen,
@@ -111,6 +115,23 @@ export class MachineSummaryDto {
   @ApiProperty({ description: 'A free text note. Empty when there is none.' })
   note!: string;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'What Rebroid calls the machine; null means it shows the libvirt name.',
+  })
+  displayName!: string | null;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    enum: machineIconKeys,
+    description:
+      'A key of the machine icon set; null means the generic desktop icon.',
+  })
+  icon!: MachineIconKey | null;
+
   @ApiPropertyOptional({ type: InventoryWarningDto })
   warning?: InventoryWarningDto;
 }
@@ -207,7 +228,7 @@ export class MachineXmlResponseDto {
 
 export const machineSummaryDto = (
   machine: MachineSummary,
-  { ownerUserId, tags, note }: MachineAnnotation,
+  { ownerUserId, tags, note, displayName, icon }: MachineAnnotation,
 ): MachineSummaryDto => ({
   hostId: machine.hostId,
   uuid: machine.uuid,
@@ -222,6 +243,8 @@ export const machineSummaryDto = (
   ownerUserId,
   tags: [...tags],
   note,
+  displayName,
+  icon,
   ...(machine.warning ? { warning: { ...machine.warning } } : {}),
 });
 

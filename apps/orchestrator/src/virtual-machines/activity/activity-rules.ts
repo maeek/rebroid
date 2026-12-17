@@ -93,6 +93,10 @@ export interface ActivityReport {
     hostName: string;
     uuid: string;
     name: string;
+    /** What Rebroid calls the machine, when its record has a name. */
+    displayName?: string;
+    /** The machine's icon key, when its record has one. */
+    icon?: string;
   };
   /** For `autostart`: the value that was set. */
   enabled?: boolean;

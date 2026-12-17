@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsIn,
   IsString,
   Length,
   Matches,
@@ -10,33 +11,77 @@ import {
   ValidateIf,
 } from 'class-validator';
 import {
+  machineIconKeys,
+  type MachineIconKey,
+} from '@rebroid/core/machines/icons';
+import {
   machineMetadataLimits,
   type MachineAnnotation,
 } from '../metadata/machine-metadata.rules';
 
-const { maxTags, maxTagLength, maxNoteLength, maxUserIdLength } =
-  machineMetadataLimits;
+const {
+  maxTags,
+  maxTagLength,
+  maxNoteLength,
+  maxUserIdLength,
+  maxDisplayNameLength,
+} = machineMetadataLimits;
 
 export class UpdateMachineMetadataDto {
   @ApiProperty({
+    required: false,
     type: String,
     isArray: true,
     maxItems: maxTags,
-    description: `Replaces the tags. At most ${maxTags}, each 1 to ${maxTagLength} characters; surrounding spaces are trimmed and repeats dropped.`,
+    description: `Replaces the tags; left out, they stay. At most ${maxTags}, each 1 to ${maxTagLength} characters; surrounding spaces are trimmed and repeats dropped.`,
   })
+  @ValidateIf((dto: UpdateMachineMetadataDto) => dto.tags !== undefined)
   @IsArray()
   @ArrayMaxSize(maxTags)
   @IsString({ each: true })
   @Length(1, maxTagLength, { each: true })
-  tags!: string[];
+  tags?: string[];
 
   @ApiProperty({
+    required: false,
     maxLength: maxNoteLength,
-    description: `Replaces the note. At most ${maxNoteLength} characters; an empty string clears it.`,
+    description: `Replaces the note; left out, it stays. At most ${maxNoteLength} characters; an empty string clears it.`,
   })
+  @ValidateIf((dto: UpdateMachineMetadataDto) => dto.note !== undefined)
   @IsString()
   @MaxLength(maxNoteLength)
-  note!: string;
+  note?: string;
+
+  @ApiProperty({
+    required: false,
+    type: String,
+    nullable: true,
+    minLength: 1,
+    maxLength: maxDisplayNameLength,
+    description: `Sets the name Rebroid shows for the machine; left out, it stays; null shows the libvirt name again. 1 to ${maxDisplayNameLength} characters after trimming.`,
+  })
+  @ValidateIf(
+    (dto: UpdateMachineMetadataDto) =>
+      dto.displayName !== undefined && dto.displayName !== null,
+  )
+  @IsString()
+  @Length(1, maxDisplayNameLength)
+  displayName?: string | null;
+
+  @ApiProperty({
+    required: false,
+    type: String,
+    nullable: true,
+    enum: machineIconKeys,
+    description:
+      'Sets the machine icon; left out, it stays; null shows the generic desktop icon.',
+  })
+  @ValidateIf(
+    (dto: UpdateMachineMetadataDto) =>
+      dto.icon !== undefined && dto.icon !== null,
+  )
+  @IsIn(machineIconKeys)
+  icon?: MachineIconKey | null;
 }
 
 export class AssignMachineOwnerDto {
@@ -61,18 +106,23 @@ export class MachineAnnotationDto {
   @ApiProperty({ type: String, nullable: true }) ownerUserId!: string | null;
   @ApiProperty({ type: String, isArray: true }) tags!: string[];
   @ApiProperty() note!: string;
+  @ApiProperty({ type: String, nullable: true }) displayName!: string | null;
+  @ApiProperty({ type: String, nullable: true, enum: machineIconKeys })
+  icon!: MachineIconKey | null;
 }
 
 export const machineAnnotationDto = (
   hostId: string,
   uuid: string,
-  { ownerUserId, tags, note }: MachineAnnotation,
+  { ownerUserId, tags, note, displayName, icon }: MachineAnnotation,
 ): MachineAnnotationDto => ({
   hostId,
   uuid,
   ownerUserId,
   tags: [...tags],
   note,
+  displayName,
+  icon,
 });
 
 export class ClearMachineOwnersDto {
