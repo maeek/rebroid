@@ -9,7 +9,9 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
 import { mapLibvirtError } from '../connection/error-mapping';
+import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostCallFunction } from '../connection/host-call';
 import type { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
 import { parseUuid } from '../inventory/uuid';
@@ -17,6 +19,7 @@ import { libvirtError } from '../testing/fake-libvirt';
 import { readConsoleFixture } from '../testing/read-fixture';
 import { readConsoleXml } from './console-xml';
 import { LibvirtConsoleService } from './libvirt-console.service';
+import type { SshConsoleSessions } from './ssh-console-sessions';
 
 const UUID = '5d1c6f2a-7b3e-4c88-9a41-0e2f6b7d8c19';
 const REF = { hostId: 'local', uuid: UUID };
@@ -107,9 +110,17 @@ describe('LibvirtConsoleService', () => {
   const config = {
     getOrThrow: () => [qemuDir],
   } as unknown as ConfigService;
+  const ssh = {
+    openChannel: jest.fn(async () => new PassThrough()),
+    status: jest.fn(() => ({
+      lastFailure: null,
+      sshSession: 'idle' as const,
+    })),
+  };
   const service = new LibvirtConsoleService(
     registry as unknown as LibvirtHostRegistry,
     config,
+    ssh as unknown as SshConsoleSessions,
   );
 
   beforeAll(async () => {
@@ -417,12 +428,75 @@ describe('LibvirtConsoleService', () => {
       });
     });
 
-    it('is Unsupported for an SSH host, before any call', async () => {
-      hostKind = 'ssh';
-      await expect(service.openVnc(REF, 3)).rejects.toMatchObject({
-        kind: 'Unsupported',
+    describe('on an SSH host', () => {
+      beforeEach(() => {
+        hostKind = 'ssh';
+        socketInXml = '/var/lib/libvirt/qemu/domain-3-console-test/vnc.sock';
       });
-      expect(registry.call).not.toHaveBeenCalled();
+
+      it('opens a channel to the path in the live XML, as it is, outside the local mounts', async () => {
+        const opened = await service.openVnc(REF, 3);
+        expect(opened.password).toBeNull();
+        expect(ssh.openChannel).toHaveBeenCalledWith(
+          'local',
+          '/var/lib/libvirt/qemu/domain-3-console-test/vnc.sock',
+          undefined,
+        );
+        opened.stream.destroy();
+      });
+
+      it('is InvalidState for another run, without opening a channel', async () => {
+        await expect(service.openVnc(REF, 4)).rejects.toMatchObject({
+          kind: 'InvalidState',
+        });
+        expect(ssh.openChannel).not.toHaveBeenCalled();
+      });
+
+      it('closes the channel when the run changed while it opened', async () => {
+        const stream = new PassThrough();
+        ssh.openChannel.mockImplementationOnce(async () => {
+          domainId = 4;
+          return stream;
+        });
+        await expect(service.openVnc(REF, 3)).rejects.toMatchObject({
+          kind: 'InvalidState',
+        });
+        expect(stream.destroyed).toBe(true);
+      });
+
+      it('lets the refusal of the host through', async () => {
+        const refusal = new LibvirtAdapterError(
+          'Denied',
+          undefined,
+          'console_forwarding_refused',
+        );
+        ssh.openChannel.mockRejectedValueOnce(refusal);
+        await expect(service.openVnc(REF, 3)).rejects.toBe(refusal);
+      });
+
+      it('refuses a path that cannot be a socket path', async () => {
+        socketInXml = 'relative/vnc.sock';
+        await expect(service.openVnc(REF, 3)).rejects.toMatchObject({
+          kind: 'Unsupported',
+        });
+        expect(ssh.openChannel).not.toHaveBeenCalled();
+      });
+
+      it('reports the console status of SSH hosts from the sessions and none for the local host', () => {
+        expect(service.hostConsoleStatus('local')).toEqual({
+          lastFailure: null,
+          sshSession: 'idle',
+        });
+        hostKind = 'local';
+        expect(service.hostConsoleStatus('local')).toEqual({
+          lastFailure: null,
+          sshSession: 'n/a',
+        });
+        expect(service.hostConsoleStatus('unknown')).toEqual({
+          lastFailure: null,
+          sshSession: 'n/a',
+        });
+      });
     });
 
     it('is NotFound for an unknown machine and rejects with the reason of an aborted signal', async () => {

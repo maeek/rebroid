@@ -25,11 +25,7 @@ import {
   startConsoleHarness,
   type ConsoleHarness,
 } from '../testing/console-harness';
-import {
-  RfbProbe,
-  type ProbeMessage,
-  type ProbeRect,
-} from './rfb-probe';
+import { RfbProbe, type ProbeMessage, type ProbeRect } from './rfb-probe';
 
 const PASSWORD = 'secret12';
 

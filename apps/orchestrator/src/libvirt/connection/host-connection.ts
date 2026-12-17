@@ -3,6 +3,7 @@ import type {
   ConnectOptions,
   LibvirtClient,
   LogEntry,
+  SshSession,
 } from '@rebroid/libvirt-rpc';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type {
@@ -190,6 +191,58 @@ export class LibvirtHostConnection {
     this.#dedicated.add(client);
     void client.closed.then(() => this.#dedicated.delete(client));
     return client;
+  }
+
+  /**
+   * Opens an SSH session of its own through the host's transport, without a
+   * command, for console channels. The caller owns and closes it. A changed
+   * host key drops the live connection so the reconnect loop applies the
+   * host's `host-key-changed` handling. `Unsupported` for a host that is not
+   * reached over SSH, `HostUnavailable` unless the host is connected.
+   */
+  async openConsoleSession(signal?: AbortSignal): Promise<SshSession> {
+    const { transport } = this.deps;
+    if (!transport.openSession) throw new LibvirtAdapterError('Unsupported');
+    const live = this.#session;
+    if (!live || this.#state.state !== 'connected') {
+      throw new LibvirtAdapterError('HostUnavailable');
+    }
+    const attempt = new AbortController();
+    const timer = setTimeout(
+      () => attempt.abort(new ConnectDeadlineError()),
+      CONNECT_DEADLINE_MS,
+    );
+    const onOuterAbort = () => attempt.abort(signal?.reason);
+    if (signal?.aborted) onOuterAbort();
+    signal?.addEventListener('abort', onOuterAbort, { once: true });
+    try {
+      return await abortable(
+        transport.openSession(attempt.signal),
+        attempt.signal,
+        (late) => void late.close().catch(() => undefined),
+      );
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      if (error instanceof ConnectDeadlineError) {
+        throw new LibvirtAdapterError('Timeout');
+      }
+      if (
+        error instanceof HostConnectError &&
+        error.state === 'host-key-changed'
+      ) {
+        // The key the host presents is not the pinned one: end the live connection, whose reconnect reports it.
+        void live.client.close().catch(() => undefined);
+        throw new LibvirtAdapterError('HostUnavailable');
+      }
+      this.#logger.warn(`Console SSH session failed: ${rawErrorDetail(error)}`);
+      const kind = libvirtErrorKind(error);
+      throw new LibvirtAdapterError(
+        kind === 'Denied' || kind === 'Timeout' ? kind : 'ConnectionLost',
+      );
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onOuterAbort);
+    }
   }
 
   readonly #clientLogger = (entry: LogEntry) => {

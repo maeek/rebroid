@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { ErrorNumber } from '@rebroid/libvirt-rpc';
+import { ErrorNumber, type SshSession } from '@rebroid/libvirt-rpc';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostState } from '../contracts/libvirt-host';
 import {
@@ -728,6 +728,119 @@ describe('metrics', () => {
       inFlight: 0,
       queued: 0,
     });
+    await connection.stop();
+  });
+});
+
+describe('console SSH session', () => {
+  const fakeSession = () =>
+    ({
+      openStreamLocal: jest.fn(),
+      closed: new Promise<void>(() => undefined),
+      close: jest.fn(async () => undefined),
+    }) as unknown as SshSession;
+
+  it('is Unsupported for a transport without sessions and HostUnavailable before the host connected', async () => {
+    const plain = setup();
+    plain.connection.start();
+    await settle();
+    await expect(plain.connection.openConsoleSession()).rejects.toMatchObject({
+      kind: 'Unsupported',
+    });
+    await plain.connection.stop();
+
+    const { connection, transport } = setup();
+    transport.openSession = async () => fakeSession();
+    await expect(connection.openConsoleSession()).rejects.toMatchObject({
+      kind: 'HostUnavailable',
+    });
+  });
+
+  it('hands the transport’s session to the caller', async () => {
+    const { connection, transport } = setup();
+    const session = fakeSession();
+    transport.openSession = jest.fn(async () => session);
+    connection.start();
+    await settle();
+
+    await expect(connection.openConsoleSession()).resolves.toBe(session);
+    await connection.stop();
+  });
+
+  it('answers Timeout when the session does not open within the connect deadline, and closes a late one', async () => {
+    const { connection, transport } = setup();
+    const late = fakeSession();
+    let finish!: (session: SshSession) => void;
+    transport.openSession = () =>
+      new Promise<SshSession>((resolve) => (finish = resolve));
+    connection.start();
+    await settle();
+
+    const opening = connection.openConsoleSession();
+    const outcome = expect(opening).rejects.toMatchObject({ kind: 'Timeout' });
+    await settle(10_000);
+    await outcome;
+    finish(late);
+    await settle();
+    expect(late.close).toHaveBeenCalled();
+    await connection.stop();
+  });
+
+  it('rejects with the abort reason of the caller', async () => {
+    const { connection, transport } = setup();
+    transport.openSession = () => new Promise<SshSession>(() => undefined);
+    connection.start();
+    await settle();
+    const controller = new AbortController();
+    const reason = new Error('left');
+
+    const opening = connection.openConsoleSession(controller.signal);
+    controller.abort(reason);
+
+    await expect(opening).rejects.toBe(reason);
+    await connection.stop();
+  });
+
+  it('is Denied when the key is refused and ConnectionLost for other failures', async () => {
+    const { connection, transport } = setup();
+    connection.start();
+    await settle();
+    transport.openSession = async () => {
+      throw new LibvirtAdapterError('Denied');
+    };
+    await expect(connection.openConsoleSession()).rejects.toMatchObject({
+      kind: 'Denied',
+    });
+    transport.openSession = async () => {
+      throw new Error('boom');
+    };
+    await expect(connection.openConsoleSession()).rejects.toMatchObject({
+      kind: 'ConnectionLost',
+    });
+    await connection.stop();
+  });
+
+  it('puts the host into host-key-changed when its key changed: the live connection ends and the reconnect reports it', async () => {
+    const { connection, transport, states } = setup();
+    connection.start();
+    await settle();
+    const changed = new HostConnectError(
+      'host-key-changed',
+      safeReason('host-key-changed'),
+    );
+    transport.openSession = async () => {
+      throw changed;
+    };
+    // The reconnect finds the same changed key.
+    transport.enqueueFailure(changed, 5);
+
+    await expect(connection.openConsoleSession()).rejects.toMatchObject({
+      kind: 'HostUnavailable',
+    });
+    await settle(5_000);
+
+    expect(connection.state.state).toBe('host-key-changed');
+    expect(stateNames(states)).toContain('host-key-changed');
     await connection.stop();
   });
 });

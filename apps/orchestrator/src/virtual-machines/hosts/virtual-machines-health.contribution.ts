@@ -9,6 +9,10 @@ import {
   type HealthContributionRegistryPort,
 } from '../../health/contracts/health-contribution-registry.port';
 import {
+  LIBVIRT_CONSOLE,
+  type LibvirtConsolePort,
+} from '../../libvirt/contracts/libvirt-console.port';
+import {
   LIBVIRT_HOSTS,
   type LibvirtHostsPort,
 } from '../../libvirt/contracts/libvirt-hosts.port';
@@ -16,8 +20,9 @@ import { hostHealthEntries } from './host-health';
 
 /**
  * Reports every libvirt host under `services.libvirt` while
- * `feature.virtual-machines` is on. It reads the hosts port, so it needs no
- * libvirt internals and works the same against a fake.
+ * `feature.virtual-machines` is on, with its console transport status. It
+ * reads the hosts and console ports, so it needs no libvirt internals and
+ * works the same against a fake.
  */
 @Injectable()
 export class VirtualMachinesHealthContribution
@@ -30,6 +35,8 @@ export class VirtualMachinesHealthContribution
     private readonly registry: HealthContributionRegistryPort,
     @Inject(LIBVIRT_HOSTS)
     private readonly hosts: Pick<LibvirtHostsPort, 'list' | 'subscribe'>,
+    @Inject(LIBVIRT_CONSOLE)
+    private readonly consoles: Pick<LibvirtConsolePort, 'hostConsoleStatus'>,
   ) {}
 
   onModuleInit() {
@@ -37,7 +44,10 @@ export class VirtualMachinesHealthContribution
       key: 'libvirt',
       feature: 'feature.virtual-machines',
       unavailableMessage: 'Virtual machine hosts are unavailable.',
-      probe: async () => hostHealthEntries(this.hosts.list()),
+      probe: async () =>
+        hostHealthEntries(this.hosts.list(), (hostId) =>
+          this.consoles.hostConsoleStatus(hostId),
+        ),
     });
   }
 
