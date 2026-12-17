@@ -4,33 +4,80 @@
   "version": "0.1.0",
   "description": "TypeScript client for the libvirt RPC protocol, generated from libvirt's protocol definitions. Contains no Rebroid concepts.",
   "private": true,
+  "keywords": [
+    "libvirt",
+    "rpc",
+    "virtualization",
+    "qemu",
+    "kvm"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maeek/rebroid.git",
+    "directory": "packages/libvirt-rpc"
+  },
   "type": "commonjs",
   "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
   "exports": {
     ".": {
       "@rebroid/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./ssh": {
+      "@rebroid/source": "./src/ssh.ts",
+      "types": "./dist/ssh.d.ts",
+      "default": "./dist/ssh.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./ssh": {
+        "types": "./dist/ssh.d.ts",
+        "default": "./dist/ssh.js"
+      },
+      "./package.json": "./package.json"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "build:test": "tsc -p tsconfig.json",
     "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.mts\"",
     "generate": "node scripts/generate.mts",
     "generate:check": "node scripts/generate.mts --check",
-    "record": "tsc -p tsconfig.json && node dist/testing/record-fixture.js",
-    "test": "node --test --test-timeout=30000 \"dist/**/*.spec.js\" \"scripts/**/*.spec.mts\"",
+    "pack:check": "pnpm build && node scripts/pack-check.mts",
+    "record": "tsc -p tsconfig.json && node test-dist/testing/record-fixture.js",
+    "test": "tsc -p tsconfig.json && node --test --test-timeout=30000 \"test-dist/**/*.spec.js\" \"scripts/**/*.spec.mts\"",
     "test:gpg": "node --test --test-timeout=60000 \"scripts/**/*.gpg.mts\"",
     "test:integration": "tsc -p tsconfig.json && node scripts/integration.mts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc -p scripts/tsconfig.json"
   },
-  "dependencies": {
-    "ssh2": "catalog:"
+  "peerDependencies": {
+    "ssh2": "^1.17.0"
+  },
+  "peerDependenciesMeta": {
+    "ssh2": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "@types/ssh2": "catalog:",
     "prettier": "catalog:",
+    "ssh2": "catalog:",
     "typescript": "catalog:"
   }
 }

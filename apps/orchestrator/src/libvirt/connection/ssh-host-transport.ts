@@ -1,14 +1,16 @@
 import {
-  connectSsh,
   ConnectionClosedError,
-  openSshSession,
   SshAuthenticationError,
   SshHostKeyMismatchError,
   type ConnectOptions,
   type LibvirtClient,
+} from '@rebroid/libvirt-rpc';
+import {
+  connectSsh,
+  openSshSession,
   type SshSession,
   type SshTarget,
-} from '@rebroid/libvirt-rpc';
+} from '@rebroid/libvirt-rpc/ssh';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostKeyPinning } from '../hosts/host-key-pins';
 import { HostKeyUnavailableError } from '../hosts/host-private-keys';

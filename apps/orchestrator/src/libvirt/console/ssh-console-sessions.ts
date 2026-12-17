@@ -6,8 +6,8 @@ import {
 import {
   ConnectionClosedError,
   SshChannelRefusedError,
-  type SshSession,
 } from '@rebroid/libvirt-rpc';
+import type { SshSession } from '@rebroid/libvirt-rpc/ssh';
 import type { Duplex } from 'node:stream';
 import { abortable } from '../connection/abortable';
 import { rawErrorDetail } from '../connection/error-mapping';

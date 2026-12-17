@@ -162,6 +162,16 @@ describe('LibvirtMachineLifecycleService', () => {
     });
   });
 
+  it('refuses to pause a paused machine without asking libvirt, which QEMU would accept as a no-op', async () => {
+    state = DomainState.PAUSED;
+
+    await expect(service.pause(ref)).rejects.toMatchObject({
+      name: 'LibvirtAdapterError',
+      kind: 'InvalidState',
+    });
+    expect(client.domainSuspend).not.toHaveBeenCalled();
+  });
+
   it('leaves a generic failure Failed when the state would have allowed the action', async () => {
     state = DomainState.SHUTOFF;
     client.domainCreateWithFlags.mockRejectedValue(

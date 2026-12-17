@@ -2,8 +2,8 @@ import { Logger } from '@nestjs/common';
 import {
   ConnectionClosedError,
   SshChannelRefusedError,
-  type SshSession,
 } from '@rebroid/libvirt-rpc';
+import type { SshSession } from '@rebroid/libvirt-rpc/ssh';
 import { PassThrough, type Duplex } from 'node:stream';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostState } from '../contracts/libvirt-host';

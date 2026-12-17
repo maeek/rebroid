@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
-import { ErrorNumber, type SshSession } from '@rebroid/libvirt-rpc';
+import { ErrorNumber } from '@rebroid/libvirt-rpc';
+import type { SshSession } from '@rebroid/libvirt-rpc/ssh';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type { HostState } from '../contracts/libvirt-host';
 import {

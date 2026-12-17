@@ -1,5 +1,5 @@
 // Runs the integration suite (src/integration/*.integration.ts, compiled to
-// dist/) against libvirtd in a container built from the pinned release:
+// test-dist/) against libvirtd in a container built from the pinned release:
 //
 //   pnpm --filter @rebroid/libvirt-rpc test:integration
 //
@@ -64,7 +64,7 @@ try {
       "--test",
       "--test-concurrency=1",
       "--test-timeout=120000",
-      "dist/**/*.integration.js",
+      "test-dist/**/*.integration.js",
     ],
     {
       ...process.env,

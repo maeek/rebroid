@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import {
   ConnectionClosedError,
   DomainEventID,
+  eventSequence,
   NetworkEventID,
   StoragePoolEventID,
   type LibvirtClient,
@@ -22,6 +23,7 @@ import {
   networkLifecycleChange,
   storagePoolLifecycleChange,
   type MappedChange,
+  type ObjectChange,
 } from './inventory-event-mapping';
 import { formatUuid } from '../inventory/uuid';
 
@@ -31,7 +33,12 @@ interface MappedEvent {
   kind: ObjectKind;
   uuid: Uint8Array;
   change: MappedChange;
+  /** The event's arrival position on the event connection. */
+  sequence: number | undefined;
 }
+
+/** A mapped event with a change to emit. */
+type ChangeEvent = MappedEvent & { change: ObjectChange };
 
 /** One event stream of the event connection, already reduced to a change. */
 interface Source {
@@ -60,7 +67,12 @@ async function* mapEvents<T>(
   change: (event: T) => MappedChange,
 ) {
   for await (const event of events) {
-    yield { kind, uuid: uuid(event), change: change(event) };
+    yield {
+      kind,
+      uuid: uuid(event),
+      change: change(event),
+      sequence: eventSequence(event as object),
+    };
   }
 }
 
@@ -185,6 +197,10 @@ const sources: readonly Source[] = [
  *   is a drop: `disconnected`, a reconnect with backoff, subscribe again,
  *   `resynced`.
  * - Events libvirt sends for types this mapping does not know are skipped.
+ * - Each subscription is read on its own, so events that arrive together come
+ *   out of the subscriptions interleaved. Changes are held until the reads of
+ *   one burst are done (the next `setImmediate`) and emitted in the order the
+ *   connection received them, which keeps libvirt's order per host.
  */
 @Injectable()
 export class LibvirtInventoryEvents implements LibvirtInventoryEventsPort {
@@ -226,21 +242,9 @@ export class LibvirtInventoryEvents implements LibvirtInventoryEventsPort {
       });
     }
     this.#live.set(hostId, signal);
-    for (const { name, events } of streams) {
-      void this.#pump(session, name, events);
-    }
-  }
-
-  async #pump(
-    session: EventConnectionSession,
-    name: string,
-    events: AsyncIterable<MappedEvent>,
-  ): Promise<void> {
-    const { hostId, client, signal } = session;
-    try {
-      for await (const event of events) {
-        if (signal.aborted) return;
-        if (event.change === null) continue;
+    const order = new ArrivalOrder((events) => {
+      if (signal.aborted) return;
+      for (const event of events) {
         this.#emit({
           hostId,
           kind: event.kind,
@@ -248,9 +252,30 @@ export class LibvirtInventoryEvents implements LibvirtInventoryEventsPort {
           change: event.change,
         });
       }
+    });
+    for (const { name, events } of streams) {
+      void this.#pump(session, name, events, order);
+    }
+  }
+
+  async #pump(
+    session: EventConnectionSession,
+    name: string,
+    events: AsyncIterable<MappedEvent>,
+    order: ArrivalOrder,
+  ): Promise<void> {
+    const { hostId, client, signal } = session;
+    try {
+      for await (const event of events) {
+        if (signal.aborted) return;
+        if (event.change === null) continue;
+        order.add({ ...event, change: event.change });
+      }
     } catch (error) {
       // The connection layer reacts to a lost or stopped connection itself.
       if (signal.aborted || error instanceof ConnectionClosedError) return;
+      // Changes read before the loss are still valid: emit them first.
+      order.flush();
       this.#logger.warn(
         `Host ${hostId} lost ${name} events (${rawErrorDetail(error)}); reconnecting.`,
       );
@@ -258,6 +283,7 @@ export class LibvirtInventoryEvents implements LibvirtInventoryEventsPort {
       return;
     }
     if (signal.aborted) return;
+    order.flush();
     this.#logger.warn(`Host ${hostId} ${name} events ended; reconnecting.`);
     await client.close().catch(() => undefined);
   }
@@ -272,5 +298,35 @@ export class LibvirtInventoryEvents implements LibvirtInventoryEventsPort {
         );
       }
     }
+  }
+}
+
+/**
+ * Collects one event connection's changes from all its subscriptions and
+ * hands them on in arrival order. Every event of a burst is pushed into the
+ * subscriptions synchronously, and the pumps drain them in microtasks, so by
+ * the next `setImmediate` the whole burst is here to sort.
+ */
+class ArrivalOrder {
+  #pending: ChangeEvent[] = [];
+  #scheduled: ReturnType<typeof setImmediate> | null = null;
+
+  constructor(private readonly emit: (events: ChangeEvent[]) => void) {}
+
+  add(event: ChangeEvent) {
+    this.#pending.push(event);
+    this.#scheduled ??= setImmediate(() => this.flush());
+  }
+
+  flush() {
+    if (this.#scheduled) clearImmediate(this.#scheduled);
+    this.#scheduled = null;
+    const events = this.#pending;
+    this.#pending = [];
+    // Without sequences (not from libvirt-rpc) the read order is all there is.
+    if (events.every(({ sequence }) => sequence !== undefined)) {
+      events.sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0));
+    }
+    this.emit(events);
   }
 }

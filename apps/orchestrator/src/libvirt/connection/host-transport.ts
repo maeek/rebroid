@@ -3,8 +3,8 @@ import {
   connectUnix,
   type ConnectOptions,
   type LibvirtClient,
-  type SshSession,
 } from '@rebroid/libvirt-rpc';
+import type { SshSession } from '@rebroid/libvirt-rpc/ssh';
 import type { LibvirtHost } from '../persistence/libvirt-host.entity';
 import { abortable } from './abortable';
 import { ConnectDeadlineError } from './host-reasons';

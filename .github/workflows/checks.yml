@@ -132,6 +132,42 @@ jobs:
         with:
           turbo-scope: workspace-tests
 
+  # @rebroid/libvirt-rpc declares Node 20 or newer, unlike the apps, so its
+  # compiled tests also run on the older Node releases it supports.
+  libvirt-rpc-node-versions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    concurrency:
+      group: checks-libvirt-rpc-node-${{ matrix.node }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the workspace
+        uses: ./.github/actions/setup-workspace
+        with:
+          turbo-scope: libvirt-rpc-node-${{ matrix.node }}
+
+      - name: Compile the libvirt-rpc tests
+        run: pnpm --filter @rebroid/libvirt-rpc build:test
+
+      - name: Set up Node.js ${{ matrix.node }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      # A shell glob: Node 20's test runner does not expand patterns itself.
+      - name: Run the libvirt-rpc tests on Node.js ${{ matrix.node }}
+        working-directory: packages/libvirt-rpc
+        run: node --test --test-timeout=30000 test-dist/*.spec.js
+
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

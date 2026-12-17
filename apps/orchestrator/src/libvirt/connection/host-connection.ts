@@ -3,8 +3,8 @@ import type {
   ConnectOptions,
   LibvirtClient,
   LogEntry,
-  SshSession,
 } from '@rebroid/libvirt-rpc';
+import type { SshSession } from '@rebroid/libvirt-rpc/ssh';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type {
   HostId,

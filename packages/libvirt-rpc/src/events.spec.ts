@@ -7,6 +7,7 @@ import {
   DomainEventType,
   ErrorNumber,
   EventOverflowError,
+  eventSequence,
   type LibvirtClient,
   LibvirtError,
   NetworkEventID,
@@ -205,6 +206,38 @@ describe("events", () => {
       value: { pool: { name: "default-pool", uuid: defaultPoolUuid } },
       done: false,
     });
+    await network.return();
+    await refresh.return();
+
+    await client.close();
+    await daemon.done();
+  });
+
+  it("stamp every event with its arrival position on the connection, across subscriptions", async () => {
+    const daemon = ReplayDaemon.fromFixture("network-and-pool-events");
+    const client = await openRecorded(daemon);
+
+    const network = await client.networkEvents(NetworkEventID.LIFECYCLE);
+    const refresh = await client.storagePoolEvents(StoragePoolEventID.REFRESH);
+    await daemon.reached("registered");
+    daemon.resume();
+
+    // The daemon sends network STOPPED, pool REFRESH, network STARTED.
+    const stopped = await network.next();
+    const started = await network.next();
+    const refreshed = await refresh.next();
+    assert.deepEqual(
+      [stopped.value, refreshed.value, started.value].map((event) =>
+        eventSequence(event as object),
+      ),
+      [1, 2, 3],
+    );
+    assert.deepEqual(Object.keys(stopped.value as object), [
+      "net",
+      "event",
+      "detail",
+    ]);
+    assert.equal(eventSequence({}), undefined);
     await network.return();
     await refresh.return();
 

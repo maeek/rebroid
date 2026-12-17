@@ -1,4 +1,4 @@
-import { connectSsh } from '@rebroid/libvirt-rpc';
+import { connectSsh } from '@rebroid/libvirt-rpc/ssh';
 import { HostPrivateKeys } from './host-private-keys';
 
 describe('HostPrivateKeys', () => {
