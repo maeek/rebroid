@@ -2,13 +2,13 @@ import type { InventoryChange } from '../../libvirt/contracts/libvirt-inventory-
 import type { MachineAction, MachineActor } from '../lifecycle/machine-actions';
 
 /** How long after an action ends a libvirt event still counts as its own. */
-export const ownEventWindowMs = 10_000;
+const ownEventWindowMs = 10_000;
 
 /**
  * A shutdown is accepted at once but the guest stops when it is ready, so its
  * `stopped` event may come long after the call returned.
  */
-export const shutdownEventWindowMs = 5 * 60_000;
+const shutdownEventWindowMs = 5 * 60_000;
 
 /** The machine changes the activity log tells apart from `config`. */
 export type MachineTransition = Extract<

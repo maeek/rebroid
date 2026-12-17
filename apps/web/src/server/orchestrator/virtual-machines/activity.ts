@@ -50,7 +50,7 @@ export const parseVirtualMachineReport = (body: unknown) => {
 }
 
 /** The name an event by a change outside Rebroid is stored under; the activity views translate it. */
-export const outsideActorLabel = 'Outside Rebroid'
+const outsideActorLabel = 'Outside Rebroid'
 
 const actorOf = ({ actor }: VirtualMachineReport) => {
   if (actor.kind === 'scheduled_task') {

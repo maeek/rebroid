@@ -13,7 +13,7 @@ import { ActivityOutboxRepository } from '../persistence/activity-outbox.reposit
 export const activityEndpointPath = '/api/internal/virtual-machines/activity';
 
 /** The web app's default audit retention, used until it has said what it keeps. */
-export const defaultAuditRetentionDays = 30;
+const defaultAuditRetentionDays = 30;
 
 export const outboxRetryDelaysMs = { first: 1_000, max: 5 * 60_000 };
 
