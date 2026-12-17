@@ -1,0 +1,99 @@
+import 'server-only'
+import { z } from 'zod'
+import { recordAuditEventNow } from '@/server/audit/events'
+import { auditRetentionCutoff } from '@/server/persistence/audit-model'
+import { hasAuditReport } from '@/server/persistence/audit-repository'
+import { readUserDisplayNames } from '@/server/persistence/users-repository'
+import { getWebSettings } from '@/server/web-settings/store'
+
+const activityActions = [
+  'start',
+  'shutdown',
+  'force-off',
+  'reboot',
+  'reset',
+  'pause',
+  'resume',
+  'autostart',
+  'stop',
+  'define',
+  'undefine'
+] as const
+
+const text = (max: number) => z.string().trim().min(1).max(max)
+
+const virtualMachineReport = z.strictObject({
+  reportId: z.uuid(),
+  occurredAt: z.iso.datetime({ offset: true }),
+  action: z.enum(activityActions),
+  actor: z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('user'), userId: text(200) }),
+    z.strictObject({ kind: z.literal('scheduled_task'), name: text(200) }),
+    z.strictObject({ kind: z.literal('outside') })
+  ]),
+  outcome: z.enum(['success', 'failure']),
+  failure: text(100).optional(),
+  machine: z.strictObject({
+    hostId: text(200),
+    hostName: text(200),
+    uuid: text(100),
+    name: text(200)
+  }),
+  enabled: z.boolean().optional()
+})
+
+export type VirtualMachineReport = z.infer<typeof virtualMachineReport>
+
+export const parseVirtualMachineReport = (body: unknown) => {
+  const parsed = virtualMachineReport.safeParse(body)
+  return parsed.success ? parsed.data : null
+}
+
+/** The name an event by a change outside Rebroid is stored under; the activity views translate it. */
+export const outsideActorLabel = 'Outside Rebroid'
+
+const actorOf = ({ actor }: VirtualMachineReport) => {
+  if (actor.kind === 'scheduled_task') {
+    return { actorUserId: null, actorLabel: actor.name, actorKind: 'scheduled_task' } as const
+  }
+  if (actor.kind === 'outside') {
+    return { actorUserId: null, actorLabel: outsideActorLabel, actorKind: 'outside' } as const
+  }
+  const label = readUserDisplayNames([actor.userId]).get(actor.userId) ?? actor.userId
+  return { actorUserId: actor.userId, actorLabel: label, actorKind: 'user' } as const
+}
+
+/**
+ * Writes what the orchestrator reports about a virtual machine to the audit log, once: a report that is already
+ * there (a retried delivery) or already older than the retention adds nothing. Answers with the current audit
+ * retention so the orchestrator can drop what it still holds past it. Throws when the write fails, so the
+ * orchestrator keeps the report and sends it again.
+ */
+export const recordVirtualMachineActivity = async (report: VirtualMachineReport) => {
+  const { auditRetentionDays } = await getWebSettings()
+  const cutoff = auditRetentionCutoff(auditRetentionDays)
+  const occurredAt = new Date(report.occurredAt).toISOString()
+  const expired = cutoff !== null && occurredAt < cutoff
+  if (!expired && !hasAuditReport('virtual_machine', occurredAt, report.reportId)) {
+    const { machine } = report
+    await recordAuditEventNow({
+      ...actorOf(report),
+      occurredAt,
+      category: 'virtual_machine',
+      action: `virtual_machine.${report.action.replace('-', '_')}`,
+      resourceType: 'virtual_machine',
+      resourceId: machine.uuid,
+      resourceLabel: machine.name,
+      outcome: report.outcome,
+      details: {
+        reportId: report.reportId,
+        hostId: machine.hostId,
+        hostName: machine.hostName,
+        ...(report.enabled === undefined ? {} : { enabled: report.enabled }),
+        ...(report.failure === undefined ? {} : { failure: report.failure })
+      },
+      retentionDays: auditRetentionDays
+    })
+  }
+  return { auditRetentionDays }
+}

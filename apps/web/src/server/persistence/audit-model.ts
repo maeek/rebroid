@@ -1,5 +1,6 @@
 import { auditActionsMatchingSearch } from '@/shared/model/audit-event-presentation'
 import type {
+  AuditActorKind,
   AuditEvent,
   AuditEventFilters,
   AuditEventOutcome,
@@ -10,6 +11,10 @@ import type {
 export type AuditEventInput = {
   actorUserId?: string | null
   actorLabel?: string | null
+  /** Defaults to `user`. */
+  actorKind?: AuditActorKind
+  /** When it happened, if not now: an event the orchestrator held back while the web app was unavailable. */
+  occurredAt?: string
   action: string
   category: string
   resourceType?: string | null
@@ -26,6 +31,7 @@ export type AuditEventRow = {
   actor_user_id: string | null
   actor_username?: string | null
   actor_label: string
+  actor_kind: AuditActorKind
   action: string
   category: string
   resource_type: string | null
@@ -49,6 +55,7 @@ export const parseAuditRow = (row: AuditEventRow): AuditEvent => ({
   actorUserId: row.actor_user_id,
   actorUsername: row.actor_username,
   actorLabel: row.actor_label,
+  actorKind: row.actor_kind,
   action: row.action,
   category: row.category,
   resourceType: row.resource_type,
@@ -66,6 +73,7 @@ export const auditSelectColumns = [
   'actor_user_id',
   'actor_username',
   'actor_label',
+  'actor_kind',
   'action',
   'category',
   'resource_type',

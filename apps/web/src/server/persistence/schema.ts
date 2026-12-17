@@ -1,4 +1,4 @@
-export const webSchemaVersion = 10
+export const webSchemaVersion = 11
 
 export const freshWebSchema = `
   CREATE TABLE groups (
@@ -79,7 +79,8 @@ export const freshWebSchema = `
     outcome TEXT NOT NULL CHECK (outcome IN ('success', 'failure')),
     details_json TEXT NOT NULL,
     source_ip TEXT,
-    user_agent TEXT
+    user_agent TEXT,
+    actor_kind TEXT NOT NULL DEFAULT 'user' CHECK (actor_kind IN ('user', 'scheduled_task', 'outside'))
   );
 
   CREATE TABLE auth_state (

@@ -18,12 +18,13 @@ import type { AuditEventFilters, AuditEventPage, AuditEventSort } from '@/shared
 export const appendAuditEvent = (input: AuditEventInput) => {
   getDatabase()
     .prepare(
-      'INSERT INTO audit_events (created_at, actor_user_id, actor_label, action, category, resource_type, resource_id, resource_label, outcome, details_json, source_ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO audit_events (created_at, actor_user_id, actor_label, actor_kind, action, category, resource_type, resource_id, resource_label, outcome, details_json, source_ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     )
     .run(
-      new Date().toISOString(),
+      input.occurredAt ?? new Date().toISOString(),
       input.actorUserId ?? null,
       input.actorLabel?.trim() || input.actorUserId || 'system',
+      input.actorKind ?? 'user',
       input.action,
       input.category,
       input.resourceType ?? null,
@@ -119,3 +120,13 @@ export const pruneAuditEventsOlderThan = (retentionDays: number) => {
   if (!cutoff) return 0
   return getDatabase().prepare('DELETE FROM audit_events WHERE created_at < ?').run(cutoff).changes
 }
+
+/** Whether an event reported by the orchestrator with this id is already in the log, so a retried delivery adds nothing. */
+export const hasAuditReport = (category: string, occurredAt: string, reportId: string) =>
+  Boolean(
+    getDatabase()
+      .prepare(
+        "SELECT 1 FROM audit_events WHERE category = ? AND created_at = ? AND json_extract(details_json, '$.reportId') = ? LIMIT 1"
+      )
+      .get(category, occurredAt, reportId)
+  )

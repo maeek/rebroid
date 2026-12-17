@@ -42,6 +42,30 @@ describe('audit event presentation', () => {
     expect(auditActorLabel({ ...previewAuditEvent, actorLabel: '', actorUserId: null })).toBe('System')
   })
 
+  it('names scheduled tasks and changes outside Rebroid in the active language', () => {
+    const task = {
+      ...previewAuditEvent,
+      actorKind: 'scheduled_task',
+      actorLabel: 'Morning start',
+      actorUserId: null
+    } as const
+    const outside = {
+      ...previewAuditEvent,
+      actorKind: 'outside',
+      actorLabel: 'Outside Rebroid',
+      actorUserId: null
+    } as const
+    const polish = auditMessageLookup(plAudit)
+
+    expect(auditActorLabel(task)).toBe('Scheduled task: Morning start')
+    expect(auditActorLabel(outside)).toBe('Outside Rebroid')
+    expect(auditActorLabel(task, polish)).toBe('Zaplanowane zadanie: Morning start')
+    expect(auditActorLabel(outside, polish)).toBe('Poza Rebroid')
+    expect(auditActionLabel('virtual_machine.force_off')).toBe('Force off virtual machine')
+    expect(auditActionLabel('virtual_machine.start', polish)).toBe('Uruchomienie maszyny wirtualnej')
+    expect(auditValueLabel('virtual_machine', polish)).toBe('Maszyna wirtualna')
+  })
+
   it('uses the translation for known codes and the generated English label for the rest', () => {
     const polish = auditMessageLookup(plAudit)
     expect(auditActionLabel('auth.login.success', polish)).toBe('Logowanie')

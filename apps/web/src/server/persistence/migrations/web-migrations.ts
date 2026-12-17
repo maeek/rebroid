@@ -30,6 +30,17 @@ const webMigrations: readonly WebMigration[] = [
       `)
       db.prepare('INSERT INTO account_activity (user_id, last_active_at) SELECT id, ? FROM users').run(Date.now())
     }
+  },
+  {
+    // Audit events say who acted: an account (or the system, with no account), a scheduled task, or a change made
+    // outside Rebroid. Every existing event keeps the first meaning.
+    version: 11,
+    up: db => {
+      db.exec(`
+        ALTER TABLE audit_events ADD COLUMN actor_kind TEXT NOT NULL DEFAULT 'user'
+          CHECK (actor_kind IN ('user', 'scheduled_task', 'outside'));
+      `)
+    }
   }
 ]
 

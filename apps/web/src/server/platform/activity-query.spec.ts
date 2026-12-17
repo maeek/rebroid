@@ -17,6 +17,7 @@ const event = (id: number, action: string, category: string): AuditEvent => ({
   actorUserId: 'admin',
   actorUsername: 'admin',
   actorLabel: 'Admin',
+  actorKind: 'user',
   action,
   category,
   resourceType: 'application',

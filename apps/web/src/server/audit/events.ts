@@ -45,6 +45,12 @@ const insertAuditEvent = async ({ retentionDays, ...event }: RecordAuditEventInp
   }
 }
 
+/**
+ * Writes an event and waits for it, for a caller that must know it is stored (the orchestrator retries until the web
+ * app says so). Throws when the write fails.
+ */
+export const recordAuditEventNow = (event: RecordAuditEventInput) => insertAuditEvent(event)
+
 export const recordAuditEvent = (event: RecordAuditEventInput) => {
   const persist = () =>
     insertAuditEvent(event).catch(error => {

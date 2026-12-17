@@ -12,6 +12,7 @@ describe('audit model', () => {
         id: 1,
         actor_user_id: 'user-1',
         actor_label: 'User One',
+        actor_kind: 'user',
         action: 'application.start',
         category: 'application',
         resource_type: 'application',

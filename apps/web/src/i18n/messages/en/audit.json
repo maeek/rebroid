@@ -1,6 +1,8 @@
 {
   "actor": {
-    "system": "System"
+    "system": "System",
+    "outside": "Outside Rebroid",
+    "scheduledTask": "Scheduled task: {name}"
   },
   "action": {
     "api": {
@@ -234,6 +236,19 @@
       "delete": "Delete user",
       "disable": "Disable user",
       "enable": "Enable user"
+    },
+    "virtual_machine": {
+      "start": "Start virtual machine",
+      "shutdown": "Shut down virtual machine",
+      "force_off": "Force off virtual machine",
+      "reboot": "Reboot virtual machine",
+      "reset": "Reset virtual machine",
+      "pause": "Pause virtual machine",
+      "resume": "Resume virtual machine",
+      "autostart": "Change virtual machine autostart",
+      "stop": "Stop virtual machine",
+      "define": "Define virtual machine",
+      "undefine": "Undefine virtual machine"
     }
   },
   "value": {
@@ -252,6 +267,7 @@
     "network": "Network",
     "settings": "Settings",
     "user": "User",
+    "virtual_machine": "Virtual machine",
     "account_policy": "Account policy",
     "ai_provider": "AI provider",
     "android_rendering": "Android rendering",

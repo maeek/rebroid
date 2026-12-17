@@ -83,11 +83,19 @@ const generatedActionLabel = (action: string) => {
 export const auditActionLabel = (action: string, messages: AuditMessages = englishAuditMessages) =>
   messages(`action.${action}`) ?? generatedActionLabel(action)
 
-export const auditActorLabel = (event: AuditEvent, messages: AuditMessages = englishAuditMessages) =>
-  event.actorUsername ||
-  event.actorLabel.trim() ||
-  event.actorUserId ||
-  (messages('actor.system') ?? englishAuditMessages('actor.system') ?? '')
+const englishMessage = (messages: AuditMessages, key: string) => messages(key) ?? englishAuditMessages(key) ?? ''
+
+/**
+ * Who acted. A scheduled task reads "Scheduled task: <name>" and a change made on a host outside Rebroid reads
+ * "Outside Rebroid", in the active language; an account shows its username, then its stored label.
+ */
+export const auditActorLabel = (event: AuditEvent, messages: AuditMessages = englishAuditMessages) => {
+  if (event.actorKind === 'outside') return englishMessage(messages, 'actor.outside')
+  if (event.actorKind === 'scheduled_task') {
+    return englishMessage(messages, 'actor.scheduledTask').replace('{name}', event.actorLabel.trim())
+  }
+  return event.actorUsername || event.actorLabel.trim() || event.actorUserId || englishMessage(messages, 'actor.system')
+}
 
 export const auditTargetLabel = (event: AuditEvent, messages: AuditMessages = englishAuditMessages) => {
   const label = event.resourceLabel?.trim()
