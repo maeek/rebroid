@@ -494,6 +494,13 @@ describe('VirtualMachineLifecycleService', () => {
       ]);
     });
 
+    it('keeps the claims of a host that is disabled, though its inventory is dropped', async () => {
+      world.fake.disable('b');
+      await settle();
+
+      expect(await world.claimed()).toContain(keyOf(machines.ci));
+    });
+
     it('keeps the claims of a host that is only unreachable', async () => {
       world.fake.drop('b');
       await settle();

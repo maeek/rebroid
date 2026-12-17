@@ -266,6 +266,48 @@ describe('VirtualMachineEventStreamService', () => {
       expect(events(forBob).slice(1)).toEqual([]);
     });
 
+    it('announce the machines of a host that was disabled or removed, then the host', async () => {
+      const { fake, connect, events } = await setup();
+      const forAlice = connect(alice);
+      const forBob = connect(bob);
+
+      fake.disable('a');
+      await settle();
+      fake.deleteHost('b');
+      await settle();
+
+      expect(events(forAlice).slice(1)).toEqual([
+        { kind: 'machine-removed', hostId: 'a', uuid: web.uuid },
+        {
+          kind: 'host',
+          host: expect.objectContaining({
+            hostId: 'a',
+            state: 'disabled',
+            available: false,
+          }),
+        },
+        {
+          kind: 'host',
+          host: expect.objectContaining({ hostId: 'b', available: false }),
+        },
+      ]);
+      expect(events(forBob).slice(1)).toEqual([
+        {
+          kind: 'host',
+          host: expect.objectContaining({ hostId: 'a', state: 'disabled' }),
+        },
+        { kind: 'machine-removed', hostId: 'b', uuid: ci.uuid },
+        {
+          kind: 'host',
+          host: expect.objectContaining({
+            hostId: 'b',
+            name: 'b',
+            available: false,
+          }),
+        },
+      ]);
+    });
+
     it('send host states and freshness, and the rebuilt machines after a resync', async () => {
       const { fake, connect, events } = await setup();
       const socket = connect(alice);

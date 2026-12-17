@@ -207,6 +207,8 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
         return;
       }
       case 'machine-removed': {
+        // A dropped host's machines are not gone: the clock stays as it is.
+        if (event.hostDropped) return;
         const ref = { hostId: event.hostId, uuid: event.uuid };
         const now = new Date();
         // The machine was there until now, so now is the last sighting.

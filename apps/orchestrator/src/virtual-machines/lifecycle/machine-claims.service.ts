@@ -191,7 +191,7 @@ export class MachineClaims implements OnModuleInit, OnModuleDestroy {
       work = this.reconcile(event.host.hostId, event.machines);
     } else if (event.kind === 'machine') {
       work = this.observe(event.machine);
-    } else if (event.kind === 'machine-removed') {
+    } else if (event.kind === 'machine-removed' && !event.hostDropped) {
       work = this.release({ hostId: event.hostId, uuid: event.uuid });
     }
     work?.catch((error: unknown) =>
