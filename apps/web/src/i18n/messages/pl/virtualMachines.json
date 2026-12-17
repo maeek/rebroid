@@ -64,5 +64,248 @@
       "host-key-changed": "Klucz hosta {name} się zmienił. Stany z {time}.",
       "disabled": "Host {name} jest wyłączony. Stany z {time}."
     }
+  },
+  "icon": {
+    "linux": "Linux",
+    "ubuntu": "Ubuntu",
+    "debian": "Debian",
+    "fedora": "Fedora",
+    "arch": "Arch Linux",
+    "opensuse": "openSUSE",
+    "windows": "Windows",
+    "freebsd": "FreeBSD",
+    "android": "Android",
+    "server": "Serwer",
+    "desktop": "Pulpit",
+    "terminal": "Terminal",
+    "picker": "Ikona"
+  },
+  "admin": {
+    "machines": {
+      "page": {
+        "section": "Maszyny wirtualne",
+        "title": "Maszyny",
+        "description": "Każda maszyna libvirt na każdym hoście, z właścicielem lub bez.",
+        "loadFailureTitle": "Nie udało się wczytać maszyn",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
+      },
+      "grid": {
+        "label": "Maszyny libvirt",
+        "searchPlaceholder": "Szukaj po nazwie, właścicielu lub tagu",
+        "rowOpen": "Otwórz {name}",
+        "emptyTitle": "Brak maszyn",
+        "emptyDescription": "Żaden host nie zgłosił maszyny libvirt.",
+        "columns": {
+          "name": "Nazwa libvirt",
+          "displayName": "Nazwa wyświetlana",
+          "host": "Host",
+          "state": "Stan",
+          "owner": "Właściciel",
+          "vcpus": "vCPU",
+          "memory": "Pamięć",
+          "autostart": "Autostart",
+          "persistent": "Trwała",
+          "warning": "Ostrzeżenie",
+          "tags": "Tagi"
+        },
+        "unowned": "Bez właściciela",
+        "yes": "Tak",
+        "no": "Nie",
+        "noValue": "Brak",
+        "filterTitle": "Filtruj maszyny",
+        "filters": {
+          "host": "Host",
+          "state": "Stan",
+          "owner": "Właściciel",
+          "tag": "Tag",
+          "anyHost": "Dowolny host",
+          "anyState": "Dowolny stan",
+          "anyOwner": "Dowolny właściciel",
+          "anyTag": "Dowolny tag",
+          "unowned": "Bez właściciela"
+        },
+        "warningLabel": "Nie udało się w pełni odczytać definicji tej maszyny.",
+        "warningMessage": "Definicja nie została w pełni odczytana: {message}"
+      }
+    },
+    "action": {
+      "start": "Uruchom",
+      "shutdown": "Zamknij",
+      "reboot": "Uruchom ponownie",
+      "pause": "Wstrzymaj",
+      "resume": "Wznów",
+      "force-off": "Wymuś wyłączenie",
+      "reset": "Zresetuj"
+    },
+    "menu": {
+      "adopt": "Przypisz",
+      "changeOwner": "Zmień właściciela",
+      "release": "Zwolnij",
+      "openMachine": "Otwórz stronę maszyny",
+      "openConsole": "Otwórz konsolę",
+      "openRaw": "Otwórz stronę techniczną",
+      "quickLabel": "{action}: {name}"
+    },
+    "owner": {
+      "unowned": "Bez właściciela",
+      "unknownAccount": "Nieznane konto"
+    },
+    "adopt": {
+      "adoptTitle": "Przypisz maszynę {name}",
+      "adoptDescription": "Maszyna pojawi się w Maszynach właściciela pod poniższą nazwą i ikoną.",
+      "transferTitle": "Zmień właściciela maszyny {name}",
+      "transferDescription": "Maszyna przejdzie do Maszyn nowego właściciela.",
+      "owner": "Właściciel",
+      "ownerPlaceholder": "Wybierz konto",
+      "ownerDescription": "Konta z prawem przeglądania maszyn wirtualnych oraz administratorzy.",
+      "ownerEmpty": "Żadne konto nie może być właścicielem maszyn wirtualnych.",
+      "ownerSearch": "Szukaj kont",
+      "displayName": "Nazwa wyświetlana",
+      "displayNameDescription": "Pokazywana zamiast nazwy libvirt. Do 64 znaków.",
+      "icon": "Ikona",
+      "submitAdopt": "Przypisz",
+      "pendingAdopt": "Przypisywanie",
+      "submitTransfer": "Zmień właściciela",
+      "pendingTransfer": "Zmiana właściciela"
+    },
+    "release": {
+      "title": "Zwolnić maszynę {name}?",
+      "description": "Maszyna opuszcza Maszyny użytkownika {owner}. Jej nazwa, ikona, tagi i notatka zostają.",
+      "confirm": "Zwolnij",
+      "pending": "Zwalnianie"
+    },
+    "toast": {
+      "adopted": "Przypisano maszynę {name}",
+      "adoptedDescription": "Pojawia się teraz w Maszynach użytkownika {owner}.",
+      "adoptedPartial": "Przypisano maszynę {name} bez nazwy i ikony",
+      "adoptedPartialDescription": "Należy do użytkownika {owner} pod nazwą libvirt. Zapis nazwy i ikony nie powiódł się: {reason}",
+      "ownerChanged": "Zmieniono właściciela maszyny {name}",
+      "ownerChangedDescription": "Pojawia się teraz w Maszynach użytkownika {owner}.",
+      "released": "Zwolniono maszynę {name}",
+      "releasedDescription": "Nie pojawia się już na żadnej liście Maszyn."
+    },
+    "failure": {
+      "adopt": "Nie udało się przypisać maszyny",
+      "assign": "Nie udało się zmienić właściciela",
+      "release": "Nie udało się zwolnić maszyny"
+    },
+    "machine": {
+      "section": "Maszyny",
+      "backToList": "Maszyny",
+      "title": "{name}",
+      "description": "Dane libvirt i cykl życia na hoście {host}.",
+      "loadFailureTitle": "Nie udało się wczytać maszyny",
+      "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
+      "sections": {
+        "identity": "Tożsamość",
+        "hardware": "Sprzęt",
+        "console": "Gotowość konsoli",
+        "xml": "XML"
+      },
+      "identity": {
+        "uuid": "UUID",
+        "name": "Nazwa libvirt",
+        "displayName": "Nazwa wyświetlana",
+        "host": "Host",
+        "state": "Stan",
+        "persistent": "Trwała",
+        "autostart": "Autostart",
+        "owner": "Właściciel",
+        "firmware": "Oprogramowanie sprzętowe",
+        "vcpus": "vCPU",
+        "memory": "Pamięć",
+        "tags": "Tagi",
+        "note": "Notatka",
+        "yes": "Tak",
+        "no": "Nie",
+        "none": "Brak"
+      },
+      "firmware": {
+        "bios": "BIOS",
+        "uefi": "UEFI",
+        "uefiSecure": "UEFI z Secure Boot",
+        "unknown": "Nie ustawiono"
+      },
+      "hardware": {
+        "disks": "Dyski",
+        "interfaces": "Interfejsy sieciowe",
+        "graphics": "Grafika",
+        "noDisks": "Brak dysków.",
+        "noInterfaces": "Brak interfejsów sieciowych.",
+        "noGraphics": "Brak urządzeń graficznych.",
+        "hidden": "Szczegóły sprzętu wymagają uprawnienia do podglądu szczegółów backendu.",
+        "sourceNone": "Brak źródła",
+        "bus": "magistrala {bus}",
+        "device": {
+          "disk": "Dysk",
+          "cdrom": "CD-ROM",
+          "floppy": "Dyskietka",
+          "lun": "LUN"
+        },
+        "attachment": {
+          "network": "Sieć {name}",
+          "bridge": "Mostek {name}",
+          "direct": "Bezpośrednio {name}",
+          "other": "Inne połączenie"
+        },
+        "listen": {
+          "socket": "Gniazdo {path}",
+          "network": "Sieć {name}",
+          "none": "Nie nasłuchuje"
+        },
+        "port": "port {port}"
+      },
+      "console": {
+        "vnc": "VNC",
+        "pointer": "Wskaźnik",
+        "clipboard": "Schowek",
+        "keyboardLayout": "Układ klawiatury",
+        "automation": "Automatyzacja",
+        "viewerInput": "Wejście podglądu",
+        "vncState": {
+          "ready": "Gotowe",
+          "restart-required": "Wymaga restartu",
+          "setup-required": "Wymaga konfiguracji",
+          "unreachable": "Nieosiągalne"
+        },
+        "vncReason": {
+          "no-vnc": "Maszyna nie ma urządzenia graficznego VNC.",
+          "tcp-listen": "VNC nasłuchuje na TCP zamiast na gnieździe.",
+          "not-shared": "Gniazdo VNC nie jest udostępnione Rebroid.",
+          "outside-mounts": "Gniazdo VNC jest poza ścieżkami dostępnymi dla Rebroid."
+        },
+        "pointerState": {
+          "tablet": "Absolutny (tablet)",
+          "relative-only": "Tylko względny"
+        },
+        "clipboardState": {
+          "agent-connected": "Agent gościa połączony",
+          "agent-disconnected": "Agent gościa niepołączony",
+          "unavailable": "Niedostępny"
+        },
+        "clipboardReason": {
+          "no-channel": "Maszyna nie ma kanału schowka.",
+          "spice-agent-channel": "Kanał należy do agenta SPICE.",
+          "host-too-old": "Host jest zbyt stary."
+        },
+        "automationState": {
+          "idle": "Bezczynna",
+          "active": "Automatyzacja używa konsoli"
+        },
+        "viewerInputState": {
+          "allow": "Dozwolone",
+          "block": "Zablokowane"
+        },
+        "openConsole": "Otwórz konsolę"
+      },
+      "xml": {
+        "title": "XML domeny",
+        "format": "XML",
+        "unavailableTitle": "Nie udało się wczytać XML",
+        "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie.",
+        "needsPermission": "XML wymaga uprawnienia do podglądu szczegółów backendu."
+      },
+      "moreActions": "Więcej działań"
+    }
   }
 }

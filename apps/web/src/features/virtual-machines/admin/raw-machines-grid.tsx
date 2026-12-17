@@ -1,0 +1,524 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import {
+  IconAlertTriangle,
+  IconDeviceDesktop,
+  IconExternalLink,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconPlayerStop,
+  IconPower,
+  IconRefresh,
+  IconRotate,
+  IconTerminal2,
+  IconUserCheck,
+  IconUserMinus,
+  IconUserPlus
+} from '@tabler/icons-react'
+import Link from 'next/link'
+import { useLocale, useTranslations } from 'next-intl'
+import { ContextMenuItem } from '@/components/ui/context-menu'
+import { RowActionButton } from '@/components/ui/row-actions'
+import { Section } from '@/components/ui/section'
+import { formatBytes } from '@/lib/format-bytes'
+import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
+import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
+import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import {
+  ConfirmVirtualMachineActionDialog,
+  type ConfirmedVirtualMachineAction
+} from '../confirm-virtual-machine-action-dialog'
+import {
+  allFilter,
+  filterRawMachines,
+  hostIsStale,
+  hostName,
+  lifecycleActionsFor,
+  machineTitle,
+  noRawMachineFilters,
+  ownerName,
+  quickActionFor,
+  rawMachineStateId,
+  unownedFilter,
+  type RawMachineFilters
+} from './raw-machine-model'
+import { VirtualMachineStateBadge } from './use-machine-state-badge'
+import type { useVirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
+import type {
+  HostReadStatus,
+  VirtualMachineLifecycleAction,
+  VirtualMachineSummary
+} from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
+import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+import type { SortingState } from '@tanstack/react-table'
+
+const actionIcons = {
+  start: IconPlayerPlay,
+  shutdown: IconPower,
+  reboot: IconRefresh,
+  pause: IconPlayerPause,
+  resume: IconPlayerPlay,
+  'force-off': IconPlayerStop,
+  reset: IconRotate
+} as const satisfies Record<VirtualMachineLifecycleAction, unknown>
+
+const stateIds = ['running', 'paused', 'stopped', 'crashed', 'suspended', 'shuttingDown', 'unknown'] as const
+
+export type RawMachineMenuHandlers = {
+  onAdopt: (machine: VirtualMachineSummary) => void
+  onChangeOwner: (machine: VirtualMachineSummary) => void
+  onRelease: (machine: VirtualMachineSummary) => void
+}
+
+const machineHref = (machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid'>, base: string) =>
+  `${base}/${encodeURIComponent(machine.hostId)}/${encodeURIComponent(machine.uuid)}`
+
+export const rawMachinePath = (machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid'>) =>
+  machineHref(machine, '/virtual-machines/machines')
+export const vmMachinePath = (machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid'>) =>
+  machineHref(machine, '/machines/vm')
+export const vmConsolePath = (machine: Pick<VirtualMachineSummary, 'hostId' | 'uuid'>) =>
+  machineHref(machine, '/viewer/vm')
+
+const sortMachines = (
+  machines: VirtualMachineSummary[],
+  sorting: SortingState,
+  hosts: readonly HostReadStatus[],
+  accounts: readonly VirtualMachineAccount[]
+) => {
+  const active = sorting.length ? sorting : [{ id: 'name', desc: false }]
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' })
+  const text = (machine: VirtualMachineSummary, id: string) => {
+    if (id === 'host') return hostName(hosts, machine.hostId)
+    if (id === 'owner') return ownerName(accounts, machine.ownerUserId) ?? machine.ownerUserId ?? ''
+    if (id === 'displayName') return machine.displayName ?? ''
+    if (id === 'state') return rawMachineStateId(machine)
+    return machine.name
+  }
+  const number = (machine: VirtualMachineSummary, id: string) => {
+    if (id === 'vcpus') return machine.vcpus ?? -1
+    if (id === 'memory') return machine.memoryBytes ?? -1
+    if (id === 'autostart') return Number(machine.autostart)
+    return Number(machine.persistent)
+  }
+  const numeric = new Set(['vcpus', 'memory', 'autostart', 'persistent'])
+  return machines.toSorted((left, right) => {
+    for (const { id, desc } of active) {
+      const result = numeric.has(id)
+        ? number(left, id) - number(right, id)
+        : collator.compare(text(left, id), text(right, id))
+      if (result) return desc ? -result : result
+    }
+    return left.uuid.localeCompare(right.uuid)
+  })
+}
+
+const YesNo = ({ value }: { value: boolean }) => {
+  const t = useTranslations('virtualMachines.admin.machines.grid')
+  return <span className={value ? undefined : 'text-foreground-muted'}>{value ? t('yes') : t('no')}</span>
+}
+
+/** Every libvirt machine on every host: lifecycle, ownership and the row menu. */
+export const RawMachinesGrid = ({
+  machines,
+  hosts,
+  accounts,
+  runner,
+  handlers,
+  loading = false,
+  onOpen
+}: {
+  machines: VirtualMachineSummary[]
+  hosts: readonly HostReadStatus[]
+  accounts: readonly VirtualMachineAccount[]
+  runner: ReturnType<typeof useVirtualMachineActionRunner>
+  handlers: RawMachineMenuHandlers
+  loading?: boolean
+  onOpen: (machine: VirtualMachineSummary) => void
+}) => {
+  const t = useTranslations('virtualMachines.admin')
+  const tGrid = useTranslations('virtualMachines.admin.machines.grid')
+  const tState = useTranslations('sharedUi.machineState.state')
+  const locale = useLocale()
+  const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
+  const [searchDraft, setSearchDraft] = useState('')
+  const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState<RawMachineFilters>(noRawMachineFilters)
+  const [confirming, setConfirming] = useState<{
+    machine: VirtualMachineSummary
+    action: ConfirmedVirtualMachineAction
+  } | null>(null)
+  const setFilter = (key: keyof RawMachineFilters) => (value: string) =>
+    setFilters(current => ({ ...current, [key]: value }))
+
+  const tags = useMemo(() => [...new Set(machines.flatMap(machine => machine.tags))].toSorted(), [machines])
+  const owners = useMemo(
+    () => accounts.filter(account => machines.some(machine => machine.ownerUserId === account.id)),
+    [accounts, machines]
+  )
+  const filtered = useMemo(() => filterRawMachines(machines, filters), [machines, filters])
+  const { rows, searchItems, focusRow } = useLocalGridSearch(
+    filtered,
+    search,
+    machine => ({
+      key: `${machine.hostId}/${machine.uuid}`,
+      title: machineTitle(machine),
+      detail: machine.name,
+      keywords: [
+        machine.name,
+        machine.displayName,
+        ownerName(accounts, machine.ownerUserId),
+        hostName(hosts, machine.hostId),
+        ...machine.tags,
+        machine.note
+      ]
+        .filter(Boolean)
+        .join(' ')
+    }),
+    () => {
+      setSearchDraft('')
+      setSearch('')
+    }
+  )
+  const sorted = useMemo(() => sortMachines(rows, sorting, hosts, accounts), [rows, sorting, hosts, accounts])
+
+  const runAction = (machine: VirtualMachineSummary, action: VirtualMachineLifecycleAction) => {
+    if (action === 'force-off' || action === 'reset') setConfirming({ machine, action })
+    else void runner.run(machine, action)
+  }
+
+  const columns = useMemo<DataGridColumnDef<VirtualMachineSummary>[]>(
+    () => [
+      {
+        id: 'name',
+        accessorFn: machine => machine.name,
+        header: tGrid('columns.name'),
+        size: 220,
+        enableHiding: false,
+        meta: {
+          compactSlot: 'title',
+          mobile: 'title',
+          label: tGrid('columns.name'),
+          skeleton: { kind: 'text', width: 'w-32' }
+        },
+        cell: ({ row }) => (
+          <span className='flex min-w-0 items-center gap-2'>
+            <MachineIconTile
+              icon={row.original.icon}
+              className='size-6 rounded-[0.4rem]'
+            />
+            <span className='truncate font-medium'>{row.original.name}</span>
+            {row.original.warning ? (
+              <span
+                role='img'
+                aria-label={tGrid('warningLabel')}
+                title={tGrid('warningMessage', { message: row.original.warning.message })}
+                className='shrink-0 text-warning'
+              >
+                <IconAlertTriangle
+                  aria-hidden
+                  className='size-4'
+                />
+              </span>
+            ) : null}
+          </span>
+        )
+      },
+      {
+        id: 'displayName',
+        accessorFn: machine => machine.displayName ?? '',
+        header: tGrid('columns.displayName'),
+        size: 180,
+        meta: { mobile: 'subtitle', label: tGrid('columns.displayName'), skeleton: { kind: 'text', width: 'w-28' } },
+        cell: ({ row }) =>
+          row.original.displayName ? (
+            <span className='truncate'>{row.original.displayName}</span>
+          ) : (
+            <span className='text-foreground-subtle'>{'—'}</span>
+          )
+      },
+      {
+        id: 'host',
+        accessorFn: machine => hostName(hosts, machine.hostId),
+        header: tGrid('columns.host'),
+        size: 140,
+        meta: { mobile: 'subtitle', label: tGrid('columns.host'), skeleton: { kind: 'text', width: 'w-20' } },
+        cell: ({ row }) => <span className='truncate'>{hostName(hosts, row.original.hostId)}</span>
+      },
+      {
+        id: 'state',
+        accessorFn: machine => rawMachineStateId(machine),
+        header: tGrid('columns.state'),
+        size: 150,
+        meta: {
+          kind: 'status',
+          compactSlot: 'status',
+          mobile: 'trailing',
+          label: tGrid('columns.state'),
+          skeleton: { kind: 'badge' }
+        },
+        cell: ({ row }) => (
+          <VirtualMachineStateBadge
+            machine={row.original}
+            inFlightShutdown={runner.shutdownInFlight(row.original)}
+            stale={hostIsStale(hosts, row.original.hostId)}
+          />
+        )
+      },
+      {
+        id: 'owner',
+        accessorFn: machine => ownerName(accounts, machine.ownerUserId) ?? '',
+        header: tGrid('columns.owner'),
+        size: 160,
+        meta: { mobile: 'subtitle', label: tGrid('columns.owner'), skeleton: { kind: 'text', width: 'w-24' } },
+        cell: ({ row }) =>
+          row.original.ownerUserId === null ? (
+            <span className='text-foreground-muted'>{tGrid('unowned')}</span>
+          ) : (
+            <span className='truncate'>
+              {ownerName(accounts, row.original.ownerUserId) ?? t('owner.unknownAccount')}
+            </span>
+          )
+      },
+      {
+        id: 'vcpus',
+        accessorFn: machine => machine.vcpus ?? 0,
+        header: tGrid('columns.vcpus'),
+        size: 90,
+        meta: { kind: 'number', label: tGrid('columns.vcpus'), skeleton: { kind: 'text', width: 'w-6' } },
+        cell: ({ row }) => row.original.vcpus ?? '—'
+      },
+      {
+        id: 'memory',
+        accessorFn: machine => machine.memoryBytes ?? 0,
+        header: tGrid('columns.memory'),
+        size: 110,
+        meta: { kind: 'number', label: tGrid('columns.memory'), skeleton: { kind: 'text', width: 'w-12' } },
+        cell: ({ row }) =>
+          row.original.memoryBytes === null
+            ? '—'
+            : formatBytes(row.original.memoryBytes, { precision: 'compact', locale })
+      },
+      {
+        id: 'autostart',
+        accessorFn: machine => machine.autostart,
+        header: tGrid('columns.autostart'),
+        size: 110,
+        meta: { mobile: 'hidden', label: tGrid('columns.autostart'), skeleton: { kind: 'text', width: 'w-8' } },
+        cell: ({ row }) => <YesNo value={row.original.autostart} />
+      },
+      {
+        id: 'persistent',
+        accessorFn: machine => machine.persistent,
+        header: tGrid('columns.persistent'),
+        size: 110,
+        meta: { mobile: 'hidden', label: tGrid('columns.persistent'), skeleton: { kind: 'text', width: 'w-8' } },
+        cell: ({ row }) => <YesNo value={row.original.persistent} />
+      }
+    ],
+    [accounts, hosts, locale, runner, t, tGrid]
+  )
+
+  const stateOptions = stateIds.map(id => ({ value: id, label: tState(id) }))
+  const ownerOptions = [
+    { value: unownedFilter, label: tGrid('filters.unowned') },
+    ...owners.map(account => ({ value: account.id, label: account.name }))
+  ]
+
+  return (
+    <Section
+      surface='plain'
+      aria-label={tGrid('label')}
+    >
+      <DataGridWorkspace
+        search={{
+          value: searchDraft,
+          applied: search,
+          scope: 'resources',
+          placeholder: tGrid('searchPlaceholder'),
+          items: searchItems,
+          onChange: setSearchDraft,
+          onSubmit: setSearch
+        }}
+        disabled={loading}
+        filter={{
+          title: tGrid('filterTitle'),
+          content: (
+            <>
+              <DataGridFilterSelect
+                label={tGrid('filters.host')}
+                value={filters.host}
+                onChange={setFilter('host')}
+                allLabel={tGrid('filters.anyHost')}
+                options={hosts.map(host => ({ value: host.hostId, label: host.name }))}
+              />
+              <DataGridFilterSelect
+                label={tGrid('filters.state')}
+                value={filters.state}
+                onChange={setFilter('state')}
+                allLabel={tGrid('filters.anyState')}
+                options={stateOptions}
+              />
+              <DataGridFilterSelect
+                label={tGrid('filters.owner')}
+                value={filters.owner}
+                onChange={setFilter('owner')}
+                allLabel={tGrid('filters.anyOwner')}
+                options={ownerOptions}
+              />
+              <DataGridFilterSelect
+                label={tGrid('filters.tag')}
+                value={filters.tag}
+                onChange={setFilter('tag')}
+                allLabel={tGrid('filters.anyTag')}
+                options={tags.map(tag => ({ value: tag, label: tag }))}
+              />
+            </>
+          ),
+          active: dataGridFilterChips([
+            {
+              id: 'host',
+              label: tGrid('filters.host'),
+              value: filters.host,
+              valueLabel: hostName(hosts, filters.host),
+              onClear: () => setFilter('host')(allFilter)
+            },
+            {
+              id: 'state',
+              label: tGrid('filters.state'),
+              value: filters.state,
+              valueLabel: stateOptions.find(option => option.value === filters.state)?.label,
+              onClear: () => setFilter('state')(allFilter)
+            },
+            {
+              id: 'owner',
+              label: tGrid('filters.owner'),
+              value: filters.owner,
+              valueLabel: ownerOptions.find(option => option.value === filters.owner)?.label,
+              onClear: () => setFilter('owner')(allFilter)
+            },
+            {
+              id: 'tag',
+              label: tGrid('filters.tag'),
+              value: filters.tag,
+              onClear: () => setFilter('tag')(allFilter)
+            }
+          ]),
+          onReset: () => setFilters(noRawMachineFilters)
+        }}
+      >
+        <DataGrid
+          loading={loading}
+          columns={columns}
+          data={sorted}
+          fillPage
+          focusRow={focusRow}
+          getRowId={machine => `${machine.hostId}/${machine.uuid}`}
+          sorting={sorting}
+          onSortingChange={updater =>
+            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
+          }
+          minWidth='64rem'
+          rowActivation={{ getLabel: machine => tGrid('rowOpen', { name: machine.name }), onActivate: onOpen }}
+          unfilteredCount={machines.length}
+          emptyState={
+            <DataGridEmptyState
+              artwork='inventory'
+              artworkSize='page'
+              title={tGrid('emptyTitle')}
+              description={tGrid('emptyDescription')}
+            />
+          }
+          rowQuickAction={({ original: machine }) => {
+            const action = quickActionFor(machine.state, runner.shutdownInFlight(machine))
+            if (!action) return null
+            const Icon = actionIcons[action]
+            return (
+              <RowActionButton
+                label={t('menu.quickLabel', { action: t(`action.${action}`), name: machine.name })}
+                disabled={runner.pending(machine) !== undefined}
+                onClick={() => runAction(machine, action)}
+              >
+                <Icon className='size-4' />
+              </RowActionButton>
+            )
+          }}
+          rowContextMenu={({ original: machine }) => {
+            const busy = runner.pending(machine) !== undefined
+            const actions = lifecycleActionsFor(machine.state, runner.shutdownInFlight(machine))
+            return (
+              <>
+                {actions.map(action => {
+                  const Icon = actionIcons[action]
+                  return (
+                    <ContextMenuItem
+                      key={action}
+                      disabled={busy}
+                      onSelect={() => runAction(machine, action)}
+                    >
+                      <Icon className='size-4' />
+                      {t(`action.${action}`)}
+                    </ContextMenuItem>
+                  )
+                })}
+                {machine.ownerUserId === null ? (
+                  <ContextMenuItem onSelect={() => handlers.onAdopt(machine)}>
+                    <IconUserPlus className='size-4' />
+                    {t('menu.adopt')}
+                  </ContextMenuItem>
+                ) : (
+                  <>
+                    <ContextMenuItem onSelect={() => handlers.onChangeOwner(machine)}>
+                      <IconUserCheck className='size-4' />
+                      {t('menu.changeOwner')}
+                    </ContextMenuItem>
+                    <ContextMenuItem onSelect={() => handlers.onRelease(machine)}>
+                      <IconUserMinus className='size-4' />
+                      {t('menu.release')}
+                    </ContextMenuItem>
+                  </>
+                )}
+                {machine.ownerUserId === null ? null : (
+                  <ContextMenuItem asChild>
+                    <Link href={vmMachinePath(machine)}>
+                      <IconExternalLink className='size-4' />
+                      {t('menu.openMachine')}
+                    </Link>
+                  </ContextMenuItem>
+                )}
+                <ContextMenuItem asChild>
+                  <Link href={vmConsolePath(machine)}>
+                    <IconTerminal2 className='size-4' />
+                    {t('menu.openConsole')}
+                  </Link>
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => onOpen(machine)}>
+                  <IconDeviceDesktop className='size-4' />
+                  {t('menu.openRaw')}
+                </ContextMenuItem>
+              </>
+            )
+          }}
+        />
+      </DataGridWorkspace>
+      <ConfirmVirtualMachineActionDialog
+        action={confirming?.action ?? null}
+        machineName={confirming ? machineTitle(confirming.machine) : ''}
+        pending={confirming ? runner.pending(confirming.machine) !== undefined : false}
+        onOpenChange={open => {
+          if (!open) setConfirming(null)
+        }}
+        onConfirm={action => {
+          if (!confirming) return
+          const { machine } = confirming
+          void runner.run(machine, action).then(() => setConfirming(null))
+        }}
+      />
+    </Section>
+  )
+}

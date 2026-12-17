@@ -52,6 +52,7 @@
     "lastAdministrator": "Co najmniej jedno włączone konto musi należeć do grupy Administrators.",
     "avatarInvalid": "Zdjęcie profilowe musi być obrazem PNG, JPEG lub WebP o rozmiarze do 2 MB.",
     "groupsInvalid": "Wybierz istniejące grupy.",
+    "vmOwnerNotEligible": "To konto nie może być właścicielem maszyn wirtualnych. Wybierz aktywne konto z prawem ich przeglądania lub administratora.",
     "groupPolicyInvalid": "Sprawdź uprawnienia i limity grupy.",
     "groupNotFound": "Nie znaleziono grupy.",
     "builtInGroup": "Nie można usuwać wbudowanych grup.",
