@@ -57,8 +57,16 @@ const renderableRoutes = [
   '(standard)/security/security-audit',
   '(standard)/security/users',
   '(standard)/security/users/[id]',
+  '(standard)/virtual-machines/hosts',
+  '(standard)/virtual-machines/hosts/[hostId]',
+  '(standard)/virtual-machines/machines',
+  '(standard)/virtual-machines/machines/[hostId]/[uuid]',
+  '(standard)/virtual-machines/networks',
+  '(standard)/virtual-machines/storage-pools',
+  '(standard)/virtual-machines/storage-pools/[hostId]/[poolUuid]',
   'account/required-password-change',
-  'viewer/devices/[id]'
+  'viewer/devices/[id]',
+  'viewer/vm/[hostId]/[uuid]'
 ] as const
 
 describe('protected route loading contract', () => {

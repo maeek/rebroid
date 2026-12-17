@@ -78,7 +78,7 @@ export const ConsoleClipboardPanel = ({
         ) : (
           <pre
             data-slot='console-clipboard-received'
-            className='max-h-40 overflow-auto rounded-lg bg-surface-band p-2 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]'
+            className='max-h-40 overflow-auto rounded-control bg-surface-band p-2 text-xs whitespace-pre-wrap [overflow-wrap:anywhere]'
           >
             {received}
           </pre>

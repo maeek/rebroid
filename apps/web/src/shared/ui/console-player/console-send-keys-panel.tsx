@@ -72,7 +72,7 @@ export const ConsoleSendKeysPanel = ({ onSend }: { onSend: (chord: ConsoleChord)
             <select
               value={target}
               onChange={event => setTarget(event.target.value)}
-              className='h-8 rounded-lg border border-control-border bg-control px-2 text-sm'
+              className='h-8 rounded-control border border-control-border bg-control px-2 text-sm'
             >
               {chordTargets.map(({ id, label }) => (
                 <option
