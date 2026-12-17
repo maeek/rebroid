@@ -23,7 +23,17 @@ const retentionDaysInput = actionInt({ min: 1, max: 3650 })
 const retentionMessage = 'Enter a whole number between 1 and 3,650 days.'
 const retentionInput = z.object({ retentionDays: retentionDaysInput })
 const taskTarget = z.object({ id: actionId })
-const createTaskInput = z.strictObject({
+const machineActionTypes = ['start_virtual_machine', 'shut_down_virtual_machine'] as const
+const isMachineAction = (type: string | undefined) => machineActionTypes.some(machineType => machineType === type)
+const machinePayload = z.strictObject({
+  hostId: z.string().trim().min(1).max(128),
+  uuid: z.uuid()
+})
+const cleanupPayload = z.strictObject({
+  danglingOnly: z.boolean().optional(),
+  retentionDays: retentionDaysInput.optional()
+})
+const taskFields = z.strictObject({
   name: displayNameSchema,
   enabled: z.boolean().optional(),
   cronExpression: cronExpressionSchema,
@@ -38,14 +48,25 @@ const createTaskInput = z.strictObject({
     'clean_workflow_history',
     'clean_interrupted_image_builds',
     'clean_image_build_history',
-    'measure_volume_sizes'
+    'measure_volume_sizes',
+    ...machineActionTypes
   ]),
-  payload: z
-    .strictObject({ danglingOnly: z.boolean().optional(), retentionDays: retentionDaysInput.optional() })
-    .nullable()
-    .optional()
-}) satisfies z.ZodType<SaveScheduledTaskInput>
-const updateTaskInput = taskTarget.extend({ input: createTaskInput.partial() })
+  payload: z.union([cleanupPayload, machinePayload]).nullable().optional()
+})
+
+/** The two machine actions need the machine and no other action takes one. */
+const checkMachinePayload = (
+  input: { actionType?: string; payload?: Record<string, unknown> | null },
+  context: z.RefinementCtx
+) => {
+  const hasMachine = Boolean(input.payload && ('hostId' in input.payload || 'uuid' in input.payload))
+  if (input.actionType === undefined) return
+  if (isMachineAction(input.actionType) !== hasMachine) {
+    context.addIssue({ code: 'custom', path: ['payload'], message: 'The payload does not match the action.' })
+  }
+}
+const createTaskInput = taskFields.superRefine(checkMachinePayload) satisfies z.ZodType<SaveScheduledTaskInput>
+const updateTaskInput = taskTarget.extend({ input: taskFields.partial().superRefine(checkMachinePayload) })
 
 const adminTaskAction = (fallbackMessage: string, perform: (admin: Admin) => Promise<ScheduledTask>) =>
   runSafeAction(async () => perform(await requireAdmin()), { fallbackMessage, logLabel: fallbackMessage })

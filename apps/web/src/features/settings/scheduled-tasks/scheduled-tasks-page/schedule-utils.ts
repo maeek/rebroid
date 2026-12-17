@@ -18,6 +18,16 @@ export type RetentionActionType = (typeof retentionActionTypes)[number]
 export const retentionActionFor = (type: ScheduledTaskActionType): RetentionActionType | undefined =>
   retentionActionTypes.find(retentionType => retentionType === type)
 
+/** The two power actions of a virtual machine, which store the machine they act on. */
+export const actionNeedsMachine = (type: ScheduledTaskActionType) =>
+  type === 'start_virtual_machine' || type === 'shut_down_virtual_machine'
+
+export type MachineRef = { hostId: string; uuid: string }
+
+/** The machine a payload names, or undefined while none is picked. */
+export const machineRefOf = (payload: ScheduledTask['payload'] | undefined): MachineRef | undefined =>
+  payload?.hostId && payload.uuid ? { hostId: payload.hostId, uuid: payload.uuid } : undefined
+
 export const defaultForm = (actionType: ScheduledTaskActionType): FormState => ({
   name: '',
   enabled: true,
@@ -41,6 +51,8 @@ export const normalizePayload = (form: FormState) => {
   if (actionNeedsDanglingOnly(form.actionType)) {
     return { danglingOnly: form.payload?.danglingOnly ?? true }
   }
+
+  if (actionNeedsMachine(form.actionType)) return machineRefOf(form.payload) ?? null
 
   if (retentionActionFor(form.actionType)) {
     return { retentionDays: Number(form.payload?.retentionDays ?? defaultRetentionDaysFor(form.actionType)) }

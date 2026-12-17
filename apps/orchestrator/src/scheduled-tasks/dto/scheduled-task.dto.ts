@@ -38,6 +38,24 @@ class ScheduledTaskPayloadDto {
   @Min(1)
   @Max(3650)
   retentionDays?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Only for the virtual machine power actions: the id of the machine host.',
+    example: 'local',
+  })
+  @IsOptional()
+  @IsString()
+  hostId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Only for the virtual machine power actions: the libvirt UUID of the machine.',
+    example: 'a0000000-0000-4000-8000-000000000001',
+  })
+  @IsOptional()
+  @IsString()
+  uuid?: string;
 }
 
 export class CreateScheduledTaskDto {

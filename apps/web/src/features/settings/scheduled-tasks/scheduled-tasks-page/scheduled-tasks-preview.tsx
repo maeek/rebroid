@@ -59,3 +59,33 @@ export const ScheduledTasksPreview = () => (
     initialTasks={schedulerPreviewTasks}
   />
 )
+
+const previewMachineUuids = ['a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-0000000000ff']
+
+/** Power tasks for a listed machine and one the host no longer lists. */
+export const ScheduledTasksMachinesPreview = () => (
+  <ScheduledTasksPage
+    initialActions={[
+      ...schedulerPreviewActions,
+      { type: 'start_virtual_machine', label: 'Start virtual machine', description: 'Start a chosen virtual machine.' },
+      {
+        type: 'shut_down_virtual_machine',
+        label: 'Shut down virtual machine',
+        description: 'Ask a chosen virtual machine to shut down.'
+      }
+    ]}
+    initialTasks={[
+      ...schedulerPreviewTasks.slice(0, 2),
+      ...(['start_virtual_machine', 'shut_down_virtual_machine'] as const).map((actionType, index): ScheduledTask => ({
+        ...schedulerPreviewTasks[0],
+        id: `machine-${index}`,
+        name: index === 0 ? 'Start the build machine' : 'Shut down the old machine',
+        actionType,
+        kind: 'custom',
+        predefinedKey: null,
+        cronExpression: index === 0 ? '0 7 * * 1-5' : '0 20 * * 1-5',
+        payload: { hostId: 'local', uuid: previewMachineUuids[index] }
+      }))
+    ]}
+  />
+)

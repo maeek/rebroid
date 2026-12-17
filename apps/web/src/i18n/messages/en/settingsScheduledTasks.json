@@ -30,7 +30,8 @@
     "disable": "Disable {name}",
     "run": "Run {name} now",
     "runNow": "Run now",
-    "noScheduledRun": "No scheduled run"
+    "noScheduledRun": "No scheduled run",
+    "machineNotFound": "Machine not found"
   },
   "lastRun": {
     "running": "Running…",
@@ -115,7 +116,16 @@
     "saving": "Saving changes…",
     "creating": "Creating task…",
     "save": "Save changes",
-    "create": "Create task"
+    "create": "Create task",
+    "machine": {
+      "label": "Machine",
+      "description": "The virtual machine this task acts on.",
+      "placeholder": "Search machines",
+      "loading": "Loading machines…",
+      "notFound": "Machine not found",
+      "missing": "This machine is no longer listed on its host. Pick another one.",
+      "loadFailed": "Could not load the machines."
+    }
   },
   "controller": {
     "updated": "Scheduled task updated",

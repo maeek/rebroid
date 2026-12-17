@@ -6830,6 +6830,16 @@ export interface components {
              * @example 30
              */
             retentionDays?: number;
+            /**
+             * @description Only for the virtual machine power actions: the id of the machine host.
+             * @example local
+             */
+            hostId?: string;
+            /**
+             * @description Only for the virtual machine power actions: the libvirt UUID of the machine.
+             * @example a0000000-0000-4000-8000-000000000001
+             */
+            uuid?: string;
         };
         ScheduledTaskDto: {
             id: string;

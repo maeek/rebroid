@@ -79,7 +79,10 @@ import { PlatformRuntimePageSkeleton } from '@/features/settings/orchestrator/pl
 import { PlatformRuntimeUnavailable } from '@/features/settings/orchestrator/platform-runtime-unavailable'
 import { RuntimeSettingsPreview } from '@/features/settings/orchestrator/runtime-settings-preview'
 import { ScheduledTasksPageSkeleton } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-page-skeleton'
-import { ScheduledTasksPreview } from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-preview'
+import {
+  ScheduledTasksMachinesPreview,
+  ScheduledTasksPreview
+} from '@/features/settings/scheduled-tasks/scheduled-tasks-page/scheduled-tasks-preview'
 import { GroupsSettings } from '@/features/settings/users/groups-settings'
 import { UserEditorPreview } from '@/features/settings/users/user-editor-preview'
 import {
@@ -699,6 +702,7 @@ export default async function SkeletonContractPage({
     return <ConsoleDefaultsPreview loading={editor === 'console-defaults-loading'} />
   if (editor === 'user' || editor === 'group') return <UserEditorPreview kind={editor} />
   if (editor === 'scheduler') return <ScheduledTasksPreview />
+  if (editor === 'scheduler-machines') return <ScheduledTasksMachinesPreview />
   if (editor === 'scheduler-loading') return <ScheduledTasksPageSkeleton />
   if (editor === 'service-docker' || editor === 'service-orchestrator')
     return <InfrastructureServicePreview serviceId={editor === 'service-docker' ? 'docker' : 'orchestrator'} />
