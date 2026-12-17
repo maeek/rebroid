@@ -40,6 +40,8 @@ export interface HostTransport {
    * same key, pin and error mapping as `open`. Only SSH transports have one.
    */
   openSession?(signal: AbortSignal): Promise<SshSession>;
+  /** An admin asked for an attempt now: forget what makes later attempts wait, such as a key the host rejected. */
+  retryNow?(): void;
 }
 
 /** Builds the transport for a host record. Bound to `LIBVIRT_HOST_TRANSPORTS`. */

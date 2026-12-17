@@ -483,15 +483,22 @@
     },
     "open": "Otwórz {name}",
     "accessKey": {
-      "publicKey": "Klucz publiczny",
+      "intro": "Rebroid loguje się do hosta kluczem, nigdy hasłem. Klucz trafia do pliku authorized_keys użytkownika {user} na hoście: ~{user}/.ssh/authorized_keys.",
+      "command": "Uruchom na hoście jako {user}",
+      "commandDescription": "Tworzy ~/.ssh z właściwymi uprawnieniami i jednorazowo dodaje poniższą linię do authorized_keys. Ponowne uruchomienie niczego nie dodaje.",
+      "manual": "Dodaj linię ręcznie",
       "authorizedKey": "Linia authorized_keys",
-      "from": "Adresy źródłowe",
-      "fromDescription": "Opcjonalnie. Adresy źródłowe, które mogą użyć klucza, rozdzielone przecinkami.",
+      "authorizedKeyDescription": "Dodaj ją jako jedną linię do ~{user}/.ssh/authorized_keys. Klucz może uruchomić tylko pomocnika libvirt.",
+      "publicKey": "Klucz publiczny",
+      "from": "Ogranicz do adresów",
+      "fromDescription": "Opcjonalnie. Adresy źródłowe, które mogą użyć klucza, rozdzielone przecinkami. Trafiają do linii jako from=.",
+      "restrict": "Dodatkowo ogranicz to konto (opcjonalnie)",
       "sshd": "Blok sshd_config",
-      "sshdDescription": "Ogranicza użytkownika SSH na hoście do połączenia z libvirt.",
+      "sshdDescription": "Dodaj go do /etc/ssh/sshd_config na hoście i przeładuj sshd. Ogranicza to, co {user} może otworzyć przez SSH.",
       "copy": "Kopiuj: {what}",
       "loadFailed": "Nie udało się wczytać klucza",
-      "pending": "Nowy klucz czeka na pierwsze połączenie. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie."
+      "pendingTitle": "Nowy klucz czeka",
+      "pending": "Rebroid loguje się starym kluczem, dopóki host nie zaakceptuje nowego. Dodaj nową linię do authorized_keys; Rebroid próbuje nowego klucza przy każdym ponownym łączeniu, co najwyżej co 30 sekund. Stara linia może zostać do tego czasu."
     },
     "status": {
       "title": "Stan",
@@ -533,11 +540,13 @@
       "poolSize": "Rozmiar puli wywołań",
       "poolSizeDescription": "Równoległe wywołania libvirt do hosta, od 1 do 4.",
       "save": "Zapisz",
-      "saving": "Zapisywanie"
+      "saving": "Zapisywanie",
+      "usernameDescription": "Użytkownik SSH, jako który loguje się Rebroid.",
+      "applies": "Zadziała przy następnym połączeniu"
     },
     "accessKeySection": {
       "title": "Klucz dostępu",
-      "description": "Klucz, którym Rebroid loguje się na hosta.",
+      "description": "Klucz, którym Rebroid loguje się do hosta, zamiast hasła. Trafia do pliku authorized_keys użytkownika {user} na hoście.",
       "rekey": "Wygeneruj ponownie",
       "rekeyTitle": "Wygenerować nowy klucz hosta {name}?",
       "rekeyDescription": "Rebroid generuje nowy klucz. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie.",
@@ -581,27 +590,77 @@
     },
     "addDialog": {
       "title": "Dodaj hosta",
-      "description": "Rebroid łączy się z hostem przez SSH i korzysta z jego demona libvirt.",
+      "description": "Rebroid łączy się z hostem przez SSH i korzysta z jego demona libvirt. Rebroid zapisuje hosta i generuje jego klucz; następny krok pokazuje, gdzie ten klucz trafia.",
+      "stepsLabel": "Kroki dodawania hosta",
+      "stepOf": "Krok {current} z {total}: {name}",
+      "steps": {
+        "details": "Dane",
+        "authorize": "Autoryzacja",
+        "connect": "Połączenie"
+      },
       "name": "Nazwa",
       "address": "Adres",
       "port": "Port",
       "username": "Użytkownik",
+      "usernameDescription": "Użytkownik SSH na hoście, jako który loguje się Rebroid.",
       "advanced": "Zaawansowane",
       "poolSize": "Rozmiar puli wywołań",
       "poolSizeDescription": "Równoległe wywołania libvirt do hosta, od 1 do 4.",
       "fingerprint": "Oczekiwany odcisk klucza hosta",
-      "fingerprintDescription": "Bez niego pierwsze połączenie przypina klucz przedstawiony przez hosta.",
-      "submit": "Dodaj hosta",
+      "fingerprintDescription": "Opcjonalnie. Rebroid odrzuca hosta, który przedstawi inny klucz. Bez niego pierwsze połączenie przypina klucz przedstawiony przez hosta.",
+      "submit": "Dodaj hosta i przejdź dalej",
       "pending": "Dodawanie",
-      "keyTitle": "Autoryzuj Rebroid na hoście {name}",
-      "keyDescription": "Dodaj klucz do użytkownika SSH na hoście. Rebroid połączy się, gdy klucz będzie na miejscu.",
-      "waiting": "Oczekiwanie na pierwsze połączenie",
-      "waitingDescription": "Stan zmieni się po połączeniu hosta.",
+      "authorizeTitle": "Autoryzuj Rebroid na hoście {name}",
+      "authorizeDescription": "Dodaj klucz Rebroid do hosta. Dopóki go tam nie ma, nic się nie połączy.",
+      "keyAdded": "Dodałem klucz",
+      "finishLater": "Zamknij",
+      "back": "Wstecz",
+      "connectTitle": "Połącz z hostem {name}",
+      "connectDescription": "Rebroid połączy się, gdy tylko klucz zostanie zaakceptowany. Widok odświeża się sam.",
       "connected": "Połączono",
       "connectedDescription": "Host {name} jest połączony.",
       "done": "Gotowe",
-      "openHost": "Otwórz hosta",
       "toastCreated": "Dodano hosta {name}"
+    },
+    "connect": {
+      "checklist": "Postęp łączenia",
+      "stage": {
+        "reach": "Dotarcie do hosta przez SSH",
+        "hostKey": "Sprawdzenie klucza hosta",
+        "signIn": "Logowanie kluczem Rebroid",
+        "libvirt": "Otwarcie połączenia z libvirt"
+      },
+      "stageStatus": {
+        "done": "gotowe",
+        "active": "w toku",
+        "pending": "oczekuje",
+        "failed": "niepowodzenie"
+      },
+      "failure": {
+        "connection-refused": "Nic nie przyjęło połączenia na {address}:{port}. Rebroid nie dotarł tam do usługi SSH.",
+        "connect-timeout": "{address}:{port} nie odpowiedział w ciągu 10 sekund.",
+        "connection-lost": "Host zamknął połączenie. Dzieje się tak też, gdy brakuje libvirt lub virt-ssh-helper dla {user}.",
+        "authentication-failed": "Host nie zaakceptował klucza Rebroid dla {user}. Klucza nie ma jeszcze w authorized_keys tego użytkownika albo linia jest tam nieprawidłowa.",
+        "key_unavailable": "Rebroid nie może otworzyć swojego klucza prywatnego dla tego hosta.",
+        "host-key-changed": "Host przedstawia inny klucz niż ten przypięty przez Rebroid, więc Rebroid się nie loguje.",
+        "version-unsupported": "libvirt lub QEMU na hoście jest starszy, niż obsługuje Rebroid.",
+        "protocol-error": "Usługa libvirt na hoście wysłała odpowiedź, której Rebroid nie rozumie.",
+        "unknown": "Rebroid nie dotarł do hosta."
+      },
+      "next": {
+        "connected": "Połączono. Nic więcej do zrobienia.",
+        "connecting": "Rebroid łączy się teraz.",
+        "authorize": "Dodaj klucz Rebroid do hosta, a potem wybierz Spróbuj teraz albo poczekaj.",
+        "retrying": "Rebroid próbuje dalej; wybierz Spróbuj teraz, aby połączyć od razu.",
+        "hostKeyChanged": "Rebroid nie połączy się, dopóki nowy klucz hosta nie zostanie zaakceptowany.",
+        "keyUnavailable": "Wygeneruj nowy klucz, a potem autoryzuj go na hoście.",
+        "disabled": "Host jest wyłączony, więc Rebroid się nie łączy. Włącz Włączony w sekcji Połączenie."
+      },
+      "autoRetry": "Rebroid ponawia próby też sam, co kilka sekund i nie rzadziej niż co 30 sekund, a ten widok odświeża się sam.",
+      "tryNow": "Spróbuj teraz",
+      "trying": "Łączenie",
+      "tryNowNote": "Łączy raz, od razu, i pokazuje wynik.",
+      "tryNowFailed": "Nie udało się spróbować połączenia"
     }
   },
   "console": {

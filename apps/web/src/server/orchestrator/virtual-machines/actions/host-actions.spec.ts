@@ -5,6 +5,7 @@ import { requireFeature } from '../../features'
 import {
   acceptHostKeyAction,
   createHostAction,
+  reconnectHostAction,
   rekeyHostAction,
   removeHostAction,
   updateHostAction
@@ -100,6 +101,13 @@ describe('host actions', () => {
     })
   })
 
+  it('asks the orchestrator to connect now and returns the host', async () => {
+    answer(host)
+    expect(await reconnectHostAction('lab-1')).toMatchObject({ ok: true, data: { id: 'lab-1' } })
+    expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/reconnect')
+    expect(lastCall().init.method).toBe('POST')
+  })
+
   it('re-keys and removes a host', async () => {
     answer(key)
     expect(await rekeyHostAction('lab-1')).toMatchObject({ ok: true, data: { pending: true } })
@@ -145,6 +153,7 @@ describe('host actions for an account that is not an administrator', () => {
     ['updateHost', () => updateHostAction('lab-1', { enabled: false })],
     ['acceptHostKey', () => acceptHostKeyAction('lab-1', 'SHA256:new')],
     ['rekeyHost', () => rekeyHostAction('lab-1')],
+    ['reconnectHost', () => reconnectHostAction('lab-1')],
     ['removeHost', () => removeHostAction('lab-1')]
   ])('%s is forbidden and never reaches the orchestrator', async (_name, run) => {
     expect(await run()).toMatchObject({ ok: false, error: { code: 'forbidden', status: 403 } })

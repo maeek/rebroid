@@ -180,6 +180,12 @@ export class LibvirtHostRegistry
     await this.changed();
   }
 
+  async reconnect(hostId: HostId): Promise<HostSummary> {
+    const record = await this.remoteRecord(hostId);
+    await this.connections.get(hostId)?.reconnectNow();
+    return this.summaryOf(this.records.get(hostId) ?? record);
+  }
+
   async remove(hostId: HostId): Promise<void> {
     await this.remoteRecord(hostId);
     await this.repository.deleteRemote(hostId);

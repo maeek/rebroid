@@ -483,15 +483,22 @@
     },
     "open": "Open {name}",
     "accessKey": {
-      "publicKey": "Public key",
+      "intro": "Rebroid signs in to the host with a key, never a password. The key goes into the authorized_keys file of the user {user} on the host: ~{user}/.ssh/authorized_keys.",
+      "command": "Run this on the host as {user}",
+      "commandDescription": "Creates ~/.ssh with the right permissions and adds the line below to authorized_keys once. Running it again adds nothing.",
+      "manual": "Add the line by hand",
       "authorizedKey": "authorized_keys line",
-      "from": "From addresses",
-      "fromDescription": "Optional. Source addresses allowed to use the key, separated by commas.",
+      "authorizedKeyDescription": "Add it as one line to ~{user}/.ssh/authorized_keys. It lets the key start only the libvirt helper.",
+      "publicKey": "Public key",
+      "from": "Restrict by address",
+      "fromDescription": "Optional. Source addresses allowed to use the key, separated by commas. Added to the line as from=.",
+      "restrict": "Restrict this account further (optional)",
       "sshd": "sshd_config block",
-      "sshdDescription": "Restricts the host's SSH user to the libvirt connection.",
+      "sshdDescription": "Add it to /etc/ssh/sshd_config on the host and reload sshd. It limits what {user} can open over SSH.",
       "copy": "Copy {what}",
       "loadFailed": "Could not load the key",
-      "pending": "A new key is waiting for its first connection. The old key stays in use until a connection with the new key succeeds."
+      "pendingTitle": "A new key is waiting",
+      "pending": "Rebroid keeps signing in with the old key until the host accepts the new one. Add the new line to authorized_keys; Rebroid tries the new key on each reconnect, at most 30 seconds apart. The old line can stay until then."
     },
     "status": {
       "title": "Status",
@@ -533,11 +540,13 @@
       "poolSize": "Call pool size",
       "poolSizeDescription": "Parallel libvirt calls to the host, 1 to 4.",
       "save": "Save",
-      "saving": "Saving"
+      "saving": "Saving",
+      "usernameDescription": "The SSH user Rebroid signs in as.",
+      "applies": "Applies on the next connection"
     },
     "accessKeySection": {
       "title": "Access key",
-      "description": "The key Rebroid signs in to the host with.",
+      "description": "The key Rebroid signs in to the host with, not a password. It goes into the authorized_keys file of {user} on the host.",
       "rekey": "Re-key",
       "rekeyTitle": "Re-key {name}?",
       "rekeyDescription": "Rebroid generates a new key. The old key stays in use until a connection with the new key succeeds.",
@@ -581,27 +590,77 @@
     },
     "addDialog": {
       "title": "Add host",
-      "description": "Rebroid connects to the host over SSH and uses its libvirt daemon.",
+      "description": "Rebroid connects to the host over SSH and uses its libvirt daemon. Rebroid saves the host and generates its key; the next step shows where the key goes.",
+      "stepsLabel": "Add host steps",
+      "stepOf": "Step {current} of {total}: {name}",
+      "steps": {
+        "details": "Details",
+        "authorize": "Authorize",
+        "connect": "Connect"
+      },
       "name": "Name",
       "address": "Address",
       "port": "Port",
       "username": "User",
+      "usernameDescription": "The SSH user on the host that Rebroid signs in as.",
       "advanced": "Advanced",
       "poolSize": "Call pool size",
       "poolSizeDescription": "Parallel libvirt calls to the host, 1 to 4.",
       "fingerprint": "Expected host key fingerprint",
-      "fingerprintDescription": "Without it, the first connection pins the key the host presents.",
-      "submit": "Add host",
+      "fingerprintDescription": "Optional. Rebroid refuses a host that presents another key. Without it, the first connection pins the key the host presents.",
+      "submit": "Add host and continue",
       "pending": "Adding",
-      "keyTitle": "Authorize Rebroid on {name}",
-      "keyDescription": "Add the key to the host's SSH user. Rebroid connects once it is in place.",
-      "waiting": "Waiting for the first connection",
-      "waitingDescription": "This updates when the host connects.",
+      "authorizeTitle": "Authorize Rebroid on {name}",
+      "authorizeDescription": "Add Rebroid's key to the host. Nothing connects until it is there.",
+      "keyAdded": "I added the key",
+      "finishLater": "Close",
+      "back": "Back",
+      "connectTitle": "Connect to {name}",
+      "connectDescription": "Rebroid connects as soon as the key is accepted. This updates by itself.",
       "connected": "Connected",
       "connectedDescription": "Host {name} is connected.",
       "done": "Done",
-      "openHost": "Open host",
       "toastCreated": "Host {name} added"
+    },
+    "connect": {
+      "checklist": "Connection progress",
+      "stage": {
+        "reach": "Reach the host over SSH",
+        "hostKey": "Check the host key",
+        "signIn": "Sign in with Rebroid's key",
+        "libvirt": "Open the libvirt connection"
+      },
+      "stageStatus": {
+        "done": "done",
+        "active": "in progress",
+        "pending": "waiting",
+        "failed": "failed"
+      },
+      "failure": {
+        "connection-refused": "Nothing accepted the connection on {address}:{port}. Rebroid could not reach an SSH service there.",
+        "connect-timeout": "{address}:{port} did not answer within 10 seconds.",
+        "connection-lost": "The host closed the connection. This also happens when libvirt or virt-ssh-helper is missing for {user}.",
+        "authentication-failed": "The host did not accept Rebroid's key for {user}. The key is not in that user's authorized_keys yet, or the line is not valid there.",
+        "key_unavailable": "Rebroid cannot open its private key for this host.",
+        "host-key-changed": "The host presents a different key than the one Rebroid pinned, so Rebroid does not sign in.",
+        "version-unsupported": "libvirt or QEMU on the host is older than Rebroid supports.",
+        "protocol-error": "The libvirt service on the host sent a response Rebroid does not understand.",
+        "unknown": "Rebroid could not reach the host."
+      },
+      "next": {
+        "connected": "Connected. Nothing more to do.",
+        "connecting": "Rebroid is connecting now.",
+        "authorize": "Add Rebroid's key to the host, then select Try now or wait.",
+        "retrying": "Rebroid keeps trying; select Try now to connect immediately.",
+        "hostKeyChanged": "Rebroid does not connect until the new host key is accepted.",
+        "keyUnavailable": "Generate a new key, then authorize it on the host.",
+        "disabled": "The host is disabled, so Rebroid does not connect. Turn on Enabled under Connection."
+      },
+      "autoRetry": "Rebroid also retries by itself, every few seconds and at most 30 seconds apart, and this view updates on its own.",
+      "tryNow": "Try now",
+      "trying": "Connecting",
+      "tryNowNote": "Connects once, right away, and shows the result.",
+      "tryNowFailed": "Could not try the connection"
     }
   },
   "console": {

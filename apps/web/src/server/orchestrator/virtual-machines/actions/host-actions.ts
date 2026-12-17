@@ -99,6 +99,17 @@ export const rekeyHostAction = async (id: string) =>
     { fallbackMessage: 'Could not generate a new key.' }
   )
 
+/** Makes the host's connection attempt now. The answer is the host after that attempt, connected or not. */
+export const reconnectHostAction = async (id: string) =>
+  runSafeAction<VirtualMachineHost>(
+    async () => {
+      await authorizeAdmin()
+      const parsed = parseActionInput(hostOnly, { hostId: id })
+      return client.reconnectHost(parsed.hostId)
+    },
+    { fallbackMessage: 'Could not reach the host.' }
+  )
+
 export const removeHostAction = async (id: string) =>
   runSafeAction<void>(
     async () => {

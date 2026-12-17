@@ -95,7 +95,7 @@ const HostPage = ({
           />
           {local ? null : (
             <HostConnectionSection
-              key={`${host.id}:${JSON.stringify(host.remote)}`}
+              key={host.id}
               host={host}
             />
           )}

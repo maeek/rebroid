@@ -11,6 +11,11 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 const pollMs = 15_000
 const connectingPollMs = 3000
 
+/** A host that is connecting or whose key the host has not accepted yet: the state that changes without any click. */
+const waitingForConnection = (host: VirtualMachineHost) =>
+  host.state.state === 'connecting' ||
+  (host.state.state === 'unreachable' && host.state.reason?.code === 'authentication-failed')
+
 /**
  * The hosts, from the server render first. While the feature is on, the live stream tells when a host's state moved
  * and the list is read again; the feature being off leaves the stream unavailable, so the list polls instead.
@@ -25,8 +30,7 @@ export const useLiveHosts = (
     queryKey: virtualMachineHostsQueryKey,
     queryFn: ({ signal }) => getBff<VirtualMachineHost[]>('/api/bff/virtual-machines/hosts', signal),
     initialData: initialHosts,
-    refetchInterval: query =>
-      query.state.data?.some(host => host.state.state === 'connecting') ? connectingPollMs : pollMs
+    refetchInterval: query => (query.state.data?.some(waitingForConnection) ? connectingPollMs : pollMs)
   })
   const consoles = useQuery({
     queryKey: hostConsolesQueryKey,

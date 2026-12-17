@@ -29,3 +29,14 @@ Done when: component tests cover both add steps, each host state, the local host
 - **Preview.** No fake libvirt backend exists in the orchestrator (only unit test worlds), so the pages are previewed on fixtures: `/skeleton-contract-test?editor=vm-hosts-{list,list-feature-off,host,host-key-changed,host-key-unavailable,host-local}` (`hosts-preview.tsx`). The add dialog's second step is covered by component tests, not screenshots, because submitting would call a Server Action.
 - Added a `hosts` search scope to the data grid workspace (`sharedUi.dataGrid.scopes`).
 
+
+## Revision
+
+The Hosts pages were reworked after first use (the first connection was unclear).
+
+- **Add host** is three steps with a labelled stepper: Details, Authorize, Connect. Details saves the host (that is when its key exists). Authorize says Rebroid signs in with a key, never a password, and that it goes in `~<user>/.ssh/authorized_keys`; it gives one idempotent shell command for that user, the raw line behind "Add the line by hand", an optional "Restrict by address" (`from=`), and the `sshd_config` block behind "Restrict this account further (optional)". Connect shows a live checklist (reach the host, check the host key, sign in with the key, open libvirt) read from the host state, a plain sentence per failure, what happens next, and Try now. It ends on a success state with Done, which opens the host page.
+- **Host page.** The Status section shows the same checklist while the host is not connected; the Access key section names the user and shows the same command; re-key keeps its meaning.
+- **Try now.** New orchestrator route `POST /virtual-machines/hosts/:hostId/reconnect` (`LibvirtHostConnection.reconnectNow`): skips the current backoff wait and the rejected-pending-key window, waits for that attempt to end, and returns the host. Rebroid still retries by itself, 1 to 30 s apart (not-yet-accepted new keys at most every 30 s); the UI polls every 3 s while a host waits for its key.
+- **Host key trust.** Trust on first use: the first attempt reads the key the host presents and pins it before authenticating, so a key the host has not accepted yet still pins. An expected fingerprint on Add pins it up front. A later mismatch is `host-key-changed`, shown with both fingerprints and an Accept action.
+- **Connection form** follows the settings pages: dirty tracking, field markers, the floating unsaved-changes bar with Save changes and Discard, the leave guard, save feedback, field errors inline and other failures as a toast.
+- **Preview.** `/skeleton-contract-test?editor=vm-hosts-{host-waiting-key,host-unreachable,host-connecting,host-disabled,add-details,add-authorize,add-connecting,add-waiting-key,add-unreachable,add-key-changed,add-connected}` besides the earlier variants.

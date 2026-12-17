@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
-import { createHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import { createHostAction, reconnectHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
@@ -12,7 +12,10 @@ import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
-vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({ createHostAction: vi.fn() }))
+vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
+  createHostAction: vi.fn(),
+  reconnectHostAction: vi.fn()
+}))
 vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
   VirtualMachineEventsProvider: ({ children }: { children: React.ReactNode }) => children
 }))
@@ -121,60 +124,113 @@ describe('adding a host', () => {
     return dialog
   }
   const created = { ...sshHost('lab-3', { state: 'connecting' }, {}, 'Lab 3'), ...hostKey }
+  const submit = (dialog: HTMLElement) =>
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host and continue' }))
+  const current = (dialog: HTMLElement) =>
+    within(dialog)
+      .getAllByRole('listitem', { hidden: true })
+      .find(item => item.hasAttribute('data-current'))
+      ?.getAttribute('data-step')
 
   it('asks for the connection details first and keeps the submit disabled until they are filled', async () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Add host' }))
     const dialog = await screen.findByRole('dialog')
+    expect(current(dialog)).toBe('details')
+    expect(within(dialog).getByText('Step 1 of 3: Details')).toBeInTheDocument()
     expect(within(dialog).getByLabelText(/^Port/)).toHaveValue(22)
-    expect(within(dialog).getByRole('button', { name: 'Add host' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Add host and continue' })).toBeDisabled()
     fireEvent.click(within(dialog).getByText('Advanced'))
     expect(within(dialog).getByLabelText('Call pool size')).toHaveValue(3)
     expect(within(dialog).getByLabelText('Expected host key fingerprint')).toBeInTheDocument()
   })
 
-  it('sends the details, then shows the key blocks and waits for the first connection', async () => {
+  it('sends the details, then says where the key goes and gives one command for the host', async () => {
     vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
     serverHosts = [...hosts, sshHost('lab-3', { state: 'connecting' }, {}, 'Lab 3')]
     renderPage()
     const dialog = await fill()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host' }))
+    submit(dialog)
 
-    await within(dialog).findByText('Waiting for the first connection')
+    await within(dialog).findByText('Authorize Rebroid on Lab 3')
     expect(createHostAction).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Lab 3', address: 'lab-3.example.com', username: 'root', port: 22, poolSize: 3 })
     )
-    expect(within(dialog).getByText('Authorize Rebroid on Lab 3')).toBeInTheDocument()
-    expect(within(dialog).getByLabelText('Public key')).toHaveValue(hostKey.publicKey)
+    expect(current(dialog)).toBe('authorize')
+    expect(dialog).toHaveTextContent('a key, never a password')
+    expect(dialog).toHaveTextContent('~root/.ssh/authorized_keys')
+    const command = within(dialog).getByLabelText('Run this on the host as root') as HTMLTextAreaElement
+    expect(command.value).toContain('mkdir -p ~/.ssh && chmod 700 ~/.ssh')
+    expect(command.value).toContain('grep -qxF --')
+    expect(command.value).toContain(hostKey.authorizedKey)
+    expect(within(dialog).getByRole('button', { name: 'Copy Run this on the host as root' })).toBeInTheDocument()
+    // The raw line, the public key and the sshd block stay behind their disclosures.
     expect(within(dialog).getByLabelText('authorized_keys line')).toHaveValue(hostKey.authorizedKey)
     expect(within(dialog).getByLabelText('sshd_config block')).toHaveValue(hostKey.suggestedSshdConfig)
-    expect(within(dialog).getByRole('button', { name: 'Copy Public key' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Copy authorized_keys line' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Copy sshd_config block' })).toBeInTheDocument()
+    expect(within(dialog).getByText('Restrict this account further (optional)')).toBeInTheDocument()
   })
 
-  it('reads the authorized_keys line again with the from addresses', async () => {
+  it('puts the from addresses into the line and the command', async () => {
     vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
     renderPage()
     const dialog = await fill()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host' }))
-    const from = await within(dialog).findByLabelText('From addresses')
+    submit(dialog)
+    const from = await within(dialog).findByLabelText('Restrict by address')
     fireEvent.change(from, { target: { value: '10.0.0.5' } })
     await waitFor(() =>
       expect(within(dialog).getByLabelText('authorized_keys line')).toHaveValue(
         `from="10.0.0.5" ${hostKey.authorizedKey}`
       )
     )
+    expect((within(dialog).getByLabelText('Run this on the host as root') as HTMLTextAreaElement).value).toContain(
+      'from="10.0.0.5"'
+    )
   })
 
-  it('says the host connected once the live state reaches connected', async () => {
+  it('moves to the connection step on request and goes back', async () => {
+    vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
+    serverHosts = [...hosts, sshHost('lab-3', { state: 'connecting' }, {}, 'Lab 3')]
+    renderPage()
+    const dialog = await fill()
+    submit(dialog)
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'I added the key' }))
+    expect(current(dialog)).toBe('connect')
+    expect(within(dialog).getByRole('list', { name: 'Connection progress' })).toBeInTheDocument()
+    expect(dialog).toHaveTextContent('Rebroid is connecting now.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Back' }))
+    expect(current(dialog)).toBe('authorize')
+  })
+
+  it('explains a key the host has not accepted and tries again on request', async () => {
+    vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
+    const waiting = sshHost(
+      'lab-3',
+      { state: 'unreachable', reason: { code: 'authentication-failed', message: 'x' } },
+      {},
+      'Lab 3'
+    )
+    serverHosts = [...hosts, waiting]
+    vi.mocked(reconnectHostAction).mockResolvedValue(actionOk(sshHost('lab-3', connectedState, {}, 'Lab 3')))
+    renderPage()
+    const dialog = await fill()
+    submit(dialog)
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'I added the key' }))
+    await within(dialog).findByText(/did not accept Rebroid's key for root/)
+    expect(dialog).toHaveTextContent('retries by itself')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Try now' }))
+    await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('lab-3'))
+  })
+
+  it('ends on a success state with Done once the host is connected', async () => {
     vi.mocked(createHostAction).mockResolvedValue(actionOk(created))
     serverHosts = [...hosts, sshHost('lab-3', connectedState, {}, 'Lab 3')]
     renderPage()
     const dialog = await fill()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host' }))
+    submit(dialog)
     await within(dialog).findByText('Host Lab 3 is connected.')
-    expect(within(dialog).queryByText('Waiting for the first connection')).toBeNull()
+    expect(current(dialog)).toBe('connect')
+    expect(within(dialog).getByRole('button', { name: 'Done' })).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'Try now' })).toBeNull()
   })
 
   it('keeps the form open with the failure when the host is refused', async () => {
@@ -183,8 +239,8 @@ describe('adding a host', () => {
     )
     renderPage()
     const dialog = await fill()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Add host' }))
+    submit(dialog)
     await within(dialog).findByText('A host named Lab 3 already exists.')
-    expect(within(dialog).queryByText('Waiting for the first connection')).toBeNull()
+    expect(current(dialog)).toBe('details')
   })
 })
