@@ -196,7 +196,20 @@ describe('shutdown in flight', () => {
     await runShutdown(result)
     act(() => vi.advanceTimersByTime(shutdownInFlightTimeoutMs))
     expect(result.current.shutdownInFlight(target)).toBe(false)
+    expect(result.current.shutdownExpired(target)).toBe(true)
     expect(machines()?.[0]?.state).toBe('running')
+  })
+
+  it('does not call a shutdown expired when the machine stopped or a new action ran', async () => {
+    const { result } = renderHook(() => useVirtualMachineActionRunner(), { wrapper })
+    await runShutdown(result)
+    expect(result.current.shutdownExpired(target)).toBe(false)
+    act(() => vi.advanceTimersByTime(shutdownInFlightTimeoutMs))
+    mocks.forceOff.mockResolvedValue(actionOk({ host, machine: summary('shutoff') }))
+    await act(async () => {
+      await result.current.run(target, 'force-off')
+    })
+    expect(result.current.shutdownExpired(target)).toBe(false)
   })
 
   it('does not start when the machine already stopped', async () => {

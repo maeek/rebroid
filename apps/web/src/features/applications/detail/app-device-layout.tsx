@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { IconChevronLeft, IconDeviceMobile } from '@tabler/icons-react'
+import { IconChevronLeft, IconDeviceDesktop, IconDeviceMobile } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -26,15 +26,37 @@ import { useSideViewerFits } from './use-side-viewer-fits'
 import type { AppDefinition } from '@/features/applications/domain/app-definition'
 import type { AppResourceView } from '@/shared/model/applications/app-resource-links'
 
-type WorkspaceView = AppResourceView | 'connection'
+type WorkspaceView = AppResourceView | 'connection' | (string & {})
 
 type MobilePane = 'device' | 'section'
+
+/** A machine that is not an Android device: its identity and the words the layout needs around its screen. */
+export type MachineLayoutIdentity = {
+  name: string
+  icon: ReactNode
+  status: ReactNode
+  labels: {
+    /** Names the group of section links. */
+    workspace: string
+    /** The phone button that opens the screen pane. */
+    viewer: string
+    viewerTitle: string
+    /** Names the screen pane. */
+    screen: string
+    /** The phone back button, given the section it returns to. */
+    back: string
+    /** The title in the screen pane's phone header. */
+    screenTitle: string
+  }
+}
 
 export const AppDeviceLayout = ({
   app,
   externalDevice,
   initialPane = 'section',
   liveScreenAvailable = false,
+  machine,
+  placement: forcedPlacement,
   children,
   viewer,
   view,
@@ -45,6 +67,10 @@ export const AppDeviceLayout = ({
   externalDevice?: { name: string; status: string }
   initialPane?: MobilePane
   liveScreenAvailable?: boolean
+  /** Another kind of machine, drawn in place of the device or app identity. */
+  machine?: MachineLayoutIdentity
+  /** Pins the screen's placement and hides the toggle. */
+  placement?: 'top'
   children: ReactNode
   viewer: ReactNode
   view: WorkspaceView
@@ -57,7 +83,7 @@ export const AppDeviceLayout = ({
   const isDesktop = useDesktopViewport()
   const panelId = useId()
   const [activePane, setActivePane] = useState({ view, initialPane, pane: initialPane })
-  const name = externalDevice?.name ?? app?.name
+  const name = externalDevice?.name ?? app?.name ?? machine?.name
   const changed = activePane.view !== view || activePane.initialPane !== initialPane
   const pane = changed ? initialPane : activePane.pane
   if (changed) setActivePane({ view, initialPane, pane })
@@ -71,7 +97,7 @@ export const AppDeviceLayout = ({
   const layoutRef = useRef<HTMLDivElement>(null)
   const sideFits = useSideViewerFits(layoutRef)
   // The saved placement is a preference; without room beside the content the viewer stacks on top regardless.
-  const stacked = placement === 'top' || !sideFits
+  const stacked = forcedPlacement === 'top' || placement === 'top' || !sideFits
 
   const selectPane = (next: MobilePane) => {
     if (next === pane) return
@@ -91,6 +117,11 @@ export const AppDeviceLayout = ({
     focusTarget.current?.focus({ preventScroll: true })
   }, [pane])
 
+  const viewerTitle =
+    machine?.labels.viewerTitle ?? t(liveScreenAvailable ? 'layout.openLiveScreen' : 'layout.viewDeviceStatus')
+  const workspaceLabel =
+    machine?.labels.workspace ?? t(externalDevice ? 'layout.deviceWorkspaceView' : 'layout.appWorkspaceView')
+
   const viewerButton = (
     <Button
       ref={deviceButton}
@@ -99,15 +130,22 @@ export const AppDeviceLayout = ({
       variant='ghost'
       className='min-h-11 gap-1.5 text-foreground lg:hidden [nav_&]:ps-0'
       aria-controls={`${panelId}-device`}
-      title={liveScreenAvailable ? t('layout.openLiveScreen') : t('layout.viewDeviceStatus')}
+      title={viewerTitle}
       disabled={loading}
       onClick={() => selectPane('device')}
     >
-      <IconDeviceMobile
-        aria-hidden
-        className='size-4 text-primary'
-      />
-      {t('layout.device')}
+      {machine ? (
+        <IconDeviceDesktop
+          aria-hidden
+          className='size-4 text-primary'
+        />
+      ) : (
+        <IconDeviceMobile
+          aria-hidden
+          className='size-4 text-primary'
+        />
+      )}
+      {machine ? machine.labels.viewer : t('layout.device')}
     </Button>
   )
 
@@ -126,7 +164,7 @@ export const AppDeviceLayout = ({
     >
       <PageBreadcrumbRow
         role='group'
-        aria-label={externalDevice ? t('layout.deviceWorkspaceView') : t('layout.appWorkspaceView')}
+        aria-label={workspaceLabel}
         className={cn(
           'col-start-1 row-start-1 mt-(--page-header-top-inset) px-(--page-inline-gutter) max-lg:gap-x-0 max-lg:[&_[data-workspace-search-controls]]:ms-2',
           pane === 'device' && 'max-lg:hidden'
@@ -148,6 +186,7 @@ export const AppDeviceLayout = ({
                   className='flex shrink-0'
                 >
                   {externalDevice && <ExternalDeviceArtwork />}
+                  {machine?.icon}
                   {app && (
                     <AppIcon
                       appName={app.name}
@@ -155,7 +194,7 @@ export const AppDeviceLayout = ({
                       className='size-6 text-3xs'
                     />
                   )}
-                  {!app && !externalDevice && <AppIconSkeleton className='size-6' />}
+                  {!app && !externalDevice && !machine && <AppIconSkeleton className='size-6' />}
                 </div>
                 <div className='flex min-w-0 flex-col'>
                   <h1
@@ -181,7 +220,8 @@ export const AppDeviceLayout = ({
                       className='text-2xs/3'
                     />
                   )}
-                  {!app && !externalDevice && <Skeleton className='h-3 w-10 max-w-full' />}
+                  {machine?.status}
+                  {!app && !externalDevice && !machine && <Skeleton className='h-3 w-10 max-w-full' />}
                 </div>
               </BreadcrumbItem>
             </BreadcrumbList>
@@ -195,7 +235,7 @@ export const AppDeviceLayout = ({
         <div className='hidden min-w-0 flex-1 lg:flex'>
           <AppResourceBreadcrumbs appName={name} />
         </div>
-        {sideFits ? (
+        {sideFits && !forcedPlacement ? (
           <div className='hidden min-h-(--page-header-control-size) shrink-0 items-center lg:flex'>
             <AppViewerPlacementButton
               placement={placement}
@@ -215,12 +255,18 @@ export const AppDeviceLayout = ({
                 variant='ghost'
                 size='icon-md'
                 className={pageBackButtonClassName}
-                aria-label={t('layout.backTo', { view: t(`views.${view}`) })}
+                aria-label={
+                  machine
+                    ? machine.labels.back
+                    : t('layout.backTo', { view: t(`views.${view as AppResourceView | 'connection'}`) })
+                }
                 onClick={() => selectPane('section')}
               >
                 <IconChevronLeft aria-hidden />
               </Button>
-              <h1 className='min-w-0 flex-1 truncate text-sm font-medium'>{name ?? t('layout.device')}</h1>
+              <h1 className='min-w-0 flex-1 truncate text-sm font-medium'>
+                {name ?? machine?.labels.screenTitle ?? t('layout.device')}
+              </h1>
             </div>
             <div
               ref={setHeaderSlot}
@@ -244,7 +290,7 @@ export const AppDeviceLayout = ({
       </div>
       <aside
         id={`${panelId}-device`}
-        aria-label={t('layout.androidDevice')}
+        aria-label={machine ? machine.labels.screen : t('layout.androidDevice')}
         className={cn(
           'app-device-pane col-start-1 row-start-3 flex min-w-0 items-start justify-center px-4',
           pane === 'section' && 'max-lg:hidden',

@@ -1,0 +1,423 @@
+// @vitest-environment jsdom
+
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  forceOffVirtualMachineAction,
+  setVirtualMachineAutostartAction,
+  setVirtualMachineKeyboardLayoutAction,
+  setUpVirtualMachineConsoleAction,
+  shutdownVirtualMachineAction,
+  updateVirtualMachineDetailsAction
+} from '@/server/orchestrator/virtual-machines/actions/machine-actions'
+import { rememberRecentAppAction } from '@/server/recent-apps/actions'
+import { actionOk } from '@/shared/actions/action-result'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
+import { previewAccounts, previewDetail, previewList } from '../admin/raw-machines-preview'
+import { MachinePageClient, type MachinePageProps } from './machine-page-client'
+import { machineViewsFor } from './machine-page-entry'
+import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+
+vi.mock('@/hooks/use-toast', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/hooks/use-toast')>()),
+  toast: vi.fn(),
+  toastFailure: vi.fn()
+}))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/machines/vm/local/x',
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams()
+}))
+vi.mock('@/server/recent-apps/actions', () => ({ rememberRecentAppAction: vi.fn() }))
+vi.mock('@/server/orchestrator/virtual-machines/actions/adoption-actions', () => ({
+  adoptVirtualMachineAction: vi.fn(),
+  assignVirtualMachineOwnerAction: vi.fn(),
+  releaseVirtualMachineAction: vi.fn()
+}))
+vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
+  startVirtualMachineAction: vi.fn(),
+  resumeVirtualMachineAction: vi.fn(),
+  shutdownVirtualMachineAction: vi.fn(),
+  forceOffVirtualMachineAction: vi.fn(),
+  pauseVirtualMachineAction: vi.fn(),
+  rebootVirtualMachineAction: vi.fn(),
+  resetVirtualMachineAction: vi.fn(),
+  setVirtualMachineAutostartAction: vi.fn(),
+  updateVirtualMachineDetailsAction: vi.fn(),
+  setUpVirtualMachineConsoleAction: vi.fn(),
+  setVirtualMachineKeyboardLayoutAction: vi.fn()
+}))
+// The player has its own specs; here it only has to be on the page.
+vi.mock('../console/vm-console', () => ({
+  VmConsole: ({ fullPageHref }: { fullPageHref?: string }) => (
+    <div
+      data-testid='console'
+      data-full-page={fullPageHref}
+    />
+  )
+}))
+
+const { hostId, uuid } = previewDetail.machine
+
+beforeEach(() => {
+  vi.mocked(rememberRecentAppAction).mockResolvedValue([])
+})
+const admin = virtualMachineAbilities({}, true)
+const viewerOnly = virtualMachineAbilities({ 'virtual-machines:view': true }, false)
+
+const renderPage = (props: Partial<MachinePageProps> & { abilities?: VirtualMachineAbilities } = {}) => {
+  const abilities = props.abilities ?? admin
+  return render(
+    <MachinePageClient
+      detail={previewDetail}
+      abilities={abilities}
+      views={machineViewsFor(abilities, abilities === admin)}
+      view='overview'
+      isAdmin={abilities === admin}
+      accounts={previewAccounts}
+      live={false}
+      {...props}
+    />,
+    { wrapper: QueryClientWrapper }
+  )
+}
+
+const withState = (state: VirtualMachineDetailRead['machine']['state']): VirtualMachineDetailRead => ({
+  ...previewDetail,
+  machine: { ...previewDetail.machine, state, stateReason: state === 'shutoff' ? 'shutdown' : 'booted' }
+})
+
+describe('machine views by ability', () => {
+  it('lists every section for an administrator', () => {
+    expect(machineViewsFor(admin, true)).toEqual(['overview', 'console', 'hardware', 'activity', 'settings'])
+  })
+
+  it('lists only the overview for an account that may only view', () => {
+    expect(machineViewsFor(viewerOnly, false)).toEqual(['overview'])
+  })
+
+  it('adds the sections each permission opens', () => {
+    const abilities = virtualMachineAbilities(
+      {
+        'virtual-machines:view': true,
+        'virtual-machines:open-console': true,
+        'virtual-machines:view-backend-details': true,
+        'virtual-machines:change-autostart': true
+      },
+      false
+    )
+    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'console', 'hardware', 'settings'])
+  })
+})
+
+describe('machine page frame', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('puts the console in the page with the full page link, and no placement toggle', () => {
+    renderPage()
+    expect(screen.getByTestId('console')).toHaveAttribute('data-full-page', `/viewer/vm/${hostId}/${uuid}`)
+    expect(screen.queryByRole('radio', { name: /side/i })).toBeNull()
+    // The phone breadcrumb and the page heading each carry the name; CSS shows one of them.
+    expect(screen.getAllByRole('heading', { level: 1, name: 'Build server' })).toHaveLength(2)
+    expect(screen.getAllByText('Running').length).toBeGreaterThan(0)
+  })
+
+  it('links each section from the tabs, in order', () => {
+    renderPage()
+    const tabs = screen.getByRole('navigation', { name: 'Machine sections' })
+    const links = within(tabs).getAllByRole('link')
+    expect(links.map(link => link.textContent)).toEqual(['Overview', 'Console', 'Hardware', 'Activity', 'Settings'])
+    expect(links[0]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}`)
+    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=settings`)
+  })
+
+  it('shows a notice instead of the console without the console permission', () => {
+    renderPage({ abilities: viewerOnly })
+    expect(screen.queryByTestId('console')).toBeNull()
+    expect(screen.getByText('No console access')).toBeVisible()
+  })
+
+  it('says when the requested section is not available', () => {
+    renderPage({ abilities: viewerOnly, viewUnavailable: true })
+    expect(screen.getByText('That section is not available for this machine.')).toBeVisible()
+  })
+
+  it('shows the host notice when the host stopped answering', () => {
+    renderPage({ detail: { ...previewDetail, host: { ...previewList.hosts[1], hostId } } })
+    expect(screen.getByText(/States are from/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Shut down' })).toBeNull()
+  })
+})
+
+describe('power menu', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('shuts down a running machine and shows Shutting down until it stops', async () => {
+    vi.mocked(shutdownVirtualMachineAction).mockResolvedValue(
+      actionOk({ host: previewDetail.host, machine: previewDetail.machine })
+    )
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
+    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith(hostId, uuid))
+    await waitFor(() => expect(screen.getAllByText('Shutting down').length).toBeGreaterThan(0))
+  })
+
+  it('offers Start for a stopped machine', () => {
+    renderPage({ detail: withState('shutoff') })
+    expect(screen.getByRole('button', { name: 'Start' })).toBeVisible()
+  })
+
+  it('asks before forcing off, and runs it after confirming', async () => {
+    vi.mocked(forceOffVirtualMachineAction).mockResolvedValue(
+      actionOk({ host: previewDetail.host, machine: withState('shutoff').machine })
+    )
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'More machine actions' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off…' }))
+    expect(forceOffVirtualMachineAction).not.toHaveBeenCalled()
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('Unsaved data in the guest is lost.')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
+    await waitFor(() => expect(forceOffVirtualMachineAction).toHaveBeenCalledWith(hostId, uuid))
+  })
+
+  it('links Open full page from the menu', async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'More machine actions' }))
+    expect(await screen.findByRole('menuitem', { name: 'Open full page' })).toHaveAttribute(
+      'href',
+      `/viewer/vm/${hostId}/${uuid}`
+    )
+  })
+
+  it('shows no power controls without any power permission', () => {
+    renderPage({ abilities: viewerOnly })
+    expect(screen.queryByRole('button', { name: 'Shut down' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'More machine actions' })).toBeNull()
+  })
+})
+
+describe('Overview tab', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('shows state, sizing, firmware, host, owner, tags and note for an administrator', () => {
+    renderPage()
+    const overview = screen.getByRole('region', { name: 'Overview' })
+    expect(within(overview).getByText('8 GB')).toBeVisible()
+    expect(within(overview).getByText('UEFI')).toBeVisible()
+    expect(within(overview).getByText('Local')).toBeVisible()
+    expect(within(overview).getByText('Ada Lovelace')).toBeVisible()
+    expect(within(overview).getByText('ci')).toBeVisible()
+    expect(within(overview).getByText('Nightly builds run here.')).toBeVisible()
+    expect(within(overview).getByRole('button', { name: 'Edit' })).toBeVisible()
+    expect(within(overview).getByRole('button', { name: 'Change owner' })).toBeVisible()
+  })
+
+  it('hides the owner row, Edit and Change owner with the minimal abilities', () => {
+    renderPage({ abilities: viewerOnly, accounts: [], isAdmin: false })
+    const overview = screen.getByRole('region', { name: 'Overview' })
+    expect(within(overview).queryByText('Owner')).toBeNull()
+    expect(within(overview).queryByRole('button', { name: 'Edit' })).toBeNull()
+    expect(within(overview).queryByRole('button', { name: 'Change owner' })).toBeNull()
+    expect(within(overview).getByText('Nightly builds run here.')).toBeVisible()
+  })
+})
+
+describe('edit dialog', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  const open = async () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    return screen.findByRole('dialog', { name: 'Edit machine' })
+  }
+
+  it('starts from the stored details with Save off until something changes', async () => {
+    const dialog = await open()
+    expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveValue('Build server')
+    expect(within(dialog).getByRole('radio', { name: 'Ubuntu' })).toBeChecked()
+    expect(within(dialog).getByText('ci')).toBeVisible()
+    expect(within(dialog).getByRole('textbox', { name: 'Note' })).toHaveValue('Nightly builds run here.')
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('saves only what changed and closes', async () => {
+    vi.mocked(updateVirtualMachineDetailsAction).mockResolvedValue(
+      actionOk({
+        hostId,
+        uuid,
+        ownerUserId: 'ada',
+        tags: ['ci', 'linux', 'qa'],
+        note: 'Nightly builds run here.',
+        displayName: 'Builder',
+        icon: 'ubuntu'
+      })
+    )
+    const dialog = await open()
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), { target: { value: 'Builder' } })
+    const tags = within(dialog).getByPlaceholderText('Add another')
+    fireEvent.change(tags, { target: { value: 'qa' } })
+    fireEvent.keyDown(tags, { key: 'Enter' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(() =>
+      expect(updateVirtualMachineDetailsAction).toHaveBeenCalledWith(hostId, uuid, {
+        displayName: 'Builder',
+        tags: ['ci', 'linux', 'qa']
+      })
+    )
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit machine' })).toBeNull())
+  })
+
+  it('refuses a note over the limit', async () => {
+    const dialog = await open()
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Note' }), { target: { value: 'x'.repeat(2001) } })
+    expect(within(dialog).getByText('The note can be at most 2000 characters.')).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Note' }), { target: { value: 'x'.repeat(2000) } })
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+
+  it('refuses a name over the limit', async () => {
+    const dialog = await open()
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Name' }), { target: { value: 'n'.repeat(65) } })
+    expect(within(dialog).getByText('The name can be at most 64 characters.')).toBeVisible()
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  it('refuses a tag over the length limit and a twenty-first tag', async () => {
+    const dialog = await open()
+    const tags = within(dialog).getByPlaceholderText('Add another')
+    fireEvent.change(tags, { target: { value: 't'.repeat(33) } })
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('A tag can be at most 32 characters.')
+    fireEvent.keyDown(tags, { key: 'Enter' })
+    expect(within(dialog).queryByRole('button', { name: /^Remove tag t+/ })).toBeNull()
+    fireEvent.change(tags, { target: { value: '' } })
+    for (let index = 0; index < 19; index++) {
+      fireEvent.change(tags, { target: { value: `t${index}` } })
+      fireEvent.keyDown(tags, { key: 'Enter' })
+    }
+    fireEvent.change(tags, { target: { value: 'one-too-many' } })
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('A machine can have at most 20 tags.')
+    fireEvent.keyDown(tags, { key: 'Enter' })
+    expect(within(dialog).getAllByRole('button', { name: /^Remove tag/ })).toHaveLength(20)
+  })
+
+  it('removes a tag with its button', async () => {
+    const dialog = await open()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove tag ci' }))
+    expect(within(dialog).queryByText('ci')).toBeNull()
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+})
+
+describe('Console tab', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('shows readiness, clipboard and the keyboard layout, and changes the layout', async () => {
+    vi.mocked(setVirtualMachineKeyboardLayoutAction).mockResolvedValue(actionOk({ keyboardLayout: 'de' }))
+    renderPage({ view: 'console' })
+    const readiness = screen.getByRole('region', { name: 'Console readiness' })
+    expect(within(readiness).getByText('Ready')).toBeVisible()
+    expect(within(readiness).getByText('Guest agent connected')).toBeVisible()
+    expect(within(readiness).queryByRole('button', { name: 'Set up console' })).toBeNull()
+    fireEvent.click(screen.getByRole('combobox', { name: 'Keyboard layout' }))
+    const german = await screen.findByRole('option', { name: 'German' })
+    fireEvent.pointerDown(german, { pointerType: 'mouse' })
+    fireEvent.click(german)
+    await waitFor(() => expect(setVirtualMachineKeyboardLayoutAction).toHaveBeenCalledWith(hostId, uuid, 'de'))
+  })
+
+  it('offers console setup when it is needed, and says when it applies', async () => {
+    vi.mocked(setUpVirtualMachineConsoleAction).mockResolvedValue(actionOk({ appliesAt: 'next-start' }))
+    renderPage({
+      view: 'console',
+      detail: {
+        ...previewDetail,
+        console: { ...previewDetail.console, vnc: { state: 'setup-required', reason: 'no-vnc', hasPassword: null } }
+      }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Set up console' }))
+    await waitFor(() => expect(setUpVirtualMachineConsoleAction).toHaveBeenCalledWith(hostId, uuid))
+    expect(await screen.findByText('Console setup saved')).toBeVisible()
+  })
+
+  it('shows readiness without setup or layout controls to an account that may only open the console', () => {
+    const abilities = virtualMachineAbilities(
+      { 'virtual-machines:view': true, 'virtual-machines:open-console': true },
+      false
+    )
+    renderPage({
+      view: 'console',
+      abilities,
+      detail: {
+        ...previewDetail,
+        console: { ...previewDetail.console, vnc: { state: 'setup-required', reason: 'no-vnc', hasPassword: null } }
+      }
+    })
+    expect(screen.getByRole('region', { name: 'Console readiness' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Set up console' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Keyboard layout' })).toBeNull()
+  })
+})
+
+describe('Hardware tab', () => {
+  it('shows disks, interfaces, graphics and the XML', () => {
+    renderPage({
+      view: 'hardware',
+      xml: { xml: { host: previewDetail.host, xml: '<domain><name>build</name></domain>' } }
+    })
+    const hardware = screen.getByRole('region', { name: 'Hardware' })
+    expect(within(hardware).getByText('vda')).toBeVisible()
+    expect(within(hardware).getByText('52:54:00:ab:cd:ef')).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Domain XML XML' })).toHaveTextContent('<name>build</name>')
+  })
+
+  it('says why there is no XML without failing the tab', () => {
+    renderPage({ view: 'hardware', xml: { failed: true } })
+    expect(screen.getByText('The XML could not be loaded')).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Hardware' })).toBeVisible()
+  })
+
+  it('explains hidden hardware and XML when backend details are not permitted', () => {
+    const { disks, interfaces, graphics, ...summary } = previewDetail.machine
+    void disks
+    void interfaces
+    void graphics
+    renderPage({ view: 'hardware', detail: { ...previewDetail, machine: summary }, xml: { restricted: true } })
+    expect(screen.getByText(/Hardware details need the permission/)).toBeVisible()
+    expect(screen.getByText(/The XML needs the permission/)).toBeVisible()
+  })
+})
+
+describe('Activity tab', () => {
+  it('shows the activity the server rendered', () => {
+    renderPage({ view: 'activity', activity: <div data-testid='activity'>Activity table</div> })
+    expect(screen.getByTestId('activity')).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Overview' })).toBeNull()
+  })
+})
+
+describe('Settings tab', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('switches autostart', async () => {
+    vi.mocked(setVirtualMachineAutostartAction).mockResolvedValue(
+      actionOk({ host: previewDetail.host, machine: { ...previewDetail.machine, autostart: false } })
+    )
+    renderPage({ view: 'settings' })
+    const toggle = screen.getByRole('switch', { name: 'Autostart' })
+    expect(toggle).toBeChecked()
+    fireEvent.click(toggle)
+    await waitFor(() => expect(setVirtualMachineAutostartAction).toHaveBeenCalledWith(hostId, uuid, false))
+  })
+
+  it('does not change autostart while the host does not answer', () => {
+    renderPage({
+      view: 'settings',
+      detail: { ...previewDetail, host: { ...previewList.hosts[1], hostId } }
+    })
+    expect(screen.getByRole('switch', { name: 'Autostart' })).toHaveAttribute('aria-disabled', 'true')
+  })
+})

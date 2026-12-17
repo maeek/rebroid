@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import ExternalDeviceLayout from '@/app/(protected)/(standard)/machines/external/layout'
+import VirtualMachinePage from '@/app/(protected)/(standard)/machines/vm/[hostId]/[uuid]/page'
 import ExternalAdbPage from '@/app/(protected)/(standard)/platform/external-adb/page'
 import OcrPage from '@/app/(protected)/(standard)/platform/ocr/page'
 import FirewallPage from '@/app/(protected)/(standard)/security/firewall/page'
@@ -15,6 +16,7 @@ import { NetworksPageEntry } from '@/features/virtual-machines/admin/networks-pa
 import { RawMachinesPageEntry } from '@/features/virtual-machines/admin/raw-machines-page-entry'
 import { StoragePoolsPageEntry } from '@/features/virtual-machines/admin/storage-pools-page-entry'
 import { VolumesPageEntry } from '@/features/virtual-machines/admin/volumes-page-entry'
+import { VirtualMachinePageEntry } from '@/features/virtual-machines/machine/machine-page-entry'
 import { orchestratorSettingsClient } from '@/server/orchestrator/settings/client'
 import type { FeatureFlagState } from '@/shared/contracts/feature-flags'
 
@@ -25,6 +27,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('@/server/orchestrator/settings/client', () => ({ orchestratorSettingsClient: { getFeatures: vi.fn() } }))
 vi.mock('next/server', () => ({ connection: vi.fn() }))
+vi.mock('@/features/virtual-machines/machine/machine-page-entry', () => ({ VirtualMachinePageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/raw-machines-page-entry', () => ({ RawMachinesPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/networks-page-entry', () => ({ NetworksPageEntry: () => null }))
 vi.mock('@/features/virtual-machines/admin/storage-pools-page-entry', () => ({ StoragePoolsPageEntry: () => null }))
@@ -47,6 +50,18 @@ describe('feature-gated routes', () => {
     ['External ADB', ExternalAdbPage, ExternalAdbPageEntry, 'feature.external-devices', 'android-apps', 'stop_active'],
     ['Firewall', FirewallPage, FirewallPageEntry, 'feature.firewall', 'network-policy', 'block_new'],
     ['OCR perception', OcrPage, OcrPageEntry, 'feature.ocr', 'automations', 'block_new'],
+    [
+      'Virtual machine page',
+      () =>
+        VirtualMachinePage({
+          params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }),
+          searchParams: Promise.resolve({})
+        }),
+      VirtualMachinePageEntry,
+      'feature.virtual-machines',
+      'virtual-machines',
+      'block_new'
+    ],
     [
       'Raw virtual machines',
       RawMachinesPage,

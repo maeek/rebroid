@@ -207,7 +207,7 @@ class PreviewRfbSocket extends EventTarget {
 
 const frameSent = new WeakSet<PreviewRfbSocket>()
 
-type PreviewState =
+export type PreviewState =
   'connected' | 'view-only' | 'automation' | 'automation-blocked' | 'stopped' | 'setup' | 'idle' | 'revoked'
 
 const session = (state: PreviewState): ConsoleSession => ({
@@ -236,7 +236,16 @@ const blockFor = (state: PreviewState) => {
 }
 
 /** The console player against an in-browser guest, for browser previews and Playwright. */
-export const ConsolePlayerPreview = ({ state, fullPage = false }: { state: PreviewState; fullPage?: boolean }) => {
+export const ConsolePlayerPreview = ({
+  state,
+  fullPage = false,
+  embedded = false
+}: {
+  state: PreviewState
+  fullPage?: boolean
+  /** The player alone, for a page that provides the room around it. */
+  embedded?: boolean
+}) => {
   const props: Partial<ConsolePlayerProps> = {
     block: blockFor(state),
     blockDetail: state === 'setup' ? 'The machine has no VNC graphics.' : undefined,
@@ -249,9 +258,12 @@ export const ConsolePlayerPreview = ({ state, fullPage = false }: { state: Previ
       viewerInput: state === 'automation-blocked' ? 'block' : 'allow'
     }
   }
+  let frameClassName = 'mx-auto max-w-5xl p-4'
+  if (fullPage) frameClassName = 'h-dvh'
+  else if (embedded) frameClassName = 'w-full'
   return (
     <TooltipProvider>
-      <div className={fullPage ? 'h-dvh' : 'mx-auto max-w-5xl p-4'}>
+      <div className={frameClassName}>
         <ConsolePlayer
           createSession={() => {
             installPreviewSocket(state)
@@ -261,7 +273,7 @@ export const ConsolePlayerPreview = ({ state, fullPage = false }: { state: Previ
           clipboard={{ state: 'agent-connected', reason: null }}
           capabilities={{ control: state !== 'view-only', clipboard: state !== 'view-only' }}
           keyboardLayout='pl'
-          fullPageHref={fullPage ? undefined : '/viewer/vm/preview/preview'}
+          fullPageHref={fullPage ? undefined : '/viewer/vm/local/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'}
           fill={fullPage}
           {...props}
         />

@@ -15,7 +15,8 @@ export type ActivityFilterEntry = {
 
 export type ActivityEventsTableProps = {
   loading?: boolean
-  application?: { id: string; name: string; href?: string }
+  /** The resource the table is scoped to; `resourceType` is a device unless set. */
+  application?: { id: string; name: string; href?: string; resourceType?: string }
   result: AuditEventPage
   filters: AuditFilterValues
   sorting: AuditEventSort[]

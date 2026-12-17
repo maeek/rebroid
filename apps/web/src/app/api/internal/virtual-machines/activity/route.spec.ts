@@ -81,7 +81,7 @@ describe('virtual machine activity from the orchestrator', () => {
       category: 'virtual_machine',
       action: 'virtual_machine.start',
       resourceType: 'virtual_machine',
-      resourceId: 'a0000000-0000-4000-8000-000000000002',
+      resourceId: 'host-1/a0000000-0000-4000-8000-000000000002',
       resourceLabel: 'db',
       outcome: 'success',
       details: {

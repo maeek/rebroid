@@ -720,5 +720,92 @@
     "page": {
       "title": "{name} console"
     }
+  },
+  "machine": {
+    "header": {
+      "host": "Host {name}",
+      "menu": "More machine actions",
+      "openFullPage": "Open full page"
+    },
+    "layout": {
+      "sections": "Machine sections",
+      "console": "Console",
+      "openConsole": "Open the console",
+      "backTo": "Back to {view}",
+      "machine": "Machine"
+    },
+    "views": {
+      "overview": "Overview",
+      "console": "Console",
+      "hardware": "Hardware",
+      "activity": "Activity",
+      "settings": "Settings"
+    },
+    "viewUnavailable": "That section is not available for this machine.",
+    "noConsole": {
+      "title": "No console access",
+      "description": "Your account cannot open this machine's console."
+    },
+    "shutdownStuck": {
+      "title": "The shutdown has not finished",
+      "description": "The guest did not stop within two minutes. The machine is still running."
+    },
+    "loadFailureTitle": "Could not load the machine",
+    "loadFailureDescription": "The orchestrator did not answer. Try again.",
+    "backToMachines": "Back to Machines",
+    "overview": {
+      "title": "Overview",
+      "edit": "Edit",
+      "changeOwner": "Change owner",
+      "unowned": "Unowned"
+    },
+    "details": {
+      "title": "Edit machine",
+      "description": "The name, icon, tags and note are stored in Rebroid. The machine's libvirt definition is not changed.",
+      "name": "Name",
+      "nameDescription": "Leave it empty to show the libvirt name, {name}.",
+      "nameTooLong": "The name can be at most {max} characters.",
+      "icon": "Icon",
+      "tags": "Tags",
+      "tagsDescription": "Up to {count} tags of up to {length} characters. Press Enter or a comma to add one.",
+      "tagsPlaceholder": "Add a tag",
+      "tagsMore": "Add another",
+      "removeTag": "Remove tag {tag}",
+      "tagProblem": {
+        "tooLong": "A tag can be at most 32 characters.",
+        "tooMany": "A machine can have at most 20 tags."
+      },
+      "note": "Note",
+      "noteTooLong": "The note can be at most {max} characters.",
+      "noteCount": "{count} of {max}",
+      "submit": "Save",
+      "pending": "Saving",
+      "failed": "The details were not saved"
+    },
+    "console": {
+      "setupSaved": "Console setup saved",
+      "setupAppliesAtNextStart": "The running machine applies it at its next start.",
+      "settingUp": "Setting up",
+      "keyboardLayoutTitle": "Keyboard",
+      "keyboardLayoutDescription": "The layout the console uses to type into the guest.",
+      "keyboardLayout": "Keyboard layout",
+      "keyboardLayoutHint": "Applies to keys typed in the console.",
+      "layouts": {
+        "us": "English (US)",
+        "gb": "English (UK)",
+        "de": "German",
+        "fr": "French",
+        "es": "Spanish",
+        "it": "Italian",
+        "pl": "Polish",
+        "se": "Swedish",
+        "ch-de": "Swiss German"
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "autostart": "Autostart",
+      "autostartDescription": "Start the machine when its host starts."
+    }
   }
 }

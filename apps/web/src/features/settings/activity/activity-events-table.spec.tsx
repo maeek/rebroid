@@ -141,6 +141,26 @@ describe('audit log workspace', () => {
     expect(exportUrl.searchParams.get('resourceId')).toBe('app-reports')
   })
 
+  it('scopes a virtual machine tab by its resource type and `<hostId>/<uuid>` id', () => {
+    render(
+      <ActivityEventsTable
+        {...previewActivityProps}
+        application={{
+          id: 'lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+          name: 'Build server',
+          href: '/machines/vm/lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+          resourceType: 'virtual_machine'
+        }}
+      />
+    )
+    const exportUrl = new URL(
+      screen.getByRole('link', { name: 'Export CSV' }).getAttribute('href')!,
+      'https://example.test'
+    )
+    expect(exportUrl.searchParams.get('resourceType')).toBe('virtual_machine')
+    expect(exportUrl.searchParams.get('resourceId')).toBe('lab-1/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01')
+  })
+
   it('does not mistake the fixed app scope for a user filter in empty activity', () => {
     render(
       <ActivityEventsTable

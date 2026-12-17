@@ -33,7 +33,7 @@ export const useActivityQuery = ({
   const basePath = application
     ? (application.href ?? `/machines/android/${encodeURIComponent(application.id)}`)
     : '/security/audit-log'
-  const appScope = application ? { resourceType: 'device', resourceId: application.id } : {}
+  const appScope = application ? { resourceType: application.resourceType ?? 'device', resourceId: application.id } : {}
 
   const paramsFor = (query: ActivityQuery) =>
     compactActivityParams({
