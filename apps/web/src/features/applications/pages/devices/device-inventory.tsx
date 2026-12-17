@@ -16,6 +16,7 @@ import { useAppsListController } from '@/features/applications/list/components/u
 import { managedDeviceSearchArtwork, externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search'
 import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
+import { connectExternalDeviceHref, newMachineHref } from '@/shared/model/machines/machine-kinds'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DeviceGallery, DeviceGalleryTile } from '@/shared/ui/app-icon/device-gallery'
 import { DataGridSelectionBar } from '@/shared/ui/data-grid/data-grid-selection-bar'
@@ -184,8 +185,8 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
   const hasInventory = hasApps || (external?.devices.length ?? 0) > 0
   const firstUse = !hasInventory && !unavailable
   let emptyDescription = t('empty.description')
-  if (add?.href === '/machines/new/android') emptyDescription = t('empty.descriptionAny')
-  else if (add?.href.endsWith('kind=managed')) emptyDescription = t('empty.descriptionManaged')
+  if (add?.href === newMachineHref) emptyDescription = t('empty.descriptionAny')
+  else if (add && add.href !== connectExternalDeviceHref) emptyDescription = t('empty.descriptionManaged')
   else if (add) emptyDescription = t('empty.descriptionExternal')
   const resetFilters = (includeSearch = false) => {
     const url = new URL(window.location.href)
@@ -481,7 +482,7 @@ export function DeviceInventory({ managed, external, externalError, openedAt }: 
                             ratio: 'compact' as const,
                             node: (
                               <AddDeviceTile
-                                href='/machines/new/android?kind=managed'
+                                href='/machines/new/android'
                                 label={t('addTile.managed')}
                               />
                             )

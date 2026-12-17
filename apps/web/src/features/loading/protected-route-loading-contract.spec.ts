@@ -9,6 +9,7 @@ const renderableRoutes = [
   '(standard)/admin/apk-review',
   '(standard)/apks',
   '(standard)/machines/android/[slug]',
+  '(standard)/machines/new',
   '(standard)/machines/new/android',
   '(standard)/machines/(inventory)',
   '(standard)/machines/external/[id]',

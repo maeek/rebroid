@@ -6,13 +6,18 @@ import { useTranslations } from 'next-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { focusRingClassName, panelSurfaceClassName } from '@/components/ui/surface'
 import { cn } from '@/lib/utils'
+import { type MachineKindId } from '@/shared/model/machines/machine-kinds'
 import { ConnectDeviceLink } from '@/shared/ui/device-frame/connect-device-link'
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateIllustration } from '@/shared/ui/state-illustration'
 import artwork from './virtual-device-artwork.module.css'
 
-const paths = [{ kind: 'managed' }, { kind: 'external' }] as const
+const paths = [
+  { id: 'android', kind: 'managed' },
+  { id: 'external', kind: 'external' }
+] as const satisfies readonly { id: MachineKindId; kind: string }[]
+const defaultKinds: readonly MachineKindId[] = ['android', 'external']
 
 const cardClass = cn(
   panelSurfaceClassName,
@@ -61,13 +66,20 @@ const AddDeviceChooserLink = ({ kind, children }: { kind: (typeof paths)[number]
     <ConnectDeviceLink {...props} />
   ) : (
     <Link
-      href={`/machines/new/android?kind=${kind}`}
+      href='/machines/new/android'
       {...props}
     />
   )
 }
 
-export const AddDeviceChooser = ({ loading = false }: { loading?: boolean }) => {
+/** The New chooser: one card per machine kind the account can start now. */
+export const AddDeviceChooser = ({
+  loading = false,
+  kinds = defaultKinds
+}: {
+  loading?: boolean
+  kinds?: readonly MachineKindId[]
+}) => {
   const t = useTranslations('applications.devices')
   return (
     <StandardPage>
@@ -82,61 +94,63 @@ export const AddDeviceChooser = ({ loading = false }: { loading?: boolean }) => 
           role='group'
           className='grid w-full max-w-[68rem] gap-3 sm:grid-cols-2 sm:gap-5'
         >
-          {paths.map(path =>
-            loading ? (
-              <div
-                key={path.kind}
-                className={cardClass}
-                aria-hidden='true'
-              >
-                <div className={artworkClass}>
-                  <Skeleton className='aspect-[7/4] w-full max-w-48 rounded-control' />
+          {paths
+            .filter(path => kinds.includes(path.id))
+            .map(path =>
+              loading ? (
+                <div
+                  key={path.kind}
+                  className={cardClass}
+                  aria-hidden='true'
+                >
+                  <div className={artworkClass}>
+                    <Skeleton className='aspect-[7/4] w-full max-w-48 rounded-control' />
+                  </div>
+                  <div className='grid gap-2'>
+                    <Skeleton className='h-5 w-36 max-w-full' />
+                    <Skeleton className='h-4 w-full' />
+                    <Skeleton className='h-4 w-2/3' />
+                  </div>
+                  <Skeleton className='size-4' />
                 </div>
-                <div className='grid gap-2'>
-                  <Skeleton className='h-5 w-36 max-w-full' />
-                  <Skeleton className='h-4 w-full' />
-                  <Skeleton className='h-4 w-2/3' />
-                </div>
-                <Skeleton className='size-4' />
-              </div>
-            ) : (
-              <AddDeviceChooserLink
-                key={path.kind}
-                kind={path.kind}
-              >
-                <span className={artworkClass}>
-                  <span className='block w-full min-w-0 max-w-72'>
-                    {path.kind === 'managed' ? (
-                      <VirtualDeviceArtwork />
-                    ) : (
-                      <StateIllustration
-                        kind='external-devices'
-                        size='page'
-                      />
-                    )}
+              ) : (
+                <AddDeviceChooserLink
+                  key={path.kind}
+                  kind={path.kind}
+                >
+                  <span className={artworkClass}>
+                    <span className='block w-full min-w-0 max-w-72'>
+                      {path.kind === 'managed' ? (
+                        <VirtualDeviceArtwork />
+                      ) : (
+                        <StateIllustration
+                          kind='external-devices'
+                          size='page'
+                        />
+                      )}
+                    </span>
                   </span>
-                </span>
-                <span className='grid min-w-0 gap-1'>
-                  <strong
-                    id={`add-device-${path.kind}`}
-                    className='font-medium sm:text-lg'
-                  >
-                    {t(`chooser.${path.kind}.title`)}
-                  </strong>
-                  <span
-                    id={`add-device-${path.kind}-description`}
-                    className='text-sm leading-5 text-foreground-muted'
-                  >
-                    {t(`chooser.${path.kind}.description`)}
+                  <span className='grid min-w-0 gap-1'>
+                    <strong
+                      id={`add-device-${path.kind}`}
+                      className='font-medium sm:text-lg'
+                    >
+                      {t(`chooser.${path.kind}.title`)}
+                    </strong>
+                    <span
+                      id={`add-device-${path.kind}-description`}
+                      className='text-sm leading-5 text-foreground-muted'
+                    >
+                      {t(`chooser.${path.kind}.description`)}
+                    </span>
                   </span>
-                </span>
-                <IconChevronRight
-                  aria-hidden
-                  className='size-4 text-foreground-muted group-hover:text-foreground'
-                />
-              </AddDeviceChooserLink>
-            )
-          )}
+                  <IconChevronRight
+                    aria-hidden
+                    className='size-4 text-foreground-muted group-hover:text-foreground'
+                  />
+                </AddDeviceChooserLink>
+              )
+            )}
         </div>
       </PageContent>
     </StandardPage>

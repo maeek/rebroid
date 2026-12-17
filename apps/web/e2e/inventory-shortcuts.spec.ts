@@ -353,7 +353,7 @@ test('overview recent shortcuts preserve visit order and handle empty or unavail
   await expect(shortcuts.first()).toHaveAttribute('href', '/machines/android/recent-2')
   await expect(shortcuts.nth(1)).toContainText('Inventory worker')
   // Recent machines stand as phone frames, the same tiles as the Devices page, with Add device last.
-  await expect(recent.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/machines/new/android')
+  await expect(recent.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/machines/new')
   for (const width of [320, 390, 768, 820, 1024, 1440, 2048]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)

@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
+import { connectExternalDeviceHref, newMachineHref } from '@/shared/model/machines/machine-kinds'
 import { useAppStatusLabel, useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { inventoryChoices, type DeviceActionId, type InventoryDevice, type PackageMatch } from './inventory-model'
 import type { addDeviceAction } from '@/shared/model/applications/add-device-action'
@@ -32,8 +33,8 @@ export function useInventoryText() {
       packageMatch: (match: PackageMatch | null) => (match ? t(`packageMatch.${match.field}`, match) : null),
       action: (action: DeviceActionId) => t(`action.${action}`),
       addDevice: (add: NonNullable<ReturnType<typeof addDeviceAction>>) => {
-        if (add.href === '/machines/new/android') return t('add.any')
-        return add.href.endsWith('kind=managed') ? t('add.managed') : t('add.external')
+        if (add.href === newMachineHref) return t('add.any')
+        return add.href === connectExternalDeviceHref ? t('add.external') : t('add.managed')
       },
       choices: {
         source: choices('source'),

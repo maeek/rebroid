@@ -984,14 +984,14 @@
       "quickAction": "{action} — {name}"
     },
     "chooser": {
-      "title": "Add device",
-      "options": "Device setup options",
+      "title": "New machine",
+      "options": "Machine kinds",
       "managed": {
-        "title": "Create virtual device",
-        "description": "Start a new Android environment managed by Rebroid. You can choose an APK to install."
+        "title": "Android device",
+        "description": "Create a managed Android environment in Rebroid. You can choose an APK to install."
       },
       "external": {
-        "title": "Connect existing device",
+        "title": "External device",
         "description": "Register an Android phone or VM you already have, then verify its connection."
       }
     }

@@ -519,7 +519,7 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
   }
   const apps = sidebar.getByRole('link', { name: 'All machines', exact: true })
   await expect(apps).toHaveAttribute('href', '/machines')
-  await expect(sidebar.getByRole('link', { name: 'New machine' })).toHaveAttribute('href', '/machines/new/android')
+  await expect(sidebar.getByRole('link', { name: 'New machine' })).toHaveAttribute('href', '/machines/new')
   if (await page.evaluate(() => matchMedia('(pointer: fine)').matches)) {
     const hint = page.locator('[data-slot="navigation-hint"]').filter({ hasText: 'All machines' })
     await apps.hover()
