@@ -4,8 +4,7 @@ import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
 type MachineSummary = OrchestratorApiSchemas['MachineSummaryDto']
 
 /** The id of a state's label, translated as `sharedUi.machineState.state.<id>`. */
-type VirtualMachineStateKey =
-  'running' | 'paused' | 'stopped' | 'crashed' | 'suspended' | 'shuttingDown' | 'unknown'
+type VirtualMachineStateKey = 'running' | 'paused' | 'stopped' | 'crashed' | 'suspended' | 'shuttingDown' | 'unknown'
 
 /** The reasons a paused machine can show, translated as `sharedUi.machineState.reason.<id>`. */
 const pausedReasons = [
