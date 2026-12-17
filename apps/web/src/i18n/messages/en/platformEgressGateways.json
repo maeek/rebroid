@@ -20,7 +20,7 @@
   "page": {
     "section": "Networking",
     "title": "Egress gateways",
-    "description": "Route device internet traffic through VPN containers you already run.",
+    "description": "Route device internet traffic through VPN containers you already run. It covers virtual devices only, not virtual machines.",
     "loadFailureTitle": "Unable to load egress gateways",
     "loadFailureDescription": "Try again in a moment. If the runtime service stays offline, check System health."
   },

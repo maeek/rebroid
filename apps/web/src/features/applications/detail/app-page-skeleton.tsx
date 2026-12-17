@@ -25,6 +25,8 @@ import { AppLogsLoading } from '@/features/applications/viewer/logs/app-logs-con
 import { RuntimeToolsPanelLoading } from '@/features/applications/viewer/tools/runtime-tools-panel/runtime-tools-panel-loading'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
 import { fullPermissions } from '@/shared/permissions/permissions'
+import { AppDeviceLayout } from '@/shared/ui/device-page/app-device-layout'
+import { AppResourceLayout, AppResourceOverviewLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import {
@@ -34,10 +36,8 @@ import {
   SettingsSection,
   SettingsSections
 } from '@/shared/ui/settings/settings-layout'
-import { AppDeviceLayout } from './app-device-layout'
 import { AppLoadingDisplayContext } from './app-loading-display-context'
 import { AppConfigurationSummary } from './app-resource-home'
-import { AppResourceLayout, AppResourceOverviewLayout } from './app-resource-layout'
 import { AppResourceNavigation } from './app-resource-navigation'
 import { AppViewerPaneLayout } from './app-viewer-pane'
 import type { DisplaySize } from '@/features/applications/viewer/display/display-viewer-surfaces'

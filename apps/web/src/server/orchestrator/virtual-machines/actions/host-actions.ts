@@ -17,9 +17,9 @@ import type {
 
 const hostId = routeResourceId
 const hostName = z.string().trim().min(1).max(80)
-const address = z.string().trim().min(1).max(255).regex(/^\S+$/, 'The address cannot contain spaces.')
+const address = z.string().trim().min(1).max(255).regex(/^\S+$/)
 const port = z.number().int().min(1).max(65_535)
-const username = z.string().trim().min(1).max(64).regex(/^\S+$/, 'The user cannot contain spaces.')
+const username = z.string().trim().min(1).max(64).regex(/^\S+$/)
 const poolSize = z.number().int().min(1).max(4)
 const fingerprint = z.string().trim().min(1).max(200)
 

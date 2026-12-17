@@ -110,7 +110,7 @@
     "restore_requires_supervisor": "This deployment cannot restore from the console. Use the command-line restore against a stopped stack.",
     "upstream_error": "A platform service is unavailable. Try again, or ask a platform administrator to check service health.",
     "unavailable": "A platform service is unavailable. Try again, or ask a platform administrator to check service health.",
-    "open_machine_quota_exceeded": "Open machine limit reached.",
+    "open_machine_quota_exceeded": "Open machine limit reached. Running devices count towards it.",
     "console_unavailable_state": "The console is not available in the machine's current state.",
     "console_setup_required": "The machine needs console setup before its console can open.",
     "console_restart_required": "Console setup applies at the machine's next start.",
@@ -127,5 +127,11 @@
     "alreadyRegistered": "This device is already registered.",
     "notFound": "External device not found.",
     "connectionChanged": "Check the current device connection and verification details."
+  },
+  "virtualMachines": {
+    "consoleAuthorizationChanged": "Console authorization changed. Refresh and try again.",
+    "consoleAccessUpdating": "Console access is being updated. Try again shortly.",
+    "consoleSessionUnavailable": "The console session is not available.",
+    "hostNotFound": "Host not found."
   }
 }

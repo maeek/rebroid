@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
 import { virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { connectedState, hostKey, localHost, sshHost } from './host-fixtures'
 import { hostPublicKeyQueryKey, virtualMachineHostsQueryKey } from './host-model'
@@ -103,7 +102,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
     variant as 'host' | 'host-key-changed' | 'host-key-unavailable' | 'host-local'
   ]
   return (
-    <ConsoleShellPreview>
+    <>
       <QueryClientProvider client={client}>
         {hostId ? (
           <HostPageClient
@@ -118,6 +117,6 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
           />
         )}
       </QueryClientProvider>
-    </ConsoleShellPreview>
+    </>
   )
 }

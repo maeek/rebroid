@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { ActionResultError } from '@/shared/actions/action-result'
 import { ConsolePlayer, type ConsolePlayerProps } from './console-player'
-import { consoleHeightKey, consoleScalingKey, resetConsolePreferencesForTests } from './console-preferences'
-import { FakeConsoleSocket } from './console-test-socket'
+import { consoleHeightKey, consoleScalingKey } from './console-preferences'
+import { FakeConsoleSocket } from './console-socket.test-support'
 import type { ConsoleSession } from './console-session'
 
 class ResizeObserverStub {
@@ -71,7 +71,6 @@ beforeEach(() => {
   FakeConsoleSocket.reset()
   vi.stubGlobal('WebSocket', FakeConsoleSocket)
   window.localStorage.clear()
-  resetConsolePreferencesForTests()
 })
 
 afterEach(() => {
@@ -165,6 +164,32 @@ describe('ConsolePlayer connection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
     await connected(player)
     expect(createSession).toHaveBeenCalledTimes(2)
+  })
+
+  it('stays disconnected when a mint that was cancelled resolves', async () => {
+    let resolve: (value: ConsoleSession) => void = () => undefined
+    const createSession = vi.fn(
+      () =>
+        new Promise<ConsoleSession>(done => {
+          resolve = done
+        })
+    )
+    renderPlayer({ createSession })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await act(async () => resolve(session()))
+    expect(screen.getByText('The console is disconnected.')).toBeInTheDocument()
+    expect(FakeConsoleSocket.instances).toHaveLength(0)
+  })
+
+  it('aborts the mint when disconnecting', async () => {
+    let signal: AbortSignal | undefined
+    const createSession = vi.fn((given: AbortSignal) => {
+      signal = given
+      return new Promise<ConsoleSession>(() => undefined)
+    })
+    renderPlayer({ createSession })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(signal?.aborted).toBe(true)
   })
 
   it('disconnects from the toolbar', async () => {

@@ -157,6 +157,16 @@ describe('POST console sessions', () => {
     expect(client.createConsoleSession).not.toHaveBeenCalled()
   })
 
+  it('checks the account before a malformed machine', async () => {
+    vi.mocked(getCurrentUserContext).mockRejectedValue(
+      new PublicActionError('Sign in to continue.', { code: 'unauthenticated', status: 401 })
+    )
+    expect((await mint({ hostId, uuid: 'not-a-uuid' })).status).toBe(401)
+    signInAs('user-1', permissionMap('virtual-machines:view'))
+    expect((await mint({ hostId, uuid: 'not-a-uuid' })).status).toBe(403)
+    expect(client.createConsoleSession).not.toHaveBeenCalled()
+  })
+
   it('rejects a malformed machine before calling the orchestrator', async () => {
     expect((await mint({ hostId, uuid: 'not-a-uuid' })).status).toBe(400)
     expect(client.createConsoleSession).not.toHaveBeenCalled()

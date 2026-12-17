@@ -17,7 +17,8 @@ import {
   startVirtualMachineAction,
   updateVirtualMachineDetailsAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
-import { ActionResultError, type ActionResult } from '@/shared/actions/action-result'
+import { actionError, ActionResultError, type ActionResult } from '@/shared/actions/action-result'
+import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import type {
   VirtualMachineActionResponse,
@@ -52,8 +53,6 @@ const lifecycleActions = {
 
 const keyOf = ({ hostId, uuid }: VirtualMachineTarget) => `${hostId}/${uuid}`
 
-const stoppedStates = new Set<string>(['shutoff', 'crashed'])
-
 const isTarget = (target: VirtualMachineTarget) => (machine: VirtualMachineTarget) =>
   machine.hostId === target.hostId && machine.uuid === target.uuid
 
@@ -80,6 +79,7 @@ export const useVirtualMachineActionRunner = () => {
   const [busy, setBusy] = useState<ReadonlyMap<string, VirtualMachineRequest>>(new Map())
   const [shuttingDown, setShuttingDown] = useState<ReadonlySet<string>>(new Set())
   const [expired, setExpired] = useState<ReadonlySet<string>>(new Set())
+  const requests = useRef(new Set<string>())
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
   const pendingShutdowns = useRef(new Map<string, VirtualMachineTarget>())
 
@@ -130,7 +130,7 @@ export const useVirtualMachineActionRunner = () => {
       const list = queryClient.getQueryData<VirtualMachineList>(virtualMachineListQueryKey)
       for (const [key, target] of pendingShutdowns.current) {
         const machine = list?.machines.find(isTarget(target))
-        if (machine && stoppedStates.has(machine.state)) endShutdown(key)
+        if (machine && isVirtualMachineOff(machine.state)) endShutdown(key)
       }
     })
   }, [endShutdown, queryClient])
@@ -151,6 +151,10 @@ export const useVirtualMachineActionRunner = () => {
       onSuccess: (data: T) => void
     ) => {
       const key = keyOf(target)
+      // The controls disable while a request runs; a caller that skips them does not start an overlapping one.
+      if (requests.current.has(key))
+        return actionError({ message: 'A request for this machine is still running.', code: 'conflict' })
+      requests.current.add(key)
       clearExpired(key)
       setBusy(current => new Map(current).set(key, request))
       try {
@@ -159,6 +163,7 @@ export const useVirtualMachineActionRunner = () => {
         else failure.toast(t(`failure.${request}`), new ActionResultError(result.error))
         return result
       } finally {
+        requests.current.delete(key)
         setBusy(current => {
           const next = new Map(current)
           next.delete(key)
@@ -195,7 +200,7 @@ export const useVirtualMachineActionRunner = () => {
           () => lifecycleActions[action](target.hostId, target.uuid),
           response => {
             applyResponse(response)
-            if (action === 'shutdown' && !stoppedStates.has(response.machine.state)) beginShutdown(target)
+            if (action === 'shutdown' && !isVirtualMachineOff(response.machine.state)) beginShutdown(target)
             else endShutdown(keyOf(target))
           }
         ),

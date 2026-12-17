@@ -22,16 +22,18 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { formatBytes } from '@/lib/format-bytes'
+import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
-} from '../confirm-virtual-machine-action-dialog'
+} from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import {
   allFilter,
   filterRawMachines,
@@ -46,8 +48,7 @@ import {
   unownedFilter,
   type RawMachineFilters
 } from './raw-machine-model'
-import { VirtualMachineStateBadge } from './use-machine-state-badge'
-import type { useVirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
+import type { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import type {
   HostReadStatus,
   VirtualMachineLifecycleAction,
@@ -264,9 +265,10 @@ export const RawMachinesGrid = ({
         },
         cell: ({ row }) => (
           <VirtualMachineStateBadge
-            machine={row.original}
-            inFlightShutdown={runner.shutdownInFlight(row.original)}
-            stale={hostIsStale(hosts, row.original.hostId)}
+            state={virtualMachineState(row.original, {
+              inFlightShutdown: runner.shutdownInFlight(row.original),
+              stale: hostIsStale(hosts, row.original.hostId)
+            })}
           />
         )
       },

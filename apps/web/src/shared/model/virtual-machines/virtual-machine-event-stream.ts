@@ -10,6 +10,10 @@ export type VirtualMachineStreamStatus = 'connecting' | 'live' | 'reconnecting' 
 const firstBackoffMs = 1_500
 const maxBackoffMs = 30_000
 const hiddenPauseMs = 5 * 60_000
+/** A socket that closes sooner than this after its snapshot counts as a failed attempt, not a clean close. */
+const stableAfterMs = 2_000
+/** The orchestrator sends a heartbeat every 15 s; a socket silent for three intervals is half-open. */
+const silenceLimitMs = 45_000
 const deniedCodes = new Set(['unauthenticated', 'forbidden', 'not_found'])
 const deniedStatuses = new Set([401, 403, 404])
 
@@ -40,9 +44,11 @@ export type VirtualMachineStreamOptions = {
 }
 
 /**
- * One live subscription: mints a token, opens the socket and keeps it open. A close after the snapshot mints
- * again at once; an error or a close before the snapshot backs off from 1.5 s to 30 s. It stops when the BFF
- * answers 401, 403 or 404, and pauses after five minutes in a hidden tab until the tab is visible again.
+ * One live subscription: mints a token, opens the socket and keeps it open. A clean close of a socket that stayed
+ * up for two seconds after its snapshot mints again at once; an error, a silent socket (no message for 45 s,
+ * heartbeats included), a close before the snapshot and a close right after it back off from 1.5 s to 30 s. It
+ * stops when the BFF answers 401, 403 or 404, and pauses after five minutes in a hidden tab until the tab is
+ * visible again.
  */
 export const startVirtualMachineStream = ({
   mint,
@@ -55,6 +61,7 @@ export const startVirtualMachineStream = ({
   let socket: WebSocket | null = null
   let retry: ReturnType<typeof setTimeout> | undefined
   let hiddenTimer: ReturnType<typeof setTimeout> | undefined
+  let silence: ReturnType<typeof setTimeout> | undefined
   let backoff = firstBackoffMs
   let hasConnected = false
   let paused = false
@@ -70,6 +77,7 @@ export const startVirtualMachineStream = ({
   const teardown = () => {
     run.abort()
     clearTimeout(retry)
+    clearTimeout(silence)
     const connection = socket
     socket = null
     connection?.close()
@@ -103,6 +111,7 @@ export const startVirtualMachineStream = ({
     if (signal.aborted) return
     let received = false
     let failed = false
+    let liveAt = 0
     let connection: WebSocket
     try {
       connection = createSocket(grant.streamUrl)
@@ -111,15 +120,38 @@ export const startVirtualMachineStream = ({
       return
     }
     socket = connection
+    const closed = () => {
+      if (socket !== connection) return
+      clearTimeout(silence)
+      socket = null
+      const stable = received && Date.now() - liveAt >= stableAfterMs
+      if (stable) backoff = firstBackoffMs
+      if (stable && !failed) void connect()
+      else {
+        setStatus(hasConnected ? 'reconnecting' : 'connecting')
+        scheduleRetry()
+      }
+    }
+    const watchSilence = () => {
+      clearTimeout(silence)
+      silence = setTimeout(() => {
+        if (socket !== connection) return
+        failed = true
+        connection.close()
+        closed()
+      }, silenceLimitMs)
+    }
+    watchSilence()
     connection.onmessage = message => {
       if (socket !== connection) return
+      watchSilence()
       const parsed = readMessage(message.data)
       const event = parsed?.type === 'event' ? parsed.event : undefined
       if (!event) return
       if (!received && event.kind !== 'snapshot') return
       if (event.kind === 'snapshot') {
         received = true
-        backoff = firstBackoffMs
+        liveAt = Date.now()
         const reconnected = hasConnected
         hasConnected = true
         setStatus('live')
@@ -132,15 +164,7 @@ export const startVirtualMachineStream = ({
     connection.onerror = () => {
       failed = true
     }
-    connection.onclose = () => {
-      if (socket !== connection) return
-      socket = null
-      if (received && !failed) void connect()
-      else {
-        setStatus(hasConnected ? 'reconnecting' : 'connecting')
-        scheduleRetry()
-      }
-    }
+    connection.onclose = closed
   }
 
   const onVisibility = () => {

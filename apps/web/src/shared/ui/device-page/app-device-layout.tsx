@@ -6,9 +6,6 @@ import { useTranslations } from 'next-intl'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { AppIconSkeleton } from '@/features/applications/components/app-icon-skeleton'
-import { MobileViewerHeaderSlot } from '@/features/applications/viewer/display/display-viewer-shell/mobile-viewer-header-slot'
-import { DisplayViewerVisibility } from '@/features/applications/viewer/display/display-viewer-visibility'
 import { useBackLayer } from '@/hooks/use-back-layer'
 import { useDesktopViewport } from '@/hooks/use-desktop-viewport'
 import { cn } from '@/lib/utils'
@@ -19,11 +16,14 @@ import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
 import { PageBreadcrumbRow, PageHomeLink, pageBackButtonClassName } from '@/shared/ui/page/page-breadcrumbs'
+import { AppIconSkeleton } from './app-icon-skeleton'
 import { AppResourceBreadcrumbs } from './app-resource-breadcrumbs'
 import { AppViewerPlacementButton } from './app-viewer-placement-button'
+import { DisplayViewerVisibility } from './display-viewer-visibility'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from './mobile-device-action-slot'
+import { MobileViewerHeaderSlot } from './mobile-viewer-header-slot'
 import { useSideViewerFits } from './use-side-viewer-fits'
-import type { AppDefinition } from '@/features/applications/domain/app-definition'
+import type { AndroidApplicationLifecycleStage, AndroidApplicationStatus } from '@/shared/contracts/application'
 import type { AppResourceView } from '@/shared/model/applications/app-resource-links'
 
 type WorkspaceView = AppResourceView | 'connection' | (string & {})
@@ -63,7 +63,12 @@ export const AppDeviceLayout = ({
   contained = false,
   loading = false
 }: {
-  app?: Pick<AppDefinition, 'name' | 'icon' | 'status' | 'lifecycleStage'>
+  app?: {
+    name: string
+    icon: string | null
+    status: AndroidApplicationStatus
+    lifecycleStage: AndroidApplicationLifecycleStage
+  }
   externalDevice?: { name: string; status: string }
   initialPane?: MobilePane
   liveScreenAvailable?: boolean

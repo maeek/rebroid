@@ -13,14 +13,16 @@ import { Section } from '@/components/ui/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { formatBytes } from '@/lib/format-bytes'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
+import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
+import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { CodeViewer } from '@/shared/ui/code-viewer'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { ConsoleReadinessSection, HardwareSection } from '../admin/raw-machine-sections'
-import { VirtualMachineStateBadge } from '../admin/use-machine-state-badge'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
-import type { RawMachineXml } from '../admin/raw-machine-page-client'
-import type { VirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
+import type { RawMachineXml } from '../admin/raw-machine-model'
+import type { VirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import type {
   HostReadStatus,
   VirtualMachineConsoleInfo,
@@ -30,18 +32,6 @@ import type {
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 
 type Machine = VirtualMachineDetailRead['machine']
-
-const keyboardLayouts = [
-  'us',
-  'gb',
-  'de',
-  'fr',
-  'es',
-  'it',
-  'pl',
-  'se',
-  'ch-de'
-] as const satisfies readonly VirtualMachineKeyboardLayout[]
 
 const firmwareKey = (firmware: Machine['firmware']) => {
   if (!firmware) return 'unknown'
@@ -79,9 +69,7 @@ export const MachineOverviewSection = ({
       label: tIdentity('state'),
       value: (
         <VirtualMachineStateBadge
-          machine={machine}
-          inFlightShutdown={inFlightShutdown}
-          stale={host.stale}
+          state={virtualMachineState(machine, { inFlightShutdown: inFlightShutdown, stale: host.stale })}
         />
       )
     },

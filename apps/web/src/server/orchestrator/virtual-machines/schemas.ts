@@ -1,5 +1,6 @@
 import { machineIconKeys } from '@rebroid/core/machines/icons'
 import { z } from 'zod'
+import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { contractObject } from '../response-schema'
 import type {
   HostReadStatus,
@@ -125,7 +126,7 @@ export const machineAnnotationSchema = contractObject<VirtualMachineAnnotation>(
   icon: z.enum(machineIconKeys).nullable()
 })
 
-const keyboardLayout = z.enum(['us', 'gb', 'de', 'fr', 'es', 'it', 'pl', 'se', 'ch-de'])
+const keyboardLayout = z.enum(keyboardLayouts)
 
 export const consoleSetupResultSchema = contractObject<VirtualMachineConsoleSetupResult>()({
   appliesAt: z.enum(['next-start', 'already'])

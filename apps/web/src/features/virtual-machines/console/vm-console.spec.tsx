@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
-vi.mock('@/features/virtual-machines/use-virtual-machine-action-runner', () => ({
+vi.mock('@/hooks/use-virtual-machine-action-runner', () => ({
   useVirtualMachineActionRunner: () => ({
     run: mocks.run,
     setUpConsole: mocks.setUpConsole,

@@ -10,8 +10,8 @@ import { AppViewerHeading } from '@/features/applications/viewer/components/head
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { mayUseEgressGateways, showsEgressRoute } from '@/shared/permissions/network'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { EditorPage } from '@/shared/ui/page/editor-page'
-import { AppResourceLayout } from './app-resource-layout'
 import { AppResourceNavigation } from './app-resource-navigation'
 import { useApplicationViewerApp } from './application-viewer-context'
 

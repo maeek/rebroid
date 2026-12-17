@@ -133,6 +133,12 @@ export const ConsolePlayer = ({
     )
   }, [createSession])
 
+  // Cancel and Disconnect also end a mint still in flight, so it cannot reconnect once it resolves.
+  const stop = () => {
+    attempt.current?.abort()
+    setPhase({ kind: 'disconnected' })
+  }
+
   const connect = () => {
     setPhase({ kind: 'minting' })
     begin()
@@ -282,7 +288,7 @@ export const ConsolePlayer = ({
         onScaling={setScaling}
         onToggleFullscreen={toggleFullscreen}
         onKeyboard={() => keyboard.current?.focus()}
-        onDisconnect={() => setPhase({ kind: 'disconnected' })}
+        onDisconnect={stop}
       />
       {automation?.active ? (
         <Notice
@@ -315,7 +321,7 @@ export const ConsolePlayer = ({
               scope='grid'
               kind='loading'
               title={t('state.connecting.title')}
-              actions={[{ label: t('actions.cancel'), onClick: () => setPhase({ kind: 'disconnected' }) }]}
+              actions={[{ label: t('actions.cancel'), onClick: stop }]}
             />
           </div>
         ) : null}

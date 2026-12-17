@@ -7,9 +7,9 @@ import { appResourceHref, type AppResourceView } from '@/shared/model/applicatio
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { resolveAppDiagnosticsAccess } from '@/shared/permissions/applications'
 import { canConfigureEgress } from '@/shared/permissions/network'
+import { MobileDeviceViewerButton } from '@/shared/ui/device-page/mobile-device-action-slot'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 import { useAiAgentAvailable } from './ai-agent-availability'
-import { MobileDeviceViewerButton } from './mobile-device-action-slot'
 import type { PermissionMap } from '@/shared/permissions/permissions'
 
 const appTabs = [

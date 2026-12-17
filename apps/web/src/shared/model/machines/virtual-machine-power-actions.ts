@@ -32,10 +32,17 @@ export const virtualMachinePowerActions = (
   abilities: PowerAbilities
 ): VirtualMachineLifecycleAction[] => actionsByState[state].filter(action => abilities[requiredAbility[action]])
 
-/** Whether a machine is on, so a bulk Shut down applies to it. */
-export const isVirtualMachineRunning = (state: VirtualMachineSummary['state']) =>
-  state === 'running' || state === 'blocked'
+type MachineState = VirtualMachineSummary['state']
 
-/** Whether a bulk Start applies: a machine that is off. */
-export const isVirtualMachineStartable = (state: VirtualMachineSummary['state']) =>
-  state === 'shutoff' || state === 'crashed'
+/** Whether the guest is executing: the machine a console reconnects to and a bulk Shut down applies to. */
+export const isVirtualMachineRunning = (state: MachineState) => state === 'running' || state === 'blocked'
+
+/** Whether the machine is powered on in any form, so Force off can end a shutdown that does not finish. */
+export const isVirtualMachineOn = (state: MachineState) =>
+  isVirtualMachineRunning(state) || state === 'paused' || state === 'shutting-down'
+
+/** Whether the machine is off: a shutdown has finished, and a bulk Start applies. */
+export const isVirtualMachineOff = (state: MachineState) => state === 'shutoff' || state === 'crashed'
+
+/** Whether the machine is off, or asleep in a suspended state, and has no screen to show. */
+export const isVirtualMachineInactive = (state: MachineState) => isVirtualMachineOff(state) || state === 'suspended'

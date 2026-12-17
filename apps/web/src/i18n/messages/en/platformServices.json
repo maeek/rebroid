@@ -25,7 +25,7 @@
     },
     "firewall": {
       "title": "Firewall agent",
-      "description": "Network access policy enforcement.",
+      "description": "Network access policy enforcement. It covers virtual devices only, not virtual machines.",
       "summary": "Network policy reconciliation"
     }
   },

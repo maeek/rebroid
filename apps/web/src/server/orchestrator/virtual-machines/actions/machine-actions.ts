@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { runSafeAction } from '@/server/actions/safe-action'
 import { parseActionInput } from '@/server/actions/validated-action'
 import { routeResourceId } from '@/server/http/route-input'
+import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
@@ -18,8 +19,6 @@ import type {
 } from '@/shared/contracts/virtual-machines'
 
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
-
-const keyboardLayouts = ['us', 'gb', 'de', 'fr', 'es', 'it', 'pl', 'se', 'ch-de'] as const
 
 const metadataInput = target.extend({
   details: z
@@ -54,8 +53,8 @@ const lifecycle = {
 const runLifecycle = (action: VirtualMachineLifecycleAction, hostId: string, uuid: string) =>
   runSafeAction<VirtualMachineActionResponse>(
     async () => {
-      const input = parseActionInput(target, { hostId, uuid })
       const { caller, maxOpenMachines } = await authorizeVirtualMachines(lifecycle[action].requirement)
+      const input = parseActionInput(target, { hostId, uuid })
       return client.runAction(caller, input.hostId, input.uuid, action, maxOpenMachines)
     },
     { fallbackMessage: lifecycle[action].failure }
@@ -83,8 +82,8 @@ export const resumeVirtualMachineAction = async (hostId: string, uuid: string) =
 export const setVirtualMachineAutostartAction = async (hostId: string, uuid: string, enabled: boolean) =>
   runSafeAction<VirtualMachineActionResponse>(
     async () => {
-      const input = parseActionInput(autostartInput, { hostId, uuid, enabled })
       const { caller } = await authorizeVirtualMachines('changeAutostart')
+      const input = parseActionInput(autostartInput, { hostId, uuid, enabled })
       return client.setAutostart(caller, input.hostId, input.uuid, input.enabled)
     },
     { fallbackMessage: 'Could not change autostart.' }
@@ -98,8 +97,8 @@ export const updateVirtualMachineDetailsAction = async (
 ) =>
   runSafeAction<VirtualMachineAnnotation>(
     async () => {
-      const input = parseActionInput(metadataInput, { hostId, uuid, details })
       const { caller } = await authorizeVirtualMachines('editDetails')
+      const input = parseActionInput(metadataInput, { hostId, uuid, details })
       return client.updateMetadata(caller, input.hostId, input.uuid, input.details)
     },
     { fallbackMessage: 'Could not save the machine details.' }
@@ -109,8 +108,8 @@ export const updateVirtualMachineDetailsAction = async (
 export const setUpVirtualMachineConsoleAction = async (hostId: string, uuid: string) =>
   runSafeAction<VirtualMachineConsoleSetupResult>(
     async () => {
-      const input = parseActionInput(target, { hostId, uuid })
       const { caller } = await authorizeVirtualMachines('configureConsole')
+      const input = parseActionInput(target, { hostId, uuid })
       return client.setUpConsole(caller, input.hostId, input.uuid)
     },
     { fallbackMessage: 'Could not set up the console.' }
@@ -123,8 +122,8 @@ export const setVirtualMachineKeyboardLayoutAction = async (
 ) =>
   runSafeAction<VirtualMachineConsoleSettings>(
     async () => {
-      const input = parseActionInput(keyboardLayoutInput, { hostId, uuid, keyboardLayout })
       const { caller } = await authorizeVirtualMachines('configureConsole')
+      const input = parseActionInput(keyboardLayoutInput, { hostId, uuid, keyboardLayout })
       return client.setKeyboardLayout(caller, input.hostId, input.uuid, input.keyboardLayout)
     },
     { fallbackMessage: 'Could not change the keyboard layout.' }

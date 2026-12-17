@@ -1,7 +1,7 @@
 import { unstable_rethrow } from 'next/navigation'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { readMachineXml } from '@/server/orchestrator/virtual-machines/reads'
-import type { RawMachineXml } from './admin/raw-machine-page-client'
+import type { RawMachineXml } from './admin/raw-machine-model'
 
 /** The domain XML, or the reason there is none: a failed read never fails the page. */
 export const loadMachineXml = async (hostId: string, uuid: string): Promise<RawMachineXml> => {

@@ -17,6 +17,7 @@ describe('workspace destinations', () => {
   it('orders the authorized operator tasks before administration', () => {
     const admin = { ...operator, isPlatformAdmin: true, canBrowseApks: true, canManageWorkflows: true }
     expect(workspaceDestinations(admin, true, labels).map(item => item.href)).toEqual([
+      '/',
       '/machines',
       '/registry',
       '/automations',
@@ -26,8 +27,9 @@ describe('workspace destinations', () => {
       '/machines',
       '/automations'
     ])
-    expect(workspaceDestinations(operator, true, labels).map(item => item.href)).toEqual(['/machines'])
+    expect(workspaceDestinations(operator, true, labels).map(item => item.href)).toEqual(['/', '/machines'])
     expect(workspaceDestinations(admin, true, labels).map(item => item.name)).toEqual([
+      'Overview',
       'Machines',
       'Registry',
       'Workflows',
@@ -37,6 +39,7 @@ describe('workspace destinations', () => {
   it('preserves active-run inspection and delegated APK review', () => {
     const reviewer = { ...operator, canReviewApks: true, canInspectRuns: true }
     expect(workspaceDestinations(reviewer, false, labels).map(item => item.href)).toEqual([
+      '/',
       '/machines',
       '/registry',
       '/automations/runs/active',

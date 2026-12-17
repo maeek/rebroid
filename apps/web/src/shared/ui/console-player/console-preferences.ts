@@ -23,11 +23,13 @@ const read = (key: string) => {
   }
 }
 
+/** Whether the browser kept the value. Storage can be blocked or full, and the preference then lasts for this page only. */
 const write = (key: string, value: string) => {
   try {
     window.localStorage.setItem(key, value)
+    return true
   } catch {
-    // Storage can be blocked or full; the preference then lasts for this page only.
+    return false
   }
 }
 
@@ -62,12 +64,6 @@ const subscribe = (onChange: () => void) => {
   }
 }
 
-/** Forgets what this page remembered while storage was unavailable. */
-export const resetConsolePreferencesForTests = () => {
-  memoryHeight = null
-  memoryScaling = null
-}
-
 const notify = () => {
   for (const listener of listeners) listener()
 }
@@ -80,8 +76,7 @@ export const useConsoleHeight = () => {
     () => defaultConsoleHeight
   )
   const setHeight = (next: number) => {
-    memoryHeight = Math.round(next)
-    storeConsoleHeight(next)
+    memoryHeight = storeConsoleHeight(next) ? null : Math.round(next)
     notify()
   }
   return [height, setHeight] as const
@@ -95,8 +90,7 @@ export const useConsoleScaling = () => {
     () => 'fit' as const
   )
   const setScaling = (next: ConsoleScalingMode) => {
-    memoryScaling = next
-    storeConsoleScaling(next)
+    memoryScaling = storeConsoleScaling(next) ? null : next
     notify()
   }
   return [scaling, setScaling] as const

@@ -27,6 +27,14 @@ const setVisibility = (state: 'hidden' | 'visible') => {
   document.dispatchEvent(new Event('visibilitychange'))
 }
 
+/** Passes time the way a live socket does: the orchestrator sends a heartbeat every 15 seconds. */
+const idle = async (ms: number) => {
+  for (let elapsed = 0; elapsed < ms; elapsed += 15_000) {
+    await vi.advanceTimersByTimeAsync(Math.min(15_000, ms - elapsed))
+    sockets.at(-1)?.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', at: 'now' }) })
+  }
+}
+
 let sockets: FakeSocket[]
 let statuses: VirtualMachineStreamStatus[]
 let mint: Mock<(signal: AbortSignal) => Promise<VirtualMachineEventStream>>
@@ -93,6 +101,7 @@ describe('virtual machine stream', () => {
     start()
     await flush()
     sockets[0]?.send(snapshot)
+    await vi.advanceTimersByTimeAsync(3_000)
     sockets[0]?.onclose?.()
     await flush()
     expect(mint).toHaveBeenCalledTimes(2)
@@ -133,7 +142,39 @@ describe('virtual machine stream', () => {
     expect(sockets).toHaveLength(2)
   })
 
-  it('resets the backoff after a snapshot', async () => {
+  it('backs off when the socket closes right after its snapshot', async () => {
+    start()
+    await flush()
+    sockets[0]?.send(snapshot)
+    sockets[0]?.onclose?.()
+    await flush()
+    expect(sockets).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1_500)
+    expect(sockets).toHaveLength(2)
+    sockets[1]?.send(snapshot)
+    sockets[1]?.onclose?.()
+    await vi.advanceTimersByTimeAsync(1_500)
+    expect(sockets).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(1_500)
+    expect(sockets).toHaveLength(3)
+  })
+
+  it('closes a socket that stays silent and reconnects', async () => {
+    start()
+    await flush()
+    sockets[0]?.send(snapshot)
+    await vi.advanceTimersByTimeAsync(44_000)
+    sockets[0]?.onmessage?.({ data: JSON.stringify({ type: 'heartbeat', at: 'now' }) })
+    await vi.advanceTimersByTimeAsync(44_000)
+    expect(sockets[0]?.closed).toBe(false)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(sockets[0]?.closed).toBe(true)
+    expect(statuses.at(-1)).toBe('reconnecting')
+    await vi.advanceTimersByTimeAsync(1_500)
+    expect(sockets).toHaveLength(2)
+  })
+
+  it('resets the backoff after a socket stayed up', async () => {
     start()
     await flush()
     sockets[0]?.onclose?.()
@@ -141,6 +182,7 @@ describe('virtual machine stream', () => {
     sockets[1]?.onclose?.()
     await vi.advanceTimersByTimeAsync(3_000)
     sockets[2]?.send(snapshot)
+    await vi.advanceTimersByTimeAsync(5_000)
     sockets[2]?.onerror?.()
     sockets[2]?.onclose?.()
     await vi.advanceTimersByTimeAsync(1_500)
@@ -174,6 +216,7 @@ describe('virtual machine stream', () => {
     await flush()
     sockets[0]?.send(snapshot)
     mint.mockRejectedValue(failure('forbidden', 403))
+    await vi.advanceTimersByTimeAsync(3_000)
     sockets[0]?.onclose?.()
     await flush()
     await vi.advanceTimersByTimeAsync(60_000)
@@ -186,9 +229,9 @@ describe('virtual machine stream', () => {
     await flush()
     sockets[0]?.send(snapshot)
     setVisibility('hidden')
-    await vi.advanceTimersByTimeAsync(4 * 60_000)
+    await idle(4 * 60_000)
     setVisibility('visible')
-    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    await idle(5 * 60_000)
     expect(sockets[0]?.closed).toBe(false)
     expect(statuses.at(-1)).toBe('live')
   })
@@ -198,7 +241,7 @@ describe('virtual machine stream', () => {
     await flush()
     sockets[0]?.send(snapshot)
     setVisibility('hidden')
-    await vi.advanceTimersByTimeAsync(5 * 60_000)
+    await idle(5 * 60_000)
     expect(sockets[0]?.closed).toBe(true)
     expect(statuses.at(-1)).toBe('paused')
     await vi.advanceTimersByTimeAsync(60_000)

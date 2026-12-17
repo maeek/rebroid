@@ -20,7 +20,7 @@ import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-m
 import { MachineIconPicker } from '@/shared/ui/machine-icon/machine-icon-picker'
 import { changedDetails, draftFromMachine, validateDraft } from './machine-details-draft'
 import { MachineTagsInput } from './machine-tags-input'
-import type { VirtualMachineActionRunner } from '../use-virtual-machine-action-runner'
+import type { VirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import type { VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 
 type DialogMachine = Pick<VirtualMachineSummary, 'hostId' | 'uuid' | 'name' | 'displayName' | 'icon' | 'tags' | 'note'>

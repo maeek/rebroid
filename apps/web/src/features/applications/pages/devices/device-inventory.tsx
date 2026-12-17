@@ -23,21 +23,14 @@ import { AppsListProvider } from '@/features/applications/list/components/apps-l
 import { AppsListItem } from '@/features/applications/list/components/apps-list-item'
 import { AppsSelectionActions } from '@/features/applications/list/components/apps-selection-actions'
 import { useAppsListController } from '@/features/applications/list/components/use-apps-list-controller'
-import {
-  ConfirmVirtualMachineActionDialog,
-  type ConfirmedVirtualMachineAction
-} from '@/features/virtual-machines/confirm-virtual-machine-action-dialog'
-import { useVirtualMachineActionRunner } from '@/features/virtual-machines/use-virtual-machine-action-runner'
+import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { managedDeviceSearchArtwork, externalDeviceSearchArtwork } from '@/shared/contracts/workspace-search'
 import { addDeviceAction } from '@/shared/model/applications/add-device-action'
 import { resolveDeviceScreenRatio, useDeviceScreenRatios } from '@/shared/model/devices/device-screen-ratio'
 import { connectExternalDeviceHref, newMachineHref } from '@/shared/model/machines/machine-kinds'
 import { toVirtualMachineListItems, type VirtualMachineListItem } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
-import {
-  isVirtualMachineRunning,
-  isVirtualMachineStartable
-} from '@/shared/model/machines/virtual-machine-power-actions'
+import { isVirtualMachineRunning, isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines, virtualMachinesQueryKey } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
@@ -50,6 +43,10 @@ import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-statu
 import { PageHeader } from '@/shared/ui/page/page-header'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { StateView } from '@/shared/ui/state-view'
+import {
+  ConfirmVirtualMachineActionDialog,
+  type ConfirmedVirtualMachineAction
+} from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { AvailabilityNotice } from '../external-devices/availability-notice'
 import { ExternalDeviceInventoryTile } from './external-device-tile'
 import {
@@ -318,7 +315,7 @@ function DeviceInventoryContent({ managed, external, externalError, virtualMachi
   const vmSelected = vmRows.filter(item => vmSelectedIds.has(item.id))
   const vmOnHost = (item: VirtualMachineListItem) => isVirtualMachineHostCurrent(item.host)
   const vmStartable = vmAbilities?.start
-    ? vmSelected.filter(item => vmOnHost(item) && isVirtualMachineStartable(item.machine.state))
+    ? vmSelected.filter(item => vmOnHost(item) && isVirtualMachineOff(item.machine.state))
     : []
   const vmShutdownable = vmAbilities?.stop
     ? vmSelected.filter(item => vmOnHost(item) && isVirtualMachineRunning(item.machine.state))

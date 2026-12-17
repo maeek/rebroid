@@ -18,7 +18,6 @@ import {
   withDisplayArgs,
   type DeviceDisplayValues
 } from '@/features/applications/components/device-form/display-values'
-import { AppResourceHeader } from '@/features/applications/detail/app-resource-layout'
 import { AppResourceNavigation } from '@/features/applications/detail/app-resource-navigation'
 import { AppViewerStatusSection } from '@/features/applications/detail/app-viewer-status-section'
 import { useApplicationViewerApp } from '@/features/applications/detail/application-viewer-context'
@@ -51,6 +50,7 @@ import {
 import { useResourceLimitBounds } from '@/shared/model/settings/use-resource-limit-bounds'
 import { resolveDeviceSettingsAccess } from '@/shared/permissions/device-config'
 import { hasPermission } from '@/shared/permissions/permissions'
+import { AppResourceHeader } from '@/shared/ui/device-page/app-resource-layout'
 import { EditorPage } from '@/shared/ui/page/editor-page'
 import { PageContent } from '@/shared/ui/page/page-layout'
 import { SettingsBlock, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'

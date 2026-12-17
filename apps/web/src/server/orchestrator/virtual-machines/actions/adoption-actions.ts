@@ -7,6 +7,7 @@ import { parseActionInput } from '@/server/actions/validated-action'
 import { PublicActionError } from '@/server/errors/public-action-error'
 import { routeResourceId } from '@/server/http/route-input'
 import { canOwnVirtualMachines } from '@/server/users/virtual-machine-owners'
+import { machineMetadataLimits } from '@/shared/model/virtual-machines/machine-metadata-limits'
 import { authorizeVirtualMachines } from '../caller'
 import { orchestratorVirtualMachinesClient as client } from '../client'
 import type { ActionError } from '@/shared/actions/action-result'
@@ -15,7 +16,7 @@ import type { VirtualMachineAnnotation } from '@/shared/contracts/virtual-machin
 const target = z.strictObject({ hostId: routeResourceId, uuid: z.uuid() })
 const ownerInput = target.extend({ ownerUserId: z.string().min(1).max(128) })
 const adoptInput = ownerInput.extend({
-  displayName: z.string().trim().min(1).max(64).nullable(),
+  displayName: z.string().trim().min(1).max(machineMetadataLimits.maxDisplayNameLength).nullable(),
   icon: z.enum(machineIconKeys).nullable()
 })
 
@@ -49,8 +50,8 @@ export const adoptVirtualMachineAction = async (
 ) =>
   runSafeAction<AdoptVirtualMachineResult>(
     async requestId => {
-      const input = parseActionInput(adoptInput, { hostId, uuid, ...details })
       const { caller } = await authorizeVirtualMachines('admin')
+      const input = parseActionInput(adoptInput, { hostId, uuid, ...details })
       await assertEligibleOwner(input.ownerUserId)
       const owned = await client.setOwner(caller, input.hostId, input.uuid, input.ownerUserId)
       try {
@@ -74,8 +75,8 @@ export const adoptVirtualMachineAction = async (
 export const assignVirtualMachineOwnerAction = async (hostId: string, uuid: string, ownerUserId: string) =>
   runSafeAction<VirtualMachineAnnotation>(
     async () => {
-      const input = parseActionInput(ownerInput, { hostId, uuid, ownerUserId })
       const { caller } = await authorizeVirtualMachines('admin')
+      const input = parseActionInput(ownerInput, { hostId, uuid, ownerUserId })
       await assertEligibleOwner(input.ownerUserId)
       return client.setOwner(caller, input.hostId, input.uuid, input.ownerUserId)
     },
@@ -86,8 +87,8 @@ export const assignVirtualMachineOwnerAction = async (hostId: string, uuid: stri
 export const releaseVirtualMachineAction = async (hostId: string, uuid: string) =>
   runSafeAction<VirtualMachineAnnotation>(
     async () => {
-      const input = parseActionInput(target, { hostId, uuid })
       const { caller } = await authorizeVirtualMachines('admin')
+      const input = parseActionInput(target, { hostId, uuid })
       return client.setOwner(caller, input.hostId, input.uuid, null)
     },
     { fallbackMessage: 'Could not release the virtual machine.' }

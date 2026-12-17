@@ -2,9 +2,13 @@ import { virtualMachineState } from '@/shared/model/machines/virtual-machine-sta
 import type {
   HostReadStatus,
   VirtualMachineLifecycleAction,
-  VirtualMachineSummary
+  VirtualMachineSummary,
+  VirtualMachineXml
 } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
+
+/** The XML the server read for a machine page, or why there is none. */
+export type RawMachineXml = { xml: VirtualMachineXml } | { failed: true } | { restricted: true }
 
 export const allFilter = 'all'
 export const unownedFilter = 'unowned'

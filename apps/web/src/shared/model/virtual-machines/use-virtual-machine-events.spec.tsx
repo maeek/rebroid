@@ -99,6 +99,7 @@ it('reads the machines again after a reconnect', async () => {
   FakeSocket.instances[0]!.send({ kind: 'snapshot', hosts: [], machines: [] })
   expect(getBff).not.toHaveBeenCalled()
 
+  await act(() => vi.advanceTimersByTimeAsync(3_000))
   act(() => FakeSocket.instances[0]!.onclose?.())
   await flush()
   act(() => FakeSocket.instances[1]!.send({ kind: 'snapshot', hosts: [], machines: [] }))

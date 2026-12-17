@@ -483,7 +483,7 @@
       "from": "Adresy źródłowe",
       "fromDescription": "Opcjonalnie. Adresy źródłowe, które mogą użyć klucza, rozdzielone przecinkami.",
       "sshd": "Blok sshd_config",
-      "sshdDescription": "Opcjonalne wzmocnienie dla użytkownika SSH na hoście.",
+      "sshdDescription": "Ogranicza użytkownika SSH na hoście do połączenia z libvirt.",
       "copy": "Kopiuj: {what}",
       "loadFailed": "Nie udało się wczytać klucza",
       "pending": "Nowy klucz czeka na pierwsze połączenie. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie."

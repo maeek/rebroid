@@ -23,11 +23,11 @@ import { externalDeviceHref } from '@/shared/model/applications/external-device-
 import { useFeatureFlags } from '@/shared/model/features/feature-flags-context'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
+import { DisplayViewerVisibility } from '@/shared/ui/device-page/display-viewer-visibility'
 import { ViewerStreamingSettings } from '../../detail/app-viewer-streaming-settings'
 import { createViewerStreamMetrics } from '../../detail/viewer-stream-metrics'
 import { DisplayViewerProvider } from '../../viewer/display/display-viewer-shell/display-viewer-context'
 import { DisplayViewerShellContent } from '../../viewer/display/display-viewer-shell/display-viewer-shell'
-import { DisplayViewerVisibility } from '../../viewer/display/display-viewer-visibility'
 import {
   getViewerFrameStyle,
   viewerFrameClassName,

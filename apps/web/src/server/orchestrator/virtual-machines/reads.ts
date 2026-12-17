@@ -49,7 +49,12 @@ export const readHost = async (hostIdParam: string) => {
   await authorizeVirtualMachines('admin', { ignoreFeature: true })
   const id = hostId(hostIdParam)
   const host = (await client.listHosts()).find(candidate => candidate.id === id)
-  if (!host) throw new PublicActionError('Host not found.', { code: 'not_found', status: 404 })
+  if (!host)
+    throw new PublicActionError('Host not found.', {
+      code: 'not_found',
+      status: 404,
+      messageKey: 'errors.virtualMachines.hostNotFound'
+    })
   return host
 }
 

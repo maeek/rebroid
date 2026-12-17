@@ -1,6 +1,5 @@
 'use client'
 
-import { ConsoleShellPreview } from '@/features/shell/components/console-shell-preview'
 import { NetworksPageClient } from './networks-page-client'
 import { StoragePoolsPageClient } from './storage-pools-page-client'
 import { VolumesPageClient, type VolumesPageData } from './volumes-page-client'
@@ -221,7 +220,7 @@ export type VmInventoryPreviewVariant = 'networks' | 'networks-lab-1' | 'pools' 
 
 /** The networks and storage pool pages on fixture data. */
 export const VmInventoryPreview = ({ variant }: { variant: VmInventoryPreviewVariant }) => (
-  <ConsoleShellPreview>
+  <>
     {variant === 'networks' || variant === 'networks-lab-1' ? (
       <NetworksPageClient
         reads={previewNetworkReads}
@@ -235,5 +234,5 @@ export const VmInventoryPreview = ({ variant }: { variant: VmInventoryPreviewVar
         poolUuid={poolUuid}
       />
     ) : null}
-  </ConsoleShellPreview>
+  </>
 )

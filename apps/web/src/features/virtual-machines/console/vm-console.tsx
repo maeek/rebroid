@@ -3,8 +3,12 @@
 import { useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { useVirtualMachineActionRunner } from '@/features/virtual-machines/use-virtual-machine-action-runner'
+import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { sendBff } from '@/lib/http/bff'
+import {
+  isVirtualMachineInactive,
+  isVirtualMachineRunning
+} from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import {
   consoleAutomationKey,
@@ -18,9 +22,6 @@ import type { ConsoleAutomationStates } from '@/shared/model/virtual-machines/vi
 import type { VirtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { ConsoleBlockKind, ConsoleSession } from '@/shared/ui/console-player/console-session'
 import type { StateViewAction } from '@/shared/ui/state-view'
-
-const stoppedStates = new Set<string>(['shutoff', 'crashed', 'suspended'])
-const runningStates = new Set<string>(['running', 'blocked', 'paused', 'shutting-down'])
 
 type VmConsoleProps = {
   hostId: string
@@ -85,7 +86,7 @@ export const VmConsole = ({
   )
 
   const automationState = automations.data?.[consoleAutomationKey(hostId, uuid)] ?? consoleInfo.automation
-  const stopped = stoppedStates.has(machine.state)
+  const stopped = isVirtualMachineInactive(machine.state)
 
   let block: ConsoleBlockKind | null = null
   if (stopped) block = 'stopped'
@@ -134,7 +135,7 @@ export const VmConsole = ({
       block={block}
       blockDetail={block === 'setup-required' && reason ? t(`setupReason.${reason}`) : undefined}
       blockActions={blockActions}
-      machineRunning={runningStates.has(machine.state)}
+      machineRunning={isVirtualMachineRunning(machine.state)}
       clipboard={consoleInfo.clipboard}
       capabilities={abilities.console}
       automation={{ active: automationState.automation === 'active', viewerInput: automationState.viewerInput }}

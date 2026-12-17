@@ -6,13 +6,13 @@ Press **⌘K** (**Ctrl+K** on Windows and Linux) on any page to search pages, de
 
 ## Virtual devices
 
-1. Open **Devices → Add device → Create virtual device** and give it a name.
+1. Open **Machines → Add device → Create virtual device** and give it a name.
 2. Review the Android image and outbound network access. Expand **Customize** for more options. To install an app at first boot, select an APK.
 3. Create the device and follow provisioning on its overview. When Android is ready, choose **Open live screen**.
 
 To start from an APK you already uploaded, open **Registry**, select it and choose **Create device with this APK**.
 
-**Export and import.** To keep a device's setup in a file, choose **Export definition** from the device's menu on **Devices** or from **Configuration → (…)**. The YAML file holds the name, Android image, runtime arguments, resource limits, network access, egress gateway, idle timeout and which APK the device uses. It holds no APK file, icon, profile data or runtime state, so you can edit it, keep it in git or share it. To use one, choose **Import from file** on **Devices** or on the create page. It fills the create form; review it, especially runtime arguments and network access, and choose **Create device**. Values your account cannot change keep their defaults, and the form lists them. If the APK is not in your APK library, the form names it so you can upload it or create the device without it. The egress gateway is named in `spec.network.egressGateway`; if this server has no gateway with that name, or you cannot use gateways, the device starts Direct and the form says so.
+**Export and import.** To keep a device's setup in a file, choose **Export definition** from the device's menu on **Machines** or from **Configuration → (…)**. The YAML file holds the name, Android image, runtime arguments, resource limits, network access, egress gateway, idle timeout and which APK the device uses. It holds no APK file, icon, profile data or runtime state, so you can edit it, keep it in git or share it. To use one, choose **Import from file** on **Machines** or on the create page. It fills the create form; review it, especially runtime arguments and network access, and choose **Create device**. Values your account cannot change keep their defaults, and the form lists them. If the APK is not in your APK library, the form names it so you can upload it or create the device without it. The egress gateway is named in `spec.network.egressGateway`; if this server has no gateway with that name, or you cannot use gateways, the device starts Direct and the form says so.
 
 **Profiles.** A device keeps its Android data in a profile. Persistent profiles survive stops; temporary profiles are discarded. The stop confirmation tells you which data will be lost.
 
@@ -40,7 +40,7 @@ If the picture freezes or keeps reconnecting, see [Viewer problems](operations.m
 
 An administrator must first enable and configure [external devices](deployment.md#external-android-devices).
 
-1. Choose **Devices → Add device → Connect existing device**.
+1. Choose **Machines → Add device → Connect existing device**.
 2. Pair the device:
    - **Wireless (Android 11+).** On the phone, open **Developer options → Wireless debugging → Pair device with QR code** and scan the code. If that fails, choose **Pairing code** in Rebroid and use **Pair device with pairing code** on the phone.
    - **TCP address.** For older devices and VMs, choose **Enter TCP address manually**. The address must be in an approved network; administrators can choose **Allow this device address** in the dialog.
@@ -60,9 +60,21 @@ To run schedules, webhooks, shortcuts and API runs on a remembered device while 
 
 Opening the viewer does not wake the screen or sync the clipboard. If the device's address or port changes, disconnect and choose **Connection → Use a new address or port**. **Device actions (…) → Forget device** removes the registration; revoke debugging authorization on the phone to remove its trust in Rebroid.
 
+## Virtual machines
+
+An administrator first turns on virtual machines under **Administration → Features & integrations → Feature management** and adds a host: the libvirt server that runs them.
+
+1. Open **Administration → Virtual machines → Hosts** and choose **Add host**. Enter its address and SSH user.
+2. Copy the public key Rebroid shows and authorize it for that user on the host. Rebroid pins the host's key the first time it connects and asks you to confirm its fingerprint.
+3. Machines on the host appear on **Machines** next to your devices. Open one to see its console, details and activity.
+
+Starting, shutting down, pausing, resetting and the console each need their own permission, and an account only sees machines it owns. Administrators see every machine, and can give an unowned machine an owner from **Administration → Virtual machines → Machines**. A running virtual machine counts toward the same open-machine limit as a running device.
+
+**Console.** The **Console** tab shows the machine's screen. If it says setup is needed, choose **Set up console**; the change applies at the machine's next start. Use the toolbar to send keys such as Ctrl+Alt+Del, move clipboard text, change scaling or go fullscreen. While an automation uses the machine, the console says so.
+
 ## Registry
 
-**Registry** (`/registry`) lists your uploads and APKs shared with you. Choose **Upload APK** or drop files on the page. **Only me** keeps an APK private; administrators can choose **All library users** to share it.
+**Registry** lists your uploads and APKs shared with you. Choose **Upload APK** or drop files on the page. **Only me** keeps an APK private; administrators can choose **All library users** to share it.
 
 If an upload fails, check **Max APK size** in platform settings and your reverse proxy's request size limit.
 

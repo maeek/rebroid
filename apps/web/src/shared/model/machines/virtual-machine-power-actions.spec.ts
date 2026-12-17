@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   isVirtualMachineRunning,
-  isVirtualMachineStartable,
+  isVirtualMachineOff,
   virtualMachinePowerActions
 } from './virtual-machine-power-actions'
 
@@ -37,8 +37,8 @@ describe('virtualMachinePowerActions', () => {
     expect(isVirtualMachineRunning('running')).toBe(true)
     expect(isVirtualMachineRunning('blocked')).toBe(true)
     expect(isVirtualMachineRunning('paused')).toBe(false)
-    expect(isVirtualMachineStartable('shutoff')).toBe(true)
-    expect(isVirtualMachineStartable('crashed')).toBe(true)
-    expect(isVirtualMachineStartable('paused')).toBe(false)
+    expect(isVirtualMachineOff('shutoff')).toBe(true)
+    expect(isVirtualMachineOff('crashed')).toBe(true)
+    expect(isVirtualMachineOff('paused')).toBe(false)
   })
 })
