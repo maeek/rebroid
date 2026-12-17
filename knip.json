@@ -27,7 +27,6 @@
         "src/**/*.integration.ts"
       ],
       "ignoreDependencies": [
-        "@rebroid/rfb",
         "@types/ws"
       ],
       "project": [

@@ -269,7 +269,8 @@
     "network-access": "Dostęp do sieci",
     "profiles-diagnostics": "Profile i diagnostyka",
     "viewer-files": "Podgląd i pliki",
-    "automations": "Automatyzacje"
+    "automations": "Automatyzacje",
+    "virtual-machines": "Maszyny wirtualne"
   },
   "permission": {
     "api-tokens:manage": {
@@ -407,6 +408,18 @@
     "automations:run-ai": {
       "name": "Automatyzacje AI",
       "description": "Zezwalanie na kroki automatyzacji korzystające ze skonfigurowanych dostawców AI i wywołań narzędzi."
+    },
+    "virtual-machines:open-console": {
+      "name": "Otwieranie konsol maszyn wirtualnych",
+      "description": "Otwieranie graficznej konsoli maszyny wirtualnej, którą widzisz."
+    },
+    "virtual-machines:control-console": {
+      "name": "Sterowanie konsolami maszyn wirtualnych",
+      "description": "Wysyłanie wejścia z klawiatury i wskaźnika z otwartej konsoli maszyny wirtualnej. Wymaga uprawnienia Otwieranie konsol maszyn wirtualnych."
+    },
+    "virtual-machines:sync-console-clipboard": {
+      "name": "Synchronizacja schowka konsoli maszyny wirtualnej",
+      "description": "Kopiowanie tekstu między przeglądarką a otwartą konsolą maszyny wirtualnej. Wymaga uprawnienia Otwieranie konsol maszyn wirtualnych."
     }
   },
   "permissionEditor": {

@@ -51,7 +51,8 @@ export const eventWindowMs = (action: MachineAction) =>
   action === 'shutdown' ? shutdownEventWindowMs : ownEventWindowMs;
 
 /** The audit action of an action Rebroid ran, or of the same change seen outside. */
-export type ActivityAction = MachineAction | 'stop' | 'define' | 'undefine';
+export type ActivityAction =
+  MachineAction | 'stop' | 'define' | 'undefine' | 'console-opened';
 
 /** What an outside change is called: it may be any way of stopping, so it is `stop`. */
 const outsideActions: Readonly<Record<ReportedTransition, ActivityAction>> = {
@@ -97,4 +98,6 @@ export interface ActivityReport {
   enabled?: boolean;
   /** For `console-setup`: when the change takes effect. */
   appliesAt?: ConsoleSetupAppliesAt;
+  /** For `console-opened`: what the console allows the viewer to do. */
+  console?: { control: boolean; clipboard: boolean };
 }

@@ -196,6 +196,15 @@ const libvirtSection = (env: Environment) => {
 const virtualMachinesSection = (env: Environment) => ({
   // Days a machine can be missing from connected hosts before its owner, tags and note are deleted.
   orphanGraceDays: environmentNumber(env.VM_ORPHAN_GRACE_DAYS, 30),
+  console: {
+    // Viewer sessions that may be open at once: on one machine, for one user and in total.
+    maxPerMachine: environmentNumber(env.VM_CONSOLE_MAX_PER_VM, 4),
+    maxPerUser: environmentNumber(env.VM_CONSOLE_MAX_PER_USER, 4),
+    maxSessions: environmentNumber(env.VM_CONSOLE_MAX_SESSIONS, 64),
+    // A console closes after this long without keyboard, pointer or clipboard input, and after this long in all.
+    idleMinutes: environmentNumber(env.VM_CONSOLE_IDLE_MINUTES, 60),
+    maxHours: environmentNumber(env.VM_CONSOLE_MAX_HOURS, 8),
+  },
 });
 
 const ocrSection = (env: Environment) => ({

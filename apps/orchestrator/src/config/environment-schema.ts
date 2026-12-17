@@ -64,6 +64,11 @@ export const orchestratorEnvironmentSchema = z.object({
     })
     .optional(),
   VM_ORPHAN_GRACE_DAYS: optionalInteger(1, 3_650),
+  VM_CONSOLE_MAX_PER_VM: optionalInteger(1, 1_000),
+  VM_CONSOLE_MAX_PER_USER: optionalInteger(1, 1_000),
+  VM_CONSOLE_MAX_SESSIONS: optionalInteger(1, 10_000),
+  VM_CONSOLE_IDLE_MINUTES: optionalInteger(1, 10_080),
+  VM_CONSOLE_MAX_HOURS: optionalInteger(1, 720),
   FIREWALL_POLICY_BOOTSTRAP: z.enum(['true', 'false']).optional(),
   GAPPS_PATCHER_IMAGE: z.string().min(1).optional(),
   GAPPS_PATCHER_BUILD_CONTEXT: z.string().min(1).optional(),

@@ -249,7 +249,8 @@
       "console_setup": "Skonfigurowanie konsoli maszyny wirtualnej",
       "stop": "Zatrzymanie maszyny wirtualnej",
       "define": "Zdefiniowanie maszyny wirtualnej",
-      "undefine": "Usunięcie definicji maszyny wirtualnej"
+      "undefine": "Usunięcie definicji maszyny wirtualnej",
+      "console_opened": "Otwarcie konsoli maszyny wirtualnej"
     }
   },
   "value": {

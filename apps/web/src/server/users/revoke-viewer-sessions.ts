@@ -7,7 +7,8 @@ const maxOwnersPerRequest = 256
 
 const revokePaths = {
   managed: '/platform/display-sidecar/sessions/revoke',
-  external: '/devices/external/viewer-sessions/revoke'
+  external: '/devices/external/viewer-sessions/revoke',
+  'vm-console': '/virtual-machines/console/sessions/revoke'
 } satisfies Record<ViewerRevocationKind, string>
 
 export const revokeViewerSessionsForUsers = async (

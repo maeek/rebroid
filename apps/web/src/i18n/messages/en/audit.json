@@ -249,7 +249,8 @@
       "console_setup": "Set up virtual machine console",
       "stop": "Stop virtual machine",
       "define": "Define virtual machine",
-      "undefine": "Undefine virtual machine"
+      "undefine": "Undefine virtual machine",
+      "console_opened": "Open virtual machine console"
     }
   },
   "value": {

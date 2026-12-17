@@ -1,0 +1,546 @@
+import {
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  Logger,
+  type BeforeApplicationShutdown,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { WebSocket } from '@fastify/websocket';
+import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { BrowserCredentials } from '../../../browser-access/browser-credentials';
+import { errorBody } from '../../../common/errors/error-body';
+import { FeatureFlagsService } from '../../../feature-flags/feature-flags.service';
+import { LibvirtAdapterError } from '../../../libvirt/contracts/libvirt-error';
+import type { MachineRef } from '../../../libvirt/contracts/libvirt-host';
+import {
+  LIBVIRT_CONSOLE,
+  type LibvirtConsolePort,
+  type MachineConsoleInfo,
+} from '../../../libvirt/contracts/libvirt-console.port';
+import {
+  LIBVIRT_INVENTORY_EVENTS,
+  type InventoryChange,
+  type LibvirtInventoryEventsPort,
+} from '../../../libvirt/contracts/libvirt-inventory-events.port';
+import { MachineActivityRecorder } from '../../activity/machine-activity.recorder';
+import { InventoryReadModel } from '../../inventory/inventory-read-model.service';
+import type { InventoryReadEvent } from '../../inventory/inventory-read-types';
+import type { Caller } from '../../scope/caller';
+import {
+  ConsoleAuthorizationClient,
+  type ConsoleIdentity,
+} from './console-authorization.client';
+import { closeCodeOf, type ConsoleCloseReason } from './console-close-reasons';
+import { ConsoleMetrics, type ConsoleMintOutcome } from './console-metrics';
+import {
+  reasonOfSignal,
+  runConsolePipe,
+  type ConsoleDirection,
+} from './console-pipe';
+import {
+  consoleRecheckMs,
+  consoleSetupMs,
+  monitorConsoleSession,
+} from './console-session-monitor';
+import {
+  capabilitiesOfPolicy,
+  consolePolicyOf,
+  isWithin,
+  type ConsoleCapabilities,
+} from './console-session-policy';
+import {
+  ConsoleSessionStore,
+  type ConsoleLimit,
+  type ConsoleLimits,
+  type ConsoleSession,
+} from './console-session.store';
+
+const feature = 'feature.virtual-machines';
+const shutdownWaitMs = 10_000;
+
+interface ConsoleSettings extends ConsoleLimits {
+  idleMinutes: number;
+  maxHours: number;
+}
+
+/** A minted session with what the machine's console offers, for the response. */
+export interface MintedConsole {
+  session: ConsoleSession;
+  info: MachineConsoleInfo;
+}
+
+/** A session whose browser was authorized: the upgrade may proceed. */
+export interface AdmittedConsole {
+  session: ConsoleSession;
+  identity: ConsoleIdentity;
+  credentials: BrowserCredentials;
+}
+
+const isRunning = (state: string) => state === 'running' || state === 'paused';
+
+const conflict = (
+  code:
+    | 'console_unavailable_state'
+    | 'console_setup_required'
+    | 'console_restart_required'
+    | 'console_unreachable',
+  message: string,
+  reason?: string,
+) =>
+  new ConflictException(
+    errorBody(code, message, {
+      statusCode: 409,
+      ...(reason === undefined ? {} : { reason }),
+    }),
+  );
+
+const limitMessages: Readonly<Record<ConsoleLimit, string>> = {
+  machine: 'This machine already has the most consoles open it allows.',
+  user: 'You already have the most consoles open you are allowed.',
+  total: 'Rebroid already has the most consoles open it allows.',
+};
+
+/** What the VNC state of a machine's console means for a mint. */
+const refusalOf = (
+  info: MachineConsoleInfo,
+): { error: ConflictException; outcome: ConsoleMintOutcome } | null => {
+  const { vnc } = info;
+  switch (vnc.state) {
+    case 'ready':
+      return null;
+    case 'setup-required':
+      return {
+        outcome: 'setup_required',
+        error: conflict(
+          'console_setup_required',
+          'The machine needs its console set up first.',
+          vnc.reason,
+        ),
+      };
+    case 'restart-required':
+      return {
+        outcome: 'restart_required',
+        error: conflict(
+          'console_restart_required',
+          'The machine needs a restart to use its console.',
+        ),
+      };
+    case 'unreachable':
+      return {
+        outcome: 'unreachable',
+        error: conflict(
+          'console_unreachable',
+          'The console of this machine is not reachable from Rebroid.',
+          vnc.reason,
+        ),
+      };
+  }
+};
+
+/** The close reason for an `openVnc` failure. */
+const reasonOfOpenFailure = (error: unknown): ConsoleCloseReason =>
+  error instanceof LibvirtAdapterError &&
+  (error.kind === 'InvalidState' || error.kind === 'NotFound')
+    ? 'machine_stopped'
+    : 'upstream_failed';
+
+/**
+ * Viewer console sessions of virtual machines: minting, admission of the
+ * browser's WebSocket, the pipe with its monitor, and every way a console
+ * ends. Sessions live in memory only.
+ */
+@Injectable()
+export class ConsoleSessionService
+  implements OnModuleInit, OnModuleDestroy, BeforeApplicationShutdown
+{
+  private readonly logger = new Logger(ConsoleSessionService.name);
+  private readonly store = new ConsoleSessionStore();
+  /** Open consoles; aborting a controller with a close reason ends its console. */
+  private readonly active = new Map<ConsoleSession, AbortController>();
+  private stops: (() => void)[] = [];
+
+  constructor(
+    private readonly config: ConfigService,
+    private readonly model: InventoryReadModel,
+    @Inject(LIBVIRT_CONSOLE) private readonly consoles: LibvirtConsolePort,
+    @Inject(LIBVIRT_INVENTORY_EVENTS)
+    private readonly events: LibvirtInventoryEventsPort,
+    private readonly features: FeatureFlagsService,
+    private readonly authorization: ConsoleAuthorizationClient,
+    private readonly activity: MachineActivityRecorder,
+    private readonly metrics: ConsoleMetrics,
+  ) {}
+
+  onModuleInit() {
+    this.stops.push(
+      this.events.subscribe((change) => this.onChange(change)),
+      this.model.subscribe((event) => this.onReadEvent(event)),
+      this.features.subscribe(() => {
+        if (!this.features.isEnabled(feature)) this.closeAll('revoked');
+      }),
+    );
+  }
+
+  onModuleDestroy() {
+    for (const stop of this.stops) stop();
+    this.stops = [];
+  }
+
+  async beforeApplicationShutdown() {
+    this.closeAll('closed');
+    const deadline = performance.now() + shutdownWaitMs;
+    while (this.active.size > 0 && performance.now() < deadline) {
+      await delay(50);
+    }
+  }
+
+  // ---- ending consoles: the surface of the revocation hooks ----
+
+  /** Closes every console of a machine, and forgets its unopened sessions. */
+  closeForMachine(ref: MachineRef, reason: ConsoleCloseReason) {
+    this.closeWhere(
+      (session) => session.hostId === ref.hostId && session.uuid === ref.uuid,
+      reason,
+    );
+  }
+
+  /** Closes every console of a host, and forgets its unopened sessions. */
+  closeForHost(hostId: string, reason: ConsoleCloseReason) {
+    this.closeWhere((session) => session.hostId === hostId, reason);
+  }
+
+  /** Closes the consoles of these users and forgets their unopened sessions. Returns how many were closed or forgotten. */
+  revokeForUsers(userIds: readonly string[]): number {
+    const users = new Set(userIds);
+    return this.closeWhere((session) => users.has(session.userId), 'revoked');
+  }
+
+  /** Closes every console and forgets every unopened session. */
+  closeAll(reason: ConsoleCloseReason) {
+    return this.closeWhere(() => true, reason);
+  }
+
+  // ---- mint ----
+
+  /**
+   * Takes a single-use session for the caller to open this machine's console.
+   * Fails with the errors of the spec: 404 outside the caller's scope, 503 for
+   * a host that is not connected, 409 `console_*` for a machine that is not
+   * running or whose console is not ready, 429 over a limit.
+   */
+  async mint(
+    caller: Caller,
+    ref: MachineRef,
+    capabilities: ConsoleCapabilities,
+    signal?: AbortSignal,
+  ): Promise<MintedConsole> {
+    const { machine } = await this.model.getMachine(caller, ref, signal);
+    if (!isRunning(machine.state)) {
+      this.metrics.mint('unavailable_state');
+      throw conflict(
+        'console_unavailable_state',
+        'The machine is not running.',
+      );
+    }
+    const info = await this.consoles.getConsoleInfo(ref, signal);
+    const refusal = refusalOf(info);
+    if (refusal || info.domainId === null) {
+      this.metrics.mint(refusal?.outcome ?? 'unavailable_state');
+      throw (
+        refusal?.error ??
+        conflict('console_unavailable_state', 'The machine is not running.')
+      );
+    }
+    const minted = this.store.mint(
+      {
+        userId: caller.userId,
+        scope: caller.scope,
+        hostId: ref.hostId,
+        uuid: machine.uuid,
+        domainId: info.domainId,
+        capabilities: { ...capabilities },
+      },
+      this.settings(),
+      Date.now(),
+    );
+    if ('limit' in minted) {
+      this.metrics.mint('limit');
+      throw new HttpException(
+        errorBody('console_session_limit', limitMessages[minted.limit], {
+          statusCode: 429,
+        }),
+        429,
+      );
+    }
+    this.metrics.mint('minted');
+    return { session: minted.session, info };
+  }
+
+  // ---- admission ----
+
+  /**
+   * Admits a browser to a session, or returns null. Unknown, expired, used
+   * and refused sessions all look the same. The session is taken before web
+   * is asked, so a session is admitted at most once, and a refusal ends it.
+   */
+  async admit(
+    id: string,
+    credentials: BrowserCredentials,
+    signal?: AbortSignal,
+  ): Promise<AdmittedConsole | null> {
+    const session = this.store.claim(id, Date.now());
+    if (!session) {
+      this.metrics.admission('refused');
+      return null;
+    }
+    const refuse = () => {
+      this.store.remove(session);
+      this.metrics.admission('refused');
+      return null;
+    };
+    if (!this.features.isEnabled(feature)) return refuse();
+    const identity = await this.authorization.authorize(
+      credentials,
+      session,
+      signal,
+    );
+    if (
+      !identity ||
+      identity.userId !== session.userId ||
+      !isWithin(session.capabilities, identity.capabilities) ||
+      !this.features.isEnabled(feature) ||
+      !(await this.runIsCurrent(session, signal))
+    ) {
+      return refuse();
+    }
+    return { session, identity, credentials };
+  }
+
+  /** Whether the machine is still visible to the session's scope, running, and in the run the session was minted for. */
+  private async runIsCurrent(session: ConsoleSession, signal?: AbortSignal) {
+    const ref = { hostId: session.hostId, uuid: session.uuid };
+    try {
+      const { machine } = await this.model.getMachine(
+        { userId: session.userId, scope: session.scope },
+        ref,
+        signal,
+      );
+      if (!isRunning(machine.state)) return false;
+      const info = await this.consoles.getConsoleInfo(ref, signal);
+      return info.domainId === session.domainId;
+    } catch {
+      return false;
+    }
+  }
+
+  // ---- the open console ----
+
+  /**
+   * Serves an admitted console on its upgraded socket until it ends, then
+   * closes the socket with the reason. Never throws.
+   */
+  async connect(socket: WebSocket, admitted: AdmittedConsole) {
+    const { session, identity, credentials } = admitted;
+    // A socket error after the close frame must not crash the process.
+    socket.on('error', () => undefined);
+    const settings = this.settings();
+    const open = this.store.openCounts(session);
+    if (
+      !this.features.isEnabled(feature) ||
+      open.machine >= settings.maxPerMachine ||
+      open.user >= settings.maxPerUser ||
+      open.total >= settings.maxSessions
+    ) {
+      this.store.remove(session);
+      this.metrics.admission('limit');
+      socket.close(closeCodeOf('limit'), 'limit');
+      return;
+    }
+    this.metrics.admission('admitted');
+    session.open = true;
+    this.metrics.opened(session.hostId);
+    const controller = new AbortController();
+    this.active.set(session, controller);
+    const { signal } = controller;
+    const policy = consolePolicyOf(session.capabilities);
+    const consoleId = randomUUID();
+    const startedAt = Date.now();
+    const traffic = { to_browser: 0, to_guest: 0 };
+    const monitor = monitorConsoleSession(
+      socket,
+      controller,
+      {
+        userId: identity.userId,
+        accountSessionId: identity.accountSessionId,
+        capabilities: session.capabilities,
+      },
+      (reauthorizeSignal) =>
+        this.authorization.authorize(credentials, session, reauthorizeSignal),
+      {
+        setupMs: consoleSetupMs,
+        recheckMs: consoleRecheckMs,
+        idleMs: settings.idleMinutes * 60_000,
+        lifetimeMs: settings.maxHours * 3_600_000,
+      },
+    );
+    const ref = { hostId: session.hostId, uuid: session.uuid };
+    const details = () => ({
+      consoleId,
+      userId: session.userId,
+      hostId: session.hostId,
+      uuid: session.uuid,
+      control: policy.control,
+      clipboard: policy.clipboard,
+    });
+    let established = false;
+    let reason: ConsoleCloseReason = 'closed';
+    try {
+      const vnc = await this.consoles.openVnc(ref, session.domainId, signal);
+      signal.throwIfAborted();
+      reason = await runConsolePipe({
+        socket,
+        upstream: vnc.stream,
+        password: vnc.password,
+        policy: () => policy,
+        signal,
+        onInput: monitor.onInput,
+        onEstablished: () => {
+          established = true;
+          monitor.startStreaming();
+          this.logger.log({ event: 'vm.console.open', ...details() });
+          this.activity.recordConsoleOpened(
+            ref,
+            session.userId,
+            capabilitiesOfPolicy(policy),
+          );
+        },
+        onBytes: (direction: ConsoleDirection, bytes: number) => {
+          traffic[direction] += bytes;
+          this.metrics.transferred(direction, bytes);
+        },
+      });
+    } catch (error) {
+      reason = signal.aborted
+        ? reasonOfSignal(signal)
+        : reasonOfOpenFailure(error);
+    } finally {
+      monitor.dispose();
+      this.active.delete(session);
+      this.store.remove(session);
+      if (socket.readyState === 1) socket.close(closeCodeOf(reason), reason);
+      this.metrics.closed(session.hostId, reason);
+      this.logger.log({
+        event: 'vm.console.close',
+        ...details(),
+        outcome: reason,
+        established,
+        durationMs: Date.now() - startedAt,
+        bytesToBrowser: traffic.to_browser,
+        bytesToGuest: traffic.to_guest,
+      });
+    }
+  }
+
+  // ---- what ends a console ----
+
+  private onChange(change: InventoryChange) {
+    if ('uuid' in change) {
+      if (
+        change.kind === 'machine' &&
+        (change.change === 'stopped' || change.change === 'undefined')
+      ) {
+        this.closeForMachine(
+          { hostId: change.hostId, uuid: change.uuid.toLowerCase() },
+          'machine_stopped',
+        );
+      }
+      return;
+    }
+    if (change.kind === 'disconnected') {
+      // Unopened sessions cannot be trusted across an outage; open ones carry on while their socket works.
+      for (const session of this.store.pending(
+        (candidate) => candidate.hostId === change.hostId,
+      )) {
+        this.store.remove(session);
+      }
+      return;
+    }
+    void this.recheckRuns(change.hostId);
+  }
+
+  /** After a host's events resynced: a machine in a different run, or gone, ends its consoles. */
+  private async recheckRuns(hostId: string) {
+    const checked = new Map<string, number>();
+    const sessions = [...this.active.keys(), ...this.store.pending(() => true)];
+    for (const session of sessions) {
+      if (session.hostId === hostId)
+        checked.set(session.uuid, session.domainId);
+    }
+    for (const [uuid, domainId] of checked) {
+      try {
+        const info = await this.consoles.getConsoleInfo({ hostId, uuid });
+        if (info.domainId !== domainId) {
+          this.closeWhere(
+            (session) =>
+              session.hostId === hostId &&
+              session.uuid === uuid &&
+              session.domainId === domainId,
+            'machine_stopped',
+          );
+        }
+      } catch (error) {
+        if (error instanceof LibvirtAdapterError && error.kind === 'NotFound') {
+          this.closeForMachine({ hostId, uuid }, 'machine_stopped');
+        }
+      }
+    }
+  }
+
+  private onReadEvent(event: InventoryReadEvent) {
+    if (event.kind === 'machine') {
+      const ref = { hostId: event.machine.hostId, uuid: event.machine.uuid };
+      this.closeWhere(
+        (session) =>
+          session.scope === 'owner' &&
+          session.hostId === ref.hostId &&
+          session.uuid === ref.uuid &&
+          this.model.ownerOf(ref) !== session.userId,
+        'revoked',
+      );
+    }
+    if (event.kind === 'machine-removed') {
+      this.closeForMachine(
+        { hostId: event.hostId, uuid: event.uuid.toLowerCase() },
+        event.hostDropped ? 'upstream_failed' : 'machine_stopped',
+      );
+    }
+  }
+
+  private closeWhere(
+    match: (session: ConsoleSession) => boolean,
+    reason: ConsoleCloseReason,
+  ): number {
+    let closed = 0;
+    for (const [session, controller] of this.active) {
+      if (!match(session)) continue;
+      controller.abort(reason);
+      closed += 1;
+    }
+    for (const session of this.store.pending(match)) {
+      this.store.remove(session);
+      closed += 1;
+    }
+    return closed;
+  }
+
+  private settings(): ConsoleSettings {
+    return this.config.getOrThrow<ConsoleSettings>(
+      'app.virtualMachines.console',
+    );
+  }
+}

@@ -63,6 +63,7 @@ describe('audit event presentation', () => {
     expect(auditActorLabel(outside, polish)).toBe('Poza Rebroid')
     expect(auditActionLabel('virtual_machine.force_off')).toBe('Force off virtual machine')
     expect(auditActionLabel('virtual_machine.start', polish)).toBe('Uruchomienie maszyny wirtualnej')
+    expect(auditActionLabel('virtual_machine.console_opened')).toBe('Open virtual machine console')
     expect(auditValueLabel('virtual_machine', polish)).toBe('Maszyna wirtualna')
   })
 

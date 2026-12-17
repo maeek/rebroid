@@ -181,6 +181,84 @@ describe('appConfig', () => {
     );
   });
 
+  describe('virtual machine console limits', () => {
+    const keys = [
+      'VM_CONSOLE_MAX_PER_VM',
+      'VM_CONSOLE_MAX_PER_USER',
+      'VM_CONSOLE_MAX_SESSIONS',
+      'VM_CONSOLE_IDLE_MINUTES',
+      'VM_CONSOLE_MAX_HOURS',
+    ] as const;
+    const withConsole = (
+      values: Partial<Record<(typeof keys)[number], string>>,
+      check: () => void,
+    ) => {
+      const previous = keys.map((key) => process.env[key]);
+      try {
+        for (const key of keys) {
+          if (values[key] === undefined) delete process.env[key];
+          else process.env[key] = values[key];
+        }
+        check();
+      } finally {
+        keys.forEach((key, index) => {
+          if (previous[index] === undefined) delete process.env[key];
+          else process.env[key] = previous[index];
+        });
+      }
+    };
+
+    it('allows 4 per machine, 4 per user, 64 in all, 60 idle minutes and 8 hours by default', () => {
+      withConsole({}, () =>
+        expect(load()).toMatchObject({
+          virtualMachines: {
+            console: {
+              maxPerMachine: 4,
+              maxPerUser: 4,
+              maxSessions: 64,
+              idleMinutes: 60,
+              maxHours: 8,
+            },
+          },
+        }),
+      );
+    });
+
+    it('takes configured limits', () => {
+      withConsole(
+        {
+          VM_CONSOLE_MAX_PER_VM: '2',
+          VM_CONSOLE_MAX_PER_USER: '3',
+          VM_CONSOLE_MAX_SESSIONS: '10',
+          VM_CONSOLE_IDLE_MINUTES: '15',
+          VM_CONSOLE_MAX_HOURS: '1',
+        },
+        () =>
+          expect(load()).toMatchObject({
+            virtualMachines: {
+              console: {
+                maxPerMachine: 2,
+                maxPerUser: 3,
+                maxSessions: 10,
+                idleMinutes: 15,
+                maxHours: 1,
+              },
+            },
+          }),
+      );
+    });
+
+    it.each([
+      [{ VM_CONSOLE_MAX_PER_VM: '0' }],
+      [{ VM_CONSOLE_MAX_PER_USER: '-1' }],
+      [{ VM_CONSOLE_MAX_SESSIONS: '1.5' }],
+      [{ VM_CONSOLE_IDLE_MINUTES: 'long' }],
+      [{ VM_CONSOLE_MAX_HOURS: '0' }],
+    ])('rejects an invalid limit at startup %#', (values) => {
+      withConsole(values, () => expect(() => load()).toThrow());
+    });
+  });
+
   describe('Android container profile', () => {
     const keys = ['REDROID_CONTAINER_PROFILE', 'REDROID_PRIVILEGED'] as const;
     const withEnvironment = (

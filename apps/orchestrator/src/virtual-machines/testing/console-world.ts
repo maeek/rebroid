@@ -1,0 +1,362 @@
+import websocket from '@fastify/websocket';
+import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
+import {
+  FastifyAdapter,
+  type NestFastifyApplication,
+} from '@nestjs/platform-fastify';
+import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
+import { websocketMaxPayload } from '../../common/websocket-frame-limit';
+import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
+import {
+  FeatureDisabledException,
+  FeatureFlagsService,
+} from '../../feature-flags/feature-flags.service';
+import { LIBVIRT_CONSOLE } from '../../libvirt/contracts/libvirt-console.port';
+import { LIBVIRT_INVENTORY_EVENTS } from '../../libvirt/contracts/libvirt-inventory-events.port';
+import type { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
+import { MetricsService } from '../../metrics/metrics.service';
+import { ActivityOutboxSender } from '../activity/activity-outbox.sender';
+import type { ActivityReport } from '../activity/activity-rules';
+import { MachineActivityRecorder } from '../activity/machine-activity.recorder';
+import {
+  ConsoleAuthorizationClient,
+  consoleAuthorizePath,
+  type ConsoleIdentity,
+} from '../console/sessions/console-authorization.client';
+import { ConsoleMetrics } from '../console/sessions/console-metrics';
+import { registerConsoleSessionWebSocket } from '../console/sessions/console-session-websocket';
+import { ConsoleSessionService } from '../console/sessions/console-session.service';
+import { VmConsoleSessionsController } from '../controllers/vm-console-sessions.controller';
+import { InventoryReadModel } from '../inventory/inventory-read-model.service';
+import { ConsoleViewer } from './console-viewer';
+import { makeConsoleReady, useFakeRfbServers } from './fake-rfb-consoles';
+import { lifecycleMachines, openLifecycleWorld } from './lifecycle-world';
+
+/** The machines the console specs use: `lifecycleMachines`, plus a paused transient one nobody owns. */
+export const consoleMachines = {
+  /** Running on host a, alice's. */
+  web: lifecycleMachines.web,
+  /** Shut off on host a, alice's. */
+  db: lifecycleMachines.db,
+  /** Paused and transient on host a, nobody's. */
+  scratch: { hostId: 'a', uuid: 'a0000000-0000-4000-8000-000000000003' },
+  /** Running on host b, bob's. */
+  ci: lifecycleMachines.ci,
+} as const;
+
+const consoleHost = 'rebroid.test';
+const secret = 'shared-secret';
+
+/** The headers of a browser's upgrade request through the edge. */
+export const browserHeaders = {
+  host: consoleHost,
+  origin: `https://${consoleHost}`,
+  cookie: 'next-auth.session-token=abc',
+};
+
+export const consoleCallers = {
+  admin: { 'x-rebroid-vm-user': 'admin', 'x-rebroid-vm-scope': 'all' },
+  alice: { 'x-rebroid-vm-user': 'alice', 'x-rebroid-vm-scope': 'owner' },
+  bob: { 'x-rebroid-vm-user': 'bob', 'x-rebroid-vm-scope': 'owner' },
+} as const;
+
+/**
+ * What the web app's authorize route is doing for the console specs. By
+ * default it vouches for the session's own user, with a stable account
+ * session and every capability.
+ */
+interface FakeWebConsole {
+  /** Replaces fields of the answer, for every user: another account, session or capabilities. */
+  overrides: Partial<ConsoleIdentity>;
+  /** Answer 403. */
+  refuse: boolean;
+  calls: {
+    cookie: string | null;
+    secret: string | null;
+    forwardedHost: string | null;
+    user: string | null;
+    host: string | null;
+    machine: string | null;
+  }[];
+}
+
+interface ConsoleSettingsForTests {
+  maxPerMachine: number;
+  maxPerUser: number;
+  maxSessions: number;
+  idleMinutes: number;
+  maxHours: number;
+}
+
+/** A minted session as the mint answers. */
+export interface MintedSession {
+  sessionId: string;
+  path: string;
+  expiresAt: string;
+  capabilities: { control: boolean; clipboard: boolean };
+  clipboard: string;
+  pointer: string;
+  resizable: string;
+}
+
+/**
+ * The Nest app of the console specs (Seam 1): the real read model, console
+ * session service and controller over `InMemoryLibvirt`, a fake RFB server
+ * behind every `openVnc`, a fake web authorize route (as `fetch`), and the
+ * real activity recorder writing to an in-memory outbox. The browser side is
+ * `fastify.injectWS`.
+ *
+ * `fake` holds the local hosts `a` and `b` with `seedHosts(['a', 'b'])` (a
+ * spec builds it: only specs may import the fake). Machines are the lifecycle world's (see `consoleMachines`); the running ones
+ * have a console that is ready. Call `close` when done.
+ */
+export const openConsoleWorld = async (fake: InMemoryLibvirt) => {
+  const world = await openLifecycleWorld(fake);
+  const rfb = useFakeRfbServers(fake);
+  for (const ref of [
+    consoleMachines.web,
+    consoleMachines.scratch,
+    consoleMachines.ci,
+  ]) {
+    makeConsoleReady(fake, ref);
+  }
+
+  const featureListeners = new Set<() => void>();
+  const features = {
+    enabled: true,
+    isEnabled: () => features.enabled,
+    assertEnabled: () => {
+      if (!features.enabled) {
+        throw new FeatureDisabledException('feature.virtual-machines');
+      }
+    },
+    subscribe: (listener: () => void) => {
+      featureListeners.add(listener);
+      return () => featureListeners.delete(listener);
+    },
+    /** Turns the feature off the way the settings do. */
+    turnOff: () => {
+      features.enabled = false;
+      for (const listener of [...featureListeners]) listener();
+    },
+  };
+
+  const settings: ConsoleSettingsForTests = {
+    maxPerMachine: 4,
+    maxPerUser: 4,
+    maxSessions: 64,
+    idleMinutes: 60,
+    maxHours: 8,
+  };
+  const config = new ConfigService({
+    app: {
+      sharedSecret: secret,
+      webInternalUrl: 'http://web.test:3000',
+      virtualMachines: { console: settings },
+    },
+  });
+
+  const web: FakeWebConsole = { overrides: {}, refuse: false, calls: [] };
+  const accountSessions = new Map<string, string>();
+  const fetchSpy = jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation((input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname !== consoleAuthorizePath) {
+        return Promise.reject(new Error(`Unexpected request ${url.href}`));
+      }
+      const headers = new Headers(init?.headers);
+      web.calls.push({
+        cookie: headers.get('cookie'),
+        secret: headers.get('x-orchestrator-secret'),
+        forwardedHost: headers.get('x-forwarded-host'),
+        user: headers.get('x-rebroid-vm-console-user'),
+        host: headers.get('x-rebroid-vm-console-host'),
+        machine: headers.get('x-rebroid-vm-console-machine'),
+      });
+      const user = headers.get('x-rebroid-vm-console-user') ?? '';
+      if (!accountSessions.has(user)) accountSessions.set(user, randomUUID());
+      const identity: ConsoleIdentity = {
+        userId: user,
+        accountSessionId: accountSessions.get(user) ?? '',
+        capabilities: { control: true, clipboard: true },
+        ...web.overrides,
+      };
+      return Promise.resolve(
+        web.refuse
+          ? new Response(null, { status: 403 })
+          : Response.json(identity),
+      );
+    });
+
+  const metrics = new MetricsService();
+  const sender = { wake: () => undefined } as unknown as ActivityOutboxSender;
+  const recorder = new MachineActivityRecorder(
+    world.database.outbox,
+    sender,
+    world.model,
+    fake.inventoryPort,
+    fake.eventsPort,
+    features as unknown as FeatureFlagsService,
+  );
+  recorder.onModuleInit();
+
+  const module = await Test.createTestingModule({
+    controllers: [VmConsoleSessionsController],
+    providers: [
+      ConsoleSessionService,
+      ConsoleAuthorizationClient,
+      ConsoleMetrics,
+      { provide: MetricsService, useValue: metrics },
+      { provide: ConfigService, useValue: config },
+      { provide: InventoryReadModel, useValue: world.model },
+      { provide: LIBVIRT_CONSOLE, useValue: fake.consolePort },
+      { provide: LIBVIRT_INVENTORY_EVENTS, useValue: fake.eventsPort },
+      { provide: FeatureFlagsService, useValue: features },
+      { provide: MachineActivityRecorder, useValue: recorder },
+    ],
+  }).compile();
+  const app = module.createNestApplication<NestFastifyApplication>(
+    new FastifyAdapter(),
+  );
+  app.useGlobalGuards(
+    new FeatureFlagsGuard(
+      new Reflector(),
+      features as unknown as FeatureFlagsService,
+    ),
+  );
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  );
+  const fastify = app.getHttpAdapter().getInstance();
+  await fastify.register(websocket, {
+    options: { maxPayload: websocketMaxPayload },
+  });
+  const service = module.get(ConsoleSessionService);
+  registerConsoleSessionWebSocket(fastify, service);
+  await app.init();
+  await fastify.ready();
+
+  /** Lets events, writes and the read model settle. */
+  const flush = async (turns = 8) => {
+    for (let turn = 0; turn < turns; turn += 1) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  };
+
+  const mint = (
+    ref: { hostId: string; uuid: string },
+    caller: Record<string, string> = consoleCallers.alice,
+    capabilities: { control: boolean; clipboard: boolean } = {
+      control: false,
+      clipboard: false,
+    },
+  ) =>
+    app.inject({
+      method: 'POST',
+      url: `/virtual-machines/hosts/${ref.hostId}/machines/${ref.uuid}/console/sessions`,
+      headers: caller,
+      payload: { capabilities },
+    });
+
+  /** Mints a session that must succeed. */
+  const mintOk = async (
+    ref: { hostId: string; uuid: string } = consoleMachines.web,
+    caller: Record<string, string> = consoleCallers.alice,
+    capabilities?: { control: boolean; clipboard: boolean },
+  ): Promise<MintedSession> => {
+    const response = await mint(ref, caller, capabilities);
+    if (response.statusCode !== 201) {
+      throw new Error(`Mint answered ${response.statusCode}: ${response.body}`);
+    }
+    return response.json<MintedSession>();
+  };
+
+  /** Opens the browser WebSocket of a session, as the edge hands it over. */
+  const connect = async (
+    id: string,
+    headers: Record<string, string> = browserHeaders,
+  ) => {
+    let viewer: ConsoleViewer | undefined;
+    await fastify.injectWS(
+      `/console/vm/sessions/${id}`,
+      { headers },
+      {
+        onInit: (socket) => {
+          viewer = new ConsoleViewer(socket);
+        },
+      },
+    );
+    if (!viewer) throw new Error('The upgrade did not create a viewer.');
+    return viewer;
+  };
+
+  /** Mints and opens a console, and runs the viewer's handshake. */
+  const openConsole = async (
+    ref: { hostId: string; uuid: string } = consoleMachines.web,
+    caller: Record<string, string> = consoleCallers.alice,
+    capabilities?: { control: boolean; clipboard: boolean },
+  ) => {
+    const session = await mintOk(ref, caller, capabilities);
+    const viewer = await connect(session.sessionId);
+    const serverInit = await viewer.handshake();
+    return { session, viewer, serverInit };
+  };
+
+  /** What the activity outbox holds, oldest first. */
+  const activity = async (): Promise<ActivityReport[]> =>
+    (await world.database.outbox.oldest(100)).map(
+      (row) => JSON.parse(row.payload) as ActivityReport,
+    );
+
+  /** The current value of a counter or gauge, by labels (0 when it has no series yet). */
+  const metric = async (
+    name: string,
+    labels: Record<string, string> = {},
+  ): Promise<number> => {
+    const found = (await metrics.registry.getMetricsAsJSON()).find(
+      (candidate) => candidate.name === name,
+    );
+    const value = found?.values.find((candidate) =>
+      Object.entries(labels).every(
+        ([key, expected]) => candidate.labels[key] === expected,
+      ),
+    );
+    return value?.value ?? 0;
+  };
+
+  return {
+    fake,
+    world,
+    rfb,
+    features,
+    settings,
+    web,
+    service,
+    app,
+    fastify,
+    flush,
+    mint,
+    mintOk,
+    connect,
+    openConsole,
+    activity,
+    metric,
+    close: async () => {
+      rfb.closeAll();
+      await app.close();
+      recorder.onModuleDestroy();
+      await world.close();
+      fetchSpy.mockRestore();
+    },
+  };
+};
+
+export type ConsoleWorld = Awaited<ReturnType<typeof openConsoleWorld>>;
