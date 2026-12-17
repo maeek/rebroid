@@ -15,6 +15,7 @@ const activityActions = [
   'pause',
   'resume',
   'autostart',
+  'console-setup',
   'stop',
   'define',
   'undefine'
@@ -39,7 +40,8 @@ const virtualMachineReport = z.strictObject({
     uuid: text(100),
     name: text(200)
   }),
-  enabled: z.boolean().optional()
+  enabled: z.boolean().optional(),
+  appliesAt: z.enum(['next-start', 'already']).optional()
 })
 
 export type VirtualMachineReport = z.infer<typeof virtualMachineReport>
@@ -80,7 +82,7 @@ export const recordVirtualMachineActivity = async (report: VirtualMachineReport)
       ...actorOf(report),
       occurredAt,
       category: 'virtual_machine',
-      action: `virtual_machine.${report.action.replace('-', '_')}`,
+      action: `virtual_machine.${report.action.replaceAll('-', '_')}`,
       resourceType: 'virtual_machine',
       resourceId: machine.uuid,
       resourceLabel: machine.name,
@@ -90,6 +92,7 @@ export const recordVirtualMachineActivity = async (report: VirtualMachineReport)
         hostId: machine.hostId,
         hostName: machine.hostName,
         ...(report.enabled === undefined ? {} : { enabled: report.enabled }),
+        ...(report.appliesAt === undefined ? {} : { appliesAt: report.appliesAt }),
         ...(report.failure === undefined ? {} : { failure: report.failure })
       },
       retentionDays: auditRetentionDays

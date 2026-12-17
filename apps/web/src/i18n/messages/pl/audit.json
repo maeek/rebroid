@@ -246,6 +246,7 @@
       "pause": "Wstrzymanie maszyny wirtualnej",
       "resume": "Wznowienie maszyny wirtualnej",
       "autostart": "Zmiana autostartu maszyny wirtualnej",
+      "console_setup": "Skonfigurowanie konsoli maszyny wirtualnej",
       "stop": "Zatrzymanie maszyny wirtualnej",
       "define": "Zdefiniowanie maszyny wirtualnej",
       "undefine": "Usunięcie definicji maszyny wirtualnej"
