@@ -14,18 +14,21 @@ export interface ConsolePolicy extends ConsoleCapabilities {
 
 /**
  * The single source of what a session's viewer may do, from the capabilities
- * web granted it.
+ * the session holds (the browser asked for them and web granted them at
+ * admission).
  *
- * Every console is view-only for now: keyboard, pointer, clipboard and resize
- * messages are dropped whatever was granted. Enabling them is a change to
- * this function only.
+ * `control` lets keyboard, pointer and desktop-resize messages pass,
+ * `clipboard` lets client cut text pass and keeps the extended clipboard
+ * pseudo-encoding in SetEncodings. Resizing is never locked until an
+ * automation can hold the resolution (ticket 13 sets `resizeLocked`).
  */
 export const consolePolicyOf = (
   granted: ConsoleCapabilities,
-): ConsolePolicy => {
-  void granted;
-  return { control: false, clipboard: false, resizeLocked: true };
-};
+): ConsolePolicy => ({
+  control: granted.control,
+  clipboard: granted.clipboard,
+  resizeLocked: false,
+});
 
 /** The capabilities a policy actually gives the viewer, as the browser is told. */
 export const capabilitiesOfPolicy = (

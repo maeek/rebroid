@@ -524,54 +524,105 @@ describe('console sessions (Seam 1)', () => {
       expect(bytes.subarray(16)).toEqual(Buffer.alloc(8, 9));
     });
 
-    it('drops every kind of input even for a viewer granted control and the clipboard', async () => {
-      const { viewer, session } = await w.openConsole(
-        machines.web,
-        consoleCallers.alice,
+    describe.each([
+      [{ control: false, clipboard: false }, [], false],
+      [
+        { control: true, clipboard: false },
+        ['keys', 'pointer', 'resize'],
+        false,
+      ],
+      [{ control: false, clipboard: true }, ['text'], true],
+      [
         { control: true, clipboard: true },
-      );
-      const server = w.rfb.serverOf(machines.web);
-      expect(session.capabilities).toEqual({
-        control: false,
-        clipboard: false,
+        ['keys', 'pointer', 'resize', 'text'],
+        true,
+      ],
+    ] as const)(
+      'for a console with %j',
+      (capabilities, passes, keepsClipboardEncoding) => {
+        const types = {
+          keys: ['keyEvent', 'qemuExtendedKeyEvent'],
+          pointer: ['pointerEvent'],
+          resize: ['setDesktopSize'],
+          text: ['clientCutText', 'clientCutText'],
+        };
+        const expected = [
+          ...passes.flatMap((kind) => types[kind]),
+          'framebufferUpdateRequest',
+        ];
+
+        it('passes exactly the input it was granted to the machine', async () => {
+          const { viewer, session } = await w.openConsole(
+            machines.web,
+            consoleCallers.alice,
+            capabilities,
+          );
+          const server = w.rfb.serverOf(machines.web);
+          expect(session.capabilities).toEqual(capabilities);
+
+          viewer.send(encodeKeyEvent(true, 0x61));
+          viewer.send(encodeQemuExtendedKeyEvent(true, 0x61, 30));
+          viewer.send(encodePointerEvent(1, 5, 5));
+          viewer.send(
+            encodeSetDesktopSize(800, 600, [
+              { id: 0, x: 0, y: 0, width: 800, height: 600, flags: 0 },
+            ]),
+          );
+          viewer.send(encodeClientCutText(Buffer.from('secret')));
+          viewer.send(encodeClientCutText(Buffer.alloc(8), true));
+          viewer.send(encodeQemuAudio(1));
+          viewer.send(updateRequest());
+          await server.waitForMessage(
+            (m) => m.type === 'framebufferUpdateRequest',
+          );
+
+          expect(server.messages.map((m) => m.type).sort()).toEqual(
+            expected.sort(),
+          );
+        });
+
+        it('rewrites SetEncodings, without the extended clipboard encoding unless the clipboard is granted', async () => {
+          const { viewer } = await w.openConsole(
+            machines.web,
+            consoleCallers.alice,
+            capabilities,
+          );
+          const server = w.rfb.serverOf(machines.web);
+
+          viewer.sendEncodings([
+            encoding.raw,
+            encoding.extendedClipboard,
+            encoding.qemuAudio,
+            encoding.xvp,
+            encoding.extendedDesktopSize,
+          ]);
+          await server.waitForMessage((m) => m.type === 'setEncodings');
+
+          expect(server.encodings).toEqual(
+            keepsClipboardEncoding
+              ? [
+                  encoding.raw,
+                  encoding.extendedClipboard,
+                  encoding.extendedDesktopSize,
+                ]
+              : [encoding.raw, encoding.extendedDesktopSize],
+          );
+        });
+      },
+    );
+
+    it('reports the clipboard state of the machine to the browser, whatever the viewer holds', async () => {
+      const response = await w.mint(machines.web, consoleCallers.alice, {
+        control: true,
+        clipboard: true,
       });
 
-      viewer.send(encodeKeyEvent(true, 0x61));
-      viewer.send(encodePointerEvent(1, 5, 5));
-      viewer.send(encodeClientCutText(Buffer.from('secret')));
-      viewer.send(encodeClientCutText(Buffer.alloc(8), true));
-      viewer.send(
-        encodeSetDesktopSize(800, 600, [
-          { id: 0, x: 0, y: 0, width: 800, height: 600, flags: 0 },
-        ]),
+      expect(response.json()).toEqual(
+        expect.objectContaining({
+          capabilities: { control: true, clipboard: true },
+          clipboard: 'agent-connected',
+        }),
       );
-      viewer.send(encodeQemuExtendedKeyEvent(true, 0x61, 30));
-      viewer.send(encodeQemuAudio(1));
-      viewer.send(updateRequest());
-      await server.waitForMessage((m) => m.type === 'framebufferUpdateRequest');
-
-      expect(server.messages.map((m) => m.type)).toEqual([
-        'framebufferUpdateRequest',
-      ]);
-    });
-
-    it('keeps the clipboard pseudo-encoding from the machine, so it never sends the guest’s clipboard', async () => {
-      const { viewer } = await w.openConsole();
-      const server = w.rfb.serverOf(machines.web);
-
-      viewer.sendEncodings([
-        encoding.raw,
-        encoding.extendedClipboard,
-        encoding.qemuAudio,
-        encoding.xvp,
-        encoding.extendedDesktopSize,
-      ]);
-      await server.waitForMessage((m) => m.type === 'setEncodings');
-
-      expect(server.encodings).toEqual([
-        encoding.raw,
-        encoding.extendedDesktopSize,
-      ]);
     });
 
     it.each([
@@ -701,6 +752,22 @@ describe('console sessions (Seam 1)', () => {
         );
 
         change();
+        await advance(10_000);
+
+        expect(await closing(viewer)).toEqual({
+          code: 1008,
+          reason: 'revoked',
+        });
+      });
+
+      it('closes within 10 seconds when the clipboard is lost', async () => {
+        const { viewer } = await w.openConsole(
+          machines.web,
+          consoleCallers.alice,
+          { control: true, clipboard: true },
+        );
+
+        w.web.overrides = { capabilities: { control: true, clipboard: false } };
         await advance(10_000);
 
         expect(await closing(viewer)).toEqual({
@@ -1076,7 +1143,7 @@ describe('console sessions (Seam 1)', () => {
             uuid: machines.web.uuid,
             name: 'a-web',
           }),
-          console: { control: false, clipboard: false },
+          console: { control: true, clipboard: true },
         }),
       ]);
     });
