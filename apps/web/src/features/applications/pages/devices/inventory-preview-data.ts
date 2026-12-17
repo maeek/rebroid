@@ -1,7 +1,11 @@
 import { galleryPreviewApplications } from '@/features/applications/list/apps-gallery-preview-data'
 import { toAppGalleryItem } from '@/shared/contracts/application-gallery'
+import { inventoryPreviewVirtualMachines } from '@/shared/model/machines/virtual-machine-preview-data'
 import { defaultOrchestratorUiSettings } from '@/shared/model/settings/orchestrator-ui-settings'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import type { ExternalDevice } from '@/shared/contracts/external-device'
+import type { VirtualMachineList } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineInventory } from '@/shared/model/machines/virtual-machine-inventory'
 const owner = 'preview-owner'
 export const inventoryPreviewManaged = {
   apps: galleryPreviewApplications.map((row, index) =>
@@ -65,3 +69,13 @@ export const inventoryPreviewExternal: ExternalDevice[] = [
     })
   }
 }))
+
+export const inventoryPreviewVirtualMachineInventory = (
+  overrides: { admin?: boolean; list?: VirtualMachineList } = {}
+): Extract<VirtualMachineInventory, { status: 'ready' }> => ({
+  status: 'ready',
+  abilities: virtualMachineAbilities({}, overrides.admin ?? true),
+  list: overrides.list ?? inventoryPreviewVirtualMachines,
+  ownerNames: { 'another-owner': 'Alex Kim' },
+  loadedAt: 1
+})

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { getRevalidatedBff, sendBff } from '@/lib/http/bff'
 import { requestApplicationStopAction } from '@/server/orchestrator/applications/actions/lifecycle/lifecycle-actions'
@@ -173,6 +173,25 @@ describe('recent machine kind glyph', () => {
       'an external device',
       { id: 'ext-1', name: 'Phone', openedAt: 1, connectionHref: '/machines/external/ext-1' },
       'external'
+    ],
+    [
+      'a virtual machine',
+      {
+        id: 'vm:local:6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+        name: 'Build server',
+        openedAt: 1,
+        href: '/machines/vm/local/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+        vm: {
+          hostId: 'local',
+          uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+          hostName: 'local',
+          icon: 'ubuntu',
+          state: 'running',
+          stateReason: 'booted',
+          stale: false
+        }
+      },
+      'vm'
     ]
   ] satisfies [string, RecentApp, string][])('marks %s with its kind', (_label, app, kind) => {
     render(
@@ -186,5 +205,44 @@ describe('recent machine kind glyph', () => {
       </ul>
     )
     expect(screen.getAllByTestId(`machine-kind-${kind}`)).toHaveLength(1)
+  })
+})
+
+describe('recent virtual machine', () => {
+  const machine: RecentApp = {
+    id: 'vm:local:6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+    name: 'Build server',
+    openedAt: 1,
+    href: '/machines/vm/local/6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+    vm: {
+      hostId: 'local',
+      uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01',
+      hostName: 'local',
+      icon: 'windows',
+      state: 'shutoff',
+      stateReason: 'shutdown',
+      stale: false
+    }
+  }
+
+  it('opens the machine page, draws the record icon and offers no device actions', async () => {
+    render(
+      <ul>
+        <RecentAppLink
+          app={machine}
+          isActive={false}
+          variant='sidebar'
+          onStarted={() => undefined}
+        />
+      </ul>
+    )
+    expect(screen.getByRole('link', { name: 'Build server' })).toHaveAttribute('href', machine.href)
+    expect(screen.getAllByTestId('machine-kind-vm')).toHaveLength(1)
+    fireEvent.contextMenu(screen.getByRole('link', { name: 'Build server' }), { clientX: 10, clientY: 10 })
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByRole('menuitem', { name: 'Open machine' })).toHaveAttribute('href', machine.href)
+    expect(within(menu).queryByRole('menuitem', { name: 'Configuration' })).toBeNull()
+    expect(within(menu).queryByRole('menuitem', { name: /Start|Stop/ })).toBeNull()
+    expect(within(menu).getByRole('menuitem', { name: 'Remove from recent' })).toBeVisible()
   })
 })

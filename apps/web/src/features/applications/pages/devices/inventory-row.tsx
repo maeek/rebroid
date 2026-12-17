@@ -23,7 +23,7 @@ export function InventoryRow({
   canStop,
   canClone
 }: {
-  device: InventoryDevice
+  device: Exclude<InventoryDevice, { kind: 'vm' }>
   query: string
   access: Parameters<typeof deviceAction>[1]
   canDelete: boolean

@@ -249,7 +249,11 @@ The live Android screen with a slim chrome bar and side rail (32px, growing to 4
 
 ### Device Frame (signature component)
 
-The phone illustration on device tiles (`shared/ui/device-frame`). It draws physical hardware, so it keeps a fixed dark palette (bezel `#24272d`, screen `#0c0d10`, bright status tints) in every theme and uses its own 1.375rem bezel radius. This is the one deliberate exception to the token and radius rules. Its status chip uses the micro size, truncating the label in narrow frames instead of shrinking the text.
+The phone illustration on device tiles (`shared/ui/device-frame`). It draws physical hardware, so it keeps a fixed dark palette (bezel `#24272d`, screen `#0c0d10`, bright status tints) in every theme and uses its own 1.375rem bezel radius. This is a deliberate exception to the token and radius rules, shared with the desktop frame below. Its status chip uses the micro size, truncating the label in narrow frames instead of shrinking the text.
+
+### Desktop frame
+
+The monitor-on-stand illustration on virtual machine tiles (`shared/ui/desktop-frame`). Like the phone frame it draws hardware, so it keeps a fixed dark palette in every theme and uses plain boxes with container units only, with no Chromium-only CSS, so it renders the same in Firefox. It is the second deliberate exception to the token and radius rules. Its status chip follows the phone frame's, with an extra muted tone for stale states.
 
 ## Do's and Don'ts
 

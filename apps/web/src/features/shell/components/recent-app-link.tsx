@@ -3,6 +3,7 @@ import {
   IconAppWindow,
   IconBrandAndroid,
   IconCopy,
+  IconDeviceDesktop,
   IconDeviceMobileShare,
   IconHistoryOff,
   IconPlayerPlayFilled,
@@ -34,10 +35,18 @@ import { AppSnapshotPreview } from '@/shared/ui/app-icon/app-snapshot-preview'
 import { AppStatusIndicator } from '@/shared/ui/app-icon/app-status-indicator'
 import { ExternalDeviceArtwork } from '@/shared/ui/app-icon/external-device-artwork'
 import { useRecentAppStatusLabel } from '@/shared/ui/app-icon/use-app-status-label'
+import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { NavigationHint } from './navigation-hint'
 import { variantStyles, type NavigationVariant } from './protected-navigation-config'
 import { handleShellLink, type ShellNavigationHandler } from './shell-navigation-handler'
 import type { RecentApp } from '@/shared/contracts/recent-app'
+
+const machineKind = (app: RecentApp) => {
+  if (app.vm) return 'vm'
+  return app.connectionHref ? 'external' : 'android'
+}
+
+const kindGlyphs = { vm: IconDeviceDesktop, external: IconDeviceMobileShare, android: IconBrandAndroid }
 
 export const RecentAppLink = ({
   app,
@@ -80,24 +89,32 @@ export const RecentAppLink = ({
   const highlighted = isActive || contextOpen
   const href = app.href ?? `/machines/android/${encodeURIComponent(app.id)}`
   const detailHref = app.connectionHref ?? `${href}?view=configuration`
+  let openLabel = app.ownerDisplayName ? t('viewDevice') : t('openDevice')
+  if (app.vm) openLabel = t('openMachine')
   const label = app.ownerDisplayName ? `${app.name} · ${app.ownerDisplayName}` : app.name
-  const KindGlyph = app.connectionHref ? IconDeviceMobileShare : IconBrandAndroid
-  const artwork = app.connectionHref ? (
-    <ExternalDeviceArtwork />
-  ) : (
+  const KindGlyph = kindGlyphs[machineKind(app)]
+  let artwork = (
     <AppIcon
       appName={app.name}
       icon={app.icon}
       className='size-6 text-3xs'
     />
   )
+  if (app.vm)
+    artwork = (
+      <MachineIconTile
+        icon={app.vm.icon}
+        compact
+      />
+    )
+  else if (app.connectionHref) artwork = <ExternalDeviceArtwork />
   // A 12 px glyph on the icon's corner says which kind of machine the entry opens.
   const icon = (
     <span className='relative inline-flex'>
       {artwork}
       <span
         aria-hidden
-        data-testid={app.connectionHref ? 'machine-kind-external' : 'machine-kind-android'}
+        data-testid={`machine-kind-${machineKind(app)}`}
         className='absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-background text-foreground-muted'
       >
         <KindGlyph className='size-2.5' />
@@ -238,21 +255,23 @@ export const RecentAppLink = ({
               href={href}
               onNavigate={handleShellLink(onNavigate, href, label)}
             >
-              <IconAppWindow /> {app.ownerDisplayName ? t('viewDevice') : t('openDevice')}
+              <IconAppWindow /> {openLabel}
             </Link>
           </ContextMenuItem>
-          <ContextMenuItem asChild>
-            <Link
-              href={detailHref}
-              onNavigate={handleShellLink(
-                onNavigate,
-                detailHref,
-                app.connectionHref ? t('connection') : t('configuration')
-              )}
-            >
-              <IconSettings /> {app.connectionHref ? t('connection') : t('configuration')}
-            </Link>
-          </ContextMenuItem>
+          {app.vm ? null : (
+            <ContextMenuItem asChild>
+              <Link
+                href={detailHref}
+                onNavigate={handleShellLink(
+                  onNavigate,
+                  detailHref,
+                  app.connectionHref ? t('connection') : t('configuration')
+                )}
+              >
+                <IconSettings /> {app.connectionHref ? t('connection') : t('configuration')}
+              </Link>
+            </ContextMenuItem>
+          )}
           {canStart ? (
             <ContextMenuItem
               disabled={isStarting}

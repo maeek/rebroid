@@ -1,4 +1,5 @@
 import type { ExternalDevice } from './external-device'
+import type { VirtualMachineSummary } from './virtual-machines'
 
 export type RecentApp = {
   id: string
@@ -8,6 +9,16 @@ export type RecentApp = {
   kindLabel?: string
   /** Set for external devices, which show their connection instead of a virtual device's status. */
   external?: { state: ExternalDevice['connection']['state']; transport: ExternalDevice['transport'] }
+  /** Set for virtual machines: their record's icon and the state their host last reported. */
+  vm?: {
+    hostId: string
+    uuid: string
+    hostName: string
+    icon: string | null
+    state: VirtualMachineSummary['state']
+    stateReason: VirtualMachineSummary['stateReason']
+    stale: boolean
+  }
   /** Configured or reported screen size, which sets the frame shape before a preview is captured. */
   displaySize?: { width: number; height: number } | null
   icon?: string | null

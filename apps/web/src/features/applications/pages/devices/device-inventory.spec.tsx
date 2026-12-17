@@ -1,17 +1,45 @@
+import type { ComponentProps } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { actionOk } from '@/shared/actions/action-result'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { WorkspaceSearchContext, type RegisteredScope } from '@/shared/ui/workspace-search/search-context'
 import { InventoryPreview } from './inventory-preview'
+import { inventoryPreviewVirtualMachineInventory } from './inventory-preview-data'
 
 const navigation = vi.hoisted(() => ({ refresh: vi.fn(), params: new URLSearchParams() }))
+const machineActions = vi.hoisted(() => ({
+  start: vi.fn(),
+  shutdown: vi.fn(),
+  forceOff: vi.fn(),
+  reset: vi.fn()
+}))
+vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => ({
+  startVirtualMachineAction: machineActions.start,
+  resumeVirtualMachineAction: vi.fn(),
+  shutdownVirtualMachineAction: machineActions.shutdown,
+  forceOffVirtualMachineAction: machineActions.forceOff,
+  pauseVirtualMachineAction: vi.fn(),
+  rebootVirtualMachineAction: vi.fn(),
+  resetVirtualMachineAction: machineActions.reset,
+  setVirtualMachineAutostartAction: vi.fn(),
+  updateVirtualMachineDetailsAction: vi.fn(),
+  setUpVirtualMachineConsoleAction: vi.fn(),
+  setVirtualMachineKeyboardLayoutAction: vi.fn()
+}))
 vi.mock('next/navigation', async original => ({
   ...(await original<typeof import('next/navigation')>()),
   useRouter: () => ({ refresh: navigation.refresh }),
   useSearchParams: () => navigation.params
 }))
-const inventory = (partial = false, enrollOnly = false, onRegister = (_scope: RegisteredScope) => () => {}) =>
+const inventory = (
+  partial = false,
+  enrollOnly = false,
+  onRegister = (_scope: RegisteredScope) => () => {},
+  virtualMachines: ComponentProps<typeof InventoryPreview>['virtualMachines'] = 'hidden'
+) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
       <TooltipProvider>
@@ -21,6 +49,7 @@ const inventory = (partial = false, enrollOnly = false, onRegister = (_scope: Re
           <InventoryPreview
             partial={partial}
             enrollOnly={enrollOnly}
+            virtualMachines={virtualMachines}
           />
         </WorkspaceSearchContext.Provider>
       </TooltipProvider>
@@ -28,6 +57,7 @@ const inventory = (partial = false, enrollOnly = false, onRegister = (_scope: Re
   )
 beforeEach(() => {
   navigation.params = new URLSearchParams()
+  vi.clearAllMocks()
 })
 it('shows virtual and external devices in one gallery and keeps tile actions in the context menu', async () => {
   navigation.params = new URLSearchParams({ q: 'warehouse scanner' })
@@ -65,9 +95,9 @@ it('shows virtual and external devices in one gallery and keeps tile actions in 
     expect.stringContaining('/machines/external/')
   )
   expect(screen.getByRole('link', { name: 'Add device' })).toHaveAttribute('href', '/machines/new')
-  expect(screen.queryByRole('radiogroup', { name: 'Management' })).toBeNull()
+  expect(screen.queryByRole('radiogroup', { name: 'Kind' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Filter & sort (1)' }))
-  expect(within(screen.getByRole('dialog')).getByRole('radiogroup', { name: 'Management' })).toBeVisible()
+  expect(within(screen.getByRole('dialog')).getByRole('radiogroup', { name: 'Kind' })).toBeVisible()
 })
 
 it('previews APK matches across the inventory while retaining source and ownership filters', () => {
@@ -87,10 +117,10 @@ it('previews APK matches across the inventory while retaining source and ownersh
 it('selects only managed targets and keeps external devices outside Stop/Delete operations', async () => {
   navigation.params = new URLSearchParams({ q: 'warehouse scanner' })
   inventory()
-  fireEvent.click(screen.getByRole('button', { name: 'Select virtual devices' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Select machines' }))
   const openActions = async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Actions' }))
-    await screen.findByRole('menu', { name: 'Managed device actions' })
+    await screen.findByRole('menu', { name: 'Machine actions' })
   }
   await openActions()
   expect(screen.getByRole('menuitem', { name: 'Stop 0 items' })).toHaveAttribute('aria-disabled', 'true')
@@ -136,4 +166,158 @@ it.each([true, false])('offers one recovery action when both sources fail (empty
   expect(screen.queryByText('No devices yet')).toBeNull()
   expect(screen.getByText(empty ? 'Device list unavailable' : 'Device list could not be refreshed')).toBeVisible()
   expect(Boolean(screen.queryByRole('region', { name: 'Machines' }))).toBe(!empty)
+})
+
+const machineResponse = (state: string) => ({
+  host: { hostId: 'local', name: 'local', kind: 'local', state: 'connected', available: true, stale: false },
+  machine: { state }
+})
+
+it('lists virtual machines next to devices, with their host, state and the machine record', () => {
+  inventory(false, false, undefined, 'ready')
+  const results = screen.getByRole('region', { name: 'Device results' })
+  expect(within(results).getByRole('link', { name: 'Open Build server' })).toHaveAttribute(
+    'href',
+    expect.stringMatching(/^\/machines\/vm\/local\/[^/]+$/)
+  )
+  expect(within(results).getByRole('link', { name: 'Open Warehouse scanner' })).toBeVisible()
+  // The display name replaces the libvirt name; an unowned machine stays in the raw administration list.
+  expect(within(results).queryByRole('link', { name: 'Open ci-runner-01' })).toBeNull()
+  expect(within(results).queryByRole('link', { name: 'Open unowned-image' })).toBeNull()
+  expect(within(results).getByRole('link', { name: 'Open staging-db' })).toBeVisible()
+  expect(within(results).getByRole('link', { name: 'Open Build server' })).toHaveAccessibleDescription('Running')
+  expect(within(results).getByRole('link', { name: 'Open Windows 11 test' })).toHaveAccessibleDescription('Stopped')
+  expect(within(results).getByRole('link', { name: 'Open staging-db' })).toHaveAccessibleDescription('Crashed')
+  expect(within(results).getByRole('link', { name: 'Open paused-lab' })).toHaveAccessibleDescription('Paused (By user)')
+  expect(within(results).getAllByText('local').length).toBeGreaterThan(0)
+})
+
+it('says a stale host is unreachable, mutes its states and offers no actions on its machines', () => {
+  inventory(false, false, undefined, 'ready')
+  const results = screen.getByRole('region', { name: 'Device results' })
+  expect(screen.getByText(/^Host lab-2 is unreachable\. States are from \d\d:\d\d\.$/)).toBeVisible()
+  expect(within(results).getByRole('link', { name: 'Open Lab desktop' })).toHaveAccessibleDescription('Running · Stale')
+  expect(screen.queryByRole('button', { name: 'Shut down — Lab desktop' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Shut down — Build server' })).toBeInTheDocument()
+})
+
+it('keeps devices and shows a notice when the virtual machine read fails', () => {
+  inventory(false, false, undefined, 'outage')
+  expect(screen.getByText('Virtual machines could not be loaded')).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Open Warehouse scanner' })).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Open Build server' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+  expect(navigation.refresh).toHaveBeenCalled()
+})
+
+it('leaves virtual machines out of the page when the account cannot see them', () => {
+  inventory()
+  expect(screen.queryByRole('link', { name: 'Open Build server' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Filter & sort' }))
+  const dialog = screen.getByRole('dialog')
+  expect(within(dialog).queryByRole('radio', { name: 'Virtual machine' })).toBeNull()
+  expect(within(dialog).queryByRole('radiogroup', { name: 'Host' })).toBeNull()
+})
+
+it.each([
+  ['source=vm', ['Build server', 'Windows 11 test', 'staging-db', 'paused-lab', 'Lab desktop', 'guest-kiosk']],
+  ['source=vm&host=lab-2', ['Lab desktop']],
+  ['tag=ci', ['Build server', 'staging-db']],
+  ['source=vm&status=paused', ['paused-lab']],
+  ['source=vm&status=error', ['staging-db']],
+  ['source=vm&owner=others', ['guest-kiosk']],
+  ['q=ci-runner-01', ['Build server']],
+  ['q=nightly', ['Build server']],
+  ['q=windows', ['Windows 11 test']],
+  ['q=alex', ['guest-kiosk']]
+])('filters virtual machines by %s', (query, names) => {
+  navigation.params = new URLSearchParams(query)
+  inventory(false, false, undefined, 'ready')
+  const results = screen.getByRole('region', { name: 'Device results' })
+  const shown = within(results)
+    .queryAllByRole('link', { name: /^Open / })
+    .map(link =>
+      link
+        .getAttribute('aria-label')
+        ?.replace(/^Open /, '')
+        .replace(/ \(.*\)$/, '')
+    )
+    .filter(name => name && !['Warehouse scanner', 'Lab phone', 'Checkout VM'].includes(name))
+  expect(shown.toSorted()).toEqual(names.toSorted())
+})
+
+it('offers kind, host and tag filters once machines exist', () => {
+  inventory(false, false, undefined, 'ready')
+  fireEvent.click(screen.getByRole('button', { name: /^Filter & sort/ }))
+  const dialog = screen.getByRole('dialog')
+  expect(within(dialog).getByRole('radio', { name: 'Virtual machine' })).toBeVisible()
+  expect(within(dialog).getByRole('radiogroup', { name: 'Host' })).toBeVisible()
+  expect(within(dialog).getByRole('radio', { name: 'lab-2' })).toBeVisible()
+  expect(within(dialog).getByRole('radiogroup', { name: 'Tag' })).toBeVisible()
+  expect(within(dialog).getByRole('radio', { name: 'linux' })).toBeVisible()
+})
+
+it('starts a stopped machine from its quick action', () => {
+  machineActions.start.mockResolvedValue(actionOk(machineResponse('running')))
+  inventory(false, false, undefined, 'ready')
+  fireEvent.click(screen.getByRole('button', { name: 'Start — Windows 11 test' }))
+  expect(machineActions.start).toHaveBeenCalledWith('local', expect.stringMatching(/-000000000002$/))
+})
+
+it('asks before forcing a machine off and runs it once confirmed', async () => {
+  machineActions.forceOff.mockResolvedValue(actionOk(machineResponse('shutoff')))
+  inventory(false, false, undefined, 'ready')
+  fireEvent.contextMenu(screen.getByRole('link', { name: 'Open Build server' }))
+  const menu = await screen.findByRole('menu', { name: 'Actions for Build server' })
+  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Force off…' }))
+  expect(machineActions.forceOff).not.toHaveBeenCalled()
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).getByText('Force off Build server?')).toBeVisible()
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Force off' }))
+  await waitFor(() => expect(machineActions.forceOff).toHaveBeenCalledWith('local', expect.any(String)))
+})
+
+it('lists the menu actions the account is allowed', async () => {
+  inventory(false, false, undefined, {
+    ...inventoryPreviewVirtualMachineInventory({ admin: false }),
+    abilities: virtualMachineAbilities({ 'virtual-machines:view': true, 'virtual-machines:start': true }, false)
+  })
+  expect(screen.queryByRole('button', { name: 'Shut down — Build server' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Start — Windows 11 test' })).toBeInTheDocument()
+  fireEvent.contextMenu(screen.getByRole('link', { name: 'Open Build server' }))
+  const menu = await screen.findByRole('menu', { name: 'Actions for Build server' })
+  expect(within(menu).queryByRole('menuitem', { name: 'Shut down' })).toBeNull()
+  expect(within(menu).queryByRole('menuitem', { name: 'Force off…' })).toBeNull()
+  expect(within(menu).getByRole('menuitem', { name: 'Open' })).toBeVisible()
+})
+
+it('starts and shuts down selected machines from the selection bar, each kind by its own action', async () => {
+  machineActions.start.mockResolvedValue(actionOk(machineResponse('running')))
+  machineActions.shutdown.mockResolvedValue(actionOk(machineResponse('shutoff')))
+  navigation.params = new URLSearchParams({ source: 'vm' })
+  inventory(false, false, undefined, 'ready')
+  fireEvent.click(screen.getByRole('button', { name: 'Select machines' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Select Windows 11 test/ }))
+  fireEvent.click(screen.getByRole('button', { name: /^Select Build server/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Actions' }))
+  await screen.findByRole('menu', { name: 'Machine actions' })
+  expect(screen.getByRole('menuitem', { name: 'Start 1 item' })).not.toHaveAttribute('aria-disabled', 'true')
+  expect(screen.getByRole('menuitem', { name: 'Shut down 1 machine' })).not.toHaveAttribute('aria-disabled', 'true')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Start 1 item' }))
+  await waitFor(() => expect(machineActions.start).toHaveBeenCalledTimes(1))
+  expect(machineActions.shutdown).not.toHaveBeenCalled()
+})
+
+it('shows virtual machines as a section of rows in list view, with owners for administrators', () => {
+  navigation.params = new URLSearchParams({ view: 'list' })
+  inventory(false, false, undefined, 'ready')
+  const section = screen.getByRole('region', { name: 'Virtual machines' })
+  expect(within(section).getByRole('link', { name: 'Build server' })).toHaveAttribute(
+    'href',
+    expect.stringMatching(/^\/machines\/vm\/local\//)
+  )
+  expect(within(section).getByText(/Virtual machine · local · Alex Kim/)).toBeVisible()
+  expect(within(section).getAllByText('ci')).toHaveLength(2)
+  expect(within(section).getByText('Running · Stale')).toBeVisible()
+  expect(within(section).getByRole('button', { name: 'Start — Windows 11 test' })).toBeVisible()
 })

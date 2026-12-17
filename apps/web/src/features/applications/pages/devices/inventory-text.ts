@@ -4,7 +4,9 @@ import { useMemo } from 'react'
 import { useTranslations } from 'next-intl'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
 import { connectExternalDeviceHref, newMachineHref } from '@/shared/model/machines/machine-kinds'
+import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { useAppStatusLabel, useExternalDeviceStateLabel } from '@/shared/ui/app-icon/use-app-status-label'
+import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { inventoryChoices, type DeviceActionId, type InventoryDevice, type PackageMatch } from './inventory-model'
 import type { addDeviceAction } from '@/shared/model/applications/add-device-action'
 
@@ -18,6 +20,7 @@ export function useInventoryText() {
   const t = useTranslations('applications.devices')
   const appStatus = useAppStatusLabel()
   const externalState = useExternalDeviceStateLabel()
+  const virtualMachineText = useVirtualMachineStateText()
   return useMemo(() => {
     const dynamicT = asDynamicTranslator(t)
     const choices = <Filter extends keyof typeof inventoryChoices>(filter: Filter) =>
@@ -26,10 +29,13 @@ export function useInventoryText() {
       ) as ChoiceLabels<Filter>
     return {
       source: (kind: InventoryDevice['kind']) => t(`source.${kind}`),
-      status: (device: InventoryDevice) =>
-        device.kind === 'managed'
+      status: (device: InventoryDevice) => {
+        if (device.kind === 'vm')
+          return virtualMachineText(virtualMachineState(device.machine, { stale: device.host?.stale })).text
+        return device.kind === 'managed'
           ? appStatus(device.status, device.lifecycleStage)
-          : externalState(device.connection.state),
+          : externalState(device.connection.state)
+      },
       packageMatch: (match: PackageMatch | null) => (match ? t(`packageMatch.${match.field}`, match) : null),
       action: (action: DeviceActionId) => t(`action.${action}`),
       addDevice: (add: NonNullable<ReturnType<typeof addDeviceAction>>) => {
@@ -44,5 +50,5 @@ export function useInventoryText() {
         view: choices('view')
       }
     }
-  }, [t, appStatus, externalState])
+  }, [t, appStatus, externalState, virtualMachineText])
 }

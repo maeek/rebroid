@@ -5,8 +5,10 @@ import { loadExternalDeviceInventory } from '@/server/orchestrator/external-devi
 import { loadFeatureFlags } from '@/server/orchestrator/features'
 import { listStoredRecentApps } from '@/server/recent-apps/store'
 import { isFeatureEffective } from '@/shared/model/features/feature-availability'
+import { toVirtualMachineListItems } from '@/shared/model/machines/machine-list-item'
 import { getAppsListPageData } from '../apps-list/page-data.server'
 import { DeviceInventory } from './device-inventory'
+import { loadVirtualMachineInventory } from './virtual-machine-inventory.server'
 
 async function readExternalInventory() {
   const flags = await loadFeatureFlags()
@@ -20,9 +22,21 @@ async function readExternalInventory() {
   }
 }
 export async function DevicesPageEntry() {
-  await getCurrentUserContext()
-  const [managed, external] = await Promise.all([getAppsListPageData(), readExternalInventory()])
-  const visibleIds = new Set([...managed.apps, ...(external.external?.devices ?? [])].map(device => device.id))
+  const user = await getCurrentUserContext()
+  const [managed, external, virtualMachines] = await Promise.all([
+    getAppsListPageData(),
+    readExternalInventory(),
+    loadVirtualMachineInventory(user)
+  ])
+  const visibleIds = new Set(
+    [
+      ...managed.apps,
+      ...(external.external?.devices ?? []),
+      ...(virtualMachines.status === 'ready'
+        ? toVirtualMachineListItems(virtualMachines.list.machines, virtualMachines.list.hosts)
+        : [])
+    ].map(device => device.id)
+  )
   const openedAt = Object.fromEntries(
     listStoredRecentApps(managed.currentOwnerUserId)
       .filter(visit => visibleIds.has(visit.id))
@@ -33,6 +47,7 @@ export async function DevicesPageEntry() {
       key={managed.currentOwnerUserId + (managed.canFilterByOwner ? '/admin' : '/own')}
       managed={managed}
       {...external}
+      virtualMachines={virtualMachines}
       openedAt={openedAt}
     />
   )

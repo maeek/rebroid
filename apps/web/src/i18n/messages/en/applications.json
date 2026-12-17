@@ -867,11 +867,12 @@
     "refresh": "Refresh devices",
     "retry": "Retry",
     "retrying": "Retrying…",
-    "count": "{count, plural, one {# device} other {# devices}}",
-    "countAvailable": "{count, plural, one {# device in available results} other {# devices in available results}}",
+    "count": "{count, plural, one {# machine} other {# machines}}",
+    "countAvailable": "{count, plural, one {# machine in available results} other {# machines in available results}}",
     "source": {
       "managed": "Virtual device",
-      "external": "External"
+      "external": "External",
+      "vm": "Virtual machine"
     },
     "packageMatch": {
       "apk": "APK · {value}",
@@ -895,26 +896,28 @@
     },
     "sections": {
       "managed": "Virtual devices",
-      "external": "External devices"
+      "external": "External devices",
+      "vm": "Virtual machines"
     },
     "selection": {
       "done": "Done",
       "select": "Select",
-      "selectManaged": "Select virtual devices"
+      "selectMachines": "Select machines"
     },
     "search": {
-      "placeholder": "Search devices",
-      "label": "Search by device name, APK, or package"
+      "placeholder": "Search machines",
+      "label": "Search by name, tag, note, APK, or package"
     },
     "filters": {
       "button": "Filter & sort",
       "title": "Filter and sort devices",
       "description": "Changes apply immediately.",
       "source": {
-        "label": "Management",
+        "label": "Kind",
         "all": "All sources",
         "managed": "Virtual device",
-        "external": "External"
+        "external": "External",
+        "vm": "Virtual machine"
       },
       "status": {
         "label": "Status",
@@ -925,7 +928,8 @@
         "error": "Needs attention",
         "ready": "Verified and connected",
         "disconnected": "Disconnected",
-        "verification": "Verification required"
+        "verification": "Verification required",
+        "paused": "Paused or suspended"
       },
       "owner": {
         "label": "Ownership",
@@ -945,6 +949,14 @@
         "label": "View",
         "gallery": "Gallery",
         "list": "List"
+      },
+      "host": {
+        "label": "Host",
+        "all": "All hosts"
+      },
+      "tag": {
+        "label": "Tag",
+        "all": "All tags"
       }
     },
     "pagination": {
@@ -958,8 +970,9 @@
       "managed": "Virtual devices could not be loaded",
       "all": "Device list unavailable",
       "refreshFailed": "Device list could not be refreshed",
-      "partialDescription": "Showing available devices. Status may be out of date.",
-      "description": "Try again to load the device list."
+      "partialDescription": "Showing available machines. Status may be out of date.",
+      "description": "Try again to load the device list.",
+      "vm": "Virtual machines could not be loaded"
     },
     "empty": {
       "title": "No devices yet",
@@ -1000,6 +1013,21 @@
       "external": {
         "title": "External device",
         "description": "Register an Android phone or VM you already have, then verify its connection."
+      }
+    },
+    "vm": {
+      "open": "Open",
+      "select": "Select",
+      "selectNamed": "Select {name} ({id})",
+      "actionsFor": "Actions for {name}",
+      "action": {
+        "start": "Start",
+        "resume": "Resume",
+        "shutdown": "Shut down",
+        "reboot": "Reboot",
+        "pause": "Pause",
+        "force-off": "Force off…",
+        "reset": "Reset…"
       }
     }
   },
@@ -1354,12 +1382,13 @@
     },
     "selection": {
       "actions": "Actions",
-      "menuLabel": "Managed device actions",
+      "menuLabel": "Machine actions",
       "start": "{count, plural, one {Start # item} other {Start # items}}",
       "stop": "{count, plural, one {Stop # item} other {Stop # items}}",
       "delete": "{count, plural, one {Delete # item} other {Delete # items}}",
       "selectAll": "Select all",
-      "clearSelection": "Clear selection"
+      "clearSelection": "Clear selection",
+      "shutdown": "{count, plural, one {Shut down # machine} other {Shut down # machines}}"
     },
     "item": {
       "unknownOwner": "Unknown owner",

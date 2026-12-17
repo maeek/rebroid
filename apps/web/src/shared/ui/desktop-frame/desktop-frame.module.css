@@ -1,0 +1,205 @@
+@reference '../../../app/globals.css';
+
+/* A desktop monitor on a stand whose screen follows the machine: lit while running, dimmed when idle, dark when off.
+   Like the phone frame it draws physical hardware, so the bezel and screen keep one dark palette in every theme.
+   Only plain boxes, borders, gradients-free fills and container query units are used, so Firefox draws it as Chromium does. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: min(100cqw, calc(100cqh * var(--device-frame-ratio, 1.25)));
+  aspect-ratio: var(--device-frame-ratio, 1.25);
+  /* The status text scales with the frame, as on the phone frame. */
+  container-type: inline-size;
+}
+
+.slot {
+  position: relative;
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: min(100cqw, calc(100cqh * var(--device-frame-ratio, 1.25)));
+  aspect-ratio: var(--device-frame-ratio, 1.25);
+}
+
+/* The slot covers the monitor's screen only, so an overlay centres on the screen and not on the stand. */
+.slotScreen {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+}
+
+.monitor {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  aspect-ratio: 16 / 10;
+  padding: 4px;
+  border-radius: 0.75rem;
+  background: #24272d;
+  box-shadow: inset 0 0 0 1px #3a3e47;
+  transition: box-shadow 160ms ease-out;
+}
+
+.frame[data-state='live'] .monitor {
+  box-shadow:
+    inset 0 0 0 1px hsl(var(--success) / 55%),
+    0 0 0 3px hsl(var(--success) / 10%);
+}
+
+.screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: 100%;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: #0c0d10;
+  isolation: isolate;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: #6b7079;
+  transition: opacity 200ms ease-out;
+}
+
+.frame[data-state='idle'] .content {
+  opacity: 0.6;
+}
+
+.frame[data-state='live'] .content {
+  color: #7ee8b4;
+}
+
+.stand {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.neck {
+  position: absolute;
+  inset-block: 0 14%;
+  inset-inline-start: 50%;
+  inline-size: 11%;
+  margin-inline-start: -5.5%;
+  background: #2e3138;
+  box-shadow: inset 0 0 0 1px #3a3e47;
+}
+
+.base {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 50%;
+  inline-size: 34%;
+  block-size: 18%;
+  margin-inline-start: -17%;
+  border-radius: 999px;
+  background: #3a3e47;
+}
+
+.chip {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-inline-size: calc(100% - 10px);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 62%);
+  color: #c9ccd3;
+  /* 11px is the readable floor for status text; narrow frames truncate the label instead of shrinking it. */
+  font-size: clamp(0.6875rem, 10cqi, 0.75rem);
+  line-height: 1rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.chipLabel {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: #8a8f99;
+}
+
+@container (max-width: 6.25rem) {
+  .chip {
+    padding-inline: 5px;
+  }
+
+  .dot {
+    display: none;
+  }
+}
+
+.chip[data-tone='success'] {
+  color: #7ee8b4;
+}
+.chip[data-tone='success'] .dot {
+  background: #3ecf8e;
+}
+.chip[data-tone='warning'] {
+  color: #f3cd7a;
+}
+.chip[data-tone='warning'] .dot {
+  background: #f0b440;
+}
+.chip[data-tone='danger'] {
+  color: #ff9a9a;
+}
+.chip[data-tone='danger'] .dot {
+  background: #ff6b6b;
+}
+.chip[data-tone='info'] {
+  color: #9cc3ff;
+}
+.chip[data-tone='info'] .dot {
+  background: #5b9dff;
+}
+.chip[data-tone='muted'] {
+  color: #9a9fa8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(a:focus-visible) .frame {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @variant precise-pointer {
+    :where(a:hover) .frame {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+.frame {
+  transition: transform 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .monitor,
+  .content {
+    transition: none;
+  }
+}
