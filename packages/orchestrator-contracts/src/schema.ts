@@ -7004,7 +7004,7 @@ export interface components {
             publicKey: string;
             /** @description A suggested authorized_keys line: restrict,port-forwarding, an optional from= list and the forced virt-ssh-helper command. */
             authorizedKey: string;
-            /** @description A suggested sshd_config Match block for the host’s SSH user: local forwards only (consoles use Unix-socket channels), no reverse forwards, X11 or tty. */
+            /** @description Optional hardening: a suggested sshd_config Match block for the host’s SSH user. It closes reverse forwards, X11 and the tty. Local TCP forwarding stays open, because OpenSSH refuses the Unix-socket channels consoles use when it is closed. */
             suggestedSshdConfig: string;
             /** @description True for a re-keyed key that has not connected yet; the old key stays in use until it does. */
             pending: boolean;

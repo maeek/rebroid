@@ -32,9 +32,9 @@ export interface RemoteHostPublicKey {
    */
   authorizedKey: string;
   /**
-   * A suggested `sshd_config` `Match` block for the host's SSH user that
-   * keeps Unix-socket channels (consoles) open and closes reverse forwards,
-   * X11 and the tty.
+   * Optional hardening: a suggested `sshd_config` `Match` block for the
+   * host's SSH user. It keeps Unix-socket channels (consoles) open and closes
+   * reverse forwards, X11 and the tty; local TCP forwarding stays open.
    */
   suggestedSshdConfig: string;
   /** True while this is a re-keyed key that has not connected yet; the old key stays in use until it does. */

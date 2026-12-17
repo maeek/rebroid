@@ -100,7 +100,7 @@ export class HostPublicKeyDto implements RemoteHostPublicKey {
 
   @ApiProperty({
     description:
-      'A suggested sshd_config Match block for the host’s SSH user: local forwards only (consoles use Unix-socket channels), no reverse forwards, X11 or tty.',
+      'Optional hardening: a suggested sshd_config Match block for the host’s SSH user. It closes reverse forwards, X11 and the tty. Local TCP forwarding stays open, because OpenSSH refuses the Unix-socket channels consoles use when it is closed.',
   })
   suggestedSshdConfig!: string;
 
