@@ -5,7 +5,7 @@ import {
 } from '../../scheduled-tasks/contracts/scheduled-task-actions.port';
 import { MachineMetadataService } from './machine-metadata.service';
 
-export const cleanOrphanedMachineMetadataAction = 'clean_orphaned_vm_metadata';
+const cleanOrphanedMachineMetadataAction = 'clean_orphaned_vm_metadata';
 
 @Injectable()
 export class VirtualMachinesScheduledTaskActions {

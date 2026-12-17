@@ -16,6 +16,7 @@ const defaultAdmissionDrainTimeoutMs = 120_000;
 const admittedLabels: Record<AdmissionWork, string> = {
   device_start: 'a device start',
   device_change: 'a device change',
+  vm_change: 'a virtual machine change',
   workflow_run: 'a workflow run being queued',
   upload: 'an upload',
   backup: 'a backup',
