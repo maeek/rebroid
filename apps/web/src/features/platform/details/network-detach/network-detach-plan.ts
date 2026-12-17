@@ -63,7 +63,7 @@ export const planNetworkDetach = (
       reason: container.applicationName
         ? t('blocked.device', { device: container.applicationName })
         : t('blocked.unnamedDevice'),
-      link: { label: t('openDevice'), href: `/devices/${encodeURIComponent(container.applicationId)}` }
+      link: { label: t('openDevice'), href: `/machines/android/${encodeURIComponent(container.applicationId)}` }
     }
   }
   if (container.managed) {

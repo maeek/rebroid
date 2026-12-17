@@ -46,7 +46,7 @@ describe('orchestrator diagnostics actions', () => {
   })
 
   it('denies non-admin accounts before requesting diagnostics', async () => {
-    await expect(getOrchestratorHealthSummaryAction()).rejects.toThrow('Redirect to /devices')
+    await expect(getOrchestratorHealthSummaryAction()).rejects.toThrow('Redirect to /machines')
 
     expect(orchestratorDiagnosticsClient.healthSummary).not.toHaveBeenCalled()
   })

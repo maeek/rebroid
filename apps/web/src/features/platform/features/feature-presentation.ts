@@ -104,7 +104,7 @@ export const featureDestination = (feature: FeatureFlagState, t: FeaturesTransla
   if (feature.key === 'feature.workflows' && feature.enabled)
     return { label: t('destinations.workflows'), href: '/automations' }
   if (feature.key === 'feature.external-devices' && feature.enabled)
-    return { label: t('destinations.externalDevices'), href: '/devices' }
+    return { label: t('destinations.externalDevices'), href: '/machines' }
   if (feature.key === 'feature.resource-quota') return { label: t('destinations.users'), href: '/security/users' }
   if (feature.key === 'feature.image-builder' && feature.enabled)
     return { label: t('destinations.imageBuilder'), href: '/runtime/images/build' }

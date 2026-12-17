@@ -49,9 +49,9 @@ describe('overview status line', () => {
     )
     expect(screen.getByRole('link', { name: '2 devices need attention' })).toHaveAttribute(
       'href',
-      '/devices?status=error'
+      '/machines?status=error'
     )
-    expect(screen.getByRole('link', { name: '1 in progress' })).toHaveAttribute('href', '/devices?status=working')
+    expect(screen.getByRole('link', { name: '1 in progress' })).toHaveAttribute('href', '/machines?status=working')
     expect(screen.queryByText('All clear')).toBeNull()
   })
 

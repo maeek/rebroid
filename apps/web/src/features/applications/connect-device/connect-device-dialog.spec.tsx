@@ -7,7 +7,7 @@ import { ConnectDeviceProvider } from './connect-device-dialog'
 
 const { push, replace, toast } = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), toast: vi.fn() }))
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }), usePathname: () => '/devices' }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace }), usePathname: () => '/machines' }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn(), sendBff: vi.fn() }))
 vi.mock('@/hooks/use-toast', () => ({ toast }))
 vi.mock('@/server/orchestrator/external-devices/broker-actions', () => ({ allowExternalDeviceAddressAction: vi.fn() }))
@@ -29,7 +29,7 @@ const renderLink = () =>
 describe('connect device dialog', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    window.history.replaceState(null, '', '/devices')
+    window.history.replaceState(null, '', '/machines')
   })
 
   it('opens over the current page instead of navigating', async () => {
@@ -52,11 +52,11 @@ describe('connect device dialog', () => {
   })
 
   it('opens from a connect link in the address and removes it', async () => {
-    window.history.replaceState(null, '', '/devices?connect=external&view=list')
+    window.history.replaceState(null, '', '/machines?connect=external&view=list')
     vi.mocked(getBff).mockResolvedValue(access)
     renderLink()
     expect(await screen.findByRole('dialog', { name: 'Connect existing device' })).toBeVisible()
-    expect(replace).toHaveBeenCalledWith('/devices?view=list', { scroll: false })
+    expect(replace).toHaveBeenCalledWith('/machines?view=list', { scroll: false })
   })
 
   it('stays an ordinary link outside the protected shell', () => {

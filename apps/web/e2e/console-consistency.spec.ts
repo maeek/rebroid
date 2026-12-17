@@ -66,8 +66,8 @@ test('app shortcuts keep equal row heights with a status symbol or Start action'
 
   await drawer.getByRole('button', { name: 'Close navigation' }).click()
   await expect(drawer).toBeHidden()
-  await page.evaluate(() => history.replaceState(null, '', '/devices/stopped-app'))
-  await expect(page).toHaveURL(/\/devices\/stopped-app$/)
+  await page.evaluate(() => history.replaceState(null, '', '/machines/android/stopped-app'))
+  await expect(page).toHaveURL(/\/machines\/android\/stopped-app$/)
   await more.click()
   await expect(recentApp).toHaveAttribute('aria-current', 'page')
   await expect(recentRow).toHaveCSS('height', rowHeight)
@@ -84,7 +84,7 @@ test('the mobile navigation drawer follows a touch drag and dismisses', async ({
   const navigation = page.getByRole('navigation', { name: 'Mobile navigation' })
   await expect(navigation.getByRole('link', { name: inventoryLabels.mobileManaged, exact: true })).toHaveAttribute(
     'href',
-    '/devices'
+    '/machines'
   )
   await expect(navigation.getByRole('link', { name: 'Workflows', exact: true })).toHaveAttribute('href', '/automations')
   const navBox = (await navigation.boundingBox())!
@@ -289,7 +289,7 @@ test('network policies keep the same grid and filter geometry while loading', as
     await expect(page.getByRole('button', { name: 'Sync all rules' })).toBeEnabled()
     await expect(page.getByRole('link', { name: 'Inventory worker' })).toHaveAttribute(
       'href',
-      '/devices/preview-app?view=network'
+      '/machines/android/preview-app?view=network'
     )
     for (const theme of ['light', 'dark', 'oled']) {
       await page.evaluate(value => {
@@ -518,8 +518,8 @@ test('desktop sidebar collapses to a navigable icon rail and persists', async ({
     await expect(expandToggle).toHaveCSS('opacity', '0')
   }
   const apps = sidebar.getByRole('link', { name: 'All machines', exact: true })
-  await expect(apps).toHaveAttribute('href', '/devices')
-  await expect(sidebar.getByRole('link', { name: 'New machine' })).toHaveAttribute('href', '/devices/new')
+  await expect(apps).toHaveAttribute('href', '/machines')
+  await expect(sidebar.getByRole('link', { name: 'New machine' })).toHaveAttribute('href', '/machines/new/android')
   if (await page.evaluate(() => matchMedia('(pointer: fine)').matches)) {
     const hint = page.locator('[data-slot="navigation-hint"]').filter({ hasText: 'All machines' })
     await apps.hover()

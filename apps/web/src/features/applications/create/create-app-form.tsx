@@ -369,7 +369,7 @@ const CreateAppFormContent = ({
         setFailure({ message: unconfirmedAppCreationMessage, requestId: result.requestId })
         return
       }
-      const destination = `/devices/${createdApp.id}`
+      const destination = `/machines/android/${createdApp.id}`
       setCreationPhase('opening')
       topLoader.setProgress(1)
       toast({
@@ -440,7 +440,7 @@ const CreateAppFormContent = ({
   return (
     <>
       <CompactPageHeader
-        section={{ label: t('devicesSection'), href: '/devices' }}
+        section={{ label: t('devicesSection'), href: '/machines' }}
         title={t('title')}
         description={t('description')}
         actions={

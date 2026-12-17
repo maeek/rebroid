@@ -499,7 +499,7 @@ describe('Create app failure feedback', () => {
     expect(toast).not.toHaveBeenCalled()
 
     fireEvent.click(submit)
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(`/devices/${appId}`))
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(`/machines/android/${appId}`))
     expect(submitCreateApplicationAction).toHaveBeenCalledTimes(2)
     expect(submitCreateApplicationAction).toHaveBeenNthCalledWith(
       2,
@@ -520,7 +520,7 @@ describe('Create app failure feedback', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /Name/ }), { target: { value: 'Tablet landscape' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create device' }))
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/devices/${appId}`))
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/machines/android/${appId}`))
     expect(toast).toHaveBeenCalledWith({
       title: 'Creation started',
       description: 'Track provisioning on the app page.',

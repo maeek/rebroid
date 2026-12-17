@@ -7,7 +7,7 @@ import { AppWorkflowsSection } from './app-workflows-section'
 
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/devices/reports',
+  usePathname: () => '/machines/android/reports',
   useSearchParams: () => new URLSearchParams({ view: 'workflows' })
 }))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))

@@ -94,7 +94,7 @@ test('a new device can start on an egress gateway', async ({ page }) => {
 
 test('the device grid marks routed devices with a key that names the gateway', async ({ page }, testInfo) => {
   await page.goto('/skeleton-contract-test?editor=device-inventory')
-  const devices = page.getByRole('region', { name: 'Devices', exact: true })
+  const devices = page.getByRole('region', { name: 'Machines', exact: true })
   const connected = devices.getByRole('img', { name: 'Internet through Sweden VPN · Connected' })
   const down = devices.getByRole('img', { name: 'Internet through Netherlands · Tunnel down' })
   await expect(connected).toBeVisible()

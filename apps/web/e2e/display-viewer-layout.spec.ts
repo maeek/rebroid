@@ -158,7 +158,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   const appHeader = page.getByRole('group', { name: 'App workspace view' })
   const home = appHeader.getByRole('link', { name: 'Home' })
   const title = page.getByRole('heading', { level: 1, name: appName, exact: true })
-  await expect(home).toHaveAttribute('href', '/devices')
+  await expect(home).toHaveAttribute('href', '/machines')
   await expect(home.locator('.tabler-icon-home')).toBeVisible()
   await expect(appHeader.getByRole('heading', { name: appName, exact: true })).toBeVisible()
   await expect(appHeader.getByText('Error', { exact: true })).toBeVisible()
@@ -230,7 +230,7 @@ test('the mobile device view fits a narrow, short viewport and retains both fram
   await exit.click()
   await expect(device).toBeFocused()
   await expect(mobileNavigation).toBeVisible()
-  await page.evaluate(() => history.replaceState(null, '', '/devices/inventory-worker'))
+  await page.evaluate(() => history.replaceState(null, '', '/machines/android/inventory-worker'))
   await expect(bottomApps).toHaveAttribute('aria-current', 'location')
   const accent = await page.evaluate(() => {
     const sample = document.createElement('span')

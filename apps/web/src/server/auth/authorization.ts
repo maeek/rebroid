@@ -65,6 +65,6 @@ export const getCurrentSessionIdentity = async () => (await getCurrentAccount())
 export const requireAdmin = async (response?: 'api') => {
   const user = await getCurrentUser(response)
   if (response === 'api') assertPlatformAdmin(user)
-  else if (!user.isPlatformAdmin) redirect('/devices')
+  else if (!user.isPlatformAdmin) redirect('/machines')
   return user
 }

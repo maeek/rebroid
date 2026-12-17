@@ -43,7 +43,7 @@
       "section": "Administracja",
       "title": "Przegląd plików APK",
       "loadFailed": "Nie udało się wczytać przesłanych plików APK.",
-      "backToDevices": "Przejdź do urządzeń",
+      "backToDevices": "Przejdź do maszyn",
       "refreshFailed": "Nie udało się odświeżyć przeglądu plików APK.",
       "actionFailed": "Operacja na plikach APK nie powiodła się.",
       "skippedEntry": "{name} · {reason}",
@@ -144,7 +144,7 @@
     "catalog": {
       "title": "Biblioteka APK",
       "loadFailed": "Nie udało się wczytać dostępnych plików APK.",
-      "backToDevices": "Przejdź do urządzeń",
+      "backToDevices": "Przejdź do maszyn",
       "allApks": "Wszystkie pliki APK",
       "refreshFailed": "Nie udało się odświeżyć biblioteki APK.",
       "empty": {
@@ -466,7 +466,7 @@
     "form": {
       "title": "Utwórz urządzenie wirtualne",
       "description": "Osobne środowisko Androida. Dodaj plik APK teraz albo zainstaluj aplikacje później.",
-      "devicesSection": "Urządzenia",
+      "devicesSection": "Maszyny",
       "displayKind": {
         "phone": "Telefon",
         "tablet": "Tablet",
@@ -720,7 +720,7 @@
   },
   "detail": {
     "breadcrumbs": {
-      "devices": "Urządzenia",
+      "devices": "Maszyny",
       "appFallback": "Aplikacja"
     },
     "views": {
@@ -853,8 +853,8 @@
     }
   },
   "devices": {
-    "title": "Urządzenia",
-    "allDevices": "Wszystkie urządzenia",
+    "title": "Maszyny",
+    "allDevices": "Wszystkie maszyny",
     "results": "Wyniki wyszukiwania urządzeń",
     "loading": "Wczytywanie urządzeń",
     "refresh": "Odśwież urządzenia",

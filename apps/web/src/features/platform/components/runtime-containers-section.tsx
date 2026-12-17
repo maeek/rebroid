@@ -285,7 +285,7 @@ export const RuntimeContainersSection = ({
                   </ContextMenuItem>
                   {row.original.applicationId && !row.original.orphaned ? (
                     <ContextMenuItem asChild>
-                      <Link href={`/devices/${row.original.applicationId}?logs=1`}>
+                      <Link href={`/machines/android/${row.original.applicationId}?logs=1`}>
                         <IconTerminal2 className='size-4' />
                         {t('containers.logs')}
                       </Link>
@@ -293,7 +293,7 @@ export const RuntimeContainersSection = ({
                   ) : null}
                   {!isContainerRunning(row.original) && row.original.applicationId && !row.original.orphaned ? (
                     <ContextMenuItem asChild>
-                      <Link href={`/devices/${encodeURIComponent(row.original.applicationId)}`}>
+                      <Link href={`/machines/android/${encodeURIComponent(row.original.applicationId)}`}>
                         <IconDeviceMobile className='size-4' />
                         {t('containers.startFromDevice')}
                       </Link>

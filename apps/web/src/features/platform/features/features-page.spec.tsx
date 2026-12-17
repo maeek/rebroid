@@ -377,7 +377,10 @@ describe('FeaturesPage', () => {
 
       const notice = await screen.findByText('Devices still use egress gateways')
       expect(notice).toBeVisible()
-      expect(screen.getByRole('link', { name: 'Signal' })).toHaveAttribute('href', '/devices/app-signal?view=network')
+      expect(screen.getByRole('link', { name: 'Signal' })).toHaveAttribute(
+        'href',
+        '/machines/android/app-signal?view=network'
+      )
       expect(screen.getByRole('switch', { name: 'Disable Firewall enforcement' })).toBeChecked()
     })
 

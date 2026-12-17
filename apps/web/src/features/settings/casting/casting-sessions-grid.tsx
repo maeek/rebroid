@@ -90,7 +90,7 @@ const CastingSessionIdentity = ({
           href={
             session.provider === 'external'
               ? externalDeviceHref(session.applicationId, 'connection')
-              : `/devices/${session.applicationId}?view=configuration`
+              : `/machines/android/${session.applicationId}?view=configuration`
           }
         >
           {session.deviceName ?? app?.name ?? session.applicationId}

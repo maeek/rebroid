@@ -31,7 +31,7 @@ export const useActivityQuery = ({
   const t = useTranslations('settingsActivity')
   const audit = useAuditMessages()
   const basePath = application
-    ? (application.href ?? `/devices/${encodeURIComponent(application.id)}`)
+    ? (application.href ?? `/machines/android/${encodeURIComponent(application.id)}`)
     : '/security/audit-log'
   const appScope = application ? { resourceType: 'device', resourceId: application.id } : {}
 

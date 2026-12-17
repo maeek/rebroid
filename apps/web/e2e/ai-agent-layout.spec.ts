@@ -81,7 +81,7 @@ test('narrow screens open the current section first and switch to a mounted devi
 
   await page.goto('/skeleton-contract-test?editor=app-resource-loading')
   const switcher = page.getByRole('group', { name: 'App workspace view' })
-  await expect(switcher.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/devices')
+  await expect(switcher.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/machines')
   await expect(switcher.getByRole('button', { name: 'Start', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Device', exact: true })).toBeDisabled()
 

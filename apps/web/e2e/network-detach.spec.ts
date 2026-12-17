@@ -35,7 +35,7 @@ test('the network page sends a device container to its device instead of detachi
   await expect(dialog).toContainText("Change the device's network settings")
   await expect(dialog.getByRole('link', { name: 'Open device' })).toHaveAttribute(
     'href',
-    '/devices/6a0d2f51-8b3c-4f7e-9c21-5d4e3b2a1f00'
+    '/machines/android/6a0d2f51-8b3c-4f7e-9c21-5d4e3b2a1f00'
   )
   await expect(dialog.getByRole('button', { name: 'Detach' })).toBeDisabled()
 })

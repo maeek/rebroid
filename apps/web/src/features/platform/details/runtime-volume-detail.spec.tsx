@@ -70,7 +70,7 @@ describe('RuntimeVolumePageContent', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'rebroid-app-1-data' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Volumes' })).toHaveAttribute('href', '/runtime/volumes')
-    expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', '/devices/app-1')
+    expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', '/machines/android/app-1')
     expect(screen.getByText('/var/lib/docker/volumes/rebroid-app-1-data/_data')).toBeVisible()
     expect(screen.getByText(/Not measured yet/)).toHaveTextContent('Measure Docker volume sizes')
     expect(screen.getByRole('button', { name: 'Measure' })).toBeEnabled()

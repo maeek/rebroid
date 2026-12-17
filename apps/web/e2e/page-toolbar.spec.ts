@@ -178,7 +178,7 @@ test('mobile breadcrumbs fit on one line and keep all linked ancestors reachable
   for (const width of [320, 412, 768]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/skeleton-contract-test?editor=console-shell')
-    await expect(home).toHaveAttribute('href', '/devices')
+    await expect(home).toHaveAttribute('href', '/machines')
     const icon = (await home.locator('.tabler-icon-home').boundingBox())!
     const separator = (await nav.locator('.tabler-icon-chevron-right').first().boundingBox())!
     expect(separator.x - icon.x - icon.width).toBeCloseTo(width < 640 ? 6 : 10)

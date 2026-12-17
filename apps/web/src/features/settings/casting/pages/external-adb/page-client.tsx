@@ -126,7 +126,7 @@ export const ExternalAdbPageClient = ({
           title={t('related.title')}
           description={t('related.description')}
           pages={[
-            { href: '/devices', label: t('related.devices'), description: t('related.devicesDescription') },
+            { href: '/machines', label: t('related.devices'), description: t('related.devicesDescription') },
             {
               href: '/platform/console',
               label: t('related.viewerDefaults'),

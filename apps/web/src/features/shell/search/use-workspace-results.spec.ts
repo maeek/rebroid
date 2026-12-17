@@ -12,7 +12,7 @@ const scanner: WorkspaceSearchCandidate = {
   id: 'dev-1',
   title: 'Packing station',
   detail: 'Ready',
-  href: '/devices/dev-1',
+  href: '/machines/android/dev-1',
   fields: [['Package', 'scanner']]
 }
 

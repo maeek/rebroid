@@ -48,7 +48,7 @@ it('shows a terminal grant failure immediately after a long boot', async () => {
   await expect(resolveDisplayViewerPageState({ t, id })).resolves.toMatchObject({
     kind: 'splash',
     title: 'Viewer access unavailable',
-    appHref: '/devices/app'
+    appHref: '/machines/android/app'
   })
 })
 
@@ -86,7 +86,7 @@ it('links to the accessible app without requesting a grant when it is stopped', 
   await expect(resolveDisplayViewerPageState({ t, id })).resolves.toMatchObject({
     kind: 'splash',
     title: 'App is stopped',
-    appHref: '/devices/app'
+    appHref: '/machines/android/app'
   })
   expect(openSession).not.toHaveBeenCalled()
 })

@@ -82,7 +82,7 @@
     "title": "No schedules yet",
     "newWorkflow": "New workflow",
     "createDevice": "Create virtual device",
-    "viewDevices": "View devices",
+    "viewDevices": "View machines",
     "description": "Choose a workflow, a device and a time to run it.",
     "missingBoth": "A schedule needs a workflow and a target device.",
     "missingWorkflow": "Create a workflow before adding a schedule.",

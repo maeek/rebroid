@@ -82,7 +82,7 @@
     "title": "Nie ma jeszcze harmonogramów",
     "newWorkflow": "Nowy przepływ",
     "createDevice": "Utwórz urządzenie wirtualne",
-    "viewDevices": "Pokaż urządzenia",
+    "viewDevices": "Pokaż maszyny",
     "description": "Wybierz przepływ, urządzenie i czas uruchomienia.",
     "missingBoth": "Harmonogram wymaga przepływu i urządzenia docelowego.",
     "missingWorkflow": "Utwórz przepływ, zanim dodasz harmonogram.",

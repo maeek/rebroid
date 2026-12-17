@@ -19,7 +19,7 @@ export const useOpenAppAsMe = () => {
         title: t('requested'),
         description: t('requestedDescription')
       })
-      router.push(`/devices/${cloned.id}`)
+      router.push(`/machines/android/${cloned.id}`)
       onOpened?.()
     }, t('failed'))
 

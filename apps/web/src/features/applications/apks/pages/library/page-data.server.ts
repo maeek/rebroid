@@ -6,7 +6,7 @@ import { hasPermission } from '@/shared/permissions/permissions'
 
 export const authorizeApkLibraryPage = async () => {
   const { permissions } = await getCurrentUserContext()
-  if (!hasPermission(permissions, 'apks:review')) redirect('/devices')
+  if (!hasPermission(permissions, 'apks:review')) redirect('/machines')
 }
 
 export const loadApkLibraryPage = () => loadApkLibrary()

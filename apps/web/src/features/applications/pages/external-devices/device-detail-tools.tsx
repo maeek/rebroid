@@ -76,7 +76,7 @@ export function ExternalDetailConnection({
           )
             router.refresh()
         }}
-        onForget={() => router.replace('/devices')}
+        onForget={() => router.replace('/machines')}
       />
       {resumeWorkflowHref && enabled && canUse && device.connection.state === 'ready' ? (
         <Button

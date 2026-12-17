@@ -164,7 +164,7 @@ describe('container network topology', () => {
     expect(node(topology, 'outbound').data).toMatchObject({
       policy: {
         access: 'Approved destinations only',
-        href: '/devices/app-1?view=network',
+        href: '/machines/android/app-1?view=network',
         enforcement: 'Enforced · 2 allowed',
         tone: 'success'
       }

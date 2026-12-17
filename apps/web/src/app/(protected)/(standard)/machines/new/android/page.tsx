@@ -31,11 +31,11 @@ export default async function AddDevicePage({
         </Suspense>
       )
     // Connecting a phone happens in a dialog over the inventory, so an old or new-tab link lands there.
-    if (kind === 'external' && canEnroll) redirect('/devices?connect=external')
-    redirect('/devices')
+    if (kind === 'external' && canEnroll) redirect('/machines?connect=external')
+    redirect('/machines')
   }
   const action = addDeviceAction(canCreate, canEnroll)
-  if (!action) redirect('/devices')
-  if (action.href !== '/devices/new') redirect(action.href)
+  if (!action) redirect('/machines')
+  if (action.href !== '/machines/new/android') redirect(action.href)
   return <AddDeviceChooser />
 }

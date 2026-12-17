@@ -117,12 +117,12 @@
     "tryAgain": "Spróbuj ponownie",
     "retryPending": "Ponawianie…",
     "openApp": "Otwórz aplikację",
-    "backToDevices": "Wróć do urządzeń"
+    "backToDevices": "Wróć do maszyn"
   },
   "embed": {
     "tryAgain": "Spróbuj ponownie",
     "openApp": "Otwórz aplikację",
-    "backToDevices": "Wróć do urządzeń",
+    "backToDevices": "Wróć do maszyn",
     "androidDisplay": "Ekran Androida",
     "unavailable": "Podgląd niedostępny",
     "opening": "Otwieranie sesji ekranu…",

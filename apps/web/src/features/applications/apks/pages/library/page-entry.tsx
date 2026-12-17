@@ -19,7 +19,7 @@ export async function ApkLibraryPageEntry() {
             title={t('title')}
             description={t('loadFailed')}
             section={{ label: t('section'), href: '/admin' }}
-            backAction={{ label: t('backToDevices'), href: '/devices' }}
+            backAction={{ label: t('backToDevices'), href: '/machines' }}
           />
         )}
       >

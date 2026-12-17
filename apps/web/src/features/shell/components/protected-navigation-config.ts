@@ -67,7 +67,7 @@ export function workspaceDestinations(
   labels: NavigationLabels,
   surface: 'all' | 'bottom-bar' = 'all'
 ): NavigationItem[] {
-  const devices: NavigationItem = { name: labels.page('machines'), Icon: IconDevices, href: '/devices' }
+  const devices: NavigationItem = { name: labels.page('machines'), Icon: IconDevices, href: '/machines' }
   const workflows: NavigationItem = { name: labels.page('workflows'), Icon: IconSchema, href: '/automations' }
   const packages: NavigationItem = { name: labels.page('registry'), Icon: IconPackage, href: '/apks' }
   const destinations = [devices]

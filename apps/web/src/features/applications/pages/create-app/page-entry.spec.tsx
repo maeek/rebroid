@@ -31,6 +31,6 @@ describe('app creation and device registration', () => {
   it('keeps app creation closed to operators who can only enroll devices', async () => {
     getCurrentUserContext.mockResolvedValue({ permissions: { 'devices:enroll-external': true } })
 
-    await expect(CreateAppPageEntry()).rejects.toThrow('Redirect to /devices')
+    await expect(CreateAppPageEntry()).rejects.toThrow('Redirect to /machines')
   })
 })

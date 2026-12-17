@@ -14,7 +14,7 @@ export const CreateAppPageEntry = async ({
   importKey
 }: { initialImage?: string; uploadedApkId?: string; importKey?: string } = {}) => {
   const user = await getCurrentUserContext()
-  if (!hasPermission(user.permissions, 'applications:create')) redirect('/devices')
+  if (!hasPermission(user.permissions, 'applications:create')) redirect('/machines')
   const t = await getTranslations('applications')
 
   return (
@@ -25,7 +25,7 @@ export const CreateAppPageEntry = async ({
           requestId={requestId}
           title={t('create.form.title')}
           description={t('createAppPage.description')}
-          section={{ label: t('create.form.devicesSection'), href: '/devices' }}
+          section={{ label: t('create.form.devicesSection'), href: '/machines' }}
         />
       )}
     >

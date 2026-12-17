@@ -146,7 +146,7 @@ const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: Failure
   const presentation = failureText.present(app.failure, {
     hasContainerCommand: Boolean(app.containerArgs?.trim())
   })
-  const configurationHref = `/devices/${encodeURIComponent(app.id)}?view=configuration`
+  const configurationHref = `/machines/android/${encodeURIComponent(app.id)}?view=configuration`
 
   return (
     <Notice
@@ -176,7 +176,7 @@ const ApplicationFailureNoticeView = ({ app, canDiagnose, startAction }: Failure
               variant='ghost'
               size='sm'
             >
-              <Link href={`/devices/${encodeURIComponent(app.id)}?view=diagnostics`}>{t('inspect')}</Link>
+              <Link href={`/machines/android/${encodeURIComponent(app.id)}?view=diagnostics`}>{t('inspect')}</Link>
             </Button>
           ) : null}
         </>

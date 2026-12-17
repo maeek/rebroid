@@ -43,7 +43,7 @@
       "section": "Administration",
       "title": "APK review",
       "loadFailed": "Could not load uploaded APKs.",
-      "backToDevices": "Go to devices",
+      "backToDevices": "Go to machines",
       "refreshFailed": "Could not refresh the APK review.",
       "actionFailed": "The APK operation failed.",
       "skippedEntry": "{name} · {reason}",
@@ -144,7 +144,7 @@
     "catalog": {
       "title": "APK library",
       "loadFailed": "Could not load your available APKs.",
-      "backToDevices": "Go to devices",
+      "backToDevices": "Go to machines",
       "allApks": "All APKs",
       "refreshFailed": "Could not refresh the APK library.",
       "empty": {
@@ -466,7 +466,7 @@
     "form": {
       "title": "Create virtual device",
       "description": "A separate Android environment. Add an APK now or install apps later.",
-      "devicesSection": "Devices",
+      "devicesSection": "Machines",
       "displayKind": {
         "phone": "Phone",
         "tablet": "Tablet",
@@ -720,7 +720,7 @@
   },
   "detail": {
     "breadcrumbs": {
-      "devices": "Devices",
+      "devices": "Machines",
       "appFallback": "Application"
     },
     "views": {
@@ -853,8 +853,8 @@
     }
   },
   "devices": {
-    "title": "Devices",
-    "allDevices": "All devices",
+    "title": "Machines",
+    "allDevices": "All machines",
     "results": "Device results",
     "loading": "Loading devices",
     "refresh": "Refresh devices",

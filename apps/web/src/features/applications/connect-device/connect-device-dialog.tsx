@@ -57,7 +57,7 @@ export function ConnectDeviceProvider({ children }: { children: ReactNode }) {
     }
   }, [t, failureText])
 
-  // A link such as /devices?connect=external arrives here after navigation: open the dialog and tidy the address.
+  // A link such as /machines?connect=external arrives here after navigation: open the dialog and tidy the address.
   useEffect(() => {
     const url = new URL(window.location.href)
     if (url.searchParams.get(connectParam) !== 'external') return

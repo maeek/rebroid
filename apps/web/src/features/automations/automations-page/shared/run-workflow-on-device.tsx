@@ -135,7 +135,7 @@ function WorkflowDeviceChoices({
             <Button
               type='button'
               variant='outline'
-              onClick={() => navigate('/devices?source=managed')}
+              onClick={() => navigate('/machines?source=managed')}
             >
               {t('inventory.managed')}
             </Button>
@@ -143,7 +143,7 @@ function WorkflowDeviceChoices({
               <Button
                 type='button'
                 variant='outline'
-                onClick={() => navigate('/devices?source=external')}
+                onClick={() => navigate('/machines?source=external')}
               >
                 {t('inventory.external')}
               </Button>

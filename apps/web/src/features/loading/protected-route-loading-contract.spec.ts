@@ -8,10 +8,10 @@ const renderableRoutes = [
   '(standard)/admin',
   '(standard)/admin/apk-review',
   '(standard)/apks',
-  '(standard)/devices/[slug]',
-  '(standard)/devices/new',
-  '(standard)/devices/(inventory)',
-  '(standard)/devices/external/[id]',
+  '(standard)/machines/android/[slug]',
+  '(standard)/machines/new/android',
+  '(standard)/machines/(inventory)',
+  '(standard)/machines/external/[id]',
   '(standard)/automations/(catalog)',
   '(standard)/automations/[id]',
   '(standard)/automations/[id]/traces',
@@ -73,7 +73,7 @@ describe('protected route loading contract', () => {
       const loadingPath = resolve(protectedRoot, route, 'loading.tsx')
 
       expect(existsSync(pagePath), `${route} page`).toBe(true)
-      if (route === '(standard)/devices/external/[id]') {
+      if (route === '(standard)/machines/external/[id]') {
         expect(existsSync(loadingPath)).toBe(false)
         continue
       }
@@ -102,8 +102,8 @@ describe('protected route loading contract', () => {
     expect(existsSync(resolve(root, '(catalog)/loading.tsx'))).toBe(true)
   })
 
-  it('keeps the device inventory loader out of the detail and create routes', () => {
-    const devices = resolve(protectedRoot, '(standard)/devices')
+  it('keeps the machines inventory loader out of the detail and create routes', () => {
+    const devices = resolve(protectedRoot, '(standard)/machines')
     expect(existsSync(resolve(devices, 'loading.tsx'))).toBe(false)
     expect(existsSync(resolve(devices, '(inventory)/loading.tsx'))).toBe(true)
   })

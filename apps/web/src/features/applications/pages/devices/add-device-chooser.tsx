@@ -61,7 +61,7 @@ const AddDeviceChooserLink = ({ kind, children }: { kind: (typeof paths)[number]
     <ConnectDeviceLink {...props} />
   ) : (
     <Link
-      href={`/devices/new?kind=${kind}`}
+      href={`/machines/new/android?kind=${kind}`}
       {...props}
     />
   )
@@ -72,7 +72,7 @@ export const AddDeviceChooser = ({ loading = false }: { loading?: boolean }) => 
   return (
     <StandardPage>
       <PageHeader
-        section={{ label: t('title'), href: '/devices' }}
+        section={{ label: t('title'), href: '/machines' }}
         title={t('chooser.title')}
       />
       <PageContent>

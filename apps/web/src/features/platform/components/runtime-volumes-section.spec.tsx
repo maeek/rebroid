@@ -95,7 +95,7 @@ describe('RuntimeVolumesSection', () => {
       />
     )
 
-    expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', '/devices/app-1')
+    expect(screen.getByRole('link', { name: 'Pixel' })).toHaveAttribute('href', '/machines/android/app-1')
     expect(screen.getByText('Profile work')).toBeVisible()
     expect(screen.getByRole('link', { name: 'pixel-runtime' })).toHaveAttribute(
       'href',

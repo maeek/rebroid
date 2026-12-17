@@ -8,7 +8,7 @@ import { CollapsedShortcutsTarget } from '@/shared/ui/workspace-search/header-sl
 import { withIntl } from '@/test/intl-provider'
 import { ShortcutSidebar } from './shortcut-sidebar'
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/devices' }))
+vi.mock('next/navigation', () => ({ usePathname: () => '/machines' }))
 
 const IntlProvider = withIntl('en')
 

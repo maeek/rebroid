@@ -101,7 +101,7 @@ export const volumeNameBatches = (names: readonly string[]) => {
 
 /** The device that owns the volume, while it still exists. */
 export const volumeDeviceHref = (volume: Pick<PlatformVolume, 'applicationId' | 'orphaned'>) =>
-  volume.applicationId && !volume.orphaned ? `/devices/${encodeURIComponent(volume.applicationId)}` : undefined
+  volume.applicationId && !volume.orphaned ? `/machines/android/${encodeURIComponent(volume.applicationId)}` : undefined
 
 /** Progress of the running measurement; `peak` is the most volumes seen waiting at once. */
 export const volumeMeasurementProgress = (t: PlatformTranslator, left: number, peak: number) => {

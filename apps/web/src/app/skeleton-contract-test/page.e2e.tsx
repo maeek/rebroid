@@ -430,7 +430,7 @@ export default async function SkeletonContractPage({
         <PlatformOverviewPageClient
           ownerId='preview'
           administrator
-          addDevice={{ href: '/devices/new', label: 'Add device' }}
+          addDevice={{ href: '/machines/new/android', label: 'Add device' }}
         />
       </ConsoleShellPreview>
     )

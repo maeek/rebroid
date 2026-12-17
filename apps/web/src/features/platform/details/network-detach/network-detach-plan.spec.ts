@@ -57,7 +57,7 @@ describe('planNetworkDetach', () => {
         { ...container, managed: true, applicationId: 'app 1', applicationName: 'Pixel' },
         1
       )
-    ).toMatchObject({ kind: 'blocked', link: { label: 'Open device', href: '/devices/app%201' } })
+    ).toMatchObject({ kind: 'blocked', link: { label: 'Open device', href: '/machines/android/app%201' } })
   })
 
   it('sends egress networks to the egress gateways page', () => {

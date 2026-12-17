@@ -11,7 +11,7 @@ export default async function NotFound() {
         kind='not-found'
         title={t('notFoundTitle')}
         description={t('notFoundDescription')}
-        actions={[{ label: t('backToDevices'), href: '/devices' }]}
+        actions={[{ label: t('backToDevices'), href: '/machines' }]}
       />
     </main>
   )

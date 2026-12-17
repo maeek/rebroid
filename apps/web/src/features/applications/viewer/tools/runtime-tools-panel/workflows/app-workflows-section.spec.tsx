@@ -7,7 +7,7 @@ import type { ApplicationWorkflowRun } from '@/shared/contracts/application-work
 
 vi.mock('next/navigation', async importOriginal => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
-  usePathname: () => '/devices/external/device-id',
+  usePathname: () => '/machines/external/device-id',
   useSearchParams: () => new URLSearchParams({ view: 'workflows', run: 'run-id' })
 }))
 

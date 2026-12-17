@@ -4,7 +4,7 @@ import { createContext, useContext, type ComponentProps, type MouseEvent } from 
 import Link from 'next/link'
 
 /** Opens the Connect existing device dialog when a page links here; also the fallback when scripts have not loaded. */
-export const connectDeviceHref = '/devices/new?kind=external'
+export const connectDeviceHref = '/machines/new/android?kind=external'
 
 /** Opens the Connect existing device dialog in place; provided by the dialog's owner inside the protected shell. */
 export const ConnectDeviceContext = createContext<(() => Promise<void>) | null>(null)

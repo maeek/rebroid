@@ -5,9 +5,9 @@ import { hasPermission, type PermissionMap } from '@/shared/permissions/permissi
  * caller words the button, so the link carries no label.
  */
 export function addDeviceAction(canCreate: boolean, canEnroll: boolean) {
-  if (canCreate && canEnroll) return { href: '/devices/new' }
-  if (canCreate) return { href: '/devices/new?kind=managed' }
-  if (canEnroll) return { href: '/devices/new?kind=external' }
+  if (canCreate && canEnroll) return { href: '/machines/new/android' }
+  if (canCreate) return { href: '/machines/new/android?kind=managed' }
+  if (canEnroll) return { href: '/machines/new/android?kind=external' }
   return null
 }
 

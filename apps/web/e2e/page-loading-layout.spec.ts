@@ -152,7 +152,7 @@ test('platform subpage loaders retain their own destination and chrome', async (
       if (variant === 'display-sessions-loading')
         marker = page.getByRole('heading', { name: visibleContent, exact: true })
       await expect(marker).toBeVisible()
-      await expect(page.getByRole('heading', { name: 'Recent devices', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('heading', { name: 'Recent machines', exact: true })).toHaveCount(0)
       await expect(page.getByRole('heading', { name: 'Capacity', exact: true })).toHaveCount(0)
       for (const theme of ['light', 'dark', 'oled']) {
         await page.evaluate(value => {

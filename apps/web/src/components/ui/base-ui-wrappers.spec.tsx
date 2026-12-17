@@ -23,11 +23,11 @@ describe('Base UI wrapper compatibility', () => {
   it('keeps Button asChild composition', () => {
     render(
       <Button asChild>
-        <a href='/devices'>Apps</a>
+        <a href='/machines'>Apps</a>
       </Button>
     )
 
-    expect(screen.getByRole('link', { name: 'Apps' }).getAttribute('href')).toBe('/devices')
+    expect(screen.getByRole('link', { name: 'Apps' }).getAttribute('href')).toBe('/machines')
     expect(screen.getByRole('link', { name: 'Apps' }).getAttribute('data-slot')).toBe('button')
   })
 
@@ -35,7 +35,7 @@ describe('Base UI wrapper compatibility', () => {
     let observedRef: React.Ref<HTMLAnchorElement> | undefined
     const RefProbe = ({ ref: refProp }: { ref?: React.Ref<HTMLAnchorElement> }) => {
       observedRef = refProp
-      return <a href='/devices'>Apps</a>
+      return <a href='/machines'>Apps</a>
     }
 
     render(

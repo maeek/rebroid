@@ -6,7 +6,7 @@ import { FeatureFlagsProvider } from '@/shared/model/features/feature-flags-cont
 import { ProtectedNavigation } from './protected-navigation'
 
 vi.mock('next/navigation', () => ({
-  usePathname: vi.fn(() => '/devices'),
+  usePathname: vi.fn(() => '/machines'),
   useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({ push: vi.fn() })
 }))
@@ -27,7 +27,7 @@ const groupButton = (label: string) =>
 
 describe('administration navigation expansion', () => {
   afterEach(() => {
-    vi.mocked(usePathname).mockReturnValue('/devices')
+    vi.mocked(usePathname).mockReturnValue('/machines')
   })
 
   it('keeps the group of a page left behind open', () => {
