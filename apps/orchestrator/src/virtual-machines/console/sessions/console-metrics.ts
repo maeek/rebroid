@@ -10,6 +10,7 @@ export type ConsoleMintOutcome =
   | 'setup_required'
   | 'restart_required'
   | 'unreachable'
+  | 'forwarding_refused'
   | 'limit';
 
 export type ConsoleAdmissionOutcome = 'admitted' | 'refused' | 'limit';

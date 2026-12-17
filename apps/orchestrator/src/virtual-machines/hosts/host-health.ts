@@ -1,3 +1,4 @@
+import type { HostConsoleStatus } from '../../libvirt/contracts/libvirt-console.port';
 import type { HostSummary } from '../../libvirt/contracts/libvirt-host';
 import type { HealthContributionEntries } from '../../health/contracts/health-contribution';
 import type { ServiceHealthDto } from '../../health/dto/health-response.dto';
@@ -42,9 +43,13 @@ const ready = (
  * One health entry for a host. The status follows the state (connected is
  * healthy, unreachable is offline, the others that need an admin are
  * unhealthy, disabled is disabled); `details` carries the real state, its
- * safe reason and what was read from the host.
+ * safe reason and what was read from the host. With `console`, the host's
+ * console transport status joins the details; it never changes the status.
  */
-export const hostHealth = (host: HostSummary): ServiceHealthDto => {
+export const hostHealth = (
+  host: HostSummary,
+  console?: HostConsoleStatus,
+): ServiceHealthDto => {
   const { state } = host;
   return {
     ...ready(host),
@@ -58,6 +63,15 @@ export const hostHealth = (host: HostSummary): ServiceHealthDto => {
         state.state !== 'connected' &&
         state.reason && { reason: state.reason }),
       ...(state.state === 'connected' && { info: state.info }),
+      ...(console && {
+        console: {
+          lastFailure: console.lastFailure && {
+            reason: console.lastFailure.reason,
+            at: console.lastFailure.at.toISOString(),
+          },
+          sshSession: console.sshSession,
+        },
+      }),
     },
   };
 };
@@ -65,5 +79,8 @@ export const hostHealth = (host: HostSummary): ServiceHealthDto => {
 /** The contribution's entries: one per host, keyed by host id. */
 export const hostHealthEntries = (
   hosts: readonly HostSummary[],
+  consoleOf: (hostId: string) => HostConsoleStatus,
 ): HealthContributionEntries =>
-  Object.fromEntries(hosts.map((host) => [host.id, hostHealth(host)]));
+  Object.fromEntries(
+    hosts.map((host) => [host.id, hostHealth(host, consoleOf(host.id))]),
+  );

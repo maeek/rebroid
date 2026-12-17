@@ -6,11 +6,13 @@ import { recordAuditEvent } from '@/server/audit/events'
 import { userService } from '@/server/auth/user'
 import { mutateUsersFile, readUsersFile } from '@/server/auth/user-store'
 import { runDueWebMaintenance } from '@/server/maintenance/web-maintenance'
-import { resetDatabaseForTests } from '@/server/persistence/database'
+import { revokeAllAccountSessions } from '@/server/persistence/account-sessions-repository'
+import { getDatabase, resetDatabaseForTests } from '@/server/persistence/database'
 import { writeUsersFileToDatabase } from '@/server/persistence/users-repository'
 import { hasPendingViewerRevocation, listDueWebMaintenance } from '@/server/persistence/web-maintenance-repository'
 import { clearVirtualMachineOwners } from '@/server/users/clear-virtual-machine-owners'
 import { revokeViewerSessionsForUsers } from '@/server/users/revoke-viewer-sessions'
+import { createViewerRevocationJob, finishViewerRevocation } from '@/server/users/viewer-revocation-job'
 import { createTestSessionIdentity } from '@/test/test-administrator'
 import { requireAdminUser } from '../shared'
 import { deleteUserGroupsAction, deleteUsersAction, setUsersDisabledAction } from './bulk-account-actions'
@@ -77,7 +79,8 @@ describe('account access revocation', () => {
       ok: true,
       data: [{ ok: true, data: { disabled: true } }]
     })
-    expect(observed).toEqual([true])
+    // The managed and the console step each revoke once.
+    expect(observed).toEqual([true, true])
     expect(hasPendingViewerRevocation(userId)).toBe(false)
   })
 
@@ -90,7 +93,7 @@ describe('account access revocation', () => {
     const [file, revocation] = writes.mock.calls[0]
     expect(file.users.find(user => user.id === userId)?.disabled).toBe(true)
     expect(revocation).toMatchObject({ kind: 'viewer-revocation', userIds: [userId] })
-    expect(revoke).toHaveBeenCalledOnce()
+    expect(revoke).toHaveBeenCalledTimes(2)
   })
 
   it('does not revoke viewers for a name or avatar edit', async () => {
@@ -108,10 +111,10 @@ describe('account access revocation', () => {
   it('revokes viewers when an administrator resets the password or changes group order', async () => {
     const group = await userService.createGroup({ name: 'Second' }, await administrator())
     await updateUserAction(userId, { password: 'reset-password-1' })
-    expect(revoke).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal))
+    expect(revoke).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal), 'vm-console')
     await updateUserAction(userId, { groupIds: ['users', group.id] })
     await updateUserAction(userId, { groupIds: [group.id, 'users'] })
-    expect(revoke).toHaveBeenCalledTimes(3)
+    expect(revoke).toHaveBeenCalledTimes(6)
   })
 
   it('commits the change and leaves a pending revocation when the orchestrator is unavailable', async () => {
@@ -151,9 +154,11 @@ describe('account access revocation', () => {
     resetDatabaseForTests()
     revoke.mockResolvedValue(undefined)
     await runDueWebMaintenance(Date.now() + 60_000)
-    expect(revoke).toHaveBeenCalledTimes(2)
+    // The console step finished in the first run, so only the managed step ran again.
+    expect(revoke).toHaveBeenCalledTimes(3)
     expect(revoke).toHaveBeenLastCalledWith([userId], expect.any(AbortSignal))
     expect(hasPendingViewerRevocation(userId)).toBe(false)
+    expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
   })
 
   it('clears virtual machine ownership for a deleted account, and only then', async () => {
@@ -168,7 +173,7 @@ describe('account access revocation', () => {
   it('keeps the deleted account pending until the orchestrator clears its machines, without repeating viewer revocation', async () => {
     clearVmOwners.mockRejectedValueOnce(new Error('unavailable'))
     await expect(deleteUsersAction([userId])).resolves.toMatchObject({ ok: true })
-    expect(revoke).toHaveBeenCalledOnce()
+    expect(revoke).toHaveBeenCalledTimes(2)
     expect(pendingJobs()).toHaveLength(1)
 
     resetDatabaseForTests()
@@ -196,6 +201,83 @@ describe('account access revocation', () => {
     expect(hasPendingViewerRevocation(userId, 'external')).toBe(false)
   })
 
+  it('retries the console step independently, and keeps the console refused until it completes', async () => {
+    revoke.mockImplementation(async (_ids, _signal, kind) => {
+      if (kind === 'vm-console') throw new Error('orchestrator unavailable')
+    })
+
+    await expect(setUsersDisabledAction([userId], true)).resolves.toMatchObject({ ok: true })
+    expect(hasPendingViewerRevocation(userId, 'managed')).toBe(false)
+    expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(true)
+
+    resetDatabaseForTests()
+    revoke.mockReset().mockResolvedValue(undefined)
+    await runDueWebMaintenance(Date.now() + 60_000)
+    expect(revoke).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal), 'vm-console')
+    expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
+    expect(pendingJobs()).toEqual([])
+  })
+
+  it('runs the console step for a job queued in the legacy format, before the step existed', async () => {
+    getDatabase()
+      .prepare(
+        `INSERT INTO web_maintenance_jobs (id, kind, device_id, user_ids_json, request_id, created_at, next_attempt_at)
+         VALUES ('legacy', 'viewer-revocation', NULL, ?, 'request', 1, 1)`
+      )
+      .run(JSON.stringify([userId]))
+    expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(true)
+
+    await runDueWebMaintenance(Date.now() + 60_000)
+
+    expect(revoke.mock.calls.map(call => [call[0], call[2]])).toEqual([
+      [[userId], undefined],
+      [[userId], 'vm-console']
+    ])
+    expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
+    expect(pendingJobs()).toEqual([])
+  })
+
+  it('does not repeat a console step that finished when a job in the older object format resumes', async () => {
+    getDatabase()
+      .prepare(
+        `INSERT INTO web_maintenance_jobs (id, kind, device_id, user_ids_json, request_id, created_at, next_attempt_at)
+         VALUES ('older', 'viewer-revocation', NULL, ?, 'request', 1, 1)`
+      )
+      .run(JSON.stringify({ userIds: [userId], completed: ['managed', 'external'] }))
+
+    await runDueWebMaintenance(Date.now() + 60_000)
+
+    expect(revoke).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal), 'vm-console')
+    expect(pendingJobs()).toEqual([])
+  })
+
+  it('commits the console revocation with the sign-out of every account', async () => {
+    const revocation = createViewerRevocationJob([userId, 'admin'])
+    revoke.mockRejectedValue(new Error('unavailable'))
+
+    revokeAllAccountSessions(revocation)
+
+    expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(true)
+    expect(await finishViewerRevocation(revocation)).toBe(false)
+    revoke.mockResolvedValue(undefined)
+    expect(await finishViewerRevocation(revocation)).toBe(true)
+    expect(revoke).toHaveBeenLastCalledWith([userId, 'admin'], expect.any(AbortSignal), 'vm-console')
+    expect(hasPendingViewerRevocation(userId, 'vm-console')).toBe(false)
+  })
+
+  it('revokes consoles when a required password change completes', async () => {
+    const created = await userService.createUser(
+      { username: 'fresh', password: 'original-password' },
+      await administrator()
+    )
+    revoke.mockClear()
+
+    await userService.completeRequiredPasswordChange(created.id, 'original-password', 'replacement-password')
+
+    expect(revoke).toHaveBeenLastCalledWith([created.id], expect.any(AbortSignal), 'vm-console')
+    expect(hasPendingViewerRevocation(created.id, 'vm-console')).toBe(false)
+  })
+
   it('revokes group members together on a permission change but not on a rename', async () => {
     const group = await userService.createGroup({ name: 'Viewer group' }, await administrator())
     await userService.updateUser(userId, { groupIds: [group.id] }, await administrator())
@@ -212,7 +294,7 @@ describe('account access revocation', () => {
     await expect(
       updateUserGroupAction(group.id, { permissions: { 'applications:control-viewer': true } })
     ).resolves.toMatchObject({ ok: true })
-    expect(revoke).toHaveBeenCalledOnce()
+    expect(revoke).toHaveBeenCalledTimes(2)
     expect(revoke.mock.calls[0][0]).toEqual(expect.arrayContaining([userId, other.id]))
   })
 
@@ -231,7 +313,10 @@ describe('account access revocation', () => {
     proceed.resolve()
     await enrollment
     await expect(edit).resolves.toMatchObject({ ok: true })
-    expect(revoke).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal))
+    expect(revoke.mock.calls.map(call => [call[0], call[2]])).toEqual([
+      [[userId], undefined],
+      [[userId], 'vm-console']
+    ])
   })
 
   it('validates a rejected last-administrator change before recording a revocation', async () => {
@@ -323,7 +408,10 @@ describe('account access revocation', () => {
       })
       expect(writes).toHaveBeenCalledOnce()
       expect((await userService.getUserById('admin'))?.disabled).toBe(false)
-      expect(revoke).toHaveBeenCalledExactlyOnceWith([userId], expect.any(AbortSignal))
+      expect(revoke.mock.calls.map(call => [call[0], call[2]])).toEqual([
+        [[userId], undefined],
+        [[userId], 'vm-console']
+      ])
       expect(recordAuditEvent).toHaveBeenCalledOnce()
     })
 

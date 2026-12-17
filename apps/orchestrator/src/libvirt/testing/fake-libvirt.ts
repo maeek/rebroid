@@ -114,6 +114,8 @@ export class FakeTransport implements HostTransport {
   readonly optionsSeen: ConnectOptions[] = [];
   readonly #script: OpenOutcome[] = [];
   facts: FakeHostFacts = supportedHostFacts();
+  /** Set to give the transport a console SSH session, as `SshHostTransport` has. */
+  openSession?: HostTransport['openSession'];
 
   constructor(
     readonly versionPolicy: VersionPolicy = productionVersionPolicy,

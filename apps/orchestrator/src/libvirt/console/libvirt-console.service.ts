@@ -6,6 +6,7 @@ import {
   type NonnullDomain,
 } from '@rebroid/libvirt-rpc';
 import { realpath } from 'node:fs/promises';
+import type { Duplex } from 'node:stream';
 import {
   libvirtErrorKind,
   mapLibvirtError,
@@ -15,11 +16,13 @@ import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import type {
   LibvirtConsolePort,
   ConsoleSetupResult,
+  HostConsoleStatus,
   MachineConsoleInfo,
   OpenedVnc,
 } from '../contracts/libvirt-console.port';
 import type { MachineRef } from '../contracts/libvirt-host';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
+import { SshConsoleSessions } from './ssh-console-sessions';
 import { parseUuid } from '../inventory/uuid';
 import { XmlParseError } from '../xml/xml-document';
 import { deriveConsoleInfo, type ConsoleHostFacts } from './console-info';
@@ -66,14 +69,16 @@ const parseOrFail = (xml: string): ConsoleXmlFacts => {
  * `LibvirtConsolePort` on the host registry's call pool. Reading uses the
  * live XML with libvirt's secure flag (the only way to see a VNC password) and,
  * for a running machine, the inactive XML for `restart-required`. The socket
- * path always comes from the live XML, never from a guess. Only the local host
- * is served so far: its sockets are reached through the mounted directories.
+ * path always comes from the live XML, never from a guess. The local host's
+ * sockets are reached through the mounted directories, a remote host's through
+ * a Unix-socket channel on its console SSH session.
  */
 @Injectable()
 export class LibvirtConsoleService implements LibvirtConsolePort {
   constructor(
     private readonly registry: LibvirtHostRegistry,
     private readonly config: ConfigService,
+    private readonly ssh: SshConsoleSessions,
   ) {}
 
   async getConsoleInfo(
@@ -172,10 +177,7 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     signal?: AbortSignal,
   ): Promise<OpenedVnc> {
     const uuid = uuidBytes(ref.uuid);
-    // Only the local host is served until SSH hosts get their console sessions.
-    if (this.registry.connection(ref.hostId).host.kind !== 'local') {
-      throw new LibvirtAdapterError('Unsupported');
-    }
+    const remote = this.registry.connection(ref.hostId).host.kind !== 'local';
     const read = await this.registry.call(
       ref.hostId,
       { procedure: 'domainGetXmlDesc', kind: 'read', signal },
@@ -187,6 +189,16 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
     const vnc = read.live.vnc;
     if (!vnc || vnc.listen !== 'socket' || vnc.socketPath === null) {
       throw new LibvirtAdapterError('InvalidState');
+    }
+    if (remote) {
+      const stream = await this.openRemote(ref, vnc.socketPath, signal);
+      try {
+        await this.confirmRun(ref, uuid, domainId, signal);
+      } catch (error) {
+        stream.destroy();
+        throw error;
+      }
+      return { stream, password: vnc.password };
     }
     const socketPath = await this.reachablePath(vnc.socketPath);
     const stream = await connectUnixSocket(
@@ -211,6 +223,35 @@ export class LibvirtConsoleService implements LibvirtConsolePort {
       throw error;
     }
     return { stream, password: vnc.password };
+  }
+
+  /**
+   * A Unix-socket channel to the socket at `path` on a remote host. The path
+   * is the live XML's, used as is on the host; only a path that cannot be a
+   * socket path is refused.
+   */
+  private async openRemote(
+    ref: MachineRef,
+    path: string,
+    signal?: AbortSignal,
+  ): Promise<Duplex> {
+    if (!path.startsWith('/') || path.includes('\0')) {
+      throw new LibvirtAdapterError('Unsupported');
+    }
+    return this.ssh.openChannel(ref.hostId, path, signal);
+  }
+
+  hostConsoleStatus(hostId: string): HostConsoleStatus {
+    if (!this.isRemote(hostId)) return { lastFailure: null, sshSession: 'n/a' };
+    return this.ssh.status(hostId);
+  }
+
+  private isRemote(hostId: string): boolean {
+    try {
+      return this.registry.connection(hostId).host.kind !== 'local';
+    } catch {
+      return false;
+    }
   }
 
   private async confirmRun(

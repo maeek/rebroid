@@ -1,9 +1,9 @@
-import { authorizedKeyLine } from './authorized-key';
+import { authorizedKeyLine, suggestedSshdConfig } from './authorized-key';
 
 describe('authorizedKeyLine', () => {
   it('restricts the key to the forced libvirt helper', () => {
     expect(authorizedKeyLine('ssh-ed25519 AAAA', 'KVM 1')).toBe(
-      'restrict,command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-KVM-1',
+      'restrict,port-forwarding,command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-KVM-1',
     );
   });
 
@@ -13,7 +13,7 @@ describe('authorizedKeyLine', () => {
         from: ['10.0.0.1', '10.1.0.0/16'],
       }),
     ).toBe(
-      'restrict,from="10.0.0.1,10.1.0.0/16",command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-kvm',
+      'restrict,port-forwarding,from="10.0.0.1,10.1.0.0/16",command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-kvm',
     );
     expect(
       authorizedKeyLine('ssh-ed25519 AAAA', 'kvm', { from: [] }),
@@ -31,6 +31,22 @@ describe('authorizedKeyLine', () => {
   it('reduces the host name in the comment to safe characters', () => {
     expect(authorizedKeyLine('k', ' Lab "one"\n#2 ')).toMatch(
       / rebroid-Lab-one-2$/,
+    );
+  });
+});
+
+describe('suggestedSshdConfig', () => {
+  it('allows only local forwards and closes reverse forwards, X11 and the tty for the SSH user', () => {
+    expect(suggestedSshdConfig('rebroid')).toBe(
+      [
+        'Match User rebroid',
+        '  AllowTcpForwarding local',
+        '  AllowStreamLocalForwarding local',
+        '  PermitListen none',
+        '  X11Forwarding no',
+        '  PermitTTY no',
+        '',
+      ].join('\n'),
     );
   });
 });

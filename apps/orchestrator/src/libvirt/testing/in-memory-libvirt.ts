@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
+import type { Duplex } from 'node:stream';
 import { deriveConsoleInfo, vdagentSupported } from '../console/console-info';
 import { isUnderDirs } from '../console/console-sockets';
 import type {
   ConsoleSetupResult,
+  HostConsoleStatus,
   LibvirtConsolePort,
   MachineConsoleInfo,
   OpenedVnc,
@@ -322,6 +324,13 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   readonly vncPeers: StubVncPeer[] = [];
   #vncEndpoints: VncEndpointFactory = stubVncEndpoints(this.vncPeers);
   #consoleSocketDirs: readonly string[] = ['/var/lib/libvirt/qemu'];
+  /** Remote hosts whose sshd refuses console channels, and the last refusal of each. */
+  readonly #refusingForwarding = new Set<HostId>();
+  readonly #consoleFailures = new Map<
+    HostId,
+    NonNullable<HostConsoleStatus['lastFailure']>
+  >();
+  readonly #sshChannels = new Map<HostId, number>();
   #lastDomainId = 0;
 
   constructor(hosts: readonly InMemoryHostOptions[] = []) {
@@ -631,6 +640,17 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     this.#vncEndpoints = factory;
   }
 
+  /**
+   * Makes a remote host's sshd refuse (or accept again) console channels. A
+   * refused `openVnc` is `Denied` with `console_forwarding_refused` and is
+   * recorded with its time for `hostConsoleStatus`; the next open that
+   * succeeds clears it.
+   */
+  refuseConsoleForwarding(hostId: HostId, refuse = true): void {
+    if (refuse) this.#refusingForwarding.add(hostId);
+    else this.#refusingForwarding.delete(hostId);
+  }
+
   /** The directories the local host's sockets can be reached under (default libvirt's state directory). */
   setConsoleSocketDirs(dirs: readonly string[]): void {
     this.#consoleSocketDirs = dirs;
@@ -817,6 +837,7 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       getConsoleInfo: (ref, signal) => this.#consoleInfo(ref, signal),
       setUpConsole: (ref, signal) => this.#setUpConsole(ref, signal),
       openVnc: (ref, domainId, signal) => this.#openVnc(ref, domainId, signal),
+      hostConsoleStatus: (hostId) => this.#consoleStatus(hostId),
     };
   }
 
@@ -979,12 +1000,45 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     ) {
       throw new LibvirtAdapterError('Unsupported');
     }
+    if (host.kind !== 'local') {
+      if (this.#refusingForwarding.has(ref.hostId)) {
+        this.#consoleFailures.set(ref.hostId, {
+          reason: 'console_forwarding_refused',
+          at: new Date(),
+        });
+        throw new LibvirtAdapterError(
+          'Denied',
+          'The host does not allow console forwarding.',
+          'console_forwarding_refused',
+        );
+      }
+      this.#consoleFailures.delete(ref.hostId);
+    }
     const stream = this.#vncEndpoints({
       ref,
       domainId,
       password: vnc.password,
     });
+    if (host.kind !== 'local') this.#countSshChannel(ref.hostId, stream);
     return { stream, password: vnc.password };
+  }
+
+  #countSshChannel(hostId: HostId, stream: Duplex) {
+    this.#sshChannels.set(hostId, (this.#sshChannels.get(hostId) ?? 0) + 1);
+    stream.once('close', () =>
+      this.#sshChannels.set(hostId, (this.#sshChannels.get(hostId) ?? 1) - 1),
+    );
+  }
+
+  #consoleStatus(hostId: HostId): HostConsoleStatus {
+    const host = this.#hosts.get(hostId);
+    if (!host || host.kind === 'local') {
+      return { lastFailure: null, sshSession: 'n/a' };
+    }
+    return {
+      lastFailure: this.#consoleFailures.get(hostId) ?? null,
+      sshSession: (this.#sshChannels.get(hostId) ?? 0) > 0 ? 'open' : 'idle',
+    };
   }
 
   async #read(
@@ -1157,7 +1211,8 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     const publicKey = `ssh-ed25519 AAAAFAKE${host.id}`;
     return {
       publicKey,
-      authorizedKey: `restrict,${from}command="virt-ssh-helper qemu:///system" ${publicKey} rebroid-${host.name}`,
+      authorizedKey: `restrict,port-forwarding,${from}command="virt-ssh-helper qemu:///system" ${publicKey} rebroid-${host.name}`,
+      suggestedSshdConfig: `Match User root\n  AllowTcpForwarding local\n  AllowStreamLocalForwarding local\n  PermitListen none\n  X11Forwarding no\n  PermitTTY no\n`,
       pending,
     };
   }

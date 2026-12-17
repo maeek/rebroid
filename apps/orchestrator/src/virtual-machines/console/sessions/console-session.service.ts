@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   HttpException,
   Inject,
   Injectable,
@@ -64,6 +65,8 @@ import {
 
 const feature = 'feature.virtual-machines';
 const shutdownWaitMs = 10_000;
+/** How long a host's refusal of console forwarding blocks mints before one may try the host again. */
+const forwardingRefusedRetryMs = 60_000;
 
 interface ConsoleSettings extends ConsoleLimits {
   idleMinutes: number;
@@ -83,6 +86,11 @@ export interface AdmittedConsole {
   credentials: BrowserCredentials;
   /** Registered from the claim on, so every way a console ends reaches an admitted session that has not connected yet. */
   controller: AbortController;
+}
+
+interface MintInFlight {
+  userId: string;
+  revoked: boolean;
 }
 
 const isRunning = (state: string) => state === 'running' || state === 'paused';
@@ -168,6 +176,8 @@ export class ConsoleSessionService
   private readonly active = new Map<ConsoleSession, AbortController>();
   /** Runs held by something other than a viewer (the automation console); they end on the same events. */
   private readonly watches = new Set<ConsoleRunWatch>();
+  /** Mints between the permission check and the stored session; a revocation in that window refuses the mint. */
+  private readonly minting = new Set<MintInFlight>();
   private stops: (() => void)[] = [];
 
   constructor(
@@ -235,12 +245,16 @@ export class ConsoleSessionService
   /** Closes the consoles of these users and forgets their unopened sessions. Returns how many were closed or forgotten. */
   revokeForUsers(userIds: readonly string[]): number {
     const users = new Set(userIds);
+    for (const attempt of this.minting) {
+      if (users.has(attempt.userId)) attempt.revoked = true;
+    }
     return this.closeWhere((session) => users.has(session.userId), 'revoked');
   }
 
   /** Closes every console and forgets every unopened session. */
   closeAll(reason: ConsoleCloseReason) {
     this.endWatches(() => true, reason);
+    for (const attempt of this.minting) attempt.revoked = true;
     return this.closeWhere(() => true, reason);
   }
 
@@ -256,6 +270,22 @@ export class ConsoleSessionService
     caller: Caller,
     ref: MachineRef,
     capabilities: ConsoleCapabilities,
+    signal?: AbortSignal,
+  ): Promise<MintedConsole> {
+    const attempt: MintInFlight = { userId: caller.userId, revoked: false };
+    this.minting.add(attempt);
+    try {
+      return await this.mintChecked(caller, ref, capabilities, attempt, signal);
+    } finally {
+      this.minting.delete(attempt);
+    }
+  }
+
+  private async mintChecked(
+    caller: Caller,
+    ref: MachineRef,
+    capabilities: ConsoleCapabilities,
+    attempt: MintInFlight,
     signal?: AbortSignal,
   ): Promise<MintedConsole> {
     const { machine } = await this.model.getMachine(caller, ref, signal);
@@ -275,6 +305,15 @@ export class ConsoleSessionService
         conflict('console_unavailable_state', 'The machine is not running.')
       );
     }
+    if (attempt.revoked || !this.features.isEnabled(feature)) {
+      this.metrics.mint('unavailable_state');
+      throw new ForbiddenException(
+        errorBody('forbidden', 'Console access was revoked.', {
+          statusCode: 403,
+        }),
+      );
+    }
+    this.refuseWhileForwardingRefused(ref);
     const minted = this.store.mint(
       {
         userId: caller.userId,
@@ -298,6 +337,30 @@ export class ConsoleSessionService
     }
     this.metrics.mint('minted');
     return { session: minted.session, info };
+  }
+
+  /**
+   * A host whose sshd recently refused the console channel answers 502
+   * `console_forwarding_refused` instead of a console that would not open.
+   * After a minute a mint passes again, so the next open tries the host.
+   */
+  private refuseWhileForwardingRefused(ref: MachineRef) {
+    const failure = this.consoles.hostConsoleStatus(ref.hostId).lastFailure;
+    if (
+      !failure ||
+      Date.now() - failure.at.getTime() >= forwardingRefusedRetryMs
+    ) {
+      return;
+    }
+    this.metrics.mint('forwarding_refused');
+    throw new HttpException(
+      errorBody(
+        'console_forwarding_refused',
+        'The host does not allow console forwarding. Check its SSH configuration.',
+        { statusCode: 502 },
+      ),
+      502,
+    );
   }
 
   // ---- admission ----
@@ -342,6 +405,25 @@ export class ConsoleSessionService
       return refuse();
     }
     return { session, identity, credentials, controller };
+  }
+
+  /** Asks web again for an open console. An owner-scoped session whose machine has another owner now is no longer vouched for, whatever web says. */
+  private async reauthorize(
+    session: ConsoleSession,
+    credentials: BrowserCredentials,
+    signal: AbortSignal,
+  ) {
+    const identity = await this.authorization.authorize(
+      credentials,
+      session,
+      signal,
+    );
+    if (!identity) return null;
+    const ref = { hostId: session.hostId, uuid: session.uuid };
+    return session.scope === 'owner' &&
+      this.model.ownerOf(ref) !== session.userId
+      ? null
+      : identity;
   }
 
   /** Whether the machine is still visible to the session's scope, running, and in the run the session was minted for. */
@@ -413,7 +495,7 @@ export class ConsoleSessionService
         capabilities: session.capabilities,
       },
       (reauthorizeSignal) =>
-        this.authorization.authorize(credentials, session, reauthorizeSignal),
+        this.reauthorize(session, credentials, reauthorizeSignal),
       {
         setupMs: consoleSetupMs,
         recheckMs: consoleRecheckMs,
