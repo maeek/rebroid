@@ -5,6 +5,8 @@ import { HealthContributionsModule } from '../health/health-contributions.module
 import { LibvirtModule } from '../libvirt/libvirt.module';
 import { OpenMachineLedgerModule } from '../open-machine-ledger/open-machine-ledger.module';
 import { ScheduledTaskActionsModule } from '../scheduled-tasks/scheduled-task-actions.module';
+import { ActivityOutboxSender } from './activity/activity-outbox.sender';
+import { MachineActivityRecorder } from './activity/machine-activity.recorder';
 import { MachineActionsController } from './controllers/machine-actions.controller';
 import { MachineOwnersController } from './controllers/machine-owners.controller';
 import { HostInventoryController } from './controllers/host-inventory.controller';
@@ -14,15 +16,14 @@ import { MachinesController } from './controllers/machines.controller';
 import { VirtualMachinesHealthContribution } from './hosts/virtual-machines-health.contribution';
 import { InventoryReadModel } from './inventory/inventory-read-model.service';
 import { MACHINE_OWNERSHIP } from './inventory/machine-ownership';
-import {
-  MACHINE_ACTION_JOURNAL,
-  noMachineActionJournal,
-} from './lifecycle/machine-actions';
+import { MACHINE_ACTION_JOURNAL } from './lifecycle/machine-actions';
 import { MachineClaims } from './lifecycle/machine-claims.service';
 import { VirtualMachineLifecycleService } from './lifecycle/virtual-machine-lifecycle.service';
 import { MachineMetadataService } from './metadata/machine-metadata.service';
 import { MachineMetadataStore } from './metadata/machine-metadata.store';
 import { VirtualMachinesScheduledTaskActions } from './metadata/virtual-machines-scheduled-task-actions';
+import { ActivityOutboxRow } from './persistence/activity-outbox.entity';
+import { ActivityOutboxRepository } from './persistence/activity-outbox.repository';
 import { MachineClaim } from './persistence/machine-claim.entity';
 import { MachineClaimRepository } from './persistence/machine-claim.repository';
 import { MachineMetadata } from './persistence/machine-metadata.entity';
@@ -37,7 +38,11 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     FeatureFlagsModule,
     ScheduledTaskActionsModule,
     OpenMachineLedgerModule,
-    TypeOrmModule.forFeature([MachineMetadata, MachineClaim]),
+    TypeOrmModule.forFeature([
+      MachineMetadata,
+      MachineClaim,
+      ActivityOutboxRow,
+    ]),
   ],
   controllers: [
     HostsController,
@@ -57,7 +62,10 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     InventoryReadModel,
     MachineClaimRepository,
     MachineClaims,
-    { provide: MACHINE_ACTION_JOURNAL, useValue: noMachineActionJournal },
+    ActivityOutboxRepository,
+    ActivityOutboxSender,
+    MachineActivityRecorder,
+    { provide: MACHINE_ACTION_JOURNAL, useExisting: MachineActivityRecorder },
     VirtualMachineLifecycleService,
     VirtualMachineEventStreamService,
   ],

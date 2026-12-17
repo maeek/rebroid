@@ -1,10 +1,17 @@
 export type AuditEventOutcome = 'success' | 'failure'
 
+/**
+ * Who acted. A `user` event has an account, or none for the system; for a `scheduled_task` the label is the task's
+ * name; an `outside` event is a change made on a host outside Rebroid.
+ */
+export type AuditActorKind = 'user' | 'scheduled_task' | 'outside'
+
 export interface AuditEvent {
   id: number
   actorUserId: string | null
   actorUsername?: string | null
   actorLabel: string
+  actorKind: AuditActorKind
   action: string
   category: string
   resourceType: string | null

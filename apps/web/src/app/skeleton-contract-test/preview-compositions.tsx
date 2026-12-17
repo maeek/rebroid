@@ -71,6 +71,7 @@ export const AppActivityPreview = () => (
           id: 1,
           actorUserId: 'preview-user',
           actorLabel: 'Operator',
+          actorKind: 'user',
           action: 'application.start',
           category: 'applications',
           resourceType: 'device',

@@ -1,6 +1,8 @@
 {
   "actor": {
-    "system": "System"
+    "system": "System",
+    "outside": "Poza Rebroid",
+    "scheduledTask": "Zaplanowane zadanie: {name}"
   },
   "action": {
     "api": {
@@ -234,6 +236,19 @@
       "delete": "Usunięcie użytkownika",
       "disable": "Wyłączenie użytkownika",
       "enable": "Włączenie użytkownika"
+    },
+    "virtual_machine": {
+      "start": "Uruchomienie maszyny wirtualnej",
+      "shutdown": "Zamknięcie maszyny wirtualnej",
+      "force_off": "Wymuszone wyłączenie maszyny wirtualnej",
+      "reboot": "Restart maszyny wirtualnej",
+      "reset": "Reset maszyny wirtualnej",
+      "pause": "Wstrzymanie maszyny wirtualnej",
+      "resume": "Wznowienie maszyny wirtualnej",
+      "autostart": "Zmiana autostartu maszyny wirtualnej",
+      "stop": "Zatrzymanie maszyny wirtualnej",
+      "define": "Zdefiniowanie maszyny wirtualnej",
+      "undefine": "Usunięcie definicji maszyny wirtualnej"
     }
   },
   "value": {
@@ -252,6 +267,7 @@
     "network": "Sieć",
     "settings": "Ustawienia",
     "user": "Użytkownik",
+    "virtual_machine": "Maszyna wirtualna",
     "account_policy": "Zasady kont",
     "ai_provider": "Dostawca AI",
     "android_rendering": "Renderowanie Androida",

@@ -1,3 +1,4 @@
+import { auditActorLabel } from '@/shared/model/audit-event-presentation'
 import { firstSearchParamValue } from '@/shared/model/search-params'
 import type {
   AuditEvent,
@@ -90,12 +91,16 @@ const csvCell = (value: unknown) => {
   return `"${text.replaceAll('"', '""')}"`
 }
 
+/** An account's stored label as is; a scheduled task or a change outside Rebroid reads as the activity page shows it. */
+const csvActorLabel = (event: AuditEvent) => (event.actorKind === 'user' ? event.actorLabel : auditActorLabel(event))
+
 export const auditEventsToCsv = (events: AuditEvent[]) => {
   const headers = [
     'id',
     'created_at_utc',
     'actor_user_id',
     'actor_label',
+    'actor_kind',
     'category',
     'action',
     'outcome',
@@ -110,7 +115,8 @@ export const auditEventsToCsv = (events: AuditEvent[]) => {
     event.id,
     event.createdAt,
     event.actorUserId,
-    event.actorLabel,
+    csvActorLabel(event),
+    event.actorKind,
     event.category,
     event.action,
     event.outcome,

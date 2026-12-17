@@ -4,6 +4,7 @@ import type { AuditEvent } from '@/shared/contracts/audit'
 export const previewAuditEvent: AuditEvent = {
   id: 42,
   actorLabel: 'Alex Morgan',
+  actorKind: 'user',
   actorUserId: 'alex',
   action: 'automation.trigger.update',
   category: 'application',

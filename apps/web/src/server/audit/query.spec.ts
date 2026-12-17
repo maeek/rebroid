@@ -57,6 +57,7 @@ describe('audit URL and CSV normalization', () => {
         id: 1,
         createdAt: '2026-11-08T00:00:00Z',
         actorLabel,
+        actorKind: 'user',
         actorUserId: null,
         category: 'auth',
         action: 'auth.login.success',
@@ -74,4 +75,33 @@ describe('audit URL and CSV normalization', () => {
       expect(csv).not.toContain('"null"')
     }
   )
+
+  it('exports the actor kind and a readable label for scheduled tasks and outside changes', () => {
+    const base: AuditEvent = {
+      id: 1,
+      createdAt: '2026-11-08T00:00:00Z',
+      actorLabel: 'Morning start',
+      actorKind: 'scheduled_task',
+      actorUserId: null,
+      category: 'virtual_machine',
+      action: 'virtual_machine.start',
+      outcome: 'success',
+      resourceId: 'uuid',
+      resourceType: 'virtual_machine',
+      resourceLabel: 'db',
+      sourceIp: null,
+      userAgent: null,
+      details: {}
+    }
+    const rows = auditEventsToCsv([
+      base,
+      { ...base, id: 2, actorKind: 'outside', actorLabel: 'Outside Rebroid' },
+      { ...base, id: 3, actorKind: 'user', actorLabel: 'Ada', actorUserId: 'ada' }
+    ]).split('\n')
+
+    expect(rows[0]).toContain('"actor_label","actor_kind","category"')
+    expect(rows[1]).toContain('"Scheduled task: Morning start","scheduled_task"')
+    expect(rows[2]).toContain('"Outside Rebroid","outside"')
+    expect(rows[3]).toContain('"Ada","user"')
+  })
 })
