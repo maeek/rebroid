@@ -559,11 +559,18 @@
     "local": "Deployment configuration defines the local host, so it cannot be changed here.",
     "remove": {
       "title": "Remove host",
-      "description": "Removes {name} and closes its connections. Machine records stay for the grace period.",
+      "description": "Removes {name} and closes its connections. Machines and apps that use it become unusable.",
       "action": "Remove host",
       "confirmTitle": "Remove {name}?",
       "confirm": "Remove",
-      "pending": "Removing"
+      "pending": "Removing",
+      "section": "Danger zone",
+      "dialogDescription": "Removing {name} closes its connections. Machines and apps that use this host become unusable and are visible to administrators only. Their records stay for the grace period, and adding the host again gives them back.",
+      "impact": {
+        "title": "{count, plural, one {# machine becomes unusable} other {# machines become unusable}}",
+        "none": "No machines were found on this host.",
+        "unknown": "The machines on this host cannot be listed while it is unreachable. Machines and apps that use it become unusable."
+      }
     },
     "toasts": {
       "created": "Host added",

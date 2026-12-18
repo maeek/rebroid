@@ -559,11 +559,18 @@
     "local": "Lokalnego hosta definiuje konfiguracja wdrożenia, więc nie można go tu zmienić.",
     "remove": {
       "title": "Usuń hosta",
-      "description": "Usuwa hosta {name} i zamyka jego połączenia. Rekordy maszyn pozostają przez okres karencji.",
+      "description": "Usuwa hosta {name} i zamyka jego połączenia. Maszyny i aplikacje, które go używają, przestają działać.",
       "action": "Usuń hosta",
       "confirmTitle": "Usunąć hosta {name}?",
       "confirm": "Usuń",
-      "pending": "Usuwanie"
+      "pending": "Usuwanie",
+      "section": "Strefa zagrożenia",
+      "dialogDescription": "Usunięcie hosta {name} zamyka jego połączenia. Maszyny i aplikacje, które z niego korzystają, przestają działać i są widoczne tylko dla administratorów. Ich rekordy zostają na okres karencji, a ponowne dodanie hosta je przywraca.",
+      "impact": {
+        "title": "{count, plural, one {# maszyna przestaje działać} few {# maszyny przestają działać} many {# maszyn przestaje działać} other {# maszyny przestają działać}}",
+        "none": "Nie znaleziono maszyn na tym hoście.",
+        "unknown": "Maszyn tego hosta nie można wyświetlić, gdy jest nieosiągalny. Maszyny i aplikacje, które go używają, przestają działać."
+      }
     },
     "toasts": {
       "created": "Dodano hosta",

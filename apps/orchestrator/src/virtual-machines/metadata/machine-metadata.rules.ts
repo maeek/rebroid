@@ -164,6 +164,7 @@ export const seen = (record: MachineMetadata, now: Date): MachineMetadata => ({
   lastSeenAt: now,
   unseenMs: 0,
   checkedAt: now,
+  hostRemovedAt: null,
 });
 
 /**
@@ -201,4 +202,5 @@ export const newRecord = (
   lastSeenAt: now,
   unseenMs: 0,
   checkedAt: now,
+  hostRemovedAt: null,
 });

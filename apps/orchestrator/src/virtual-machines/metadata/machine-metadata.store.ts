@@ -43,8 +43,11 @@ export class MachineMetadataStore implements MachineOwnership, OnModuleInit {
     }
   }
 
+  /** The owner, or null for a machine nobody owns and for one whose host was removed: both are for administrators only. */
   ownerOf(ref: MachineRef): string | null {
-    return this.records.get(keyOf(ref))?.ownerUserId ?? null;
+    const record = this.records.get(keyOf(ref));
+    if (!record || record.hostRemovedAt) return null;
+    return record.ownerUserId;
   }
 
   metadataOf(

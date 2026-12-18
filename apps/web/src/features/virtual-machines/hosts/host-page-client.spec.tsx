@@ -62,9 +62,9 @@ const renderHost = (host: VirtualMachineHost, featureEnabled = true, consoles: H
 const sections = () => screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
 
 describe('a connected remote host', () => {
-  it('leads with the connection, then the overview, links, access key and remove', async () => {
+  it('leads with the connection, then the danger zone, overview, links and access key', async () => {
     renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'), true, { 'lab-1': { session: 'open', failure: null } })
-    expect(sections()).toEqual(['Connection', 'Overview', 'Networks and storage pools', 'Access key', 'Remove host'])
+    expect(sections()).toEqual(['Connection', 'Danger zone', 'Overview', 'Networks and storage pools', 'Access key'])
     const overview = screen.getByRole('region', { name: 'Overview' })
     expect(overview).toHaveTextContent('9.0.0')
     expect(overview).toHaveTextContent('7.2.0')
@@ -357,16 +357,49 @@ describe('the local host', () => {
 describe('removing a host', () => {
   const lab = sshHost('lab-1', connectedState, {}, 'Lab 1')
 
-  it('asks first, says machine records stay, then removes and returns to the list', async () => {
+  const typeName = (dialog: HTMLElement, name: string) =>
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: name } })
+
+  it('needs the host name typed, then removes and returns to the list', async () => {
     vi.mocked(removeHostAction).mockResolvedValue(actionOk(undefined))
     renderHost(lab)
     fireEvent.click(screen.getByRole('button', { name: 'Remove host' }))
     const dialog = await screen.findByRole('dialog', { name: 'Remove Lab 1?' })
-    expect(dialog).toHaveTextContent('Machine records stay for the grace period.')
+    expect(dialog).toHaveTextContent('Machines and apps that use this host become unusable')
+    const confirm = within(dialog).getByRole('button', { name: 'Remove' })
+    expect(confirm).toBeDisabled()
+    typeName(dialog, 'Lab')
+    expect(confirm).toBeDisabled()
+    typeName(dialog, 'Lab 1')
     expect(removeHostAction).not.toHaveBeenCalled()
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    fireEvent.click(confirm)
     await waitFor(() => expect(removeHostAction).toHaveBeenCalledWith('lab-1'))
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/virtual-machines/hosts'))
+  })
+
+  it('lists the machines that become unusable', async () => {
+    vi.mocked(getBff).mockImplementation((url: string) => {
+      if (url.includes('/public-key')) return Promise.resolve(servedKey)
+      if (url.endsWith('/hosts')) return Promise.resolve(served)
+      if (url.endsWith('/host-consoles')) return Promise.resolve({})
+      return Promise.resolve({
+        hosts: [{ hostId: 'lab-1', name: 'Lab 1', kind: 'ssh', state: 'connected', available: true, stale: false }],
+        machines: [
+          { hostId: 'lab-1', uuid: 'u1', name: 'web', displayName: 'Web front' },
+          { hostId: 'lab-1', uuid: 'u2', name: 'db', displayName: null },
+          { hostId: 'other', uuid: 'u3', name: 'elsewhere', displayName: null }
+        ]
+      })
+    })
+    renderHost(lab)
+    await screen.findByText('Machines')
+    await waitFor(() => expect(getBff).toHaveBeenCalledWith(expect.stringContaining('/machines'), expect.anything()))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove host' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('2 machines become unusable')).toBeInTheDocument()
+    expect(within(dialog).getByText('Web front')).toBeInTheDocument()
+    expect(within(dialog).getByText('db')).toBeInTheDocument()
+    expect(within(dialog).queryByText('elsewhere')).toBeNull()
   })
 
   it('stays on the page with the failure when removal is refused', async () => {
@@ -374,6 +407,7 @@ describe('removing a host', () => {
     renderHost(lab)
     fireEvent.click(screen.getByRole('button', { name: 'Remove host' }))
     const dialog = await screen.findByRole('dialog')
+    typeName(dialog, 'Lab 1')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
     await within(dialog).findByText('The host is busy.')
     expect(replace).not.toHaveBeenCalled()
@@ -399,6 +433,6 @@ describe('in Polish', () => {
       'pl',
       { wrapper: QueryClientWrapper }
     )
-    expect(sections()).toEqual(['Połączenie', 'Przegląd', 'Sieci i pule danych', 'Klucz dostępu', 'Usuń hosta'])
+    expect(sections()).toEqual(['Połączenie', 'Strefa zagrożenia', 'Przegląd', 'Sieci i pule danych', 'Klucz dostępu'])
   })
 })

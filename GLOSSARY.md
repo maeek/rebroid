@@ -34,7 +34,7 @@ _Avoid_: Domain (libvirt's own term, fine inside libvirt code), instance, guest
 The operating system inside a **Virtual machine** or a **Runtime**.
 
 **Machine record**:
-Rebroid's own data about a **Virtual machine**, keyed by host and libvirt UUID: owner, display name, icon, tags, note and console settings. A VM appears on the Machines page once its record has an **Owner**.
+Rebroid's own data about a **Virtual machine**, keyed by host and libvirt UUID: owner, display name, icon, tags, note and console settings. A VM appears on the Machines page once its record has an **Owner**. Removing a host keeps its records for the grace period and makes those machines administrator-only until the host is added again.
 
 ### Infrastructure
 

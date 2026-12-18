@@ -71,14 +71,21 @@ const HostPage = ({
   const { hosts, list, consoles } = useLiveHosts(initialHosts, featureEnabled, initialConsoles)
   const host =
     hosts.find(candidate => candidate.id === hostId) ?? initialHosts.find(candidate => candidate.id === hostId)
-  const machineCount = useMemo(() => {
+  const hostMachines = useMemo(() => {
     if (!host || !list?.hosts.some(status => status.hostId === host.id && status.available)) return undefined
-    return list.machines.filter(machine => machine.hostId === host.id).length
+    return list.machines.filter(machine => machine.hostId === host.id)
   }, [host, list])
+  const machineCount = hostMachines?.length
   if (!host) return null
   const local = isLocalHost(host)
   const sections = (
     <>
+      {local ? null : (
+        <HostRemoveSection
+          host={host}
+          machines={hostMachines}
+        />
+      )}
       <HostOverviewSection
         host={host}
         machineCount={machineCount}
@@ -86,7 +93,6 @@ const HostPage = ({
       />
       {featureEnabled ? <HostLinks host={host} /> : null}
       {local ? null : <HostAccessKeySection host={host} />}
-      {local ? null : <HostRemoveSection host={host} />}
     </>
   )
 
