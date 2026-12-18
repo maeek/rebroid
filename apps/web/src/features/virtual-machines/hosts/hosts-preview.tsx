@@ -18,6 +18,7 @@ export type HostsPreviewVariant =
   | 'host-key-unavailable'
   | 'host-local'
   | 'host-waiting-key'
+  | 'host-rekeyed'
   | 'host-unreachable'
   | 'host-connecting'
   | 'host-disabled'
@@ -29,7 +30,7 @@ export type HostsPreviewVariant =
   | 'add-key-changed'
   | 'add-connected'
 
-const lab1 = sshHost('lab-1', connectedState, {}, 'Lab 1')
+const lab1 = sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1')
 const hosts: VirtualMachineHost[] = [
   localHost,
   lab1,
@@ -42,7 +43,8 @@ const hosts: VirtualMachineHost[] = [
     },
     {
       pinnedFingerprint: 'SHA256:q3Zx0lJt9rVbYhM2wKfN8uDcE5aPoGsXi1TnLmR7vHk',
-      presentedFingerprint: 'SHA256:Wb4eAyU6jFdZc9PqHnS1oXtGkL2vRmI8rNxCs3TuYa0'
+      presentedFingerprint: 'SHA256:Wb4eAyU6jFdZc9PqHnS1oXtGkL2vRmI8rNxCs3TuYa0',
+      keyAuthorized: true
     },
     'Lab 2'
   ),
@@ -53,11 +55,11 @@ const hosts: VirtualMachineHost[] = [
       since: '2026-12-17T09:58:00Z',
       reason: { code: 'key_unavailable', message: "The host's private key cannot be opened." }
     },
-    {},
+    { keyAuthorized: true },
     'Lab 3'
   ),
   sshHost('lab-4', { state: 'connecting', since: '2026-12-17T10:20:00Z' }, {}, 'Lab 4'),
-  sshHost('lab-5', { state: 'disabled' }, { enabled: false }, 'Lab 5'),
+  sshHost('lab-5', { state: 'disabled' }, { enabled: false, keyAuthorized: true }, 'Lab 5'),
   sshHost(
     'lab-6',
     {
@@ -181,6 +183,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
     'host-key-unavailable': 'lab-3',
     'host-local': 'local',
     'host-waiting-key': 'lab-6',
+    'host-rekeyed': 'lab-1',
     'host-unreachable': 'lab-7',
     'host-connecting': 'lab-4',
     'host-disabled': 'lab-5'
@@ -214,6 +217,7 @@ export const HostsPreview = ({ variant }: { variant: HostsPreviewVariant }) => {
           initialHosts={hosts}
           initialConsoles={consoles}
           featureEnabled
+          initialRekeyed={variant === 'host-rekeyed' ? { ...hostKey, pending: true } : undefined}
         />
       ) : (
         <HostsPageClient

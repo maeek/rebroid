@@ -116,6 +116,7 @@ const localRecord = (): LibvirtHost => ({
   sealedPrivateKey: null,
   pendingPublicKey: null,
   pendingSealedPrivateKey: null,
+  keyAuthorized: false,
   createdAt: new Date(0),
   updatedAt: new Date(0),
 });

@@ -493,7 +493,37 @@
       "copy": "Kopiuj: {what}",
       "loadFailed": "Nie udało się wczytać klucza",
       "pendingTitle": "Nowy klucz czeka",
-      "pending": "Rebroid loguje się starym kluczem, dopóki host nie zaakceptuje nowego. Dodaj nową linię do authorized_keys; Rebroid próbuje nowego klucza przy każdym ponownym łączeniu, co najwyżej co 30 sekund. Stara linia może zostać do tego czasu."
+      "pending": "Rebroid loguje się starym kluczem, dopóki host nie zaakceptuje nowego. Dodaj nową linię do authorized_keys; Rebroid próbuje nowego klucza przy każdym ponownym łączeniu, co najwyżej co 30 sekund. Stara linia może zostać do tego czasu.",
+      "fromInvalid": "Użyj adresów, wzorców hostów lub bloków CIDR, rozdzielonych przecinkami lub spacjami.",
+      "publicKeyDescription": "Sam klucz. Użyj go tam, gdzie narzędzie prosi o klucz publiczny zamiast linii authorized_keys.",
+      "securing": {
+        "title": "Jak zabezpieczone jest połączenie",
+        "intro": "Co robi każdy element tej konfiguracji.",
+        "restrict": {
+          "title": "Ograniczenia klucza",
+          "body": "Linia zaczyna się od restrict, które wyłącza agenta, X11 i terminal dla klucza. port-forwarding włącza przekierowania z powrotem, bo korzystają z nich kanały konsoli maszyn."
+        },
+        "command": {
+          "title": "Wymuszone polecenie",
+          "body": "command= pozwala kluczowi uruchomić tylko pomocnika libvirt. Nie otwiera powłoki dla {user}."
+        },
+        "from": {
+          "title": "Adresy źródłowe",
+          "body": "Z from= host przyjmuje klucz tylko z podanych adresów. Rebroid nie wykryje własnego adresu widocznego dla hosta, więc lista pozostaje pusta, dopóki jej nie podasz."
+        },
+        "pin": {
+          "title": "Tożsamość hosta",
+          "body": "Rebroid zapamiętuje odcisk klucza hosta z pierwszego połączenia lub ten podany przy dodawaniu hosta i odrzuca host, który przedstawia inny."
+        },
+        "sshd": {
+          "title": "Blok sshd_config",
+          "body": "Opcjonalny blok ogranicza to, co {user} może otworzyć przez SSH. Zamyka przekierowania zwrotne, X11 i terminal. Przekierowania lokalne pozostają otwarte, bo używają ich kanały konsoli."
+        },
+        "rekey": {
+          "title": "Wymiana klucza",
+          "body": "Nowy klucz zastępuje stary przy pierwszym udanym połączeniu z jego użyciem. Stara linia zostaje w authorized_keys, dopóki jej tam nie usuniesz. Klucz prywatny pozostaje zaszyfrowany w Rebroid i nigdy nie jest pokazywany."
+        }
+      }
     },
     "overview": {
       "title": "Przegląd",
@@ -542,11 +572,18 @@
     },
     "accessKeySection": {
       "title": "Klucz dostępu",
-      "description": "Klucz, którym Rebroid loguje się do hosta, zamiast hasła. Trafia do pliku authorized_keys użytkownika {user} na hoście.",
       "rekey": "Wygeneruj ponownie",
       "rekeyTitle": "Wygenerować nowy klucz hosta {name}?",
-      "rekeyDescription": "Rebroid generuje nowy klucz. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie.",
-      "rekeyPending": "Generowanie"
+      "rekeyPending": "Generowanie",
+      "summaryWaiting": "Host nie połączył się jeszcze tym kluczem. Pokaż kroki dodania go do pliku authorized_keys użytkownika {user}.",
+      "summaryAuthorized": "Host połączył się swoim kluczem. Rebroid nie pokazuje go ponownie. Wygenerowanie ponowne tworzy nowy.",
+      "summaryRekeyed": "Nowy klucz jest widoczny poniżej, dopóki nie opuścisz tej strony.",
+      "show": "Pokaż konfigurację",
+      "hide": "Ukryj",
+      "rekeyedTitle": "Widoczny tylko na tej stronie",
+      "rekeyedDescription": "Skopiuj, czego potrzebujesz, zanim wyjdziesz. Rebroid nie pokaże tego klucza ponownie.",
+      "rekeyDescription": "Rebroid generuje nowy klucz i pokazuje go, dopóki nie opuścisz tej strony. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie.",
+      "rekeyDescriptionAuthorized": "Rebroid generuje nowy klucz i pokazuje go, dopóki nie opuścisz tej strony, potem już nigdy. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie."
     },
     "links": {
       "networks": "Sieci",

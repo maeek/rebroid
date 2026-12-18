@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
@@ -11,11 +11,12 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { SettingsItem, SettingsSection, SettingsSections } from '@/shared/ui/settings/settings-layout'
 import { isLocalHost } from './host-model'
 import {
-  HostAccessKeySection,
+  HostAccessKeyArea,
   HostConnectionSection,
   HostOverviewSection,
   HostRemoveSection,
-  HostStateNotice
+  HostStateNotice,
+  type RekeyedKey
 } from './host-sections'
 import { HostStateBadge } from './host-state-badge'
 import { useLiveHosts } from './use-live-hosts'
@@ -59,14 +60,18 @@ const HostPage = ({
   hostId,
   initialHosts,
   initialConsoles,
-  featureEnabled
+  featureEnabled,
+  initialRekeyed
 }: {
   hostId: string
   initialHosts: VirtualMachineHost[]
   initialConsoles?: HostConsoleStates
   featureEnabled: boolean
+  initialRekeyed?: RekeyedKey
 }) => {
   const t = useTranslations('virtualMachines.hosts')
+  // A new key lives only in this page: leaving it drops the key for good.
+  const [rekeyed, setRekeyed] = useState<RekeyedKey | null>(initialRekeyed ?? null)
   const navigation = useTranslations('shell.navigation')
   const { hosts, list, consoles } = useLiveHosts(initialHosts, featureEnabled, initialConsoles)
   const host =
@@ -85,7 +90,6 @@ const HostPage = ({
         console={consoles[host.id]}
       />
       {featureEnabled ? <HostLinks host={host} /> : null}
-      {local ? null : <HostAccessKeySection host={host} />}
       {local ? null : <HostRemoveSection host={host} />}
     </>
   )
@@ -108,14 +112,29 @@ const HostPage = ({
       <PageContent>
         {local ? (
           <SettingsSections>
-            <HostStateNotice host={host} />
+            <HostStateNotice
+              host={host}
+              onRekeyed={setRekeyed}
+            />
             {sections}
           </SettingsSections>
         ) : (
           <HostConnectionSection
             key={host.id}
             host={host}
-            lead={<HostStateNotice host={host} />}
+            lead={
+              <HostStateNotice
+                host={host}
+                onRekeyed={setRekeyed}
+              />
+            }
+            access={
+              <HostAccessKeyArea
+                host={host}
+                rekeyed={rekeyed}
+                onRekeyed={setRekeyed}
+              />
+            }
           >
             {sections}
           </HostConnectionSection>
@@ -130,6 +149,7 @@ export const HostPageClient = (props: {
   initialHosts: VirtualMachineHost[]
   initialConsoles?: HostConsoleStates
   featureEnabled: boolean
+  initialRekeyed?: RekeyedKey
 }) => (
   <VirtualMachineEventsProvider enabled={props.featureEnabled}>
     <HostPage {...props} />

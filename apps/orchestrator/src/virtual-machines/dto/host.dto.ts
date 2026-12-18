@@ -76,6 +76,12 @@ class RemoteHostDetailsDto {
       'The key the host presents while its state is host-key-changed.',
   })
   presentedFingerprint!: string | null;
+
+  @ApiProperty({
+    description:
+      'True once the host has connected with its key. The key is then never returned again; generate a new one instead.',
+  })
+  keyAuthorized!: boolean;
 }
 
 export class HostDto {

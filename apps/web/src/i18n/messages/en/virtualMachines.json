@@ -493,7 +493,37 @@
       "copy": "Copy {what}",
       "loadFailed": "Could not load the key",
       "pendingTitle": "A new key is waiting",
-      "pending": "Rebroid keeps signing in with the old key until the host accepts the new one. Add the new line to authorized_keys; Rebroid tries the new key on each reconnect, at most 30 seconds apart. The old line can stay until then."
+      "pending": "Rebroid keeps signing in with the old key until the host accepts the new one. Add the new line to authorized_keys; Rebroid tries the new key on each reconnect, at most 30 seconds apart. The old line can stay until then.",
+      "fromInvalid": "Use addresses, host patterns or CIDR blocks, separated by commas or spaces.",
+      "publicKeyDescription": "The key by itself. Use it where a tool asks for a public key instead of an authorized_keys line.",
+      "securing": {
+        "title": "How the connection is secured",
+        "intro": "What each part of this setup does.",
+        "restrict": {
+          "title": "Key restrictions",
+          "body": "The line starts with restrict, which turns off agent, X11 and terminal use for the key. port-forwarding turns forwarding back on, because the console channels to machines use it."
+        },
+        "command": {
+          "title": "Forced command",
+          "body": "command= lets the key start only the libvirt helper. It does not open a shell for {user}."
+        },
+        "from": {
+          "title": "Source addresses",
+          "body": "With from=, the host accepts the key only from the listed addresses. Rebroid cannot detect its own address as the host sees it, so the list stays empty until you enter one."
+        },
+        "pin": {
+          "title": "Host identity",
+          "body": "Rebroid keeps the host's key fingerprint from the first connection, or the one entered when the host was added, and refuses a host that presents another."
+        },
+        "sshd": {
+          "title": "sshd_config block",
+          "body": "The optional block limits what {user} can open over SSH. It closes reverse forwards, X11 and the terminal. Local forwarding stays open because console channels use it."
+        },
+        "rekey": {
+          "title": "Replacing the key",
+          "body": "A new key replaces the old one with the first successful connection that uses it. The old line stays in authorized_keys until it is deleted there. The private key stays encrypted in Rebroid and is never shown."
+        }
+      }
     },
     "overview": {
       "title": "Overview",
@@ -542,11 +572,18 @@
     },
     "accessKeySection": {
       "title": "Access key",
-      "description": "The key Rebroid signs in to the host with, not a password. It goes into the authorized_keys file of {user} on the host.",
       "rekey": "Re-key",
       "rekeyTitle": "Re-key {name}?",
-      "rekeyDescription": "Rebroid generates a new key. The old key stays in use until a connection with the new key succeeds.",
-      "rekeyPending": "Generating"
+      "rekeyPending": "Generating",
+      "summaryWaiting": "The host has not connected with this key yet. Show the steps to add it to the authorized_keys file of {user}.",
+      "summaryAuthorized": "The host has connected with its key. Rebroid does not show it again. Re-key generates a new one.",
+      "summaryRekeyed": "The new key is shown below until you leave this page.",
+      "show": "Show setup",
+      "hide": "Hide",
+      "rekeyedTitle": "Shown only on this page",
+      "rekeyedDescription": "Copy what you need before you leave. Rebroid does not show this key again.",
+      "rekeyDescription": "Rebroid generates a new key and shows it until you leave this page. The old key stays in use until a connection with the new key succeeds.",
+      "rekeyDescriptionAuthorized": "Rebroid generates a new key and shows it until you leave this page, then never again. The old key stays in use until a connection with the new key succeeds."
     },
     "links": {
       "networks": "Networks",
