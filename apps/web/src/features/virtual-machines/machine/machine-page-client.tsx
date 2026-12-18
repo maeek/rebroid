@@ -32,6 +32,7 @@ import { useMachineOwnership } from '../admin/use-machine-ownership'
 import { VmDockedConsole } from '../console/vm-docked-console'
 import { MachineDetailsDialog } from './machine-details-dialog'
 import { MachineLayout, type MachineIdentity } from './machine-layout'
+import { MachinePerformanceSection } from './machine-performance-section'
 import { MachinePowerMenu } from './machine-power-menu'
 import {
   MachineConsoleSection,
@@ -211,6 +212,13 @@ const Content = ({
             onChangeOwner={isAdmin ? () => setOwnerDialog('transfer') : undefined}
             onAdopt={isAdmin ? () => setOwnerDialog('adopt') : undefined}
             console={abilities.openConsole || abilities.configureConsole ? detail.console : undefined}
+          />
+        ) : null}
+        {view === 'overview' ? (
+          <MachinePerformanceSection
+            hostId={machine.hostId}
+            uuid={machine.uuid}
+            state={machine.state}
           />
         ) : null}
         {view === 'console' ? (

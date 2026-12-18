@@ -1287,6 +1287,31 @@
         "automation": "Automatyzacja",
         "viewerInput": "Sterowanie z podglądu"
       }
+    },
+    "performance": {
+      "title": "Wydajność",
+      "paused": "Wstrzymano",
+      "live": "Na żywo · co {seconds, number} s",
+      "resume": "Wznów",
+      "pause": "Wstrzymaj",
+      "clear": "Wyczyść",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, one {# wirtualny procesor} few {# wirtualne procesory} many {# wirtualnych procesorów} other {# wirtualnego procesora}} · szczyt {peak}",
+      "memory": "Pamięć",
+      "memoryDetail": "szczyt {peak} · {total} widoczne dla maszyny",
+      "memoryDetailNoTotal": "szczyt {peak}",
+      "disk": "Operacje dyskowe",
+      "pair": "↓ {first} · ↑ {second}",
+      "diskDetail": "szczyt odczytu {read} · zapisu {write}",
+      "network": "Operacje sieciowe",
+      "networkDetail": "szczyt odbioru {received} · wysyłania {sent}",
+      "failed": "Nie udało się odczytać wydajności maszyny na żywo.",
+      "empty": {
+        "stopped": "Wydajność jest widoczna, gdy maszyna działa.",
+        "unreachable": "Host jest nieosiągalny, więc wydajność na żywo jest niedostępna.",
+        "noStats": "Host nie zwrócił statystyk tej maszyny."
+      },
+      "sampling": "Dane pochodzą ze statystyk domeny libvirt, próbkowanych co {seconds, number} s, gdy ta strona jest otwarta. Zajęta pamięć wymaga sterownika balloon w gościu; bez niego widać pamięć rezydentną hosta. Nic nie jest zapisywane; wykresy zerują się po wyjściu."
     }
   }
 }

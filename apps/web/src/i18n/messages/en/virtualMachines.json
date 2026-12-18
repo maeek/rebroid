@@ -1287,6 +1287,31 @@
         "automation": "Automation",
         "viewerInput": "Viewer input"
       }
+    },
+    "performance": {
+      "title": "Performance",
+      "paused": "Paused",
+      "live": "Live · every {seconds, number} s",
+      "resume": "Resume",
+      "pause": "Pause",
+      "clear": "Clear",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, one {# virtual CPU} other {# virtual CPUs}} · peak {peak}",
+      "memory": "Memory",
+      "memoryDetail": "peak {peak} · {total} visible to the machine",
+      "memoryDetailNoTotal": "peak {peak}",
+      "disk": "Disk I/O",
+      "pair": "↓ {first} · ↑ {second}",
+      "diskDetail": "peak read {read} · write {write}",
+      "network": "Network I/O",
+      "networkDetail": "peak received {received} · sent {sent}",
+      "failed": "Could not read the machine's live performance.",
+      "empty": {
+        "stopped": "Performance is shown while the machine is running.",
+        "unreachable": "The host is not reachable, so live performance is unavailable.",
+        "noStats": "The host returned no statistics for this machine."
+      },
+      "sampling": "Figures come from libvirt's domain statistics, sampled every {seconds, number} s while this page is open. Memory in use needs the guest's balloon driver; without it the host's resident memory is shown. Nothing is stored; the graphs reset when you leave."
     }
   }
 }

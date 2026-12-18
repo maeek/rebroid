@@ -52,7 +52,9 @@ describe('machine performance history', () => {
   it('falls back to the host resident memory when the guest reports none', () => {
     const history = appendMachinePerformanceSample(
       emptyMachinePerformanceHistory,
-      sample(0, { memory: { currentBytes: 1000, maximumBytes: 1000, availableBytes: null, usedBytes: null, residentBytes: 700 } }),
+      sample(0, {
+        memory: { currentBytes: 1000, maximumBytes: 1000, availableBytes: null, usedBytes: null, residentBytes: 700 }
+      }),
       10
     )
     expect(history.points[0].memoryBytes).toBe(700)
