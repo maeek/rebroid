@@ -18,6 +18,7 @@ export type VirtualMachineDetailRead = {
 export type VirtualMachineXml = OrchestratorApiSchemas['MachineXmlResponseDto']
 
 export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
+export type VirtualMachineHostResources = OrchestratorApiSchemas['HostResourcesDto']
 export type VirtualMachineHostPublicKey = OrchestratorApiSchemas['HostPublicKeyDto']
 export type HostReadStatus = OrchestratorApiSchemas['HostReadStatusDto']
 /** A newly added remote host, with the key that must be authorized on it. */

@@ -75,6 +75,11 @@ export const readHost = async (hostIdParam: string) => {
   return host
 }
 
+export const readHostResources = async (hostIdParam: string, signal?: AbortSignal) => {
+  await authorizeVirtualMachines('admin')
+  return client.getHostResources(hostId(hostIdParam), signal)
+}
+
 export const readHostPublicKey = async (hostIdParam: string, from: string | null) => {
   await authorizeVirtualMachines('admin')
   const addresses = parseRouteInput(publicKeyFromSchema, from ?? undefined, 'Invalid address list.')

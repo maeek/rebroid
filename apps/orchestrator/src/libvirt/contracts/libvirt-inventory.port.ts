@@ -1,4 +1,5 @@
 import type { HostId, MachineRef } from './libvirt-host';
+import type { HostResources } from './libvirt-host-resources';
 import type { MachineDetail, MachineSummary } from './libvirt-machine';
 import type { NetworkRef, NetworkSummary } from './libvirt-network';
 import type { StoragePoolSummary, VolumeSummary } from './libvirt-storage';
@@ -26,6 +27,14 @@ export interface LibvirtInventoryPort {
    * work. Fails like the list methods.
    */
   readHostSnapshot(hostId: HostId, signal?: AbortSignal): Promise<HostSnapshot>;
+  /**
+   * The host's live CPU and memory. `Unsupported` when the host's driver has
+   * no node statistics.
+   */
+  readHostResources(
+    hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<HostResources>;
   listMachines(hostId: HostId, signal?: AbortSignal): Promise<MachineSummary[]>;
   getMachine(ref: MachineRef, signal?: AbortSignal): Promise<MachineDetail>;
   /** The machine's XML without secrets such as console passwords. Never fetched with libvirt's secure flag. */

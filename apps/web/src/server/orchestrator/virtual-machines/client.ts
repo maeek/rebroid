@@ -11,6 +11,7 @@ import {
   hostListSchema,
   hostSchema,
   hostPublicKeySchema,
+  hostResourcesSchema,
   machineActionResponseSchema,
   machineAnnotationSchema,
   machineConsoleInfoSchema,
@@ -80,6 +81,11 @@ export const orchestratorVirtualMachinesClient = {
   /** Host routes do not read the caller: the web app limits them to administrators. */
   listHosts() {
     return emptyRequest('/virtual-machines/hosts', hostListSchema)
+  },
+
+  /** The host's live CPU and memory. CPU times are cumulative counters. */
+  getHostResources(hostId: string, signal?: AbortSignal) {
+    return emptyRequest(`${hostPath(hostId)}/resources`, hostResourcesSchema, { signal })
   },
 
   /** `from` is the comma-separated address list of the suggested `authorized_keys` line. */

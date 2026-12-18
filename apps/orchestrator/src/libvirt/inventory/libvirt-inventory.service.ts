@@ -15,6 +15,7 @@ import type {
   HostSnapshot,
   LibvirtInventoryPort,
 } from '../contracts/libvirt-inventory.port';
+import type { HostResources } from '../contracts/libvirt-host-resources';
 import type { InventoryWarning } from '../contracts/libvirt-inventory-warning';
 import {
   summaryOf,
@@ -57,6 +58,16 @@ const POOL_STATES: readonly StoragePoolState[] = [
 ];
 
 const READ: { kind: HostCallKind } = { kind: 'read' };
+
+/** libvirt's `VIR_NODE_CPU_STATS_ALL_CPUS` and `VIR_NODE_MEMORY_STATS_ALL_CELLS`. */
+const ALL_CPUS = -1;
+const ALL_CELLS = -1;
+
+/** One named node statistic as a number, or 0 when the driver does not report it. */
+const fieldOf =
+  (params: readonly { field: string; value: bigint }[]) =>
+  (name: string): number =>
+    Number(params.find((param) => param.field === name)?.value ?? 0n);
 
 /** The connection a read runs on: a full snapshot uses the one kept for quick reads. */
 type ReadLane = 'event' | 'pool';
@@ -174,6 +185,57 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
       },
     );
     return machines.flatMap((machine) => (machine ? [summaryOf(machine)] : []));
+  }
+
+  async readHostResources(
+    hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<HostResources> {
+    return await this.registry.call(
+      hostId,
+      { procedure: 'nodeGetCpuStats', ...READ, signal },
+      async (client, callSignal) => {
+        const options = { signal: callSignal };
+        // Each statistics call first asks how many fields there are, then reads them.
+        const cpuCount = await client.nodeGetCpuStats(
+          { cpuNum: ALL_CPUS, nparams: 0, flags: 0 },
+          options,
+        );
+        const memoryCount = await client.nodeGetMemoryStats(
+          { nparams: 0, cellNum: ALL_CELLS, flags: 0 },
+          options,
+        );
+        const [info, cpu, memory] = await Promise.all([
+          client.nodeGetInfo(options),
+          client.nodeGetCpuStats(
+            { cpuNum: ALL_CPUS, nparams: cpuCount.nparams, flags: 0 },
+            options,
+          ),
+          client.nodeGetMemoryStats(
+            { nparams: memoryCount.nparams, cellNum: ALL_CELLS, flags: 0 },
+            options,
+          ),
+        ]);
+        const cpuField = fieldOf(cpu.params);
+        const memoryField = fieldOf(memory.params);
+        return {
+          collectedAt: new Date(),
+          cpuCount: info.cpus,
+          cpu: {
+            userNs: cpuField('user'),
+            kernelNs: cpuField('kernel'),
+            idleNs: cpuField('idle'),
+            iowaitNs: cpuField('iowait'),
+          },
+          memory: {
+            totalKib: memoryField('total'),
+            freeKib: memoryField('free'),
+            buffersKib: memoryField('buffers'),
+            cachedKib: memoryField('cached'),
+          },
+        };
+      },
+    );
   }
 
   async getMachine(

@@ -6,6 +6,7 @@ import { OrchestratorRequestError } from '@/server/orchestrator/request'
 import { orchestratorVirtualMachinesClient as client } from '@/server/orchestrator/virtual-machines/client'
 import { GET as getNetworks } from './hosts/[hostId]/networks/route'
 import { GET as getPublicKey } from './hosts/[hostId]/public-key/route'
+import { GET as getResources } from './hosts/[hostId]/resources/route'
 import { GET as getHost } from './hosts/[hostId]/route'
 import { GET as getVolumes } from './hosts/[hostId]/storage-pools/[poolUuid]/volumes/route'
 import { GET as getPools } from './hosts/[hostId]/storage-pools/route'
@@ -25,6 +26,7 @@ vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
     getMachineXml: vi.fn(),
     listHosts: vi.fn(),
     getHostPublicKey: vi.fn(),
+    getHostResources: vi.fn(),
     listNetworks: vi.fn(),
     listStoragePools: vi.fn(),
     listVolumes: vi.fn()
@@ -61,6 +63,7 @@ const routes: Route[] = [
   { name: 'hosts', call: () => get(getHosts as never), permission: 'admin' },
   { name: 'host', call: () => get(getHost as never, hostParams), permission: 'admin' },
   { name: 'host public key', call: () => get(getPublicKey as never, hostParams), permission: 'admin' },
+  { name: 'host resources', call: () => get(getResources as never, hostParams), permission: 'admin' },
   { name: 'networks', call: () => get(getNetworks as never, hostParams), permission: 'admin' },
   { name: 'storage pools', call: () => get(getPools as never, hostParams), permission: 'admin' },
   { name: 'volumes', call: () => get(getVolumes as never, { hostId, poolUuid: uuid }), permission: 'admin' }
@@ -79,6 +82,7 @@ beforeEach(() => {
   vi.mocked(client.getMachineXml).mockResolvedValue({ host: hostStatus, xml: '<domain/>' } as never)
   vi.mocked(client.listHosts).mockResolvedValue([{ id: hostId, name: 'Local', kind: 'local', state: {} }] as never)
   vi.mocked(client.getHostPublicKey).mockResolvedValue({ publicKey: 'ssh-ed25519 AAAA' } as never)
+  vi.mocked(client.getHostResources).mockResolvedValue({ cpuCount: 4 } as never)
   vi.mocked(client.listNetworks).mockResolvedValue({ host: hostStatus, networks: [] } as never)
   vi.mocked(client.listStoragePools).mockResolvedValue({ host: hostStatus, pools: [] } as never)
   vi.mocked(client.listVolumes).mockResolvedValue({ host: hostStatus, poolUuid: uuid, volumes: [] } as never)

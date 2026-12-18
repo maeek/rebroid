@@ -857,6 +857,21 @@
       "open": "Open",
       "title": "Networks and storage pools"
     },
+    "resources": {
+      "title": "Live resources",
+      "paused": "Paused",
+      "live": "Live · every {seconds, number} s",
+      "resume": "Resume",
+      "pause": "Pause",
+      "clear": "Clear",
+      "cpu": "CPU",
+      "cpuDetail": "{cpus, plural, one {# CPU} other {# CPUs}} · peak {peak}",
+      "memory": "Memory",
+      "memoryDetail": "peak {peak} · {total} total",
+      "failed": "Could not read the host's live resources.",
+      "notConnected": "Live resources are available while the host is connected.",
+      "sampling": "CPU and memory come from libvirt's node statistics, sampled every {seconds, number} s while this page is open. Nothing is stored; the graphs reset when you leave."
+    },
     "local": "Deployment configuration defines the local host, so it cannot be changed here.",
     "remove": {
       "title": "Remove host",

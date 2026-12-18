@@ -13,6 +13,7 @@ import type {
   VirtualMachineConsoleSessionMint,
   VirtualMachineHost,
   VirtualMachineHostPublicKey,
+  VirtualMachineHostResources,
   VirtualMachineList,
   VirtualMachineNetworkActionResponse,
   VirtualMachineNetworkCreateResponse,
@@ -189,6 +190,23 @@ const hostShape = {
 }
 
 export const hostSchema = contractObject<VirtualMachineHost>()(hostShape)
+
+export const hostResourcesSchema = contractObject<VirtualMachineHostResources>()({
+  collectedAt: z.string(),
+  cpuCount: z.number(),
+  cpu: contractObject<Schemas['HostCpuDto']>()({
+    userNs: z.number(),
+    kernelNs: z.number(),
+    idleNs: z.number(),
+    iowaitNs: z.number()
+  }),
+  memory: contractObject<Schemas['HostMemoryDto']>()({
+    totalKib: z.number(),
+    freeKib: z.number(),
+    buffersKib: z.number(),
+    cachedKib: z.number()
+  })
+})
 
 export const hostListSchema = z.array(hostSchema)
 

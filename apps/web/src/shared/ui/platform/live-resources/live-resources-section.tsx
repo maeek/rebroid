@@ -25,7 +25,7 @@ import type { PlatformContainerStats } from '@/shared/contracts/platform'
 
 const sampleSeconds = liveStatsSampleIntervalMs / 1000
 
-const LiveResourceCard = ({
+export const LiveResourceCard = ({
   label,
   value,
   detail,

@@ -12471,7 +12471,7 @@
             }
           }
         },
-        "summary": "The caller’s machines on every host, with each host’s availability and freshness.",
+        "summary": "The caller\u2019s machines on every host, with each host\u2019s availability and freshness.",
         "tags": [
           "virtual-machines"
         ]
@@ -12532,7 +12532,7 @@
             }
           }
         },
-        "summary": "A machine with its disks, interfaces and graphics, read from the host. Not found when the machine is outside the caller’s scope.",
+        "summary": "A machine with its disks, interfaces and graphics, read from the host. Not found when the machine is outside the caller\u2019s scope.",
         "tags": [
           "virtual-machines"
         ]
@@ -12593,7 +12593,7 @@
             }
           }
         },
-        "summary": "A machine’s XML without secrets such as console passwords, read from the host.",
+        "summary": "A machine\u2019s XML without secrets such as console passwords, read from the host.",
         "tags": [
           "virtual-machines"
         ]
@@ -12646,7 +12646,7 @@
             }
           }
         },
-        "summary": "A host’s networks.",
+        "summary": "A host\u2019s networks.",
         "tags": [
           "virtual-machines"
         ]
@@ -12760,7 +12760,7 @@
             }
           }
         },
-        "summary": "A host’s storage pools.",
+        "summary": "A host\u2019s storage pools.",
         "tags": [
           "virtual-machines"
         ]
@@ -12955,7 +12955,7 @@
             }
           }
         },
-        "summary": "Activates or deactivates a storage pool and returns it read again. Forbidden outside the `all` scope; 404 when the pool does not exist; 409 when the pool’s state does not allow the action.",
+        "summary": "Activates or deactivates a storage pool and returns it read again. Forbidden outside the `all` scope; 404 when the pool does not exist; 409 when the pool\u2019s state does not allow the action.",
         "tags": [
           "virtual-machines"
         ]
@@ -13026,7 +13026,7 @@
             }
           }
         },
-        "summary": "Turns a storage pool’s autostart on or off and returns the pool read again. Forbidden outside the `all` scope.",
+        "summary": "Turns a storage pool\u2019s autostart on or off and returns the pool read again. Forbidden outside the `all` scope.",
         "tags": [
           "virtual-machines"
         ]
@@ -13080,7 +13080,7 @@
             "description": ""
           }
         },
-        "summary": "Removes an inactive storage pool’s definition; the data of its volumes stays on the host. 409 while the pool is active.",
+        "summary": "Removes an inactive storage pool\u2019s definition; the data of its volumes stays on the host. 409 while the pool is active.",
         "tags": [
           "virtual-machines"
         ]
@@ -13125,7 +13125,7 @@
             }
           }
         },
-        "summary": "A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does.",
+        "summary": "A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller\u2019s scope. The stream ends when the token\u2019s lifetime does.",
         "tags": [
           "virtual-machines"
         ]
@@ -13196,7 +13196,7 @@
             }
           }
         },
-        "summary": "Replaces a machine’s tags and note. For its owner or `all`; the machine must be in a connected host’s snapshot.",
+        "summary": "Replaces a machine\u2019s tags and note. For its owner or `all`; the machine must be in a connected host\u2019s snapshot.",
         "tags": [
           "virtual-machines"
         ]
@@ -13267,7 +13267,7 @@
             }
           }
         },
-        "summary": "Assigns, transfers or removes a machine’s owner. Only for `all`; the machine must be in a connected host’s snapshot.",
+        "summary": "Assigns, transfers or removes a machine\u2019s owner. Only for `all`; the machine must be in a connected host\u2019s snapshot.",
         "tags": [
           "virtual-machines"
         ]
@@ -13335,7 +13335,7 @@
           {
             "name": "x-rebroid-max-open-apps",
             "in": "header",
-            "description": "The owner’s open-machine limit, supplied by the trusted web service. Starts past it are refused.",
+            "description": "The owner\u2019s open-machine limit, supplied by the trusted web service. Starts past it are refused.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -13355,7 +13355,7 @@
             }
           }
         },
-        "summary": "Starts, shuts down, forces off, reboots, resets, pauses or resumes a machine, and returns it read again. A shutdown returns once libvirt accepts the request. Not found when the machine is outside the caller’s scope; 409 when the state does not allow the action, a restore is running or a start would pass the open-machine limit.",
+        "summary": "Starts, shuts down, forces off, reboots, resets, pauses or resumes a machine, and returns it read again. A shutdown returns once libvirt accepts the request. Not found when the machine is outside the caller\u2019s scope; 409 when the state does not allow the action, a restore is running or a start would pass the open-machine limit.",
         "tags": [
           "virtual-machines"
         ]
@@ -13426,7 +13426,7 @@
             }
           }
         },
-        "summary": "Turns a machine’s autostart on or off and returns the machine read again. Not found when the machine is outside the caller’s scope.",
+        "summary": "Turns a machine\u2019s autostart on or off and returns the machine read again. Not found when the machine is outside the caller\u2019s scope.",
         "tags": [
           "virtual-machines"
         ]
@@ -13487,7 +13487,7 @@
             }
           }
         },
-        "summary": "Reads what a machine’s console can do now and after its next start, from the machine’s live and stored definitions. Never includes the socket path or the password. Not found when the machine is outside the caller’s scope.",
+        "summary": "Reads what a machine\u2019s console can do now and after its next start, from the machine\u2019s live and stored definitions. Never includes the socket path or the password. Not found when the machine is outside the caller\u2019s scope.",
         "tags": [
           "virtual-machines"
         ]
@@ -13548,7 +13548,7 @@
             }
           }
         },
-        "summary": "Edits the machine’s stored definition so the console works: VNC on a Unix socket, shared, a USB tablet and, where the host supports it, a clipboard channel. Everything else stays. It never restarts a running machine, which gets the change at its next start. Not found outside the caller’s scope; 409 during a restore; 422 for a transient machine, which has no stored definition.",
+        "summary": "Edits the machine\u2019s stored definition so the console works: VNC on a Unix socket, shared, a USB tablet and, where the host supports it, a clipboard channel. Everything else stays. It never restarts a running machine, which gets the change at its next start. Not found outside the caller\u2019s scope; 409 during a restore; 422 for a transient machine, which has no stored definition.",
         "tags": [
           "virtual-machines"
         ]
@@ -13619,7 +13619,7 @@
             }
           }
         },
-        "summary": "Sets the keyboard layout of the machine’s guest, which automations type with. For the machine’s owner or `all`; the machine must be in a connected host’s snapshot. 400 for a layout that is not in the list; not found outside the caller’s scope.",
+        "summary": "Sets the keyboard layout of the machine\u2019s guest, which automations type with. For the machine\u2019s owner or `all`; the machine must be in a connected host\u2019s snapshot. 400 for a layout that is not in the list; not found outside the caller\u2019s scope.",
         "tags": [
           "virtual-machines"
         ]
@@ -13722,7 +13722,7 @@
             }
           }
         },
-        "summary": "Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller’s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding.",
+        "summary": "Takes a single-use console session for a running or paused machine, valid for 60 seconds. Not found outside the caller\u2019s scope; 409 `console_unavailable_state`, `console_setup_required`, `console_restart_required` or `console_unreachable` when the console cannot open now; 429 `console_session_limit` over a limit; 502 `console_forwarding_refused` while the SSH host refuses console forwarding.",
         "tags": [
           "virtual-machines"
         ]
@@ -13808,7 +13808,7 @@
             "description": ""
           }
         },
-        "summary": "Removes a stopped network’s definition. 409 while the network is active.",
+        "summary": "Removes a stopped network\u2019s definition. 409 while the network is active.",
         "tags": [
           "virtual-machines"
         ]
@@ -13869,7 +13869,7 @@
             }
           }
         },
-        "summary": "A network’s XML, read from the host.",
+        "summary": "A network\u2019s XML, read from the host.",
         "tags": [
           "virtual-machines"
         ]
@@ -14013,9 +14013,40 @@
             }
           }
         },
-        "summary": "Turns a network’s autostart on or off and returns the network read again.",
+        "summary": "Turns a network\u2019s autostart on or off and returns the network read again.",
         "tags": [
           "virtual-machines"
+        ]
+      }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/resources": {
+      "get": {
+        "operationId": "HostsController_resources",
+        "parameters": [
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostResourcesDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Live CPU and memory of a connected host, from libvirt node statistics. CPU times are cumulative counters.",
+        "tags": [
+          "virtual-machines-hosts"
         ]
       }
     }
@@ -25353,7 +25384,7 @@
           },
           "suggestedSshdConfig": {
             "type": "string",
-            "description": "Optional hardening: a suggested sshd_config Match block for the host’s SSH user. It closes reverse forwards, X11 and the tty. Local TCP forwarding stays open, because OpenSSH refuses the Unix-socket channels consoles use when it is closed."
+            "description": "Optional hardening: a suggested sshd_config Match block for the host\u2019s SSH user. It closes reverse forwards, X11 and the tty. Local TCP forwarding stays open, because OpenSSH refuses the Unix-socket channels consoles use when it is closed."
           },
           "pending": {
             "type": "boolean",
@@ -26648,7 +26679,7 @@
               "setup-required",
               "unreachable"
             ],
-            "description": "`ready`: the console can open. `restart-required`: the machine’s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`."
+            "description": "`ready`: the console can open. `restart-required`: the machine\u2019s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`."
           },
           "reason": {
             "type": "string",
@@ -26734,7 +26765,7 @@
             "description": "The keyboard layout of the guest, which automations type with. `us` when none was set."
           },
           "automation": {
-            "description": "Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input.",
+            "description": "Whether an automation holds the machine\u2019s console now, and whether it blocks viewers\u2019 key and pointer input.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ConsoleAutomationDto"
@@ -26759,7 +26790,7 @@
               "next-start",
               "already"
             ],
-            "description": "`next-start`: the machine’s definition is set up (or was changed) and the console works from the next start; a running machine has to be restarted, which Rebroid never does itself. `already`: nothing to do."
+            "description": "`next-start`: the machine\u2019s definition is set up (or was changed) and the console works from the next start; a running machine has to be restarted, which Rebroid never does itself. `already`: nothing to do."
           }
         },
         "required": [
@@ -26983,7 +27014,7 @@
               "allow",
               "block"
             ],
-            "description": "`block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
+            "description": "`block`: viewers\u2019 key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle."
           }
         },
         "required": [
@@ -27089,7 +27120,7 @@
           },
           "xml": {
             "type": "string",
-            "description": "The network’s XML as libvirt reports it."
+            "description": "The network\u2019s XML as libvirt reports it."
           }
         },
         "required": [
@@ -27152,7 +27183,7 @@
           "address": {
             "type": "string",
             "example": "192.168.50.1",
-            "description": "The network’s own address on the host."
+            "description": "The network\u2019s own address on the host."
           },
           "prefix": {
             "type": "number",
@@ -27194,7 +27225,7 @@
             "type": "string",
             "nullable": true,
             "maxLength": 15,
-            "description": "The host bridge’s name; absent lets libvirt pick one."
+            "description": "The host bridge\u2019s name; absent lets libvirt pick one."
           },
           "ipv4": {
             "$ref": "#/components/schemas/NetworkIpv4Dto"
@@ -27246,6 +27277,85 @@
           "host",
           "network",
           "incomplete"
+        ]
+      },
+      "HostCpuDto": {
+        "type": "object",
+        "properties": {
+          "userNs": {
+            "type": "number",
+            "description": "Cumulative user CPU time in nanoseconds."
+          },
+          "kernelNs": {
+            "type": "number",
+            "description": "Cumulative kernel CPU time in nanoseconds."
+          },
+          "idleNs": {
+            "type": "number",
+            "description": "Cumulative idle CPU time in nanoseconds."
+          },
+          "iowaitNs": {
+            "type": "number",
+            "description": "Cumulative I/O wait CPU time in nanoseconds."
+          }
+        },
+        "required": [
+          "userNs",
+          "kernelNs",
+          "idleNs",
+          "iowaitNs"
+        ]
+      },
+      "HostMemoryDto": {
+        "type": "object",
+        "properties": {
+          "totalKib": {
+            "type": "number",
+            "description": "Kibibytes."
+          },
+          "freeKib": {
+            "type": "number",
+            "description": "Kibibytes."
+          },
+          "buffersKib": {
+            "type": "number",
+            "description": "Kibibytes."
+          },
+          "cachedKib": {
+            "type": "number",
+            "description": "Kibibytes."
+          }
+        },
+        "required": [
+          "totalKib",
+          "freeKib",
+          "buffersKib",
+          "cachedKib"
+        ]
+      },
+      "HostResourcesDto": {
+        "type": "object",
+        "properties": {
+          "collectedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cpuCount": {
+            "type": "number",
+            "description": "Logical CPUs."
+          },
+          "cpu": {
+            "$ref": "#/components/schemas/HostCpuDto"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/HostMemoryDto"
+          }
+        },
+        "required": [
+          "collectedAt",
+          "cpuCount",
+          "cpu",
+          "memory"
         ]
       }
     }
