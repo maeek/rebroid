@@ -244,6 +244,7 @@ const Content = ({
             machine={machine}
             host={host}
             abilities={abilities}
+            isAdmin={isAdmin}
             onEdit={() => setEditing(true)}
           />
         ) : null}

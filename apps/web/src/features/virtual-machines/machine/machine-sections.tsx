@@ -24,6 +24,7 @@ import { UnownedOwnerValue } from '../admin/owner-field-value'
 import { HardwareSection } from '../admin/raw-machine-sections'
 import { ConsoleCapabilities } from '../console/console-capabilities'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
+import { MachineDefinitionEditor } from './devices/machine-definition-editor'
 import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
@@ -320,18 +321,21 @@ export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
   )
 }
 
-/** The editable parts of a machine: its details and autostart. Devices and sizing arrive with the hardware editors. */
+/** The editable parts of a machine: its details, autostart and, for administrators, its CPU, memory and devices. */
 export const MachineEditSections = ({
   runner,
   machine,
   host,
   abilities,
+  isAdmin = false,
   onEdit
 }: {
   runner: VirtualMachineActionRunner
   machine: Pick<Machine, 'hostId' | 'uuid' | 'autostart'>
   host: HostReadStatus
   abilities: VirtualMachineAbilities
+  /** The hardware editor can name any file of the host, so only administrators get it. */
+  isAdmin?: boolean
   onEdit: () => void
 }) => {
   const t = useTranslations('virtualMachines.machine.edit')
@@ -360,6 +364,13 @@ export const MachineEditSections = ({
           machine={machine}
           host={host}
           abilities={abilities}
+        />
+      ) : null}
+      {isAdmin && abilities.editDetails && abilities.viewBackendDetails ? (
+        <MachineDefinitionEditor
+          hostId={machine.hostId}
+          uuid={machine.uuid}
+          host={host}
         />
       ) : null}
     </>
