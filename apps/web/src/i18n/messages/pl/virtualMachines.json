@@ -657,6 +657,57 @@
       "trying": "Łączenie",
       "tryNowNote": "Łączy raz, od razu, i pokazuje wynik.",
       "tryNowFailed": "Nie udało się spróbować połączenia"
+    },
+    "filters": {
+      "title": "Filtruj hosty",
+      "kind": "Typ",
+      "state": "Stan",
+      "console": "Konsola",
+      "anyKind": "Dowolny typ",
+      "anyState": "Dowolny stan",
+      "anyConsole": "Dowolna konsola"
+    },
+    "actions": {
+      "enable": "Włącz",
+      "disable": "Wyłącz",
+      "reconnect": "Połącz ponownie",
+      "tryNow": "Spróbuj teraz",
+      "enableRow": "Włącz {name}",
+      "disableRow": "Wyłącz {name}",
+      "reconnectRow": "Połącz ponownie z {name}",
+      "tryNowRow": "Spróbuj teraz z {name}",
+      "enableSelected": "Włącz zaznaczone ({count, number})",
+      "disableSelected": "Wyłącz zaznaczone ({count, number})",
+      "reconnectSelected": "Połącz ponownie zaznaczone ({count, number})",
+      "blocked": {
+        "local": "Hosta lokalnego określa konfiguracja wdrożenia.",
+        "alreadyEnabled": "Host jest już włączony.",
+        "alreadyDisabled": "Host jest już wyłączony.",
+        "disabled": "Najpierw włącz hosta."
+      }
+    },
+    "bulk": {
+      "enable": {
+        "done": "Włączono hosty",
+        "failed": "Nie udało się włączyć hostów"
+      },
+      "disable": {
+        "done": "Wyłączono hosty",
+        "failed": "Nie udało się wyłączyć hostów"
+      },
+      "reconnect": {
+        "done": "Wykonano próbę połączenia",
+        "failed": "Nie udało się połączyć z hostami"
+      }
+    },
+    "disableConfirm": {
+      "title": "Wyłączyć {name}?",
+      "titleMany": "Wyłączyć hosty ({count, number})?",
+      "description": "Rebroid zamyka połączenie z hostem i przestaje wyświetlać jego maszyny, dopóki go nie włączysz. Maszyny już uruchomione na hoście nadal działają.",
+      "descriptionMany": "Rebroid zamyka połączenia z tymi hostami i przestaje wyświetlać ich maszyny, dopóki ich nie włączysz. Maszyny już uruchomione na nich nadal działają.",
+      "confirm": "Wyłącz",
+      "pending": "Wyłączanie…",
+      "listLabel": "Hosty do wyłączenia"
     }
   },
   "console": {

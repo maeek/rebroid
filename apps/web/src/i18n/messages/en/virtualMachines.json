@@ -657,6 +657,57 @@
       "trying": "Connecting",
       "tryNowNote": "Connects once, right away, and shows the result.",
       "tryNowFailed": "Could not try the connection"
+    },
+    "filters": {
+      "title": "Filter hosts",
+      "kind": "Type",
+      "state": "State",
+      "console": "Console",
+      "anyKind": "Any type",
+      "anyState": "Any state",
+      "anyConsole": "Any console"
+    },
+    "actions": {
+      "enable": "Enable",
+      "disable": "Disable",
+      "reconnect": "Reconnect",
+      "tryNow": "Try now",
+      "enableRow": "Enable {name}",
+      "disableRow": "Disable {name}",
+      "reconnectRow": "Reconnect {name}",
+      "tryNowRow": "Try {name} now",
+      "enableSelected": "Enable {count, number} selected",
+      "disableSelected": "Disable {count, number} selected",
+      "reconnectSelected": "Reconnect {count, number} selected",
+      "blocked": {
+        "local": "Deployment configuration defines the local host.",
+        "alreadyEnabled": "Already enabled.",
+        "alreadyDisabled": "Already disabled.",
+        "disabled": "Enable the host first."
+      }
+    },
+    "bulk": {
+      "enable": {
+        "done": "Hosts enabled",
+        "failed": "Could not enable the hosts"
+      },
+      "disable": {
+        "done": "Hosts disabled",
+        "failed": "Could not disable the hosts"
+      },
+      "reconnect": {
+        "done": "Connection attempted",
+        "failed": "Could not reach the hosts"
+      }
+    },
+    "disableConfirm": {
+      "title": "Disable {name}?",
+      "titleMany": "Disable {count, number} hosts?",
+      "description": "Rebroid closes its connection to the host and stops listing its machines until you enable it again. Machines already running on the host keep running.",
+      "descriptionMany": "Rebroid closes its connections to these hosts and stops listing their machines until you enable them again. Machines already running on them keep running.",
+      "confirm": "Disable",
+      "pending": "Disabling…",
+      "listLabel": "Hosts to disable"
     }
   },
   "console": {

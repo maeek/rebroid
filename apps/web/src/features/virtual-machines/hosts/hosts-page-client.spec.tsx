@@ -1,7 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getBff } from '@/lib/http/bff'
-import { createHostAction, reconnectHostAction } from '@/server/orchestrator/virtual-machines/actions/host-actions'
+import {
+  createHostAction,
+  reconnectHostAction,
+  updateHostAction
+} from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
 import { QueryClientWrapper } from '@/shared/testing/query-client-wrapper'
 import { renderWithLocale } from '@/test/i18n'
@@ -10,11 +14,15 @@ import { HostsPageClient } from './hosts-page-client'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search)
+}))
 vi.mock('@/lib/http/bff', () => ({ getBff: vi.fn() }))
 vi.mock('@/server/orchestrator/virtual-machines/actions/host-actions', () => ({
   createHostAction: vi.fn(),
-  reconnectHostAction: vi.fn()
+  reconnectHostAction: vi.fn(),
+  updateHostAction: vi.fn()
 }))
 vi.mock('@/shared/model/virtual-machines/use-virtual-machine-events', () => ({
   VirtualMachineEventsProvider: ({ children }: { children: React.ReactNode }) => children
@@ -108,6 +116,39 @@ describe('HostsPageClient', () => {
     )
     expect(screen.getByRole('button', { name: 'Dodaj hosta' })).toBeInTheDocument()
     expect(row('Lab 2')).toHaveTextContent('Nieosiągalny')
+  })
+})
+
+describe('hosts grid filters and actions', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('filters by state from the URL and writes a changed filter back', async () => {
+    window.history.replaceState(null, '', '/?state=unreachable')
+    renderPage()
+    expect(screen.queryByText('Lab 1')).toBeNull()
+    expect(screen.getByText('Lab 2')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Filters/ }))
+    expect(await screen.findByText('Filter hosts')).toBeInTheDocument()
+  })
+
+  it('tries a host now from its row action', async () => {
+    vi.mocked(reconnectHostAction).mockResolvedValue(actionOk(lab2))
+    renderPage()
+    fireEvent.click(within(row('Lab 2')).getByRole('button', { name: 'Try Lab 2 now' }))
+    await waitFor(() => expect(reconnectHostAction).toHaveBeenCalledWith('lab-2'))
+  })
+
+  it('asks before disabling the selected hosts and leaves the local host out', async () => {
+    vi.mocked(updateHostAction).mockImplementation(async id => actionOk(sshHost(id, { state: 'disabled' })))
+    renderPage()
+    for (const name of ['This server', 'Lab 1', 'Lab 2']) fireEvent.click(within(row(name)).getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Disable' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Disable 2 hosts?')).toBeInTheDocument()
+    expect(updateHostAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Disable' }))
+    await waitFor(() => expect(updateHostAction).toHaveBeenCalledTimes(2))
+    expect(updateHostAction).toHaveBeenCalledWith('lab-1', { enabled: false })
   })
 })
 

@@ -1,19 +1,47 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { IconPlayerPause, IconPlayerPlay, IconPlugConnected, IconRefresh } from '@tabler/icons-react'
+import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { ContextMenuItem } from '@/components/ui/context-menu'
+import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
+import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { vmGridPrimaryCell, VmOpenMenuItem, VmRowOpenAction, VmStateStatus } from '../grid/vm-grid-cells'
-import { hostConsoleSession, hostStateTone } from './host-model'
+import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
+import {
+  allHostsFilter,
+  filterHosts,
+  hostConsoleSession,
+  hostConsoleSessions,
+  hostFiltersFromParams,
+  hostFiltersSearch,
+  hostIsRetrying,
+  hostKinds,
+  hostStates,
+  hostStateTone,
+  noHostFilters,
+  type HostAction,
+  type HostFilters
+} from './host-model'
+import { useHostActions } from './use-host-actions'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
+
+const rowLabelKey = (host: VirtualMachineHost, action: HostAction) => {
+  if (action !== 'reconnect') return `${action}Row` as const
+  return hostIsRetrying(host) ? 'tryNowRow' : 'reconnectRow'
+}
 
 const hostHref = (host: VirtualMachineHost) => `/virtual-machines/hosts/${encodeURIComponent(host.id)}`
 
@@ -34,8 +62,19 @@ export const HostsGrid = ({
 }) => {
   const t = useTranslations('virtualMachines.hosts')
   const states = useTranslations('virtualMachines.hostState')
+  const tActions = useTranslations('virtualMachines.hosts.actions')
+  const tConfirm = useTranslations('virtualMachines.hosts.disableConfirm')
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
+  const searchParams = useSearchParams()
+  const urlFilters = hostFiltersFromParams(searchParams)
+  const [filters, setFiltersState] = useState<HostFilters>(urlFilters)
+  const setFilters = useCallback((next: HostFilters) => {
+    setFiltersState(next)
+    const query = hostFiltersSearch(window.location.search, next)
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
+  }, [])
+  const setFilter = (key: keyof HostFilters) => (value: string) => setFilters({ ...filters, [key]: value })
 
   const columns = useMemo<DataGridColumnDef<VirtualMachineHost>[]>(
     () => [
@@ -194,13 +233,64 @@ export const HostsGrid = ({
     [consoles, machineCounts, states, t]
   )
 
-  const { rows, searchItems } = useLocalGridSearch(hosts, search, host => ({
+  const filtered = useMemo(() => filterHosts(hosts, filters, consoles), [consoles, filters, hosts])
+  const { rows, searchItems } = useLocalGridSearch(filtered, search, host => ({
     key: host.id,
     title: host.name,
     detail: host.remote?.address ?? t('kind.local'),
     keywords: `${host.name} ${host.id} ${host.remote?.address ?? ''} ${host.remote?.username ?? ''}`,
     href: hostHref(host)
   }))
+
+  const selection = useRowSelection(rows)
+  const selected = useMemo(() => rows.filter(host => selection.selectedIds.has(host.id)), [rows, selection.selectedIds])
+  const actions = useHostActions({ selected, deselect: selection.deselect })
+
+  const actionLabel = (host: VirtualMachineHost, action: HostAction) => {
+    if (action === 'reconnect') return hostIsRetrying(host) ? tActions('tryNow') : tActions('reconnect')
+    return tActions(action)
+  }
+  const blockedReason = (host: VirtualMachineHost, action: HostAction) => {
+    const block = actions.block(host, action)
+    return block ? tActions(`blocked.${block}`) : null
+  }
+  const actionIcons = { enable: IconPlayerPlay, disable: IconPlayerPause, reconnect: IconRefresh } as const
+  const runOrAsk = (action: HostAction, targets: readonly VirtualMachineHost[]) =>
+    action === 'disable' ? actions.askDisable(targets) : void actions.run(action, targets)
+  const selectedTargets = {
+    enable: actions.enableable,
+    disable: actions.disableable,
+    reconnect: actions.reconnectable
+  } as const
+
+  const kindOptions = hostKinds.map(kind => ({ value: kind, label: t(`kind.${kind}`) }))
+  const stateOptions = hostStates.map(state => ({ value: state, label: states(state) }))
+  const consoleOptions = hostConsoleSessions.map(session => ({ value: session, label: t(`console.${session}`) }))
+
+  const menuItem = (host: VirtualMachineHost, action: HostAction, targets: readonly VirtualMachineHost[]) => {
+    const Icon = actionIcons[action]
+    const reason = targets.length === 1 ? blockedReason(host, action) : null
+    return (
+      <ContextMenuItem
+        key={action}
+        variant={action === 'disable' ? 'danger' : undefined}
+        disabled={actions.busy || reason !== null || targets.length === 0}
+        title={reason ?? undefined}
+        onSelect={() => runOrAsk(action, targets)}
+      >
+        <Icon className='size-4' />
+        <span className='grid min-w-0'>
+          <span>
+            {targets.length > 1 ? tActions(`${action}Selected`, { count: targets.length }) : actionLabel(host, action)}
+          </span>
+          {reason ? <span className='text-xs text-foreground-muted'>{reason}</span> : null}
+        </span>
+      </ContextMenuItem>
+    )
+  }
+
+  const quickAction = (host: VirtualMachineHost): HostAction =>
+    host.state.state === 'disabled' && actions.block(host, 'enable') === null ? 'enable' : 'reconnect'
 
   return (
     <Section
@@ -218,12 +308,102 @@ export const HostsGrid = ({
           onSubmit: setSearch
         }}
         disabled={loading}
+        filter={{
+          title: t('filters.title'),
+          content: (
+            <>
+              <DataGridFilterSelect
+                label={t('filters.kind')}
+                value={filters.kind}
+                onChange={setFilter('kind')}
+                allLabel={t('filters.anyKind')}
+                options={kindOptions}
+              />
+              <DataGridFilterSelect
+                label={t('filters.state')}
+                value={filters.state}
+                onChange={setFilter('state')}
+                allLabel={t('filters.anyState')}
+                options={stateOptions}
+              />
+              <DataGridFilterSelect
+                label={t('filters.console')}
+                value={filters.console}
+                onChange={setFilter('console')}
+                allLabel={t('filters.anyConsole')}
+                options={consoleOptions}
+              />
+            </>
+          ),
+          active: dataGridFilterChips([
+            {
+              id: 'kind',
+              label: t('filters.kind'),
+              value: filters.kind,
+              valueLabel: kindOptions.find(option => option.value === filters.kind)?.label,
+              onClear: () => setFilter('kind')(allHostsFilter)
+            },
+            {
+              id: 'state',
+              label: t('filters.state'),
+              value: filters.state,
+              valueLabel: stateOptions.find(option => option.value === filters.state)?.label,
+              onClear: () => setFilter('state')(allHostsFilter)
+            },
+            {
+              id: 'console',
+              label: t('filters.console'),
+              value: filters.console,
+              valueLabel: consoleOptions.find(option => option.value === filters.console)?.label,
+              onClear: () => setFilter('console')(allHostsFilter)
+            }
+          ]),
+          onReset: () => setFilters(noHostFilters)
+        }}
+        selection={{
+          count: selected.length,
+          actions: (
+            <>
+              {(['reconnect', 'enable', 'disable'] as const).map(action => {
+                const Icon = actionIcons[action]
+                return (
+                  <Button
+                    key={action}
+                    type='button'
+                    size='sm'
+                    variant={action === 'disable' ? 'danger-ghost' : 'ghost'}
+                    disabled={actions.busy || selectedTargets[action].length === 0}
+                    title={
+                      selectedTargets[action].length < selected.length
+                        ? tActions(`${action}Selected`, { count: selectedTargets[action].length })
+                        : undefined
+                    }
+                    onClick={() => runOrAsk(action, selectedTargets[action])}
+                  >
+                    <Icon className='size-4' />
+                    {tActions(action)}
+                  </Button>
+                )
+              })}
+            </>
+          )
+        }}
       >
         <DataGrid
           columns={columns}
           data={rows}
-          virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search }}
+          virtualized={{
+            fillPage: true,
+            label: t('gridLabel'),
+            resetKey: `${search}|${filters.kind}|${filters.state}|${filters.console}`
+          }}
           getRowId={host => host.id}
+          selection={{
+            disabled: loading,
+            selectedIds: selection.selectedIds,
+            onSelectedIdsChange: selection.setSelectedIds
+          }}
+          unfilteredCount={hosts.length}
           minWidth='58rem'
           loading={loading ? { rowCount: 3 } : false}
           emptyState={
@@ -235,20 +415,76 @@ export const HostsGrid = ({
               actions={[{ label: t('add'), onClick: onAdd }]}
             />
           }
-          rowQuickAction={({ original: host }) => (
-            <VmRowOpenAction
-              label={t('open', { name: host.name })}
-              href={hostHref(host)}
-            />
-          )}
-          rowContextMenu={({ original: host }) => (
-            <VmOpenMenuItem
-              label={t('open', { name: host.name })}
-              href={hostHref(host)}
-            />
-          )}
+          rowQuickAction={({ original: host }) => {
+            const action = quickAction(host)
+            const Icon = actionIcons[action]
+            const reason = blockedReason(host, action)
+            const label = actionLabel(host, action)
+            return (
+              <RowActionButton
+                label={tActions(rowLabelKey(host, action), { name: host.name })}
+                disabled={actions.busy || reason !== null}
+                title={reason ?? label}
+                onClick={() => runOrAsk(action, [host])}
+              >
+                {actions.isBusy(host.id) ? (
+                  <IconPlugConnected className='size-4 animate-pulse motion-reduce:animate-none' />
+                ) : (
+                  <Icon className='size-4' />
+                )}
+              </RowActionButton>
+            )
+          }}
+          rowContextMenu={({ original: host }) => {
+            const bulk = selection.selectedIds.has(host.id) && selected.length > 1
+            return (
+              <>
+                <VmOpenMenuItem
+                  label={t('open', { name: host.name })}
+                  href={hostHref(host)}
+                />
+                {(['reconnect', 'enable', 'disable'] as const).map(action =>
+                  menuItem(host, action, bulk ? selectedTargets[action] : [host])
+                )}
+              </>
+            )
+          }}
         />
       </DataGridWorkspace>
+      <ConfirmMutationDialog
+        open={actions.confirming !== null}
+        tone='warning'
+        title={
+          actions.confirming && actions.confirming.length > 1
+            ? tConfirm('titleMany', { count: actions.confirming.length })
+            : tConfirm('title', { name: actions.confirming?.[0]?.name ?? '' })
+        }
+        description={
+          actions.confirming && actions.confirming.length > 1 ? tConfirm('descriptionMany') : tConfirm('description')
+        }
+        confirmLabel={tConfirm('confirm')}
+        pendingLabel={tConfirm('pending')}
+        onConfirm={actions.confirmDisable}
+        onOpenChange={next => {
+          if (!next) actions.cancelDisable()
+        }}
+      >
+        {actions.confirming && actions.confirming.length > 1 ? (
+          <ul
+            aria-label={tConfirm('listLabel')}
+            className='scrollbar-thin grid max-h-48 gap-1 overflow-y-auto rounded-control border border-surface-border/60 p-2 text-sm'
+          >
+            {actions.confirming.map(host => (
+              <li
+                key={host.id}
+                className='truncate px-1'
+              >
+                {host.name}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </ConfirmMutationDialog>
     </Section>
   )
 }

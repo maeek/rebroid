@@ -3,8 +3,15 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { connectedState, sshHost } from './host-fixtures'
-import { authorizedKeysCommand, connectStages } from './host-model'
+import { connectedState, localHost as localHostFixture, sshHost } from './host-fixtures'
+import {
+  authorizedKeysCommand,
+  connectStages,
+  hostActionBlock,
+  hostFiltersFromParams,
+  hostFiltersSearch,
+  noHostFilters
+} from './host-model'
 
 const line =
   'restrict,port-forwarding,from="10.0.0.5",command="virt-ssh-helper qemu:///system" ssh-ed25519 AAAA rebroid-lab'
@@ -39,5 +46,25 @@ describe('connectStages', () => {
     expect(failed('connect-timeout')).toEqual(['failed', 'pending', 'pending', 'pending'])
     expect(failed('authentication-failed')).toEqual(['done', 'done', 'failed', 'pending'])
     expect(failed('protocol-error')).toEqual(['done', 'done', 'done', 'failed'])
+  })
+})
+
+describe('host filters and actions', () => {
+  const lab = sshHost('lab', connectedState)
+  const off = sshHost('off', { state: 'disabled' }, { enabled: false })
+
+  it('reads known filters from the URL and ignores unknown values', () => {
+    const filters = hostFiltersFromParams(new URLSearchParams('kind=ssh&state=bogus'))
+    expect(filters).toEqual({ kind: 'ssh', state: 'all', console: 'all' })
+    expect(hostFiltersSearch('a=1&kind=ssh', noHostFilters)).toBe('a=1')
+    expect(hostFiltersSearch('', { ...noHostFilters, state: 'connected' })).toBe('state=connected')
+  })
+
+  it('names why an action cannot run', () => {
+    expect(hostActionBlock(localHostFixture, 'disable')).toBe('local')
+    expect(hostActionBlock(lab, 'enable')).toBe('alreadyEnabled')
+    expect(hostActionBlock(off, 'disable')).toBe('alreadyDisabled')
+    expect(hostActionBlock(off, 'reconnect')).toBe('disabled')
+    expect(hostActionBlock(lab, 'reconnect')).toBeNull()
   })
 })
