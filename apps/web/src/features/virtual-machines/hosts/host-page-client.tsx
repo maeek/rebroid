@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { PageHeader } from '@/shared/ui/page/page-header'
@@ -12,9 +13,9 @@ import { isLocalHost } from './host-model'
 import {
   HostAccessKeySection,
   HostConnectionSection,
-  HostConsoleSection,
+  HostOverviewSection,
   HostRemoveSection,
-  HostStatusSection
+  HostStateNotice
 } from './host-sections'
 import { HostStateBadge } from './host-state-badge'
 import { useLiveHosts } from './use-live-hosts'
@@ -76,6 +77,18 @@ const HostPage = ({
   }, [host, list])
   if (!host) return null
   const local = isLocalHost(host)
+  const sections = (
+    <>
+      <HostOverviewSection
+        host={host}
+        machineCount={machineCount}
+        console={consoles[host.id]}
+      />
+      {featureEnabled ? <HostLinks host={host} /> : null}
+      {local ? null : <HostAccessKeySection host={host} />}
+      {local ? null : <HostRemoveSection host={host} />}
+    </>
+  )
 
   return (
     <StandardPage className='gap-2'>
@@ -85,25 +98,28 @@ const HostPage = ({
         title={host.name}
         breadcrumbLabel={host.name}
         description={local ? t('local') : undefined}
-        badges={<HostStateBadge host={host} />}
+        badges={
+          <>
+            <HostStateBadge host={host} />
+            <Badge variant='neutral'>{t(`kind.${host.kind}`)}</Badge>
+          </>
+        }
       />
       <PageContent>
-        <SettingsSections>
-          <HostStatusSection
+        {local ? (
+          <SettingsSections>
+            <HostStateNotice host={host} />
+            {sections}
+          </SettingsSections>
+        ) : (
+          <HostConnectionSection
+            key={host.id}
             host={host}
-            machineCount={machineCount}
-          />
-          {local ? null : (
-            <HostConnectionSection
-              key={host.id}
-              host={host}
-            />
-          )}
-          {local ? null : <HostAccessKeySection host={host} />}
-          <HostConsoleSection console={consoles[host.id]} />
-          {featureEnabled ? <HostLinks host={host} /> : null}
-          {local ? null : <HostRemoveSection host={host} />}
-        </SettingsSections>
+            lead={<HostStateNotice host={host} />}
+          >
+            {sections}
+          </HostConnectionSection>
+        )}
       </PageContent>
     </StandardPage>
   )

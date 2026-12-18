@@ -496,16 +496,17 @@
       "pendingTitle": "Nowy klucz czeka",
       "pending": "Rebroid loguje się starym kluczem, dopóki host nie zaakceptuje nowego. Dodaj nową linię do authorized_keys; Rebroid próbuje nowego klucza przy każdym ponownym łączeniu, co najwyżej co 30 sekund. Stara linia może zostać do tego czasu."
     },
-    "status": {
-      "title": "Stan",
-      "state": "Stan",
+    "overview": {
+      "title": "Przegląd",
       "since": "Od",
-      "reason": "Powód",
       "hostname": "Nazwa hosta",
       "libvirt": "Wersja libvirt",
       "qemu": "Wersja QEMU",
       "kvm": "KVM",
-      "machines": "Maszyny"
+      "machines": "Maszyny",
+      "console": "Kanał konsoli",
+      "consoleFailure": "Ostatni błąd konsoli",
+      "reason": "Powód"
     },
     "keyChanged": {
       "title": "Klucz hosta się zmienił",
@@ -547,13 +548,6 @@
       "rekeyTitle": "Wygenerować nowy klucz hosta {name}?",
       "rekeyDescription": "Rebroid generuje nowy klucz. Stary klucz pozostaje w użyciu, dopóki połączenie z nowym kluczem się nie powiedzie.",
       "rekeyPending": "Generowanie"
-    },
-    "consoleSection": {
-      "title": "Konsola",
-      "description": "Połączenie, które Rebroid utrzymuje dla konsol maszyn.",
-      "session": "Połączenie",
-      "lastFailure": "Ostatni błąd",
-      "none": "Brak"
     },
     "links": {
       "networks": "Sieci",

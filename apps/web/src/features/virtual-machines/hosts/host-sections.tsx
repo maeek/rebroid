@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -22,7 +22,14 @@ import {
 } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
-import { SettingsBlock, SettingsField, SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
+import {
+  SettingsBlock,
+  SettingsField,
+  SettingsItem,
+  SettingsSection,
+  SettingsSections
+} from '@/shared/ui/settings/settings-layout'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { HostAccessKey } from './host-access-key'
@@ -34,7 +41,6 @@ import {
   hostPublicKeyQueryKey,
   virtualMachineHostsQueryKey
 } from './host-model'
-import { HostStateBadge } from './host-state-badge'
 import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 
@@ -201,58 +207,63 @@ const StatusNotice = ({ host }: { host: VirtualMachineHost }) => {
   return null
 }
 
-export const HostStatusSection = ({ host, machineCount }: { host: VirtualMachineHost; machineCount?: number }) => {
+/** The notice a host's state asks the admin to act on. It leads the page, above the sections. */
+export const HostStateNotice = ({ host }: { host: VirtualMachineHost }) => <StatusNotice host={host} />
+
+/** What the host reports about itself, laid out like a container's overview. Its state is shown under the name. */
+export const HostOverviewSection = ({
+  host,
+  machineCount,
+  console: consoleState
+}: {
+  host: VirtualMachineHost
+  machineCount?: number
+  console?: HostConsoleState
+}) => {
   const t = useTranslations('virtualMachines.hosts')
   const reasons = useTranslations('virtualMachines.hostReason')
   const { info, reason, since } = host.state
   const knownReason = reason && reasons.has(reason.code as 'unknown')
   const reasonText = knownReason ? reasons(reason.code as 'unknown') : reason?.message
   const connecting = host.kind === 'ssh' && host.state.state !== 'connected'
+  const session = hostConsoleSession(consoleState)
+  const fields: DetailField[] = [
+    ...(since ? [{ label: t('overview.since'), value: <DataGridTime value={since} /> }] : []),
+    ...(info
+      ? [
+          { label: t('overview.hostname'), value: info.hostname },
+          { label: t('overview.libvirt'), value: info.libvirtVersion },
+          { label: t('overview.qemu'), value: info.qemuVersion },
+          { label: t('overview.kvm'), value: t(info.kvm ? 'kvm.yes' : 'kvm.no') }
+        ]
+      : []),
+    ...(machineCount === undefined ? [] : [{ label: t('overview.machines'), value: machineCount }]),
+    ...(host.kind === 'ssh' && session !== 'unknown'
+      ? [{ label: t('overview.console'), value: t(`console.${session}`) }]
+      : []),
+    ...(consoleState?.failure
+      ? [
+          {
+            label: t('overview.consoleFailure'),
+            value: (
+              <>
+                {t(`console.failure.${consoleState.failure.reason}`)} <DataGridTime value={consoleState.failure.at} />
+              </>
+            ),
+            fullWidth: true
+          }
+        ]
+      : []),
+    ...(!connecting && reasonText ? [{ label: t('overview.reason'), value: reasonText, fullWidth: true }] : [])
+  ]
   return (
-    <SettingsSection
-      title={t('status.title')}
-      notice={<StatusNotice host={host} />}
-    >
-      <SettingsItem title={t('status.state')}>
-        <HostStateBadge host={host} />
-      </SettingsItem>
-      {since ? (
-        <SettingsItem title={t('status.since')}>
-          <DataGridTime value={since} />
-        </SettingsItem>
-      ) : null}
+    <SettingsSection title={t('overview.title')}>
+      <SettingsBlock>{fields.length > 0 ? <DetailFields fields={fields} /> : null}</SettingsBlock>
       {connecting ? (
         <SettingsBlock>
           <HostConnectStatus host={host} />
         </SettingsBlock>
       ) : null}
-      {!connecting && reasonText ? (
-        <SettingsItem
-          title={t('status.reason')}
-          description={reasonText}
-        />
-      ) : null}
-      {info ? (
-        <>
-          <SettingsItem title={t('status.hostname')}>
-            <span className='text-sm'>{info.hostname}</span>
-          </SettingsItem>
-          <SettingsItem title={t('status.libvirt')}>
-            <span className='text-sm tabular-nums'>{info.libvirtVersion}</span>
-          </SettingsItem>
-          <SettingsItem title={t('status.qemu')}>
-            <span className='text-sm tabular-nums'>{info.qemuVersion}</span>
-          </SettingsItem>
-          <SettingsItem title={t('status.kvm')}>
-            <span className='text-sm'>{t(info.kvm ? 'kvm.yes' : 'kvm.no')}</span>
-          </SettingsItem>
-        </>
-      ) : null}
-      {machineCount === undefined ? null : (
-        <SettingsItem title={t('status.machines')}>
-          <span className='text-sm tabular-nums'>{machineCount}</span>
-        </SettingsItem>
-      )}
     </SettingsSection>
   )
 }
@@ -271,7 +282,17 @@ const draftOf = (host: VirtualMachineHost): Draft => ({
 const formId = 'host-connection-form'
 
 /** The connection form follows the settings pages: one floating bar saves or discards, and leaving asks first. */
-export const HostConnectionSection = ({ host }: { host: VirtualMachineHost }) => {
+export const HostConnectionSection = ({
+  host,
+  lead,
+  children
+}: {
+  host: VirtualMachineHost
+  /** A notice that leads the page, above the form. */
+  lead?: ReactNode
+  /** The sections that follow the connection form, kept in the same column. */
+  children?: ReactNode
+}) => {
   const t = useTranslations('virtualMachines.hosts.connection')
   const toasts = useTranslations('virtualMachines.hosts.toasts')
   const failureText = useFailureText()
@@ -345,123 +366,127 @@ export const HostConnectionSection = ({ host }: { host: VirtualMachineHost }) =>
       value={draft}
       baseline={committed}
     >
-      <SettingsSection
-        title={t('title')}
-        description={t('description')}
-      >
-        <form
-          id={formId}
-          className='divide-y divide-surface-border/45'
-          onSubmit={event => {
-            event.preventDefault()
-            void save()
-          }}
+      <SettingsSections>
+        {lead}
+        <SettingsSection
+          title={t('title')}
+          description={t('description')}
         >
-          <fieldset
-            disabled={pending}
-            className='min-w-0 divide-y divide-surface-border/45'
+          <form
+            id={formId}
+            className='divide-y divide-surface-border/45'
+            onSubmit={event => {
+              event.preventDefault()
+              void save()
+            }}
           >
-            <SettingsField
-              label={t('name')}
-              controlId='host-name'
-              field='name'
-              error={fieldError('name')}
+            <fieldset
+              disabled={pending}
+              className='min-w-0 divide-y divide-surface-border/45'
             >
-              <Input
-                id='host-name'
-                name='name'
-                required
-                maxLength={80}
-                autoComplete='off'
-                value={draft.name}
-                onChange={event => set({ name: event.target.value })}
-              />
-            </SettingsField>
-            <SettingsField
-              label={t('address')}
-              controlId='host-address'
-              field='address'
-              error={fieldError('address')}
-            >
-              <Input
-                id='host-address'
-                name='address'
-                required
-                autoComplete='off'
-                autoCapitalize='none'
-                spellCheck={false}
-                value={draft.address}
-                onChange={event => set({ address: event.target.value })}
-              />
-            </SettingsField>
-            <SettingsField
-              label={t('port')}
-              controlId='host-port'
-              field='port'
-              error={fieldError('port')}
-            >
-              <Input
-                id='host-port'
-                name='port'
-                type='number'
-                inputMode='numeric'
-                min={1}
-                max={65_535}
-                value={draft.port}
-                onChange={event => set({ port: event.target.value })}
-              />
-            </SettingsField>
-            <SettingsField
-              label={t('username')}
-              description={t('usernameDescription')}
-              controlId='host-username'
-              field='username'
-              error={fieldError('username')}
-            >
-              <Input
-                id='host-username'
-                name='username'
-                required
-                autoComplete='off'
-                autoCapitalize='none'
-                spellCheck={false}
-                value={draft.username}
-                onChange={event => set({ username: event.target.value })}
-              />
-            </SettingsField>
-            <SettingsField
-              label={t('poolSize')}
-              description={t('poolSizeDescription')}
-              controlId='host-pool-size'
-              field='poolSize'
-              error={fieldError('poolSize')}
-            >
-              <Input
-                id='host-pool-size'
-                name='poolSize'
-                type='number'
-                inputMode='numeric'
-                min={1}
-                max={4}
-                value={draft.poolSize}
-                onChange={event => set({ poolSize: event.target.value })}
-              />
-            </SettingsField>
-            <SettingsField
-              label={t('enabled')}
-              description={t('enabledDescription')}
-              controlId='host-enabled'
-              field='enabled'
-            >
-              <Switch
-                id='host-enabled'
-                checked={draft.enabled}
-                onCheckedChange={enabled => set({ enabled })}
-              />
-            </SettingsField>
-          </fieldset>
-        </form>
-      </SettingsSection>
+              <SettingsField
+                label={t('name')}
+                controlId='host-name'
+                field='name'
+                error={fieldError('name')}
+              >
+                <Input
+                  id='host-name'
+                  name='name'
+                  required
+                  maxLength={80}
+                  autoComplete='off'
+                  value={draft.name}
+                  onChange={event => set({ name: event.target.value })}
+                />
+              </SettingsField>
+              <SettingsField
+                label={t('address')}
+                controlId='host-address'
+                field='address'
+                error={fieldError('address')}
+              >
+                <Input
+                  id='host-address'
+                  name='address'
+                  required
+                  autoComplete='off'
+                  autoCapitalize='none'
+                  spellCheck={false}
+                  value={draft.address}
+                  onChange={event => set({ address: event.target.value })}
+                />
+              </SettingsField>
+              <SettingsField
+                label={t('port')}
+                controlId='host-port'
+                field='port'
+                error={fieldError('port')}
+              >
+                <Input
+                  id='host-port'
+                  name='port'
+                  type='number'
+                  inputMode='numeric'
+                  min={1}
+                  max={65_535}
+                  value={draft.port}
+                  onChange={event => set({ port: event.target.value })}
+                />
+              </SettingsField>
+              <SettingsField
+                label={t('username')}
+                description={t('usernameDescription')}
+                controlId='host-username'
+                field='username'
+                error={fieldError('username')}
+              >
+                <Input
+                  id='host-username'
+                  name='username'
+                  required
+                  autoComplete='off'
+                  autoCapitalize='none'
+                  spellCheck={false}
+                  value={draft.username}
+                  onChange={event => set({ username: event.target.value })}
+                />
+              </SettingsField>
+              <SettingsField
+                label={t('poolSize')}
+                description={t('poolSizeDescription')}
+                controlId='host-pool-size'
+                field='poolSize'
+                error={fieldError('poolSize')}
+              >
+                <Input
+                  id='host-pool-size'
+                  name='poolSize'
+                  type='number'
+                  inputMode='numeric'
+                  min={1}
+                  max={4}
+                  value={draft.poolSize}
+                  onChange={event => set({ poolSize: event.target.value })}
+                />
+              </SettingsField>
+              <SettingsField
+                label={t('enabled')}
+                description={t('enabledDescription')}
+                controlId='host-enabled'
+                field='enabled'
+              >
+                <Switch
+                  id='host-enabled'
+                  checked={draft.enabled}
+                  onCheckedChange={enabled => set({ enabled })}
+                />
+              </SettingsField>
+            </fieldset>
+          </form>
+        </SettingsSection>
+        {children}
+      </SettingsSections>
       <UnsavedChangesBar
         changeCount={changeCount}
         saving={pending}
@@ -518,26 +543,6 @@ export const HostAccessKeySection = ({ host }: { host: VirtualMachineHost }) => 
           setConfirming(next)
           if (!next) rekey.clearError()
         }}
-      />
-    </SettingsSection>
-  )
-}
-
-export const HostConsoleSection = ({ console: consoleState }: { console: HostConsoleState | undefined }) => {
-  const t = useTranslations('virtualMachines.hosts')
-  return (
-    <SettingsSection
-      title={t('consoleSection.title')}
-      description={t('consoleSection.description')}
-    >
-      <SettingsItem title={t('consoleSection.session')}>
-        <span className='text-sm'>{t(`console.${hostConsoleSession(consoleState)}`)}</span>
-      </SettingsItem>
-      <SettingsItem
-        title={t('consoleSection.lastFailure')}
-        description={
-          consoleState?.failure ? t(`console.failure.${consoleState.failure.reason}`) : t('consoleSection.none')
-        }
       />
     </SettingsSection>
   )
