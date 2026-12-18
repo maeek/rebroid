@@ -262,7 +262,35 @@
           "network": "Sieć {name}",
           "none": "Nie nasłuchuje"
         },
-        "port": "port {port}"
+        "port": "port {port}",
+        "field": {
+          "source": "Źródło",
+          "connectedTo": "Połączono z",
+          "address": "Adres",
+          "port": "Port",
+          "socket": "Gniazdo",
+          "network": "Sieć"
+        },
+        "sourceKind": {
+          "file": "Plik",
+          "block": "Urządzenie blokowe",
+          "directory": "Katalog",
+          "volume": "Wolumen",
+          "network": "Sieć",
+          "other": "Inne"
+        },
+        "attachmentKind": {
+          "network": "Sieć",
+          "bridge": "Mostek",
+          "direct": "Bezpośrednio",
+          "other": "Inne"
+        },
+        "listenKind": {
+          "address": "Adres",
+          "socket": "Gniazdo",
+          "network": "Sieć",
+          "none": "Nie nasłuchuje"
+        }
       },
       "console": {
         "vnc": "VNC",

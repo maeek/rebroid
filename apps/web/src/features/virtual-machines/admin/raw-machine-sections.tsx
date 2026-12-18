@@ -1,9 +1,12 @@
 'use client'
 
 import { Fragment, type ReactNode } from 'react'
+import { IconDatabase, IconDeviceDesktop, IconNetwork } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
+import { Badge } from '@/components/ui/badge'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
+import { cn } from '@/lib/utils'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import type { VirtualMachineConsoleInfo, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
@@ -16,32 +19,57 @@ const Muted = ({ children }: { children: ReactNode }) => <span className='text-f
 
 const Empty = ({ children }: { children: string }) => <p className='text-sm text-foreground-muted'>{children}</p>
 
-const HardwareList = ({
+type HardwareGroupProps = { title: string; icon: ReactNode; count: number; empty: string; children: ReactNode }
+
+/** One kind of device: a heading with its count, then a card per device, or a line saying there are none. */
+const HardwareGroup = ({ title, icon, count, empty, children }: HardwareGroupProps) => (
+  <Section
+    surface='plain'
+    headingLevel={3}
+    headingSpacing='compact'
+    title={
+      <span className='inline-flex items-center gap-2'>
+        <span
+          aria-hidden
+          className='text-foreground-muted [&_svg]:size-4'
+        >
+          {icon}
+        </span>
+        {title}
+        <Badge>{count}</Badge>
+      </span>
+    }
+  >
+    {count === 0 ? <Empty>{empty}</Empty> : <ul className='grid gap-3 lg:grid-cols-2 2xl:grid-cols-3'>{children}</ul>}
+  </Section>
+)
+
+/** A device: its name and chips on top, key facts below. */
+const DeviceCard = ({
   title,
-  empty,
-  items
+  code = false,
+  chips,
+  fields
 }: {
   title: string
-  empty: string
-  items: { key: string; node: ReactNode }[]
+  code?: boolean
+  chips: (ReactNode | null)[]
+  fields: DetailField[]
 }) => (
-  <div className='grid gap-2'>
-    <h3 className='text-sm font-medium'>{title}</h3>
-    {items.length === 0 ? (
-      <Empty>{empty}</Empty>
-    ) : (
-      <ul className='grid gap-1.5 text-sm'>
-        {items.map(item => (
-          <li
-            key={item.key}
-            className='flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 [overflow-wrap:anywhere]'
-          >
-            {item.node}
-          </li>
-        ))}
-      </ul>
-    )}
-  </div>
+  <li className='grid min-w-0 content-start gap-3 rounded-control border border-surface-border/60 bg-surface-band/30 p-3 touch:p-4'>
+    <div className='flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5'>
+      <span className={cn('min-w-0 text-sm font-medium [overflow-wrap:anywhere]', code && 'font-mono')}>{title}</span>
+      {chips.filter(Boolean).map((chip, index) => (
+        <Fragment key={index}>{chip}</Fragment>
+      ))}
+    </div>
+    {fields.length > 0 ? (
+      <DetailFields
+        compact
+        fields={fields}
+      />
+    ) : null}
+  </li>
 )
 
 const diskSourceText = (disk: Disk) => {
@@ -55,91 +83,149 @@ const diskSourceText = (disk: Disk) => {
   return named.find(value => typeof value === 'string' && value !== '') ?? source.kind
 }
 
-const DiskSource = ({ disk }: { disk: Disk }) => {
-  const t = useTranslations('virtualMachines.admin.machine.hardware')
-  return (
-    <span className='min-w-0 font-mono text-xs text-foreground-muted'>{diskSourceText(disk) ?? t('sourceNone')}</span>
-  )
-}
+const attachmentTarget = (attachment: NetworkInterface['attachment']) =>
+  attachment.network ?? attachment.bridge ?? attachment.device ?? attachment.type ?? null
 
-const Attachment = ({ attachment }: { attachment: NetworkInterface['attachment'] }) => {
-  const t = useTranslations('virtualMachines.admin.machine.hardware')
-  if (attachment.kind === 'network') return <Muted>{t('attachment.network', { name: attachment.network ?? '' })}</Muted>
-  if (attachment.kind === 'bridge') return <Muted>{t('attachment.bridge', { name: attachment.bridge ?? '' })}</Muted>
-  if (attachment.kind === 'direct') return <Muted>{t('attachment.direct', { name: attachment.device ?? '' })}</Muted>
-  return <Muted>{t('attachment.other')}</Muted>
-}
-
-const Listen = ({ listen }: { listen: Graphics['listen'] }) => {
-  const t = useTranslations('virtualMachines.admin.machine.hardware')
-  const port = listen.port ? `, ${t('port', { port: String(listen.port) })}` : ''
-  if (listen.kind === 'address') return <Muted>{`${listen.address ?? ''}${port}`}</Muted>
-  if (listen.kind === 'socket') return <Muted>{t('listen.socket', { path: listen.path ?? '' })}</Muted>
-  if (listen.kind === 'network') return <Muted>{t('listen.network', { name: listen.network ?? '' })}</Muted>
-  return <Muted>{t('listen.none')}</Muted>
+/**
+ * Slots that let a caller replace how a value is drawn, such as to link a disk's volume or an interface's network.
+ * Each receives the plain text it would otherwise show.
+ */
+export type HardwareSlots = {
+  renderDiskSource?: (disk: Disk, text: string) => ReactNode
+  renderAttachmentTarget?: (attachment: NetworkInterface['attachment'], name: string) => ReactNode
 }
 
 /** Disks, network interfaces and graphics. Without the permission to view backend details the hardware is absent. */
-export const HardwareSection = ({ machine }: { machine: Machine }) => {
+export const HardwareSection = ({
+  machine,
+  renderDiskSource,
+  renderAttachmentTarget
+}: { machine: Machine } & HardwareSlots) => {
   const t = useTranslations('virtualMachines.admin.machine')
   const tHardware = useTranslations('virtualMachines.admin.machine.hardware')
   const { disks, interfaces, graphics } = machine
+  if (!disks || !interfaces || !graphics) {
+    return (
+      <Section
+        surface='panel'
+        title={t('sections.hardware')}
+      >
+        <Notice
+          tone='info'
+          title={tHardware('hidden')}
+        />
+      </Section>
+    )
+  }
+  const listenFields = (listen: Graphics['listen']): DetailField[] => {
+    const fields: DetailField[] = []
+    if (listen.address) fields.push({ label: tHardware('field.address'), value: listen.address, code: true })
+    if (listen.port) fields.push({ label: tHardware('field.port'), value: String(listen.port), code: true })
+    if (listen.path) fields.push({ label: tHardware('field.socket'), value: listen.path, code: true, fullWidth: true })
+    if (listen.network) fields.push({ label: tHardware('field.network'), value: listen.network, code: true })
+    return fields
+  }
   return (
     <Section
       surface='panel'
       title={t('sections.hardware')}
     >
-      {disks && interfaces && graphics ? (
-        <div className='grid gap-5 lg:grid-cols-3'>
-          <HardwareList
-            title={tHardware('disks')}
-            empty={tHardware('noDisks')}
-            items={disks.map(disk => ({
-              key: disk.target,
-              node: (
-                <Fragment>
-                  <span className='font-mono text-xs'>{disk.target}</span>
-                  <span>{tHardware(`device.${disk.device}`)}</span>
-                  {disk.bus ? <Muted>{tHardware('bus', { bus: disk.bus })}</Muted> : null}
-                  <DiskSource disk={disk} />
-                </Fragment>
-              )
-            }))}
-          />
-          <HardwareList
-            title={tHardware('interfaces')}
-            empty={tHardware('noInterfaces')}
-            items={interfaces.map(device => ({
-              key: device.mac,
-              node: (
-                <Fragment>
-                  <span className='font-mono text-xs'>{device.mac}</span>
-                  {device.model ? <span>{device.model}</span> : null}
-                  <Attachment attachment={device.attachment} />
-                </Fragment>
-              )
-            }))}
-          />
-          <HardwareList
-            title={tHardware('graphics')}
-            empty={tHardware('noGraphics')}
-            items={graphics.map((device, index) => ({
-              key: `${device.type}-${index}`,
-              node: (
-                <Fragment>
-                  <span className='uppercase'>{device.type}</span>
-                  <Listen listen={device.listen} />
-                </Fragment>
-              )
-            }))}
-          />
-        </div>
-      ) : (
-        <Notice
-          tone='info'
-          title={tHardware('hidden')}
-        />
-      )}
+      <div className='grid gap-6'>
+        <HardwareGroup
+          title={tHardware('disks')}
+          icon={<IconDatabase />}
+          count={disks.length}
+          empty={tHardware('noDisks')}
+        >
+          {disks.map(disk => {
+            const text = diskSourceText(disk)
+            return (
+              <DeviceCard
+                key={disk.target}
+                title={disk.target}
+                code
+                chips={[
+                  <Badge key='device'>{tHardware(`device.${disk.device}`)}</Badge>,
+                  disk.bus ? (
+                    <Badge
+                      key='bus'
+                      variant='outline'
+                    >
+                      {tHardware('bus', { bus: disk.bus })}
+                    </Badge>
+                  ) : null,
+                  disk.source ? (
+                    <Badge
+                      key='kind'
+                      variant='outline'
+                    >
+                      {tHardware(`sourceKind.${disk.source.kind}`)}
+                    </Badge>
+                  ) : null
+                ]}
+                fields={[
+                  {
+                    label: tHardware('field.source'),
+                    value: text === null ? tHardware('sourceNone') : (renderDiskSource?.(disk, text) ?? text),
+                    copyValue: text ?? undefined,
+                    code: text !== null,
+                    fullWidth: true
+                  }
+                ]}
+              />
+            )
+          })}
+        </HardwareGroup>
+        <HardwareGroup
+          title={tHardware('interfaces')}
+          icon={<IconNetwork />}
+          count={interfaces.length}
+          empty={tHardware('noInterfaces')}
+        >
+          {interfaces.map(device => {
+            const name = attachmentTarget(device.attachment)
+            return (
+              <DeviceCard
+                key={device.mac}
+                title={device.mac}
+                code
+                chips={[
+                  device.model ? <Badge key='model'>{device.model}</Badge> : null,
+                  <Badge
+                    key='attachment'
+                    variant='info'
+                  >
+                    {tHardware(`attachmentKind.${device.attachment.kind}`)}
+                  </Badge>
+                ]}
+                fields={[
+                  {
+                    label: tHardware('field.connectedTo'),
+                    value: name === null ? null : (renderAttachmentTarget?.(device.attachment, name) ?? name),
+                    code: name !== null,
+                    fullWidth: true
+                  }
+                ]}
+              />
+            )
+          })}
+        </HardwareGroup>
+        <HardwareGroup
+          title={tHardware('graphics')}
+          icon={<IconDeviceDesktop />}
+          count={graphics.length}
+          empty={tHardware('noGraphics')}
+        >
+          {graphics.map((device, index) => (
+            <DeviceCard
+              key={`${device.type}-${index}`}
+              title={device.type.toUpperCase()}
+              chips={[<Badge key='listen'>{tHardware(`listenKind.${device.listen.kind}`)}</Badge>]}
+              fields={listenFields(device.listen)}
+            />
+          ))}
+        </HardwareGroup>
+      </div>
     </Section>
   )
 }
