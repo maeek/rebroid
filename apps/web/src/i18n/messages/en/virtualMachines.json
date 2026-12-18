@@ -1306,6 +1306,157 @@
       "detailsDescription": "Name, tags and note.",
       "detailsAction": "Edit details"
     },
+    "devices": {
+      "title": "Hardware",
+      "description": "CPU, memory and devices of the stored definition. Changes apply together.",
+      "loadFailed": "Could not load the definition",
+      "transient": {
+        "title": "This machine cannot be edited",
+        "description": "It is transient and has no stored definition."
+      },
+      "list": {
+        "label": "Devices",
+        "resources": "CPU and memory",
+        "add": "Add device",
+        "back": "Devices",
+        "modified": "Modified",
+        "removed": "Removed",
+        "undo": "Undo",
+        "invalid": "Needs attention",
+        "newDevice": "New device"
+      },
+      "kinds": {
+        "disk": "Disk",
+        "interface": "Network interface",
+        "graphics": "Graphics"
+      },
+      "addDialog": {
+        "title": "Add a device",
+        "description": "It is added to the draft and stored when you apply.",
+        "disk": "A disk or CD-ROM backed by a file or a volume.",
+        "interface": "A virtual network card on a network or bridge.",
+        "graphics": "A VNC or SPICE display."
+      },
+      "detail": {
+        "settings": "Settings",
+        "xml": "XML",
+        "tabs": "Device view",
+        "revert": "Revert",
+        "remove": "Remove",
+        "removedTitle": "This device is removed when you apply",
+        "removedDescription": "Undo to keep it.",
+        "xmlManaged": "Edited as XML. Changing a setting discards the XML edit.",
+        "xmlReplacesFields": "Editing the XML discards this device’s pending setting changes.",
+        "xmlLabel": "Device XML",
+        "xmlHint": "Only this device. Its kind and identity cannot change.",
+        "identityLocked": "Cannot be changed after the device is added.",
+        "macAuto": "Generated when empty",
+        "portAuto": "Automatic when empty"
+      },
+      "resources": {
+        "title": "CPU and memory",
+        "description": "The virtual CPU count and the memory of the machine.",
+        "vcpus": "Virtual CPUs",
+        "vcpusHint": "From 1 to 512.",
+        "memoryMiB": "Memory",
+        "memoryMiBHint": "In MiB, from 16 to 4194304.",
+        "unit": "MiB"
+      },
+      "fields": {
+        "disk": {
+          "device": "Type",
+          "target": "Target",
+          "bus": "Bus",
+          "format": "Image format",
+          "sourceType": "Source",
+          "file": "File path",
+          "pool": "Storage pool",
+          "volume": "Volume",
+          "readOnly": "Read only"
+        },
+        "interface": {
+          "mac": "MAC address",
+          "sourceType": "Connected to",
+          "network": "Network",
+          "bridge": "Bridge",
+          "model": "Model"
+        },
+        "graphics": {
+          "type": "Type",
+          "listen": "Listen on",
+          "address": "Address",
+          "port": "Port"
+        }
+      },
+      "options": {
+        "device": {
+          "disk": "Disk",
+          "cdrom": "CD-ROM"
+        },
+        "bus": {
+          "virtio": "VirtIO",
+          "sata": "SATA",
+          "scsi": "SCSI",
+          "ide": "IDE",
+          "usb": "USB"
+        },
+        "format": {
+          "qcow2": "qcow2",
+          "raw": "raw"
+        },
+        "sourceType": {
+          "file": "File",
+          "volume": "Volume",
+          "none": "None",
+          "network": "Network",
+          "bridge": "Bridge",
+          "other": "Other, read only"
+        },
+        "model": {
+          "virtio": "VirtIO",
+          "e1000e": "e1000e",
+          "e1000": "e1000",
+          "rtl8139": "rtl8139"
+        },
+        "type": {
+          "vnc": "VNC",
+          "spice": "SPICE"
+        },
+        "listen": {
+          "address": "An address",
+          "socket": "A socket",
+          "none": "Nothing",
+          "other": "Other, read only"
+        }
+      },
+      "errors": {
+        "required": "Required.",
+        "invalid": "Not a valid value.",
+        "duplicate": "Already used by another device.",
+        "immutable": "Cannot be changed.",
+        "unsupported": "Not supported.",
+        "not_found": "The device no longer exists.",
+        "limit": "Too large or too many changes.",
+        "xml_invalid": "The XML is not valid.",
+        "kind_changed": "The kind of the device cannot change.",
+        "id_changed": "The identity of the device cannot change.",
+        "rejected": "The host refused this definition."
+      },
+      "failed": {
+        "title": "Could not apply the changes",
+        "description": "Nothing was changed. Fix the marked devices and apply again."
+      },
+      "conflict": {
+        "title": "The definition changed",
+        "description": "It was changed since you opened it. Reload it to apply your draft on top of the current one.",
+        "reload": "Reload"
+      },
+      "appliedNextStart": {
+        "title": "Hardware saved",
+        "description": "The machine is running and gets the change at its next start."
+      },
+      "note": "Applies at next start"
+    },
     "capabilities": {
       "title": "Capabilities",
       "state": {

@@ -1306,6 +1306,157 @@
       "detailsDescription": "Nazwa, tagi i notatka.",
       "detailsAction": "Edytuj szczegóły"
     },
+    "devices": {
+      "title": "Sprzęt",
+      "description": "Procesor, pamięć i urządzenia zapisanej definicji. Zmiany są stosowane razem.",
+      "loadFailed": "Nie udało się wczytać definicji",
+      "transient": {
+        "title": "Tej maszyny nie można edytować",
+        "description": "Jest przejściowa i nie ma zapisanej definicji."
+      },
+      "list": {
+        "label": "Urządzenia",
+        "resources": "Procesor i pamięć",
+        "add": "Dodaj urządzenie",
+        "back": "Urządzenia",
+        "modified": "Zmienione",
+        "removed": "Usunięte",
+        "undo": "Cofnij",
+        "invalid": "Wymaga uwagi",
+        "newDevice": "Nowe urządzenie"
+      },
+      "kinds": {
+        "disk": "Dysk",
+        "interface": "Interfejs sieciowy",
+        "graphics": "Grafika"
+      },
+      "addDialog": {
+        "title": "Dodaj urządzenie",
+        "description": "Trafia do wersji roboczej i jest zapisywane po zastosowaniu.",
+        "disk": "Dysk lub napęd CD-ROM oparty na pliku albo woluminie.",
+        "interface": "Wirtualna karta sieciowa w sieci lub moście.",
+        "graphics": "Ekran VNC lub SPICE."
+      },
+      "detail": {
+        "settings": "Ustawienia",
+        "xml": "XML",
+        "tabs": "Widok urządzenia",
+        "revert": "Przywróć",
+        "remove": "Usuń",
+        "removedTitle": "To urządzenie zostanie usunięte po zastosowaniu",
+        "removedDescription": "Cofnij, aby je zachować.",
+        "xmlManaged": "Edytowane jako XML. Zmiana ustawienia odrzuca edycję XML.",
+        "xmlReplacesFields": "Edycja XML odrzuca oczekujące zmiany ustawień tego urządzenia.",
+        "xmlLabel": "XML urządzenia",
+        "xmlHint": "Tylko to urządzenie. Jego rodzaj i tożsamość nie mogą się zmienić.",
+        "identityLocked": "Nie można zmienić po dodaniu urządzenia.",
+        "macAuto": "Generowany, gdy puste",
+        "portAuto": "Automatyczny, gdy puste"
+      },
+      "resources": {
+        "title": "Procesor i pamięć",
+        "description": "Liczba wirtualnych procesorów i pamięć maszyny.",
+        "vcpus": "Wirtualne procesory",
+        "vcpusHint": "Od 1 do 512.",
+        "memoryMiB": "Pamięć",
+        "memoryMiBHint": "W MiB, od 16 do 4194304.",
+        "unit": "MiB"
+      },
+      "fields": {
+        "disk": {
+          "device": "Typ",
+          "target": "Cel",
+          "bus": "Magistrala",
+          "format": "Format obrazu",
+          "sourceType": "Źródło",
+          "file": "Ścieżka pliku",
+          "pool": "Pula dyskowa",
+          "volume": "Wolumin",
+          "readOnly": "Tylko do odczytu"
+        },
+        "interface": {
+          "mac": "Adres MAC",
+          "sourceType": "Połączony z",
+          "network": "Sieć",
+          "bridge": "Most",
+          "model": "Model"
+        },
+        "graphics": {
+          "type": "Typ",
+          "listen": "Nasłuchuje na",
+          "address": "Adres",
+          "port": "Port"
+        }
+      },
+      "options": {
+        "device": {
+          "disk": "Dysk",
+          "cdrom": "CD-ROM"
+        },
+        "bus": {
+          "virtio": "VirtIO",
+          "sata": "SATA",
+          "scsi": "SCSI",
+          "ide": "IDE",
+          "usb": "USB"
+        },
+        "format": {
+          "qcow2": "qcow2",
+          "raw": "raw"
+        },
+        "sourceType": {
+          "file": "Plik",
+          "volume": "Wolumin",
+          "none": "Brak",
+          "network": "Sieć",
+          "bridge": "Most",
+          "other": "Inne, tylko do odczytu"
+        },
+        "model": {
+          "virtio": "VirtIO",
+          "e1000e": "e1000e",
+          "e1000": "e1000",
+          "rtl8139": "rtl8139"
+        },
+        "type": {
+          "vnc": "VNC",
+          "spice": "SPICE"
+        },
+        "listen": {
+          "address": "Adres",
+          "socket": "Gniazdo",
+          "none": "Nic",
+          "other": "Inne, tylko do odczytu"
+        }
+      },
+      "errors": {
+        "required": "Wymagane.",
+        "invalid": "Niepoprawna wartość.",
+        "duplicate": "Używane już przez inne urządzenie.",
+        "immutable": "Nie można zmienić.",
+        "unsupported": "Nieobsługiwane.",
+        "not_found": "Urządzenie już nie istnieje.",
+        "limit": "Za duże lub za dużo zmian.",
+        "xml_invalid": "XML jest niepoprawny.",
+        "kind_changed": "Rodzaj urządzenia nie może się zmienić.",
+        "id_changed": "Tożsamość urządzenia nie może się zmienić.",
+        "rejected": "Host odrzucił tę definicję."
+      },
+      "failed": {
+        "title": "Nie udało się zastosować zmian",
+        "description": "Nic nie zostało zmienione. Popraw oznaczone urządzenia i zastosuj ponownie."
+      },
+      "conflict": {
+        "title": "Definicja się zmieniła",
+        "description": "Zmieniła się od otwarcia. Wczytaj ją ponownie, aby zastosować wersję roboczą na bieżącej definicji.",
+        "reload": "Wczytaj ponownie"
+      },
+      "appliedNextStart": {
+        "title": "Sprzęt zapisany",
+        "description": "Maszyna działa i dostanie zmianę przy następnym uruchomieniu."
+      },
+      "note": "Zastosowane przy następnym uruchomieniu"
+    },
     "capabilities": {
       "title": "Możliwości",
       "state": {
