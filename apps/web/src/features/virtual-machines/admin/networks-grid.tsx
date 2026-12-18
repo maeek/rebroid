@@ -4,19 +4,18 @@ import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
-import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
+import { vmGridPrimaryCell, VmStateStatus } from '../grid/vm-grid-cells'
 import { allHosts, hostNameOf, sortInventory, type HostRead } from './inventory-model'
 import type { VirtualMachineNetworkList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 
 export type NetworkRow = VirtualMachineNetworkList['networks'][number]
-
-const Dash = () => <span className='text-foreground-subtle'>{'—'}</span>
 
 const addressOf = (range: NetworkRow['ipRanges'][number]) =>
   range.prefix === null ? range.address : `${range.address}/${range.prefix}`
@@ -26,7 +25,7 @@ const dhcpOf = (network: NetworkRow) =>
 
 const lines = (values: string[]) =>
   values.length === 0 ? (
-    <Dash />
+    <DataGridEmpty />
   ) : (
     <span
       className='grid min-w-0'
@@ -115,6 +114,7 @@ export const NetworksGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: t('columns.name'),
+          cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'text', width: 'w-28' }
         },
         cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
@@ -133,7 +133,7 @@ export const NetworksGrid = ({
         header: t('columns.forward'),
         size: 110,
         meta: { mobile: 'subtitle', label: t('columns.forward'), skeleton: { kind: 'text', width: 'w-16' } },
-        cell: ({ row }) => (row.original.forward ? t(`forward.${row.original.forward}`) : <Dash />)
+        cell: ({ row }) => (row.original.forward ? t(`forward.${row.original.forward}`) : <DataGridEmpty />)
       },
       {
         id: 'bridge',
@@ -141,7 +141,7 @@ export const NetworksGrid = ({
         header: t('columns.bridge'),
         size: 100,
         meta: { mobile: 'hidden', label: t('columns.bridge'), skeleton: { kind: 'text', width: 'w-16' } },
-        cell: ({ row }) => row.original.bridge ?? <Dash />
+        cell: ({ row }) => row.original.bridge ?? <DataGridEmpty />
       },
       {
         id: 'ranges',
@@ -174,7 +174,7 @@ export const NetworksGrid = ({
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
-          <MachineStateBadge
+          <VmStateStatus
             tone={row.original.state === 'active' ? 'success' : 'neutral'}
             label={t(`state.${row.original.state}`)}
           />

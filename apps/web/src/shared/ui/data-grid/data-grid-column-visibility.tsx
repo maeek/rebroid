@@ -32,7 +32,8 @@ export const DataGridColumnVisibilityMenu = <TData extends RowData>({
         <Button
           type='button'
           variant='ghost'
-          size='icon-header'
+          size='icon-sm'
+          className='size-7 touch:size-9'
           title={t('toggleColumns')}
           aria-label={t('toggleColumns')}
           disabled={disabled}

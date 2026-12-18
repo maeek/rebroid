@@ -1,17 +1,17 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconChevronRight } from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
-import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
+import { ResourceLink } from '@/shared/ui/resource-link'
+import { vmGridPrimaryCell, VmOpenMenuItem, VmRowOpenAction, VmStateStatus } from '../grid/vm-grid-cells'
 import { CapacityBar } from './capacity-bar'
 import {
   allHosts,
@@ -27,8 +27,6 @@ import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features
 import type { SortingState } from '@tanstack/react-table'
 
 export type PoolRow = VirtualMachineStoragePoolList['pools'][number]
-
-const Dash = () => <span className='text-foreground-subtle'>{'—'}</span>
 
 /** Every storage pool on every host that answered. A row opens the pool's volumes. Read-only. */
 export const StoragePoolsGrid = ({
@@ -95,9 +93,17 @@ export const StoragePoolsGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: t('columns.name'),
+          cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'text', width: 'w-28' }
         },
-        cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
+        cell: ({ row }) => (
+          <ResourceLink
+            href={poolHref(row.original)}
+            className='block truncate font-medium'
+          >
+            {row.original.name}
+          </ResourceLink>
+        )
       },
       {
         id: 'host',
@@ -113,7 +119,7 @@ export const StoragePoolsGrid = ({
         header: t('columns.type'),
         size: 110,
         meta: { mobile: 'subtitle', label: t('columns.type'), skeleton: { kind: 'text', width: 'w-12' } },
-        cell: ({ row }) => (row.original.type ? t(`type.${row.original.type}`) : <Dash />)
+        cell: ({ row }) => (row.original.type ? t(`type.${row.original.type}`) : <DataGridEmpty />)
       },
       {
         id: 'path',
@@ -130,7 +136,7 @@ export const StoragePoolsGrid = ({
               {row.original.path}
             </span>
           ) : (
-            <Dash />
+            <DataGridEmpty />
           )
       },
       {
@@ -146,7 +152,7 @@ export const StoragePoolsGrid = ({
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
-          <MachineStateBadge
+          <VmStateStatus
             tone={poolStateTone(row.original.state)}
             label={t(`state.${row.original.state}`)}
           />
@@ -238,12 +244,16 @@ export const StoragePoolsGrid = ({
             onActivate: pool => router.push(poolHref(pool))
           }}
           rowQuickAction={({ original: pool }) => (
-            <RowActionButton
+            <VmRowOpenAction
               label={t('rowOpen', { name: pool.name })}
-              onClick={() => router.push(poolHref(pool))}
-            >
-              <IconChevronRight className='size-4' />
-            </RowActionButton>
+              href={poolHref(pool)}
+            />
+          )}
+          rowContextMenu={({ original: pool }) => (
+            <VmOpenMenuItem
+              label={t('rowOpen', { name: pool.name })}
+              href={poolHref(pool)}
+            />
           )}
           unfilteredCount={pools.length}
           emptyState={

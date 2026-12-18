@@ -1,25 +1,21 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconChevronRight } from '@tabler/icons-react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { RowActionButton } from '@/components/ui/row-actions'
+import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
-import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
+import { DataGridEmpty, DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { ResourceLink } from '@/shared/ui/resource-link'
-import { hostConsoleSession } from './host-model'
-import { HostStateBadge } from './host-state-badge'
+import { vmGridPrimaryCell, VmOpenMenuItem, VmRowOpenAction, VmStateStatus } from '../grid/vm-grid-cells'
+import { hostConsoleSession, hostStateTone } from './host-model'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 
 const hostHref = (host: VirtualMachineHost) => `/virtual-machines/hosts/${encodeURIComponent(host.id)}`
-
-const Dash = () => <span className='text-foreground-subtle'>{'—'}</span>
 
 export const HostsGrid = ({
   hosts,
@@ -38,7 +34,6 @@ export const HostsGrid = ({
 }) => {
   const t = useTranslations('virtualMachines.hosts')
   const states = useTranslations('virtualMachines.hostState')
-  const router = useRouter()
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
 
@@ -50,9 +45,15 @@ export const HostsGrid = ({
         header: t('columns.name'),
         size: 220,
         enableHiding: false,
-        meta: { compactSlot: 'title', mobile: 'title', label: t('columns.name'), skeleton: { kind: 'stacked' } },
+        meta: {
+          compactSlot: 'title',
+          mobile: 'title',
+          label: t('columns.name'),
+          cellContentClassName: vmGridPrimaryCell,
+          skeleton: { kind: 'stacked' }
+        },
         cell: ({ row }) => (
-          <div className='grid min-h-10 min-w-0 content-center'>
+          <div className='grid min-w-0 content-center'>
             <ResourceLink
               href={hostHref(row.original)}
               className='block truncate font-medium'
@@ -89,7 +90,10 @@ export const HostsGrid = ({
         },
         cell: ({ row }) => (
           <div className='grid min-w-0 gap-0.5'>
-            <HostStateBadge host={row.original} />
+            <VmStateStatus
+              tone={hostStateTone(row.original.state.state)}
+              label={states(row.original.state.state)}
+            />
             {row.original.state.since ? (
               <DataGridTime
                 value={row.original.state.since}
@@ -110,7 +114,7 @@ export const HostsGrid = ({
           label: t('columns.libvirt'),
           skeleton: { kind: 'text', width: 'w-14' }
         },
-        cell: ({ row }) => row.original.state.info?.libvirtVersion ?? <Dash />
+        cell: ({ row }) => row.original.state.info?.libvirtVersion ?? <DataGridEmpty />
       },
       {
         id: 'qemu',
@@ -123,7 +127,7 @@ export const HostsGrid = ({
           label: t('columns.qemu'),
           skeleton: { kind: 'text', width: 'w-14' }
         },
-        cell: ({ row }) => row.original.state.info?.qemuVersion ?? <Dash />
+        cell: ({ row }) => row.original.state.info?.qemuVersion ?? <DataGridEmpty />
       },
       {
         id: 'kvm',
@@ -138,7 +142,7 @@ export const HostsGrid = ({
         },
         cell: ({ row }) => {
           const { info } = row.original.state
-          return info ? t(info.kvm ? 'kvm.yes' : 'kvm.no') : <Dash />
+          return info ? t(info.kvm ? 'kvm.yes' : 'kvm.no') : <DataGridEmpty />
         }
       },
       {
@@ -155,7 +159,7 @@ export const HostsGrid = ({
         },
         cell: ({ row }) => {
           const count = machineCounts.get(row.original.id)
-          return count === undefined ? <Dash /> : count
+          return count === undefined ? <DataGridEmpty /> : count
         }
       },
       {
@@ -199,44 +203,52 @@ export const HostsGrid = ({
   }))
 
   return (
-    <DataGridWorkspace
-      sectionTitle={t('title')}
-      search={{
-        value: searchDraft,
-        applied: search,
-        scope: 'hosts',
-        placeholder: t('search'),
-        items: searchItems,
-        onChange: setSearchDraft,
-        onSubmit: setSearch
-      }}
-      disabled={loading}
+    <Section
+      surface='plain'
+      aria-label={t('gridLabel')}
     >
-      <DataGrid
-        columns={columns}
-        data={rows}
-        virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search }}
-        getRowId={host => host.id}
-        minWidth='58rem'
-        loading={loading ? { rowCount: 3 } : false}
-        emptyState={
-          <DataGridEmptyState
-            artwork='inventory'
-            artworkSize='page'
-            title={t('emptyTitle')}
-            description={t('emptyDescription')}
-            actions={[{ label: t('add'), onClick: onAdd }]}
-          />
-        }
-        rowQuickAction={({ original: host }) => (
-          <RowActionButton
-            label={t('open', { name: host.name })}
-            onClick={() => router.push(hostHref(host))}
-          >
-            <IconChevronRight className='size-4' />
-          </RowActionButton>
-        )}
-      />
-    </DataGridWorkspace>
+      <DataGridWorkspace
+        search={{
+          value: searchDraft,
+          applied: search,
+          scope: 'hosts',
+          placeholder: t('search'),
+          items: searchItems,
+          onChange: setSearchDraft,
+          onSubmit: setSearch
+        }}
+        disabled={loading}
+      >
+        <DataGrid
+          columns={columns}
+          data={rows}
+          virtualized={{ fillPage: true, label: t('gridLabel'), resetKey: search }}
+          getRowId={host => host.id}
+          minWidth='58rem'
+          loading={loading ? { rowCount: 3 } : false}
+          emptyState={
+            <DataGridEmptyState
+              artwork='inventory'
+              artworkSize='page'
+              title={t('emptyTitle')}
+              description={t('emptyDescription')}
+              actions={[{ label: t('add'), onClick: onAdd }]}
+            />
+          }
+          rowQuickAction={({ original: host }) => (
+            <VmRowOpenAction
+              label={t('open', { name: host.name })}
+              href={hostHref(host)}
+            />
+          )}
+          rowContextMenu={({ original: host }) => (
+            <VmOpenMenuItem
+              label={t('open', { name: host.name })}
+              href={hostHref(host)}
+            />
+          )}
+        />
+      </DataGridWorkspace>
+    </Section>
   )
 }

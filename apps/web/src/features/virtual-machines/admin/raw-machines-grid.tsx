@@ -27,18 +27,21 @@ import {
   virtualMachinePowerActions,
   virtualMachineQuickAction
 } from '@/shared/model/machines/virtual-machine-power-actions'
-import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
+import { virtualMachineState, type VirtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
-import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
+import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
+import { ResourceLink } from '@/shared/ui/resource-link'
 import {
   ConfirmVirtualMachineActionDialog,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import { vmGridPrimaryCell, VmStateStatus } from '../grid/vm-grid-cells'
 import {
   allFilter,
   filterRawMachines,
@@ -120,6 +123,16 @@ const sortMachines = (
     }
     return left.uuid.localeCompare(right.uuid)
   })
+}
+
+const MachineStateCell = ({ state }: { state: VirtualMachineState }) => {
+  const text = useVirtualMachineStateText()
+  return (
+    <VmStateStatus
+      tone={state.tone}
+      label={text(state).text}
+    />
+  )
 }
 
 const YesNo = ({ value }: { value: boolean }) => {
@@ -211,6 +224,7 @@ export const RawMachinesGrid = ({
           compactSlot: 'title',
           mobile: 'title',
           label: tGrid('columns.name'),
+          cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'text', width: 'w-32' }
         },
         cell: ({ row }) => (
@@ -219,7 +233,12 @@ export const RawMachinesGrid = ({
               icon={row.original.icon}
               className='size-6 rounded-[0.4rem]'
             />
-            <span className='truncate font-medium'>{row.original.name}</span>
+            <ResourceLink
+              href={rawMachinePath(row.original)}
+              className='truncate font-medium'
+            >
+              {row.original.name}
+            </ResourceLink>
             {row.original.warning ? (
               <span
                 role='img'
@@ -243,11 +262,7 @@ export const RawMachinesGrid = ({
         size: 180,
         meta: { mobile: 'subtitle', label: tGrid('columns.displayName'), skeleton: { kind: 'text', width: 'w-28' } },
         cell: ({ row }) =>
-          row.original.displayName ? (
-            <span className='truncate'>{row.original.displayName}</span>
-          ) : (
-            <span className='text-foreground-subtle'>{'—'}</span>
-          )
+          row.original.displayName ? <span className='truncate'>{row.original.displayName}</span> : <DataGridEmpty />
       },
       {
         id: 'host',
@@ -261,7 +276,7 @@ export const RawMachinesGrid = ({
         id: 'state',
         accessorFn: machine => rawMachineStateId(machine),
         header: tGrid('columns.state'),
-        size: 150,
+        size: 200,
         meta: {
           kind: 'status',
           compactSlot: 'status',
@@ -270,7 +285,7 @@ export const RawMachinesGrid = ({
           skeleton: { kind: 'badge' }
         },
         cell: ({ row }) => (
-          <VirtualMachineStateBadge
+          <MachineStateCell
             state={virtualMachineState(row.original, {
               inFlightShutdown: runner.shutdownInFlight(row.original),
               stale: hostIsStale(hosts, row.original.hostId)
@@ -299,7 +314,7 @@ export const RawMachinesGrid = ({
         header: tGrid('columns.vcpus'),
         size: 90,
         meta: { kind: 'number', label: tGrid('columns.vcpus'), skeleton: { kind: 'text', width: 'w-6' } },
-        cell: ({ row }) => row.original.vcpus ?? '—'
+        cell: ({ row }) => row.original.vcpus ?? <DataGridEmpty />
       },
       {
         id: 'memory',
@@ -308,9 +323,11 @@ export const RawMachinesGrid = ({
         size: 110,
         meta: { kind: 'number', label: tGrid('columns.memory'), skeleton: { kind: 'text', width: 'w-12' } },
         cell: ({ row }) =>
-          row.original.memoryBytes === null
-            ? '—'
-            : formatBytes(row.original.memoryBytes, { precision: 'compact', locale })
+          row.original.memoryBytes === null ? (
+            <DataGridEmpty />
+          ) : (
+            formatBytes(row.original.memoryBytes, { precision: 'compact', locale })
+          )
       },
       {
         id: 'autostart',

@@ -1,9 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { CompactPageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { VmInventoryPage } from '../grid/vm-inventory-page'
 import { initialHostFilter, type HostRead } from './inventory-model'
 import { InventoryNotices } from './inventory-notices'
 import { NetworksGrid } from './networks-grid'
@@ -25,35 +25,31 @@ export const NetworksPageClient = ({
 }) => {
   const t = useTranslations('virtualMachines.admin.networks.page')
   const failed = !loading && requestId !== undefined
+  const refresh = useInventoryRefresh(reads)
   return (
-    <StandardPage
-      gridToolbar
-      className='gap-2'
+    <VmInventoryPage
+      section={{ label: t('section') }}
+      title={t('title')}
+      description={t('description')}
+      refresh={loading ? undefined : refresh}
     >
-      <CompactPageHeader
-        section={{ label: t('section') }}
-        title={t('title')}
-        description={t('description')}
-      />
-      <PageContent>
-        {failed ? (
-          <PageLoadFailure
-            requestId={requestId}
-            title={t('loadFailureTitle')}
-            description={t('loadFailureDescription')}
+      {failed ? (
+        <PageLoadFailure
+          requestId={requestId}
+          title={t('loadFailureTitle')}
+          description={t('loadFailureDescription')}
+        />
+      ) : (
+        <>
+          <InventoryNotices reads={reads} />
+          <NetworksGrid
+            key={host ?? 'all'}
+            reads={reads}
+            initialHost={initialHostFilter(reads, host)}
+            loading={loading}
           />
-        ) : (
-          <>
-            <InventoryNotices reads={reads} />
-            <NetworksGrid
-              key={host ?? 'all'}
-              reads={reads}
-              initialHost={initialHostFilter(reads, host)}
-              loading={loading}
-            />
-          </>
-        )}
-      </PageContent>
-    </StandardPage>
+        </>
+      )}
+    </VmInventoryPage>
   )
 }

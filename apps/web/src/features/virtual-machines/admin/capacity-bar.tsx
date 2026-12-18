@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl'
 import { formatBytes } from '@/lib/format-bytes'
 import { cn } from '@/lib/utils'
+import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { poolAllocationShare, poolWarningShare } from './inventory-model'
 
 /** A pool's allocation against its capacity, with the free space beside it. */
@@ -18,7 +19,7 @@ export const CapacityBar = ({
   const t = useTranslations('virtualMachines.admin.inventory.capacity')
   const locale = useLocale()
   const share = poolAllocationShare({ capacityBytes, allocationBytes })
-  if (share === null) return <span className='text-foreground-subtle'>{'—'}</span>
+  if (share === null) return <DataGridEmpty />
   const size = (bytes: number) => formatBytes(bytes, { precision: 'compact', locale })
   const percent = Math.round(share * 100)
   const label = t('label', {

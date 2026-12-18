@@ -5,17 +5,17 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
 import { formatBytes } from '@/lib/format-bytes'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
+import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
 import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { vmGridPrimaryCell } from '../grid/vm-grid-cells'
 import { sortInventory } from './inventory-model'
 import type { VirtualMachineVolumeList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 
 export type VolumeRow = VirtualMachineVolumeList['volumes'][number]
-
-const Dash = () => <span className='text-foreground-subtle'>{'—'}</span>
 
 /** The volumes of one storage pool. Read-only. */
 export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly VolumeRow[]; loading?: boolean }) => {
@@ -47,7 +47,7 @@ export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly Vo
 
   const columns = useMemo<DataGridColumnDef<VolumeRow>[]>(() => {
     const size = (bytes: number | null) =>
-      bytes === null ? <Dash /> : formatBytes(bytes, { precision: 'compact', locale })
+      bytes === null ? <DataGridEmpty /> : formatBytes(bytes, { precision: 'compact', locale })
     return [
       {
         id: 'name',
@@ -59,6 +59,7 @@ export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly Vo
           compactSlot: 'title',
           mobile: 'title',
           label: t('columns.name'),
+          cellContentClassName: vmGridPrimaryCell,
           skeleton: { kind: 'text', width: 'w-40' }
         },
         cell: ({ row }) => <span className='truncate font-medium'>{row.original.name}</span>
@@ -69,7 +70,7 @@ export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly Vo
         header: t('columns.format'),
         size: 120,
         meta: { mobile: 'subtitle', label: t('columns.format'), skeleton: { kind: 'text', width: 'w-12' } },
-        cell: ({ row }) => row.original.format ?? <Dash />
+        cell: ({ row }) => row.original.format ?? <DataGridEmpty />
       },
       {
         id: 'capacity',

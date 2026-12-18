@@ -389,6 +389,7 @@
     "containsText": "Zawiera tekst",
     "updating": "Aktualizowanie wyników…",
     "noTime": "Brak zapisanego czasu",
+    "noValue": "Brak wartości",
     "copyId": "Kopiuj identyfikator",
     "selected": "Zaznaczono: {count, number}",
     "selectPage": "Zaznacz bieżącą stronę",

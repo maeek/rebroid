@@ -389,6 +389,7 @@
     "containsText": "Contains text",
     "updating": "Updating results…",
     "noTime": "No time recorded",
+    "noValue": "No value",
     "copyId": "Copy ID",
     "selected": "{count, number} selected",
     "selectPage": "Select current page",

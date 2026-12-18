@@ -98,7 +98,7 @@ describe('StoragePoolsPageClient', () => {
     render(<StoragePoolsPageClient reads={previewPoolReads} />, wrap)
     expect(screen.getByText(/Host Lab 2 is unreachable\. States are from/)).toBeTruthy()
     expect(screen.getByText('Host Lab 3 is connecting. Its machines are not known yet.')).toBeTruthy()
-    fireEvent.click(within(row('fast')).getByText('fast'))
+    fireEvent.click(within(row('fast')).getByText('ZFS'))
     expect(push).toHaveBeenCalledWith('/virtual-machines/storage-pools/local/0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d')
   })
 
@@ -120,7 +120,7 @@ describe('VolumesPageClient', () => {
     expect(screen.getByRole('heading', { name: 'default' })).toBeTruthy()
     expect(within(row('win11-test.qcow2')).getByText('128 GB')).toBeTruthy()
     expect(within(row('win11-test.qcow2')).getByText('96 GB')).toBeTruthy()
-    expect(within(row('unreadable.img')).getAllByText('—').length).toBe(3)
+    expect(within(row('unreadable.img')).getAllByText('--').length).toBe(3)
   })
 
   it('says so for an empty pool', () => {

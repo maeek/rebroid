@@ -5,13 +5,15 @@ import { IconPlus } from '@tabler/icons-react'
 import { useTranslations } from 'next-intl'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { PageHeaderActionButton } from '@/shared/ui/actions/page-header-action-button'
-import { CompactPageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
+import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { AddHostDialog } from './add-host-dialog'
+import { hostConsolesQueryKey, virtualMachineHostsQueryKey } from './host-model'
 import { HostsGrid } from './hosts-grid'
 import { useLiveHosts } from './use-live-hosts'
 import type { HostConsoleStates } from '@/shared/contracts/virtual-machine-host-console'
 import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+
+const refreshedQueries = [virtualMachineHostsQueryKey, hostConsolesQueryKey]
 
 const HostsPage = ({
   initialHosts,
@@ -37,38 +39,35 @@ const HostsPage = ({
     return counts
   }, [list])
 
+  const refresh = useQueriesRefresh(refreshedQueries, hosts)
+
   return (
-    <StandardPage
-      gridToolbar
-      className='gap-2'
-    >
-      <CompactPageHeader
-        section={{ label: navigation('groups.virtualMachines') }}
-        title={t('title')}
-        description={t('description')}
-        actions={
-          <PageHeaderActionButton
-            size='sm'
-            icon={IconPlus}
-            label={t('add')}
-            onClick={() => setAdding(true)}
-          />
-        }
-      />
-      <PageContent>
-        <HostsGrid
-          hosts={hosts}
-          machineCounts={machineCounts}
-          consoles={consoles}
-          onAdd={() => setAdding(true)}
+    <VmInventoryPage
+      section={{ label: navigation('groups.virtualMachines') }}
+      title={t('title')}
+      description={t('description')}
+      refresh={refresh}
+      actions={
+        <PageHeaderActionButton
+          size='sm'
+          icon={IconPlus}
+          label={t('add')}
+          onClick={() => setAdding(true)}
         />
-      </PageContent>
+      }
+    >
+      <HostsGrid
+        hosts={hosts}
+        machineCounts={machineCounts}
+        consoles={consoles}
+        onAdd={() => setAdding(true)}
+      />
       <AddHostDialog
         open={adding}
         hosts={hosts}
         onOpenChange={setAdding}
       />
-    </StandardPage>
+    </VmInventoryPage>
   )
 }
 

@@ -9,9 +9,8 @@ import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/quer
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
-import { CompactPageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
 import { rawMachinePath, RawMachinesGrid } from './raw-machines-grid'
 import { ReleaseMachineDialog } from './release-machine-dialog'
@@ -21,12 +20,14 @@ import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-
 
 const emptyList: VirtualMachineList = { hosts: [], machines: [] }
 
+const refreshedQueries = [virtualMachineListQueryKey]
+
 const Content = ({
-  initialList,
+  list,
   accounts,
   loading
 }: {
-  initialList?: VirtualMachineList
+  list: VirtualMachineList
   accounts: readonly VirtualMachineAccount[]
   loading: boolean
 }) => {
@@ -35,16 +36,6 @@ const Content = ({
   const ownership = useMachineOwnership(accounts)
   const [owning, setOwning] = useState<{ machine: VirtualMachineSummary; mode: AdoptDialogMode } | null>(null)
   const [releasing, setReleasing] = useState<VirtualMachineSummary | null>(null)
-  // The stream keeps this current; the server's read is what shows before its first snapshot.
-  const { data: list = emptyList } = useQuery({
-    queryKey: virtualMachineListQueryKey,
-    queryFn: ({ signal }) => readVirtualMachines(signal),
-    initialData: initialList,
-    enabled: !loading,
-    staleTime: 60_000,
-    refetchOnWindowFocus: false
-  })
-
   return (
     <>
       <HostReadStatusNotices hosts={list.hosts} />
@@ -99,33 +90,38 @@ export const RawMachinesPageClient = ({
 }) => {
   const t = useTranslations('virtualMachines.admin.machines.page')
   const failed = !loading && !initialList
+  // The stream keeps this current; the server's read is what shows before its first snapshot.
+  const { data: list = emptyList } = useQuery({
+    queryKey: virtualMachineListQueryKey,
+    queryFn: ({ signal }) => readVirtualMachines(signal),
+    initialData: initialList,
+    enabled: !loading,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false
+  })
+  const refresh = useQueriesRefresh(refreshedQueries, list)
   return (
-    <StandardPage
-      gridToolbar
-      className='gap-2'
+    <VmInventoryPage
+      section={{ label: t('section') }}
+      title={t('title')}
+      description={t('description')}
+      refresh={loading ? undefined : refresh}
     >
-      <CompactPageHeader
-        section={{ label: t('section') }}
-        title={t('title')}
-        description={t('description')}
-      />
-      <PageContent>
-        {failed ? (
-          <PageLoadFailure
-            requestId={requestId}
-            title={t('loadFailureTitle')}
-            description={t('loadFailureDescription')}
+      {failed ? (
+        <PageLoadFailure
+          requestId={requestId}
+          title={t('loadFailureTitle')}
+          description={t('loadFailureDescription')}
+        />
+      ) : (
+        <VirtualMachineEventsProvider enabled={live && !loading}>
+          <Content
+            list={list}
+            accounts={accounts}
+            loading={loading}
           />
-        ) : (
-          <VirtualMachineEventsProvider enabled={live && !loading}>
-            <Content
-              initialList={initialList}
-              accounts={accounts}
-              loading={loading}
-            />
-          </VirtualMachineEventsProvider>
-        )}
-      </PageContent>
-    </StandardPage>
+        </VirtualMachineEventsProvider>
+      )}
+    </VmInventoryPage>
   )
 }

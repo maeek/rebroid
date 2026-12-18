@@ -49,6 +49,19 @@ export function DataGridTime({
   )
 }
 
+/** The cell of a value that does not exist: a muted `--`, read as "No value" by screen readers. */
+export function DataGridEmpty({ className }: { className?: string }) {
+  const t = useTranslations('sharedUi.dataGrid')
+  return (
+    <span
+      aria-label={t('noValue')}
+      className={cn('text-foreground-subtle', className)}
+    >
+      {'--'}
+    </span>
+  )
+}
+
 /** A state as a coloured dot and a word: quieter than a pill, and the colour still carries the tone. */
 export function DataGridStatus({
   tone = 'neutral',

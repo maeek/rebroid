@@ -2,12 +2,12 @@
 
 import { useTranslations } from 'next-intl'
 import { Section } from '@/components/ui/section'
+import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
-import { CompactPageHeader } from '@/shared/ui/page/page-header'
-import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
+import { VmInventoryPage } from '../grid/vm-inventory-page'
 import { CapacityBar } from './capacity-bar'
 import { poolStateTone } from './inventory-model'
 import { VolumesGrid } from './volumes-grid'
@@ -74,39 +74,35 @@ export const VolumesPageClient = ({
 }) => {
   const t = useTranslations('virtualMachines.admin.volumes.page')
   const failed = !loading && !data
+  const refresh = useInventoryRefresh(data)
   return (
-    <StandardPage
-      gridToolbar
-      className='gap-2'
+    <VmInventoryPage
+      section={{ label: t('section'), href: '/virtual-machines/storage-pools' }}
+      title={data?.pool?.name ?? poolUuid ?? t('title')}
+      description={data ? t('description', { host: data.hostName }) : t('title')}
+      refresh={loading ? undefined : refresh}
     >
-      <CompactPageHeader
-        section={{ label: t('section'), href: '/virtual-machines/storage-pools' }}
-        title={data?.pool?.name ?? poolUuid ?? t('title')}
-        description={data ? t('description', { host: data.hostName }) : t('title')}
-      />
-      <PageContent>
-        {failed ? (
-          <PageLoadFailure
-            requestId={requestId}
-            title={t('loadFailureTitle')}
-            description={t('loadFailureDescription')}
-          />
-        ) : (
-          <>
-            {data ? <HostReadStatusNotices hosts={[data.volumes.host]} /> : null}
-            {data?.pool ? (
-              <PoolSection
-                pool={data.pool}
-                hostName={data.hostName}
-              />
-            ) : null}
-            <VolumesGrid
-              volumes={data?.volumes.volumes ?? []}
-              loading={loading}
+      {failed ? (
+        <PageLoadFailure
+          requestId={requestId}
+          title={t('loadFailureTitle')}
+          description={t('loadFailureDescription')}
+        />
+      ) : (
+        <>
+          {data ? <HostReadStatusNotices hosts={[data.volumes.host]} /> : null}
+          {data?.pool ? (
+            <PoolSection
+              pool={data.pool}
+              hostName={data.hostName}
             />
-          </>
-        )}
-      </PageContent>
-    </StandardPage>
+          ) : null}
+          <VolumesGrid
+            volumes={data?.volumes.volumes ?? []}
+            loading={loading}
+          />
+        </>
+      )}
+    </VmInventoryPage>
   )
 }
