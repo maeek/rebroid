@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { upstreamInitHandshake } from '@rebroid/rfb';
 import { createFakeRfbServer } from '@rebroid/rfb/testing';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
@@ -238,6 +239,71 @@ describe('InMemoryLibvirt scripting', () => {
       await expect(
         port.deleteVolume({ ...ref, name: second.name }),
       ).rejects.toMatchObject({ kind: 'InvalidState' });
+    });
+  });
+
+  describe('volume upload', () => {
+    const body = (...parts: string[]) =>
+      Readable.from(parts.map((part) => Buffer.from(part)));
+
+    it('adds a volume of the uploaded size and refuses a taken name or inactive pool', async () => {
+      const fake = build();
+      const [pool] = freshHostSeed('a').pools;
+      const ref = { hostId: 'a', uuid: pool.uuid };
+      const port = fake.storagePoolLifecyclePort;
+
+      await port.uploadVolume(
+        ref,
+        { name: 'new.qcow2', sizeBytes: 6 },
+        body('abc', 'def'),
+      );
+      const volumes = await fake.inventoryPort.listVolumes('a', pool.uuid);
+      expect(
+        volumes.find((volume) => volume.name === 'new.qcow2'),
+      ).toMatchObject({
+        format: 'qcow2',
+        capacityBytes: 6,
+      });
+      await expect(
+        port.uploadVolume(ref, { name: 'new.qcow2', sizeBytes: 1 }, body('a')),
+      ).rejects.toMatchObject({
+        kind: 'InvalidState',
+        reason: 'volume_exists',
+      });
+      await port.deactivate(ref);
+      await expect(
+        port.uploadVolume(ref, { name: 'other.iso', sizeBytes: 1 }, body('a')),
+      ).rejects.toMatchObject({ kind: 'InvalidState' });
+    });
+
+    it('leaves no volume behind when the body is the wrong length or the upload aborts', async () => {
+      const fake = build();
+      const [pool] = freshHostSeed('a').pools;
+      const ref = { hostId: 'a', uuid: pool.uuid };
+      const port = fake.storagePoolLifecyclePort;
+      const before = (await fake.inventoryPort.listVolumes('a', pool.uuid))
+        .length;
+
+      await expect(
+        port.uploadVolume(
+          ref,
+          { name: 'short.img', sizeBytes: 9 },
+          body('abc'),
+        ),
+      ).rejects.toMatchObject({ kind: 'Failed' });
+      const aborted = new AbortController();
+      aborted.abort(new Error('stop'));
+      await expect(
+        port.uploadVolume(
+          ref,
+          { name: 'stop.img', sizeBytes: 3 },
+          body('abc'),
+          aborted.signal,
+        ),
+      ).rejects.toBeDefined();
+      expect(await fake.inventoryPort.listVolumes('a', pool.uuid)).toHaveLength(
+        before,
+      );
     });
   });
 

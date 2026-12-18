@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconCopy, IconTrash } from '@tabler/icons-react'
+import { IconCopy, IconTrash, IconUpload } from '@tabler/icons-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
@@ -17,6 +17,7 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { vmGridPrimaryCell } from '../grid/vm-grid-cells'
 import { sortInventory } from './inventory-model'
+import { UploadVolumeDialog } from './upload-volume-dialog'
 import { DeleteVolumesDialog, useCopyVolumePath, type VolumePool, type VolumeUsers } from './volume-actions'
 import type { VirtualMachineVolumeList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
@@ -102,6 +103,7 @@ export const VolumesGrid = ({
   const copyPath = useCopyVolumePath(pool ?? { path: null })
   const canCopy = pool?.path != null
   const manageable = pool != null
+  const [uploading, setUploading] = useState(false)
 
   const columns = useMemo<DataGridColumnDef<VolumeRow>[]>(() => {
     const size = (bytes: number | null) =>
@@ -165,6 +167,19 @@ export const VolumesGrid = ({
           onSubmit: setSearch
         }}
         disabled={loading}
+        actions={
+          pool ? (
+            <Button
+              type='button'
+              variant='outline'
+              disabled={loading || pool.state === 'inactive'}
+              onClick={() => setUploading(true)}
+            >
+              <IconUpload className='size-4' />
+              {tActions('upload')}
+            </Button>
+          ) : undefined
+        }
         filter={{
           title: t('filterTitle'),
           content: (
@@ -277,6 +292,13 @@ export const VolumesGrid = ({
           }
         />
       </DataGridWorkspace>
+      {pool ? (
+        <UploadVolumeDialog
+          open={uploading}
+          pool={pool}
+          onOpenChange={setUploading}
+        />
+      ) : null}
       {pool ? (
         <DeleteVolumesDialog
           pool={pool}

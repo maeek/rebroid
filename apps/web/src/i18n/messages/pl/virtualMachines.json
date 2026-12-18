@@ -715,7 +715,8 @@
         "copyFailed": "Nie udało się skopiować ścieżki",
         "bulkDelete": "Usuń zaznaczone: {count}",
         "rowCopy": "Kopiuj ścieżkę {name}",
-        "rowDelete": "Usuń {name}"
+        "rowDelete": "Usuń {name}",
+        "upload": "Wyślij obraz"
       },
       "delete": {
         "title": "{count, plural, one {Usunąć {name}?} few {Usunąć # woluminy?} other {Usunąć # woluminów?}}",
@@ -727,6 +728,39 @@
         "done": "{count, plural, one {Usunięto wolumin} few {Usunięto # woluminy} other {Usunięto # woluminów}}",
         "failed": "Nie udało się usunąć woluminu",
         "partial": "Usunięto: {done}, niepowodzenia: {failed}"
+      },
+      "upload": {
+        "title": "Wyślij obraz",
+        "description": "Dodaje plik obrazu do puli {pool} jako nowy wolumin.",
+        "file": "Plik obrazu",
+        "fileDescription": "Plik qcow2, raw, img lub iso, do {size}.",
+        "name": "Nazwa woluminu",
+        "nameDescription": "Kończy się na .qcow2, .raw, .img lub .iso. Format woluminu wynika z rozszerzenia.",
+        "uploading": "Wysyłanie…",
+        "progress": "Postęp wysyłania obrazu",
+        "pending": "Wysyłanie…",
+        "submit": "Wyślij",
+        "cancelUpload": "Anuluj wysyłanie",
+        "done": "Wysłano {name}",
+        "canceled": "Anulowano wysyłanie. Niepełny wolumin został usunięty.",
+        "errors": {
+          "nameRequired": "Podaj nazwę woluminu.",
+          "nameInvalid": "Użyj liter, cyfr, kropek, podkreśleń i myślników, zaczynając od litery lub cyfry (maksymalnie 128).",
+          "extensionInvalid": "Nazwa musi kończyć się na .qcow2, .raw, .img lub .iso.",
+          "tooLarge": "Plik jest większy, niż pozwala wysyłanie.",
+          "empty": "Plik jest pusty."
+        },
+        "failures": {
+          "forbidden": "Nie możesz wysyłać obrazów. Zaloguj się ponownie jako administrator platformy.",
+          "exists": "Wolumin o tej nazwie już istnieje w puli.",
+          "inactive": "Pula nie jest aktywna. Aktywuj ją i wyślij ponownie.",
+          "noSpace": "W puli nie ma dość wolnego miejsca na ten obraz.",
+          "tooLarge": "Plik jest większy, niż pozwala wysyłanie.",
+          "invalid": "Wysyłanie zostało odrzucone. Sprawdź nazwę i plik.",
+          "notFound": "Puli nie ma już na hoście.",
+          "unavailable": "Host jest nieosiągalny. Spróbuj ponownie, gdy będzie połączony.",
+          "failed": "Nie udało się wysłać obrazu. Niepełny wolumin został usunięty."
+        }
       }
     }
   },

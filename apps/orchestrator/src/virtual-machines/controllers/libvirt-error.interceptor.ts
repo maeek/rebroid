@@ -11,7 +11,7 @@ import {
   type LibvirtErrorKind,
 } from '../../libvirt/contracts/libvirt-error';
 
-const statusOf: Readonly<Record<LibvirtErrorKind, number>> = {
+export const statusOf: Readonly<Record<LibvirtErrorKind, number>> = {
   NotFound: 404,
   InvalidState: 409,
   Unsupported: 422,
@@ -22,7 +22,7 @@ const statusOf: Readonly<Record<LibvirtErrorKind, number>> = {
   Failed: 502,
 };
 
-const codeOf: Readonly<Record<LibvirtErrorKind, string>> = {
+export const codeOf: Readonly<Record<LibvirtErrorKind, string>> = {
   NotFound: 'not_found',
   InvalidState: 'invalid_state',
   Unsupported: 'unsupported',

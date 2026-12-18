@@ -1,3 +1,4 @@
+import type { Readable } from 'node:stream';
 import type { HostId } from './libvirt-host';
 
 /** Injection token for the storage pool lifecycle port. The adapter binds it with `useExisting`. */
@@ -42,6 +43,42 @@ export interface StorageVolumeRef extends StoragePoolRef {
   name: string;
 }
 
+/** The image formats an upload can create, by the file extension of the volume name. */
+export const VOLUME_UPLOAD_FORMATS = ['qcow2', 'raw', 'iso'] as const;
+export type VolumeUploadFormat = (typeof VOLUME_UPLOAD_FORMATS)[number];
+
+const uploadExtensions: Readonly<Record<string, VolumeUploadFormat>> = {
+  qcow2: 'qcow2',
+  raw: 'raw',
+  img: 'raw',
+  iso: 'iso',
+};
+
+/** A volume name Rebroid creates: a letter or digit first, then letters, digits, `.`, `_` and `-`, at most 128 characters. */
+export const VOLUME_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+/** The largest image an upload accepts: 512 GiB. */
+export const MAX_VOLUME_UPLOAD_BYTES = 512 * 1024 ** 3;
+
+/**
+ * The format of an uploaded volume, from its name: `.qcow2`, `.raw` and
+ * `.img` (raw) or `.iso`. Null for a name that is unsafe or has another
+ * extension.
+ */
+export const volumeUploadFormat = (name: string): VolumeUploadFormat | null => {
+  if (!VOLUME_NAME_PATTERN.test(name) || name.includes('..')) return null;
+  const extension = name.slice(name.lastIndexOf('.') + 1).toLowerCase();
+  return name.includes('.') ? (uploadExtensions[extension] ?? null) : null;
+};
+
+/** A volume to create and fill from an upload. */
+export interface VolumeUploadSpec {
+  /** A name `volumeUploadFormat` accepts. */
+  name: string;
+  /** The exact byte length of the body; it becomes the volume's capacity. */
+  sizeBytes: number;
+}
+
 /**
  * Changes a storage pool. Every method fails with a `LibvirtAdapterError`:
  * `NotFound` for an unknown host or pool, `InvalidState` when the pool's state
@@ -82,4 +119,19 @@ export interface LibvirtStoragePoolLifecyclePort {
    * (`InvalidState` otherwise); `NotFound` for an unknown volume.
    */
   deleteVolume(ref: StorageVolumeRef, signal?: AbortSignal): Promise<void>;
+  /**
+   * Creates a volume of the spec's name and capacity in an active pool and
+   * streams `body` into it, on a connection of its own so the transfer never
+   * holds a pooled call. The body is never buffered whole. A name the pool
+   * already uses is `InvalidState`, as is an inactive pool; an unknown pool
+   * is `NotFound`. When the upload fails or `signal` aborts, the partial
+   * volume is deleted again (best effort). Has no deadline of its own: the
+   * caller's signal ends it.
+   */
+  uploadVolume(
+    ref: StoragePoolRef,
+    spec: VolumeUploadSpec,
+    body: Readable,
+    signal?: AbortSignal,
+  ): Promise<void>;
 }

@@ -45,6 +45,7 @@ import { MachineClaim } from './persistence/machine-claim.entity';
 import { MachineClaimRepository } from './persistence/machine-claim.repository';
 import { MachineMetadata } from './persistence/machine-metadata.entity';
 import { MachineMetadataRepository } from './persistence/machine-metadata.repository';
+import { VolumeUploadAuthorizationService } from './transfer/volume-upload-authorization.service';
 import { VirtualMachineEventStreamService } from './stream/virtual-machine-event-stream.service';
 
 /** Virtual machines on libvirt hosts, behind `feature.virtual-machines`. */
@@ -92,6 +93,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     { provide: MACHINE_ACTION_JOURNAL, useExisting: MachineActivityRecorder },
     VirtualMachineLifecycleService,
     StoragePoolLifecycleService,
+    VolumeUploadAuthorizationService,
     NetworkActionsService,
     VmConsoleService,
     VirtualMachinePowerScheduledTaskActions,

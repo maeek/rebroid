@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Duplex } from 'node:stream';
+import type { Duplex, Readable } from 'node:stream';
 import { authenticateVnc } from '../console/vnc-security';
 import { deriveConsoleInfo, vdagentSupported } from '../console/console-info';
 import { isUnderDirs } from '../console/console-sockets';
@@ -29,9 +29,10 @@ import type { HostResources } from '../contracts/libvirt-host-resources';
 import type { MachineStats } from '../contracts/libvirt-machine-stats';
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
 import type { LibvirtMachineLifecyclePort } from '../contracts/libvirt-machine-lifecycle.port';
-import type {
-  LibvirtStoragePoolLifecyclePort,
-  StoragePoolRef,
+import {
+  type LibvirtStoragePoolLifecyclePort,
+  type StoragePoolRef,
+  volumeUploadFormat,
 } from '../contracts/libvirt-storage-pool-lifecycle.port';
 import type {
   MachineDetail,
@@ -105,7 +106,8 @@ export type InMemoryLibvirtCall =
   | 'deactivatePool'
   | 'setPoolAutostart'
   | 'removePool'
-  | 'deleteVolume';
+  | 'deleteVolume'
+  | 'uploadVolume';
 
 /** A machine's console: what the running machine has and what its next start will have. */
 interface StoredConsole {
@@ -944,6 +946,62 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
           pool.summary.availableBytes += volume.allocationBytes ?? 0;
           this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'config');
         }),
+      uploadVolume: async (ref, spec, body, signal) => {
+        const format = volumeUploadFormat(spec.name);
+        if (!format) throw new LibvirtAdapterError('Unsupported');
+        const host = await this.#read(
+          'uploadVolume',
+          ref.hostId,
+          ref.uuid,
+          signal,
+        );
+        const pool = host.pools.get(ref.uuid);
+        if (!pool) throw new LibvirtAdapterError('NotFound');
+        if (pool.summary.state === 'inactive') {
+          throw new LibvirtAdapterError('InvalidState');
+        }
+        if (pool.volumes.some((volume) => volume.name === spec.name)) {
+          throw new LibvirtAdapterError(
+            'InvalidState',
+            undefined,
+            'volume_exists',
+          );
+        }
+        const volume: VolumeSummary = {
+          hostId: ref.hostId,
+          poolUuid: ref.uuid,
+          name: spec.name,
+          format,
+          capacityBytes: spec.sizeBytes,
+          allocationBytes: 0,
+        };
+        pool.volumes.push(volume);
+        try {
+          let received = 0;
+          for await (const chunk of body as Readable) {
+            signal?.throwIfAborted();
+            received += (chunk as Buffer).length;
+            if (received > spec.sizeBytes) {
+              throw new LibvirtAdapterError('Failed');
+            }
+          }
+          signal?.throwIfAborted();
+          if (received !== spec.sizeBytes) {
+            throw new LibvirtAdapterError('Failed');
+          }
+        } catch (error) {
+          const index = pool.volumes.indexOf(volume);
+          if (index >= 0) pool.volumes.splice(index, 1);
+          throw signal?.aborted ? signal.reason : error;
+        }
+        volume.allocationBytes = spec.sizeBytes;
+        pool.summary.allocationBytes += spec.sizeBytes;
+        pool.summary.availableBytes = Math.max(
+          0,
+          pool.summary.availableBytes - spec.sizeBytes,
+        );
+        this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'config');
+      },
     };
   }
 

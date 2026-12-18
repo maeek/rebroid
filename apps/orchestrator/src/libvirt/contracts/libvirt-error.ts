@@ -44,7 +44,12 @@ export class LibvirtAdapterError extends Error {
  * `console_forwarding_refused` (`Denied`): the host's sshd refused the
  * Unix-socket channel a console needs. `console_auth_unsupported`
  * (`Unsupported`): the machine's VNC server asks for a security type other
- * than None or VNC Authentication.
+ * than None or VNC Authentication. `insufficient_space` (`InvalidState`): the
+ * pool has less free space than an upload needs. `volume_exists`
+ * (`InvalidState`): the pool already has a volume of that name.
  */
 export type LibvirtErrorReason =
-  'console_forwarding_refused' | 'console_auth_unsupported';
+  | 'console_forwarding_refused'
+  | 'console_auth_unsupported'
+  | 'insufficient_space'
+  | 'volume_exists';

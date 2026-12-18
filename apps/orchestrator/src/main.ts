@@ -5,6 +5,9 @@ import { AppModule } from './app.module';
 import { BACKUP_SETUP_ELIGIBILITY } from './backups/contracts/backup-setup-eligibility.port';
 import { BackupFilesService } from './backups/files/backup-files.service';
 import { BackupTransferAuthorizationService } from './backups/transfer/backup-transfer-authorization.service';
+import { StoragePoolLifecycleService } from './virtual-machines/lifecycle/storage-pool-lifecycle.service';
+import { VolumeUploadAuthorizationService } from './virtual-machines/transfer/volume-upload-authorization.service';
+import { registerVolumeUploadRoutes } from './virtual-machines/transfer/volume-upload-routes';
 import { registerBackupTransferRoutes } from './backups/transfer/backup-transfer-routes';
 import { INSTANCE_ADMISSION } from './instance-admission/contracts/instance-admission.port';
 import { OrchestratorErrorResponseDto } from './common/errors/error-response.dto';
@@ -102,6 +105,10 @@ async function bootstrap() {
     files: app.get(BackupFilesService),
     admission: app.get(INSTANCE_ADMISSION),
     setupEligibility: app.get(BACKUP_SETUP_ELIGIBILITY),
+  });
+  await registerVolumeUploadRoutes(fastify, {
+    authorization: app.get(VolumeUploadAuthorizationService),
+    pools: app.get(StoragePoolLifecycleService),
   });
   app.enableShutdownHooks();
 
