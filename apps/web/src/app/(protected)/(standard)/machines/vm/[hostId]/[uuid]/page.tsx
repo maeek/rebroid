@@ -16,6 +16,7 @@ export default async function VirtualMachinePage({
     <VirtualMachinePageEntry
       hostId={hostId}
       uuid={uuid}
+      routeView='overview'
       search={search}
       renderActivity={activity => <ActivityEventsTable {...activity} />}
     />

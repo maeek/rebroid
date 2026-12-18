@@ -262,37 +262,81 @@ export const MachineConsoleSection = ({
   )
 }
 
-/** Disks, interfaces and graphics, then the domain XML in the read-only viewer. */
-export const MachineHardwareSections = ({ machine, xml }: { machine: Machine; xml: RawMachineXml }) => {
+/** Disks, interfaces and graphics. */
+export const MachineHardwareSection = ({ machine }: { machine: Machine }) => <HardwareSection machine={machine} />
+
+/** The domain XML in the read-only viewer. */
+export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
   const tMachine = useTranslations('virtualMachines.admin.machine')
   const tXml = useTranslations('virtualMachines.admin.machine.xml')
+  return 'xml' in xml ? (
+    <CodeViewer
+      title={tXml('title')}
+      formatLabel={tXml('format')}
+      output={xml.xml.xml}
+    />
+  ) : (
+    <Section
+      surface='panel'
+      title={tMachine('sections.xml')}
+    >
+      <Notice
+        tone={'failed' in xml ? 'warning' : 'info'}
+        title={'failed' in xml ? tXml('unavailableTitle') : tXml('needsPermission')}
+        description={'failed' in xml ? tXml('unavailableDescription') : undefined}
+      />
+    </Section>
+  )
+}
+
+/** The editable parts of a machine: its details and autostart. Devices and sizing arrive with the hardware editors. */
+export const MachineEditSections = ({
+  runner,
+  machine,
+  host,
+  abilities,
+  onEdit
+}: {
+  runner: VirtualMachineActionRunner
+  machine: Pick<Machine, 'hostId' | 'uuid' | 'autostart'>
+  host: HostReadStatus
+  abilities: VirtualMachineAbilities
+  onEdit: () => void
+}) => {
+  const t = useTranslations('virtualMachines.machine.edit')
   return (
     <>
-      <HardwareSection machine={machine} />
-      {'xml' in xml ? (
-        <CodeViewer
-          title={tXml('title')}
-          formatLabel={tXml('format')}
-          output={xml.xml.xml}
-        />
-      ) : (
+      {abilities.editDetails ? (
         <Section
           surface='panel'
-          title={tMachine('sections.xml')}
-        >
-          <Notice
-            tone={'failed' in xml ? 'warning' : 'info'}
-            title={'failed' in xml ? tXml('unavailableTitle') : tXml('needsPermission')}
-            description={'failed' in xml ? tXml('unavailableDescription') : undefined}
-          />
-        </Section>
-      )}
+          title={t('detailsTitle')}
+          description={t('detailsDescription')}
+          actions={
+            <Button
+              size='sm'
+              variant='outline'
+              onClick={onEdit}
+            >
+              <IconEdit className='size-4' />
+              {t('detailsAction')}
+            </Button>
+          }
+        />
+      ) : null}
+      {abilities.changeAutostart ? (
+        <MachineSettingsSection
+          runner={runner}
+          machine={machine}
+          host={host}
+          abilities={abilities}
+        />
+      ) : null}
     </>
   )
 }
 
 /** Autostart: whether the machine starts with its host. */
-export const MachineSettingsSection = ({
+const MachineSettingsSection = ({
   runner,
   machine,
   host,

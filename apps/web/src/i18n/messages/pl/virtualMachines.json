@@ -895,9 +895,10 @@
     "views": {
       "overview": "Przegląd",
       "console": "Konsola",
+      "xml": "XML",
       "hardware": "Sprzęt",
-      "activity": "Aktywność",
-      "settings": "Ustawienia"
+      "edit": "Edytuj",
+      "activity": "Aktywność"
     },
     "viewUnavailable": "Ta sekcja nie jest dostępna dla tej maszyny.",
     "noConsole": {
@@ -964,6 +965,11 @@
       "title": "Ustawienia",
       "autostart": "Autostart",
       "autostartDescription": "Uruchamiaj maszynę, gdy startuje jej host."
+    },
+    "edit": {
+      "detailsTitle": "Szczegóły maszyny",
+      "detailsDescription": "Nazwa, tagi i notatka.",
+      "detailsAction": "Edytuj szczegóły"
     }
   }
 }

@@ -35,9 +35,10 @@ import { MachineLayout, type MachineIdentity } from './machine-layout'
 import { MachinePowerMenu } from './machine-power-menu'
 import {
   MachineConsoleSection,
-  MachineHardwareSections,
+  MachineEditSections,
+  MachineHardwareSection,
   MachineOverviewSection,
-  MachineSettingsSection
+  MachineXmlSection
 } from './machine-sections'
 import { useLiveMachine } from './use-live-machine'
 import type { RawMachineXml } from '../admin/raw-machine-model'
@@ -215,19 +216,16 @@ const Content = ({
             initial={detail.console}
           />
         ) : null}
-        {view === 'hardware' ? (
-          <MachineHardwareSections
-            machine={machine}
-            xml={xml}
-          />
-        ) : null}
+        {view === 'xml' ? <MachineXmlSection xml={xml} /> : null}
+        {view === 'hardware' ? <MachineHardwareSection machine={machine} /> : null}
         {view === 'activity' ? activity : null}
-        {view === 'settings' ? (
-          <MachineSettingsSection
+        {view === 'edit' ? (
+          <MachineEditSections
             runner={runner}
             machine={machine}
             host={host}
             abilities={abilities}
+            onEdit={() => setEditing(true)}
           />
         ) : null}
       </MachineLayout>
