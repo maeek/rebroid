@@ -41,3 +41,9 @@ export interface NetworkSummary {
   ipRanges: NetworkIpRange[];
   warning?: InventoryWarning;
 }
+
+/** Names one network on one host. */
+export interface NetworkRef {
+  hostId: HostId;
+  uuid: string;
+}

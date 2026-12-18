@@ -86,6 +86,37 @@ export const readNetworks = async (hostIdParam: string) => {
   return client.listNetworks(caller, hostId(hostIdParam))
 }
 
+export const readNetworkXml = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  return client.getNetworkXml(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid network.'))
+}
+
+const attachmentReadConcurrency = 6
+
+/**
+ * The machines of a host with an interface on the named network. libvirt lists a machine's interfaces only in its
+ * detail, so this reads each machine of the host; one that cannot be read is left out.
+ */
+export const readNetworkMachines = async (hostIdParam: string, networkName: string) => {
+  const { caller } = await authorizeVirtualMachines('admin')
+  const host = hostId(hostIdParam)
+  const { machines } = await client.listMachines(caller)
+  const onHost = machines.filter(machine => machine.hostId === host)
+  const attached: typeof onHost = []
+  for (let start = 0; start < onHost.length; start += attachmentReadConcurrency) {
+    const batch = onHost.slice(start, start + attachmentReadConcurrency)
+    const details = await Promise.all(
+      batch.map(machine => client.getMachine(caller, host, machine.uuid).catch(() => null))
+    )
+    batch.forEach((machine, index) => {
+      const interfaces = details[index]?.machine.interfaces ?? []
+      if (interfaces.some(nic => nic.attachment.kind === 'network' && nic.attachment.network === networkName))
+        attached.push(machine)
+    })
+  }
+  return attached
+}
+
 export const readStoragePools = async (hostIdParam: string) => {
   const { caller } = await authorizeVirtualMachines('admin')
   return client.listStoragePools(caller, hostId(hostIdParam))

@@ -1,7 +1,12 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { IconPlayerPlayFilled, IconPlayerStopFilled, IconToggleLeft, IconToggleRight } from '@tabler/icons-react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
+import { ContextMenuItem } from '@/components/ui/context-menu'
+import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { DataGrid } from '@/shared/ui/data-grid/data-grid'
 import { DataGridEmpty } from '@/shared/ui/data-grid/data-grid-cells'
@@ -9,19 +14,25 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
-import { vmGridPrimaryCell, VmStateStatus } from '../grid/vm-grid-cells'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
+import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import { allHosts, hostNameOf, sortInventory, type HostRead } from './inventory-model'
+import {
+  networkBulkTargets,
+  networkDhcpRanges,
+  networkHref,
+  networkKey,
+  networkPowerAction,
+  networkRangeAddress,
+  networkStateTone
+} from './network-model'
+import { StopNetworksDialog } from './network-stop-dialog'
+import { useNetworkActions } from './use-network-actions'
 import type { VirtualMachineNetworkList } from '@/shared/contracts/virtual-machines'
 import type { DataGridColumnDef } from '@/shared/ui/data-grid/data-grid-features'
 import type { SortingState } from '@tanstack/react-table'
 
 export type NetworkRow = VirtualMachineNetworkList['networks'][number]
-
-const addressOf = (range: NetworkRow['ipRanges'][number]) =>
-  range.prefix === null ? range.address : `${range.address}/${range.prefix}`
-
-const dhcpOf = (network: NetworkRow) =>
-  network.ipRanges.flatMap(range => range.dhcpRanges.map(dhcp => `${dhcp.start} – ${dhcp.end}`))
 
 const lines = (values: string[]) =>
   values.length === 0 ? (
@@ -42,7 +53,7 @@ const lines = (values: string[]) =>
     </span>
   )
 
-/** Every libvirt network on every host that answered. Read-only. */
+/** Every libvirt network on every host that answered. A row opens the network; networks start and stop here. */
 export const NetworksGrid = ({
   reads,
   initialHost = allHosts,
@@ -57,6 +68,9 @@ export const NetworksGrid = ({
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
   const [host, setHost] = useState(initialHost)
+  const router = useRouter()
+  const actions = useNetworkActions()
+  const [pendingStop, setPendingStop] = useState<readonly NetworkRow[] | null>(null)
   const networks = useMemo(() => reads.flatMap(read => read.list?.networks ?? []), [reads])
   const filtered = useMemo(
     () => (host === allHosts ? networks : networks.filter(network => network.hostId === host)),
@@ -74,7 +88,7 @@ export const NetworksGrid = ({
         hostNameOf(reads, network.hostId),
         network.bridge,
         network.forward,
-        ...network.ipRanges.map(addressOf)
+        ...network.ipRanges.map(networkRangeAddress)
       ]
         .filter(Boolean)
         .join(' ')
@@ -101,6 +115,22 @@ export const NetworksGrid = ({
       ),
     [rows, sorting, reads]
   )
+
+  const selection = useRowSelection(useMemo(() => sorted.map(network => ({ id: networkKey(network) })), [sorted]))
+  const selected = useMemo(
+    () => sorted.filter(network => selection.selectedIds.has(networkKey(network))),
+    [sorted, selection.selectedIds]
+  )
+  const bulk = networkBulkTargets(selected)
+  const working = actions.busy.size > 0
+  const start = (targets: readonly NetworkRow[]) => void actions.run(targets, 'start')
+  const confirmStop = () => {
+    if (!pendingStop) return
+    void actions.run(pendingStop, 'stop').then(() => {
+      selection.deselect(new Set(pendingStop.map(networkKey)))
+      setPendingStop(null)
+    })
+  }
 
   const columns = useMemo<DataGridColumnDef<NetworkRow>[]>(
     () => [
@@ -145,21 +175,21 @@ export const NetworksGrid = ({
       },
       {
         id: 'ranges',
-        accessorFn: network => network.ipRanges.map(addressOf).join(' '),
+        accessorFn: network => network.ipRanges.map(networkRangeAddress).join(' '),
         header: t('columns.ranges'),
         size: 160,
         enableSorting: false,
         meta: { mobile: 'hidden', label: t('columns.ranges'), skeleton: { kind: 'text', width: 'w-28' } },
-        cell: ({ row }) => lines(row.original.ipRanges.map(addressOf))
+        cell: ({ row }) => lines(row.original.ipRanges.map(networkRangeAddress))
       },
       {
         id: 'dhcp',
-        accessorFn: network => dhcpOf(network).join(' '),
+        accessorFn: network => networkDhcpRanges(network).join(' '),
         header: t('columns.dhcp'),
         size: 210,
         enableSorting: false,
         meta: { mobile: 'hidden', label: t('columns.dhcp'), skeleton: { kind: 'text', width: 'w-32' } },
-        cell: ({ row }) => lines(dhcpOf(row.original))
+        cell: ({ row }) => lines(networkDhcpRanges(row.original))
       },
       {
         id: 'state',
@@ -175,7 +205,7 @@ export const NetworksGrid = ({
         },
         cell: ({ row }) => (
           <VmStateStatus
-            tone={row.original.state === 'active' ? 'success' : 'neutral'}
+            tone={networkStateTone(row.original.state)}
             label={t(`state.${row.original.state}`)}
           />
         )
@@ -197,67 +227,169 @@ export const NetworksGrid = ({
   )
 
   return (
-    <Section
-      surface='plain'
-      aria-label={t('label')}
-    >
-      <DataGridWorkspace
-        search={{
-          value: searchDraft,
-          applied: search,
-          scope: 'resources',
-          placeholder: t('searchPlaceholder'),
-          items: searchItems,
-          onChange: setSearchDraft,
-          onSubmit: setSearch
-        }}
-        disabled={loading}
-        filter={{
-          title: t('filterTitle'),
-          content: (
-            <DataGridFilterSelect
-              label={t('filters.host')}
-              value={host}
-              onChange={setHost}
-              allLabel={t('filters.anyHost')}
-              options={reads.map(read => ({ value: read.hostId, label: read.name }))}
-            />
-          ),
-          active: dataGridFilterChips([
-            {
-              id: 'host',
-              label: t('filters.host'),
-              value: host,
-              valueLabel: hostNameOf(reads, host),
-              onClear: () => setHost(allHosts)
-            }
-          ]),
-          onReset: () => setHost(allHosts)
-        }}
+    <>
+      <Section
+        surface='plain'
+        aria-label={t('label')}
       >
-        <DataGrid
-          loading={loading}
-          columns={columns}
-          data={sorted}
-          fillPage
-          focusRow={focusRow}
-          getRowId={network => `${network.hostId}/${network.uuid}`}
-          sorting={sorting}
-          onSortingChange={updater =>
-            setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
-          }
-          minWidth='62rem'
-          unfilteredCount={networks.length}
-          emptyState={
-            <DataGridEmptyState
-              artwork='inventory'
-              artworkSize='page'
-              title={t('emptyTitle')}
-              description={t('emptyDescription')}
-            />
-          }
-        />
-      </DataGridWorkspace>
-    </Section>
+        <DataGridWorkspace
+          search={{
+            value: searchDraft,
+            applied: search,
+            scope: 'resources',
+            placeholder: t('searchPlaceholder'),
+            items: searchItems,
+            onChange: setSearchDraft,
+            onSubmit: setSearch
+          }}
+          disabled={loading}
+          selection={{
+            count: selected.length,
+            actions: (
+              <>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  disabled={working || bulk.start.length === 0}
+                  onClick={() => start(bulk.start)}
+                >
+                  {t('startSelected')}
+                </Button>
+                <Button
+                  type='button'
+                  variant='ghost'
+                  disabled={working || bulk.stop.length === 0}
+                  onClick={() => setPendingStop(bulk.stop)}
+                >
+                  {t('stopSelected')}
+                </Button>
+              </>
+            )
+          }}
+          filter={{
+            title: t('filterTitle'),
+            content: (
+              <DataGridFilterSelect
+                label={t('filters.host')}
+                value={host}
+                onChange={setHost}
+                allLabel={t('filters.anyHost')}
+                options={reads.map(read => ({ value: read.hostId, label: read.name }))}
+              />
+            ),
+            active: dataGridFilterChips([
+              {
+                id: 'host',
+                label: t('filters.host'),
+                value: host,
+                valueLabel: hostNameOf(reads, host),
+                onClear: () => setHost(allHosts)
+              }
+            ]),
+            onReset: () => setHost(allHosts)
+          }}
+        >
+          <DataGrid
+            loading={loading}
+            columns={columns}
+            data={sorted}
+            fillPage
+            focusRow={focusRow}
+            getRowId={network => `${network.hostId}/${network.uuid}`}
+            sorting={sorting}
+            onSortingChange={updater =>
+              setSorting(current => (typeof updater === 'function' ? updater(current) : updater))
+            }
+            minWidth='62rem'
+            selection={{
+              selectAllLimit: 100,
+              selectedIds: selection.selectedIds,
+              onSelectedIdsChange: selection.setSelectedIds
+            }}
+            rowActivation={{
+              getLabel: network => t('rowOpen', { name: network.name }),
+              onActivate: network => router.push(networkHref(network))
+            }}
+            rowQuickAction={({ original: network }) => {
+              const stopping = networkPowerAction(network) === 'stop'
+              return (
+                <RowActionButton
+                  label={t(stopping ? 'stopNetwork' : 'startNetwork', { name: network.name })}
+                  disabled={working}
+                  onClick={() => (stopping ? setPendingStop([network]) : start([network]))}
+                >
+                  {stopping ? <IconPlayerStopFilled className='size-4' /> : <IconPlayerPlayFilled className='size-4' />}
+                </RowActionButton>
+              )
+            }}
+            rowContextMenu={({ original: network }) => {
+              const inBulk = selection.selectedIds.has(networkKey(network)) && selected.length > 1
+              const stopping = networkPowerAction(network) === 'stop'
+              return (
+                <>
+                  {inBulk ? (
+                    <>
+                      <ContextMenuItem
+                        disabled={working || bulk.start.length === 0}
+                        onSelect={() => start(bulk.start)}
+                      >
+                        <IconPlayerPlayFilled className='size-4' />
+                        {t('startSelectedCount', { count: bulk.start.length })}
+                      </ContextMenuItem>
+                      <ContextMenuItem
+                        disabled={working || bulk.stop.length === 0}
+                        onSelect={() => setPendingStop(bulk.stop)}
+                      >
+                        <IconPlayerStopFilled className='size-4' />
+                        {t('stopSelectedCount', { count: bulk.stop.length })}
+                      </ContextMenuItem>
+                    </>
+                  ) : null}
+                  <VmOpenMenuItem
+                    label={t('rowOpen', { name: network.name })}
+                    href={networkHref(network)}
+                  />
+                  <ContextMenuItem
+                    disabled={working}
+                    onSelect={() => (stopping ? setPendingStop([network]) : start([network]))}
+                  >
+                    {stopping ? (
+                      <IconPlayerStopFilled className='size-4' />
+                    ) : (
+                      <IconPlayerPlayFilled className='size-4' />
+                    )}
+                    {t(stopping ? 'stop' : 'start')}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    disabled={working}
+                    onSelect={() => void actions.setAutostart(network, !network.autostart)}
+                  >
+                    {network.autostart ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
+                    {t(network.autostart ? 'autostartOff' : 'autostartOn')}
+                  </ContextMenuItem>
+                </>
+              )
+            }}
+            unfilteredCount={networks.length}
+            emptyState={
+              <DataGridEmptyState
+                artwork='inventory'
+                artworkSize='page'
+                title={t('emptyTitle')}
+                description={t('emptyDescription')}
+              />
+            }
+          />
+        </DataGridWorkspace>
+      </Section>
+      <StopNetworksDialog
+        networks={pendingStop}
+        pending={working}
+        onConfirm={confirmStop}
+        onOpenChange={open => {
+          if (!open) setPendingStop(null)
+        }}
+      />
+    </>
   )
 }

@@ -21,7 +21,7 @@ import {
   type MachineDetail,
   type MachineSummary,
 } from '../contracts/libvirt-machine';
-import type { NetworkSummary } from '../contracts/libvirt-network';
+import type { NetworkRef, NetworkSummary } from '../contracts/libvirt-network';
 import type {
   StoragePoolState,
   StoragePoolSummary,
@@ -214,6 +214,25 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
         );
         const { xml } = await client.domainGetXmlDesc(
           { dom, flags: NO_XML_FLAGS },
+          { signal: callSignal },
+        );
+        return xml;
+      },
+    );
+  }
+
+  async getNetworkXml(ref: NetworkRef, signal?: AbortSignal): Promise<string> {
+    const uuid = uuidBytes(ref.uuid);
+    return await this.registry.call(
+      ref.hostId,
+      { procedure: 'networkGetXmlDesc', ...READ, signal },
+      async (client, callSignal) => {
+        const { net } = await client.networkLookupByUuid(
+          { uuid },
+          { signal: callSignal },
+        );
+        const { xml } = await client.networkGetXmlDesc(
+          { net, flags: NO_XML_FLAGS },
           { signal: callSignal },
         );
         return xml;

@@ -366,7 +366,78 @@
           "inactive": "Inactive"
         },
         "yes": "Yes",
-        "no": "No"
+        "no": "No",
+        "rowOpen": "Open {name}",
+        "startSelected": "Start selected",
+        "stopSelected": "Stop selected",
+        "startSelectedCount": "Start {count, plural, one {# network} other {# networks}}",
+        "stopSelectedCount": "Stop {count, plural, one {# network} other {# networks}}",
+        "startNetwork": "Start {name}",
+        "stopNetwork": "Stop {name}",
+        "start": "Start",
+        "stop": "Stop",
+        "autostartOn": "Turn on autostart",
+        "autostartOff": "Turn off autostart"
+      },
+      "action": {
+        "failure": {
+          "start": "Could not start the network",
+          "stop": "Could not stop the network",
+          "autostart": "Could not change autostart"
+        },
+        "done": {
+          "start": "{name} started",
+          "stop": "{name} stopped",
+          "autostartOn": "Autostart turned on for {name}",
+          "autostartOff": "Autostart turned off for {name}"
+        },
+        "bulkDone": {
+          "start": "Networks started",
+          "stop": "Networks stopped"
+        },
+        "bulkFailed": {
+          "start": "Some networks could not be started",
+          "stop": "Some networks could not be stopped"
+        }
+      },
+      "stop": {
+        "title": "Stop {name}?",
+        "bulkTitle": "Stop {count, plural, one {# network} other {# networks}}?",
+        "description": "Machines attached to a stopped network lose their connection until the network starts again.",
+        "confirm": "Stop network",
+        "bulkConfirm": "Stop {count, plural, one {# network} other {# networks}}",
+        "stopping": "Stopping"
+      },
+      "detail": {
+        "section": "Networks",
+        "description": "Libvirt network on {host}.",
+        "overview": "Network",
+        "name": "Name",
+        "uuid": "UUID",
+        "autostartBadge": "Autostart",
+        "warningTitle": "Some details could not be read",
+        "addressing": "Addressing",
+        "address": "Address",
+        "addressNumbered": "Address {number}",
+        "ipRanges": "IP ranges",
+        "family": {
+          "ipv4": "IPv4",
+          "ipv6": "IPv6"
+        },
+        "dhcp": "DHCP range",
+        "noDhcp": "No DHCP",
+        "attached": "Attached machines",
+        "attachedCount": "{count, plural, one {# machine} other {# machines}} on this network",
+        "attachedUnavailable": "The attached machines could not be read.",
+        "attachedNone": "No machine has an interface on this network.",
+        "xml": {
+          "title": "Network XML",
+          "format": "XML",
+          "unavailableTitle": "The XML could not be loaded",
+          "unavailableDescription": "Reload the page to read it again."
+        },
+        "loadFailureTitle": "Could not load the network",
+        "loadFailureDescription": "The orchestrator did not answer. Try again."
       }
     },
     "pools": {

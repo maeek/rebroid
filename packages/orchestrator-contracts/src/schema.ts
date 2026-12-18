@@ -3871,6 +3871,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A network’s XML, read from the host. */
+        get: operations["NetworkActionsController_xml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts or stops a network and returns it read again. 409 when the network is already in that state. */
+        post: operations["NetworkActionsController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/autostart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Turns a network’s autostart on or off and returns the network read again. */
+        put: operations["NetworkActionsController_autostart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7560,6 +7611,20 @@ export interface components {
         };
         SetStoragePoolAutostartDto: {
             /** @description Whether libvirt starts the pool when its host starts. */
+            enabled: boolean;
+        };
+        NetworkXmlResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The network’s XML as libvirt reports it. */
+            xml: string;
+        };
+        NetworkActionResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The network read again after the action. */
+            network: components["schemas"]["NetworkDto"];
+        };
+        SetNetworkAutostartDto: {
+            /** @description Whether libvirt starts the network when its host starts. */
             enabled: boolean;
         };
     };
@@ -14948,6 +15013,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RevokedConsoleSessionsDto"];
+                };
+            };
+        };
+    };
+    NetworkActionsController_xml: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkXmlResponseDto"];
+                };
+            };
+        };
+    };
+    NetworkActionsController_act: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                action: "start" | "stop";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkActionResponseDto"];
+                };
+            };
+        };
+    };
+    NetworkActionsController_autostart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNetworkAutostartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkActionResponseDto"];
                 };
             };
         };

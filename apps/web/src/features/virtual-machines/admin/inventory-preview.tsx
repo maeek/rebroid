@@ -1,13 +1,16 @@
 'use client'
 
+import { NetworkPageClient } from './network-page-client'
 import { NetworksPageClient } from './networks-page-client'
 import { StoragePoolsPageClient } from './storage-pools-page-client'
 import { VolumesPageClient, type VolumesPageData } from './volumes-page-client'
 import type { HostRead } from './inventory-model'
+import type { NetworkPageData } from './network-page-model'
 import type {
   HostReadStatus,
   VirtualMachineNetworkList,
   VirtualMachineStoragePoolList,
+  VirtualMachineSummary,
   VirtualMachineVolumeList
 } from '@/shared/contracts/virtual-machines'
 
@@ -216,7 +219,57 @@ export const previewVolumes: VolumesPageData = volumes([
 
 export const previewEmptyVolumes: VolumesPageData = volumes([])
 
-export type VmInventoryPreviewVariant = 'networks' | 'networks-lab-1' | 'pools' | 'volumes' | 'volumes-empty'
+const attachedMachine = (name: string, uuid: string, state: VirtualMachineSummary['state']): VirtualMachineSummary => ({
+  hostId: 'local',
+  uuid,
+  name,
+  state,
+  stateReason: state === 'running' ? 'booted' : 'shutdown',
+  vcpus: 2,
+  memoryBytes: 4 * GiB,
+  firmware: null,
+  autostart: false,
+  persistent: true,
+  ownerUserId: null,
+  tags: [],
+  note: '',
+  displayName: null,
+  icon: null
+})
+
+const networkXml = `<network>
+  <name>default</name>
+  <uuid>6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c11</uuid>
+  <forward mode='nat'/>
+  <bridge name='virbr0' stp='on' delay='0'/>
+  <ip address='192.168.122.1' netmask='255.255.255.0'>
+    <dhcp>
+      <range start='192.168.122.2' end='192.168.122.254'/>
+    </dhcp>
+  </ip>
+</network>`
+
+const networkPage = (overrides: Partial<VirtualMachineNetworkList['networks'][number]> = {}): NetworkPageData => ({
+  host: localStatus,
+  network: network('local', '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c11', 'default', overrides),
+  xml: { xml: { host: localStatus, xml: networkXml } },
+  machines: [
+    attachedMachine('build-ubuntu', 'a1000000-0000-4000-8000-000000000001', 'running'),
+    attachedMachine('win11-test', 'a1000000-0000-4000-8000-000000000002', 'shutoff')
+  ]
+})
+
+export const previewNetworkPage = networkPage()
+export const previewStoppedNetworkPage = networkPage({
+  state: 'inactive',
+  autostart: false,
+  forward: 'isolated',
+  bridge: 'virbr1',
+  ipRanges: [{ family: 'ipv4', address: '10.20.0.1', prefix: 24, dhcpRanges: [] }]
+})
+
+export type VmInventoryPreviewVariant =
+  'networks' | 'networks-lab-1' | 'network' | 'network-stopped' | 'pools' | 'volumes' | 'volumes-empty'
 
 /** The networks and storage pool pages on fixture data. */
 export const VmInventoryPreview = ({ variant }: { variant: VmInventoryPreviewVariant }) => (
@@ -227,6 +280,8 @@ export const VmInventoryPreview = ({ variant }: { variant: VmInventoryPreviewVar
         host={variant === 'networks-lab-1' ? 'lab-1' : undefined}
       />
     ) : null}
+    {variant === 'network' ? <NetworkPageClient data={previewNetworkPage} /> : null}
+    {variant === 'network-stopped' ? <NetworkPageClient data={previewStoppedNetworkPage} /> : null}
     {variant === 'pools' ? <StoragePoolsPageClient reads={previewPoolReads} /> : null}
     {variant === 'volumes' || variant === 'volumes-empty' ? (
       <VolumesPageClient

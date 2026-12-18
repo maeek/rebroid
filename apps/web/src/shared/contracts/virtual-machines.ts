@@ -29,6 +29,12 @@ export type CreateRemoteHostInput = Omit<CreateRemoteHostDto, 'port' | 'enabled'
 export type UpdateRemoteHostInput = OrchestratorApiSchemas['UpdateRemoteHostDto']
 
 export type VirtualMachineNetworkList = OrchestratorApiSchemas['NetworkListDto']
+export type VirtualMachineNetwork = VirtualMachineNetworkList['networks'][number]
+/** What a network action returns: the network read again, with its host's freshness. */
+export type VirtualMachineNetworkActionResponse = OrchestratorApiSchemas['NetworkActionResponseDto']
+export type VirtualMachineNetworkXml = OrchestratorApiSchemas['NetworkXmlResponseDto']
+/** The power actions of a network. */
+export type VirtualMachineNetworkAction = 'start' | 'stop'
 export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']
 export type VirtualMachineStoragePool = VirtualMachineStoragePoolList['pools'][number]
 /** What activating, deactivating or changing the autostart of a pool returns: the pool read again. */

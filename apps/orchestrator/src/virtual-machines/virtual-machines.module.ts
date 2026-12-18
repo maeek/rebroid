@@ -19,6 +19,8 @@ import { MachineActionsController } from './controllers/machine-actions.controll
 import { MachineOwnersController } from './controllers/machine-owners.controller';
 import { StoragePoolActionsController } from './controllers/storage-pool-actions.controller';
 import { HostInventoryController } from './controllers/host-inventory.controller';
+import { NetworkActionsController } from './controllers/network-actions.controller';
+import { NetworkActionsService } from './lifecycle/network-actions.service';
 import { HostsController } from './controllers/hosts.controller';
 import { VmConsoleController } from './controllers/vm-console.controller';
 import { VirtualMachineEventsController } from './controllers/events.controller';
@@ -66,6 +68,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     VmConsoleController,
     MachineOwnersController,
     HostInventoryController,
+    NetworkActionsController,
     VirtualMachineEventsController,
     VmConsoleSessionsController,
     VmConsoleRevocationController,
@@ -87,6 +90,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     { provide: MACHINE_ACTION_JOURNAL, useExisting: MachineActivityRecorder },
     VirtualMachineLifecycleService,
     StoragePoolLifecycleService,
+    NetworkActionsService,
     VmConsoleService,
     VirtualMachinePowerScheduledTaskActions,
     VirtualMachineEventStreamService,

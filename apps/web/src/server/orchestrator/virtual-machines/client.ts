@@ -17,8 +17,10 @@ import {
   machineDetailResponseSchema,
   machineListSchema,
   machineXmlSchema,
+  networkActionResponseSchema,
   networkListSchema,
   storagePoolActionResponseSchema,
+  networkXmlSchema,
   storagePoolListSchema,
   virtualMachineStreamTokenSchema,
   volumeListSchema
@@ -30,7 +32,8 @@ import type {
   VirtualMachineKeyboardLayout,
   VirtualMachineLifecycleAction,
   VirtualMachineMetadataInput,
-  VirtualMachineStoragePoolAction
+  VirtualMachineStoragePoolAction,
+  VirtualMachineNetworkAction
 } from '@/shared/contracts/virtual-machines'
 
 const machinePath = (hostId: string, uuid: string) =>
@@ -38,6 +41,7 @@ const machinePath = (hostId: string, uuid: string) =>
 const hostPath = (hostId: string) => `/virtual-machines/hosts/${encodePathSegment(hostId)}`
 const poolPath = (hostId: string, poolUuid: string) =>
   `${hostPath(hostId)}/storage-pools/${encodePathSegment(poolUuid)}`
+const networkPath = (hostId: string, uuid: string) => `${hostPath(hostId)}/networks/${encodePathSegment(uuid)}`
 
 const scoped = (caller: VirtualMachineCaller, signal?: AbortSignal) => ({
   headers: virtualMachineCallerHeaders(caller),
@@ -110,6 +114,23 @@ export const orchestratorVirtualMachinesClient = {
 
   listNetworks(caller: VirtualMachineCaller, hostId: string) {
     return emptyRequest(`${hostPath(hostId)}/networks`, networkListSchema, scoped(caller))
+  },
+
+  getNetworkXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${networkPath(hostId, uuid)}/xml`, networkXmlSchema, scoped(caller))
+  },
+
+  runNetworkAction(caller: VirtualMachineCaller, hostId: string, uuid: string, action: VirtualMachineNetworkAction) {
+    return emptyRequest(`${networkPath(hostId, uuid)}/actions/${action}`, networkActionResponseSchema, {
+      method: 'POST',
+      headers: virtualMachineCallerHeaders(caller)
+    })
+  },
+
+  setNetworkAutostart(caller: VirtualMachineCaller, hostId: string, uuid: string, enabled: boolean) {
+    return jsonRequest(`${networkPath(hostId, uuid)}/autostart`, 'PUT', { enabled }, networkActionResponseSchema, {
+      headers: virtualMachineCallerHeaders(caller)
+    })
   },
 
   listStoragePools(caller: VirtualMachineCaller, hostId: string) {

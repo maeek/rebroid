@@ -30,7 +30,10 @@ import {
   type MachineDetail,
   type MachineSummary,
 } from '../../libvirt/contracts/libvirt-machine';
-import type { NetworkSummary } from '../../libvirt/contracts/libvirt-network';
+import type {
+  NetworkRef,
+  NetworkSummary,
+} from '../../libvirt/contracts/libvirt-network';
 import type {
   StoragePoolSummary,
   VolumeSummary,
@@ -316,6 +319,41 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     this.assertAll(caller);
     const host = this.statusOfHost(hostId);
     return { host, networks: this.entries.get(hostId)?.networks ?? [] };
+  }
+
+  /** The network's XML, read from libvirt. Only for the `all` scope. */
+  async getNetworkXml(
+    caller: Caller,
+    ref: NetworkRef,
+    signal?: AbortSignal,
+  ): Promise<{ host: HostReadStatus; xml: string }> {
+    this.assertAll(caller);
+    const xml = await this.inventory.getNetworkXml(ref, signal);
+    return { host: this.statusOfHost(ref.hostId), xml };
+  }
+
+  /**
+   * Reads the host's networks again and keeps them as the snapshot, so a
+   * change the caller just made shows at once and does not wait for the
+   * network's event. `NotFound` when the network is gone.
+   */
+  async readNetworkFresh(
+    caller: Caller,
+    ref: NetworkRef,
+    signal?: AbortSignal,
+  ): Promise<{ host: HostReadStatus; network: NetworkSummary }> {
+    this.assertAll(caller);
+    const startEntry = this.entries.get(ref.hostId);
+    const networks = await this.inventory.listNetworks(ref.hostId, signal);
+    const entry = this.entries.get(ref.hostId);
+    if (entry?.live && entry === startEntry && !entry.changedDuringBuild) {
+      entry.networks = networks;
+      entry.refreshedAt = new Date();
+    }
+    const uuid = ref.uuid.toLowerCase();
+    const network = networks.find((candidate) => candidate.uuid === uuid);
+    if (!network) throw new LibvirtAdapterError('NotFound');
+    return { host: this.statusOfHost(ref.hostId), network };
   }
 
   listStoragePools(
@@ -769,7 +807,8 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Host-level objects are for `all`: the BFF never sends an owner scope here. */
-  private assertAll(caller: Caller) {
+  /** Host-level objects are for the `all` scope: refuses any other caller. */
+  assertAll(caller: Caller) {
     if (caller.scope !== 'all') {
       throw new ForbiddenException({
         code: 'scope_forbidden',
