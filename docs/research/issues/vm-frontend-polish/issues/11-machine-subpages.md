@@ -4,14 +4,14 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec: [spec.md](../spec.md)
 
-- [ ] Each subpage has its own route and loads independently
-- [ ] Current subpage is marked in the navigation
-- [ ] Permissions hide subpages the user cannot use
-- [ ] Mobile navigation checked
+- [x] Each subpage has its own route and loads independently
+- [x] Current subpage is marked in the navigation
+- [x] Permissions hide subpages the user cannot use
+- [x] Mobile navigation checked
 
 ## Answer
 
