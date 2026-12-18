@@ -10,9 +10,9 @@ import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
 import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from '@/shared/ui/device-page/mobile-device-action-slot'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
-import type { PageBreadcrumbItem } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
+import type { PageBreadcrumbItem } from '@/shared/ui/page/page-breadcrumbs'
 
 export type MachineIdentity = {
   hostId: string

@@ -22,8 +22,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
-import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
+import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { formatBytes } from '@/lib/format-bytes'
 import {
   allPowerAbilities,
