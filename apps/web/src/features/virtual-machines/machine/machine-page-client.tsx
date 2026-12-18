@@ -232,7 +232,7 @@ const Content = ({
             machine={machine}
             host={host}
             links={links}
-            editable={isAdmin && abilities.editDetails && abilities.viewBackendDetails}
+            editable={abilities.editDetails && abilities.viewBackendDetails}
           />
         ) : null}
         {view === 'activity' ? activity : null}

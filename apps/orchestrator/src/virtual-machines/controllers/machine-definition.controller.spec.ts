@@ -259,20 +259,82 @@ describe('machine definition routes', () => {
     );
   });
 
-  it('refuses owners, other callers’ machines and malformed bodies', async () => {
+  it('lets an owner change resources and device settings on their own machine', async () => {
+    const before = (await get(machines.web, alice)).json();
+    const device = before.devices[0];
+
+    const response = await patch(
+      machines.web,
+      {
+        expectedRevision: before.revision,
+        resources: { vcpus: 3, memoryMiB: 2048 },
+        devices: [{ op: 'update', id: device.id, fields: { readOnly: false } }],
+      },
+      alice,
+    );
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().resources).toEqual({ vcpus: 3, memoryMiB: 2048 });
+  });
+
+  it('refuses an owner what a device connects to and raw XML, naming each part', async () => {
+    const before = (await get(machines.web, alice)).json();
+    const disk = before.devices.find(
+      (device: { kind: string }) => device.kind === 'disk',
+    );
+
+    const response = await patch(
+      machines.web,
+      {
+        expectedRevision: before.revision,
+        devices: [
+          { op: 'update', id: disk.id, fields: { file: '/etc/shadow' } },
+          { op: 'update', id: disk.id, xml: '<disk/>' },
+        ],
+      },
+      alice,
+    );
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toMatchObject({
+      code: 'definition_invalid',
+      errors: [
+        { deviceId: disk.id, field: 'file', code: 'rejected' },
+        { deviceId: disk.id, field: null, code: 'rejected' },
+      ],
+    });
+    expect((await get(machines.web, alice)).json().revision).toBe(
+      before.revision,
+    );
+  });
+
+  it('still lets an administrator change what a device connects to', async () => {
+    const before = (await get(machines.db)).json();
+    const response = await patch(machines.db, {
+      expectedRevision: before.revision,
+      devices: [
+        {
+          op: 'add',
+          id: 'draft',
+          kind: 'disk',
+          fields: { target: 'vdb', file: '/images/extra.qcow2' },
+        },
+      ],
+    });
+    expect(response.statusCode).toBe(200);
+  });
+
+  it('hides other callers’ machines and refuses malformed bodies', async () => {
     const before = (await get(machines.db)).json();
     const change = { expectedRevision: before.revision, devices: [] };
 
-    const owner = await patch(machines.db, change, alice);
-    const foreign = await patch(machines.db, change, bob);
+    const foreign = await patch(machines.web, change, bob);
     const malformed = await patch(machines.db, { devices: [] });
     const unknownOp = await patch(machines.db, {
       expectedRevision: before.revision,
       devices: [{ op: 'explode' }],
     });
 
-    expect(owner.statusCode).toBe(403);
-    expect(owner.json()).toMatchObject({ code: 'scope_forbidden' });
     expect(foreign.statusCode).toBe(404);
     expect(malformed.statusCode).toBe(400);
     expect(unknownOp.statusCode).toBe(400);

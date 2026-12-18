@@ -22,7 +22,7 @@ export const MachineDevicesSection = ({
   host: HostReadStatus
   /** Where disks and networks open, for administrators. */
   links?: MachineHardwareLinks
-  /** Offers the editor. The hardware editor can name any file of the host, so only administrators get it. */
+  /** Offers the editor to accounts that may edit details. The orchestrator refuses an owner the settings that connect a device (files, networks, listen addresses) and raw XML. */
   editable?: boolean
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')

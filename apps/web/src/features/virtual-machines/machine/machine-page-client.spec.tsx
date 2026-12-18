@@ -66,6 +66,10 @@ beforeEach(() => {
 })
 const admin = virtualMachineAbilities({}, true)
 const viewerOnly = virtualMachineAbilities({ 'virtual-machines:view': true }, false)
+const backendReader = virtualMachineAbilities(
+  { 'virtual-machines:view': true, 'virtual-machines:view-backend-details': true },
+  false
+)
 
 const renderPage = (props: Partial<MachinePageProps> & { abilities?: VirtualMachineAbilities } = {}) => {
   const abilities = props.abilities ?? admin
@@ -389,8 +393,23 @@ describe('Console tab', () => {
 })
 
 describe('Devices and XML tabs', () => {
+  it('offers the editor to an owner who may edit details and see backend details', () => {
+    const owner = virtualMachineAbilities(
+      {
+        'virtual-machines:view': true,
+        'virtual-machines:view-backend-details': true,
+        'virtual-machines:edit-details': true
+      },
+      false
+    )
+    renderPage({ view: 'devices', abilities: owner })
+    // The editor replaces the read-only list while it loads the definition.
+    expect(screen.queryByRole('button', { name: 'Copy vda' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Disks' })).toBeNull()
+  })
+
   it('lists disks, interfaces and graphics as one grouped list on the devices tab', () => {
-    renderPage({ view: 'devices', isAdmin: false })
+    renderPage({ view: 'devices', isAdmin: false, abilities: backendReader })
     for (const group of ['Disks', 'Network interfaces', 'Graphics']) {
       expect(screen.getByRole('list', { name: group })).toBeVisible()
     }
@@ -421,6 +440,7 @@ describe('Devices and XML tabs', () => {
     renderPage({
       view: 'devices',
       isAdmin: false,
+      abilities: viewerOnly,
       detail: { ...previewDetail, machine: summary },
       xml: { restricted: true }
     })

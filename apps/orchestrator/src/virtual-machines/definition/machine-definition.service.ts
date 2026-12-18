@@ -1,6 +1,5 @@
 import {
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   UnprocessableEntityException,
@@ -11,6 +10,7 @@ import type { MachineRef } from '../../libvirt/contracts/libvirt-host';
 import {
   LIBVIRT_MACHINE_DEFINITION,
   type DefinitionAppliesAt,
+  type DefinitionError,
   type LibvirtMachineDefinitionPort,
   type MachineDefinition,
   type MachineDefinitionChange,
@@ -25,6 +25,41 @@ export interface MachineDefinitionUpdate {
   definition: MachineDefinition;
   appliesAt: DefinitionAppliesAt;
 }
+
+/**
+ * What a machine's owner may not change: where a device connects to. A file
+ * path, a pool volume, a network or bridge and a listen address can point at
+ * another machine's disk or at the host, so only administrators set them, and
+ * raw XML (which can name anything) is theirs too.
+ */
+const ownerRefusedFields: Readonly<Record<string, readonly string[]>> = {
+  disk: ['sourceType', 'file', 'pool', 'volume'],
+  interface: ['sourceType', 'network', 'bridge'],
+  graphics: ['listen', 'address', 'port'],
+};
+
+/** The parts of a change that an owner-scoped caller may not make. */
+const refusedForOwner = (
+  change: MachineDefinitionChange,
+  kindOf: (id: string) => string | undefined,
+): DefinitionError[] => {
+  const errors: DefinitionError[] = [];
+  for (const operation of change.devices) {
+    if (operation.op === 'remove') continue;
+    const deviceId =
+      operation.op === 'add' ? (operation.clientId ?? null) : operation.id;
+    if (operation.xml !== undefined) {
+      errors.push({ deviceId, field: null, code: 'rejected' });
+    }
+    const kind = operation.op === 'add' ? operation.kind : kindOf(operation.id);
+    for (const field of ownerRefusedFields[kind ?? ''] ?? []) {
+      if (operation.fields && field in operation.fields) {
+        errors.push({ deviceId, field, code: 'rejected' });
+      }
+    }
+  }
+  return errors;
+};
 
 /**
  * A machine's stored definition as the hardware editor sees it, and the one
@@ -69,18 +104,28 @@ export class MachineDefinitionService {
       throw new LibvirtAdapterError('NotFound');
     }
     if (context.caller.scope !== 'all') {
-      throw new ForbiddenException(
-        errorBody(
-          'scope_forbidden',
-          'Only administrators can edit a machine’s hardware.',
-        ),
-      );
+      const current = await this.definitions.read(ref);
+      const kinds = new Map(current.devices.map((d) => [d.id, d.kind]));
+      const errors = refusedForOwner(change, (id) => kinds.get(id));
+      if (errors.length > 0) {
+        throw new UnprocessableEntityException(
+          errorBody(
+            'definition_invalid',
+            'The change was refused. See `errors` for the parts.',
+            { errors },
+          ),
+        );
+      }
     }
     return this.lifecycle.runExclusive(
       context,
       ref,
       { action: 'edit-definition' },
       async (machine, signal) => {
+        // Ownership is checked again at apply time: it may have moved while queued.
+        if (!this.model.isVisible(context.caller, machine)) {
+          throw new LibvirtAdapterError('NotFound');
+        }
         const outcome = await this.definitions.apply(machine, change, signal);
         if (outcome.status === 'stale') {
           throw new ConflictException(

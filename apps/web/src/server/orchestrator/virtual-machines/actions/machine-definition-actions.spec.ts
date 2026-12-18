@@ -74,6 +74,17 @@ describe('updateVirtualMachineDefinitionAction', () => {
     expect(call.headers.get('x-rebroid-vm-scope')).toBe('all')
   })
 
+  it('lets an owner with the permissions edit, scoped to their own machines', async () => {
+    signIn(
+      permissionsFor('virtual-machines:view', 'virtual-machines:view-backend-details', 'virtual-machines:edit-details'),
+      false
+    )
+    answer(updated)
+    const result = await updateVirtualMachineDefinitionAction(hostId, uuid, change)
+    expect(result).toMatchObject({ ok: true })
+    expect(lastCall().headers.get('x-rebroid-vm-scope')).toBe('owner')
+  })
+
   it('needs the edit-details permission', async () => {
     signIn(permissionsFor('virtual-machines:view', 'virtual-machines:view-backend-details'), false)
     expect(await updateVirtualMachineDefinitionAction(hostId, uuid, change)).toMatchObject({
