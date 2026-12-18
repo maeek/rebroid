@@ -21,6 +21,7 @@ import {
   updateHostAction
 } from '@/server/orchestrator/virtual-machines/actions/host-actions'
 import { ActionResultError, type ActionError } from '@/shared/actions/action-result'
+import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import { DataGridTime } from '@/shared/ui/data-grid/data-grid-cells'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import {
@@ -42,7 +43,7 @@ import {
   virtualMachineHostsQueryKey
 } from './host-model'
 import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
-import type { VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+import type { VirtualMachineHost, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
 
 /** Replaces one host in the cached list, so every view of it agrees before the next read. */
 const useHostCache = () => {
@@ -548,7 +549,38 @@ export const HostAccessKeySection = ({ host }: { host: VirtualMachineHost }) => 
   )
 }
 
-export const HostRemoveSection = ({ host }: { host: VirtualMachineHost }) => {
+const HostRemoveImpact = ({ machines }: { machines?: readonly VirtualMachineSummary[] }) => {
+  const t = useTranslations('virtualMachines.hosts.remove.impact')
+  if (!machines) return <p className='text-sm text-foreground-muted'>{t('unknown')}</p>
+  if (machines.length === 0) return <p className='text-sm text-foreground-muted'>{t('none')}</p>
+  return (
+    <div className='grid gap-1.5'>
+      <p className='text-sm font-medium'>{t('title', { count: machines.length })}</p>
+      <ul
+        aria-label={t('title', { count: machines.length })}
+        className='scrollbar-thin grid max-h-40 gap-1 overflow-y-auto text-sm text-foreground-muted'
+      >
+        {machines.map(machine => (
+          <li
+            key={machine.uuid}
+            className='truncate'
+          >
+            {virtualMachineName(machine)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** `machines` is the live list of the host's machines; `undefined` while its inventory is unavailable. */
+export const HostRemoveSection = ({
+  host,
+  machines
+}: {
+  host: VirtualMachineHost
+  machines?: readonly VirtualMachineSummary[]
+}) => {
   const t = useTranslations('virtualMachines.hosts')
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -578,10 +610,13 @@ export const HostRemoveSection = ({ host }: { host: VirtualMachineHost }) => {
 
   return (
     <SettingsSection
-      title={t('remove.title')}
+      title={t('remove.section')}
       tone='danger'
     >
-      <SettingsItem description={t('remove.description', { name: host.name })}>
+      <SettingsItem
+        title={t('remove.title')}
+        description={t('remove.description', { name: host.name })}
+      >
         <Button
           type='button'
           variant='danger'
@@ -594,7 +629,8 @@ export const HostRemoveSection = ({ host }: { host: VirtualMachineHost }) => {
       <ConfirmMutationDialog
         open={confirming}
         title={t('remove.confirmTitle', { name: host.name })}
-        description={t('remove.description', { name: host.name })}
+        description={t('remove.dialogDescription', { name: host.name })}
+        confirmationText={host.name}
         confirmLabel={t('remove.confirm')}
         pending={pending}
         pendingLabel={t('remove.pending')}
@@ -604,7 +640,9 @@ export const HostRemoveSection = ({ host }: { host: VirtualMachineHost }) => {
           setConfirming(next)
           if (!next) setError(null)
         }}
-      />
+      >
+        <HostRemoveImpact machines={machines} />
+      </ConfirmMutationDialog>
     </SettingsSection>
   )
 }

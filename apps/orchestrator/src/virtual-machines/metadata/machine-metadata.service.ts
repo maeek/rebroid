@@ -54,6 +54,11 @@ const isLive = (host: HostReadStatus) =>
  * on every sweep. A row on a removed host never counts; it is deleted once the
  * grace period has passed since its last count (a host added again within it
  * keeps its rows).
+ *
+ * Host removal. When a host is removed its rows are marked (`hostRemovedAt`)
+ * and the machines are for administrators only, as machines without an owner
+ * are; the owner stays on the row. Adding the host again, or the host's
+ * snapshot showing the machines, clears the mark.
  */
 @Injectable()
 export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
@@ -223,6 +228,11 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
       await this.count(hostId, snapshot.machineIds, liveSince, now);
     }
     const existing = new Set(this.model.hostStatuses().map((h) => h.hostId));
+    // A host removed while the orchestrator was down, or an event that was missed.
+    await this.store.updateWhere(
+      (record) => !existing.has(record.hostId) && record.hostRemovedAt === null,
+      (record) => record && { ...record, hostRemovedAt: now },
+    );
     const deleted = await this.store.updateWhere(
       (record) =>
         (record.unseenMs >= grace &&
@@ -254,6 +264,9 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
       }
       case 'host':
         if (!isLive(event.host)) this.endLive(event.host.hostId);
+        if (this.isRemoved(event.host.hostId)) {
+          this.run(this.suspendHost(event.host.hostId, new Date()));
+        }
         return;
       case 'machine': {
         const ref = { hostId: event.machine.hostId, uuid: event.machine.uuid };
@@ -301,10 +314,28 @@ export class MachineMetadataService implements OnModuleInit, OnModuleDestroy {
       (record) => record.hostId === hostId,
       (record) => {
         if (!record) return undefined;
-        return present.has(record.uuid)
-          ? seen(record, now)
-          : unseen(record, liveSince, now);
+        if (present.has(record.uuid)) return seen(record, now);
+        const counted = unseen(record, liveSince, now);
+        // The host is back: its machines are the owners' again, seen or not.
+        return counted.hostRemovedAt
+          ? { ...counted, hostRemovedAt: null }
+          : counted;
       },
+    );
+  }
+
+  private isRemoved(hostId: HostId): boolean {
+    return !this.model.hostStatuses().some((host) => host.hostId === hostId);
+  }
+
+  /**
+   * The host was removed: its machines are for administrators only until the
+   * host is added again. The rows stay for the grace period.
+   */
+  private suspendHost(hostId: HostId, now: Date) {
+    return this.store.updateWhere(
+      (record) => record.hostId === hostId && record.hostRemovedAt === null,
+      (record) => record && { ...record, hostRemovedAt: now },
     );
   }
 

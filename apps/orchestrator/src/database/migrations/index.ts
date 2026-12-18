@@ -7,6 +7,7 @@ import { AddVirtualMachineClaims1800000014000 } from './1800000014000-add-virtua
 import { AddVirtualMachineActivityOutbox1800000015000 } from './1800000015000-add-virtual-machine-activity-outbox';
 import { AddVirtualMachineKeyboardLayout1800000016000 } from './1800000016000-add-virtual-machine-keyboard-layout';
 import { AddVirtualMachineDisplayNameAndIcon1800000017000 } from './1800000017000-add-virtual-machine-display-name-and-icon';
+import { AddVirtualMachineHostRemoved1800000018000 } from './1800000018000-add-virtual-machine-host-removed';
 
 /**
  * Every orchestrator migration in the order it runs. Released migrations never change:
@@ -22,6 +23,7 @@ export const orchestratorMigrations = [
   AddVirtualMachineActivityOutbox1800000015000,
   AddVirtualMachineKeyboardLayout1800000016000,
   AddVirtualMachineDisplayNameAndIcon1800000017000,
+  AddVirtualMachineHostRemoved1800000018000,
 ];
 
 /** The names TypeORM records in the `migrations` table for this release. */

@@ -493,6 +493,47 @@ describe('MachineMetadataService', () => {
       expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
     });
 
+    it('hides the machines of a removed host from their owners and shows them to administrators', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, ci, 'bob');
+      expect(open.model.isVisible(bob, ci)).toBe(true);
+
+      open.fake.deleteHost('b');
+      await later(1_000);
+
+      expect(open.model.isVisible(bob, ci)).toBe(false);
+      expect(open.model.isVisible(admin, ci)).toBe(true);
+      expect(open.store.get(ci)).toMatchObject({ ownerUserId: 'bob' });
+      expect(open.store.get(ci)?.hostRemovedAt).toBeInstanceOf(Date);
+    });
+
+    it('gives the machines back to their owners when the host is added again', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, ci, 'bob');
+      open.fake.deleteHost('b');
+      await later(1_000);
+      expect(open.model.isVisible(bob, ci)).toBe(false);
+
+      open.fake.addHost({ id: 'b', seed: seedB });
+      open.fake.connect('b');
+      await later(1_000);
+
+      expect(open.model.isVisible(bob, ci)).toBe(true);
+      expect(open.store.get(ci)?.hostRemovedAt).toBeNull();
+    });
+
+    it('keeps a removed host’s machines administrator-only across a restart', async () => {
+      open = await setup();
+      await open.service.assignOwner(admin, ci, 'bob');
+      open.fake.deleteHost('b');
+      await later(1_000);
+
+      const restarted = await open.restart();
+
+      expect(restarted.model.isVisible(bob, ci)).toBe(false);
+      expect(restarted.model.isVisible(admin, ci)).toBe(true);
+    });
+
     it('does not delete the records of a disabled or unreachable host that still exists', async () => {
       open = await setup();
       await open.service.assignOwner(admin, ci, 'bob');

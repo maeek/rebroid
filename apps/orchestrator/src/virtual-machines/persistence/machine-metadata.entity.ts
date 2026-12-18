@@ -59,4 +59,8 @@ export class MachineMetadata {
   /** Until when `unseenMs` has been counted. */
   @Column({ type: 'datetime' })
   checkedAt!: Date;
+
+  /** When the machine's host was removed. While set, the machine is for administrators only; adding the host again clears it. */
+  @Column({ type: 'datetime', nullable: true })
+  hostRemovedAt!: Date | null;
 }
