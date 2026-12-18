@@ -14,7 +14,9 @@ import type {
   VirtualMachineHost,
   VirtualMachineHostPublicKey,
   VirtualMachineList,
+  VirtualMachineNetworkActionResponse,
   VirtualMachineNetworkList,
+  VirtualMachineNetworkXml,
   VirtualMachineSummary,
   VirtualMachineStreamToken,
   VirtualMachineStoragePoolList,
@@ -202,30 +204,40 @@ export const hostPublicKeySchema = contractObject<VirtualMachineHostPublicKey>()
   pending: z.boolean()
 })
 
+const networkSchema = contractObject<Schemas['NetworkDto']>()({
+  hostId: z.string(),
+  uuid: z.string(),
+  name: z.string(),
+  state: z.enum(['active', 'inactive']),
+  autostart: z.boolean(),
+  forward: z
+    .enum(['isolated', 'nat', 'route', 'open', 'bridge', 'private', 'vepa', 'passthrough', 'hostdev', 'other'])
+    .nullable(),
+  bridge: z.string().nullable(),
+  ipRanges: z.array(
+    z.object({
+      family: z.enum(['ipv4', 'ipv6']),
+      address: z.string(),
+      prefix: z.number().nullable(),
+      dhcpRanges: z.array(z.object({ start: z.string(), end: z.string() }))
+    })
+  ),
+  warning: warningSchema.optional()
+})
+
 export const networkListSchema = contractObject<VirtualMachineNetworkList>()({
   host: hostReadStatusSchema,
-  networks: z.array(
-    contractObject<Schemas['NetworkDto']>()({
-      hostId: z.string(),
-      uuid: z.string(),
-      name: z.string(),
-      state: z.enum(['active', 'inactive']),
-      autostart: z.boolean(),
-      forward: z
-        .enum(['isolated', 'nat', 'route', 'open', 'bridge', 'private', 'vepa', 'passthrough', 'hostdev', 'other'])
-        .nullable(),
-      bridge: z.string().nullable(),
-      ipRanges: z.array(
-        z.object({
-          family: z.enum(['ipv4', 'ipv6']),
-          address: z.string(),
-          prefix: z.number().nullable(),
-          dhcpRanges: z.array(z.object({ start: z.string(), end: z.string() }))
-        })
-      ),
-      warning: warningSchema.optional()
-    })
-  )
+  networks: z.array(networkSchema)
+})
+
+export const networkActionResponseSchema = contractObject<VirtualMachineNetworkActionResponse>()({
+  host: hostReadStatusSchema,
+  network: networkSchema
+})
+
+export const networkXmlSchema = contractObject<VirtualMachineNetworkXml>()({
+  host: hostReadStatusSchema,
+  xml: z.string()
 })
 
 export const storagePoolListSchema = contractObject<VirtualMachineStoragePoolList>()({

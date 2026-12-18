@@ -361,7 +361,78 @@
           "inactive": "Nieaktywna"
         },
         "yes": "Tak",
-        "no": "Nie"
+        "no": "Nie",
+        "rowOpen": "Otwórz {name}",
+        "startSelected": "Uruchom zaznaczone",
+        "stopSelected": "Zatrzymaj zaznaczone",
+        "startSelectedCount": "Uruchom {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+        "stopSelectedCount": "Zatrzymaj {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+        "startNetwork": "Uruchom {name}",
+        "stopNetwork": "Zatrzymaj {name}",
+        "start": "Uruchom",
+        "stop": "Zatrzymaj",
+        "autostartOn": "Włącz autostart",
+        "autostartOff": "Wyłącz autostart"
+      },
+      "action": {
+        "failure": {
+          "start": "Nie udało się uruchomić sieci",
+          "stop": "Nie udało się zatrzymać sieci",
+          "autostart": "Nie udało się zmienić autostartu"
+        },
+        "done": {
+          "start": "Uruchomiono {name}",
+          "stop": "Zatrzymano {name}",
+          "autostartOn": "Włączono autostart dla {name}",
+          "autostartOff": "Wyłączono autostart dla {name}"
+        },
+        "bulkDone": {
+          "start": "Uruchomiono sieci",
+          "stop": "Zatrzymano sieci"
+        },
+        "bulkFailed": {
+          "start": "Nie wszystkie sieci udało się uruchomić",
+          "stop": "Nie wszystkie sieci udało się zatrzymać"
+        }
+      },
+      "stop": {
+        "title": "Zatrzymać {name}?",
+        "bulkTitle": "Zatrzymać {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}?",
+        "description": "Maszyny podłączone do zatrzymanej sieci tracą połączenie, dopóki sieć nie zostanie ponownie uruchomiona.",
+        "confirm": "Zatrzymaj sieć",
+        "bulkConfirm": "Zatrzymaj {count, plural, one {# sieć} few {# sieci} many {# sieci} other {# sieci}}",
+        "stopping": "Zatrzymywanie"
+      },
+      "detail": {
+        "section": "Sieci",
+        "description": "Sieć libvirt na hoście {host}.",
+        "overview": "Sieć",
+        "name": "Nazwa",
+        "uuid": "UUID",
+        "autostartBadge": "Autostart",
+        "warningTitle": "Nie udało się odczytać części szczegółów",
+        "addressing": "Adresowanie",
+        "address": "Adres",
+        "addressNumbered": "Adres {number}",
+        "ipRanges": "Zakresy IP",
+        "family": {
+          "ipv4": "IPv4",
+          "ipv6": "IPv6"
+        },
+        "dhcp": "Zakres DHCP",
+        "noDhcp": "Brak DHCP",
+        "attached": "Podłączone maszyny",
+        "attachedCount": "{count, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}} w tej sieci",
+        "attachedUnavailable": "Nie udało się odczytać podłączonych maszyn.",
+        "attachedNone": "Żadna maszyna nie ma interfejsu w tej sieci.",
+        "xml": {
+          "title": "XML sieci",
+          "format": "XML",
+          "unavailableTitle": "Nie udało się wczytać XML",
+          "unavailableDescription": "Odśwież stronę, aby wczytać go ponownie."
+        },
+        "loadFailureTitle": "Nie udało się wczytać sieci",
+        "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
       }
     },
     "pools": {

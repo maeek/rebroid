@@ -1271,6 +1271,42 @@ export function decodeNetworkLookupByUuidRet(
   };
 }
 
+export interface NetworkCreateArgs {
+  net: NonnullNetwork;
+}
+
+export function encodeNetworkCreateArgs(
+  writer: XdrWriter,
+  value: NetworkCreateArgs,
+): void {
+  encodeNonnullNetwork(writer, value.net);
+}
+
+export function decodeNetworkCreateArgs(reader: XdrReader): NetworkCreateArgs {
+  return {
+    net: decodeNonnullNetwork(reader),
+  };
+}
+
+export interface NetworkDestroyArgs {
+  net: NonnullNetwork;
+}
+
+export function encodeNetworkDestroyArgs(
+  writer: XdrWriter,
+  value: NetworkDestroyArgs,
+): void {
+  encodeNonnullNetwork(writer, value.net);
+}
+
+export function decodeNetworkDestroyArgs(
+  reader: XdrReader,
+): NetworkDestroyArgs {
+  return {
+    net: decodeNonnullNetwork(reader),
+  };
+}
+
 export interface NetworkGetXmlDescArgs {
   net: NonnullNetwork;
   flags: number;
@@ -1346,6 +1382,28 @@ export function decodeNetworkGetAutostartRet(
   reader: XdrReader,
 ): NetworkGetAutostartRet {
   return {
+    autostart: reader.int(),
+  };
+}
+
+export interface NetworkSetAutostartArgs {
+  net: NonnullNetwork;
+  autostart: number;
+}
+
+export function encodeNetworkSetAutostartArgs(
+  writer: XdrWriter,
+  value: NetworkSetAutostartArgs,
+): void {
+  encodeNonnullNetwork(writer, value.net);
+  writer.int(value.autostart);
+}
+
+export function decodeNetworkSetAutostartArgs(
+  reader: XdrReader,
+): NetworkSetAutostartArgs {
+  return {
+    net: decodeNonnullNetwork(reader),
     autostart: reader.int(),
   };
 }
@@ -2978,6 +3036,22 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.0.3",
   },
+  networkCreate: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 39,
+    name: "REMOTE_PROC_NETWORK_CREATE",
+    stream: "none",
+    since: "0.2.0",
+  },
+  networkDestroy: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 42,
+    name: "REMOTE_PROC_NETWORK_DESTROY",
+    stream: "none",
+    since: "0.2.0",
+  },
   networkGetXmlDesc: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3001,6 +3075,14 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_NETWORK_LOOKUP_BY_UUID",
     stream: "none",
     since: "0.2.0",
+  },
+  networkSetAutostart: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 48,
+    name: "REMOTE_PROC_NETWORK_SET_AUTOSTART",
+    stream: "none",
+    since: "0.2.1",
   },
   connectGetHostname: {
     program: REMOTE_PROGRAM,
@@ -3616,6 +3698,33 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_NETWORK_CREATE (virNetworkCreate), since libvirt 0.2.0.
+   */
+  networkCreate(args: NetworkCreateArgs, options?: CallOptions): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.networkCreate,
+      (writer) => encodeNetworkCreateArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_DESTROY (virNetworkDestroy), since libvirt 0.2.0.
+   */
+  networkDestroy(
+    args: NetworkDestroyArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.networkDestroy,
+      (writer) => encodeNetworkDestroyArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_NETWORK_GET_XML_DESC (virNetworkGetXMLDesc), since libvirt 0.2.0.
    */
   networkGetXmlDesc(
@@ -3656,6 +3765,21 @@ export class RemoteCalls {
       remoteProcedures.networkLookupByUuid,
       (writer) => encodeNetworkLookupByUuidArgs(writer, args),
       decodeNetworkLookupByUuidRet,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_SET_AUTOSTART (virNetworkSetAutostart), since libvirt 0.2.1.
+   */
+  networkSetAutostart(
+    args: NetworkSetAutostartArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.networkSetAutostart,
+      (writer) => encodeNetworkSetAutostartArgs(writer, args),
+      decodeNothing,
       options,
     );
   }

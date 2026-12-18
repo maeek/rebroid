@@ -3480,6 +3480,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/reconnect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Connect to a remote host now instead of after the retry wait. Returns the host once the attempt ended. */
+        post: operations["HostsController_reconnect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts/{hostId}/rekey": {
         parameters: {
             query?: never;
@@ -3559,74 +3576,6 @@ export interface paths {
         get: operations["MachinesController_xml"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/virtual-machines/hosts/{hostId}/networks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A host’s networks. */
-        get: operations["HostInventoryController_networks"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** A host’s storage pools. */
-        get: operations["HostInventoryController_pools"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/volumes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** The volumes of a pool, read from the host on first request and kept current by pool events. */
-        get: operations["HostInventoryController_volumes"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/virtual-machines/events/token": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does. */
-        post: operations["VirtualMachineEventsController_createToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3763,6 +3712,125 @@ export interface paths {
         put?: never;
         /** Remove the supplied deleted accounts as owner of their virtual machines. Tags and notes stay. */
         post: operations["MachineOwnersController_clear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A host’s networks. */
+        get: operations["HostInventoryController_networks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A host’s storage pools. */
+        get: operations["HostInventoryController_pools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/storage-pools/{poolUuid}/volumes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The volumes of a pool, read from the host on first request and kept current by pool events. */
+        get: operations["HostInventoryController_volumes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A network’s XML, read from the host. */
+        get: operations["NetworkActionsController_xml"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/actions/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts or stops a network and returns it read again. 409 when the network is already in that state. */
+        post: operations["NetworkActionsController_act"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}/autostart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Turns a network’s autostart on or off and returns the network read again. */
+        put: operations["NetworkActionsController_autostart"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/events/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A single-use token for the WebSocket at /api/v1/virtual-machines/events/ws, valid for the caller’s scope. The stream ends when the token’s lifetime does. */
+        post: operations["VirtualMachineEventsController_createToken"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7065,21 +7133,6 @@ export interface components {
              */
             fingerprint: string;
         };
-        OrchestratorErrorResponseDto: {
-            /** @example 409 */
-            statusCode: number;
-            /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
-            /** @example Wait for the current start to finish. */
-            message: string;
-            /**
-             * @example [
-             *       "name"
-             *     ]
-             */
-            fields?: string[];
-            retryable?: boolean;
-        };
         HostReadStatusDto: {
             hostId: string;
             name: string;
@@ -7227,6 +7280,118 @@ export interface components {
             /** @description The domain XML without secrets such as console passwords. */
             xml: string;
         };
+        UpdateMachineMetadataDto: {
+            /** @description Replaces the tags; left out, they stay. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped. */
+            tags?: string[];
+            /** @description Replaces the note; left out, it stays. At most 2000 characters; an empty string clears it. */
+            note?: string;
+            /** @description Sets the name Rebroid shows for the machine; left out, it stays; null shows the libvirt name again. 1 to 64 characters after trimming. */
+            displayName?: string | null;
+            /**
+             * @description Sets the machine icon; left out, it stays; null shows the generic desktop icon.
+             * @enum {string|null}
+             */
+            icon?: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+        };
+        MachineAnnotationDto: {
+            hostId: string;
+            uuid: string;
+            ownerUserId: string | null;
+            tags: string[];
+            note: string;
+            displayName: string | null;
+            /** @enum {string|null} */
+            icon: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
+        };
+        AssignMachineOwnerDto: {
+            /** @description The user who owns the machine from now on, or null for no owner. */
+            ownerUserId: string | null;
+        };
+        MachineActionResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The machine read again after the action. After a shutdown request it usually still runs: the stop arrives through the inventory. */
+            machine: components["schemas"]["MachineSummaryDto"];
+        };
+        SetMachineAutostartDto: {
+            /** @description Whether libvirt starts the machine when its host starts. */
+            enabled: boolean;
+        };
+        ConsoleVncDto: {
+            /**
+             * @description `ready`: the console can open. `restart-required`: the machine’s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`.
+             * @enum {string}
+             */
+            state: "ready" | "restart-required" | "setup-required" | "unreachable";
+            /**
+             * @description Why a console that is not ready is not: `no-vnc`, `tcp-listen` and `not-shared` need a console setup; `outside-mounts` means the socket is outside the directories this orchestrator can reach. Null otherwise.
+             * @enum {string|null}
+             */
+            reason: "no-vnc" | "tcp-listen" | "not-shared" | "outside-mounts" | null;
+            /** @description Whether the machine has a VNC password set outside Rebroid. Null unless `state` is `ready`. The password itself is never returned. */
+            hasPassword: boolean | null;
+        };
+        ConsoleClipboardDto: {
+            /** @enum {string} */
+            state: "agent-connected" | "agent-disconnected" | "unavailable";
+            /**
+             * @description Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, the host has libvirt older than 8.4 or QEMU older than 6.1, or the agent channel does not share the clipboard (console setup turns it on). Null otherwise.
+             * @enum {string|null}
+             */
+            reason: "no-channel" | "spice-agent-channel" | "host-too-old" | "copypaste-off" | null;
+        };
+        ConsoleAutomationDto: {
+            /**
+             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
+             * @enum {string}
+             */
+            automation: "idle" | "active";
+            /**
+             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
+             * @enum {string}
+             */
+            viewerInput: "allow" | "block";
+        };
+        MachineConsoleInfoDto: {
+            vnc: components["schemas"]["ConsoleVncDto"];
+            /**
+             * @description `tablet` when the machine has an absolute pointer; `relative-only` otherwise, so a viewer has to capture the pointer.
+             * @enum {string}
+             */
+            pointer: "tablet" | "relative-only";
+            clipboard: components["schemas"]["ConsoleClipboardDto"];
+            /**
+             * @description The keyboard layout of the guest, which automations type with. `us` when none was set.
+             * @enum {string}
+             */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+            /** @description Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input. */
+            automation: components["schemas"]["ConsoleAutomationDto"];
+        };
+        ConsoleSetupResponseDto: {
+            /**
+             * @description `next-start`: the machine’s definition is set up (or was changed) and the console works from the next start; a running machine has to be restarted, which Rebroid never does itself. `already`: nothing to do.
+             * @enum {string}
+             */
+            appliesAt: "next-start" | "already";
+        };
+        UpdateConsoleSettingsDto: {
+            /**
+             * @description The keyboard layout of the guest.
+             * @enum {string}
+             */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+        };
+        ConsoleSettingsDto: {
+            /** @enum {string} */
+            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
+        };
+        ClearMachineOwnersDto: {
+            ownerUserIds: string[];
+        };
+        ClearedMachineOwnersDto: {
+            /** @description Machines that lost their owner. */
+            cleared: number;
+        };
         DhcpRangeDto: {
             start: string;
             end: string;
@@ -7293,6 +7458,20 @@ export interface components {
              */
             refreshedAt: string | null;
         };
+        NetworkXmlResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The network’s XML as libvirt reports it. */
+            xml: string;
+        };
+        NetworkActionResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The network read again after the action. */
+            network: components["schemas"]["NetworkDto"];
+        };
+        SetNetworkAutostartDto: {
+            /** @description Whether libvirt starts the network when its host starts. */
+            enabled: boolean;
+        };
         VirtualMachineStreamTokenDto: {
             /** @description Single-use token for the WebSocket at /api/v1/virtual-machines/events/ws?token=... */
             token: string;
@@ -7301,126 +7480,6 @@ export interface components {
              * @description When the token stops working. A stream that is open then ends too: ask for a new token and reconnect.
              */
             expiresAt: string;
-        };
-        VirtualMachineStreamEventDto: {
-            /** @enum {string} */
-            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
-            hosts?: components["schemas"]["HostReadStatusDto"][];
-            host?: components["schemas"]["HostReadStatusDto"];
-            machines?: components["schemas"]["MachineSummaryDto"][];
-            machine?: components["schemas"]["MachineSummaryDto"];
-            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
-            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
-            console?: components["schemas"]["ConsoleAutomationDto"];
-            hostId?: string;
-            uuid?: string;
-        };
-        VirtualMachineStreamMessageDto: {
-            /** @enum {string} */
-            type: "event" | "heartbeat";
-            event?: components["schemas"]["VirtualMachineStreamEventDto"];
-            /** Format: date-time */
-            at?: string;
-        };
-        UpdateMachineMetadataDto: {
-            /** @description Replaces the tags; left out, they stay. At most 20, each 1 to 32 characters; surrounding spaces are trimmed and repeats dropped. */
-            tags?: string[];
-            /** @description Replaces the note; left out, it stays. At most 2000 characters; an empty string clears it. */
-            note?: string;
-            /** @description Sets the name Rebroid shows for the machine; left out, it stays; null shows the libvirt name again. 1 to 64 characters after trimming. */
-            displayName?: string | null;
-            /**
-             * @description Sets the machine icon; left out, it stays; null shows the generic desktop icon.
-             * @enum {string|null}
-             */
-            icon?: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
-        };
-        MachineAnnotationDto: {
-            hostId: string;
-            uuid: string;
-            ownerUserId: string | null;
-            tags: string[];
-            note: string;
-            displayName: string | null;
-            /** @enum {string|null} */
-            icon: "linux" | "ubuntu" | "debian" | "fedora" | "arch" | "opensuse" | "windows" | "freebsd" | "android" | "server" | "desktop" | "terminal" | null;
-        };
-        AssignMachineOwnerDto: {
-            /** @description The user who owns the machine from now on, or null for no owner. */
-            ownerUserId: string | null;
-        };
-        MachineActionResponseDto: {
-            host: components["schemas"]["HostReadStatusDto"];
-            /** @description The machine read again after the action. After a shutdown request it usually still runs: the stop arrives through the inventory. */
-            machine: components["schemas"]["MachineSummaryDto"];
-        };
-        SetMachineAutostartDto: {
-            /** @description Whether libvirt starts the machine when its host starts. */
-            enabled: boolean;
-        };
-        ConsoleVncDto: {
-            /**
-             * @description `ready`: the console can open. `restart-required`: the machine’s definition is set up but the running machine has to restart first. `setup-required` and `unreachable`: see `reason`.
-             * @enum {string}
-             */
-            state: "ready" | "restart-required" | "setup-required" | "unreachable";
-            /**
-             * @description Why a console that is not ready is not: `no-vnc`, `tcp-listen` and `not-shared` need a console setup; `outside-mounts` means the socket is outside the directories this orchestrator can reach. Null otherwise.
-             * @enum {string|null}
-             */
-            reason: "no-vnc" | "tcp-listen" | "not-shared" | "outside-mounts" | null;
-            /** @description Whether the machine has a VNC password set outside Rebroid. Null unless `state` is `ready`. The password itself is never returned. */
-            hasPassword: boolean | null;
-        };
-        ConsoleClipboardDto: {
-            /** @enum {string} */
-            state: "agent-connected" | "agent-disconnected" | "unavailable";
-            /**
-             * @description Why the clipboard is unavailable (`state` is `unavailable`): no agent channel, SPICE owns the agent channel, the host has libvirt older than 8.4 or QEMU older than 6.1, or the agent channel does not share the clipboard (console setup turns it on). Null otherwise.
-             * @enum {string|null}
-             */
-            reason: "no-channel" | "spice-agent-channel" | "host-too-old" | "copypaste-off" | null;
-        };
-        MachineConsoleInfoDto: {
-            vnc: components["schemas"]["ConsoleVncDto"];
-            /**
-             * @description `tablet` when the machine has an absolute pointer; `relative-only` otherwise, so a viewer has to capture the pointer.
-             * @enum {string}
-             */
-            pointer: "tablet" | "relative-only";
-            clipboard: components["schemas"]["ConsoleClipboardDto"];
-            /**
-             * @description The keyboard layout of the guest, which automations type with. `us` when none was set.
-             * @enum {string}
-             */
-            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
-            /** @description Whether an automation holds the machine’s console now, and whether it blocks viewers’ key and pointer input. */
-            automation: components["schemas"]["ConsoleAutomationDto"];
-        };
-        ConsoleSetupResponseDto: {
-            /**
-             * @description `next-start`: the machine’s definition is set up (or was changed) and the console works from the next start; a running machine has to be restarted, which Rebroid never does itself. `already`: nothing to do.
-             * @enum {string}
-             */
-            appliesAt: "next-start" | "already";
-        };
-        ConsoleSettingsDto: {
-            /** @enum {string} */
-            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
-        };
-        UpdateConsoleSettingsDto: {
-            /**
-             * @description The keyboard layout of the guest.
-             * @enum {string}
-             */
-            keyboardLayout: "us" | "gb" | "de" | "fr" | "es" | "it" | "pl" | "se" | "ch-de";
-        };
-        ClearMachineOwnersDto: {
-            ownerUserIds: string[];
-        };
-        ClearedMachineOwnersDto: {
-            /** @description Machines that lost their owner. */
-            cleared: number;
         };
         ConsoleCapabilitiesDto: {
             /** @description Send keyboard and pointer input. */
@@ -7468,22 +7527,45 @@ export interface components {
             /** @description Consoles closed and unopened sessions forgotten. */
             revoked: number;
         };
-        ConsoleAutomationDto: {
+        OrchestratorErrorResponseDto: {
+            /** @example 409 */
+            statusCode: number;
+            /** @enum {string} */
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
+            /** @example Wait for the current start to finish. */
+            message: string;
             /**
-             * @description `active` while an automation holds the console and its resolution: viewers cannot resize it.
-             * @enum {string}
+             * @example [
+             *       "name"
+             *     ]
              */
-            automation: "idle" | "active";
-            /**
-             * @description `block`: viewers’ key and pointer input is dropped while an automation holds the console. Their view and clipboard are unaffected. `allow` while idle.
-             * @enum {string}
-             */
-            viewerInput: "allow" | "block";
+            fields?: string[];
+            retryable?: boolean;
         };
         VirtualMachineConsoleStateDto: {
             hostId: string;
             uuid: string;
             console: components["schemas"]["ConsoleAutomationDto"];
+        };
+        VirtualMachineStreamEventDto: {
+            /** @enum {string} */
+            kind: "snapshot" | "host" | "host-machines" | "machine" | "machine-removed" | "console";
+            hosts?: components["schemas"]["HostReadStatusDto"][];
+            host?: components["schemas"]["HostReadStatusDto"];
+            machines?: components["schemas"]["MachineSummaryDto"][];
+            machine?: components["schemas"]["MachineSummaryDto"];
+            /** @description In a snapshot: the machines whose console an automation holds. Absent when none does. */
+            consoles?: components["schemas"]["VirtualMachineConsoleStateDto"][];
+            console?: components["schemas"]["ConsoleAutomationDto"];
+            hostId?: string;
+            uuid?: string;
+        };
+        VirtualMachineStreamMessageDto: {
+            /** @enum {string} */
+            type: "event" | "heartbeat";
+            event?: components["schemas"]["VirtualMachineStreamEventDto"];
+            /** Format: date-time */
+            at?: string;
         };
     };
     responses: never;
@@ -14257,6 +14339,27 @@ export interface operations {
             };
         };
     };
+    HostsController_reconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostDto"];
+                };
+            };
+        };
+    };
     HostsController_rekey: {
         parameters: {
             query?: {
@@ -14378,109 +14481,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineXmlResponseDto"];
-                };
-            };
-        };
-    };
-    HostInventoryController_networks: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NetworkListDto"];
-                };
-            };
-        };
-    };
-    HostInventoryController_pools: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StoragePoolListDto"];
-                };
-            };
-        };
-    };
-    HostInventoryController_volumes: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path: {
-                hostId: string;
-                poolUuid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VolumeListDto"];
-                };
-            };
-        };
-    };
-    VirtualMachineEventsController_createToken: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description The calling user, set by the trusted web service. */
-                "x-rebroid-vm-user": string;
-                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
-                "x-rebroid-vm-scope"?: "all" | "owner";
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VirtualMachineStreamTokenDto"];
                 };
             };
         };
@@ -14712,6 +14712,195 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClearedMachineOwnersDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_networks: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkListDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_pools: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoragePoolListDto"];
+                };
+            };
+        };
+    };
+    HostInventoryController_volumes: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                poolUuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolumeListDto"];
+                };
+            };
+        };
+    };
+    NetworkActionsController_xml: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkXmlResponseDto"];
+                };
+            };
+        };
+    };
+    NetworkActionsController_act: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+                action: "start" | "stop";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkActionResponseDto"];
+                };
+            };
+        };
+    };
+    NetworkActionsController_autostart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNetworkAutostartDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkActionResponseDto"];
+                };
+            };
+        };
+    };
+    VirtualMachineEventsController_createToken: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VirtualMachineStreamTokenDto"];
                 };
             };
         };

@@ -32,7 +32,8 @@ import type {
   MachineState,
   MachineStateReason,
 } from '../contracts/libvirt-machine';
-import type { NetworkSummary } from '../contracts/libvirt-network';
+import type { NetworkRef, NetworkSummary } from '../contracts/libvirt-network';
+import type { LibvirtNetworkLifecyclePort } from '../contracts/libvirt-network-lifecycle.port';
 import type {
   StoragePoolSummary,
   VolumeSummary,
@@ -71,6 +72,10 @@ export type InMemoryLibvirtCall =
   | 'setUpConsole'
   | 'openVnc'
   | 'listNetworks'
+  | 'getNetworkXml'
+  | 'startNetwork'
+  | 'stopNetwork'
+  | 'setNetworkAutostart'
   | 'listStoragePools'
   | 'listVolumes'
   | 'start'
@@ -830,6 +835,45 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   }
 
   /**
+   * The `LIBVIRT_NETWORK_LIFECYCLE` view of the fake. Starting an active network
+   * and stopping an inactive one are `InvalidState`, as in the adapter.
+   */
+  get networkLifecyclePort(): LibvirtNetworkLifecyclePort {
+    const act = async (
+      call: InMemoryLibvirtCall,
+      ref: NetworkRef,
+      signal: AbortSignal | undefined,
+      change: (network: NetworkSummary) => void,
+    ) => {
+      const host = await this.#read(call, ref.hostId, ref.uuid, signal);
+      const network = host.networks.get(ref.uuid.toLowerCase());
+      if (!network) throw new LibvirtAdapterError('NotFound');
+      change(network);
+    };
+    return {
+      start: (ref, signal) =>
+        act('startNetwork', ref, signal, (network) => {
+          if (network.state === 'active') {
+            throw new LibvirtAdapterError('InvalidState');
+          }
+          this.startNetwork(ref.hostId, network.uuid);
+        }),
+      stop: (ref, signal) =>
+        act('stopNetwork', ref, signal, (network) => {
+          if (network.state === 'inactive') {
+            throw new LibvirtAdapterError('InvalidState');
+          }
+          this.stopNetwork(ref.hostId, network.uuid);
+        }),
+      setAutostart: (ref, enabled, signal) =>
+        // libvirt sends no event for this.
+        act('setNetworkAutostart', ref, signal, (network) => {
+          network.autostart = enabled;
+        }),
+    };
+  }
+
+  /**
    * The `LIBVIRT_CONSOLE` view of the fake. It answers with the adapter's
    * console policy over scripted data (`configureConsole`, `changeLiveConsole`).
    * `openVnc` follows the adapter's checks (the run, a socket, the local
@@ -892,6 +936,29 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
   async listNetworks(hostId: HostId, signal?: AbortSignal) {
     const host = await this.#read('listNetworks', hostId, undefined, signal);
     return structuredClone([...host.networks.values()]);
+  }
+
+  async getNetworkXml(ref: NetworkRef, signal?: AbortSignal) {
+    const host = await this.#read(
+      'getNetworkXml',
+      ref.hostId,
+      ref.uuid,
+      signal,
+    );
+    const network = host.networks.get(ref.uuid.toLowerCase());
+    if (!network) throw new LibvirtAdapterError('NotFound');
+    return [
+      `<network>`,
+      `  <name>${network.name}</name>`,
+      `  <uuid>${network.uuid}</uuid>`,
+      network.forward && network.forward !== 'isolated'
+        ? `  <forward mode='${network.forward}'/>`
+        : '',
+      network.bridge ? `  <bridge name='${network.bridge}'/>` : '',
+      `</network>`,
+    ]
+      .filter(Boolean)
+      .join('\n');
   }
 
   async listStoragePools(hostId: HostId, signal?: AbortSignal) {

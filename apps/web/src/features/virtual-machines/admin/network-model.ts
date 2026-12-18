@@ -1,0 +1,30 @@
+import type { VirtualMachineNetwork, VirtualMachineNetworkAction } from '@/shared/contracts/virtual-machines'
+import type { MachineStateTone } from '@/shared/model/machines/machine-state-tone'
+
+type NetworkTarget = Pick<VirtualMachineNetwork, 'hostId' | 'uuid'>
+type NetworkRange = VirtualMachineNetwork['ipRanges'][number]
+
+export const networkKey = (network: NetworkTarget) => `${network.hostId}/${network.uuid}`
+
+export const networkHref = (network: NetworkTarget) =>
+  `/virtual-machines/networks/${encodeURIComponent(network.hostId)}/${encodeURIComponent(network.uuid)}`
+
+export const networkStateTone = (state: VirtualMachineNetwork['state']): MachineStateTone =>
+  state === 'active' ? 'success' : 'neutral'
+
+/** A range's own address with its prefix length, when it has one. */
+export const networkRangeAddress = (range: NetworkRange) =>
+  range.prefix === null ? range.address : `${range.address}/${range.prefix}`
+
+export const networkDhcpRanges = (network: Pick<VirtualMachineNetwork, 'ipRanges'>) =>
+  network.ipRanges.flatMap(range => range.dhcpRanges.map(dhcp => `${dhcp.start} – ${dhcp.end}`))
+
+/** The action that applies to a network's state: an active network can only stop, an inactive one only start. */
+export const networkPowerAction = (network: Pick<VirtualMachineNetwork, 'state'>): VirtualMachineNetworkAction =>
+  network.state === 'active' ? 'stop' : 'start'
+
+/** The networks each bulk action applies to; the rest of a selection is left alone. */
+export const networkBulkTargets = (networks: readonly VirtualMachineNetwork[]) => ({
+  start: networks.filter(network => network.state === 'inactive'),
+  stop: networks.filter(network => network.state === 'active')
+})

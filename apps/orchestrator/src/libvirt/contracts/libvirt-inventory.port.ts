@@ -1,6 +1,6 @@
 import type { HostId, MachineRef } from './libvirt-host';
 import type { MachineDetail, MachineSummary } from './libvirt-machine';
-import type { NetworkSummary } from './libvirt-network';
+import type { NetworkRef, NetworkSummary } from './libvirt-network';
 import type { StoragePoolSummary, VolumeSummary } from './libvirt-storage';
 
 /** Injection token for the inventory port. The adapter binds it with `useExisting`. */
@@ -31,6 +31,8 @@ export interface LibvirtInventoryPort {
   /** The machine's XML without secrets such as console passwords. Never fetched with libvirt's secure flag. */
   getMachineXml(ref: MachineRef, signal?: AbortSignal): Promise<string>;
   listNetworks(hostId: HostId, signal?: AbortSignal): Promise<NetworkSummary[]>;
+  /** The network's XML. `NotFound` when the network does not exist. */
+  getNetworkXml(ref: NetworkRef, signal?: AbortSignal): Promise<string>;
   listStoragePools(
     hostId: HostId,
     signal?: AbortSignal,
