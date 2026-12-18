@@ -42,6 +42,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import {
   ConfirmVirtualMachineActionDialog,
+  needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
@@ -116,7 +117,7 @@ const Content = ({
   const owner = ownerName(accounts, machine.ownerUserId)
 
   const run = (action: VirtualMachineLifecycleAction) => {
-    if (action === 'force-off' || action === 'reset') setConfirming(action)
+    if (needsVirtualMachineConfirmation(action)) setConfirming(action)
     else void runner.run(machine, action)
   }
 

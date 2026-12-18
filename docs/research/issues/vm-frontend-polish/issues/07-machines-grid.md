@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Spec: [spec.md](../spec.md)
 
@@ -14,3 +14,12 @@ Spec: [spec.md](../spec.md)
 - [ ] Stop from a row asks for confirmation
 - [ ] The three-dot menu opens during connection problems and explains disabled actions
 - [ ] Refresh button present
+
+## Answer
+
+The admin Machines grid follows the later feedback: no selection, bulk actions or Refresh button, and its row menu is the Docker-style row menu.
+
+- The row menu (three dots and right-click) always opens. When the host is not answering (offline or showing last-known data) or the machine's state is unknown, power actions stay listed but disabled, under a line giving the reason (`menu.hostUnavailable`, `menu.stateUnknown`). The row quick action is disabled too.
+- Unowned renders as the shared muted `--`.
+- Refresh is left out of the page: `VmInventoryPage` takes `refresh={false}` to omit the button.
+- Shut down now asks first, like Force off and Reset (`confirm.shutdown`). `needsVirtualMachineConfirmation` in `shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog.tsx` decides which actions ask, and it covers the admin grid and detail page, the machine page power menu, and the user-facing Machines list (row quick action and menu). Pause and Reboot run without asking.

@@ -94,7 +94,7 @@ describe('raw machines list', () => {
   it('lists every machine on every host, owned or not', () => {
     renderPage()
     expect(screen.getAllByRole('row')).toHaveLength(previewList.machines.length + 1)
-    expect(within(row('legacy-bsd')).getByText('Unowned')).toBeVisible()
+    expect(within(row('legacy-bsd')).getAllByText('--').length).toBeGreaterThan(0)
     expect(within(row('build-ubuntu')).getByText('Ada Lovelace')).toBeVisible()
     expect(within(row('db-debian')).getByText('lab-2')).toBeVisible()
     expect(within(row('build-ubuntu')).getByText('Build server')).toBeVisible()
@@ -304,7 +304,7 @@ describe('transferring and releasing a machine', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Release' }))
 
     await waitFor(() => expect(releaseVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
-    await waitFor(() => expect(within(row('build-ubuntu')).getByText('Unowned')).toBeVisible())
+    await waitFor(() => expect(within(row('build-ubuntu')).getAllByText('--').length).toBeGreaterThan(0))
     expect(within(row('build-ubuntu')).getByText('Build server')).toBeVisible()
   })
 })
@@ -356,6 +356,6 @@ describe('raw machines page states', () => {
       { wrapper: QueryClientWrapper }
     )
     expect(screen.getByRole('heading', { name: 'Maszyny' })).toBeVisible()
-    expect(within(row('legacy-bsd')).getByText('Bez właściciela')).toBeVisible()
+    expect(within(row('legacy-bsd')).getAllByText('--').length).toBeGreaterThan(0)
   })
 })

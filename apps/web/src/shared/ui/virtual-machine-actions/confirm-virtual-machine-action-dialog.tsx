@@ -3,7 +3,13 @@
 import { useTranslations } from 'next-intl'
 import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
 
-export type ConfirmedVirtualMachineAction = 'force-off' | 'reset'
+export type ConfirmedVirtualMachineAction = 'shutdown' | 'force-off' | 'reset'
+
+const confirmedActions: readonly string[] = ['shutdown', 'force-off', 'reset']
+
+/** Whether a lifecycle action stops or restarts the guest and so asks first. */
+export const needsVirtualMachineConfirmation = (action: string): action is ConfirmedVirtualMachineAction =>
+  confirmedActions.includes(action)
 
 /** Asks before an action that loses unsaved guest data. `action` is null while the dialog is closed. */
 export const ConfirmVirtualMachineActionDialog = ({

@@ -153,7 +153,11 @@ describe('raw machine page', () => {
     )
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Shut down' }))
+    const shutdownDialog = await screen.findByRole('dialog', { name: 'Shut down Build server?' })
+    expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
+    fireEvent.click(within(shutdownDialog).getByRole('button', { name: 'Shut down' }))
     await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith('local', previewDetail.machine.uuid))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Force off' }))

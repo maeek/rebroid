@@ -22,6 +22,7 @@ import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { formatBytes } from '@/lib/format-bytes'
+import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import {
   allPowerAbilities,
   virtualMachinePowerActions,
@@ -39,6 +40,7 @@ import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-ma
 import { ResourceLink } from '@/shared/ui/resource-link'
 import {
   ConfirmVirtualMachineActionDialog,
+  needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
 import { vmGridPrimaryCell, VmStateStatus } from '../grid/vm-grid-cells'
@@ -73,6 +75,8 @@ const actionIcons = {
   'force-off': IconPlayerStop,
   reset: IconRotate
 } as const satisfies Record<VirtualMachineLifecycleAction, unknown>
+
+const unknownStateActions: VirtualMachineLifecycleAction[] = ['start', 'shutdown', 'force-off']
 
 const stateIds = ['running', 'paused', 'stopped', 'crashed', 'suspended', 'shuttingDown', 'unknown'] as const
 
@@ -204,11 +208,23 @@ export const RawMachinesGrid = ({
   )
   const sorted = useMemo(() => sortMachines(rows, sorting, hosts, accounts), [rows, sorting, hosts, accounts])
 
-  const rawActions = (machine: VirtualMachineSummary) =>
-    virtualMachinePowerActions(machine.state, allPowerAbilities, { inFlightShutdown: runner.shutdownInFlight(machine) })
+  // Why a machine's actions cannot run now: its host is not answering, or its state is not known.
+  const unavailableReason = (machine: VirtualMachineSummary) => {
+    if (!isVirtualMachineHostCurrent(hosts.find(host => host.hostId === machine.hostId)))
+      return t('menu.hostUnavailable')
+    return machine.state === 'unknown' ? t('menu.stateUnknown') : null
+  }
+
+  const rawActions = (machine: VirtualMachineSummary) => {
+    const actions = virtualMachinePowerActions(machine.state, allPowerAbilities, {
+      inFlightShutdown: runner.shutdownInFlight(machine)
+    })
+    // The menu still lists what the machine would offer, disabled, so the reason has something to explain.
+    return actions.length || !unavailableReason(machine) ? actions : unknownStateActions
+  }
 
   const runAction = (machine: VirtualMachineSummary, action: VirtualMachineLifecycleAction) => {
-    if (action === 'force-off' || action === 'reset') setConfirming({ machine, action })
+    if (needsVirtualMachineConfirmation(action)) setConfirming({ machine, action })
     else void runner.run(machine, action)
   }
 
@@ -301,7 +317,7 @@ export const RawMachinesGrid = ({
         meta: { mobile: 'subtitle', label: tGrid('columns.owner'), skeleton: { kind: 'text', width: 'w-24' } },
         cell: ({ row }) =>
           row.original.ownerUserId === null ? (
-            <span className='text-foreground-muted'>{tGrid('unowned')}</span>
+            <DataGridEmpty />
           ) : (
             <span className='truncate'>
               {ownerName(accounts, row.original.ownerUserId) ?? t('owner.unknownAccount')}
@@ -466,7 +482,7 @@ export const RawMachinesGrid = ({
             return (
               <RowActionButton
                 label={t('menu.quickLabel', { action: t(`action.${action}`), name: machine.name })}
-                disabled={runner.pending(machine) !== undefined}
+                disabled={runner.pending(machine) !== undefined || unavailableReason(machine) !== null}
                 onClick={() => runAction(machine, action)}
               >
                 <Icon className='size-4' />
@@ -474,10 +490,19 @@ export const RawMachinesGrid = ({
             )
           }}
           rowContextMenu={({ original: machine }) => {
-            const busy = runner.pending(machine) !== undefined
+            const reason = unavailableReason(machine)
+            const busy = runner.pending(machine) !== undefined || reason !== null
             const actions = rawActions(machine)
             return (
               <>
+                {reason ? (
+                  <ContextMenuItem
+                    disabled
+                    className='whitespace-normal'
+                  >
+                    {reason}
+                  </ContextMenuItem>
+                ) : null}
                 {actions.map(action => {
                   const Icon = actionIcons[action]
                   return (

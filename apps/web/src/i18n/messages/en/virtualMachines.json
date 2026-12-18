@@ -36,6 +36,12 @@
     }
   },
   "confirm": {
+    "shutdown": {
+      "title": "Shut down {name}?",
+      "description": "The guest is asked to shut down and may take a moment. Unsaved data in the guest can be lost if it does not close its programs.",
+      "confirm": "Shut down",
+      "pending": "Shutting down"
+    },
     "force-off": {
       "title": "Force off {name}?",
       "description": "The machine is powered off at once, like pulling the plug. Unsaved data in the guest is lost.",
@@ -108,7 +114,6 @@
           "warning": "Warning",
           "tags": "Tags"
         },
-        "unowned": "Unowned",
         "yes": "Yes",
         "no": "No",
         "noValue": "None",
@@ -138,6 +143,8 @@
       "reset": "Reset"
     },
     "menu": {
+      "hostUnavailable": "The host is not connected, so actions are unavailable until it answers.",
+      "stateUnknown": "The state of this machine is not known, so actions are unavailable.",
       "adopt": "Adopt",
       "changeOwner": "Change owner",
       "release": "Release",
