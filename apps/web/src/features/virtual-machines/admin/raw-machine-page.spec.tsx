@@ -80,7 +80,7 @@ describe('raw machine page', () => {
     expect(within(hardware).getByText('vda')).toBeVisible()
     expect(within(hardware).getByText('/var/lib/libvirt/images/build-ubuntu.qcow2')).toBeVisible()
     expect(within(hardware).getByText('52:54:00:ab:cd:ef')).toBeVisible()
-    expect(within(hardware).getByText('Network default')).toBeVisible()
+    expect(within(hardware).getByText('default')).toBeVisible()
 
     const console = screen.getByRole('region', { name: 'Console readiness' })
     expect(within(console).getByText('Ready')).toBeVisible()

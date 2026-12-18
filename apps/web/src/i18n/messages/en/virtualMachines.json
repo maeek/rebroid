@@ -262,7 +262,35 @@
           "network": "Network {name}",
           "none": "Not listening"
         },
-        "port": "port {port}"
+        "port": "port {port}",
+        "field": {
+          "source": "Source",
+          "connectedTo": "Connected to",
+          "address": "Address",
+          "port": "Port",
+          "socket": "Socket",
+          "network": "Network"
+        },
+        "sourceKind": {
+          "file": "File",
+          "block": "Block device",
+          "directory": "Directory",
+          "volume": "Volume",
+          "network": "Network",
+          "other": "Other"
+        },
+        "attachmentKind": {
+          "network": "Network",
+          "bridge": "Bridge",
+          "direct": "Direct",
+          "other": "Other"
+        },
+        "listenKind": {
+          "address": "Address",
+          "socket": "Socket",
+          "network": "Network",
+          "none": "Not listening"
+        }
       },
       "console": {
         "vnc": "VNC",

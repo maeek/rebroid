@@ -122,8 +122,14 @@ export const previewDetail: VirtualMachineDetailRead = {
       },
       { target: 'sda', bus: 'sata', device: 'cdrom', source: null }
     ],
-    interfaces: [{ mac: '52:54:00:ab:cd:ef', model: 'virtio', attachment: { kind: 'network', network: 'default' } }],
-    graphics: [{ type: 'vnc', listen: { kind: 'socket', path: '/var/lib/libvirt/qemu/build.vnc' } }]
+    interfaces: [
+      { mac: '52:54:00:ab:cd:ef', model: 'virtio', attachment: { kind: 'network', network: 'default' } },
+      { mac: '52:54:00:12:34:56', model: 'e1000e', attachment: { kind: 'bridge', bridge: 'br0' } }
+    ],
+    graphics: [
+      { type: 'vnc', listen: { kind: 'socket', path: '/var/lib/libvirt/qemu/build.vnc' } },
+      { type: 'spice', listen: { kind: 'address', address: '127.0.0.1', port: 5901 } }
+    ]
   },
   console: {
     vnc: { state: 'ready', reason: null, hasPassword: false },
