@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { IconPlayerPlay, IconPlayerStop } from '@tabler/icons-react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -163,6 +163,7 @@ export const VolumesPageClient = ({
   const navigation = useTranslations('shell.navigation')
   const failed = !loading && !data
   const refresh = useInventoryRefresh(data)
+  const searchParams = useSearchParams()
   const pool = data?.pool ?? null
   return (
     <StandardPage
@@ -214,6 +215,7 @@ export const VolumesPageClient = ({
             <VolumesGrid
               volumes={data?.volumes.volumes ?? []}
               loading={loading}
+              initialSearch={searchParams.get('volume') ?? ''}
             />
             {pool && data ? (
               <PoolDangerZone

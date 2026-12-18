@@ -13,6 +13,7 @@ import {
   type VirtualMachineView
 } from '@/shared/model/machines/virtual-machine-links'
 import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
+import { loadMachineHardwareLinks } from '../hardware-links.server'
 import { loadMachineXml } from '../machine-xml.server'
 import { MachinePageClient, MachinePageFailure } from './machine-page-client'
 import { MachinePageLoading } from './machine-page-loading'
@@ -77,9 +78,10 @@ const Content = async ({
     requested = asked
   }
 
-  const [accounts, xml] = await Promise.all([
+  const [accounts, xml, links] = await Promise.all([
     user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined,
-    view === 'hardware' || view === 'xml' ? loadMachineXml(hostId, uuid) : undefined
+    view === 'hardware' || view === 'xml' ? loadMachineXml(hostId, uuid) : undefined,
+    user.isPlatformAdmin && view === 'hardware' ? loadMachineHardwareLinks(detail.machine) : undefined
   ])
   let activity: ReactNode
   if (view === 'activity') {
@@ -104,6 +106,7 @@ const Content = async ({
       isAdmin={user.isPlatformAdmin}
       accounts={accounts}
       xml={xml}
+      links={links}
       activity={activity}
       viewUnavailable={requested !== undefined && requested !== view}
       hostHref={user.isPlatformAdmin ? `/virtual-machines/hosts/${encodeURIComponent(hostId)}` : undefined}

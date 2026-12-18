@@ -2,7 +2,12 @@
 
 import { ActivityEventsTable } from '@/features/settings/activity/activity-events-table'
 import { previewActivityProps } from '@/features/settings/activity/activity-preview-data'
-import { previewAccounts, previewDetail, previewList } from '@/features/virtual-machines/admin/raw-machines-preview'
+import {
+  previewAccounts,
+  previewDetail,
+  previewHardwareLinks,
+  previewList
+} from '@/features/virtual-machines/admin/raw-machines-preview'
 import { MachinePageClient } from '@/features/virtual-machines/machine/machine-page-client'
 import { MachinePageLoading } from '@/features/virtual-machines/machine/machine-page-loading'
 import { virtualMachineViews, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
@@ -39,6 +44,11 @@ const detailFor = (state: string | undefined, host: string | undefined): Virtual
   }
 }
 
+const withoutOwner = (detail: VirtualMachineDetailRead): VirtualMachineDetailRead => ({
+  ...detail,
+  machine: { ...detail.machine, ownerUserId: null }
+})
+
 const consoleStateFor = (state: string | undefined): PreviewState => {
   if (state === 'shutoff') return 'stopped'
   return state === 'setup' ? 'setup' : 'connected'
@@ -50,12 +60,14 @@ export const VmMachinePreview = ({
   state,
   abilities,
   host,
+  unowned = false,
   loading
 }: {
   view?: string
   state?: string
   abilities?: string
   host?: string
+  unowned?: boolean
   loading?: boolean
 }) => {
   if (loading) return <MachinePageLoading />
@@ -72,13 +84,14 @@ export const VmMachinePreview = ({
   return (
     <MachinePageClient
       live={false}
-      detail={detailFor(state, host)}
+      detail={unowned ? withoutOwner(detailFor(undefined, host)) : detailFor(state, host)}
       abilities={granted}
       views={views}
       view={current}
       isAdmin={!minimal}
       accounts={minimal ? [] : previewAccounts}
       xml={{ xml: { host: previewDetail.host, xml } }}
+      links={minimal ? undefined : previewHardwareLinks}
       activity={
         <ActivityEventsTable
           {...previewActivityProps}

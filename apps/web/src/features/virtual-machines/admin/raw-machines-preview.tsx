@@ -152,9 +152,21 @@ export const RawMachinesPreview = () => (
   />
 )
 
-export const RawMachinePreview = () => (
+export const previewHardwareLinks = {
+  disks: {
+    vda: {
+      href: '/virtual-machines/storage-pools/local/default-pool?volume=build-ubuntu.qcow2',
+      pool: 'default',
+      volume: 'build-ubuntu.qcow2'
+    }
+  },
+  networks: { default: '/virtual-machines/networks/local/default-network' }
+}
+
+export const RawMachinePreview = ({ unowned = false }: { unowned?: boolean }) => (
   <RawMachinePageClient
-    detail={previewDetail}
+    links={previewHardwareLinks}
+    detail={unowned ? { ...previewDetail, machine: { ...previewDetail.machine, ownerUserId: null } } : previewDetail}
     xml={{ xml: { host: previewList.hosts[0], xml: previewXml } }}
     accounts={previewAccounts}
     live={false}

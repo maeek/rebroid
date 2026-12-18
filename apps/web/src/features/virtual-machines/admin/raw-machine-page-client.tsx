@@ -11,8 +11,7 @@ import {
   IconRotate,
   IconTerminal2,
   IconUserCheck,
-  IconUserMinus,
-  IconUserPlus
+  IconUserMinus
 } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
@@ -47,9 +46,12 @@ import {
   needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import { ConsoleCapabilities } from '../console/console-capabilities'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
+import { noHardwareLinks, type MachineHardwareLinks } from './hardware-links'
+import { UnownedOwnerValue } from './owner-field-value'
 import { hostName, machineTitle, ownerName, type RawMachineXml } from './raw-machine-model'
-import { ConsoleReadinessSection, HardwareSection } from './raw-machine-sections'
+import { HardwareSection } from './raw-machine-sections'
 import { vmConsolePath, vmMachinePath } from './raw-machines-grid'
 import { ReleaseMachineDialog } from './release-machine-dialog'
 import { useMachineOwnership } from './use-machine-ownership'
@@ -82,11 +84,13 @@ const firmwareText = (
 const Content = ({
   detail,
   xml,
-  accounts
+  accounts,
+  links
 }: {
   detail: VirtualMachineDetailRead
   xml: RawMachineXml
   accounts: readonly VirtualMachineAccount[]
+  links: MachineHardwareLinks
 }) => {
   const t = useTranslations('virtualMachines.admin')
   const navigation = useTranslations('shell.navigation')
@@ -142,7 +146,16 @@ const Content = ({
     },
     {
       label: tIdentity('owner'),
-      value: machine.ownerUserId === null ? t('owner.unowned') : (owner ?? t('owner.unknownAccount'))
+      value:
+        machine.ownerUserId === null ? (
+          <UnownedOwnerValue
+            unownedLabel={t('owner.unowned')}
+            adoptLabel={t('menu.adopt')}
+            onAdopt={() => setOwning('adopt')}
+          />
+        ) : (
+          (owner ?? t('owner.unknownAccount'))
+        )
     },
     { label: tIdentity('persistent'), value: yesNo(machine.persistent) },
     { label: tIdentity('autostart'), value: yesNo(machine.autostart) },
@@ -246,16 +259,7 @@ const Content = ({
           title={tMachine('sections.identity')}
           actions={
             <>
-              {machine.ownerUserId === null ? (
-                <Button
-                  size='sm'
-                  variant='outline'
-                  onClick={() => setOwning('adopt')}
-                >
-                  <IconUserPlus className='size-4' />
-                  {t('menu.adopt')}
-                </Button>
-              ) : (
+              {machine.ownerUserId === null ? null : (
                 <>
                   <Button
                     size='sm'
@@ -280,8 +284,12 @@ const Content = ({
         >
           <DetailFields fields={fields} />
         </Section>
-        <HardwareSection machine={detail.machine} />
-        <ConsoleReadinessSection
+        <HardwareSection
+          machine={detail.machine}
+          links={links}
+        />
+        <ConsoleCapabilities
+          title={tMachine('sections.console')}
           info={detail.console}
           actions={
             <Button
@@ -349,6 +357,7 @@ export const RawMachinePageClient = ({
   detail,
   xml = { failed: true },
   accounts = [],
+  links = noHardwareLinks,
   loading = false,
   live = true,
   requestId
@@ -356,6 +365,8 @@ export const RawMachinePageClient = ({
   detail?: VirtualMachineDetailRead
   xml?: RawMachineXml
   accounts?: readonly VirtualMachineAccount[]
+  /** Where disks and networks open; absent without a match. */
+  links?: MachineHardwareLinks
   loading?: boolean
   /** Whether the page subscribes to the live stream. Previews turn it off. */
   live?: boolean
@@ -395,6 +406,7 @@ export const RawMachinePageClient = ({
         detail={detail}
         xml={xml}
         accounts={accounts}
+        links={links}
       />
     </VirtualMachineEventsProvider>
   )

@@ -324,7 +324,7 @@ describe('Console tab', () => {
   it('shows readiness, clipboard and the keyboard layout, and changes the layout', async () => {
     vi.mocked(setVirtualMachineKeyboardLayoutAction).mockResolvedValue(actionOk({ keyboardLayout: 'de' }))
     renderPage({ view: 'console' })
-    const readiness = screen.getByRole('region', { name: 'Console readiness' })
+    const readiness = screen.getByRole('region', { name: 'Capabilities' })
     expect(within(readiness).getByText('Ready')).toBeVisible()
     expect(within(readiness).getByText('Guest agent connected')).toBeVisible()
     expect(within(readiness).queryByRole('button', { name: 'Set up console' })).toBeNull()
@@ -362,7 +362,7 @@ describe('Console tab', () => {
         console: { ...previewDetail.console, vnc: { state: 'setup-required', reason: 'no-vnc', hasPassword: null } }
       }
     })
-    expect(screen.getByRole('region', { name: 'Console readiness' })).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Capabilities' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Set up console' })).toBeNull()
     expect(screen.queryByRole('combobox', { name: 'Keyboard layout' })).toBeNull()
   })

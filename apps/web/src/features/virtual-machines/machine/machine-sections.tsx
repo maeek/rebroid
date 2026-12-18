@@ -20,8 +20,11 @@ import { CodeViewer } from '@/shared/ui/code-viewer'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
-import { ConsoleReadinessSection, HardwareSection } from '../admin/raw-machine-sections'
+import { UnownedOwnerValue } from '../admin/owner-field-value'
+import { HardwareSection } from '../admin/raw-machine-sections'
+import { ConsoleCapabilities } from '../console/console-capabilities'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
+import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import type {
@@ -48,7 +51,9 @@ export const MachineOverviewSection = ({
   inFlightShutdown,
   ownerLabel,
   onEdit,
-  onChangeOwner
+  onChangeOwner,
+  onAdopt,
+  console
 }: {
   machine: Machine
   host: HostReadStatus
@@ -59,6 +64,10 @@ export const MachineOverviewSection = ({
   onEdit: () => void
   /** Offered to administrators only. */
   onChangeOwner?: () => void
+  /** Offered to administrators of an unowned machine, inline in the Owner field. */
+  onAdopt?: () => void
+  /** The console's capabilities, listed under the details for those who may use the console. */
+  console?: VirtualMachineConsoleInfo
 }) => {
   const t = useTranslations('virtualMachines.machine.overview')
   const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
@@ -85,7 +94,21 @@ export const MachineOverviewSection = ({
     { label: tIdentity('persistent'), value: yesNo(machine.persistent) },
     ...(ownerLabel === undefined
       ? []
-      : [{ label: tIdentity('owner'), value: ownerLabel ?? t('unowned') } satisfies DetailField]),
+      : [
+          {
+            label: tIdentity('owner'),
+            value:
+              machine.ownerUserId === null ? (
+                <UnownedOwnerValue
+                  unownedLabel={t('unowned')}
+                  adoptLabel={t('adopt')}
+                  onAdopt={onAdopt}
+                />
+              ) : (
+                (ownerLabel ?? t('unowned'))
+              )
+          } satisfies DetailField
+        ]),
     {
       label: tIdentity('tags'),
       value:
@@ -116,36 +139,39 @@ export const MachineOverviewSection = ({
     }
   ]
   return (
-    <Section
-      surface='panel'
-      title={t('title')}
-      actions={
-        <>
-          {onChangeOwner ? (
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={onChangeOwner}
-            >
-              <IconUserCheck className='size-4' />
-              {t('changeOwner')}
-            </Button>
-          ) : null}
-          {abilities.editDetails ? (
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={onEdit}
-            >
-              <IconEdit className='size-4' />
-              {t('edit')}
-            </Button>
-          ) : null}
-        </>
-      }
-    >
-      <DetailFields fields={fields} />
-    </Section>
+    <>
+      <Section
+        surface='panel'
+        title={t('title')}
+        actions={
+          <>
+            {onChangeOwner && machine.ownerUserId !== null ? (
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={onChangeOwner}
+              >
+                <IconUserCheck className='size-4' />
+                {t('changeOwner')}
+              </Button>
+            ) : null}
+            {abilities.editDetails ? (
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={onEdit}
+              >
+                <IconEdit className='size-4' />
+                {t('edit')}
+              </Button>
+            ) : null}
+          </>
+        }
+      >
+        <DetailFields fields={fields} />
+      </Section>
+      {console ? <ConsoleCapabilities info={console} /> : null}
+    </>
   )
 }
 
@@ -197,7 +223,7 @@ export const MachineConsoleSection = ({
           description={t('setupAppliesAtNextStart')}
         />
       ) : null}
-      <ConsoleReadinessSection
+      <ConsoleCapabilities
         info={info}
         actions={
           <>
@@ -263,7 +289,12 @@ export const MachineConsoleSection = ({
 }
 
 /** Disks, interfaces and graphics. */
-export const MachineHardwareSection = ({ machine }: { machine: Machine }) => <HardwareSection machine={machine} />
+export const MachineHardwareSection = ({ machine, links }: { machine: Machine; links?: MachineHardwareLinks }) => (
+  <HardwareSection
+    machine={machine}
+    links={links}
+  />
+)
 
 /** The domain XML in the read-only viewer. */
 export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {

@@ -997,7 +997,8 @@
       "title": "Przegląd",
       "edit": "Edytuj",
       "changeOwner": "Zmień właściciela",
-      "unowned": "Bez właściciela"
+      "unowned": "Bez właściciela",
+      "adopt": "Przejmij"
     },
     "details": {
       "title": "Edytuj maszynę",
@@ -1051,6 +1052,22 @@
       "detailsTitle": "Szczegóły maszyny",
       "detailsDescription": "Nazwa, tagi i notatka.",
       "detailsAction": "Edytuj szczegóły"
+    },
+    "capabilities": {
+      "title": "Możliwości",
+      "state": {
+        "on": "Włączone",
+        "off": "Wyłączone",
+        "unavailable": "Niedostępne"
+      },
+      "names": {
+        "vnc": "VNC",
+        "keyboard": "Klawiatura",
+        "pointer": "Wskaźnik",
+        "clipboard": "Schowek",
+        "automation": "Automatyzacja",
+        "viewerInput": "Sterowanie z podglądu"
+      }
     }
   }
 }

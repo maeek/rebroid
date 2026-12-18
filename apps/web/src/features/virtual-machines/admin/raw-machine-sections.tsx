@@ -1,11 +1,12 @@
 'use client'
 
 import { Fragment, type ReactNode } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
-import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
-import type { VirtualMachineConsoleInfo, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
+import { noHardwareLinks, type MachineHardwareLinks } from './hardware-links'
+import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
 type Machine = VirtualMachineDetailRead['machine']
 type Disk = NonNullable<Machine['disks']>[number]
@@ -44,6 +45,18 @@ const HardwareList = ({
   </div>
 )
 
+const LinkedText = ({ href, children }: { href: string | undefined; children: ReactNode }) =>
+  href ? (
+    <Link
+      href={href}
+      className='text-foreground underline-offset-2 hover:underline focus-visible:underline'
+    >
+      {children}
+    </Link>
+  ) : (
+    <>{children}</>
+  )
+
 const diskSourceText = (disk: Disk) => {
   const { source } = disk
   if (!source) return null
@@ -55,16 +68,30 @@ const diskSourceText = (disk: Disk) => {
   return named.find(value => typeof value === 'string' && value !== '') ?? source.kind
 }
 
-const DiskSource = ({ disk }: { disk: Disk }) => {
+const DiskSource = ({ disk, href }: { disk: Disk; href?: string }) => {
   const t = useTranslations('virtualMachines.admin.machine.hardware')
   return (
-    <span className='min-w-0 font-mono text-xs text-foreground-muted'>{diskSourceText(disk) ?? t('sourceNone')}</span>
+    <span className='min-w-0 font-mono text-xs text-foreground-muted'>
+      <LinkedText href={href}>{diskSourceText(disk) ?? t('sourceNone')}</LinkedText>
+    </span>
   )
 }
 
-const Attachment = ({ attachment }: { attachment: NetworkInterface['attachment'] }) => {
+const Attachment = ({
+  attachment,
+  networkHref
+}: {
+  attachment: NetworkInterface['attachment']
+  networkHref?: string
+}) => {
   const t = useTranslations('virtualMachines.admin.machine.hardware')
-  if (attachment.kind === 'network') return <Muted>{t('attachment.network', { name: attachment.network ?? '' })}</Muted>
+  if (attachment.kind === 'network') {
+    return (
+      <Muted>
+        <LinkedText href={networkHref}>{t('attachment.network', { name: attachment.network ?? '' })}</LinkedText>
+      </Muted>
+    )
+  }
   if (attachment.kind === 'bridge') return <Muted>{t('attachment.bridge', { name: attachment.bridge ?? '' })}</Muted>
   if (attachment.kind === 'direct') return <Muted>{t('attachment.direct', { name: attachment.device ?? '' })}</Muted>
   return <Muted>{t('attachment.other')}</Muted>
@@ -80,7 +107,14 @@ const Listen = ({ listen }: { listen: Graphics['listen'] }) => {
 }
 
 /** Disks, network interfaces and graphics. Without the permission to view backend details the hardware is absent. */
-export const HardwareSection = ({ machine }: { machine: Machine }) => {
+export const HardwareSection = ({
+  machine,
+  links = noHardwareLinks
+}: {
+  machine: Machine
+  /** Where disks and networks open for administrators; without a match the text stays plain. */
+  links?: MachineHardwareLinks
+}) => {
   const t = useTranslations('virtualMachines.admin.machine')
   const tHardware = useTranslations('virtualMachines.admin.machine.hardware')
   const { disks, interfaces, graphics } = machine
@@ -101,7 +135,10 @@ export const HardwareSection = ({ machine }: { machine: Machine }) => {
                   <span className='font-mono text-xs'>{disk.target}</span>
                   <span>{tHardware(`device.${disk.device}`)}</span>
                   {disk.bus ? <Muted>{tHardware('bus', { bus: disk.bus })}</Muted> : null}
-                  <DiskSource disk={disk} />
+                  <DiskSource
+                    disk={disk}
+                    href={links.disks[disk.target]?.href}
+                  />
                 </Fragment>
               )
             }))}
@@ -115,7 +152,10 @@ export const HardwareSection = ({ machine }: { machine: Machine }) => {
                 <Fragment>
                   <span className='font-mono text-xs'>{device.mac}</span>
                   {device.model ? <span>{device.model}</span> : null}
-                  <Attachment attachment={device.attachment} />
+                  <Attachment
+                    attachment={device.attachment}
+                    networkHref={device.attachment.network ? links.networks[device.attachment.network] : undefined}
+                  />
                 </Fragment>
               )
             }))}
@@ -140,53 +180,6 @@ export const HardwareSection = ({ machine }: { machine: Machine }) => {
           title={tHardware('hidden')}
         />
       )}
-    </Section>
-  )
-}
-
-/** How ready the machine's console is: VNC, pointer, clipboard, keyboard layout and automation. */
-export const ConsoleReadinessSection = ({
-  info,
-  actions
-}: {
-  info: VirtualMachineConsoleInfo
-  actions?: ReactNode
-}) => {
-  const t = useTranslations('virtualMachines.admin.machine')
-  const tConsole = useTranslations('virtualMachines.admin.machine.console')
-  const vncReason = info.vnc.reason ? tConsole(`vncReason.${info.vnc.reason}`) : null
-  const clipboardReason = info.clipboard.reason ? tConsole(`clipboardReason.${info.clipboard.reason}`) : null
-  const fields: DetailField[] = [
-    {
-      label: tConsole('vnc'),
-      value: (
-        <>
-          {tConsole(`vncState.${info.vnc.state}`)}
-          {vncReason ? <Muted>{` · ${vncReason}`}</Muted> : null}
-        </>
-      )
-    },
-    { label: tConsole('pointer'), value: tConsole(`pointerState.${info.pointer}`) },
-    {
-      label: tConsole('clipboard'),
-      value: (
-        <>
-          {tConsole(`clipboardState.${info.clipboard.state}`)}
-          {clipboardReason ? <Muted>{` · ${clipboardReason}`}</Muted> : null}
-        </>
-      )
-    },
-    { label: tConsole('keyboardLayout'), value: info.keyboardLayout.toUpperCase() },
-    { label: tConsole('automation'), value: tConsole(`automationState.${info.automation.automation}`) },
-    { label: tConsole('viewerInput'), value: tConsole(`viewerInputState.${info.automation.viewerInput}`) }
-  ]
-  return (
-    <Section
-      surface='panel'
-      title={t('sections.console')}
-      actions={actions}
-    >
-      <DetailFields fields={fields} />
     </Section>
   )
 }
