@@ -59,7 +59,7 @@ export const CapacityMeter = (pool: Capacity) => {
     <div className='grid gap-4'>
       <div className='grid gap-2'>
         <div className='flex items-baseline justify-between gap-3'>
-          <span className={cn('text-2xl leading-none font-semibold tabular-nums', warning && 'text-warning')}>
+          <span className={cn('text-2xl leading-none font-medium tabular-nums', warning && 'text-warning')}>
             {percent}%
           </span>
           <span className='text-sm text-foreground-muted'>{t('percentLabel')}</span>
