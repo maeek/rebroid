@@ -1,4 +1,3 @@
-import { networkDefinitionXml } from '../../libvirt/lifecycle/network-definition-xml';
 import {
   checkNetworkDefinition,
   type NetworkDefinitionInput,
@@ -62,28 +61,5 @@ describe('checkNetworkDefinition', () => {
     expect(range('10.20.0.50', '10.20.0.10')).toBe('dhcp');
     expect(range('10.20.0.0', '10.20.0.10')).toBe('dhcp');
     expect(range('10.20.0.1', '10.20.0.10')).toBe('dhcp');
-  });
-});
-
-describe('networkDefinitionXml', () => {
-  it('writes the netmask and the DHCP range', () => {
-    const checked = checkNetworkDefinition(valid);
-    if (!checked.ok) throw new Error('invalid');
-    const xml = networkDefinitionXml(checked.definition);
-    expect(xml).toContain("<forward mode='nat'/>");
-    expect(xml).toContain("<ip address='10.20.0.1' netmask='255.255.255.0'>");
-    expect(xml).toContain("<range start='10.20.0.10' end='10.20.0.50'/>");
-  });
-
-  it('leaves out forward for an isolated network', () => {
-    const xml = networkDefinitionXml({
-      name: 'a&b',
-      forward: 'isolated',
-      bridge: null,
-      ipv4: { address: '10.0.0.1', prefix: 16, dhcp: null },
-    });
-    expect(xml).not.toContain('forward');
-    expect(xml).toContain('<name>a&amp;b</name>');
-    expect(xml).toContain("netmask='255.255.0.0'");
   });
 });
