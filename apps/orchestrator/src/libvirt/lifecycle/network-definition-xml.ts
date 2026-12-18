@@ -9,7 +9,7 @@ const escapeXml = (text: string): string =>
     .replaceAll("'", '&apos;');
 
 /** The libvirt netmask text of an IPv4 prefix length. */
-export const netmaskOf = (prefix: number): string => {
+const netmaskOf = (prefix: number): string => {
   const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
   return [24, 16, 8, 0].map((shift) => (mask >>> shift) & 255).join('.');
 };

@@ -19,7 +19,7 @@ export interface NetworkDefinitionInput {
 }
 
 /** The 32-bit value of a dotted IPv4 address, or null when the text is not one. */
-export const ipv4ToNumber = (text: string): number | null => {
+const ipv4ToNumber = (text: string): number | null => {
   const parts = text.split('.');
   if (parts.length !== 4) return null;
   let value = 0;

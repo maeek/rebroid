@@ -8,9 +8,9 @@ export const virtualMachineViews = ['overview', 'console', 'xml', 'devices', 'ac
 export type VirtualMachineView = (typeof virtualMachineViews)[number]
 
 /** The sections with a route of their own below the machine page; the overview is the page, activity a query. */
-export const virtualMachineSubpages = ['console', 'xml', 'devices'] as const
+const virtualMachineSubpages = ['console', 'xml', 'devices'] as const
 
-export const isVirtualMachineSubpage = (view: VirtualMachineView): view is (typeof virtualMachineSubpages)[number] =>
+const isVirtualMachineSubpage = (view: VirtualMachineView): view is (typeof virtualMachineSubpages)[number] =>
   (virtualMachineSubpages as readonly string[]).includes(view)
 
 const sectionHref = (base: string, view: VirtualMachineView) => {

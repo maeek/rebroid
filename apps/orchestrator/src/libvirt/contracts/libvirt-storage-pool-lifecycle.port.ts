@@ -44,8 +44,7 @@ export interface StorageVolumeRef extends StoragePoolRef {
 }
 
 /** The image formats an upload can create, by the file extension of the volume name. */
-export const VOLUME_UPLOAD_FORMATS = ['qcow2', 'raw', 'iso'] as const;
-export type VolumeUploadFormat = (typeof VOLUME_UPLOAD_FORMATS)[number];
+export type VolumeUploadFormat = 'qcow2' | 'raw' | 'iso';
 
 const uploadExtensions: Readonly<Record<string, VolumeUploadFormat>> = {
   qcow2: 'qcow2',

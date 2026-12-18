@@ -18,7 +18,7 @@ import { StatusDot, type StatusDotTone } from '@/components/ui/status-dot'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
-export type DeviceGroup = 'resources' | 'disk' | 'interface' | 'graphics'
+type DeviceGroup = 'resources' | 'disk' | 'interface' | 'graphics'
 
 /** One device as the list shows it: a name, its kind, a detail and what the draft does to it. */
 export type DeviceItem = {

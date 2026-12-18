@@ -10,7 +10,7 @@ import { consoleCapabilities, type ConsoleCapability } from './console-capabilit
 import type { VirtualMachineConsoleInfo } from '@/shared/contracts/virtual-machines'
 
 /** Green is working, amber a limitation, grey off or idle. */
-export const capabilityTone = (capability: ConsoleCapability): StatusDotTone => {
+const capabilityTone = (capability: ConsoleCapability): StatusDotTone => {
   if (capability.reason) return 'warning'
   if (capability.key === 'vnc') return capability.state === 'on' ? 'success' : 'warning'
   if (capability.state === 'on') return 'success'

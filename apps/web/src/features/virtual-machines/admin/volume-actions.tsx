@@ -17,11 +17,11 @@ export type VolumePool = { hostId: string; uuid: string; name: string; path: str
 export type VolumeUsers = Readonly<Record<string, readonly string[]>>
 
 /** The file a volume is on the host, when its pool has a directory. */
-export const volumePath = (pool: Pick<VolumePool, 'path'>, name: string) =>
+const volumePath = (pool: Pick<VolumePool, 'path'>, name: string) =>
   pool.path ? `${pool.path.replace(/\/$/, '')}/${name}` : null
 
 /** Deletes volumes of one pool and reports the outcome. Resolves with the number deleted. */
-export const useVolumeDelete = (pool: VolumePool) => {
+const useVolumeDelete = (pool: VolumePool) => {
   const t = useTranslations('virtualMachines.admin.volumes.delete')
   const failureText = useFailureText()
   const router = useRouter()

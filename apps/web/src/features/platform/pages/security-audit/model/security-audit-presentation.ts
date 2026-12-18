@@ -25,13 +25,6 @@ export const securityAuditStatusFill: Record<SecurityAuditStatus, string> = {
   in_place: 'bg-success'
 }
 
-export const securityAuditStatusTone: Record<SecurityAuditStatus, BadgeTone> = {
-  attention: 'danger',
-  review: 'warning',
-  unknown: 'neutral',
-  in_place: 'success'
-}
-
 const statusOrder: Record<SecurityAuditStatus, number> = { attention: 0, review: 1, unknown: 2, in_place: 3 }
 
 /** The checks of each group, most urgent first. Checks the orchestrator did not return are left out. */
@@ -54,7 +47,7 @@ export const countSecurityAuditStatuses = (checks: readonly SecurityAuditCheck[]
  * independent chances: score = 100 * (1 - product of (1 - weight)), so each further problem adds less
  * and a measure that is in place adds nothing.
  */
-export const securityAuditRiskWeights: Record<SecurityAuditStatus, number> = {
+const securityAuditRiskWeights: Record<SecurityAuditStatus, number> = {
   attention: 0.25,
   review: 0.05,
   unknown: 0.03,

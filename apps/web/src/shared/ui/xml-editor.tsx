@@ -16,7 +16,7 @@ import type * as Monaco from 'monaco-editor'
 const xmlMetrics: CodeEditorMetrics = { fontSize: 13, lineHeight: 22, paddingTop: 12 }
 
 /** The default height of an XML editor. */
-export const xmlEditorHeight = 'h-[clamp(18rem,60dvh,40rem)]'
+const xmlEditorHeight = 'h-[clamp(18rem,60dvh,40rem)]'
 
 /**
  * XML in Monaco with syntax highlighting; follows the light, dark and OLED themes. Read-only unless `onChange` is

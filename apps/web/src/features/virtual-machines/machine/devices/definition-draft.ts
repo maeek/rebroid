@@ -33,12 +33,12 @@ export type Draft = {
 
 export const emptyDraft = (): Draft => ({ resources: {}, edits: {}, xml: {}, removed: [], added: [], nextAdded: 0 })
 
-export const maxDeviceXmlBytes = 16384
+const maxDeviceXmlBytes = 16384
 export const resourceLimits = { vcpus: { min: 1, max: 512 }, memoryMiB: { min: 16, max: 4194304 } } as const
-export const maxOperations = 64
+const maxOperations = 64
 
 /** What the server starts an added device from, so the draft row shows the same values. */
-export const deviceDefaults = (kind: DeviceKind): DeviceFields => {
+const deviceDefaults = (kind: DeviceKind): DeviceFields => {
   if (kind === 'disk') {
     return {
       device: 'disk',
@@ -70,7 +70,7 @@ export const addDevice = (draft: Draft, kind: DeviceKind): { draft: Draft; id: s
   }
 }
 
-export const isAddedId = (id: string) => id.startsWith('new:')
+const isAddedId = (id: string) => id.startsWith('new:')
 
 const withoutKey = <Value>(record: Record<string, Value>, key: string) => {
   return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key))

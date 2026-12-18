@@ -69,7 +69,6 @@ export type VirtualMachineNetworkCreateResponse = OrchestratorApiSchemas['Create
 /** The power actions of a network. */
 export type VirtualMachineNetworkAction = 'start' | 'stop'
 export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']
-export type VirtualMachineStoragePool = VirtualMachineStoragePoolList['pools'][number]
 /** What activating, deactivating or changing the autostart of a pool returns: the pool read again. */
 export type VirtualMachineStoragePoolActionResponse = OrchestratorApiSchemas['StoragePoolActionResponseDto']
 /** What defining a pool takes. Only directory pools exist so far. */

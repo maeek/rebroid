@@ -41,7 +41,7 @@ const xmlEscape = (text: string): string =>
     .replaceAll("'", '&apos;');
 
 /** The libvirt XML of a directory pool. Every value is escaped. */
-export const directoryPoolXml = (spec: StoragePoolCreateSpec): string =>
+const directoryPoolXml = (spec: StoragePoolCreateSpec): string =>
   `<pool type="dir"><name>${xmlEscape(spec.name)}</name><target><path>${xmlEscape(spec.path)}</path></target></pool>`;
 
 /** The libvirt XML of a volume to upload into. Every value is escaped. */

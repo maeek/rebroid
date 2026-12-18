@@ -1,11 +1,8 @@
 /** A volume name an upload creates: a letter or digit first, then letters, digits, `.`, `_` and `-`, at most 128 characters. */
-export const volumeNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
+const volumeNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 
 /** The largest image an upload accepts, as the orchestrator enforces it: 512 GiB. */
 export const maxVolumeUploadBytes = 512 * 1024 ** 3
-
-/** The image extensions an upload accepts. `img` and `raw` are raw images. */
-export const volumeUploadExtensions = ['qcow2', 'raw', 'img', 'iso'] as const
 
 /** Why a draft is refused; the dialog words each one. */
 export type VolumeUploadIssue = 'nameRequired' | 'nameInvalid' | 'extensionInvalid' | 'tooLarge' | 'empty'

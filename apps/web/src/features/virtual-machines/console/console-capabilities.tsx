@@ -7,9 +7,9 @@ import { Section } from '@/components/ui/section'
 import { StatusDot } from '@/components/ui/status-dot'
 import type { VirtualMachineConsoleInfo } from '@/shared/contracts/virtual-machines'
 
-export type CapabilityState = 'on' | 'off' | 'unavailable'
+type CapabilityState = 'on' | 'off' | 'unavailable'
 
-export type ConsoleCapabilityKey = 'vnc' | 'keyboard' | 'pointer' | 'clipboard' | 'automation' | 'viewerInput'
+type ConsoleCapabilityKey = 'vnc' | 'keyboard' | 'pointer' | 'clipboard' | 'automation' | 'viewerInput'
 
 export type ConsoleCapability = {
   key: ConsoleCapabilityKey

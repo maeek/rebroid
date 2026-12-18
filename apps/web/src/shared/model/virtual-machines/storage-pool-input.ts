@@ -1,7 +1,7 @@
 /** A pool name libvirt accepts here: a letter or digit first, then letters, digits, `.`, `_` and `-`. */
 export const storagePoolNamePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
 
-export const storagePoolPathMaxLength = 4096
+const storagePoolPathMaxLength = 4096
 
 const hasControlCharacter = (text: string) =>
   [...text].some(char => {
