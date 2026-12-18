@@ -545,6 +545,35 @@
         "pending": "Removing…",
         "removed": "Pool {name} removed",
         "failed": "Could not remove the pool."
+      },
+      "add": {
+        "action": "Add storage pool",
+        "title": "Add storage pool",
+        "description": "Defines a directory pool in the host’s libvirt configuration. The directory is created if it does not exist.",
+        "host": "Host",
+        "noHosts": "No host is connected. Connect a host to add a storage pool to it.",
+        "name": "Name",
+        "nameDescription": "Letters, digits, dots, underscores and hyphens, up to 64 characters.",
+        "type": "Type",
+        "typeDirectory": "Directory",
+        "path": "Target path",
+        "pathPlaceholder": "/var/lib/libvirt/images",
+        "pathDescription": "An absolute path on the host. Volumes are stored as files in this directory.",
+        "autostart": "Autostart",
+        "autostartDescription": "Start the pool when the host starts.",
+        "start": "Start now",
+        "startDescription": "Activate the pool as soon as it is created.",
+        "submit": "Add pool",
+        "pending": "Adding…",
+        "created": "Pool {name} added",
+        "errors": {
+          "nameRequired": "Enter a name.",
+          "nameInvalid": "Use letters, digits, dots, underscores and hyphens, starting with a letter or digit. 64 characters at most.",
+          "nameTaken": "This host already has a pool with this name.",
+          "pathRequired": "Enter a path.",
+          "pathNotAbsolute": "The path must start with /.",
+          "pathInvalid": "The path cannot contain “..” segments or control characters."
+        }
       }
     },
     "volumes": {

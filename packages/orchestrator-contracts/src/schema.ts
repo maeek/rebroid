@@ -3609,7 +3609,8 @@ export interface paths {
         /** A host’s storage pools. */
         get: operations["HostInventoryController_pools"];
         put?: never;
-        post?: never;
+        /** Defines a directory storage pool on the host, builds its directory, and applies autostart and start as asked. Forbidden outside the `all` scope; 409 when the host already has a pool with the name. */
+        post: operations["StoragePoolCreateController_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7603,6 +7604,27 @@ export interface components {
             hostId: string;
             uuid: string;
             console: components["schemas"]["ConsoleAutomationDto"];
+        };
+        CreateStoragePoolDto: {
+            /**
+             * @description The pool name: a letter or digit first, then letters, digits, dots, underscores and hyphens, at most 64 characters.
+             * @example images
+             */
+            name: string;
+            /**
+             * @description Only directory pools.
+             * @enum {string}
+             */
+            type: "dir";
+            /**
+             * @description The absolute target directory on the host.
+             * @example /var/lib/libvirt/images
+             */
+            path: string;
+            /** @description Whether libvirt starts the pool with its host. */
+            autostart: boolean;
+            /** @description Whether the pool is started once defined. */
+            start: boolean;
         };
         StoragePoolActionResponseDto: {
             host: components["schemas"]["HostReadStatusDto"];
@@ -14593,6 +14615,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoragePoolListDto"];
+                };
+            };
+        };
+    };
+    StoragePoolCreateController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStoragePoolDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoragePoolActionResponseDto"];
                 };
             };
         };

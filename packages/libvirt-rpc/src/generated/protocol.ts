@@ -1478,6 +1478,69 @@ export function decodeStoragePoolLookupByUuidRet(
   };
 }
 
+export interface StoragePoolDefineXmlArgs {
+  xml: NonnullString;
+  flags: number;
+}
+
+export function encodeStoragePoolDefineXmlArgs(
+  writer: XdrWriter,
+  value: StoragePoolDefineXmlArgs,
+): void {
+  encodeNonnullString(writer, value.xml);
+  writer.uint(value.flags);
+}
+
+export function decodeStoragePoolDefineXmlArgs(
+  reader: XdrReader,
+): StoragePoolDefineXmlArgs {
+  return {
+    xml: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface StoragePoolDefineXmlRet {
+  pool: NonnullStoragePool;
+}
+
+export function encodeStoragePoolDefineXmlRet(
+  writer: XdrWriter,
+  value: StoragePoolDefineXmlRet,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+}
+
+export function decodeStoragePoolDefineXmlRet(
+  reader: XdrReader,
+): StoragePoolDefineXmlRet {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+  };
+}
+
+export interface StoragePoolBuildArgs {
+  pool: NonnullStoragePool;
+  flags: number;
+}
+
+export function encodeStoragePoolBuildArgs(
+  writer: XdrWriter,
+  value: StoragePoolBuildArgs,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+  writer.uint(value.flags);
+}
+
+export function decodeStoragePoolBuildArgs(
+  reader: XdrReader,
+): StoragePoolBuildArgs {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+    flags: reader.uint(),
+  };
+}
+
 export interface StoragePoolUndefineArgs {
   pool: NonnullStoragePool;
 }
@@ -3198,11 +3261,27 @@ export const remoteProcedures = {
     stream: "none",
     since: null,
   },
+  storagePoolDefineXml: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 77,
+    name: "REMOTE_PROC_STORAGE_POOL_DEFINE_XML",
+    stream: "none",
+    since: "0.4.1",
+  },
   storagePoolCreate: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
     number: 78,
     name: "REMOTE_PROC_STORAGE_POOL_CREATE",
+    stream: "none",
+    since: "0.4.1",
+  },
+  storagePoolBuild: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 79,
+    name: "REMOTE_PROC_STORAGE_POOL_BUILD",
     stream: "none",
     since: "0.4.1",
   },
@@ -3950,6 +4029,21 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_STORAGE_POOL_DEFINE_XML (virStoragePoolDefineXML), since libvirt 0.4.1.
+   */
+  storagePoolDefineXml(
+    args: StoragePoolDefineXmlArgs,
+    options?: CallOptions,
+  ): Promise<StoragePoolDefineXmlRet> {
+    return this.#transport.call(
+      remoteProcedures.storagePoolDefineXml,
+      (writer) => encodeStoragePoolDefineXmlArgs(writer, args),
+      decodeStoragePoolDefineXmlRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_STORAGE_POOL_CREATE (virStoragePoolCreate), since libvirt 0.4.1.
    */
   storagePoolCreate(
@@ -3959,6 +4053,21 @@ export class RemoteCalls {
     return this.#transport.call(
       remoteProcedures.storagePoolCreate,
       (writer) => encodeStoragePoolCreateArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_POOL_BUILD (virStoragePoolBuild), since libvirt 0.4.1.
+   */
+  storagePoolBuild(
+    args: StoragePoolBuildArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.storagePoolBuild,
+      (writer) => encodeStoragePoolBuildArgs(writer, args),
       decodeNothing,
       options,
     );

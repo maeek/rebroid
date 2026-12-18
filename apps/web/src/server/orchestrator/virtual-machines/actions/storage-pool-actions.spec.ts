@@ -4,6 +4,7 @@ import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
   activateStoragePoolAction,
+  createStoragePoolAction,
   deactivateStoragePoolAction,
   removeStoragePoolAction,
   setStoragePoolAutostartAction
@@ -119,6 +120,64 @@ describe('storage pool actions', () => {
   it('refuses a malformed pool before calling the orchestrator', async () => {
     expect(await activateStoragePoolAction('lab-1', 'nope')).toMatchObject({ ok: false, error: { code: 'validation' } })
     expect(await setStoragePoolAutostartAction('lab-1', poolUuid, 'yes' as never)).toMatchObject({ ok: false })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('creates a pool and sends the validated body', async () => {
+    answer({ host, pool }, 201)
+    const input = { name: 'images', type: 'dir', path: '/var/lib/images', autostart: true, start: false } as const
+    expect(await createStoragePoolAction('lab-1', input)).toMatchObject({
+      ok: true,
+      data: { pool: { uuid: poolUuid } }
+    })
+    expect(lastCall().url.pathname).toBe('/api/v1/virtual-machines/hosts/lab-1/storage-pools')
+    expect(lastCall().init.method).toBe('POST')
+    expect(header('x-rebroid-vm-scope')).toBe('all')
+    expect(JSON.parse(String(lastCall().init.body))).toEqual(input)
+  })
+
+  it('reports a name in use as a conflict without raw upstream text', async () => {
+    answer({ statusCode: 409, code: 'invalid_state', message: 'A storage pool with this name already exists.' }, 409)
+    const result = await createStoragePoolAction('lab-1', {
+      name: 'images',
+      type: 'dir',
+      path: '/var/lib/images',
+      autostart: false,
+      start: false
+    })
+    expect(result).toMatchObject({ ok: false, error: { code: 'conflict', status: 409 } })
+  })
+
+  it.each([
+    ['a relative path', { path: 'images' }],
+    ['a parent segment', { path: '/a/../b' }],
+    ['a control character', { path: '/a\nb' }],
+    ['a bad name', { name: '../x' }],
+    ['another type', { type: 'netfs' }],
+    ['an extra field', { extra: true }]
+  ])('refuses %s before calling the orchestrator', async (_label, change) => {
+    const result = await createStoragePoolAction('lab-1', {
+      name: 'images',
+      type: 'dir',
+      path: '/var/lib/images',
+      autostart: false,
+      start: false,
+      ...change
+    } as never)
+    expect(result).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses a creation by a non-administrator', async () => {
+    signIn(false)
+    const result = await createStoragePoolAction('lab-1', {
+      name: 'images',
+      type: 'dir',
+      path: '/var/lib/images',
+      autostart: false,
+      start: false
+    })
+    expect(result).toMatchObject({ ok: false })
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
