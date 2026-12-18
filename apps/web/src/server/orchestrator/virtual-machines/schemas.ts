@@ -22,6 +22,8 @@ import type {
   VirtualMachineStoragePoolActionResponse,
   VirtualMachineStoragePoolList,
   VirtualMachineVolumeList,
+  VirtualMachineStatsRead,
+  VirtualMachineStatsSample,
   VirtualMachineXml
 } from '@/shared/contracts/virtual-machines'
 import type { OrchestratorApiSchemas } from '@rebroid/orchestrator-contracts'
@@ -157,6 +159,44 @@ export const machineConsoleInfoSchema = contractObject<VirtualMachineConsoleInfo
 export const machineXmlSchema = contractObject<VirtualMachineXml>()({
   host: hostReadStatusSchema,
   xml: z.string()
+})
+
+const nullableNumber = z.number().nullable()
+
+const machineStatsSchema = contractObject<VirtualMachineStatsSample>()({
+  sampledAtMs: z.number(),
+  cpuTimeNs: nullableNumber,
+  vcpus: nullableNumber,
+  memory: z.object({
+    currentBytes: nullableNumber,
+    maximumBytes: nullableNumber,
+    availableBytes: nullableNumber,
+    usedBytes: nullableNumber,
+    residentBytes: nullableNumber
+  }),
+  disks: z.array(
+    z.object({
+      target: z.string(),
+      readBytes: nullableNumber,
+      writeBytes: nullableNumber,
+      readRequests: nullableNumber,
+      writeRequests: nullableNumber
+    })
+  ),
+  interfaces: z.array(
+    z.object({
+      target: z.string(),
+      receivedBytes: nullableNumber,
+      sentBytes: nullableNumber,
+      receivedPackets: nullableNumber,
+      sentPackets: nullableNumber
+    })
+  )
+})
+
+export const machineStatsReadSchema = contractObject<VirtualMachineStatsRead>()({
+  host: hostReadStatusSchema,
+  stats: machineStatsSchema.nullable()
 })
 
 const hostStateSchema = z.object({

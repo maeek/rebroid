@@ -43,6 +43,12 @@ export const readMachineXml = async (hostIdParam: string, uuidParam: string) => 
   return client.getMachineXml(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
 }
 
+/** One sample of a machine's cumulative counters. The orchestrator limits the read to machines the caller may see. */
+export const readMachineStats = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('view')
+  return client.getMachineStats(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
 export const readHosts = async () => {
   await authorizeVirtualMachines('admin')
   return client.listHosts()

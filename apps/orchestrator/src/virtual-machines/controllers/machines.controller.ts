@@ -14,6 +14,10 @@ import {
   machineAnnotationDto,
   UpdateMachineMetadataDto,
 } from '../dto/machine-metadata.dto';
+import {
+  MachineStatsResponseDto,
+  machineStatsDto,
+} from '../dto/machine-stats.dto';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import {
   MachineDetailResponseDto,
@@ -103,6 +107,27 @@ export class MachinesController {
       uuid,
     });
     return { host: hostReadStatusDto(host), xml };
+  }
+
+  @Get('hosts/:hostId/machines/:uuid/stats')
+  @ApiOperation({
+    summary:
+      'One sample of a machine’s live statistics (CPU time, memory, disk and network counters) from libvirt. The stats are null while the machine is not running.',
+  })
+  @ApiOkResponse({ type: MachineStatsResponseDto })
+  async stats(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('uuid') uuid: string,
+  ): Promise<MachineStatsResponseDto> {
+    const { host, stats } = await this.model.getMachineStats(caller, {
+      hostId,
+      uuid,
+    });
+    return {
+      host: hostReadStatusDto(host),
+      stats: stats ? machineStatsDto(stats) : null,
+    };
   }
 
   @Put('hosts/:hostId/machines/:uuid/metadata')

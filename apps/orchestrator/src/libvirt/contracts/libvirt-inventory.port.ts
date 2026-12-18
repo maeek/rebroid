@@ -1,5 +1,6 @@
 import type { HostId, MachineRef } from './libvirt-host';
 import type { MachineDetail, MachineSummary } from './libvirt-machine';
+import type { MachineStats } from './libvirt-machine-stats';
 import type { NetworkRef, NetworkSummary } from './libvirt-network';
 import type { StoragePoolSummary, VolumeSummary } from './libvirt-storage';
 
@@ -30,6 +31,14 @@ export interface LibvirtInventoryPort {
   getMachine(ref: MachineRef, signal?: AbortSignal): Promise<MachineDetail>;
   /** The machine's XML without secrets such as console passwords. Never fetched with libvirt's secure flag. */
   getMachineXml(ref: MachineRef, signal?: AbortSignal): Promise<string>;
+  /**
+   * One sample of the machine's live statistics, or null while it is not
+   * active. Counters are cumulative: the caller computes rates between samples.
+   */
+  getMachineStats(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<MachineStats | null>;
   listNetworks(hostId: HostId, signal?: AbortSignal): Promise<NetworkSummary[]>;
   /** The network's XML. `NotFound` when the network does not exist. */
   getNetworkXml(ref: NetworkRef, signal?: AbortSignal): Promise<string>;

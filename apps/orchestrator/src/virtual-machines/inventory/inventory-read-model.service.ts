@@ -30,6 +30,7 @@ import {
   type MachineDetail,
   type MachineSummary,
 } from '../../libvirt/contracts/libvirt-machine';
+import type { MachineStats } from '../../libvirt/contracts/libvirt-machine-stats';
 import type {
   NetworkRef,
   NetworkSummary,
@@ -310,6 +311,17 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
     this.assertVisible(caller, ref);
     const xml = await this.inventory.getMachineXml(ref, signal);
     return { host: this.statusOfHost(ref.hostId), xml };
+  }
+
+  /** One sample of a visible machine's live statistics; null while it is not running. */
+  async getMachineStats(
+    caller: Caller,
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<{ host: HostReadStatus; stats: MachineStats | null }> {
+    this.assertVisible(caller, ref);
+    const stats = await this.inventory.getMachineStats(ref, signal);
+    return { host: this.statusOfHost(ref.hostId), stats };
   }
 
   listNetworks(

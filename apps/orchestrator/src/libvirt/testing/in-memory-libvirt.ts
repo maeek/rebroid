@@ -25,6 +25,7 @@ import type {
   InventoryChange,
   LibvirtInventoryEventsPort,
 } from '../contracts/libvirt-inventory-events.port';
+import type { MachineStats } from '../contracts/libvirt-machine-stats';
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
 import type { LibvirtMachineLifecyclePort } from '../contracts/libvirt-machine-lifecycle.port';
 import type {
@@ -71,6 +72,7 @@ export type InMemoryLibvirtCall =
   | 'listMachines'
   | 'getMachine'
   | 'getMachineXml'
+  | 'getMachineStats'
   | 'getConsoleInfo'
   | 'getRun'
   | 'setUpConsole'
@@ -988,6 +990,50 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     ]
       .filter(Boolean)
       .join('\n');
+  }
+
+  async getMachineStats(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<MachineStats | null> {
+    const host = await this.#read(
+      'getMachineStats',
+      ref.hostId,
+      ref.uuid,
+      signal,
+    );
+    const { detail } = this.#storedMachine(host, ref.uuid);
+    if (detail.state !== 'running') return null;
+    // Counters grow with the clock, so two samples give a steady, non-zero rate.
+    const now = Date.now();
+    const seconds = now / 1000;
+    const memory = (detail.memoryBytes ?? 1024 * MIB) as number;
+    return {
+      sampledAtMs: now,
+      cpuTimeNs: Math.round(seconds * 0.35 * (detail.vcpus ?? 1) * 1e9),
+      vcpus: detail.vcpus,
+      memory: {
+        currentBytes: memory,
+        maximumBytes: memory,
+        availableBytes: memory,
+        usedBytes: Math.round(memory * 0.4),
+        residentBytes: Math.round(memory * 0.5),
+      },
+      disks: detail.disks.map(({ target }) => ({
+        target,
+        readBytes: Math.round(seconds * 2 * MIB),
+        writeBytes: Math.round(seconds * 0.5 * MIB),
+        readRequests: Math.round(seconds * 40),
+        writeRequests: Math.round(seconds * 12),
+      })),
+      interfaces: detail.interfaces.map((_, index) => ({
+        target: `vnet${index}`,
+        receivedBytes: Math.round(seconds * 120_000),
+        sentBytes: Math.round(seconds * 30_000),
+        receivedPackets: Math.round(seconds * 90),
+        sentPackets: Math.round(seconds * 40),
+      })),
+    };
   }
 
   async listNetworks(hostId: HostId, signal?: AbortSignal) {

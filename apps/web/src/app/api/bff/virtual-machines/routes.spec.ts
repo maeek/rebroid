@@ -11,6 +11,7 @@ import { GET as getVolumes } from './hosts/[hostId]/storage-pools/[poolUuid]/vol
 import { GET as getPools } from './hosts/[hostId]/storage-pools/route'
 import { GET as getHosts } from './hosts/route'
 import { GET as getMachine } from './machines/[hostId]/[uuid]/route'
+import { GET as getMachineStats } from './machines/[hostId]/[uuid]/stats/route'
 import { GET as getMachineXml } from './machines/[hostId]/[uuid]/xml/route'
 import { GET as getMachines } from './machines/route'
 import type { PermissionMap } from '@/shared/permissions/permissions'
@@ -23,6 +24,7 @@ vi.mock('@/server/orchestrator/virtual-machines/client', () => ({
     getMachine: vi.fn(),
     getConsoleInfo: vi.fn(),
     getMachineXml: vi.fn(),
+    getMachineStats: vi.fn(),
     listHosts: vi.fn(),
     getHostPublicKey: vi.fn(),
     listNetworks: vi.fn(),
@@ -58,6 +60,7 @@ const routes: Route[] = [
   { name: 'machines', call: () => get(getMachines as never), permission: 'view' },
   { name: 'machine', call: () => get(getMachine as never, machineParams), permission: 'view' },
   { name: 'machine XML', call: () => get(getMachineXml as never, machineParams), permission: 'view-backend-details' },
+  { name: 'machine stats', call: () => get(getMachineStats as never, machineParams), permission: 'view' },
   { name: 'hosts', call: () => get(getHosts as never), permission: 'admin' },
   { name: 'host', call: () => get(getHost as never, hostParams), permission: 'admin' },
   { name: 'host public key', call: () => get(getPublicKey as never, hostParams), permission: 'admin' },
@@ -77,6 +80,7 @@ beforeEach(() => {
   } as never)
   vi.mocked(client.getConsoleInfo).mockResolvedValue(consoleInfo as never)
   vi.mocked(client.getMachineXml).mockResolvedValue({ host: hostStatus, xml: '<domain/>' } as never)
+  vi.mocked(client.getMachineStats).mockResolvedValue({ host: hostStatus, stats: null } as never)
   vi.mocked(client.listHosts).mockResolvedValue([{ id: hostId, name: 'Local', kind: 'local', state: {} }] as never)
   vi.mocked(client.getHostPublicKey).mockResolvedValue({ publicKey: 'ssh-ed25519 AAAA' } as never)
   vi.mocked(client.listNetworks).mockResolvedValue({ host: hostStatus, networks: [] } as never)

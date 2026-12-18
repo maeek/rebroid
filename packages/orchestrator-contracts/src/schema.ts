@@ -3565,6 +3565,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One sample of a machine’s live statistics (CPU time, memory, disk and network counters) from libvirt. The stats are null while the machine is not running. */
+        get: operations["MachinesController_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/xml": {
         parameters: {
             query?: never;
@@ -7345,6 +7362,46 @@ export interface components {
             host: components["schemas"]["HostReadStatusDto"];
             /** @description The domain XML without secrets such as console passwords. */
             xml: string;
+        };
+        MachineDiskStatsDto: {
+            /** @description The disk’s target device, for example `vda`. */
+            target: string;
+            readBytes: number | null;
+            writeBytes: number | null;
+            readRequests: number | null;
+            writeRequests: number | null;
+        };
+        MachineInterfaceStatsDto: {
+            /** @description The host device that carries the interface. */
+            target: string;
+            receivedBytes: number | null;
+            sentBytes: number | null;
+            receivedPackets: number | null;
+            sentPackets: number | null;
+        };
+        MachineMemoryStatsDto: {
+            currentBytes: number | null;
+            maximumBytes: number | null;
+            availableBytes: number | null;
+            /** @description In use by the guest; null without a guest balloon driver. */
+            usedBytes: number | null;
+            /** @description Resident memory of the hypervisor process on the host. */
+            residentBytes: number | null;
+        };
+        MachineStatsDto: {
+            /** @description When the sample was taken, in epoch milliseconds. */
+            sampledAtMs: number;
+            /** @description Cumulative CPU time of all virtual CPUs, in nanoseconds. */
+            cpuTimeNs: number | null;
+            vcpus: number | null;
+            memory: components["schemas"]["MachineMemoryStatsDto"];
+            disks: components["schemas"]["MachineDiskStatsDto"][];
+            interfaces: components["schemas"]["MachineInterfaceStatsDto"][];
+        };
+        MachineStatsResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description One sample of cumulative counters; null while the machine is not running. */
+            stats: components["schemas"]["MachineStatsDto"] | null;
         };
         DhcpRangeDto: {
             start: string;
@@ -14514,6 +14571,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineDetailResponseDto"];
+                };
+            };
+        };
+    };
+    MachinesController_stats: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineStatsResponseDto"];
                 };
             };
         };

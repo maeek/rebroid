@@ -16,6 +16,9 @@ export type VirtualMachineDetailRead = {
   console: VirtualMachineConsoleInfo
 }
 export type VirtualMachineXml = OrchestratorApiSchemas['MachineXmlResponseDto']
+/** One sample of a machine's cumulative libvirt counters; `stats` is null while the machine is not running. */
+export type VirtualMachineStatsRead = OrchestratorApiSchemas['MachineStatsResponseDto']
+export type VirtualMachineStatsSample = NonNullable<VirtualMachineStatsRead['stats']>
 
 export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
 export type VirtualMachineHostPublicKey = OrchestratorApiSchemas['HostPublicKeyDto']
