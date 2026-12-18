@@ -2,15 +2,15 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { Badge } from '@/components/ui/badge'
 import { CopyButton } from '@/components/ui/copy-button'
 import { asDynamicTranslator } from '@/i18n/dynamic-translator'
+import { cn } from '@/lib/utils'
+import { SettingsBlock } from '@/shared/ui/settings/settings-layout'
 import {
   securityAuditResultKey,
-  securityAuditSettingsChecks,
-  securityAuditSettingsHref,
+  securityAuditSettingsLinks,
   securityAuditSnippets,
-  securityAuditStatusTone
+  securityAuditStatusFill
 } from '../model/security-audit-presentation'
 import type { SecurityAuditCheck } from '@/shared/contracts/security-audit'
 
@@ -35,11 +35,18 @@ export const SecurityAuditCheckRow = ({ check }: { check: SecurityAuditCheck }) 
   const result = asDynamicTranslator(t)
   const snippet = check.status === 'in_place' ? undefined : securityAuditSnippets[check.id]
   const showChange = check.status === 'attention' || check.status === 'review'
+  const settingsLink = securityAuditSettingsLinks[check.id]
   return (
-    <li className='grid min-w-0 gap-2 py-4 first:pt-1 last:pb-1'>
+    <SettingsBlock className='grid gap-2'>
       <div className='flex min-w-0 flex-wrap items-start justify-between gap-2'>
         <h3 className='min-w-0 text-sm font-medium wrap-anywhere'>{t(`checks.${check.id}.title`)}</h3>
-        <Badge variant={securityAuditStatusTone[check.status]}>{t(`status.${check.status}`)}</Badge>
+        <span className='inline-flex items-center gap-1.5 text-xs text-foreground-muted'>
+          <span
+            aria-hidden
+            className={cn('size-2 rounded-full', securityAuditStatusFill[check.status])}
+          />
+          {t(`status.${check.status}`)}
+        </span>
       </div>
       <p className='text-sm text-foreground-muted'>{result(securityAuditResultKey(check))}</p>
       {check.observed ? (
@@ -48,12 +55,12 @@ export const SecurityAuditCheckRow = ({ check }: { check: SecurityAuditCheck }) 
         </p>
       ) : null}
       {showChange ? <p className='text-sm'>{t(`checks.${check.id}.change`)}</p> : null}
-      {showChange && securityAuditSettingsChecks.has(check.id) ? (
+      {showChange && settingsLink ? (
         <Link
           className='w-fit text-sm text-primary underline-offset-2 hover:underline'
-          href={securityAuditSettingsHref}
+          href={settingsLink.href}
         >
-          {t('settingsLink')}
+          {t(`settingsLink.${settingsLink.label}`)}
         </Link>
       ) : null}
       {snippet ? (
@@ -62,6 +69,6 @@ export const SecurityAuditCheckRow = ({ check }: { check: SecurityAuditCheck }) 
           text={snippet.text}
         />
       ) : null}
-    </li>
+    </SettingsBlock>
   )
 }

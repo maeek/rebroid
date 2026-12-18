@@ -6959,7 +6959,7 @@ export interface components {
         };
         SecurityAuditCheckDto: {
             /** @enum {string} */
-            id: "container_profile" | "container_security_options" | "device_mappings" | "cgroup_namespace" | "cgroup_version" | "engine_seccomp" | "user_namespaces" | "unprivileged_bpf" | "host_virtualization" | "host_gpu" | "kernel_updates";
+            id: "container_profile" | "container_security_options" | "device_mappings" | "cgroup_namespace" | "cgroup_version" | "engine_seccomp" | "user_namespaces" | "unprivileged_bpf" | "host_virtualization" | "host_gpu" | "kernel_updates" | "vm_host_key_pinning" | "vm_host_key_storage" | "vm_ssh_access" | "vm_console_limits";
             /** @enum {string} */
             status: "attention" | "review" | "in_place" | "unknown";
             /** @description The raw value the status is based on. */

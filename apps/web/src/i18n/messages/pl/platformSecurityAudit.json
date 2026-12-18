@@ -18,7 +18,18 @@
     "review": "{count, plural, one {# do przejrzenia} few {# do przejrzenia} many {# do przejrzenia} other {# do przejrzenia}}",
     "unknown": "{count, plural, one {# niesprawdzony} few {# niesprawdzone} many {# niesprawdzonych} other {# niesprawdzonego}}",
     "in_place": "{count, plural, one {# wdrożony} few {# wdrożone} many {# wdrożonych} other {# wdrożonego}}",
-    "checkedAt": "Sprawdzono {time}"
+    "checkedAt": "Sprawdzono {time}",
+    "title": "Ogólne ryzyko",
+    "description": "Każdy test dodaje do wyniku zależnie od rezultatu. Najwięcej dodaje problem wymagający uwagi.",
+    "score": "Wynik ryzyka",
+    "outOf": "na 100",
+    "barLabel": "Wynik ryzyka {score} na 100, {level}",
+    "level": {
+      "low": "Niskie ryzyko",
+      "moderate": "Umiarkowane ryzyko",
+      "elevated": "Podwyższone ryzyko",
+      "high": "Wysokie ryzyko"
+    }
   },
   "status": {
     "attention": "Wymaga uwagi",
@@ -28,7 +39,8 @@
   },
   "observed": "Wykryto:",
   "snippet": {
-    "shell": "Na hoście"
+    "shell": "Na hoście",
+    "file": "W authorized_keys na hoście"
   },
   "groups": {
     "android": {
@@ -42,6 +54,10 @@
     "host": {
       "title": "Jądro hosta",
       "description": "Ustawienia jądra odczytane z hosta, na którym działa orkiestrator."
+    },
+    "virtualMachines": {
+      "title": "Maszyny wirtualne",
+      "description": "Jak Rebroid łączy się ze zdalnymi hostami libvirt i ogranicza konsole maszyn."
     }
   },
   "checks": {
@@ -119,6 +135,30 @@
       "title": "Aktualizacje jądra",
       "review": "Każdy kontener Androida współdzieli jądro hosta wymienione wyżej. Rebroid nie może sprawdzić, czy ma ono najnowsze poprawki bezpieczeństwa.",
       "change": "Zainstaluj aktualizacje jądra z dystrybucji i uruchom hosta ponownie."
+    },
+    "vm_host_key_pinning": {
+      "title": "Przypięte klucze hostów",
+      "attention": "Zdalny host przedstawia inny klucz SSH niż przypięty. Rebroid odmawia połączenia z nim, dopóki nowy klucz nie zostanie potwierdzony.",
+      "review": "Zdalny host nie ma jeszcze przypiętego klucza SSH. Pierwsze połączenie przypina dowolny klucz, jaki host przedstawi, więc host osiągnięty przez przejęty adres mógłby zostać przypięty przez pomyłkę.",
+      "in_place": "Każdy zdalny host ma przypięty klucz SSH, a Rebroid odrzuca host, który przedstawi inny.",
+      "change": "Podaj odcisk klucza hosta przy jego dodawaniu albo porównaj odcisk widoczny po pierwszym połączeniu z wynikiem ssh-keygen -lf na hoście, zanim na nim polegasz. Potwierdzaj zmieniony klucz tylko wtedy, gdy host został celowo odbudowany."
+    },
+    "vm_host_key_storage": {
+      "title": "Zapieczętowane dane dostępowe hostów",
+      "attention": "Klucza prywatnego zdalnego hosta nie da się otworzyć za pomocą pęku kluczy orkiestratora, więc Rebroid nie może się z nim połączyć.",
+      "in_place": "Klucze prywatne zdalnych hostów są przechowywane zapieczętowane pękiem kluczy orkiestratora i otwierają się dla każdego hosta.",
+      "change": "Przywróć pęk kluczy, z którym uruchomiono orkiestrator, albo wygeneruj hostowi nowy klucz i zainstaluj go na hoście."
+    },
+    "vm_ssh_access": {
+      "title": "Ograniczony klucz SSH na zdalnych hostach",
+      "review": "Rebroid nie widzi, jak każdy zdalny host ogranicza swój klucz. Bez ograniczonego wpisu w authorized_keys klucz otwiera powłokę dla użytkowników SSH wymienionych wyżej.",
+      "change": "Zainstaluj klucz z restrict, port-forwarding i wymuszonym poleceniem virt-ssh-helper oraz ogranicz go do adresu Rebroida przez from=. Strona hosta pokazuje dokładny wiersz dla każdego hosta."
+    },
+    "vm_console_limits": {
+      "title": "Limity konsoli",
+      "review": "Konsole maszyn pozostają otwarte długo albo mogą być otwarte w dużej liczbie, co zostawia maszynie więcej sesji na dłużej.",
+      "in_place": "Konsole maszyn zamykają się po umiarkowanym czasie bezczynności i łącznym czasie, a liczba otwartych sesji na użytkownika i maszynę jest ograniczona.",
+      "change": "Zmniejsz VM_CONSOLE_IDLE_MINUTES, VM_CONSOLE_MAX_HOURS, VM_CONSOLE_MAX_PER_USER lub VM_CONSOLE_MAX_PER_VM w środowisku orkiestratora i uruchom go ponownie."
     }
   },
   "fallback": {
@@ -127,5 +167,8 @@
     "unknown": "Nie udało się przeprowadzić tego testu.",
     "in_place": "Wykryto ten środek."
   },
-  "settingsLink": "Otwórz ustawienia domyślne Androida"
+  "settingsLink": {
+    "android": "Otwórz ustawienia domyślne Androida",
+    "hosts": "Otwórz hosty"
+  }
 }

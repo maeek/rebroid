@@ -18,7 +18,18 @@
     "review": "{count, plural, other {# to review}}",
     "unknown": "{count, plural, other {# not checked}}",
     "in_place": "{count, plural, other {# in place}}",
-    "checkedAt": "Checked {time}"
+    "checkedAt": "Checked {time}",
+    "title": "Overall risk",
+    "description": "Each check adds to the score by its result. A problem that needs attention adds the most.",
+    "score": "Risk score",
+    "outOf": "out of 100",
+    "barLabel": "Risk score {score} out of 100, {level}",
+    "level": {
+      "low": "Low risk",
+      "moderate": "Moderate risk",
+      "elevated": "Elevated risk",
+      "high": "High risk"
+    }
   },
   "status": {
     "attention": "Needs attention",
@@ -28,7 +39,8 @@
   },
   "observed": "Observed:",
   "snippet": {
-    "shell": "On the host"
+    "shell": "On the host",
+    "file": "In authorized_keys on the host"
   },
   "groups": {
     "android": {
@@ -42,6 +54,10 @@
     "host": {
       "title": "Host kernel",
       "description": "Kernel settings read from the host the orchestrator runs on."
+    },
+    "virtualMachines": {
+      "title": "Virtual machines",
+      "description": "How Rebroid reaches remote libvirt hosts and limits machine consoles."
     }
   },
   "checks": {
@@ -119,6 +135,30 @@
       "title": "Kernel updates",
       "review": "Every Android container shares the host kernel shown above. Rebroid cannot tell whether it has the latest security fixes.",
       "change": "Install your distribution's kernel updates and reboot the host."
+    },
+    "vm_host_key_pinning": {
+      "title": "Pinned host keys",
+      "attention": "A remote host presents a different SSH key than the one pinned. Rebroid refuses to connect to it until the new key is confirmed.",
+      "review": "A remote host has no pinned SSH key yet. The first connection pins whatever key the host presents, so a host reached through a hijacked address could be pinned by mistake.",
+      "in_place": "Every remote host has a pinned SSH key, and Rebroid refuses a host that presents another.",
+      "change": "Enter the host key fingerprint when adding a host, or compare the fingerprint shown after the first connection with ssh-keygen -lf on the host before relying on it. Confirm a changed key only when the host was rebuilt on purpose."
+    },
+    "vm_host_key_storage": {
+      "title": "Sealed host credentials",
+      "attention": "The private key of a remote host cannot be opened with the orchestrator keyring, so Rebroid cannot connect to it.",
+      "in_place": "The private keys of remote hosts are kept sealed with the orchestrator keyring and open for every host.",
+      "change": "Restore the keyring the orchestrator started with, or re-key the host and install the new public key on it."
+    },
+    "vm_ssh_access": {
+      "title": "Restricted SSH key on remote hosts",
+      "review": "Rebroid cannot see how each remote host limits its key. Without a restricted authorized_keys entry, the key opens a shell for the SSH users listed above.",
+      "change": "Install the key with restrict, port-forwarding and a forced virt-ssh-helper command, and limit it to Rebroid's address with from=. The host page shows the exact line for each host."
+    },
+    "vm_console_limits": {
+      "title": "Console limits",
+      "review": "Machine consoles stay open for long or are allowed in large numbers, which leaves more sessions to a machine for longer.",
+      "in_place": "Machine consoles close after a moderate idle time and total time, and open sessions per user and machine are capped.",
+      "change": "Lower VM_CONSOLE_IDLE_MINUTES, VM_CONSOLE_MAX_HOURS, VM_CONSOLE_MAX_PER_USER or VM_CONSOLE_MAX_PER_VM in the orchestrator environment and restart it."
     }
   },
   "fallback": {
@@ -127,5 +167,8 @@
     "unknown": "This check could not be run.",
     "in_place": "This measure was detected."
   },
-  "settingsLink": "Open Android defaults"
+  "settingsLink": {
+    "android": "Open Android defaults",
+    "hosts": "Open hosts"
+  }
 }

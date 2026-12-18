@@ -25,6 +25,10 @@ export const securityAuditCheckIds = [
   'host_virtualization',
   'host_gpu',
   'kernel_updates',
+  'vm_host_key_pinning',
+  'vm_host_key_storage',
+  'vm_ssh_access',
+  'vm_console_limits',
 ] as const;
 export type SecurityAuditCheckId = (typeof securityAuditCheckIds)[number];
 
@@ -54,6 +58,28 @@ export interface SecurityAuditInput {
     sameKernel: boolean;
     unprivilegedBpfDisabled: number | null;
     hypervisor: boolean | null;
+  };
+  /** Absent or null while the virtual machines feature is off: its checks are left out. */
+  virtualMachines?: VirtualMachinesAuditInput | null;
+}
+
+export interface VirtualMachinesAuditInput {
+  /** The remote (SSH) libvirt hosts. */
+  remoteHosts: {
+    username: string;
+    /** A host key is pinned. Otherwise the first connect pins whatever key the host presents. */
+    pinned: boolean;
+    /** The host presented a key other than the pinned one. */
+    keyChanged: boolean;
+    /** The host's sealed private key could not be opened with the keyring. */
+    keyUnavailable: boolean;
+  }[];
+  console: {
+    maxPerMachine: number;
+    maxPerUser: number;
+    maxSessions: number;
+    idleMinutes: number;
+    maxHours: number;
   };
 }
 
@@ -190,6 +216,70 @@ const hostGpu = ({ rendering }: SecurityAuditInput) =>
 const kernelUpdates = ({ engine }: SecurityAuditInput) =>
   check('kernel_updates', 'review', engine?.kernelVersion?.trim() || null);
 
+const vmHosts = (input: SecurityAuditInput) =>
+  input.virtualMachines?.remoteHosts ?? [];
+
+/** Absent without remote hosts: there is no SSH trust to check. */
+const vmHostKeyPinning = (input: SecurityAuditInput) => {
+  const hosts = vmHosts(input);
+  if (hosts.length === 0) return [];
+  const changed = hosts.filter((host) => host.keyChanged).length;
+  const unpinned = hosts.filter((host) => !host.pinned).length;
+  if (changed > 0)
+    return [check('vm_host_key_pinning', 'attention', `${changed}/${hosts.length}`)];
+  if (unpinned > 0)
+    return [check('vm_host_key_pinning', 'review', `${unpinned}/${hosts.length}`)];
+  return [check('vm_host_key_pinning', 'in_place', `${hosts.length}/${hosts.length}`)];
+};
+
+const vmHostKeyStorage = (input: SecurityAuditInput) => {
+  const hosts = vmHosts(input);
+  if (hosts.length === 0) return [];
+  const unavailable = hosts.filter((host) => host.keyUnavailable).length;
+  return [
+    check(
+      'vm_host_key_storage',
+      unavailable > 0 ? 'attention' : 'in_place',
+      unavailable > 0 ? `${unavailable}/${hosts.length}` : null,
+    ),
+  ];
+};
+
+/**
+ * Whether each host's `authorized_keys` entry carries `restrict` and the
+ * forced `virt-ssh-helper` command cannot be read from here, so it is always
+ * a review. The observed value lists the SSH users, since a shared or root
+ * account makes the restriction matter more.
+ */
+const vmSshAccess = (input: SecurityAuditInput) => {
+  const hosts = vmHosts(input);
+  if (hosts.length === 0) return [];
+  const users = [...new Set(hosts.map((host) => host.username))].sort();
+  return [check('vm_ssh_access', 'review', users.join(', '))];
+};
+
+const consoleLimitCeilings = {
+  idleMinutes: 240,
+  maxHours: 24,
+  maxPerUser: 16,
+  maxPerMachine: 16,
+};
+
+const vmConsoleLimits = ({ virtualMachines }: SecurityAuditInput) => {
+  const limits = virtualMachines?.console;
+  if (!limits) return [];
+  const loose = (
+    Object.keys(consoleLimitCeilings) as (keyof typeof consoleLimitCeilings)[]
+  ).filter((key) => limits[key] > consoleLimitCeilings[key]);
+  return [
+    check(
+      'vm_console_limits',
+      loose.length > 0 ? 'review' : 'in_place',
+      `${limits.idleMinutes} min idle, ${limits.maxHours} h, ${limits.maxPerUser} per user`,
+    ),
+  ];
+};
+
 const statusOrder: Record<SecurityAuditStatus, number> = {
   attention: 0,
   review: 1,
@@ -215,4 +305,10 @@ export const runSecurityAuditChecks = (
     kernelUpdates,
   ]
     .map((run) => run(input))
+    .concat(
+      vmHostKeyPinning(input),
+      vmHostKeyStorage(input),
+      vmSshAccess(input),
+      vmConsoleLimits(input),
+    )
     .sort((a, b) => statusOrder[a.status] - statusOrder[b.status]);

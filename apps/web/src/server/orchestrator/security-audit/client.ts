@@ -15,7 +15,11 @@ const securityAuditCheckSchema = contractObject<SecurityAuditCheck>()({
     'unprivileged_bpf',
     'host_virtualization',
     'host_gpu',
-    'kernel_updates'
+    'kernel_updates',
+    'vm_host_key_pinning',
+    'vm_host_key_storage',
+    'vm_ssh_access',
+    'vm_console_limits'
   ]),
   status: z.enum(['attention', 'review', 'in_place', 'unknown']),
   observed: z.string().nullable()
