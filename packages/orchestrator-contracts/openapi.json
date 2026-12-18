@@ -12538,6 +12538,67 @@
         ]
       }
     },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/stats": {
+      "get": {
+        "operationId": "MachinesController_stats",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineStatsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One sample of a machine\u2019s live statistics (CPU time, memory, disk and network counters) from libvirt. The stats are null while the machine is not running.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
+    },
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/xml": {
       "get": {
         "operationId": "MachinesController_xml",
@@ -26203,6 +26264,166 @@
         "required": [
           "host",
           "xml"
+        ]
+      },
+      "MachineDiskStatsDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The disk\u2019s target device, for example `vda`."
+          },
+          "readBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "writeBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "readRequests": {
+            "type": "number",
+            "nullable": true
+          },
+          "writeRequests": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "target",
+          "readBytes",
+          "writeBytes",
+          "readRequests",
+          "writeRequests"
+        ]
+      },
+      "MachineInterfaceStatsDto": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "The host device that carries the interface."
+          },
+          "receivedBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "sentBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "receivedPackets": {
+            "type": "number",
+            "nullable": true
+          },
+          "sentPackets": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "target",
+          "receivedBytes",
+          "sentBytes",
+          "receivedPackets",
+          "sentPackets"
+        ]
+      },
+      "MachineMemoryStatsDto": {
+        "type": "object",
+        "properties": {
+          "currentBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "maximumBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "availableBytes": {
+            "type": "number",
+            "nullable": true
+          },
+          "usedBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "In use by the guest; null without a guest balloon driver."
+          },
+          "residentBytes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Resident memory of the hypervisor process on the host."
+          }
+        },
+        "required": [
+          "currentBytes",
+          "maximumBytes",
+          "availableBytes",
+          "usedBytes",
+          "residentBytes"
+        ]
+      },
+      "MachineStatsDto": {
+        "type": "object",
+        "properties": {
+          "sampledAtMs": {
+            "type": "number",
+            "description": "When the sample was taken, in epoch milliseconds."
+          },
+          "cpuTimeNs": {
+            "type": "number",
+            "nullable": true,
+            "description": "Cumulative CPU time of all virtual CPUs, in nanoseconds."
+          },
+          "vcpus": {
+            "type": "number",
+            "nullable": true
+          },
+          "memory": {
+            "$ref": "#/components/schemas/MachineMemoryStatsDto"
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineDiskStatsDto"
+            }
+          },
+          "interfaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineInterfaceStatsDto"
+            }
+          }
+        },
+        "required": [
+          "sampledAtMs",
+          "cpuTimeNs",
+          "vcpus",
+          "memory",
+          "disks",
+          "interfaces"
+        ]
+      },
+      "MachineStatsResponseDto": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "$ref": "#/components/schemas/HostReadStatusDto"
+          },
+          "stats": {
+            "nullable": true,
+            "description": "One sample of cumulative counters; null while the machine is not running.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MachineStatsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "host",
+          "stats"
         ]
       },
       "DhcpRangeDto": {

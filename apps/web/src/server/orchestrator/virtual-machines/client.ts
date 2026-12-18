@@ -17,6 +17,7 @@ import {
   machineConsoleInfoSchema,
   machineDetailResponseSchema,
   machineListSchema,
+  machineStatsReadSchema,
   machineXmlSchema,
   networkActionResponseSchema,
   networkCreateResponseSchema,
@@ -67,6 +68,10 @@ export const orchestratorVirtualMachinesClient = {
 
   getMachineXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/xml`, machineXmlSchema, scoped(caller))
+  },
+
+  getMachineStats(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${machinePath(hostId, uuid)}/stats`, machineStatsReadSchema, scoped(caller))
   },
 
   /** A single-use token for the live stream, valid for the caller's scope. */

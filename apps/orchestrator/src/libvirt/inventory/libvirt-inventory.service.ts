@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  ConnectGetAllDomainStatsFlags,
   ConnectListAllDomainsFlags,
+  DomainStatsTypes,
   type LibvirtClient,
   type NonnullDomain,
   type NonnullNetwork,
@@ -22,6 +24,7 @@ import {
   type MachineDetail,
   type MachineSummary,
 } from '../contracts/libvirt-machine';
+import type { MachineStats } from '../contracts/libvirt-machine-stats';
 import type { NetworkRef, NetworkSummary } from '../contracts/libvirt-network';
 import type {
   StoragePoolState,
@@ -29,6 +32,7 @@ import type {
   VolumeSummary,
 } from '../contracts/libvirt-storage';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
+import { readMachineStats } from './machine-stats';
 import { readMachineXml, type MachineXmlFacts } from './machine-xml';
 import { machineStateOf } from './machine-state';
 import { readNetworkXml } from './network-xml';
@@ -279,6 +283,38 @@ export class LibvirtInventoryService implements LibvirtInventoryPort {
           { signal: callSignal },
         );
         return xml;
+      },
+    );
+  }
+
+  async getMachineStats(
+    ref: MachineRef,
+    signal?: AbortSignal,
+  ): Promise<MachineStats | null> {
+    const uuid = uuidBytes(ref.uuid);
+    return await this.registry.call(
+      ref.hostId,
+      { procedure: 'connectGetAllDomainStats', ...READ, signal },
+      async (client, callSignal) => {
+        const { dom } = await client.domainLookupByUuid(
+          { uuid },
+          { signal: callSignal },
+        );
+        const { retStats } = await client.connectGetAllDomainStats(
+          {
+            doms: [dom],
+            stats:
+              DomainStatsTypes.CPU_TOTAL |
+              DomainStatsTypes.BALLOON |
+              DomainStatsTypes.VCPU |
+              DomainStatsTypes.INTERFACE |
+              DomainStatsTypes.BLOCK,
+            flags: ConnectGetAllDomainStatsFlags.NOWAIT,
+          },
+          { signal: callSignal },
+        );
+        const record = retStats[0];
+        return record ? readMachineStats(record.params, Date.now()) : null;
       },
     );
   }
