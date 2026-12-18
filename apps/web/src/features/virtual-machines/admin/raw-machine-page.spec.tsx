@@ -89,7 +89,7 @@ describe('raw machine page', () => {
       'href',
       `/viewer/vm/local/${previewDetail.machine.uuid}`
     )
-    expect(screen.getByRole('region', { name: 'Domain XML XML' })).toHaveTextContent('<name>build-ubuntu</name>')
+    expect(screen.getByRole('group', { name: 'Domain XML editor' })).toHaveTextContent('<name>build-ubuntu</name>')
   })
 
   it('explains hardware and XML an account without backend details cannot see', () => {

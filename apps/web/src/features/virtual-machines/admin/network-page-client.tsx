@@ -12,7 +12,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { CodeViewer } from '@/shared/ui/code-viewer'
 import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { MachineStateBadge } from '@/shared/ui/machine-state/machine-state-badge'
@@ -22,6 +21,7 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { hostNameOf } from './inventory-model'
 import { networkDhcpRanges, networkPowerAction, networkRangeAddress, networkStateTone } from './network-model'
 import { StopNetworksDialog } from './network-stop-dialog'
@@ -227,7 +227,7 @@ const Content = ({ data }: { data: NetworkPageData }) => {
             <AddressingSection network={network} />
             <AttachedMachinesSection machines={machines} />
             {'xml' in xml ? (
-              <CodeViewer
+              <XmlViewer
                 title={tXml('title')}
                 formatLabel={tXml('format')}
                 output={xml.xml.xml}

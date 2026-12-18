@@ -35,7 +35,6 @@ import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/quer
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
-import { CodeViewer } from '@/shared/ui/code-viewer'
 import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
@@ -47,6 +46,7 @@ import {
   needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
+import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
 import { hostName, machineTitle, ownerName, type RawMachineXml } from './raw-machine-model'
 import { ConsoleReadinessSection, HardwareSection } from './raw-machine-sections'
@@ -297,7 +297,7 @@ const Content = ({
           }
         />
         {'xml' in xml ? (
-          <CodeViewer
+          <XmlViewer
             title={tXml('title')}
             formatLabel={tXml('format')}
             output={xml.xml.xml}

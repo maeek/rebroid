@@ -381,7 +381,7 @@ describe('Hardware and XML tabs', () => {
       view: 'xml',
       xml: { xml: { host: previewDetail.host, xml: '<domain><name>build</name></domain>' } }
     })
-    expect(screen.getByRole('region', { name: 'Domain XML XML' })).toHaveTextContent('<name>build</name>')
+    expect(screen.getByRole('group', { name: 'Domain XML editor' })).toHaveTextContent('<name>build</name>')
   })
 
   it('says why there is no XML without failing the tab', () => {
