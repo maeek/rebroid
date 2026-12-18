@@ -108,7 +108,7 @@ export const DeleteVolumesDialog = ({
     >
       <div className='grid gap-3'>
         {current.length > 1 ? (
-          <ul className='max-h-40 overflow-auto rounded-md border border-border p-2 font-mono text-xs'>
+          <ul className='max-h-40 overflow-auto rounded-control border border-surface-border p-2 font-mono text-xs'>
             {current.map(name => (
               <li
                 key={name}
