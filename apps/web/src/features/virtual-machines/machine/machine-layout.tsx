@@ -11,7 +11,7 @@ import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from '@/shared/ui/device-page/mobile-device-action-slot'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
-import { ResourceNavigation } from '@/shared/ui/resource-navigation'
+import { MachineViewNavigation } from './machine-view-navigation'
 import type { PageBreadcrumbItem } from '@/shared/ui/page/page-breadcrumbs'
 
 export type MachineIdentity = {
@@ -90,7 +90,6 @@ const Sections = ({
   views: readonly VirtualMachineView[]
   loading: boolean
 }) => {
-  const t = useTranslations('virtualMachines.machine')
   const leadingAction = useContext(MobileDeviceViewerButton)
   if (loading || !identity) {
     return (
@@ -104,16 +103,11 @@ const Sections = ({
     )
   }
   return (
-    <ResourceNavigation
-      label={t('layout.sections')}
-      preserveScroll
+    <MachineViewNavigation
+      views={views}
+      view={view}
       leadingAction={leadingAction}
-      items={views.map(item => ({
-        id: item,
-        label: t(`views.${item}`),
-        href: virtualMachineViewHref(identity.hostId, identity.uuid, item),
-        current: view === item
-      }))}
+      hrefFor={item => virtualMachineViewHref(identity.hostId, identity.uuid, item)}
     />
   )
 }

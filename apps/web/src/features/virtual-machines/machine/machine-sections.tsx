@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { IconEdit, IconUserCheck } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -14,18 +14,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { formatBytes } from '@/lib/format-bytes'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
-import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
-import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { UnownedOwnerValue } from '../admin/owner-field-value'
-import { HardwareSection } from '../admin/raw-machine-sections'
 import { ConsoleCapabilities } from '../console/console-capabilities'
+import { ConsoleCapabilityStrip } from '../console/console-capability-strip'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
-import { MachineDefinitionEditor } from './devices/machine-definition-editor'
-import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import type {
@@ -46,20 +42,21 @@ const firmwareKey = (firmware: Machine['firmware']) => {
 
 /** State and reason, sizing, firmware, autostart, host, owner (administrators), tags and note. */
 export const MachineOverviewSection = ({
+  runner,
   machine,
   host,
   abilities,
-  inFlightShutdown,
   ownerLabel,
   onEdit,
   onChangeOwner,
   onAdopt,
-  console
+  console,
+  consoleHref
 }: {
+  runner: VirtualMachineActionRunner
   machine: Machine
   host: HostReadStatus
   abilities: VirtualMachineAbilities
-  inFlightShutdown: boolean
   /** The owner's name, for administrators; null hides the row. */
   ownerLabel: string | null | undefined
   onEdit: () => void
@@ -67,8 +64,10 @@ export const MachineOverviewSection = ({
   onChangeOwner?: () => void
   /** Offered to administrators of an unowned machine, inline in the Owner field. */
   onAdopt?: () => void
-  /** The console's capabilities, listed under the details for those who may use the console. */
+  /** The console's capabilities, as a strip above the details for those who may use the console. */
   console?: VirtualMachineConsoleInfo
+  /** Where Open console goes, when the account may open the console. */
+  consoleHref?: string
 }) => {
   const t = useTranslations('virtualMachines.machine.overview')
   const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
@@ -76,14 +75,6 @@ export const MachineOverviewSection = ({
   const locale = useLocale()
   const yesNo = (value: boolean) => tIdentity(value ? 'yes' : 'no')
   const fields: DetailField[] = [
-    {
-      label: tIdentity('state'),
-      value: (
-        <VirtualMachineStateBadge
-          state={virtualMachineState(machine, { inFlightShutdown: inFlightShutdown, stale: host.stale })}
-        />
-      )
-    },
     { label: tIdentity('host'), value: host.name },
     { label: tIdentity('vcpus'), value: machine.vcpus === null ? null : String(machine.vcpus) },
     {
@@ -91,7 +82,20 @@ export const MachineOverviewSection = ({
       value: machine.memoryBytes === null ? null : formatBytes(machine.memoryBytes, { precision: 'compact', locale })
     },
     { label: tIdentity('firmware'), value: tFirmware(firmwareKey(machine.firmware)) },
-    { label: tIdentity('autostart'), value: yesNo(machine.autostart) },
+    {
+      label: tIdentity('autostart'),
+      value: abilities.changeAutostart ? (
+        <MutationSwitch
+          checked={machine.autostart}
+          pending={runner.pending(machine) === 'autostart'}
+          disabled={!isVirtualMachineHostCurrent(host) || runner.pending(machine) !== undefined}
+          aria-label={tIdentity('autostart')}
+          onCheckedChange={enabled => void runner.setAutostart(machine, enabled)}
+        />
+      ) : (
+        yesNo(machine.autostart)
+      )
+    },
     { label: tIdentity('persistent'), value: yesNo(machine.persistent) },
     ...(ownerLabel === undefined
       ? []
@@ -141,6 +145,12 @@ export const MachineOverviewSection = ({
   ]
   return (
     <>
+      {console ? (
+        <ConsoleCapabilityStrip
+          info={console}
+          openHref={consoleHref}
+        />
+      ) : null}
       <Section
         surface='panel'
         title={t('title')}
@@ -171,7 +181,6 @@ export const MachineOverviewSection = ({
       >
         <DetailFields fields={fields} />
       </Section>
-      {console ? <ConsoleCapabilities info={console} /> : null}
     </>
   )
 }
@@ -182,13 +191,16 @@ export const MachineConsoleSection = ({
   machine,
   host,
   abilities,
-  initial
+  initial,
+  leadingActions
 }: {
   runner: VirtualMachineActionRunner
   machine: Pick<Machine, 'hostId' | 'uuid' | 'state'>
   host: HostReadStatus
   abilities: VirtualMachineAbilities
   initial: VirtualMachineConsoleInfo
+  /** Shown before Set up and Restart, such as Open console. */
+  leadingActions?: ReactNode
 }) => {
   const t = useTranslations('virtualMachines.machine.console')
   const tAction = useTranslations('virtualMachines.console.actions')
@@ -228,6 +240,7 @@ export const MachineConsoleSection = ({
         info={info}
         actions={
           <>
+            {leadingActions}
             {needsSetup ? (
               <MutationButton
                 size='sm'
@@ -289,14 +302,6 @@ export const MachineConsoleSection = ({
   )
 }
 
-/** Disks, interfaces and graphics. */
-export const MachineHardwareSection = ({ machine, links }: { machine: Machine; links?: MachineHardwareLinks }) => (
-  <HardwareSection
-    machine={machine}
-    links={links}
-  />
-)
-
 /** The domain XML in the read-only viewer. */
 export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
   const tMachine = useTranslations('virtualMachines.admin.machine')
@@ -318,95 +323,5 @@ export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
         description={'failed' in xml ? tXml('unavailableDescription') : undefined}
       />
     </Section>
-  )
-}
-
-/** The editable parts of a machine: its details, autostart and, for administrators, its CPU, memory and devices. */
-export const MachineEditSections = ({
-  runner,
-  machine,
-  host,
-  abilities,
-  isAdmin = false,
-  onEdit
-}: {
-  runner: VirtualMachineActionRunner
-  machine: Pick<Machine, 'hostId' | 'uuid' | 'autostart'>
-  host: HostReadStatus
-  abilities: VirtualMachineAbilities
-  /** The hardware editor can name any file of the host, so only administrators get it. */
-  isAdmin?: boolean
-  onEdit: () => void
-}) => {
-  const t = useTranslations('virtualMachines.machine.edit')
-  return (
-    <>
-      {abilities.editDetails ? (
-        <Section
-          surface='panel'
-          title={t('detailsTitle')}
-          description={t('detailsDescription')}
-          actions={
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={onEdit}
-            >
-              <IconEdit className='size-4' />
-              {t('detailsAction')}
-            </Button>
-          }
-        />
-      ) : null}
-      {abilities.changeAutostart ? (
-        <MachineSettingsSection
-          runner={runner}
-          machine={machine}
-          host={host}
-          abilities={abilities}
-        />
-      ) : null}
-      {isAdmin && abilities.editDetails && abilities.viewBackendDetails ? (
-        <MachineDefinitionEditor
-          hostId={machine.hostId}
-          uuid={machine.uuid}
-          host={host}
-        />
-      ) : null}
-    </>
-  )
-}
-
-/** Autostart: whether the machine starts with its host. */
-const MachineSettingsSection = ({
-  runner,
-  machine,
-  host,
-  abilities
-}: {
-  runner: VirtualMachineActionRunner
-  machine: Pick<Machine, 'hostId' | 'uuid' | 'autostart'>
-  host: HostReadStatus
-  abilities: VirtualMachineAbilities
-}) => {
-  const t = useTranslations('virtualMachines.machine.settings')
-  const pending = runner.pending(machine) === 'autostart'
-  return (
-    <SettingsSection title={t('title')}>
-      <SettingsField
-        label={t('autostart')}
-        description={t('autostartDescription')}
-      >
-        <MutationSwitch
-          checked={machine.autostart}
-          pending={pending}
-          disabled={
-            !abilities.changeAutostart || !isVirtualMachineHostCurrent(host) || runner.pending(machine) !== undefined
-          }
-          aria-label={t('autostart')}
-          onCheckedChange={enabled => void runner.setAutostart(machine, enabled)}
-        />
-      </SettingsField>
-    </SettingsSection>
   )
 }

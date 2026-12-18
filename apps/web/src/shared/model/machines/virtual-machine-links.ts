@@ -3,21 +3,38 @@ export const virtualMachineHref = (hostId: string, uuid: string) =>
   `/machines/vm/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
 
 /** The sections of a machine's page, in tab order. Activity is for administrators. */
-export const virtualMachineViews = ['overview', 'console', 'xml', 'hardware', 'edit', 'activity'] as const
+export const virtualMachineViews = ['overview', 'console', 'xml', 'devices', 'activity'] as const
 
 export type VirtualMachineView = (typeof virtualMachineViews)[number]
 
 /** The sections with a route of their own below the machine page; the overview is the page, activity a query. */
-export const virtualMachineSubpages = ['console', 'xml', 'hardware', 'edit'] as const
+export const virtualMachineSubpages = ['console', 'xml', 'devices'] as const
 
 export const isVirtualMachineSubpage = (view: VirtualMachineView): view is (typeof virtualMachineSubpages)[number] =>
   (virtualMachineSubpages as readonly string[]).includes(view)
 
+const sectionHref = (base: string, view: VirtualMachineView) => {
+  if (view === 'overview') return base
+  if (isVirtualMachineSubpage(view)) return `${base}/${view}`
+  return `${base}?view=${view}`
+}
+
 /** One section of the machine page. */
-export const virtualMachineViewHref = (hostId: string, uuid: string, view: VirtualMachineView = 'overview') => {
-  if (view === 'overview') return virtualMachineHref(hostId, uuid)
-  if (isVirtualMachineSubpage(view)) return `${virtualMachineHref(hostId, uuid)}/${view}`
-  return `${virtualMachineHref(hostId, uuid)}?view=${view}`
+export const virtualMachineViewHref = (hostId: string, uuid: string, view: VirtualMachineView = 'overview') =>
+  sectionHref(virtualMachineHref(hostId, uuid), view)
+
+/** The administration page of a machine, which has the same sections as the machine page. */
+export const rawVirtualMachineHref = (hostId: string, uuid: string) =>
+  `/virtual-machines/machines/${encodeURIComponent(hostId)}/${encodeURIComponent(uuid)}`
+
+/** One section of a machine's administration page. */
+export const rawVirtualMachineViewHref = (hostId: string, uuid: string, view: VirtualMachineView = 'overview') =>
+  sectionHref(rawVirtualMachineHref(hostId, uuid), view)
+
+/** The section an old `?view=` value or removed route stands for. */
+export const legacyVirtualMachineView = (value: string | undefined): VirtualMachineView | undefined => {
+  if (value === 'hardware' || value === 'edit' || value === 'settings') return 'devices'
+  return virtualMachineViews.find(view => view === value)
 }
 
 /** The full-page console of a machine, outside the shell. */

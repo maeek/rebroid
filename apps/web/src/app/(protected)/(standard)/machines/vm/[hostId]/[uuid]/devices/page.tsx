@@ -1,7 +1,7 @@
 import { VirtualMachinePageEntry } from '@/features/virtual-machines/machine/machine-page-entry'
 import { requireFeature } from '@/server/orchestrator/features'
 
-export default async function VirtualMachineEditPage({
+export default async function VirtualMachineDevicesPage({
   params
 }: {
   params: Promise<{ hostId: string; uuid: string }>
@@ -12,7 +12,7 @@ export default async function VirtualMachineEditPage({
     <VirtualMachinePageEntry
       hostId={hostId}
       uuid={uuid}
-      routeView='edit'
+      routeView='devices'
       search={{}}
       renderActivity={() => null}
     />

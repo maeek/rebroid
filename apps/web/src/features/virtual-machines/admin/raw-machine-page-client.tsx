@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   IconDots,
   IconPlayerPause,
@@ -24,6 +24,7 @@ import { Section } from '@/components/ui/section'
 import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
 import { formatBytes } from '@/lib/format-bytes'
+import { rawVirtualMachineViewHref, type VirtualMachineView } from '@/shared/model/machines/virtual-machine-links'
 import {
   allPowerAbilities,
   virtualMachinePowerActions,
@@ -33,6 +34,7 @@ import { virtualMachineState } from '@/shared/model/machines/virtual-machine-sta
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { virtualMachineAbilities } from '@/shared/permissions/virtual-machines'
 import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
@@ -45,13 +47,14 @@ import {
   needsVirtualMachineConfirmation,
   type ConfirmedVirtualMachineAction
 } from '@/shared/ui/virtual-machine-actions/confirm-virtual-machine-action-dialog'
-import { XmlViewer } from '@/shared/ui/xml-viewer'
-import { ConsoleCapabilities } from '../console/console-capabilities'
+import { ConsoleCapabilityStrip } from '../console/console-capability-strip'
+import { MachineDevicesSection } from '../machine/devices/machine-devices-section'
+import { MachineConsoleSection, MachineXmlSection } from '../machine/machine-sections'
+import { MachineViewNavigation } from '../machine/machine-view-navigation'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
 import { noHardwareLinks, type MachineHardwareLinks } from './hardware-links'
 import { UnownedOwnerValue } from './owner-field-value'
 import { hostName, machineTitle, ownerName, type RawMachineXml } from './raw-machine-model'
-import { HardwareSection } from './raw-machine-sections'
 import { vmConsolePath, vmMachinePath } from './raw-machines-grid'
 import { ReleaseMachineDialog } from './release-machine-dialog'
 import { useMachineOwnership } from './use-machine-ownership'
@@ -81,22 +84,32 @@ const firmwareText = (
   return t(firmware.secureBoot ? 'uefiSecure' : 'uefi')
 }
 
+/** Administrators have every section. */
+export const rawMachineViews: readonly VirtualMachineView[] = ['overview', 'console', 'xml', 'devices', 'activity']
+
+const adminAbilities = virtualMachineAbilities({}, true)
+
 const Content = ({
   detail,
+  view,
+  views,
   xml,
   accounts,
-  links
+  links,
+  activity
 }: {
   detail: VirtualMachineDetailRead
+  view: VirtualMachineView
+  views: readonly VirtualMachineView[]
   xml: RawMachineXml
   accounts: readonly VirtualMachineAccount[]
   links: MachineHardwareLinks
+  activity?: ReactNode
 }) => {
   const t = useTranslations('virtualMachines.admin')
   const navigation = useTranslations('shell.navigation')
   const tMachine = useTranslations('virtualMachines.admin.machine')
   const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
-  const tXml = useTranslations('virtualMachines.admin.machine.xml')
   const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
   const locale = useLocale()
   const refresh = useInventoryRefresh(detail)
@@ -136,14 +149,6 @@ const Content = ({
     { label: tIdentity('name'), value: machine.name, copyValue: machine.name },
     { label: tIdentity('displayName'), value: machine.displayName },
     { label: tIdentity('host'), value: hostName(hosts, hostId) },
-    {
-      label: tIdentity('state'),
-      value: (
-        <VirtualMachineStateBadge
-          state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}
-        />
-      )
-    },
     {
       label: tIdentity('owner'),
       value:
@@ -254,74 +259,78 @@ const Content = ({
             description={t('machines.grid.warningMessage', { message: machine.warning.message })}
           />
         ) : null}
-        <Section
-          surface='panel'
-          title={tMachine('sections.identity')}
-          actions={
-            <>
-              {machine.ownerUserId === null ? null : (
-                <>
-                  <Button
-                    size='sm'
-                    variant='outline'
-                    onClick={() => setOwning('transfer')}
-                  >
-                    <IconUserCheck className='size-4' />
-                    {t('menu.changeOwner')}
-                  </Button>
-                  <Button
-                    size='sm'
-                    variant='outline'
-                    onClick={() => setReleasing(true)}
-                  >
-                    <IconUserMinus className='size-4' />
-                    {t('menu.release')}
-                  </Button>
-                </>
-              )}
-            </>
-          }
-        >
-          <DetailFields fields={fields} />
-        </Section>
-        <HardwareSection
-          machine={detail.machine}
-          links={links}
+        <MachineViewNavigation
+          views={views}
+          view={view}
+          hrefFor={item => rawVirtualMachineViewHref(hostId, uuid, item)}
         />
-        <ConsoleCapabilities
-          title={tMachine('sections.console')}
-          info={detail.console}
-          actions={
-            <Button
-              asChild
-              size='sm'
-              variant='outline'
-            >
-              <Link href={vmConsolePath(machine)}>
-                <IconTerminal2 className='size-4' />
-                {tMachine('console.openConsole')}
-              </Link>
-            </Button>
-          }
-        />
-        {'xml' in xml ? (
-          <XmlViewer
-            title={tXml('title')}
-            formatLabel={tXml('format')}
-            output={xml.xml.xml}
-          />
-        ) : (
-          <Section
-            surface='panel'
-            title={tMachine('sections.xml')}
-          >
-            <Notice
-              tone={'failed' in xml ? 'warning' : 'info'}
-              title={'failed' in xml ? tXml('unavailableTitle') : tXml('needsPermission')}
-              description={'failed' in xml ? tXml('unavailableDescription') : undefined}
+        {view === 'overview' ? (
+          <>
+            <ConsoleCapabilityStrip
+              info={detail.console}
+              openHref={vmConsolePath(machine)}
             />
-          </Section>
-        )}
+            <Section
+              surface='panel'
+              title={tMachine('sections.identity')}
+              actions={
+                machine.ownerUserId === null ? null : (
+                  <>
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      onClick={() => setOwning('transfer')}
+                    >
+                      <IconUserCheck className='size-4' />
+                      {t('menu.changeOwner')}
+                    </Button>
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      onClick={() => setReleasing(true)}
+                    >
+                      <IconUserMinus className='size-4' />
+                      {t('menu.release')}
+                    </Button>
+                  </>
+                )
+              }
+            >
+              <DetailFields fields={fields} />
+            </Section>
+          </>
+        ) : null}
+        {view === 'console' ? (
+          <MachineConsoleSection
+            runner={runner}
+            machine={machine}
+            host={host}
+            abilities={adminAbilities}
+            initial={detail.console}
+            leadingActions={
+              <Button
+                asChild
+                size='sm'
+                variant='outline'
+              >
+                <Link href={vmConsolePath(machine)}>
+                  <IconTerminal2 className='size-4' />
+                  {tMachine('console.openConsole')}
+                </Link>
+              </Button>
+            }
+          />
+        ) : null}
+        {view === 'xml' ? <MachineXmlSection xml={xml} /> : null}
+        {view === 'devices' ? (
+          <MachineDevicesSection
+            machine={detail.machine}
+            host={host}
+            links={links}
+            editable
+          />
+        ) : null}
+        {view === 'activity' ? activity : null}
         {owning ? (
           <AdoptMachineDialog
             key={owning}
@@ -352,9 +361,12 @@ const Content = ({
   )
 }
 
-/** Administration → Virtual machines → Machines → one machine: libvirt facts, hardware, console readiness and XML. */
+/** Administration → Virtual machines → Machines → one machine, with the same sections as the machine page. */
 export const RawMachinePageClient = ({
   detail,
+  view = 'overview',
+  views = rawMachineViews,
+  activity,
   xml = { failed: true },
   accounts = [],
   links = noHardwareLinks,
@@ -363,6 +375,10 @@ export const RawMachinePageClient = ({
   requestId
 }: {
   detail?: VirtualMachineDetailRead
+  view?: VirtualMachineView
+  views?: readonly VirtualMachineView[]
+  /** The activity table, rendered on the server. */
+  activity?: ReactNode
   xml?: RawMachineXml
   accounts?: readonly VirtualMachineAccount[]
   /** Where disks and networks open; absent without a match. */
@@ -404,9 +420,12 @@ export const RawMachinePageClient = ({
     <VirtualMachineEventsProvider enabled={live}>
       <Content
         detail={detail}
+        view={view}
+        views={views}
         xml={xml}
         accounts={accounts}
         links={links}
+        activity={activity}
       />
     </VirtualMachineEventsProvider>
   )

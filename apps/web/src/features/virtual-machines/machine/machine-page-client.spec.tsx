@@ -91,7 +91,7 @@ const withState = (state: VirtualMachineDetailRead['machine']['state']): Virtual
 
 describe('machine views by ability', () => {
   it('lists every section for an administrator', () => {
-    expect(machineViewsFor(admin, true)).toEqual(['overview', 'console', 'xml', 'hardware', 'edit', 'activity'])
+    expect(machineViewsFor(admin, true)).toEqual(['overview', 'console', 'xml', 'devices', 'activity'])
   })
 
   it('lists only the overview for an account that may only view', () => {
@@ -108,7 +108,7 @@ describe('machine views by ability', () => {
       },
       false
     )
-    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'console', 'xml', 'hardware', 'edit'])
+    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'console', 'xml', 'devices'])
   })
 })
 
@@ -128,12 +128,12 @@ describe('machine page frame', () => {
     renderPage()
     const tabs = screen.getByRole('navigation', { name: 'Machine sections' })
     const links = within(tabs).getAllByRole('link')
-    expect(links.map(link => link.textContent)).toEqual(['Overview', 'Console', 'XML', 'Hardware', 'Edit', 'Activity'])
+    expect(links.map(link => link.textContent)).toEqual(['Overview', 'Console', 'XML', 'Devices', 'Activity'])
     expect(links[0]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}`)
     expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
     expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/xml`)
-    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/edit`)
-    expect(links[5]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=activity`)
+    expect(links[3]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/devices`)
+    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=activity`)
   })
 
   it('shows a notice instead of the console without the console permission', () => {
@@ -219,6 +219,26 @@ describe('Overview tab', () => {
     expect(within(overview).getByText('Nightly builds run here.')).toBeVisible()
     expect(within(overview).getByRole('button', { name: 'Edit' })).toBeVisible()
     expect(within(overview).getByRole('button', { name: 'Change owner' })).toBeVisible()
+  })
+
+  it('shows the capability strip with Open console first and the reason in a popover', async () => {
+    renderPage({
+      detail: {
+        ...previewDetail,
+        console: { ...previewDetail.console, vnc: { state: 'setup-required', reason: 'no-vnc', hasPassword: null } }
+      }
+    })
+    const strip = screen.getByRole('group', { name: 'Capabilities' })
+    const items = within(strip).getAllByRole('link').concat(within(strip).getAllByRole('button'))
+    expect(items[0]).toHaveAccessibleName('Open console')
+    expect(within(strip).getByRole('link', { name: 'Open console' })).toHaveAttribute(
+      'href',
+      `/viewer/vm/${hostId}/${uuid}`
+    )
+    expect(within(strip).getByRole('button', { name: 'Keyboard US' })).toBeVisible()
+    expect(screen.queryByText('The machine has no VNC graphics device.')).toBeNull()
+    fireEvent.click(within(strip).getByRole('button', { name: 'VNC needs setup' }))
+    expect(await screen.findByText('The machine has no VNC graphics device.')).toBeVisible()
   })
 
   it('hides the owner row, Edit and Change owner with the minimal abilities', () => {
@@ -368,12 +388,16 @@ describe('Console tab', () => {
   })
 })
 
-describe('Hardware and XML tabs', () => {
-  it('shows disks, interfaces and graphics on the hardware tab', () => {
-    renderPage({ view: 'hardware' })
-    const hardware = screen.getByRole('region', { name: 'Hardware' })
-    expect(within(hardware).getByText('vda')).toBeVisible()
-    expect(within(hardware).getByText('52:54:00:ab:cd:ef')).toBeVisible()
+describe('Devices and XML tabs', () => {
+  it('lists disks, interfaces and graphics as one grouped list on the devices tab', () => {
+    renderPage({ view: 'devices', isAdmin: false })
+    for (const group of ['Disks', 'Network interfaces', 'Graphics']) {
+      expect(screen.getByRole('list', { name: group })).toBeVisible()
+    }
+    expect(screen.getByText('vda')).toBeVisible()
+    expect(screen.getByText('52:54:00:ab:cd:ef')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Copy vda' })).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Hardware' })).toBeNull()
   })
 
   it('shows the XML on its own tab', () => {
@@ -394,7 +418,12 @@ describe('Hardware and XML tabs', () => {
     void disks
     void interfaces
     void graphics
-    renderPage({ view: 'hardware', detail: { ...previewDetail, machine: summary }, xml: { restricted: true } })
+    renderPage({
+      view: 'devices',
+      isAdmin: false,
+      detail: { ...previewDetail, machine: summary },
+      xml: { restricted: true }
+    })
     expect(screen.getByText(/Hardware details need the permission/)).toBeVisible()
   })
 })
@@ -407,14 +436,14 @@ describe('Activity tab', () => {
   })
 })
 
-describe('Settings tab', () => {
+describe('Autostart on the overview', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('switches autostart', async () => {
     vi.mocked(setVirtualMachineAutostartAction).mockResolvedValue(
       actionOk({ host: previewDetail.host, machine: { ...previewDetail.machine, autostart: false } })
     )
-    renderPage({ view: 'edit' })
+    renderPage({})
     const toggle = screen.getByRole('switch', { name: 'Autostart' })
     expect(toggle).toBeChecked()
     fireEvent.click(toggle)
@@ -422,10 +451,7 @@ describe('Settings tab', () => {
   })
 
   it('does not change autostart while the host does not answer', () => {
-    renderPage({
-      view: 'edit',
-      detail: { ...previewDetail, host: { ...previewList.hosts[1], hostId } }
-    })
+    renderPage({ detail: { ...previewDetail, host: { ...previewList.hosts[1], hostId } } })
     expect(screen.getByRole('switch', { name: 'Autostart' })).toHaveAttribute('aria-disabled', 'true')
   })
 })

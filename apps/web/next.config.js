@@ -78,6 +78,17 @@ const nextConfig = {
   redirects: async () => {
     return [
       ...legacyRedirects,
+      // The machine page's Hardware and Edit subpages became Devices.
+      {
+        source: '/machines/vm/:hostId/:uuid/hardware',
+        destination: '/machines/vm/:hostId/:uuid/devices',
+        permanent: false
+      },
+      {
+        source: '/machines/vm/:hostId/:uuid/edit',
+        destination: '/machines/vm/:hostId/:uuid/devices',
+        permanent: false
+      },
       { source: '/platform/apks', destination: '/registry?view=review', permanent: false },
       {
         source: '/security/network-policies',

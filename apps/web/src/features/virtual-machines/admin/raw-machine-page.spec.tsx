@@ -43,6 +43,47 @@ vi.mock('@/server/orchestrator/virtual-machines/actions/machine-actions', () => 
   setVirtualMachineKeyboardLayoutAction: vi.fn()
 }))
 
+vi.mock('../machine/devices/use-machine-definition', () => ({
+  machineDefinitionQueryKey: (hostId: string, uuid: string) => ['virtual-machines', 'definition', hostId, uuid],
+  useMachineDefinition: () => ({
+    data: {
+      revision: 'r1',
+      running: false,
+      persistent: true,
+      resources: { vcpus: 4, memoryMiB: 8192 },
+      devices: [
+        {
+          id: 'disk:vda',
+          kind: 'disk',
+          summary: 'vda',
+          xml: '<disk/>',
+          fields: {
+            device: 'disk',
+            target: 'vda',
+            bus: 'virtio',
+            format: 'qcow2',
+            sourceType: 'file',
+            file: '/var/lib/libvirt/images/build-ubuntu.qcow2',
+            pool: null,
+            volume: null,
+            readOnly: false
+          }
+        },
+        {
+          id: 'interface:52:54:00:ab:cd:ef',
+          kind: 'interface',
+          summary: 'net',
+          xml: '<interface/>',
+          fields: { mac: '52:54:00:ab:cd:ef', sourceType: 'network', network: 'default', bridge: null, model: 'virtio' }
+        }
+      ]
+    },
+    isError: false,
+    isFetching: false,
+    refetch: vi.fn()
+  })
+}))
+
 const xml: RawMachineXml = {
   xml: { host: previewList.hosts[0], xml: "<domain type='kvm'><name>build-ubuntu</name></domain>" }
 }
@@ -66,38 +107,54 @@ const unowned = (overrides: Partial<VirtualMachineDetailRead['machine']> = {}): 
 describe('raw machine page', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('shows identity, hardware, console readiness and XML', () => {
+  it('shows identity and the capability strip on the overview, with the same tabs as the machine page', () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Build server' })).toBeVisible()
+    const tabs = screen.getByRole('navigation', { name: 'Machine sections' })
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map(link => link.textContent)
+    ).toEqual(['Overview', 'Console', 'XML', 'Devices', 'Activity'])
+    expect(within(tabs).getByRole('link', { name: 'XML' })).toHaveAttribute(
+      'href',
+      `/virtual-machines/machines/local/${previewDetail.machine.uuid}/xml`
+    )
     const identity = screen.getByRole('region', { name: 'Identity' })
     expect(within(identity).getByText(previewDetail.machine.uuid)).toBeVisible()
-    expect(within(identity).getByText('build-ubuntu')).toBeVisible()
     expect(within(identity).getByText('Ada Lovelace')).toBeVisible()
     expect(within(identity).getByText('UEFI')).toBeVisible()
     expect(within(identity).getByText('8 GB')).toBeVisible()
-
-    const hardware = screen.getByRole('region', { name: 'Hardware' })
-    expect(within(hardware).getByText('vda')).toBeVisible()
-    expect(within(hardware).getByText('/var/lib/libvirt/images/build-ubuntu.qcow2')).toBeVisible()
-    expect(within(hardware).getByText('52:54:00:ab:cd:ef')).toBeVisible()
-    expect(within(hardware).getByText('default')).toBeVisible()
-
-    const console = screen.getByRole('region', { name: 'Console readiness' })
-    expect(within(console).getByText('Ready')).toBeVisible()
-    expect(within(console).getByText('Guest agent connected')).toBeVisible()
-    expect(within(console).getByRole('link', { name: 'Open console' })).toHaveAttribute(
+    const strip = screen.getByRole('group', { name: 'Capabilities' })
+    expect(within(strip).getByRole('link', { name: 'Open console' })).toHaveAttribute(
       'href',
       `/viewer/vm/local/${previewDetail.machine.uuid}`
     )
-    expect(screen.getByRole('group', { name: 'Domain XML editor' })).toHaveTextContent('<name>build-ubuntu</name>')
+    expect(within(strip).getByRole('button', { name: 'VNC ready' })).toBeVisible()
+    expect(screen.queryByRole('group', { name: 'Domain XML editor' })).toBeNull()
   })
 
-  it('links disks to their pool volume and networks to their page, and lists capabilities with states', () => {
+  it('lists the capabilities with their states on the console subpage', () => {
     render(
       <RawMachinePageClient
         detail={previewDetail}
-        xml={xml}
-        accounts={previewAccounts}
+        view='console'
+        live={false}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    const console = screen.getByRole('region', { name: 'Capabilities' })
+    expect(within(console).getByText('Ready')).toBeVisible()
+    expect(within(console).getByText('Guest agent connected')).toBeVisible()
+    expect(within(console).getByText('Keyboard')).toBeVisible()
+    expect(within(console).getByRole('link', { name: 'Open console' })).toBeVisible()
+  })
+
+  it('edits from the same list on the devices subpage, with links to the pool volume and the network', () => {
+    render(
+      <RawMachinePageClient
+        detail={previewDetail}
+        view='devices'
         live={false}
         links={{
           disks: { vda: { href: '/virtual-machines/storage-pools/local/p1?volume=a', pool: 'default', volume: 'a' } },
@@ -106,34 +163,46 @@ describe('raw machine page', () => {
       />,
       { wrapper: QueryClientWrapper }
     )
-    const hardware = screen.getByRole('region', { name: 'Hardware' })
-    expect(within(hardware).getByRole('link', { name: '/var/lib/libvirt/images/build-ubuntu.qcow2' })).toHaveAttribute(
+    expect(screen.getByRole('list', { name: 'Disks' })).toBeVisible()
+    expect(screen.getByRole('list', { name: 'Network interfaces' })).toBeVisible()
+    expect(screen.getByRole('button', { name: /^vda/ })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Open vda' })).toHaveAttribute(
       'href',
       '/virtual-machines/storage-pools/local/p1?volume=a'
     )
-    expect(within(hardware).getByRole('link', { name: 'default' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Open 52:54:00:ab:cd:ef' })).toHaveAttribute(
       'href',
       '/virtual-machines/networks/local/n1'
     )
-    const console = screen.getByRole('region', { name: 'Console readiness' })
-    expect(within(console).getByText('Keyboard')).toBeVisible()
-    expect(within(console).getAllByText('On').length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: 'Add device' })).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Hardware' })).toBeNull()
   })
 
-  it('explains hardware and XML an account without backend details cannot see', () => {
-    const { disks, interfaces, graphics, ...summary } = previewDetail.machine
-    void disks
-    void interfaces
-    void graphics
-    renderPage({ ...previewDetail, machine: summary }, { restricted: true })
-    expect(screen.getByText(/Hardware details need the permission/)).toBeVisible()
-    expect(screen.getByText(/The XML needs the permission/)).toBeVisible()
+  it('shows the XML on its own subpage', () => {
+    render(
+      <RawMachinePageClient
+        detail={previewDetail}
+        view='xml'
+        xml={xml}
+        live={false}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    expect(screen.getByRole('group', { name: 'Domain XML editor' })).toHaveTextContent('<name>build-ubuntu</name>')
+    expect(screen.queryByRole('region', { name: 'Identity' })).toBeNull()
   })
 
   it('says when the XML could not be loaded without failing the page', () => {
-    renderPage(previewDetail, { failed: true })
+    render(
+      <RawMachinePageClient
+        detail={previewDetail}
+        view='xml'
+        xml={{ failed: true }}
+        live={false}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
     expect(screen.getByText('The XML could not be loaded')).toBeVisible()
-    expect(screen.getByRole('heading', { name: 'Identity' })).toBeVisible()
   })
 
   it('offers Adopt for an unowned machine and hides the machine page link', () => {

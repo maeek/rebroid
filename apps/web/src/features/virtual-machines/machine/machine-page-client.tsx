@@ -30,17 +30,12 @@ import { AdoptMachineDialog } from '../admin/adopt-machine-dialog'
 import { ownerName } from '../admin/raw-machine-model'
 import { useMachineOwnership } from '../admin/use-machine-ownership'
 import { VmDockedConsole } from '../console/vm-docked-console'
+import { MachineDevicesSection } from './devices/machine-devices-section'
 import { MachineDetailsDialog } from './machine-details-dialog'
 import { MachineLayout, type MachineIdentity } from './machine-layout'
 import { MachinePerformanceSection } from './machine-performance-section'
 import { MachinePowerMenu } from './machine-power-menu'
-import {
-  MachineConsoleSection,
-  MachineEditSections,
-  MachineHardwareSection,
-  MachineOverviewSection,
-  MachineXmlSection
-} from './machine-sections'
+import { MachineConsoleSection, MachineOverviewSection, MachineXmlSection } from './machine-sections'
 import { useLiveMachine } from './use-live-machine'
 import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
@@ -203,15 +198,16 @@ const Content = ({
         ) : null}
         {view === 'overview' ? (
           <MachineOverviewSection
+            runner={runner}
             machine={machine}
             host={host}
             abilities={abilities}
-            inFlightShutdown={inFlight}
             ownerLabel={isAdmin ? ownerName(accounts, machine.ownerUserId) : undefined}
             onEdit={() => setEditing(true)}
             onChangeOwner={isAdmin ? () => setOwnerDialog('transfer') : undefined}
             onAdopt={isAdmin ? () => setOwnerDialog('adopt') : undefined}
             console={abilities.openConsole || abilities.configureConsole ? detail.console : undefined}
+            consoleHref={abilities.openConsole ? virtualMachineFullPageHref(machine.hostId, machine.uuid) : undefined}
           />
         ) : null}
         {view === 'overview' ? (
@@ -231,23 +227,15 @@ const Content = ({
           />
         ) : null}
         {view === 'xml' ? <MachineXmlSection xml={xml} /> : null}
-        {view === 'hardware' ? (
-          <MachineHardwareSection
+        {view === 'devices' ? (
+          <MachineDevicesSection
             machine={machine}
+            host={host}
             links={links}
+            editable={isAdmin && abilities.editDetails && abilities.viewBackendDetails}
           />
         ) : null}
         {view === 'activity' ? activity : null}
-        {view === 'edit' ? (
-          <MachineEditSections
-            runner={runner}
-            machine={machine}
-            host={host}
-            abilities={abilities}
-            isAdmin={isAdmin}
-            onEdit={() => setEditing(true)}
-          />
-        ) : null}
       </MachineLayout>
       <ConfirmVirtualMachineActionDialog
         action={confirming}

@@ -283,13 +283,3 @@ export const buildChange = (definition: VirtualMachineDefinition, draft: Draft):
   }
   return change
 }
-
-/** A one-line name for an added device, before the server has made its summary. */
-export const addedDeviceSummary = (device: AddedDevice) => {
-  const { fields } = device
-  if (device.kind === 'disk')
-    return [text(fields.target), text(fields.file) || text(fields.volume)].filter(Boolean).join(' · ')
-  if (device.kind === 'interface')
-    return [text(fields.network) || text(fields.bridge), text(fields.model)].filter(Boolean).join(' · ')
-  return [text(fields.type), text(fields.address)].filter(Boolean).join(' · ')
-}

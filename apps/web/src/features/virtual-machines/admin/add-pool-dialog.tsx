@@ -217,6 +217,7 @@ export const AddPoolDialog = ({
                   />
                 </FormField>
                 <FormField
+                  layout='horizontal'
                   label={t('autostart')}
                   description={t('autostartDescription')}
                   controlId='add-pool-autostart'
@@ -228,6 +229,7 @@ export const AddPoolDialog = ({
                   />
                 </FormField>
                 <FormField
+                  layout='horizontal'
                   label={t('start')}
                   description={t('startDescription')}
                   controlId='add-pool-start'

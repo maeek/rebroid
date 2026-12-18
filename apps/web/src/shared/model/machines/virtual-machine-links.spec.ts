@@ -3,7 +3,10 @@ import {
   isVirtualMachineRecentId,
   parseVirtualMachineRecentId,
   virtualMachineHref,
-  virtualMachineRecentId
+  legacyVirtualMachineView,
+  rawVirtualMachineViewHref,
+  virtualMachineRecentId,
+  virtualMachineViewHref
 } from './virtual-machine-links'
 
 const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
@@ -11,6 +14,19 @@ const uuid = '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01'
 describe('virtual machine links', () => {
   it('links a machine page by host and uuid', () => {
     expect(virtualMachineHref('lab 2', uuid)).toBe(`/machines/vm/lab%202/${uuid}`)
+  })
+
+  it('links each section of the machine page and of the administration page', () => {
+    expect(virtualMachineViewHref('local', uuid, 'devices')).toBe(`/machines/vm/local/${uuid}/devices`)
+    expect(virtualMachineViewHref('local', uuid, 'activity')).toBe(`/machines/vm/local/${uuid}?view=activity`)
+    expect(rawVirtualMachineViewHref('local', uuid, 'xml')).toBe(`/virtual-machines/machines/local/${uuid}/xml`)
+    expect(rawVirtualMachineViewHref('local', uuid)).toBe(`/virtual-machines/machines/local/${uuid}`)
+  })
+
+  it('maps the removed hardware and edit sections to devices', () => {
+    for (const old of ['hardware', 'edit', 'settings']) expect(legacyVirtualMachineView(old)).toBe('devices')
+    expect(legacyVirtualMachineView('console')).toBe('console')
+    expect(legacyVirtualMachineView('nope')).toBeUndefined()
   })
 
   it('round-trips a recent id, whatever characters the host id holds', () => {

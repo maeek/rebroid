@@ -8,6 +8,7 @@ import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
 import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
+  legacyVirtualMachineView,
   virtualMachineViewHref,
   virtualMachineViews,
   type VirtualMachineView
@@ -24,13 +25,12 @@ type ActivityProps = Awaited<ReturnType<typeof loadApplicationActivity>> & {
   application: { id: string; name: string; href: string; resourceType: string }
 }
 
-/** The sections an account may open. Hardware needs backend details, Settings the autostart permission. */
+/** The sections an account may open. XML and Devices need backend details. */
 export const machineViewsFor = (abilities: VirtualMachineAbilities, isAdmin: boolean): VirtualMachineView[] =>
   virtualMachineViews.filter(view => {
     if (view === 'console') return abilities.openConsole || abilities.configureConsole
-    if (view === 'hardware' || view === 'xml') return abilities.viewBackendDetails
+    if (view === 'devices' || view === 'xml') return abilities.viewBackendDetails
     if (view === 'activity') return isAdmin
-    if (view === 'edit') return abilities.editDetails || abilities.changeAutostart
     return true
   })
 
@@ -69,7 +69,7 @@ const Content = async ({
   let view = routeView
   let requested: string | undefined
   if (routeView === 'overview') {
-    const legacy = virtualMachineViews.find(candidate => candidate === asked)
+    const legacy = legacyVirtualMachineView(asked)
     // Links from before the subpages named a section in the query.
     if (legacy && legacy !== 'overview' && legacy !== 'activity' && allowed.includes(legacy)) {
       redirect(virtualMachineViewHref(hostId, uuid, legacy))
@@ -80,8 +80,8 @@ const Content = async ({
 
   const [accounts, xml, links] = await Promise.all([
     user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined,
-    view === 'hardware' || view === 'xml' ? loadMachineXml(hostId, uuid) : undefined,
-    user.isPlatformAdmin && view === 'hardware' ? loadMachineHardwareLinks(detail.machine) : undefined
+    view === 'xml' ? loadMachineXml(hostId, uuid) : undefined,
+    user.isPlatformAdmin && view === 'devices' ? loadMachineHardwareLinks(detail.machine) : undefined
   ])
   let activity: ReactNode
   if (view === 'activity') {

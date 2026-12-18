@@ -289,7 +289,8 @@
           "address": "Adres",
           "socket": "Gniazdo",
           "network": "Sieć",
-          "none": "Nie nasłuchuje"
+          "none": "Nie nasłuchuje",
+          "other": "Inne"
         }
       },
       "console": {
@@ -1230,8 +1231,7 @@
       "overview": "Przegląd",
       "console": "Konsola",
       "xml": "XML",
-      "hardware": "Sprzęt",
-      "edit": "Edytuj",
+      "devices": "Urządzenia",
       "activity": "Aktywność"
     },
     "viewUnavailable": "Ta sekcja nie jest dostępna dla tej maszyny.",
@@ -1296,26 +1296,13 @@
         "ch-de": "szwajcarski niemiecki"
       }
     },
-    "settings": {
-      "title": "Ustawienia",
-      "autostart": "Autostart",
-      "autostartDescription": "Uruchamiaj maszynę, gdy startuje jej host."
-    },
-    "edit": {
-      "detailsTitle": "Szczegóły maszyny",
-      "detailsDescription": "Nazwa, tagi i notatka.",
-      "detailsAction": "Edytuj szczegóły"
-    },
     "devices": {
-      "title": "Sprzęt",
-      "description": "Procesor, pamięć i urządzenia zapisanej definicji. Zmiany są stosowane razem.",
       "loadFailed": "Nie udało się wczytać definicji",
       "transient": {
         "title": "Tej maszyny nie można edytować",
         "description": "Jest przejściowa i nie ma zapisanej definicji."
       },
       "list": {
-        "label": "Urządzenia",
         "resources": "Procesor i pamięć",
         "add": "Dodaj urządzenie",
         "back": "Urządzenia",
@@ -1323,7 +1310,11 @@
         "removed": "Usunięte",
         "undo": "Cofnij",
         "invalid": "Wymaga uwagi",
-        "newDevice": "Nowe urządzenie"
+        "newDevice": "Nowe urządzenie",
+        "added": "Nowe",
+        "copy": "Kopiuj {name}",
+        "open": "Otwórz {name}",
+        "openAction": "Otwórz"
       },
       "kinds": {
         "disk": "Dysk",
@@ -1455,7 +1446,14 @@
         "title": "Sprzęt zapisany",
         "description": "Maszyna działa i dostanie zmianę przy następnym uruchomieniu."
       },
-      "note": "Zastosowane przy następnym uruchomieniu"
+      "note": "Zastosowane przy następnym uruchomieniu",
+      "groups": {
+        "resources": "Zasoby",
+        "disk": "Dyski",
+        "interface": "Interfejsy sieciowe",
+        "graphics": "Grafika"
+      },
+      "empty": "Brak urządzeń."
     },
     "capabilities": {
       "title": "Możliwości",
@@ -1471,6 +1469,32 @@
         "clipboard": "Schowek",
         "automation": "Automatyzacja",
         "viewerInput": "Sterowanie z podglądu"
+      },
+      "short": {
+        "vncState": {
+          "ready": "VNC gotowy",
+          "restart-required": "VNC wymaga restartu",
+          "setup-required": "VNC wymaga konfiguracji",
+          "unreachable": "VNC nieosiągalny"
+        },
+        "keyboard": "Klawiatura {layout}",
+        "pointerState": {
+          "tablet": "Wskaźnik tablet",
+          "relative-only": "Wskaźnik względny"
+        },
+        "clipboardState": {
+          "agent-connected": "Schowek włączony",
+          "agent-disconnected": "Schowek wyłączony",
+          "unavailable": "Schowek niedostępny"
+        },
+        "automationState": {
+          "idle": "Automatyzacja bezczynna",
+          "active": "Automatyzacja aktywna"
+        },
+        "viewerInputState": {
+          "allow": "Sterowanie z podglądu włączone",
+          "block": "Sterowanie z podglądu wyłączone"
+        }
       }
     },
     "performance": {

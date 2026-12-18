@@ -95,7 +95,8 @@ describe('feature-gated routes', () => {
       'Raw virtual machine',
       () =>
         RawMachinePage({
-          params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' })
+          params: Promise.resolve({ hostId: 'local', uuid: '6f2c5d1a-3b8e-4c47-9a10-5e2d7f8b9c01' }),
+          searchParams: Promise.resolve({})
         }),
       RawMachinePageEntry,
       'feature.virtual-machines',

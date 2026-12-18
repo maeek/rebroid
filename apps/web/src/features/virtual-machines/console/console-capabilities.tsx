@@ -70,21 +70,13 @@ export const consoleCapabilities = (info: VirtualMachineConsoleInfo): ConsoleCap
 const stateTone = { on: 'success', off: 'neutral', unavailable: 'warning' } as const
 
 /** The console's capabilities as a property list: VNC, keyboard, pointer, clipboard, automation and viewer input. */
-export const ConsoleCapabilities = ({
-  info,
-  actions,
-  title
-}: {
-  info: VirtualMachineConsoleInfo
-  actions?: ReactNode
-  title?: string
-}) => {
+export const ConsoleCapabilities = ({ info, actions }: { info: VirtualMachineConsoleInfo; actions?: ReactNode }) => {
   const t = useTranslations('virtualMachines.machine.capabilities')
   const tConsole = useTranslations('virtualMachines.admin.machine.console')
   return (
     <Section
       surface='panel'
-      title={title ?? t('title')}
+      title={t('title')}
       actions={actions}
     >
       <dl className='grid gap-x-8 gap-y-3 sm:grid-cols-2'>

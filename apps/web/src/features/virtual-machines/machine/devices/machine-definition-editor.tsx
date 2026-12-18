@@ -1,10 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Notice } from '@/components/ui/notice'
-import { Section } from '@/components/ui/section'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { useSaveFeedback } from '@/hooks/use-save-feedback'
@@ -14,10 +13,10 @@ import { ActionResultError } from '@/shared/actions/action-result'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
+import { noHardwareLinks, type MachineHardwareLinks } from '../../admin/hardware-links'
 import { AddDeviceDialog } from './add-device-dialog'
 import {
   addDevice,
-  addedDeviceSummary,
   buildChange,
   countChanges,
   effectiveFields,
@@ -32,6 +31,8 @@ import {
   setField,
   setResource,
   validateDraft,
+  type DeviceFields,
+  type DeviceKind,
   type Draft,
   type DraftErrors,
   type FieldValue,
@@ -39,7 +40,8 @@ import {
 } from './definition-draft'
 import { DeviceDetail, ResourcesDetail } from './device-detail'
 import { deviceFieldErrors } from './device-fields'
-import { DeviceList, type DeviceRow } from './device-list'
+import { definitionDeviceItem, type HardwareLabel } from './device-items'
+import { DeviceList, type DeviceItem } from './device-list'
 import { machineDefinitionQueryKey, useMachineDefinition } from './use-machine-definition'
 import { xmlWellFormed } from './xml-well-formed'
 import type { HostReadStatus, VirtualMachineDefinition } from '@/shared/contracts/virtual-machines'
@@ -59,15 +61,18 @@ const DefinitionEditor = ({
   uuid,
   definition,
   hostCurrent,
+  links,
   onReload
 }: {
   hostId: string
   uuid: string
   definition: VirtualMachineDefinition
   hostCurrent: boolean
+  links: MachineHardwareLinks
   onReload: () => Promise<unknown>
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
+  const tHardware = useTranslations('virtualMachines.admin.machine.hardware')
   const failureText = useFailureText()
   const queryClient = useQueryClient()
   const [draft, setDraftState] = useState<Draft>(emptyDraft)
@@ -90,35 +95,52 @@ const DefinitionEditor = ({
   const changeCount = countChanges(draft)
   const disabled = saving || !hostCurrent
 
-  const rows: DeviceRow[] = [
+  type Row = { id: string; kind: DeviceKind | 'resources'; item: DeviceItem; removed: boolean }
+  const label: HardwareLabel = key => tHardware(key as never)
+  const named = (kind: DeviceKind, fields: DeviceFields) =>
+    definitionDeviceItem(kind, fields, links, label, t('list.newDevice'))
+  const rows: Row[] = [
     {
       id: resourcesRowId,
       kind: 'resources',
-      summary: (({ vcpus, memoryMiB }: Resources) => `${vcpus} vCPU · ${memoryMiB} MiB`)(
-        effectiveResources(definition.resources, draft)
-      ),
       removed: false,
-      modified: Object.keys(draft.resources).length > 0,
-      added: false,
-      invalid: Object.keys(errors).some(key => key.startsWith('/') && key !== '/')
+      item: {
+        id: resourcesRowId,
+        group: 'resources',
+        name: t('list.resources'),
+        kind: null,
+        detail: (({ vcpus, memoryMiB }: Resources) => `${vcpus} vCPU · ${memoryMiB} MiB`)(
+          effectiveResources(definition.resources, draft)
+        ),
+        modified: Object.keys(draft.resources).length > 0,
+        invalid: Object.keys(errors).some(key => key.startsWith('/') && key !== '/')
+      }
     },
-    ...definition.devices.map(device => ({
-      id: device.id,
-      kind: device.kind,
-      summary: device.summary,
-      removed: draft.removed.includes(device.id),
-      modified: isDeviceModified(draft, device.id),
-      added: false,
-      invalid: hasErrorsFor(errors, device.id)
-    })),
+    ...definition.devices.map(device => {
+      const removed = draft.removed.includes(device.id)
+      return {
+        id: device.id,
+        kind: device.kind,
+        removed,
+        item: {
+          id: device.id,
+          ...named(device.kind, effectiveFields(device, draft)),
+          removed,
+          modified: isDeviceModified(draft, device.id),
+          invalid: hasErrorsFor(errors, device.id)
+        }
+      }
+    }),
     ...draft.added.map(added => ({
       id: added.id,
       kind: added.kind,
-      summary: addedDeviceSummary(added),
       removed: false,
-      modified: true,
-      added: true,
-      invalid: hasErrorsFor(errors, added.id)
+      item: {
+        id: added.id,
+        ...named(added.kind, added.fields),
+        added: true,
+        invalid: hasErrorsFor(errors, added.id)
+      }
     }))
   ]
   const current = rows.find(row => row.id === selectedId) ?? rows[0]
@@ -205,11 +227,12 @@ const DefinitionEditor = ({
           description={wholeChangeCodes.map(code => t(`errors.${code}` as never)).join(' ')}
         />
       ) : null}
-      <div className='grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]'>
+      <div className='grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'>
         <DeviceList
-          rows={rows}
+          items={rows.map(row => row.item)}
           selectedId={current?.id ?? resourcesRowId}
           disabled={disabled}
+          compact
           className={detailOpen ? 'max-lg:hidden' : undefined}
           onSelect={select}
           onRestore={id => update(draftNow => restoreDevice(draftNow, id))}
@@ -290,18 +313,21 @@ const DefinitionEditor = ({
 export const MachineDefinitionEditor = ({
   hostId,
   uuid,
-  host
+  host,
+  links = noHardwareLinks
 }: {
   hostId: string
   uuid: string
   host: HostReadStatus
+  /** Where disks and networks open; absent without a match. */
+  links?: MachineHardwareLinks
 }) => {
   const t = useTranslations('virtualMachines.machine.devices')
   const failureText = useFailureText()
   const query = useMachineDefinition(hostId, uuid, true)
   const definition = query.data
 
-  let body
+  let body: ReactNode
   if (definition?.persistent === false) {
     body = (
       <Notice
@@ -317,6 +343,7 @@ export const MachineDefinitionEditor = ({
         uuid={uuid}
         definition={definition}
         hostCurrent={isVirtualMachineHostCurrent(host)}
+        links={links}
         onReload={() => query.refetch()}
       />
     )
@@ -333,7 +360,7 @@ export const MachineDefinitionEditor = ({
     body = (
       <div
         aria-hidden='true'
-        className='grid gap-3 lg:grid-cols-[16rem_minmax(0,1fr)]'
+        className='grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'
       >
         <Skeleton className='h-40' />
         <Skeleton className='h-40' />
@@ -341,13 +368,5 @@ export const MachineDefinitionEditor = ({
     )
   }
 
-  return (
-    <Section
-      surface='panel'
-      title={t('title')}
-      description={t('description')}
-    >
-      {body}
-    </Section>
-  )
+  return body
 }

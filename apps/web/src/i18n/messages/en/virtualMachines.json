@@ -289,7 +289,8 @@
           "address": "Address",
           "socket": "Socket",
           "network": "Network",
-          "none": "Not listening"
+          "none": "Not listening",
+          "other": "Other"
         }
       },
       "console": {
@@ -1230,8 +1231,7 @@
       "overview": "Overview",
       "console": "Console",
       "xml": "XML",
-      "hardware": "Hardware",
-      "edit": "Edit",
+      "devices": "Devices",
       "activity": "Activity"
     },
     "viewUnavailable": "That section is not available for this machine.",
@@ -1296,26 +1296,13 @@
         "ch-de": "Swiss German"
       }
     },
-    "settings": {
-      "title": "Settings",
-      "autostart": "Autostart",
-      "autostartDescription": "Start the machine when its host starts."
-    },
-    "edit": {
-      "detailsTitle": "Machine details",
-      "detailsDescription": "Name, tags and note.",
-      "detailsAction": "Edit details"
-    },
     "devices": {
-      "title": "Hardware",
-      "description": "CPU, memory and devices of the stored definition. Changes apply together.",
       "loadFailed": "Could not load the definition",
       "transient": {
         "title": "This machine cannot be edited",
         "description": "It is transient and has no stored definition."
       },
       "list": {
-        "label": "Devices",
         "resources": "CPU and memory",
         "add": "Add device",
         "back": "Devices",
@@ -1323,7 +1310,11 @@
         "removed": "Removed",
         "undo": "Undo",
         "invalid": "Needs attention",
-        "newDevice": "New device"
+        "newDevice": "New device",
+        "added": "New",
+        "copy": "Copy {name}",
+        "open": "Open {name}",
+        "openAction": "Open"
       },
       "kinds": {
         "disk": "Disk",
@@ -1455,7 +1446,14 @@
         "title": "Hardware saved",
         "description": "The machine is running and gets the change at its next start."
       },
-      "note": "Applies at next start"
+      "note": "Applies at next start",
+      "groups": {
+        "resources": "Resources",
+        "disk": "Disks",
+        "interface": "Network interfaces",
+        "graphics": "Graphics"
+      },
+      "empty": "No devices."
     },
     "capabilities": {
       "title": "Capabilities",
@@ -1471,6 +1469,32 @@
         "clipboard": "Clipboard",
         "automation": "Automation",
         "viewerInput": "Viewer input"
+      },
+      "short": {
+        "vncState": {
+          "ready": "VNC ready",
+          "restart-required": "VNC needs restart",
+          "setup-required": "VNC needs setup",
+          "unreachable": "VNC unreachable"
+        },
+        "keyboard": "Keyboard {layout}",
+        "pointerState": {
+          "tablet": "Pointer tablet",
+          "relative-only": "Pointer relative"
+        },
+        "clipboardState": {
+          "agent-connected": "Clipboard on",
+          "agent-disconnected": "Clipboard off",
+          "unavailable": "Clipboard unavailable"
+        },
+        "automationState": {
+          "idle": "Automation idle",
+          "active": "Automation active"
+        },
+        "viewerInputState": {
+          "allow": "Viewer input on",
+          "block": "Viewer input off"
+        }
       }
     },
     "performance": {
