@@ -42,7 +42,9 @@ describe('readMachineStats', () => {
         usedBytes: 600 * 1024,
         residentBytes: 900 * 1024,
       },
-      disks: [{ target: 'vda', readBytes: 10, writeBytes: 20, readRequests: null }],
+      disks: [
+        { target: 'vda', readBytes: 10, writeBytes: 20, readRequests: null },
+      ],
       interfaces: [{ target: 'vnet0', receivedBytes: 7, sentBytes: 8 }],
     });
   });

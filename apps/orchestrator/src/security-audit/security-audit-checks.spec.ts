@@ -295,7 +295,11 @@ describe('host kernel parsing', () => {
           },
           'vm_ssh_access',
         ),
-      ).toEqual({ id: 'vm_ssh_access', status: 'review', observed: 'rebroid, root' });
+      ).toEqual({
+        id: 'vm_ssh_access',
+        status: 'review',
+        observed: 'rebroid, root',
+      });
     });
 
     it('asks for review of console limits above the ceilings', () => {

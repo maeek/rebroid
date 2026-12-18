@@ -59,21 +59,18 @@ export interface MachineDefinitionChange {
 }
 
 /** Why a part of a change was refused. */
-const definitionErrorCodes = [
-  'required',
-  'invalid',
-  'duplicate',
-  'immutable',
-  'unsupported',
-  'not_found',
-  'limit',
-  'xml_invalid',
-  'kind_changed',
-  'id_changed',
-  'rejected',
-] as const;
-
-export type DefinitionErrorCode = (typeof definitionErrorCodes)[number];
+export type DefinitionErrorCode =
+  | 'required'
+  | 'invalid'
+  | 'duplicate'
+  | 'immutable'
+  | 'unsupported'
+  | 'not_found'
+  | 'limit'
+  | 'xml_invalid'
+  | 'kind_changed'
+  | 'id_changed'
+  | 'rejected';
 
 /**
  * One refused part of a change. `deviceId` is the id of an existing device,

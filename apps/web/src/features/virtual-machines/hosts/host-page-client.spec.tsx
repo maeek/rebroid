@@ -73,7 +73,13 @@ describe('a connected remote host', () => {
     renderHost(sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1'), true, {
       'lab-1': { session: 'open', failure: null }
     })
-    expect(sections()).toEqual(['Connection', 'Danger zone', 'Overview', 'Live resources', 'Networks and storage pools'])
+    expect(sections()).toEqual([
+      'Connection',
+      'Danger zone',
+      'Overview',
+      'Live resources',
+      'Networks and storage pools'
+    ])
     const overview = screen.getByRole('region', { name: 'Overview' })
     expect(overview).toHaveTextContent('9.0.0')
     expect(overview).toHaveTextContent('7.2.0')

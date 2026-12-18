@@ -43,7 +43,9 @@ export class MachineMemoryStatsDto {
 }
 
 export class MachineStatsDto {
-  @ApiProperty({ description: 'When the sample was taken, in epoch milliseconds.' })
+  @ApiProperty({
+    description: 'When the sample was taken, in epoch milliseconds.',
+  })
   sampledAtMs!: number;
   @ApiProperty({
     ...nullableNumber,

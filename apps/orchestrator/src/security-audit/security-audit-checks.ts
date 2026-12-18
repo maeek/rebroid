@@ -226,10 +226,16 @@ const vmHostKeyPinning = (input: SecurityAuditInput) => {
   const changed = hosts.filter((host) => host.keyChanged).length;
   const unpinned = hosts.filter((host) => !host.pinned).length;
   if (changed > 0)
-    return [check('vm_host_key_pinning', 'attention', `${changed}/${hosts.length}`)];
+    return [
+      check('vm_host_key_pinning', 'attention', `${changed}/${hosts.length}`),
+    ];
   if (unpinned > 0)
-    return [check('vm_host_key_pinning', 'review', `${unpinned}/${hosts.length}`)];
-  return [check('vm_host_key_pinning', 'in_place', `${hosts.length}/${hosts.length}`)];
+    return [
+      check('vm_host_key_pinning', 'review', `${unpinned}/${hosts.length}`),
+    ];
+  return [
+    check('vm_host_key_pinning', 'in_place', `${hosts.length}/${hosts.length}`),
+  ];
 };
 
 const vmHostKeyStorage = (input: SecurityAuditInput) => {
