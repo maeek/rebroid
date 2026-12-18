@@ -365,7 +365,8 @@
         "title": "Networks",
         "description": "Libvirt networks on every host.",
         "loadFailureTitle": "Could not load the networks",
-        "loadFailureDescription": "The orchestrator did not answer. Try again."
+        "loadFailureDescription": "The orchestrator did not answer. Try again.",
+        "add": "Add network"
       },
       "grid": {
         "label": "Libvirt networks",
@@ -415,27 +416,34 @@
         "start": "Start",
         "stop": "Stop",
         "autostartOn": "Turn on autostart",
-        "autostartOff": "Turn off autostart"
+        "autostartOff": "Turn off autostart",
+        "deleteSelected": "Delete selected",
+        "deleteSelectedCount": "Delete {count, plural, one {# stopped network} other {# stopped networks}}",
+        "delete": "Delete"
       },
       "action": {
         "failure": {
           "start": "Could not start the network",
           "stop": "Could not stop the network",
-          "autostart": "Could not change autostart"
+          "autostart": "Could not change autostart",
+          "remove": "Could not delete the network"
         },
         "done": {
           "start": "{name} started",
           "stop": "{name} stopped",
           "autostartOn": "Autostart turned on for {name}",
-          "autostartOff": "Autostart turned off for {name}"
+          "autostartOff": "Autostart turned off for {name}",
+          "remove": "{name} deleted"
         },
         "bulkDone": {
           "start": "Networks started",
-          "stop": "Networks stopped"
+          "stop": "Networks stopped",
+          "remove": "Networks deleted"
         },
         "bulkFailed": {
           "start": "Some networks could not be started",
-          "stop": "Some networks could not be stopped"
+          "stop": "Some networks could not be stopped",
+          "remove": "Some networks could not be deleted"
         }
       },
       "stop": {
@@ -476,6 +484,76 @@
         },
         "loadFailureTitle": "Could not load the network",
         "loadFailureDescription": "The orchestrator did not answer. Try again."
+      },
+      "add": {
+        "title": "Add network",
+        "description": "Defines a NAT or isolated network on the host. The network can start now or later.",
+        "noHost": "No host is connected, so a network cannot be added.",
+        "host": "Host",
+        "name": "Name",
+        "forward": "Forward mode",
+        "forwardOptions": {
+          "nat": "NAT",
+          "isolated": "Isolated"
+        },
+        "forwardDescription": {
+          "nat": "Machines reach outside networks through the host.",
+          "isolated": "Machines on the network reach each other and the host only."
+        },
+        "bridge": "Bridge name",
+        "bridgeDescription": "Optional. Leave empty and libvirt picks one.",
+        "address": "Network address",
+        "addressDescription": "The address of the network on the host, such as 192.168.50.1.",
+        "prefix": "Prefix",
+        "dhcp": "DHCP range",
+        "dhcpDescription": "Optional. Leave both empty to run no DHCP.",
+        "dhcpStart": "First DHCP address",
+        "dhcpEnd": "Last DHCP address",
+        "autostart": "Autostart",
+        "autostartDescription": "Start the network when the host starts.",
+        "startNow": "Start now",
+        "startNowDescription": "Start the network after it is defined.",
+        "submit": "Add network",
+        "pending": "Adding",
+        "created": "{name} added",
+        "incomplete": "The network was added, but it could not be started or set to autostart. Open it to try again.",
+        "problems": {
+          "name": {
+            "required": "Enter a name.",
+            "invalid": "Use letters, digits, dots, dashes and underscores, starting with a letter or digit.",
+            "taken": "A network with this name already exists on the host."
+          },
+          "bridge": {
+            "invalid": "Use up to 15 letters, digits, dots, dashes or underscores, starting with a letter."
+          },
+          "address": {
+            "required": "Enter an address.",
+            "invalid": "Enter an IPv4 address.",
+            "outside": "Use a host address, not the network or broadcast address of the subnet."
+          },
+          "prefix": {
+            "invalid": "Enter a prefix from 8 to 30."
+          },
+          "dhcp": {
+            "invalid": "Enter both addresses, with the first before the last.",
+            "outside": "The range must lie inside the subnet and leave out the network address."
+          }
+        }
+      },
+      "delete": {
+        "section": "Delete network",
+        "sectionDescription": "Removes the definition of {name} from the host. Machines that use it lose their connection.",
+        "stopFirst": "Stop the network before deleting it.",
+        "action": "Delete network",
+        "title": "Delete {name}?",
+        "bulkTitle": "Delete {count, plural, one {# network} other {# networks}}?",
+        "description": "Only the network definition is removed. Machines attached to it keep their interface but lose their connection.",
+        "confirm": "Delete network",
+        "bulkConfirm": "Delete {count, plural, one {# network} other {# networks}}",
+        "deleting": "Deleting",
+        "attachedTitle": "{count, plural, one {# machine is attached} other {# machines are attached}}",
+        "attachedDescription": "{names}{more, plural, =0 {} other { and # more}}",
+        "attachedUnknown": "The machines attached to the network could not be checked."
       }
     },
     "pools": {

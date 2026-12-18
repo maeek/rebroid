@@ -1,7 +1,13 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { IconPlayerPlayFilled, IconPlayerStopFilled, IconToggleLeft, IconToggleRight } from '@tabler/icons-react'
+import {
+  IconPlayerPlayFilled,
+  IconPlayerStopFilled,
+  IconToggleLeft,
+  IconToggleRight,
+  IconTrash
+} from '@tabler/icons-react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
@@ -17,6 +23,7 @@ import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
 import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { vmGridPrimaryCell, VmOpenMenuItem, VmStateStatus } from '../grid/vm-grid-cells'
 import { allHosts, hostNameOf, sortInventory, type HostRead } from './inventory-model'
+import { DeleteNetworksDialog } from './network-delete-dialog'
 import {
   networkBulkTargets,
   networkDhcpRanges,
@@ -71,6 +78,7 @@ export const NetworksGrid = ({
   const router = useRouter()
   const actions = useNetworkActions()
   const [pendingStop, setPendingStop] = useState<readonly NetworkRow[] | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<readonly NetworkRow[] | null>(null)
   const networks = useMemo(() => reads.flatMap(read => read.list?.networks ?? []), [reads])
   const filtered = useMemo(
     () => (host === allHosts ? networks : networks.filter(network => network.hostId === host)),
@@ -129,6 +137,14 @@ export const NetworksGrid = ({
     void actions.run(pendingStop, 'stop').then(() => {
       selection.deselect(new Set(pendingStop.map(networkKey)))
       setPendingStop(null)
+    })
+  }
+
+  const confirmDelete = () => {
+    if (!pendingDelete) return
+    void actions.remove(pendingDelete).then(removed => {
+      selection.deselect(new Set(removed.map(networkKey)))
+      setPendingDelete(null)
     })
   }
 
@@ -263,6 +279,14 @@ export const NetworksGrid = ({
                 >
                   {t('stopSelected')}
                 </Button>
+                <Button
+                  type='button'
+                  variant='danger-ghost'
+                  disabled={working || bulk.delete.length === 0}
+                  onClick={() => setPendingDelete(bulk.delete)}
+                >
+                  {t('deleteSelected')}
+                </Button>
               </>
             )
           }}
@@ -343,6 +367,14 @@ export const NetworksGrid = ({
                         <IconPlayerStopFilled className='size-4' />
                         {t('stopSelectedCount', { count: bulk.stop.length })}
                       </ContextMenuItem>
+                      <ContextMenuItem
+                        variant='danger'
+                        disabled={working || bulk.delete.length === 0}
+                        onSelect={() => setPendingDelete(bulk.delete)}
+                      >
+                        <IconTrash className='size-4' />
+                        {t('deleteSelectedCount', { count: bulk.delete.length })}
+                      </ContextMenuItem>
                     </>
                   ) : null}
                   <VmOpenMenuItem
@@ -367,6 +399,14 @@ export const NetworksGrid = ({
                     {network.autostart ? <IconToggleLeft className='size-4' /> : <IconToggleRight className='size-4' />}
                     {t(network.autostart ? 'autostartOff' : 'autostartOn')}
                   </ContextMenuItem>
+                  <ContextMenuItem
+                    variant='danger'
+                    disabled={working || network.state !== 'inactive'}
+                    onSelect={() => setPendingDelete([network])}
+                  >
+                    <IconTrash className='size-4' />
+                    {t('delete')}
+                  </ContextMenuItem>
                 </>
               )
             }}
@@ -388,6 +428,14 @@ export const NetworksGrid = ({
         onConfirm={confirmStop}
         onOpenChange={open => {
           if (!open) setPendingStop(null)
+        }}
+      />
+      <DeleteNetworksDialog
+        networks={pendingDelete}
+        pending={working}
+        onConfirm={confirmDelete}
+        onOpenChange={open => {
+          if (!open) setPendingDelete(null)
         }}
       />
     </>

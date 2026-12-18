@@ -36,7 +36,11 @@ import type {
   MachineState,
   MachineStateReason,
 } from '../contracts/libvirt-machine';
-import type { NetworkRef, NetworkSummary } from '../contracts/libvirt-network';
+import type {
+  NetworkDefinition,
+  NetworkRef,
+  NetworkSummary,
+} from '../contracts/libvirt-network';
 import type { LibvirtNetworkLifecyclePort } from '../contracts/libvirt-network-lifecycle.port';
 import type {
   StoragePoolSummary,
@@ -80,6 +84,8 @@ export type InMemoryLibvirtCall =
   | 'startNetwork'
   | 'stopNetwork'
   | 'setNetworkAutostart'
+  | 'defineNetwork'
+  | 'removeNetwork'
   | 'listStoragePools'
   | 'listVolumes'
   | 'start'
@@ -952,6 +958,23 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
         act('setNetworkAutostart', ref, signal, (network) => {
           network.autostart = enabled;
         }),
+      define: async (hostId, definition, signal) => {
+        const host = await this.#read(
+          'defineNetwork',
+          hostId,
+          undefined,
+          signal,
+        );
+        return this.#defineNetwork(host, definition);
+      },
+      remove: (ref, signal) =>
+        act('removeNetwork', ref, signal, (network) => {
+          if (network.state !== 'inactive') {
+            throw new LibvirtAdapterError('InvalidState');
+          }
+          this.#host(ref.hostId).networks.delete(network.uuid);
+          this.#emitObject(ref.hostId, 'network', network.uuid, 'undefined');
+        }),
     };
   }
 
@@ -1275,6 +1298,36 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     const network = this.#host(hostId).networks.get(uuid);
     if (!network) throw new LibvirtAdapterError('NotFound');
     return network;
+  }
+
+  /** Like libvirt: a name or bridge already in use is refused, the network starts inactive. */
+  #defineNetwork(host: StoredHost, definition: NetworkDefinition): string {
+    const taken = [...host.networks.values()].some(
+      (network) =>
+        network.name === definition.name ||
+        (definition.bridge !== null && network.bridge === definition.bridge),
+    );
+    if (taken) throw new LibvirtAdapterError('Failed');
+    const uuid = randomUUID();
+    host.networks.set(uuid, {
+      hostId: host.id,
+      uuid,
+      name: definition.name,
+      state: 'inactive',
+      autostart: false,
+      forward: definition.forward,
+      bridge: definition.bridge ?? `virbr${host.networks.size + 10}`,
+      ipRanges: [
+        {
+          family: 'ipv4',
+          address: definition.ipv4.address,
+          prefix: definition.ipv4.prefix,
+          dhcpRanges: definition.ipv4.dhcp ? [definition.ipv4.dhcp] : [],
+        },
+      ],
+    });
+    this.#emitObject(host.id, 'network', uuid, 'defined');
+    return uuid;
   }
 
   #pool(hostId: HostId, uuid: string): StoredPool {

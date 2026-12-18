@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   NotFoundException,
@@ -10,6 +11,8 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
@@ -20,6 +23,8 @@ import { RequiresFeature } from '../../feature-flags/feature-flags.guard';
 import { hostReadStatusDto } from '../dto/host-read-status.dto';
 import { networkDto } from '../dto/host-inventory.dto';
 import {
+  CreateNetworkDto,
+  CreateNetworkResponseDto,
   NetworkActionResponseDto,
   NetworkXmlResponseDto,
   SetNetworkAutostartDto,
@@ -40,7 +45,7 @@ const isPowerAction = (value: string): value is NetworkPowerAction =>
 
 /** Start, stop, autostart and XML of a host's networks. Only for the `all` scope. */
 @ApiTags('virtual-machines')
-@Controller('virtual-machines/hosts/:hostId/networks/:uuid')
+@Controller('virtual-machines/hosts/:hostId/networks')
 @RequiresFeature(VIRTUAL_MACHINES_FEATURE)
 @UseInterceptors(LibvirtErrorInterceptor)
 @ApiCallerHeaders()
@@ -50,7 +55,45 @@ export class NetworkActionsController {
     private readonly model: InventoryReadModel,
   ) {}
 
-  @Get('xml')
+  @Post()
+  @ApiOperation({
+    summary:
+      'Defines a NAT or isolated network and optionally starts it. 409 when the name is taken; 400 when the settings are not valid.',
+  })
+  @ApiCreatedResponse({ type: CreateNetworkResponseDto })
+  async create(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Body() dto: CreateNetworkDto,
+  ): Promise<CreateNetworkResponseDto> {
+    const { host, network, incomplete } = await this.actions.create(
+      caller,
+      hostId,
+      dto,
+    );
+    return {
+      host: hostReadStatusDto(host),
+      network: networkDto(network),
+      incomplete,
+    };
+  }
+
+  @Delete(':uuid')
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      'Removes a stopped network’s definition. 409 while the network is active.',
+  })
+  @ApiNoContentResponse()
+  async remove(
+    @CallerParam() caller: Caller,
+    @Param('hostId') hostId: string,
+    @Param('uuid') uuid: string,
+  ): Promise<void> {
+    await this.actions.remove(caller, { hostId, uuid });
+  }
+
+  @Get(':uuid/xml')
   @ApiOperation({ summary: 'A network’s XML, read from the host.' })
   @ApiOkResponse({ type: NetworkXmlResponseDto })
   async xml(
@@ -65,7 +108,7 @@ export class NetworkActionsController {
     return { host: hostReadStatusDto(host), xml };
   }
 
-  @Post('actions/:action')
+  @Post(':uuid/actions/:action')
   @HttpCode(200)
   @ApiOperation({
     summary:
@@ -85,7 +128,7 @@ export class NetworkActionsController {
     );
   }
 
-  @Put('autostart')
+  @Put(':uuid/autostart')
   @ApiOperation({
     summary:
       'Turns a network’s autostart on or off and returns the network read again.',

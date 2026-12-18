@@ -15,6 +15,7 @@ import type {
   VirtualMachineHostPublicKey,
   VirtualMachineList,
   VirtualMachineNetworkActionResponse,
+  VirtualMachineNetworkCreateResponse,
   VirtualMachineNetworkList,
   VirtualMachineNetworkXml,
   VirtualMachineSummary,
@@ -234,6 +235,12 @@ export const networkListSchema = contractObject<VirtualMachineNetworkList>()({
 export const networkActionResponseSchema = contractObject<VirtualMachineNetworkActionResponse>()({
   host: hostReadStatusSchema,
   network: networkSchema
+})
+
+export const networkCreateResponseSchema = contractObject<VirtualMachineNetworkCreateResponse>()({
+  host: hostReadStatusSchema,
+  network: networkSchema,
+  incomplete: z.array(z.enum(['start', 'autostart']))
 })
 
 export const networkXmlSchema = contractObject<VirtualMachineNetworkXml>()({

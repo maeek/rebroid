@@ -33,6 +33,10 @@ export type VirtualMachineNetwork = VirtualMachineNetworkList['networks'][number
 /** What a network action returns: the network read again, with its host's freshness. */
 export type VirtualMachineNetworkActionResponse = OrchestratorApiSchemas['NetworkActionResponseDto']
 export type VirtualMachineNetworkXml = OrchestratorApiSchemas['NetworkXmlResponseDto']
+/** The settings of a network to define, as the orchestrator takes them. */
+export type CreateVirtualMachineNetworkInput = OrchestratorApiSchemas['CreateNetworkDto']
+/** A created network read again; `incomplete` names the steps after defining that failed (start, autostart). */
+export type VirtualMachineNetworkCreateResponse = OrchestratorApiSchemas['CreateNetworkResponseDto']
 /** The power actions of a network. */
 export type VirtualMachineNetworkAction = 'start' | 'stop'
 export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']

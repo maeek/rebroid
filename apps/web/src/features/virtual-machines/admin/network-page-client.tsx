@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { IconPlayerPlayFilled, IconPlayerStopFilled, IconToggleLeft, IconToggleRight } from '@tabler/icons-react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -22,7 +23,9 @@ import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
 import { PageTitleSkeleton } from '@/shared/ui/page/page-title-skeleton'
 import { ResourceLink } from '@/shared/ui/resource-link'
+import { SettingsItem, SettingsSection } from '@/shared/ui/settings/settings-layout'
 import { hostNameOf } from './inventory-model'
+import { DeleteNetworksDialog } from './network-delete-dialog'
 import { networkDhcpRanges, networkPowerAction, networkRangeAddress, networkStateTone } from './network-model'
 import { StopNetworksDialog } from './network-stop-dialog'
 import { rawMachinePath } from './raw-machines-grid'
@@ -152,6 +155,57 @@ const AttachedMachinesSection = ({ machines }: { machines: NetworkPageData['mach
   )
 }
 
+const DangerSection = ({
+  network,
+  machines
+}: {
+  network: VirtualMachineNetwork
+  machines: NetworkPageData['machines']
+}) => {
+  const t = useTranslations('virtualMachines.admin.networks.delete')
+  const router = useRouter()
+  const actions = useNetworkActions()
+  const [confirming, setConfirming] = useState(false)
+  const working = actions.busy.size > 0
+  const stopped = network.state === 'inactive'
+  const names = machines?.map(machine => machine.displayName ?? machine.name) ?? null
+
+  return (
+    <SettingsSection
+      title={t('section')}
+      tone='danger'
+    >
+      <SettingsItem description={stopped ? t('sectionDescription', { name: network.name }) : t('stopFirst')}>
+        <Button
+          type='button'
+          variant='danger'
+          size='sm'
+          disabled={!stopped || working}
+          onClick={() => setConfirming(true)}
+        >
+          {t('action')}
+        </Button>
+      </SettingsItem>
+      <DeleteNetworksDialog
+        networks={confirming ? [network] : null}
+        pending={working}
+        typedConfirmation
+        knownAttached={names}
+        onConfirm={() =>
+          void actions.remove([network], { refresh: false }).then(removed => {
+            if (removed.length === 0) return
+            setConfirming(false)
+            router.replace('/virtual-machines/networks')
+          })
+        }
+        onOpenChange={open => {
+          if (!open) setConfirming(false)
+        }}
+      />
+    </SettingsSection>
+  )
+}
+
 const Content = ({ data }: { data: NetworkPageData }) => {
   const t = useTranslations('virtualMachines.admin.networks')
   const tGrid = useTranslations('virtualMachines.admin.networks.grid')
@@ -245,6 +299,12 @@ const Content = ({ data }: { data: NetworkPageData }) => {
               </Section>
             )}
           </>
+        ) : null}
+        {network ? (
+          <DangerSection
+            network={network}
+            machines={machines}
+          />
         ) : null}
         {network ? (
           <StopNetworksDialog

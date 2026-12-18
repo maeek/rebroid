@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { toast } from '@/hooks/use-toast'
 import {
+  removeVirtualMachineNetworkAction,
   setVirtualMachineNetworkAutostartAction,
   startVirtualMachineNetworkAction,
   stopVirtualMachineNetworkAction
@@ -20,7 +21,9 @@ const powerActions = {
   stop: stopVirtualMachineNetworkAction
 } as const satisfies Record<VirtualMachineNetworkAction, unknown>
 
-type PowerResult = PromiseSettledResult<Awaited<ReturnType<(typeof powerActions)[VirtualMachineNetworkAction]>>>
+type PowerResult = PromiseSettledResult<
+  Awaited<ReturnType<(typeof powerActions)[VirtualMachineNetworkAction] | typeof removeVirtualMachineNetworkAction>>
+>
 
 /** The error a settled action ended with, if any. */
 const failureOf = (result: PowerResult) => {
@@ -39,13 +42,13 @@ export const useNetworkActions = () => {
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
 
   const track = useCallback(
-    async <T>(keys: readonly string[], work: () => Promise<T>) => {
+    async <T>(keys: readonly string[], work: () => Promise<T>, refresh = true) => {
       setBusy(new Set(keys))
       try {
         return await work()
       } finally {
         setBusy(new Set())
-        router.refresh()
+        if (refresh) router.refresh()
       }
     },
     [router]
@@ -69,6 +72,29 @@ export const useNetworkActions = () => {
           }
           toast(summarizeBulkResults(failure, results, t(`bulkDone.${action}`), t(`bulkFailed.${action}`)))
         }),
+      /**
+       * Deletes stopped networks. Resolves to the networks that were deleted. A caller on a page of one of the
+       * networks passes `refresh: false` and leaves the page itself.
+       */
+      remove: (networks: readonly VirtualMachineNetwork[], { refresh = true }: { refresh?: boolean } = {}) =>
+        track(
+          networks.map(networkKey),
+          async () => {
+            const results = await Promise.allSettled(
+              networks.map(network => removeVirtualMachineNetworkAction(network.hostId, network.uuid))
+            )
+            if (networks.length === 1) {
+              const [result] = results
+              const error = failureOf(result)
+              if (error) failure.toast(t('failure.remove'), error)
+              else toast({ title: t('done.remove', { name: networks[0].name }), variant: 'success' })
+            } else {
+              toast(summarizeBulkResults(failure, results, t('bulkDone.remove'), t('bulkFailed.remove')))
+            }
+            return networks.filter((_, index) => failureOf(results[index]) === null)
+          },
+          refresh
+        ),
       setAutostart: (network: VirtualMachineNetwork, enabled: boolean) =>
         track([networkKey(network)], async () => {
           const result = await setVirtualMachineNetworkAutostartAction(network.hostId, network.uuid, enabled)

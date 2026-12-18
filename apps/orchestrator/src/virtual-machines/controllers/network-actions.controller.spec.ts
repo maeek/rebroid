@@ -214,4 +214,126 @@ describe('virtual machine network routes', () => {
     expect(response.json()).toMatchObject({ code: 'feature_disabled' });
     expect(fake.calls.some(({ call }) => call === 'stopNetwork')).toBe(false);
   });
+
+  describe('create and delete', () => {
+    const create = (
+      payload: Record<string, unknown>,
+      headers: Record<string, string> = admin,
+    ) =>
+      server.inject({
+        method: 'POST',
+        url: '/virtual-machines/hosts/a/networks',
+        headers,
+        payload,
+      });
+    const body = (overrides: Record<string, unknown> = {}) => ({
+      name: 'lab',
+      forward: 'nat',
+      bridge: 'virbr-lab',
+      ipv4: {
+        address: '192.168.50.1',
+        prefix: 24,
+        dhcp: { start: '192.168.50.100', end: '192.168.50.200' },
+      },
+      autostart: true,
+      start: true,
+      ...overrides,
+    });
+
+    it('defines, autostarts and starts a network', async () => {
+      const response = await create(body());
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        incomplete: [],
+        network: {
+          name: 'lab',
+          state: 'active',
+          autostart: true,
+          forward: 'nat',
+          bridge: 'virbr-lab',
+        },
+      });
+    });
+
+    it('leaves the network stopped when start is off', async () => {
+      const response = await create(
+        body({ start: false, autostart: false, forward: 'isolated' }),
+      );
+
+      expect(response.json().network).toMatchObject({
+        state: 'inactive',
+        autostart: false,
+      });
+    });
+
+    it('reports a step that failed after the network was defined', async () => {
+      fake.failNext('startNetwork', new LibvirtAdapterError('Failed'));
+
+      const response = await create(body());
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        incomplete: ['start'],
+        network: { name: 'lab', state: 'inactive' },
+      });
+    });
+
+    it('answers 409 for a name that is taken and 400 for invalid settings', async () => {
+      const taken = await create(body({ name: active.name }));
+      expect(taken.statusCode).toBe(409);
+      expect(taken.json()).toMatchObject({
+        code: 'conflict',
+        fields: ['name'],
+      });
+
+      const invalid = await create(
+        body({ ipv4: { address: '192.168.50.0', prefix: 24 } }),
+      );
+      expect(invalid.statusCode).toBe(400);
+      expect(invalid.json()).toMatchObject({
+        code: 'validation',
+        fields: ['ipv4.address'],
+      });
+      expect((await create(body({ forward: 'route' }))).statusCode).toBe(400);
+    });
+
+    it('refuses an account that is not an administrator', async () => {
+      expect((await create(body(), alice)).statusCode).toBe(403);
+      expect(fake.calls.some(({ call }) => call === 'defineNetwork')).toBe(
+        false,
+      );
+    });
+
+    it('deletes a stopped network and refuses an active one', async () => {
+      const refused = await server.inject({
+        method: 'DELETE',
+        url: base('a', active.uuid),
+        headers: admin,
+      });
+      expect(refused.statusCode).toBe(409);
+
+      await post('a', active.uuid, 'stop');
+      const removed = await server.inject({
+        method: 'DELETE',
+        url: base('a', active.uuid),
+        headers: admin,
+      });
+      expect(removed.statusCode).toBe(204);
+      expect(
+        model
+          .listNetworks({ userId: 'admin', scope: 'all' }, 'a')
+          .networks.some(({ uuid }) => uuid === active.uuid),
+      ).toBe(false);
+      expect(
+        (
+          await server.inject({
+            method: 'DELETE',
+            url: base('a', active.uuid),
+            headers: admin,
+          })
+        ).statusCode,
+      ).toBe(404);
+    });
+  });
 });

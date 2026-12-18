@@ -3592,7 +3592,8 @@ export interface paths {
         /** A host’s networks. */
         get: operations["HostInventoryController_networks"];
         put?: never;
-        post?: never;
+        /** Defines a NAT or isolated network and optionally starts it. 409 when the name is taken; 400 when the settings are not valid. */
+        post: operations["NetworkActionsController_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3867,6 +3868,23 @@ export interface paths {
         /** Close the console sessions of the supplied accounts and refuse their sessions that are not open yet. */
         post: operations["VmConsoleRevocationController_revoke"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtual-machines/hosts/{hostId}/networks/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Removes a stopped network’s definition. 409 while the network is active. */
+        delete: operations["NetworkActionsController_remove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7648,6 +7666,42 @@ export interface components {
         SetNetworkAutostartDto: {
             /** @description Whether libvirt starts the network when its host starts. */
             enabled: boolean;
+        };
+        NetworkDhcpRangeDto: {
+            /** @example 192.168.50.100 */
+            start: string;
+            /** @example 192.168.50.200 */
+            end: string;
+        };
+        NetworkIpv4Dto: {
+            /**
+             * @description The network’s own address on the host.
+             * @example 192.168.50.1
+             */
+            address: string;
+            prefix: number;
+            /** @description The DHCP range; absent or null runs no DHCP. */
+            dhcp?: components["schemas"]["NetworkDhcpRangeDto"] | null;
+        };
+        CreateNetworkDto: {
+            /** @example lab */
+            name: string;
+            /** @enum {string} */
+            forward: "nat" | "isolated";
+            /** @description The host bridge’s name; absent lets libvirt pick one. */
+            bridge?: string | null;
+            ipv4: components["schemas"]["NetworkIpv4Dto"];
+            /** @description Whether libvirt starts the network with its host. */
+            autostart: boolean;
+            /** @description Whether to start the network after defining it. */
+            start: boolean;
+        };
+        CreateNetworkResponseDto: {
+            host: components["schemas"]["HostReadStatusDto"];
+            /** @description The network read again after it was created. */
+            network: components["schemas"]["NetworkDto"];
+            /** @description The steps after defining that failed. The network exists either way. */
+            incomplete: ("start" | "autostart")[];
         };
     };
     responses: never;
@@ -14593,6 +14647,36 @@ export interface operations {
             };
         };
     };
+    NetworkActionsController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateNetworkDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateNetworkResponseDto"];
+                };
+            };
+        };
+    };
     HostInventoryController_pools: {
         parameters: {
             query?: never;
@@ -15066,6 +15150,31 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RevokedConsoleSessionsDto"];
                 };
+            };
+        };
+    };
+    NetworkActionsController_remove: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -1271,6 +1271,63 @@ export function decodeNetworkLookupByUuidRet(
   };
 }
 
+export interface NetworkDefineXmlArgs {
+  xml: NonnullString;
+}
+
+export function encodeNetworkDefineXmlArgs(
+  writer: XdrWriter,
+  value: NetworkDefineXmlArgs,
+): void {
+  encodeNonnullString(writer, value.xml);
+}
+
+export function decodeNetworkDefineXmlArgs(
+  reader: XdrReader,
+): NetworkDefineXmlArgs {
+  return {
+    xml: decodeNonnullString(reader),
+  };
+}
+
+export interface NetworkDefineXmlRet {
+  net: NonnullNetwork;
+}
+
+export function encodeNetworkDefineXmlRet(
+  writer: XdrWriter,
+  value: NetworkDefineXmlRet,
+): void {
+  encodeNonnullNetwork(writer, value.net);
+}
+
+export function decodeNetworkDefineXmlRet(
+  reader: XdrReader,
+): NetworkDefineXmlRet {
+  return {
+    net: decodeNonnullNetwork(reader),
+  };
+}
+
+export interface NetworkUndefineArgs {
+  net: NonnullNetwork;
+}
+
+export function encodeNetworkUndefineArgs(
+  writer: XdrWriter,
+  value: NetworkUndefineArgs,
+): void {
+  encodeNonnullNetwork(writer, value.net);
+}
+
+export function decodeNetworkUndefineArgs(
+  reader: XdrReader,
+): NetworkUndefineArgs {
+  return {
+    net: decodeNonnullNetwork(reader),
+  };
+}
+
 export interface NetworkCreateArgs {
   net: NonnullNetwork;
 }
@@ -3189,6 +3246,14 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.2.0",
   },
+  networkDefineXml: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 41,
+    name: "REMOTE_PROC_NETWORK_DEFINE_XML",
+    stream: "none",
+    since: "0.2.0",
+  },
   networkDestroy: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3228,6 +3293,14 @@ export const remoteProcedures = {
     name: "REMOTE_PROC_NETWORK_SET_AUTOSTART",
     stream: "none",
     since: "0.2.1",
+  },
+  networkUndefine: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 49,
+    name: "REMOTE_PROC_NETWORK_UNDEFINE",
+    stream: "none",
+    since: "0.2.0",
   },
   connectGetHostname: {
     program: REMOTE_PROGRAM,
@@ -3903,6 +3976,21 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_NETWORK_DEFINE_XML (virNetworkDefineXML), since libvirt 0.2.0.
+   */
+  networkDefineXml(
+    args: NetworkDefineXmlArgs,
+    options?: CallOptions,
+  ): Promise<NetworkDefineXmlRet> {
+    return this.#transport.call(
+      remoteProcedures.networkDefineXml,
+      (writer) => encodeNetworkDefineXmlArgs(writer, args),
+      decodeNetworkDefineXmlRet,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_NETWORK_DESTROY (virNetworkDestroy), since libvirt 0.2.0.
    */
   networkDestroy(
@@ -3972,6 +4060,21 @@ export class RemoteCalls {
     return this.#transport.call(
       remoteProcedures.networkSetAutostart,
       (writer) => encodeNetworkSetAutostartArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_NETWORK_UNDEFINE (virNetworkUndefine), since libvirt 0.2.0.
+   */
+  networkUndefine(
+    args: NetworkUndefineArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.networkUndefine,
+      (writer) => encodeNetworkUndefineArgs(writer, args),
       decodeNothing,
       options,
     );

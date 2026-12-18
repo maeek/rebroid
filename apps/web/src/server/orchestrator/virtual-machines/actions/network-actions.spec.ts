@@ -4,6 +4,8 @@ import { fullPermissions } from '@/shared/permissions/permissions'
 import { getCurrentUserContext } from '../../current-user'
 import { requireFeature } from '../../features'
 import {
+  createVirtualMachineNetworkAction,
+  removeVirtualMachineNetworkAction,
   setVirtualMachineNetworkAutostartAction,
   startVirtualMachineNetworkAction,
   stopVirtualMachineNetworkAction
@@ -113,6 +115,61 @@ describe('network actions', () => {
     expect(await startVirtualMachineNetworkAction(hostId, uuid)).toMatchObject({
       ok: false,
       error: { status: 409 }
+    })
+  })
+  describe('create and delete', () => {
+    const input = {
+      name: 'lab',
+      forward: 'nat',
+      bridge: 'virbr-lab',
+      ipv4: { address: '192.168.50.1', prefix: 24, dhcp: { start: '192.168.50.100', end: '192.168.50.200' } },
+      autostart: true,
+      start: true
+    } as const
+
+    it('posts the settings and returns the created network', async () => {
+      fetchMock.mockResolvedValueOnce(Response.json({ host: hostStatus, network, incomplete: [] }, { status: 201 }))
+      expect(await createVirtualMachineNetworkAction(hostId, input)).toMatchObject({
+        ok: true,
+        data: { incomplete: [], network: { uuid } }
+      })
+      expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks`)
+      expect(lastCall().init.method).toBe('POST')
+      expect(JSON.parse(String(lastCall().init.body))).toMatchObject({ name: 'lab', forward: 'nat' })
+    })
+
+    it('rejects settings that are not a NAT or isolated network before calling the orchestrator', async () => {
+      expect(await createVirtualMachineNetworkAction(hostId, { ...input, forward: 'route' } as never)).toMatchObject({
+        ok: false,
+        error: { code: 'validation' }
+      })
+      expect(
+        await createVirtualMachineNetworkAction(hostId, { ...input, ipv4: { ...input.ipv4, prefix: 31 } })
+      ).toMatchObject({ ok: false })
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('words a taken name with the action’s own message and keeps raw failures out', async () => {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({ code: 'conflict', message: 'raw upstream detail' }, { status: 409 })
+      )
+      const result = await createVirtualMachineNetworkAction(hostId, input)
+      expect(result).toMatchObject({ ok: false, error: { code: 'conflict', status: 409 } })
+      expect(JSON.stringify(result)).not.toContain('raw upstream detail')
+    })
+
+    it('deletes a network with DELETE', async () => {
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }))
+      expect(await removeVirtualMachineNetworkAction(hostId, uuid)).toMatchObject({ ok: true })
+      expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/${hostId}/networks/${uuid}`)
+      expect(lastCall().init.method).toBe('DELETE')
+    })
+
+    it('refuses create and delete for an account that is not an administrator', async () => {
+      signIn(false)
+      expect(await createVirtualMachineNetworkAction(hostId, input)).toMatchObject({ ok: false })
+      expect(await removeVirtualMachineNetworkAction(hostId, uuid)).toMatchObject({ ok: false })
+      expect(fetchMock).not.toHaveBeenCalled()
     })
   })
 })
