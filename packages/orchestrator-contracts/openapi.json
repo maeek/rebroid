@@ -14172,6 +14172,136 @@
           "virtual-machines-hosts"
         ]
       }
+    },
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition": {
+      "get": {
+        "operationId": "MachineDefinitionController_get",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineDefinitionDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A machine\u2019s stored definition for the hardware editor: CPU and memory, and its disks, network interfaces and graphics with typed fields and their XML. Never includes console passwords. Not found when the machine is outside the caller\u2019s scope.",
+        "tags": [
+          "virtual-machines"
+        ]
+      },
+      "patch": {
+        "operationId": "MachineDefinitionController_patch",
+        "parameters": [
+          {
+            "name": "x-rebroid-vm-user",
+            "in": "header",
+            "description": "The calling user, set by the trusted web service.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-rebroid-vm-scope",
+            "in": "header",
+            "description": "all (administrators) or owner. Without it the caller sees only machines it owns.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "owner"
+              ]
+            }
+          },
+          {
+            "name": "hostId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "uuid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMachineDefinitionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineDefinitionUpdateResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. Only for the `all` scope; not found outside the caller\u2019s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine.",
+        "tags": [
+          "virtual-machines"
+        ]
+      }
     }
   },
   "info": {
@@ -25621,7 +25751,9 @@
               "host_unavailable",
               "denied",
               "failed",
-              "host_key_unavailable"
+              "host_key_unavailable",
+              "definition_invalid",
+              "definition_conflict"
             ]
           },
           "message": {
@@ -27639,6 +27771,241 @@
           "cpuCount",
           "cpu",
           "memory"
+        ]
+      },
+      "MachineDefinitionResourcesDto": {
+        "type": "object",
+        "properties": {
+          "vcpus": {
+            "type": "number",
+            "nullable": true
+          },
+          "memoryMiB": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "vcpus",
+          "memoryMiB"
+        ]
+      },
+      "MachineDefinitionDeviceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable while the device keeps its identity: `disk:<target>`, `interface:<mac>` or `graphics:<index>`."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "disk",
+              "interface",
+              "graphics"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "description": "One line that names the device."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "nullable": true
+            },
+            "description": "The device\u2019s typed fields; all of its kind\u2019s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`. Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only."
+          },
+          "xml": {
+            "type": "string",
+            "description": "The device\u2019s own XML fragment, without a console password."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "summary",
+          "fields",
+          "xml"
+        ]
+      },
+      "MachineDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "description": "A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it."
+          },
+          "resources": {
+            "$ref": "#/components/schemas/MachineDefinitionResourcesDto"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineDefinitionDeviceDto"
+            }
+          },
+          "persistent": {
+            "type": "boolean",
+            "description": "False for a transient machine, which has no stored definition to edit."
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Whether the machine runs now."
+          }
+        },
+        "required": [
+          "revision",
+          "resources",
+          "devices",
+          "persistent",
+          "running"
+        ]
+      },
+      "MachineDefinitionUpdateResponseDto": {
+        "type": "object",
+        "properties": {
+          "appliesAt": {
+            "type": "string",
+            "enum": [
+              "next-start",
+              "already"
+            ],
+            "description": "`next-start`: the machine runs and gets the change at its next start; Rebroid never restarts it. `already`: the machine is shut off or nothing changed."
+          },
+          "revision": {
+            "type": "string",
+            "description": "A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it."
+          },
+          "resources": {
+            "$ref": "#/components/schemas/MachineDefinitionResourcesDto"
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineDefinitionDeviceDto"
+            }
+          },
+          "persistent": {
+            "type": "boolean",
+            "description": "False for a transient machine, which has no stored definition to edit."
+          },
+          "running": {
+            "type": "boolean",
+            "description": "Whether the machine runs now."
+          }
+        },
+        "required": [
+          "appliesAt",
+          "revision",
+          "resources",
+          "devices",
+          "persistent",
+          "running"
+        ]
+      },
+      "MachineDefinitionResourcesInputDto": {
+        "type": "object",
+        "properties": {
+          "vcpus": {
+            "type": "number",
+            "description": "From 1 to 512."
+          },
+          "memoryMiB": {
+            "type": "number",
+            "description": "From 16 to 4194304 MiB."
+          }
+        },
+        "required": [
+          "vcpus",
+          "memoryMiB"
+        ]
+      },
+      "MachineDeviceOperationDto": {
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "enum": [
+              "add",
+              "update",
+              "remove"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "The id of the device to `update` or `remove`, as read. For `add`: a name for the draft that errors refer to (`new:<index>` without one).",
+            "maxLength": 100
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "disk",
+              "interface",
+              "graphics"
+            ],
+            "description": "The kind of the device to `add`."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "nullable": true
+            },
+            "description": "The fields to set. An `update` changes only the fields it names; an `add` starts from the kind\u2019s defaults. The id field (disk `target`, interface `mac`) is set when adding and cannot change."
+          },
+          "xml": {
+            "type": "string",
+            "description": "The device\u2019s whole XML fragment, instead of `fields`. It must keep the device\u2019s kind and id.",
+            "maxLength": 16384
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      "UpdateMachineDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "expectedRevision": {
+            "type": "string",
+            "description": "The `revision` of the definition the change is based on."
+          },
+          "resources": {
+            "$ref": "#/components/schemas/MachineDefinitionResourcesInputDto"
+          },
+          "devices": {
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineDeviceOperationDto"
+            }
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "devices"
         ]
       }
     }

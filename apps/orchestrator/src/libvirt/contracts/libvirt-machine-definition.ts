@@ -1,0 +1,128 @@
+import type { MachineRef } from './libvirt-host';
+
+/** The device kinds a machine's definition can be edited for. */
+export const definitionDeviceKinds = ['disk', 'interface', 'graphics'] as const;
+
+export type DefinitionDeviceKind = (typeof definitionDeviceKinds)[number];
+
+/** One typed field of a device. Which fields a kind has is the adapter's policy. */
+export type DefinitionFieldValue = string | number | boolean | null;
+
+export type DefinitionFields = Record<string, DefinitionFieldValue>;
+
+/** A device of the stored definition, without secrets. */
+export interface DefinitionDevice {
+  /** Stable while the device keeps its identity: `disk:<target>`, `interface:<mac>` or `graphics:<index>`. */
+  id: string;
+  kind: DefinitionDeviceKind;
+  /** One line that names the device. */
+  summary: string;
+  fields: DefinitionFields;
+  /** The device's own XML fragment, never carrying a console password. */
+  xml: string;
+}
+
+/** A machine's stored definition as the editor sees it. */
+export interface MachineDefinition {
+  /** A hash of the stored definition: changes when anything in it changes. */
+  revision: string;
+  vcpus: number | null;
+  memoryMiB: number | null;
+  devices: DefinitionDevice[];
+  /** A transient machine has no stored definition to edit. */
+  persistent: boolean;
+  running: boolean;
+}
+
+/** One change to one device, against the devices the caller read. */
+export type DefinitionDeviceOperation =
+  | {
+      op: 'add';
+      /** Names the draft in `errors`; the added device gets its own id. */
+      clientId?: string;
+      kind: DefinitionDeviceKind;
+      fields?: Record<string, unknown>;
+      xml?: string;
+    }
+  | {
+      op: 'update';
+      id: string;
+      fields?: Record<string, unknown>;
+      xml?: string;
+    }
+  | { op: 'remove'; id: string };
+
+export interface MachineDefinitionChange {
+  expectedRevision: string;
+  resources?: { vcpus: number; memoryMiB: number };
+  devices: DefinitionDeviceOperation[];
+}
+
+/** Why a part of a change was refused. */
+const definitionErrorCodes = [
+  'required',
+  'invalid',
+  'duplicate',
+  'immutable',
+  'unsupported',
+  'not_found',
+  'limit',
+  'xml_invalid',
+  'kind_changed',
+  'id_changed',
+  'rejected',
+] as const;
+
+export type DefinitionErrorCode = (typeof definitionErrorCodes)[number];
+
+/**
+ * One refused part of a change. `deviceId` is the id of an existing device,
+ * the `clientId` of an added one (`new:<index>` without one) and null for the
+ * resources (`field` is then `vcpus` or `memoryMiB`) or the whole change.
+ */
+export interface DefinitionError {
+  deviceId: string | null;
+  field: string | null;
+  code: DefinitionErrorCode;
+}
+
+/**
+ * `next-start`: the machine runs, so it keeps its running definition until its
+ * next start. `already`: the machine is shut off (or nothing changed) and the
+ * stored definition is the one it has.
+ */
+export type DefinitionAppliesAt = 'next-start' | 'already';
+
+export type MachineDefinitionOutcome =
+  | {
+      status: 'applied';
+      definition: MachineDefinition;
+      appliesAt: DefinitionAppliesAt;
+    }
+  | { status: 'invalid'; errors: DefinitionError[] }
+  | { status: 'stale' };
+
+/** Injection token for the machine definition port. The adapter binds it with `useExisting`. */
+export const LIBVIRT_MACHINE_DEFINITION = Symbol('LIBVIRT_MACHINE_DEFINITION');
+
+/**
+ * Reads and edits a machine's stored definition. Both methods fail with a
+ * `LibvirtAdapterError`: `NotFound` for an unknown host or machine and
+ * `HostUnavailable`, `ConnectionLost` or `Timeout` when the host cannot be
+ * reached; `apply` also fails `Unsupported` for a transient machine. A change
+ * the hypervisor refuses is an `invalid` outcome with the code `rejected`, never a
+ * raw error.
+ */
+export interface LibvirtMachineDefinitionPort {
+  read(ref: MachineRef, signal?: AbortSignal): Promise<MachineDefinition>;
+  /**
+   * Validates the whole change against the current definition and redefines
+   * the machine once, or changes nothing. `stale` when `expectedRevision` is
+   * not the current revision. A running machine is never restarted.
+   */
+  apply(
+    ref: MachineRef,
+    change: MachineDefinitionChange,
+    signal?: AbortSignal,
+  ): Promise<MachineDefinitionOutcome>;
+}

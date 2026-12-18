@@ -250,6 +250,7 @@
       "resume": "Wznowienie maszyny wirtualnej",
       "autostart": "Zmiana autostartu maszyny wirtualnej",
       "console_setup": "Skonfigurowanie konsoli maszyny wirtualnej",
+      "edit_definition": "Zmiana sprzętu maszyny wirtualnej",
       "stop": "Zatrzymanie maszyny wirtualnej",
       "define": "Zdefiniowanie maszyny wirtualnej",
       "undefine": "Usunięcie definicji maszyny wirtualnej",

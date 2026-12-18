@@ -1,0 +1,304 @@
+import {
+  definitionRevision,
+  editDefinitionXml,
+  readDefinitionXml,
+} from './machine-definition-xml';
+
+const domain = `<domain type='kvm'>
+  <name>web</name>
+  <uuid>a0000000-0000-4000-8000-000000000001</uuid>
+  <memory unit='KiB'>2097152</memory>
+  <currentMemory unit='KiB'>2097152</currentMemory>
+  <vcpu placement='static'>2</vcpu>
+  <devices>
+    <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2'/>
+      <source file='/var/lib/libvirt/images/web.qcow2'/>
+      <target dev='vda' bus='virtio'/>
+      <address type='pci' domain='0x0000' bus='0x04' slot='0x00' function='0x0'/>
+    </disk>
+    <interface type='network'>
+      <mac address='52:54:00:aa:bb:cc'/>
+      <source network='default'/>
+      <model type='virtio'/>
+    </interface>
+    <graphics type='vnc' port='5900' autoport='no' listen='127.0.0.1' passwd='secret'>
+      <listen type='address' address='127.0.0.1'/>
+    </graphics>
+  </devices>
+</domain>`;
+
+const edit = (change: Parameters<typeof editDefinitionXml>[1]) =>
+  editDefinitionXml(domain, change);
+
+describe('machine definition XML', () => {
+  it('reads resources and devices without a console password', () => {
+    const facts = readDefinitionXml(domain);
+
+    expect(facts).toMatchObject({ vcpus: 2, memoryMiB: 2048 });
+    expect(facts.devices.map(({ id, kind }) => [id, kind])).toEqual([
+      ['disk:vda', 'disk'],
+      ['interface:52:54:00:aa:bb:cc', 'interface'],
+      ['graphics:0', 'graphics'],
+    ]);
+    expect(facts.devices[0].fields).toMatchObject({
+      target: 'vda',
+      bus: 'virtio',
+      format: 'qcow2',
+      sourceType: 'file',
+      file: '/var/lib/libvirt/images/web.qcow2',
+    });
+    expect(facts.devices[2].fields).toMatchObject({
+      type: 'vnc',
+      listen: 'address',
+      address: '127.0.0.1',
+      port: 5900,
+    });
+    expect(JSON.stringify(facts)).not.toContain('secret');
+    expect(facts.devices[0].xml.startsWith('<disk')).toBe(true);
+  });
+
+  it('hashes the definition', () => {
+    expect(definitionRevision(domain)).toMatch(/^[0-9a-f]{64}$/);
+    expect(definitionRevision(domain)).not.toBe(
+      definitionRevision(`${domain}\n`),
+    );
+  });
+
+  it('changes resources', () => {
+    const { xml, errors } = edit({
+      resources: { vcpus: 4, memoryMiB: 4096 },
+      devices: [],
+    });
+
+    expect(errors).toEqual([]);
+    const facts = readDefinitionXml(xml as string);
+    expect(facts).toMatchObject({ vcpus: 4, memoryMiB: 4096 });
+    expect(xml).toContain('<currentMemory unit="KiB">4194304<');
+  });
+
+  it('changes nothing when resources equal the current ones', () => {
+    expect(
+      edit({ resources: { vcpus: 2, memoryMiB: 2048 }, devices: [] }),
+    ).toEqual({ xml: null, errors: [] });
+  });
+
+  it('refuses resources out of range', () => {
+    expect(
+      edit({ resources: { vcpus: 0, memoryMiB: 1 }, devices: [] }).errors,
+    ).toEqual([
+      { deviceId: null, field: 'vcpus', code: 'invalid' },
+      { deviceId: null, field: 'memoryMiB', code: 'invalid' },
+    ]);
+  });
+
+  it('updates a disk by fields and drops its address when the bus changes', () => {
+    const { xml, errors } = edit({
+      devices: [
+        {
+          op: 'update',
+          id: 'disk:vda',
+          fields: { bus: 'sata', readOnly: true },
+        },
+      ],
+    });
+
+    expect(errors).toEqual([]);
+    const disk = readDefinitionXml(xml as string).devices[0];
+    expect(disk.fields).toMatchObject({ bus: 'sata', readOnly: true });
+    expect(xml).not.toContain('<address type="pci"');
+  });
+
+  it('adds a disk and escapes what it writes', () => {
+    const { xml, errors } = edit({
+      devices: [
+        {
+          op: 'add',
+          clientId: 'draft-1',
+          kind: 'disk',
+          fields: { target: 'vdb', file: '/data/a&b.qcow2' },
+        },
+      ],
+    });
+
+    expect(errors).toEqual([]);
+    expect(xml).toContain('file="/data/a&amp;b.qcow2"');
+    const ids = readDefinitionXml(xml as string).devices.map(({ id }) => id);
+    expect(ids).toContain('disk:vdb');
+  });
+
+  it('refuses invalid fields per field', () => {
+    const { xml, errors } = edit({
+      devices: [
+        {
+          op: 'add',
+          clientId: 'd',
+          kind: 'disk',
+          fields: { target: 'bad target', file: 'relative', bus: 'floppy' },
+        },
+        { op: 'update', id: 'disk:vda', fields: { target: 'vdz', extra: 1 } },
+        { op: 'update', id: 'interface:nope', fields: {} },
+      ],
+    });
+
+    expect(xml).toBeNull();
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        { deviceId: 'd', field: 'target', code: 'invalid' },
+        { deviceId: 'd', field: 'file', code: 'invalid' },
+        { deviceId: 'd', field: 'bus', code: 'invalid' },
+        { deviceId: 'disk:vda', field: 'target', code: 'immutable' },
+        { deviceId: 'disk:vda', field: 'extra', code: 'unsupported' },
+        { deviceId: 'interface:nope', field: null, code: 'not_found' },
+      ]),
+    );
+  });
+
+  it('requires the fields a source needs', () => {
+    const { errors } = edit({
+      devices: [{ op: 'add', kind: 'disk', fields: { target: 'vdb' } }],
+    });
+
+    expect(errors).toEqual([
+      { deviceId: 'new:0', field: 'file', code: 'required' },
+    ]);
+  });
+
+  it('refuses a duplicate target', () => {
+    const { errors } = edit({
+      devices: [
+        {
+          op: 'add',
+          clientId: 'x',
+          kind: 'disk',
+          fields: { target: 'vda', file: '/a.img' },
+        },
+      ],
+    });
+
+    expect(errors).toEqual([
+      { deviceId: 'x', field: 'target', code: 'duplicate' },
+    ]);
+  });
+
+  it('adds an interface with a generated address and removes devices', () => {
+    const { xml, errors } = edit({
+      devices: [
+        { op: 'add', kind: 'interface', fields: { network: 'isolated' } },
+        { op: 'remove', id: 'graphics:0' },
+      ],
+    });
+
+    expect(errors).toEqual([]);
+    const devices = readDefinitionXml(xml as string).devices;
+    expect(devices.filter(({ kind }) => kind === 'graphics')).toEqual([]);
+    const added = devices.filter(({ kind }) => kind === 'interface')[1];
+    expect(added.fields).toMatchObject({
+      network: 'isolated',
+      model: 'virtio',
+    });
+    expect(added.fields.mac).toMatch(/^52:54:00:[0-9a-f:]{8}$/);
+  });
+
+  it('switches graphics to a socket listener', () => {
+    const { xml } = edit({
+      devices: [
+        { op: 'update', id: 'graphics:0', fields: { listen: 'socket' } },
+      ],
+    });
+
+    const graphics = readDefinitionXml(xml as string).devices[2];
+    expect(graphics.fields).toMatchObject({
+      listen: 'socket',
+      address: null,
+      port: null,
+    });
+    // The password stays on the stored definition.
+    expect(xml).toContain('passwd="secret"');
+  });
+
+  describe('XML fragments', () => {
+    it('replaces a device and keeps its identity', () => {
+      const { xml, errors } = edit({
+        devices: [
+          {
+            op: 'update',
+            id: 'disk:vda',
+            xml: `<disk type='file' device='disk'><source file='/new.qcow2'/><target dev='vda' bus='sata'/></disk>`,
+          },
+        ],
+      });
+
+      expect(errors).toEqual([]);
+      expect(readDefinitionXml(xml as string).devices[0].fields).toMatchObject({
+        file: '/new.qcow2',
+        bus: 'sata',
+      });
+    });
+
+    it('refuses a changed kind or id, entities and malformed XML', () => {
+      const result = edit({
+        devices: [
+          { op: 'update', id: 'disk:vda', xml: `<interface type='network'/>` },
+          {
+            op: 'update',
+            id: 'interface:52:54:00:aa:bb:cc',
+            xml: `<interface type='network'><mac address='52:54:00:00:00:02'/></interface>`,
+          },
+          {
+            op: 'update',
+            id: 'graphics:0',
+            xml: `<!DOCTYPE graphics [<!ENTITY x "y">]><graphics type='vnc'/>`,
+          },
+        ],
+      });
+
+      expect(result.xml).toBeNull();
+      expect(result.errors).toEqual([
+        { deviceId: 'disk:vda', field: 'xml', code: 'kind_changed' },
+        {
+          deviceId: 'interface:52:54:00:aa:bb:cc',
+          field: 'xml',
+          code: 'id_changed',
+        },
+        { deviceId: 'graphics:0', field: 'xml', code: 'xml_invalid' },
+      ]);
+    });
+
+    it('keeps the stored console password when the fragment has none', () => {
+      const { xml } = edit({
+        devices: [
+          {
+            op: 'update',
+            id: 'graphics:0',
+            xml: `<graphics type='vnc' port='5901' autoport='no' listen='127.0.0.1'><listen type='address' address='127.0.0.1'/></graphics>`,
+          },
+        ],
+      });
+
+      expect(xml).toContain('passwd="secret"');
+      expect(readDefinitionXml(xml as string).devices[2].fields.port).toBe(
+        5901,
+      );
+    });
+  });
+
+  it('refuses the same device twice and too many operations', () => {
+    expect(
+      edit({
+        devices: [
+          { op: 'remove', id: 'disk:vda' },
+          { op: 'update', id: 'disk:vda', fields: { readOnly: true } },
+        ],
+      }).errors,
+    ).toEqual([{ deviceId: 'disk:vda', field: null, code: 'duplicate' }]);
+    expect(
+      edit({
+        devices: Array.from({ length: 65 }, () => ({
+          op: 'remove' as const,
+          id: 'disk:vda',
+        })),
+      }).errors,
+    ).toEqual([{ deviceId: null, field: 'devices', code: 'limit' }]);
+  });
+});

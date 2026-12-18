@@ -25,9 +25,20 @@ import type {
   InventoryChange,
   LibvirtInventoryEventsPort,
 } from '../contracts/libvirt-inventory-events.port';
+import {
+  definitionRevision,
+  editDefinitionXml,
+  readDefinitionXml,
+} from '../xml/machine-definition-xml';
+import { readMachineXml } from '../inventory/machine-xml';
+import { fakeDefinitionXml } from './fake-definition-xml';
 import type { HostResources } from '../contracts/libvirt-host-resources';
 import type { MachineStats } from '../contracts/libvirt-machine-stats';
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
+import type {
+  LibvirtMachineDefinitionPort,
+  MachineDefinition,
+} from '../contracts/libvirt-machine-definition';
 import type { LibvirtMachineLifecyclePort } from '../contracts/libvirt-machine-lifecycle.port';
 import {
   type LibvirtStoragePoolLifecyclePort,
@@ -83,6 +94,8 @@ export type InMemoryLibvirtCall =
   | 'getConsoleInfo'
   | 'getRun'
   | 'setUpConsole'
+  | 'getDefinition'
+  | 'applyDefinition'
   | 'openVnc'
   | 'listNetworks'
   | 'getNetworkXml'
@@ -121,6 +134,8 @@ interface StoredMachine {
   runId: number | null;
   console: StoredConsole;
   title: string;
+  /** The stored definition once it was edited; until then it is derived from `detail`. */
+  definitionXml?: string;
   /** A guest that never acts on a shutdown request: the call is accepted and nothing happens. */
   ignoresShutdown: boolean;
 }
@@ -1079,6 +1094,86 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
     };
   }
 
+  /**
+   * The `LIBVIRT_MACHINE_DEFINITION` view of the fake. It edits a stored
+   * definition with the adapter's own XML policy, then reads the machine's
+   * facts back from it, so the inventory follows the edit.
+   */
+  get definitionPort(): LibvirtMachineDefinitionPort {
+    return {
+      read: async (ref, signal) => {
+        const host = await this.#read(
+          'getDefinition',
+          ref.hostId,
+          ref.uuid,
+          signal,
+        );
+        const machine = this.#storedMachine(host, ref.uuid);
+        return this.#definitionOf(machine, this.#definitionXml(machine));
+      },
+      apply: async (ref, change, signal) => {
+        const host = await this.#read(
+          'applyDefinition',
+          ref.hostId,
+          ref.uuid,
+          signal,
+        );
+        const machine = this.#storedMachine(host, ref.uuid);
+        if (!machine.detail.persistent) {
+          throw new LibvirtAdapterError('Unsupported');
+        }
+        const xml = this.#definitionXml(machine);
+        if (definitionRevision(xml) !== change.expectedRevision) {
+          return { status: 'stale' };
+        }
+        const edit = editDefinitionXml(xml, change);
+        if (edit.errors.length > 0) {
+          return { status: 'invalid', errors: edit.errors };
+        }
+        const running = machine.runId !== null;
+        if (edit.xml === null) {
+          return {
+            status: 'applied',
+            definition: this.#definitionOf(machine, xml),
+            appliesAt: 'already',
+          };
+        }
+        machine.definitionXml = edit.xml;
+        // A shut off machine has the stored definition; a running one keeps its run until it restarts.
+        if (!running) this.#adoptDefinition(machine, edit.xml);
+        this.#emitMachine(ref.hostId, machine.detail.uuid, 'config');
+        return {
+          status: 'applied',
+          definition: this.#definitionOf(machine, edit.xml),
+          appliesAt: running ? 'next-start' : 'already',
+        };
+      },
+    };
+  }
+
+  #definitionXml(machine: StoredMachine): string {
+    return machine.definitionXml ?? fakeDefinitionXml(machine.detail);
+  }
+
+  #definitionOf(machine: StoredMachine, xml: string): MachineDefinition {
+    return {
+      revision: definitionRevision(xml),
+      ...readDefinitionXml(xml),
+      persistent: machine.detail.persistent,
+      running: machine.runId !== null,
+    };
+  }
+
+  /** The inventory's view of the machine follows its edited definition. */
+  #adoptDefinition(machine: StoredMachine, xml: string): void {
+    const facts = readMachineXml(xml);
+    machine.detail.vcpus = facts.vcpus;
+    machine.detail.memoryBytes = facts.memoryBytes;
+    machine.detail.disks = facts.disks;
+    machine.detail.interfaces = facts.interfaces;
+    machine.detail.graphics = facts.graphics;
+  }
+
   // ---- LIBVIRT_INVENTORY ----
 
   async readHostSnapshot(hostId: HostId, signal?: AbortSignal) {
@@ -1142,7 +1237,11 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       ref.uuid,
       signal,
     );
-    const { detail, title } = this.#storedMachine(host, ref.uuid);
+    const { detail, title, definitionXml } = this.#storedMachine(
+      host,
+      ref.uuid,
+    );
+    if (definitionXml !== undefined) return definitionXml;
     // Never carries a console password, like the adapter's XML.
     return [
       `<domain type='kvm'>`,
@@ -1523,6 +1622,9 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
       // A start: a new run with a new id, whose console is the stored definition.
       machine.runId = this.#newDomainId();
       machine.console.live = { ...machine.console.inactive };
+      if (machine.definitionXml !== undefined) {
+        this.#adoptDefinition(machine, machine.definitionXml);
+      }
     }
   }
 

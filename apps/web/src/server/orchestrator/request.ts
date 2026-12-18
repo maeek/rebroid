@@ -38,6 +38,8 @@ export class OrchestratorRequestError extends Error {
       transport?: boolean
       /** An egress gateway attach or rebuild that only a restart of its VPN container can finish. */
       restartNeeded?: boolean
+      /** The refused parts of a virtual machine definition change. */
+      definitionErrors?: { deviceId: string | null; field: string | null; code: string }[]
     }
   ) {
     super(message)
@@ -58,6 +60,22 @@ const blockingDevices = (details: unknown) => {
   return devices.filter(isNamedDevice).map(({ id, name }) => ({ id, name }))
 }
 
+const definitionErrors = (body: Record<string, unknown>) => {
+  if (!Array.isArray(body.errors)) return undefined
+  return body.errors.flatMap((entry: unknown) => {
+    if (typeof entry !== 'object' || entry === null) return []
+    const { deviceId, field, code } = entry as Record<string, unknown>
+    if (typeof code !== 'string') return []
+    return [
+      {
+        deviceId: typeof deviceId === 'string' ? deviceId : null,
+        field: typeof field === 'string' ? field : null,
+        code
+      }
+    ]
+  })
+}
+
 const parseResponseError = (response: Response, text: string, requestId: string) => {
   let body: unknown
   try {
@@ -72,6 +90,7 @@ const parseResponseError = (response: Response, text: string, requestId: string)
     fields: Array.isArray(details.fields) ? details.fields.filter(field => typeof field === 'string') : undefined,
     ...(typeof details.retryable === 'boolean' && { retryable: details.retryable }),
     ...(devices && { devices }),
+    ...(details.code === 'definition_invalid' && { definitionErrors: definitionErrors(details) }),
     ...((details.restartAvailable === true || details.restartRequired === true) && { restartNeeded: true }),
     ...(Array.isArray(details.allowedMethods) && {
       allowedMethods: details.allowedMethods.filter(method => typeof method === 'string')

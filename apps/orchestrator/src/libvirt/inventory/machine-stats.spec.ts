@@ -1,5 +1,4 @@
 import type { TypedParam } from '@rebroid/libvirt-rpc';
-import { describe, expect, it } from 'vitest';
 import { readMachineStats } from './machine-stats';
 
 const u = (field: string, value: bigint): TypedParam => ({

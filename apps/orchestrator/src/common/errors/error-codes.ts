@@ -53,6 +53,8 @@ const machineErrorCodes = [
   'console_unreachable',
   'console_session_limit',
   'console_forwarding_refused',
+  'definition_invalid',
+  'definition_conflict',
 ] as const;
 
 /** Container engine and platform services. */

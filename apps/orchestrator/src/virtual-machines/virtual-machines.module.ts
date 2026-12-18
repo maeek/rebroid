@@ -15,6 +15,8 @@ import { VM_CONSOLE_AUTOMATION } from './contracts/vm-console-automation.port';
 import { ConsoleAuthorizationClient } from './console/sessions/console-authorization.client';
 import { ConsoleMetrics } from './console/sessions/console-metrics';
 import { ConsoleSessionService } from './console/sessions/console-session.service';
+import { MachineDefinitionController } from './controllers/machine-definition.controller';
+import { MachineDefinitionService } from './definition/machine-definition.service';
 import { MachineActionsController } from './controllers/machine-actions.controller';
 import { MachineOwnersController } from './controllers/machine-owners.controller';
 import { StoragePoolActionsController } from './controllers/storage-pool-actions.controller';
@@ -67,6 +69,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     HostsController,
     MachinesController,
     MachineActionsController,
+    MachineDefinitionController,
     VmConsoleController,
     MachineOwnersController,
     HostInventoryController,
@@ -96,6 +99,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     VolumeUploadAuthorizationService,
     NetworkActionsService,
     VmConsoleService,
+    MachineDefinitionService,
     VirtualMachinePowerScheduledTaskActions,
     VirtualMachineEventStreamService,
     ConsoleAuthorizationClient,

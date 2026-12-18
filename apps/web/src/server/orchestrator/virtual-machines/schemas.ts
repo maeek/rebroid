@@ -11,6 +11,8 @@ import type {
   VirtualMachineConsoleInfo,
   VirtualMachineCreatedHost,
   VirtualMachineConsoleSessionMint,
+  VirtualMachineDefinition,
+  VirtualMachineDefinitionUpdate,
   VirtualMachineHost,
   VirtualMachineHostPublicKey,
   VirtualMachineHostResources,
@@ -199,6 +201,31 @@ const machineStatsSchema = contractObject<VirtualMachineStatsSample>()({
 export const machineStatsReadSchema = contractObject<VirtualMachineStatsRead>()({
   host: hostReadStatusSchema,
   stats: machineStatsSchema.nullable()
+})
+
+const definitionFieldsSchema = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
+
+const definitionDeviceSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['disk', 'interface', 'graphics']),
+  summary: z.string(),
+  fields: definitionFieldsSchema,
+  xml: z.string()
+})
+
+const definitionShape = {
+  revision: z.string(),
+  resources: z.object({ vcpus: z.number().nullable(), memoryMiB: z.number().nullable() }),
+  devices: z.array(definitionDeviceSchema),
+  persistent: z.boolean(),
+  running: z.boolean()
+}
+
+export const machineDefinitionSchema = contractObject<VirtualMachineDefinition>()(definitionShape)
+
+export const machineDefinitionUpdateSchema = contractObject<VirtualMachineDefinitionUpdate>()({
+  ...definitionShape,
+  appliesAt: z.enum(['next-start', 'already'])
 })
 
 const hostStateSchema = z.object({
