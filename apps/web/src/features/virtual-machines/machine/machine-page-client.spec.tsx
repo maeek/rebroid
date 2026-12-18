@@ -91,7 +91,7 @@ const withState = (state: VirtualMachineDetailRead['machine']['state']): Virtual
 
 describe('machine views by ability', () => {
   it('lists every section for an administrator', () => {
-    expect(machineViewsFor(admin, true)).toEqual(['overview', 'console', 'hardware', 'activity', 'settings'])
+    expect(machineViewsFor(admin, true)).toEqual(['overview', 'console', 'xml', 'hardware', 'edit', 'activity'])
   })
 
   it('lists only the overview for an account that may only view', () => {
@@ -108,7 +108,7 @@ describe('machine views by ability', () => {
       },
       false
     )
-    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'console', 'hardware', 'settings'])
+    expect(machineViewsFor(abilities, false)).toEqual(['overview', 'console', 'xml', 'hardware', 'edit'])
   })
 })
 
@@ -128,9 +128,12 @@ describe('machine page frame', () => {
     renderPage()
     const tabs = screen.getByRole('navigation', { name: 'Machine sections' })
     const links = within(tabs).getAllByRole('link')
-    expect(links.map(link => link.textContent)).toEqual(['Overview', 'Console', 'Hardware', 'Activity', 'Settings'])
+    expect(links.map(link => link.textContent)).toEqual(['Overview', 'Console', 'XML', 'Hardware', 'Edit', 'Activity'])
     expect(links[0]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}`)
-    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=settings`)
+    expect(links[1]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/console`)
+    expect(links[2]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/xml`)
+    expect(links[4]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}/edit`)
+    expect(links[5]).toHaveAttribute('href', `/machines/vm/${hostId}/${uuid}?view=activity`)
   })
 
   it('shows a notice instead of the console without the console permission', () => {
@@ -365,22 +368,25 @@ describe('Console tab', () => {
   })
 })
 
-describe('Hardware tab', () => {
-  it('shows disks, interfaces, graphics and the XML', () => {
-    renderPage({
-      view: 'hardware',
-      xml: { xml: { host: previewDetail.host, xml: '<domain><name>build</name></domain>' } }
-    })
+describe('Hardware and XML tabs', () => {
+  it('shows disks, interfaces and graphics on the hardware tab', () => {
+    renderPage({ view: 'hardware' })
     const hardware = screen.getByRole('region', { name: 'Hardware' })
     expect(within(hardware).getByText('vda')).toBeVisible()
     expect(within(hardware).getByText('52:54:00:ab:cd:ef')).toBeVisible()
+  })
+
+  it('shows the XML on its own tab', () => {
+    renderPage({
+      view: 'xml',
+      xml: { xml: { host: previewDetail.host, xml: '<domain><name>build</name></domain>' } }
+    })
     expect(screen.getByRole('region', { name: 'Domain XML XML' })).toHaveTextContent('<name>build</name>')
   })
 
   it('says why there is no XML without failing the tab', () => {
-    renderPage({ view: 'hardware', xml: { failed: true } })
+    renderPage({ view: 'xml', xml: { failed: true } })
     expect(screen.getByText('The XML could not be loaded')).toBeVisible()
-    expect(screen.getByRole('region', { name: 'Hardware' })).toBeVisible()
   })
 
   it('explains hidden hardware and XML when backend details are not permitted', () => {
@@ -390,7 +396,6 @@ describe('Hardware tab', () => {
     void graphics
     renderPage({ view: 'hardware', detail: { ...previewDetail, machine: summary }, xml: { restricted: true } })
     expect(screen.getByText(/Hardware details need the permission/)).toBeVisible()
-    expect(screen.getByText(/The XML needs the permission/)).toBeVisible()
   })
 })
 
@@ -409,7 +414,7 @@ describe('Settings tab', () => {
     vi.mocked(setVirtualMachineAutostartAction).mockResolvedValue(
       actionOk({ host: previewDetail.host, machine: { ...previewDetail.machine, autostart: false } })
     )
-    renderPage({ view: 'settings' })
+    renderPage({ view: 'edit' })
     const toggle = screen.getByRole('switch', { name: 'Autostart' })
     expect(toggle).toBeChecked()
     fireEvent.click(toggle)
@@ -418,7 +423,7 @@ describe('Settings tab', () => {
 
   it('does not change autostart while the host does not answer', () => {
     renderPage({
-      view: 'settings',
+      view: 'edit',
       detail: { ...previewDetail, host: { ...previewList.hosts[1], hostId } }
     })
     expect(screen.getByRole('switch', { name: 'Autostart' })).toHaveAttribute('aria-disabled', 'true')

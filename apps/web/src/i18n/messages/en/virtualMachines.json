@@ -976,9 +976,10 @@
     "views": {
       "overview": "Overview",
       "console": "Console",
+      "xml": "XML",
       "hardware": "Hardware",
-      "activity": "Activity",
-      "settings": "Settings"
+      "edit": "Edit",
+      "activity": "Activity"
     },
     "viewUnavailable": "That section is not available for this machine.",
     "noConsole": {
@@ -1045,6 +1046,11 @@
       "title": "Settings",
       "autostart": "Autostart",
       "autostartDescription": "Start the machine when its host starts."
+    },
+    "edit": {
+      "detailsTitle": "Machine details",
+      "detailsDescription": "Name, tags and note.",
+      "detailsAction": "Edit details"
     }
   }
 }

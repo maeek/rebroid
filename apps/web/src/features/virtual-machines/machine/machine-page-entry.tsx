@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from 'react'
-import { notFound, unstable_rethrow } from 'next/navigation'
+import { notFound, redirect, unstable_rethrow } from 'next/navigation'
 import { loadApplicationActivity } from '@/server/audit/application-activity-query'
 import { getCurrentUser } from '@/server/auth/authorization'
 import { PublicActionError } from '@/server/errors/public-action-error'
@@ -27,20 +27,22 @@ type ActivityProps = Awaited<ReturnType<typeof loadApplicationActivity>> & {
 export const machineViewsFor = (abilities: VirtualMachineAbilities, isAdmin: boolean): VirtualMachineView[] =>
   virtualMachineViews.filter(view => {
     if (view === 'console') return abilities.openConsole || abilities.configureConsole
-    if (view === 'hardware') return abilities.viewBackendDetails
+    if (view === 'hardware' || view === 'xml') return abilities.viewBackendDetails
     if (view === 'activity') return isAdmin
-    if (view === 'settings') return abilities.changeAutostart
+    if (view === 'edit') return abilities.editDetails || abilities.changeAutostart
     return true
   })
 
 const Content = async ({
   hostId,
   uuid,
+  routeView,
   search,
   renderActivity
 }: {
   hostId: string
   uuid: string
+  routeView: VirtualMachineView
   search: AuditSearchParams
   renderActivity: (activity: ActivityProps) => ReactNode
 }) => {
@@ -57,16 +59,27 @@ const Content = async ({
   if (read === null || (!read.ok && read.failure.kind === 'missing')) notFound()
   if (!read.ok) return <MachinePageFailure requestId={read.failure.requestId} />
 
-  const { detail, views, view, requested } = (() => {
-    const allowed = machineViewsFor(abilities, user.isPlatformAdmin)
-    const asked = Array.isArray(search.view) ? search.view[0] : search.view
-    const current = allowed.find(candidate => candidate === asked) ?? 'overview'
-    return { detail: read.data, views: allowed, view: current, requested: asked }
-  })()
+  const allowed = machineViewsFor(abilities, user.isPlatformAdmin)
+  const asked = Array.isArray(search.view) ? search.view[0] : search.view
+  // A subpage the account cannot use has no page; the overview and activity share the page's route.
+  if (!allowed.includes(routeView)) notFound()
+  const detail = read.data
+  const views = allowed
+  let view = routeView
+  let requested: string | undefined
+  if (routeView === 'overview') {
+    const legacy = virtualMachineViews.find(candidate => candidate === asked)
+    // Links from before the subpages named a section in the query.
+    if (legacy && legacy !== 'overview' && legacy !== 'activity' && allowed.includes(legacy)) {
+      redirect(virtualMachineViewHref(hostId, uuid, legacy))
+    }
+    view = legacy === 'activity' && allowed.includes('activity') ? 'activity' : 'overview'
+    requested = asked
+  }
 
   const [accounts, xml] = await Promise.all([
     user.isPlatformAdmin ? listVirtualMachineAccounts() : undefined,
-    view === 'hardware' ? loadMachineXml(hostId, uuid) : undefined
+    view === 'hardware' || view === 'xml' ? loadMachineXml(hostId, uuid) : undefined
   ])
   let activity: ReactNode
   if (view === 'activity') {
@@ -98,10 +111,11 @@ const Content = async ({
   )
 }
 
-/** `/machines/vm/<hostId>/<uuid>`: one virtual machine, with its console on top. */
+/** `/machines/vm/<hostId>/<uuid>[/<subpage>]`: one virtual machine, with its console on top. */
 export const VirtualMachinePageEntry = (props: {
   hostId: string
   uuid: string
+  routeView: VirtualMachineView
   search: AuditSearchParams
   renderActivity: (activity: ActivityProps) => ReactNode
 }) => (
