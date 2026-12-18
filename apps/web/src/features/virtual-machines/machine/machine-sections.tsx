@@ -16,10 +16,10 @@ import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-lis
 import { isVirtualMachineOff } from '@/shared/model/machines/virtual-machine-power-actions'
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { keyboardLayouts } from '@/shared/model/virtual-machines/keyboard-layouts'
-import { CodeViewer } from '@/shared/ui/code-viewer'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { SettingsField, SettingsSection } from '@/shared/ui/settings/settings-layout'
+import { XmlViewer } from '@/shared/ui/xml-viewer'
 import { ConsoleReadinessSection, HardwareSection } from '../admin/raw-machine-sections'
 import { consoleInfoQueryKey, useVirtualMachineConsoleInfo } from '../console/use-console-info'
 import type { RawMachineXml } from '../admin/raw-machine-model'
@@ -270,7 +270,7 @@ export const MachineXmlSection = ({ xml }: { xml: RawMachineXml }) => {
   const tMachine = useTranslations('virtualMachines.admin.machine')
   const tXml = useTranslations('virtualMachines.admin.machine.xml')
   return 'xml' in xml ? (
-    <CodeViewer
+    <XmlViewer
       title={tXml('title')}
       formatLabel={tXml('format')}
       output={xml.xml.xml}
