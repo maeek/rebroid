@@ -80,6 +80,8 @@ export const XmlViewer = ({
           automaticLayout: true,
           minimap: { enabled: false },
           scrollBeyondLastLine: false,
+          // The sticky header lines would draw over the text on the transparent background.
+          stickyScroll: { enabled: false },
           fontFamily: codeEditorFontFamily,
           fontSize: xmlMetrics.fontSize,
           lineHeight: xmlMetrics.lineHeight,

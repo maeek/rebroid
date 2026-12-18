@@ -146,7 +146,7 @@ export const HardwareSection = ({
   }
   return (
     <Section
-      surface='panel'
+      surface='plain'
       title={t('sections.hardware')}
     >
       <div className='grid gap-6'>
