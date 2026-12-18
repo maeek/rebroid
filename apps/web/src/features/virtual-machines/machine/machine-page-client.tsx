@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
+import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { rememberRecentAppAction } from '@/server/recent-apps/actions'
 import { virtualMachineName } from '@/shared/model/machines/machine-list-item'
 import {
@@ -16,6 +17,7 @@ import { isVirtualMachineOn } from '@/shared/model/machines/virtual-machine-powe
 import { virtualMachineState } from '@/shared/model/machines/virtual-machine-state'
 import { notifyRecentAppsUpdated } from '@/shared/model/recent-apps/recent-apps'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { VirtualMachineStateBadge } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { PageContent, StandardPage } from '@/shared/ui/page/page-layout'
@@ -89,6 +91,8 @@ const Content = ({
 }: Omit<MachinePageProps, 'live'>) => {
   const t = useTranslations('virtualMachines.machine')
   const tAction = useTranslations('virtualMachines.admin.action')
+  const navigation = useTranslations('shell.navigation')
+  const refresh = useInventoryRefresh(detail)
   const runner = useVirtualMachineActionRunner()
   const ownership = useMachineOwnership(accounts)
   const { machine, host } = useLiveMachine(detail)
@@ -106,6 +110,14 @@ const Content = ({
     name,
     icon: machine.icon,
     host: host.name,
+    breadcrumbs: [{ label: navigation('groups.virtualMachines') }],
+    refresh: (
+      <PlatformPageRefreshButton
+        isRefreshing={refresh.isRefreshing}
+        refreshResult={refresh.refreshResult}
+        onRefresh={refresh.onRefresh}
+      />
+    ),
     badge: (
       <VirtualMachineStateBadge
         state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}

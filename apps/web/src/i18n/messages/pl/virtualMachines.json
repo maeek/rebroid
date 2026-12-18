@@ -193,7 +193,6 @@
       "section": "Maszyny",
       "backToList": "Maszyny",
       "title": "{name}",
-      "description": "Dane libvirt i cykl życia na hoście {host}.",
       "loadFailureTitle": "Nie udało się wczytać maszyny",
       "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie.",
       "sections": {

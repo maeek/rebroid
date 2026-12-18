@@ -10,6 +10,7 @@ import { AppIconSkeleton } from '@/shared/ui/device-page/app-icon-skeleton'
 import { AppResourceLayout } from '@/shared/ui/device-page/app-resource-layout'
 import { MobileDeviceActionSlot, MobileDeviceViewerButton } from '@/shared/ui/device-page/mobile-device-action-slot'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
+import type { PageBreadcrumbItem } from '@/shared/ui/page/page-breadcrumbs'
 import { PageHeadingRow } from '@/shared/ui/page/page-heading-row'
 import { ResourceNavigation } from '@/shared/ui/resource-navigation'
 
@@ -22,6 +23,9 @@ export type MachineIdentity = {
   badge: ReactNode
   textBadge: ReactNode
   host: string
+  /** The desktop trail up to the machine and the refresh control in the breadcrumb row. */
+  breadcrumbs?: PageBreadcrumbItem[]
+  refresh?: ReactNode
 }
 
 const Heading = ({ identity, actions }: { identity?: MachineIdentity; actions?: ReactNode }) => {
@@ -158,6 +162,8 @@ export const MachineLayout = ({
                 />
               ),
               status: identity.textBadge,
+              breadcrumbs: identity.breadcrumbs,
+              refresh: identity.refresh,
               labels: {
                 workspace: t('sections'),
                 viewer: t('console'),

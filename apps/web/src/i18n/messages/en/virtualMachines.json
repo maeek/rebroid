@@ -193,7 +193,6 @@
       "section": "Machines",
       "backToList": "Machines",
       "title": "{name}",
-      "description": "Libvirt facts and lifecycle for {host}.",
       "loadFailureTitle": "Could not load the machine",
       "loadFailureDescription": "The orchestrator did not answer. Try again.",
       "sections": {

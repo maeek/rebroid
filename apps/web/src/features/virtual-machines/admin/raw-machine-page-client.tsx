@@ -23,6 +23,7 @@ import { MutationButton } from '@/components/ui/mutation-button'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { useVirtualMachineActionRunner } from '@/hooks/use-virtual-machine-action-runner'
+import { useInventoryRefresh } from '@/hooks/use-router-refresh'
 import { formatBytes } from '@/lib/format-bytes'
 import {
   allPowerAbilities,
@@ -33,6 +34,7 @@ import { virtualMachineState } from '@/shared/model/machines/virtual-machine-sta
 import { virtualMachineListQueryKey } from '@/shared/model/virtual-machines/query-keys'
 import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/use-virtual-machine-events'
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
+import { PlatformPageRefreshButton } from '@/shared/ui/actions/platform-page-refresh-button'
 import { CodeViewer } from '@/shared/ui/code-viewer'
 import { DetailFields, loadingDetailFields, type DetailField } from '@/shared/ui/detail-fields'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
@@ -86,11 +88,13 @@ const Content = ({
   accounts: readonly VirtualMachineAccount[]
 }) => {
   const t = useTranslations('virtualMachines.admin')
+  const navigation = useTranslations('shell.navigation')
   const tMachine = useTranslations('virtualMachines.admin.machine')
   const tIdentity = useTranslations('virtualMachines.admin.machine.identity')
   const tXml = useTranslations('virtualMachines.admin.machine.xml')
   const tFirmware = useTranslations('virtualMachines.admin.machine.firmware')
   const locale = useLocale()
+  const refresh = useInventoryRefresh(detail)
   const runner = useVirtualMachineActionRunner()
   const ownership = useMachineOwnership(accounts)
   const [owning, setOwning] = useState<AdoptDialogMode | null>(null)
@@ -153,9 +157,21 @@ const Content = ({
 
   const header = (
     <CompactPageHeader
-      section={{ label: tMachine('section'), href: '/virtual-machines/machines' }}
+      section={{ label: navigation('groups.virtualMachines') }}
+      trail={[{ label: tMachine('section'), href: '/virtual-machines/machines' }]}
       title={machineTitle(machine)}
-      description={tMachine('description', { host: hostName(hosts, hostId) })}
+      badges={
+        <VirtualMachineStateBadge
+          state={virtualMachineState(machine, { inFlightShutdown: inFlight, stale: host.stale })}
+        />
+      }
+      breadcrumbRefresh={
+        <PlatformPageRefreshButton
+          isRefreshing={refresh.isRefreshing}
+          refreshResult={refresh.refreshResult}
+          onRefresh={refresh.onRefresh}
+        />
+      }
       actions={
         <>
           {quick ? (
@@ -346,11 +362,13 @@ export const RawMachinePageClient = ({
   requestId?: string
 }) => {
   const t = useTranslations('virtualMachines.admin.machine')
+  const navigation = useTranslations('shell.navigation')
   if (!detail) {
     return (
       <StandardPage className='gap-2'>
         <CompactPageHeader
-          section={{ label: t('section'), href: '/virtual-machines/machines' }}
+          section={{ label: navigation('groups.virtualMachines') }}
+          trail={[{ label: t('section'), href: '/virtual-machines/machines' }]}
           title={t('sections.identity')}
         />
         <PageContent>
