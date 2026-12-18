@@ -10,7 +10,7 @@ import { VirtualMachineEventsProvider } from '@/shared/model/virtual-machines/us
 import { readVirtualMachines } from '@/shared/model/virtual-machines/virtual-machine-cache'
 import { HostReadStatusNotices } from '@/shared/ui/machine-state/host-read-status-notices'
 import { PageLoadFailure } from '@/shared/ui/page/page-load-failure'
-import { VmInventoryPage } from '../grid/vm-inventory-page'
+import { useQueriesRefresh, VmInventoryPage } from '../grid/vm-inventory-page'
 import { AdoptMachineDialog, type AdoptDialogMode } from './adopt-machine-dialog'
 import { rawMachinePath, RawMachinesGrid } from './raw-machines-grid'
 import { ReleaseMachineDialog } from './release-machine-dialog'
@@ -19,6 +19,8 @@ import type { VirtualMachineList, VirtualMachineSummary } from '@/shared/contrac
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
 
 const emptyList: VirtualMachineList = { hosts: [], machines: [] }
+
+const refreshedQueries = [virtualMachineListQueryKey]
 
 const Content = ({
   list,
@@ -97,12 +99,13 @@ export const RawMachinesPageClient = ({
     staleTime: 60_000,
     refetchOnWindowFocus: false
   })
+  const refresh = useQueriesRefresh(refreshedQueries, list)
   return (
     <VmInventoryPage
       section={{ label: t('section') }}
       title={t('title')}
       description={t('description')}
-      refresh={false}
+      refresh={loading ? undefined : refresh}
     >
       {failed ? (
         <PageLoadFailure

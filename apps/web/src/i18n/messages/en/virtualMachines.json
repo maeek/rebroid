@@ -114,6 +114,9 @@
           "warning": "Warning",
           "tags": "Tags"
         },
+        "bulkName": "selected machines ({count, number})",
+        "startSelected": "Start ({count, number})",
+        "shutdownSelected": "Shut down ({count, number})",
         "yes": "Yes",
         "no": "No",
         "noValue": "None",

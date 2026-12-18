@@ -18,12 +18,15 @@ import {
 } from '@tabler/icons-react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
+import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { RowActionButton } from '@/components/ui/row-actions'
 import { Section } from '@/components/ui/section'
 import { formatBytes } from '@/lib/format-bytes'
 import { isVirtualMachineHostCurrent } from '@/shared/model/machines/machine-list-item'
 import {
+  isVirtualMachineOff,
+  isVirtualMachineRunning,
   allPowerAbilities,
   virtualMachinePowerActions,
   virtualMachineQuickAction
@@ -35,6 +38,7 @@ import { DataGridEmptyState } from '@/shared/ui/data-grid/data-grid-empty-state'
 import { dataGridFilterChips, DataGridFilterSelect } from '@/shared/ui/data-grid/data-grid-filter-select'
 import { DataGridWorkspace } from '@/shared/ui/data-grid/data-grid-workspace'
 import { useLocalGridSearch } from '@/shared/ui/data-grid/use-local-grid-search'
+import { useRowSelection } from '@/shared/ui/data-grid/use-row-selection'
 import { MachineIconTile } from '@/shared/ui/machine-icon/machine-icon'
 import { useVirtualMachineStateText } from '@/shared/ui/machine-state/virtual-machine-state-badge'
 import { ResourceLink } from '@/shared/ui/resource-link'
@@ -215,6 +219,40 @@ export const RawMachinesGrid = ({
     return machine.state === 'unknown' ? t('menu.stateUnknown') : null
   }
 
+  const rowId = (machine: VirtualMachineSummary) => `${machine.hostId}/${machine.uuid}`
+  // Select from the rows on screen: a machine hidden by search or filters leaves the selection.
+  const { selectedIds, setSelectedIds, deselect } = useRowSelection(
+    useMemo(() => sorted.map(machine => ({ id: rowId(machine) })), [sorted])
+  )
+  const selected = sorted.filter(machine => selectedIds.has(rowId(machine)))
+  const onCurrentHost = (machine: VirtualMachineSummary) =>
+    isVirtualMachineHostCurrent(hosts.find(host => host.hostId === machine.hostId))
+  const startable = selected.filter(machine => onCurrentHost(machine) && isVirtualMachineOff(machine.state))
+  const shutdownable = selected.filter(machine => onCurrentHost(machine) && isVirtualMachineRunning(machine.state))
+  const [bulkRunning, setBulkRunning] = useState(false)
+  const [confirmingBulk, setConfirmingBulk] = useState<VirtualMachineSummary[] | null>(null)
+  const runBulk = async (action: 'start' | 'shutdown', targets: VirtualMachineSummary[]) => {
+    if (targets.length === 0 || bulkRunning) return
+    setBulkRunning(true)
+    try {
+      const results = await Promise.allSettled(targets.map(machine => runner.run(machine, action)))
+      // The runner toasts each failure; the machines that succeeded leave the selection.
+      deselect(
+        new Set(
+          targets
+            .filter((_, index) => {
+              const result = results[index]
+              return result.status === 'fulfilled' && result.value.ok
+            })
+            .map(rowId)
+        )
+      )
+    } finally {
+      setBulkRunning(false)
+    }
+  }
+  const bulkName = tGrid('bulkName', { count: confirmingBulk?.length ?? 0 })
+
   const rawActions = (machine: VirtualMachineSummary) => {
     const actions = virtualMachinePowerActions(machine.state, allPowerAbilities, {
       inFlightShutdown: runner.shutdownInFlight(machine)
@@ -387,6 +425,33 @@ export const RawMachinesGrid = ({
           onSubmit: setSearch
         }}
         disabled={loading}
+        selection={{
+          count: selected.length,
+          actions: (
+            <>
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                disabled={bulkRunning || startable.length === 0}
+                onClick={() => void runBulk('start', startable)}
+              >
+                <IconPlayerPlay className='size-4' />
+                {tGrid('startSelected', { count: startable.length })}
+              </Button>
+              <Button
+                type='button'
+                size='sm'
+                variant='outline'
+                disabled={bulkRunning || shutdownable.length === 0}
+                onClick={() => setConfirmingBulk(shutdownable)}
+              >
+                <IconPower className='size-4' />
+                {tGrid('shutdownSelected', { count: shutdownable.length })}
+              </Button>
+            </>
+          )
+        }}
         filter={{
           title: tGrid('filterTitle'),
           content: (
@@ -467,6 +532,11 @@ export const RawMachinesGrid = ({
           minWidth='64rem'
           rowActivation={{ getLabel: machine => tGrid('rowOpen', { name: machine.name }), onActivate: onOpen }}
           unfilteredCount={machines.length}
+          selection={{
+            disabled: loading || bulkRunning,
+            selectedIds,
+            onSelectedIdsChange: setSelectedIds
+          }}
           emptyState={
             <DataGridEmptyState
               artwork='inventory'
@@ -493,8 +563,27 @@ export const RawMachinesGrid = ({
             const reason = unavailableReason(machine)
             const busy = runner.pending(machine) !== undefined || reason !== null
             const actions = rawActions(machine)
+            const bulk = selectedIds.has(rowId(machine)) && selected.length > 1
             return (
               <>
+                {bulk ? (
+                  <>
+                    <ContextMenuItem
+                      disabled={bulkRunning || startable.length === 0}
+                      onSelect={() => void runBulk('start', startable)}
+                    >
+                      <IconPlayerPlay className='size-4' />
+                      {tGrid('startSelected', { count: startable.length })}
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      disabled={bulkRunning || shutdownable.length === 0}
+                      onSelect={() => setConfirmingBulk(shutdownable)}
+                    >
+                      <IconPower className='size-4' />
+                      {tGrid('shutdownSelected', { count: shutdownable.length })}
+                    </ContextMenuItem>
+                  </>
+                ) : null}
                 {reason ? (
                   <ContextMenuItem
                     disabled
@@ -556,6 +645,17 @@ export const RawMachinesGrid = ({
           }}
         />
       </DataGridWorkspace>
+      <ConfirmVirtualMachineActionDialog
+        action={confirmingBulk ? 'shutdown' : null}
+        machineName={bulkName}
+        pending={bulkRunning}
+        onOpenChange={open => {
+          if (!open) setConfirmingBulk(null)
+        }}
+        onConfirm={() => {
+          if (confirmingBulk) void runBulk('shutdown', confirmingBulk).then(() => setConfirmingBulk(null))
+        }}
+      />
       <ConfirmVirtualMachineActionDialog
         action={confirming?.action ?? null}
         machineName={confirming ? machineTitle(confirming.machine) : ''}

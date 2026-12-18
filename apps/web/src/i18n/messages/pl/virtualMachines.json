@@ -114,6 +114,9 @@
           "warning": "Ostrzeżenie",
           "tags": "Tagi"
         },
+        "bulkName": "wybrane maszyny ({count, number})",
+        "startSelected": "Uruchom ({count, number})",
+        "shutdownSelected": "Zamknij system ({count, number})",
         "yes": "Tak",
         "no": "Nie",
         "noValue": "Brak",

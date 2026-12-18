@@ -10,6 +10,7 @@ import {
 } from '@/server/orchestrator/virtual-machines/actions/adoption-actions'
 import {
   forceOffVirtualMachineAction,
+  shutdownVirtualMachineAction,
   startVirtualMachineAction
 } from '@/server/orchestrator/virtual-machines/actions/machine-actions'
 import { actionError, actionOk } from '@/shared/actions/action-result'
@@ -319,6 +320,39 @@ describe('lifecycle from the list', () => {
     renderPage()
     fireEvent.click(within(row('legacy-bsd')).getByRole('button', { name: 'Start legacy-bsd' }))
     await waitFor(() => expect(startVirtualMachineAction).toHaveBeenCalledWith('local', bsd.uuid))
+  })
+
+  it('opens the row menu on a stale host with the actions disabled and the reason shown', async () => {
+    renderPage()
+    fireEvent.contextMenu(row('db-debian'))
+    expect(await screen.findByText(/host is not connected/i)).toBeVisible()
+    expect(screen.getByRole('menuitem', { name: 'Shut down' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('menuitem', { name: 'Open raw page' })).toBeVisible()
+  })
+
+  it('asks before shutting a machine down from its row', async () => {
+    vi.mocked(shutdownVirtualMachineAction).mockResolvedValue(
+      actionOk({ host: previewList.hosts[0], machine: { ...build, state: 'running' as const } })
+    )
+    renderPage()
+    fireEvent.click(within(row('build-ubuntu')).getByRole('button', { name: 'Shut down build-ubuntu' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Shut down Build server?' })
+    expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Shut down' }))
+    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
+  })
+
+  it('shuts selected machines down in bulk after confirming', async () => {
+    vi.mocked(shutdownVirtualMachineAction).mockResolvedValue(
+      actionOk({ host: previewList.hosts[0], machine: { ...build, state: 'running' as const } })
+    )
+    renderPage()
+    fireEvent.click(within(row('build-ubuntu')).getByRole('checkbox', { name: 'Select row' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Shut down (1)' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(shutdownVirtualMachineAction).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Shut down' }))
+    await waitFor(() => expect(shutdownVirtualMachineAction).toHaveBeenCalledWith('local', build.uuid))
   })
 
   it('asks before forcing a machine off', async () => {
