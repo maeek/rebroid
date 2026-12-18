@@ -115,6 +115,7 @@
     "console_setup_required": "The machine needs console setup before its console can open.",
     "console_restart_required": "Console setup applies at the machine's next start.",
     "console_unreachable": "The console could not be reached on the host.",
+    "definition_conflict": "The machine changed since you loaded it. Reload its hardware and apply your changes again.",
     "console_session_limit": "The machine has reached its limit of open consoles.",
     "console_forwarding_refused": "The host refused to forward the console connection.",
     "host_unavailable": "The host is unavailable.",

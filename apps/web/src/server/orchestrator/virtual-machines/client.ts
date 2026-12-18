@@ -1,7 +1,9 @@
 import { runtimeQuotaHeaderValues } from '@rebroid/core/android/runtime-quota'
 import 'server-only'
+import { PublicActionError } from '@/server/errors/public-action-error'
+import { groupDefinitionErrors } from '@/shared/model/virtual-machines/machine-definition-errors'
 import { encodePathSegment } from '../path-segment'
-import { emptyRequest, jsonRequest, jsonRequestVoid, request, requestVoid } from '../request'
+import { emptyRequest, jsonRequest, jsonRequestVoid, OrchestratorRequestError, request, requestVoid } from '../request'
 import { virtualMachineCallerHeaders, type VirtualMachineCaller } from './caller'
 import {
   consoleSessionMintSchema,
@@ -15,6 +17,8 @@ import {
   machineActionResponseSchema,
   machineAnnotationSchema,
   machineConsoleInfoSchema,
+  machineDefinitionSchema,
+  machineDefinitionUpdateSchema,
   machineDetailResponseSchema,
   machineListSchema,
   machineXmlSchema,
@@ -32,6 +36,7 @@ import type {
   CreateStoragePoolInput,
   UpdateRemoteHostInput,
   VirtualMachineConsoleSessionMint,
+  VirtualMachineDefinitionChange,
   VirtualMachineKeyboardLayout,
   VirtualMachineLifecycleAction,
   VirtualMachineMetadataInput,
@@ -67,6 +72,40 @@ export const orchestratorVirtualMachinesClient = {
 
   getMachineXml(caller: VirtualMachineCaller, hostId: string, uuid: string) {
     return emptyRequest(`${machinePath(hostId, uuid)}/xml`, machineXmlSchema, scoped(caller))
+  },
+
+  /** The stored definition for the hardware editor: resources, devices and the revision a change must send back. */
+  getDefinition(caller: VirtualMachineCaller, hostId: string, uuid: string) {
+    return emptyRequest(`${machinePath(hostId, uuid)}/definition`, machineDefinitionSchema, scoped(caller))
+  },
+
+  /**
+   * Applies a definition change in one redefinition. A stale revision is a 409. The refused parts of an invalid
+   * change come back as a 422 `PublicActionError` whose `fieldErrors` are keyed by `definitionErrorKey`.
+   */
+  async updateDefinition(
+    caller: VirtualMachineCaller,
+    hostId: string,
+    uuid: string,
+    change: VirtualMachineDefinitionChange
+  ) {
+    try {
+      return await jsonRequest(
+        `${machinePath(hostId, uuid)}/definition`,
+        'PATCH',
+        change,
+        machineDefinitionUpdateSchema,
+        { headers: virtualMachineCallerHeaders(caller) }
+      )
+    } catch (error) {
+      const refused = error instanceof OrchestratorRequestError ? error.details?.definitionErrors : undefined
+      if (!refused) throw error
+      throw new PublicActionError('Some of the hardware changes were refused.', {
+        code: 'validation',
+        status: 422,
+        fieldErrors: groupDefinitionErrors(refused)
+      })
+    }
   },
 
   /** A single-use token for the live stream, valid for the caller's scope. */

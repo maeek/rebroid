@@ -250,6 +250,7 @@
       "resume": "Resume virtual machine",
       "autostart": "Change virtual machine autostart",
       "console_setup": "Set up virtual machine console",
+      "edit_definition": "Edit virtual machine hardware",
       "stop": "Stop virtual machine",
       "define": "Define virtual machine",
       "undefine": "Undefine virtual machine",

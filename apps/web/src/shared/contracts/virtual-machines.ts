@@ -16,6 +16,31 @@ export type VirtualMachineDetailRead = {
   console: VirtualMachineConsoleInfo
 }
 export type VirtualMachineXml = OrchestratorApiSchemas['MachineXmlResponseDto']
+/** A machine's stored definition for the hardware editor: resources, devices and the revision to send back. */
+export type VirtualMachineDefinition = OrchestratorApiSchemas['MachineDefinitionDto']
+/** @public */
+export type VirtualMachineDefinitionDevice = OrchestratorApiSchemas['MachineDefinitionDeviceDto']
+/** What an applied definition change returns: the definition read again, and when it takes effect. */
+export type VirtualMachineDefinitionUpdate = OrchestratorApiSchemas['MachineDefinitionUpdateResponseDto']
+export type VirtualMachineDefinitionChange = OrchestratorApiSchemas['UpdateMachineDefinitionDto']
+/** @public */
+export type VirtualMachineDefinitionOperation = OrchestratorApiSchemas['MachineDeviceOperationDto']
+/**
+ * Why a part of a definition change was refused.
+ * @public
+ */
+export type VirtualMachineDefinitionErrorCode =
+  | 'required'
+  | 'invalid'
+  | 'duplicate'
+  | 'immutable'
+  | 'unsupported'
+  | 'not_found'
+  | 'limit'
+  | 'xml_invalid'
+  | 'kind_changed'
+  | 'id_changed'
+  | 'rejected'
 
 export type VirtualMachineHost = OrchestratorApiSchemas['HostDto']
 export type VirtualMachineHostResources = OrchestratorApiSchemas['HostResourcesDto']

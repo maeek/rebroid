@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
+  HttpException,
   Inject,
   Injectable,
   Logger,
@@ -58,7 +59,7 @@ const isQuotaRefusal = (error: unknown) =>
 
 const failureOf = (error: unknown) => {
   if (error instanceof LibvirtAdapterError) return error.kind;
-  if (error instanceof ConflictException) {
+  if (error instanceof HttpException) {
     const code = (error.getResponse() as { code?: unknown }).code;
     if (typeof code === 'string') return code;
   }

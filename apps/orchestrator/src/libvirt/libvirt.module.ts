@@ -12,6 +12,7 @@ import { LIBVIRT_CONSOLE } from './contracts/libvirt-console.port';
 import { LIBVIRT_HOSTS } from './contracts/libvirt-hosts.port';
 import { LIBVIRT_INVENTORY_EVENTS } from './contracts/libvirt-inventory-events.port';
 import { LIBVIRT_INVENTORY } from './contracts/libvirt-inventory.port';
+import { LIBVIRT_MACHINE_DEFINITION } from './contracts/libvirt-machine-definition';
 import { LIBVIRT_MACHINE_LIFECYCLE } from './contracts/libvirt-machine-lifecycle.port';
 import { LIBVIRT_STORAGE_POOL_LIFECYCLE } from './contracts/libvirt-storage-pool-lifecycle.port';
 import { LIBVIRT_NETWORK_LIFECYCLE } from './contracts/libvirt-network-lifecycle.port';
@@ -22,6 +23,7 @@ import { HostKeyPins } from './hosts/host-key-pins';
 import { HostPrivateKeys } from './hosts/host-private-keys';
 import { LibvirtHostRegistry } from './hosts/libvirt-host-registry.service';
 import { LibvirtInventoryService } from './inventory/libvirt-inventory.service';
+import { LibvirtMachineDefinitionService } from './definition/libvirt-machine-definition.service';
 import { LibvirtMachineLifecycleService } from './lifecycle/libvirt-machine-lifecycle.service';
 import { LibvirtStoragePoolLifecycleService } from './lifecycle/libvirt-storage-pool-lifecycle.service';
 import { LibvirtNetworkLifecycleService } from './lifecycle/libvirt-network-lifecycle.service';
@@ -57,6 +59,11 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     {
       provide: LIBVIRT_MACHINE_LIFECYCLE,
       useExisting: LibvirtMachineLifecycleService,
+    },
+    LibvirtMachineDefinitionService,
+    {
+      provide: LIBVIRT_MACHINE_DEFINITION,
+      useExisting: LibvirtMachineDefinitionService,
     },
     LibvirtStoragePoolLifecycleService,
     {
@@ -105,6 +112,7 @@ import { LibvirtPersistenceModule } from './persistence/libvirt-persistence.modu
     LIBVIRT_HOSTS,
     LIBVIRT_INVENTORY,
     LIBVIRT_INVENTORY_EVENTS,
+    LIBVIRT_MACHINE_DEFINITION,
     LIBVIRT_MACHINE_LIFECYCLE,
     LIBVIRT_STORAGE_POOL_LIFECYCLE,
     LIBVIRT_NETWORK_LIFECYCLE,

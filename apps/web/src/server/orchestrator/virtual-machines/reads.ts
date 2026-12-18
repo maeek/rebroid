@@ -43,6 +43,12 @@ export const readMachineXml = async (hostIdParam: string, uuidParam: string) => 
   return client.getMachineXml(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
 }
 
+/** The stored definition for the hardware editor. Only for accounts that may view backend details. */
+export const readMachineDefinition = async (hostIdParam: string, uuidParam: string) => {
+  const { caller } = await authorizeVirtualMachines('viewBackendDetails')
+  return client.getDefinition(caller, hostId(hostIdParam), uuid(uuidParam, 'Invalid machine.'))
+}
+
 export const readHosts = async () => {
   await authorizeVirtualMachines('admin')
   return client.listHosts()

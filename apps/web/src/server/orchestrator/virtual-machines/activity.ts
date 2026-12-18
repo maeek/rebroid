@@ -17,6 +17,7 @@ const activityActions = [
   'resume',
   'autostart',
   'console-setup',
+  'edit-definition',
   'stop',
   'define',
   'undefine',

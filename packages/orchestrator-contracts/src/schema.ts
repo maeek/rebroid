@@ -3788,6 +3788,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/definition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A machine’s stored definition for the hardware editor: CPU and memory, and its disks, network interfaces and graphics with typed fields and their XML. Never includes console passwords. Not found when the machine is outside the caller’s scope. */
+        get: operations["MachineDefinitionController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changes CPU, memory and devices in one redefinition of the stored definition, or changes nothing. A running machine is never restarted and gets the change at its next start. Only for the `all` scope; not found outside the caller’s scope; 409 `definition_conflict` when `expectedRevision` is stale or a restore is running; 422 `definition_invalid` with `errors` (`deviceId`, `field`, `code`) for the refused parts, or `unsupported` for a transient machine. */
+        patch: operations["MachineDefinitionController_patch"];
+        trace?: never;
+    };
     "/api/v1/virtual-machines/hosts/{hostId}/machines/{uuid}/console": {
         parameters: {
             query?: never;
@@ -7243,7 +7261,7 @@ export interface components {
             /** @example 409 */
             statusCode: number;
             /** @enum {string} */
-            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
+            code: "validation" | "unauthenticated" | "forbidden" | "not_found" | "method_not_allowed" | "conflict" | "payload_too_large" | "rate_limited" | "bad_request" | "upstream_error" | "unavailable" | "upstream_timeout" | "internal" | "application_busy" | "application_removing" | "application_not_running" | "application_state_changed" | "application_name_taken" | "application_image_forbidden" | "application_container_args_forbidden" | "apk_unavailable" | "apk_blocked" | "apk_package_unavailable" | "open_app_quota_exceeded" | "runtime_file_exists" | "runtime_file_scope" | "network_egress_forbidden" | "control_rejected" | "control_not_dispatched" | "control_outcome_unknown" | "container_engine_unavailable" | "display_sidecar_unavailable" | "display_sidecar_invalid_response" | "volume_helper_unavailable" | "external_adb_already_registered" | "external_adb_attachment_changed" | "external_adb_attempt_conflict" | "external_adb_broker_outdated" | "external_adb_broker_unavailable" | "external_adb_endpoint_forbidden" | "external_desktop_unavailable" | "external_device_trust_disabled" | "feature_disabled" | "feature_unsupported" | "feature_read_only" | "feature_revision_conflict" | "feature_dependency_conflict" | "unknown_feature" | "workflow_inputs_changed" | "webhook_workflow_changed" | "webhook_method_not_allowed" | "webhook_key_unavailable" | "restore_in_progress" | "backup_in_progress" | "backup_file_invalid" | "backup_helper_unavailable" | "backup_setup_ineligible" | "insufficient_space" | "restore_preflight_unavailable" | "restore_requires_supervisor" | "egress_gateway_in_use" | "egress_gateways_in_use" | "open_machine_quota_exceeded" | "scope_forbidden" | "console_unavailable_state" | "console_setup_required" | "console_restart_required" | "console_unreachable" | "console_session_limit" | "console_forwarding_refused" | "definition_invalid" | "definition_conflict" | "invalid_state" | "unsupported" | "connection_lost" | "timeout" | "host_unavailable" | "denied" | "failed" | "host_key_unavailable";
             /** @example Wait for the current start to finish. */
             message: string;
             /**
@@ -7400,6 +7418,78 @@ export interface components {
             host: components["schemas"]["HostReadStatusDto"];
             /** @description The domain XML without secrets such as console passwords. */
             xml: string;
+        };
+        MachineDefinitionResourcesDto: {
+            vcpus: number | null;
+            memoryMiB: number | null;
+        };
+        MachineDefinitionDeviceDto: {
+            /** @description Stable while the device keeps its identity: `disk:<target>`, `interface:<mac>` or `graphics:<index>`. */
+            id: string;
+            /** @enum {string} */
+            kind: "disk" | "interface" | "graphics";
+            /** @description One line that names the device. */
+            summary: string;
+            /** @description The device’s typed fields; all of its kind’s fields are present, null where they do not apply. Disk: `device`, `target`, `bus`, `format`, `sourceType` (`file`, `volume`, `none`, `other`), `file`, `pool`, `volume`, `readOnly`. Interface: `mac`, `sourceType` (`network`, `bridge`, `other`), `network`, `bridge`, `model`. Graphics: `type` (`vnc`, `spice`), `listen` (`address`, `socket`, `none`, `other`), `address`, `port` (null: automatic). `other` is read-only. */
+            fields: {
+                [key: string]: (string | number | boolean) | null;
+            };
+            /** @description The device’s own XML fragment, without a console password. */
+            xml: string;
+        };
+        MachineDefinitionDto: {
+            /** @description A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it. */
+            revision: string;
+            resources: components["schemas"]["MachineDefinitionResourcesDto"];
+            devices: components["schemas"]["MachineDefinitionDeviceDto"][];
+            /** @description False for a transient machine, which has no stored definition to edit. */
+            persistent: boolean;
+            /** @description Whether the machine runs now. */
+            running: boolean;
+        };
+        MachineDefinitionUpdateResponseDto: {
+            /**
+             * @description `next-start`: the machine runs and gets the change at its next start; Rebroid never restarts it. `already`: the machine is shut off or nothing changed.
+             * @enum {string}
+             */
+            appliesAt: "next-start" | "already";
+            /** @description A hash of the stored definition. Send it back as `expectedRevision`; any change to the definition changes it. */
+            revision: string;
+            resources: components["schemas"]["MachineDefinitionResourcesDto"];
+            devices: components["schemas"]["MachineDefinitionDeviceDto"][];
+            /** @description False for a transient machine, which has no stored definition to edit. */
+            persistent: boolean;
+            /** @description Whether the machine runs now. */
+            running: boolean;
+        };
+        MachineDefinitionResourcesInputDto: {
+            /** @description From 1 to 512. */
+            vcpus: number;
+            /** @description From 16 to 4194304 MiB. */
+            memoryMiB: number;
+        };
+        MachineDeviceOperationDto: {
+            /** @enum {string} */
+            op: "add" | "update" | "remove";
+            /** @description The id of the device to `update` or `remove`, as read. For `add`: a name for the draft that errors refer to (`new:<index>` without one). */
+            id?: string;
+            /**
+             * @description The kind of the device to `add`.
+             * @enum {string}
+             */
+            kind?: "disk" | "interface" | "graphics";
+            /** @description The fields to set. An `update` changes only the fields it names; an `add` starts from the kind’s defaults. The id field (disk `target`, interface `mac`) is set when adding and cannot change. */
+            fields?: {
+                [key: string]: (string | number | boolean) | null;
+            };
+            /** @description The device’s whole XML fragment, instead of `fields`. It must keep the device’s kind and id. */
+            xml?: string;
+        };
+        UpdateMachineDefinitionDto: {
+            /** @description The `revision` of the definition the change is based on. */
+            expectedRevision: string;
+            resources?: components["schemas"]["MachineDefinitionResourcesInputDto"];
+            devices: components["schemas"]["MachineDeviceOperationDto"][];
         };
         DhcpRangeDto: {
             start: string;
@@ -15077,6 +15167,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineActionResponseDto"];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_get: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDefinitionDto"];
+                };
+            };
+        };
+    };
+    MachineDefinitionController_patch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The calling user, set by the trusted web service. */
+                "x-rebroid-vm-user": string;
+                /** @description all (administrators) or owner. Without it the caller sees only machines it owns. */
+                "x-rebroid-vm-scope"?: "all" | "owner";
+            };
+            path: {
+                hostId: string;
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMachineDefinitionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineDefinitionUpdateResponseDto"];
                 };
             };
         };

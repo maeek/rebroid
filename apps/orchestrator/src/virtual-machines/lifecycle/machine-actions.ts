@@ -21,7 +21,8 @@ export type MachinePowerAction = (typeof machinePowerActions)[number];
  * Everything the lifecycle service does to a machine.
  * @public
  */
-export type MachineAction = MachinePowerAction | 'autostart' | 'console-setup';
+export type MachineAction =
+  MachinePowerAction | 'autostart' | 'console-setup' | 'edit-definition';
 
 /**
  * Who asked for an action: the calling user, or a scheduled task by its name.
@@ -80,7 +81,7 @@ export interface MachineActionHandle {
     outcome:
       | {
           ok: true;
-          /** For `console-setup`: when the change takes effect. */
+          /** For `console-setup` and `edit-definition`: when the change takes effect. */
           appliesAt?: ConsoleSetupAppliesAt;
         }
       | { ok: false; error: unknown },

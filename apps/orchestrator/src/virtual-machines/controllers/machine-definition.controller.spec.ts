@@ -1,0 +1,292 @@
+import { Logger, ValidationPipe } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import {
+  FastifyAdapter,
+  type NestFastifyApplication,
+} from '@nestjs/platform-fastify';
+import { Test } from '@nestjs/testing';
+import { FeatureFlagsGuard } from '../../feature-flags/feature-flags.guard';
+import { FeatureFlagsService } from '../../feature-flags/feature-flags.service';
+import { LibvirtAdapterError } from '../../libvirt/contracts/libvirt-error';
+import { InMemoryLibvirt } from '../../libvirt/testing/in-memory-libvirt';
+import { seedHosts } from '../../libvirt/testing/inventory-seed';
+import { MachineDefinitionService } from '../definition/machine-definition.service';
+import type {
+  MachineActionJournal,
+  MachineActionRecord,
+} from '../lifecycle/machine-actions';
+import {
+  lifecycleMachines as machines,
+  openLifecycleWorld,
+} from '../testing/lifecycle-world';
+import { MachineDefinitionController } from './machine-definition.controller';
+
+const [seedA, seedB] = seedHosts(['a', 'b']);
+
+const admin = { 'x-rebroid-vm-user': 'admin', 'x-rebroid-vm-scope': 'all' };
+const alice = { 'x-rebroid-vm-user': 'alice', 'x-rebroid-vm-scope': 'owner' };
+const bob = { 'x-rebroid-vm-user': 'bob', 'x-rebroid-vm-scope': 'owner' };
+
+const url = (ref: { hostId: string; uuid: string }) =>
+  `/virtual-machines/hosts/${ref.hostId}/machines/${ref.uuid}/definition`;
+
+describe('machine definition routes', () => {
+  let server: NestFastifyApplication;
+  let world: Awaited<ReturnType<typeof openLifecycleWorld>>;
+  let fake: InMemoryLibvirt;
+  const records: { record: MachineActionRecord; ok: boolean }[] = [];
+
+  beforeAll(() => {
+    Logger.overrideLogger(false);
+  });
+
+  beforeEach(async () => {
+    records.length = 0;
+    const journal: MachineActionJournal = {
+      begin: (record) => ({
+        finish: (outcome) => records.push({ record, ok: outcome.ok }),
+      }),
+    };
+    fake = new InMemoryLibvirt([
+      { id: 'a', seed: seedA },
+      { id: 'b', seed: seedB },
+    ]);
+    world = await openLifecycleWorld(fake, journal);
+    const service = new MachineDefinitionService(
+      fake.definitionPort,
+      world.lifecycle,
+      world.model,
+    );
+    const module = await Test.createTestingModule({
+      controllers: [MachineDefinitionController],
+      providers: [
+        { provide: MachineDefinitionService, useValue: service },
+        {
+          provide: FeatureFlagsService,
+          useValue: { assertEnabled: () => undefined },
+        },
+      ],
+    }).compile();
+    server = module.createNestApplication<NestFastifyApplication>(
+      new FastifyAdapter(),
+    );
+    server.useGlobalGuards(
+      new FeatureFlagsGuard(new Reflector(), module.get(FeatureFlagsService)),
+    );
+    server.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+        whitelist: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
+    await server.init();
+    await server.getHttpAdapter().getInstance().ready();
+  });
+
+  afterEach(async () => {
+    await server.close();
+    await world.close();
+  });
+
+  const get = (
+    ref: { hostId: string; uuid: string },
+    headers: Record<string, string> = admin,
+  ) => server.inject({ method: 'GET', url: url(ref), headers });
+
+  const patch = (
+    ref: { hostId: string; uuid: string },
+    payload: unknown,
+    headers: Record<string, string> = admin,
+  ) =>
+    server.inject({
+      method: 'PATCH',
+      url: url(ref),
+      headers,
+      payload: payload as object,
+    });
+
+  it('reads resources and devices without the console password', async () => {
+    const response = await get(machines.web);
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body).toMatchObject({
+      resources: { vcpus: 2, memoryMiB: 1024 },
+      persistent: true,
+      running: true,
+    });
+    expect(body.revision).toMatch(/^[0-9a-f]{64}$/);
+    expect(body.devices.map((device: { id: string }) => device.id)).toEqual([
+      'disk:vda',
+      'disk:sda',
+      expect.stringMatching(/^interface:/),
+      'graphics:0',
+    ]);
+    expect(JSON.stringify(body)).not.toContain('console-secret');
+  });
+
+  it('lets an owner read their machine and hides another’s', async () => {
+    expect((await get(machines.web, alice)).statusCode).toBe(200);
+    expect((await get(machines.web, bob)).statusCode).toBe(404);
+  });
+
+  it('applies a change to a shut off machine at once and returns the new definition', async () => {
+    const before = (await get(machines.db)).json();
+
+    const response = await patch(machines.db, {
+      expectedRevision: before.revision,
+      resources: { vcpus: 6, memoryMiB: 8192 },
+      devices: [
+        { op: 'update', id: 'disk:vda', fields: { bus: 'sata' } },
+        {
+          op: 'add',
+          id: 'draft',
+          kind: 'disk',
+          fields: { target: 'vdb', file: '/images/extra.qcow2' },
+        },
+      ],
+    });
+
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.appliesAt).toBe('already');
+    expect(body.revision).not.toBe(before.revision);
+    expect(body.resources).toEqual({ vcpus: 6, memoryMiB: 8192 });
+    expect(body.devices.map((device: { id: string }) => device.id)).toEqual([
+      'disk:vda',
+      'disk:vdb',
+    ]);
+    expect(body.devices[0].fields.bus).toBe('sata');
+    // The inventory follows the edit.
+    await expect(
+      world.model.getMachine({ userId: 'admin', scope: 'all' }, machines.db),
+    ).resolves.toMatchObject({
+      machine: { vcpus: 6, disks: [{ target: 'vda', bus: 'sata' }, {}] },
+    });
+    expect(records).toEqual([
+      expect.objectContaining({
+        ok: true,
+        record: expect.objectContaining({ action: 'edit-definition' }),
+      }),
+    ]);
+  });
+
+  it('tells a running machine the change comes at its next start', async () => {
+    const before = (await get(machines.web)).json();
+
+    const response = await patch(machines.web, {
+      expectedRevision: before.revision,
+      devices: [{ op: 'remove', id: 'disk:sda' }],
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().appliesAt).toBe('next-start');
+    // The running machine keeps what it runs with.
+    await expect(
+      world.model.getMachine({ userId: 'admin', scope: 'all' }, machines.web),
+    ).resolves.toMatchObject({ machine: { disks: [{}, {}] } });
+  });
+
+  it('answers a stale revision with 409', async () => {
+    const before = (await get(machines.db)).json();
+    await patch(machines.db, {
+      expectedRevision: before.revision,
+      resources: { vcpus: 2, memoryMiB: 512 },
+      devices: [],
+    });
+
+    const response = await patch(machines.db, {
+      expectedRevision: before.revision,
+      resources: { vcpus: 3, memoryMiB: 512 },
+      devices: [],
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json()).toMatchObject({ code: 'definition_conflict' });
+    expect(records.map(({ ok }) => ok)).toEqual([true, false]);
+  });
+
+  it('answers refused parts with 422 and changes nothing', async () => {
+    const before = (await get(machines.db)).json();
+
+    const response = await patch(machines.db, {
+      expectedRevision: before.revision,
+      resources: { vcpus: 0, memoryMiB: 512 },
+      devices: [
+        {
+          op: 'add',
+          id: 'd1',
+          kind: 'disk',
+          fields: { target: 'vda', file: '/x' },
+        },
+        { op: 'update', id: 'disk:vda', xml: '<interface/>' },
+      ],
+    });
+
+    expect(response.statusCode).toBe(422);
+    expect(response.json()).toMatchObject({
+      code: 'definition_invalid',
+      errors: expect.arrayContaining([
+        { deviceId: null, field: 'vcpus', code: 'invalid' },
+      ]),
+    });
+    expect((await get(machines.db)).json().revision).toBe(before.revision);
+  });
+
+  it('reports every refused device in one answer', async () => {
+    const before = (await get(machines.db)).json();
+
+    const response = await patch(machines.db, {
+      expectedRevision: before.revision,
+      devices: [
+        {
+          op: 'add',
+          id: 'd1',
+          kind: 'disk',
+          fields: { target: 'vda', file: '/x' },
+        },
+        { op: 'update', id: 'disk:vda', xml: '<interface/>' },
+        { op: 'remove', id: 'disk:nope' },
+      ],
+    });
+
+    expect(response.json().errors).toEqual(
+      expect.arrayContaining([
+        { deviceId: 'disk:vda', field: 'xml', code: 'kind_changed' },
+        { deviceId: 'disk:nope', field: null, code: 'not_found' },
+      ]),
+    );
+  });
+
+  it('refuses owners, other callers’ machines and malformed bodies', async () => {
+    const before = (await get(machines.db)).json();
+    const change = { expectedRevision: before.revision, devices: [] };
+
+    const owner = await patch(machines.db, change, alice);
+    const foreign = await patch(machines.db, change, bob);
+    const malformed = await patch(machines.db, { devices: [] });
+    const unknownOp = await patch(machines.db, {
+      expectedRevision: before.revision,
+      devices: [{ op: 'explode' }],
+    });
+
+    expect(owner.statusCode).toBe(403);
+    expect(owner.json()).toMatchObject({ code: 'scope_forbidden' });
+    expect(foreign.statusCode).toBe(404);
+    expect(malformed.statusCode).toBe(400);
+    expect(unknownOp.statusCode).toBe(400);
+  });
+
+  it('answers a host that cannot be reached with 503', async () => {
+    const before = (await get(machines.db)).json();
+    fake.failNext('applyDefinition', new LibvirtAdapterError('ConnectionLost'));
+
+    const response = await patch(machines.db, {
+      expectedRevision: before.revision,
+      devices: [],
+    });
+
+    expect(response.statusCode).toBe(503);
+  });
+});

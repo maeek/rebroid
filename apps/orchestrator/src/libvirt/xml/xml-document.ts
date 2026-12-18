@@ -41,10 +41,26 @@ export class XmlDocument {
     return element;
   }
 
+  /** A copy of an element of another document, not in this tree yet. */
+  importElement(element: Element): Element {
+    return this.document.importNode(element, true) as Element;
+  }
+
   serialize(): string {
     return new XMLSerializer().serializeToString(this.document);
   }
 }
+
+/** One element as XML text, indented relative to its own position. */
+export const serializeElement = (element: Element): string => {
+  const text = new XMLSerializer().serializeToString(element);
+  const previous = element.previousSibling;
+  const before = previous?.nodeType === 3 ? (previous.nodeValue ?? '') : '';
+  const lineStart = before.lastIndexOf('\n');
+  const indent = lineStart === -1 ? '' : before.slice(lineStart + 1);
+  if (indent.trim() !== '' || indent === '') return text;
+  return text.split(`\n${indent}`).join('\n');
+};
 
 /**
  * Parses XML from a libvirt daemon or a person. A document type declaration is

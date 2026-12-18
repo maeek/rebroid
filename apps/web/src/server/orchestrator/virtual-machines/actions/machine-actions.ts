@@ -14,6 +14,8 @@ import type {
   VirtualMachineAnnotation,
   VirtualMachineConsoleSettings,
   VirtualMachineConsoleSetupResult,
+  VirtualMachineDefinitionChange,
+  VirtualMachineDefinitionUpdate,
   VirtualMachineLifecycleAction,
   VirtualMachineMetadataInput
 } from '@/shared/contracts/virtual-machines'
@@ -32,6 +34,27 @@ const metadataInput = target.extend({
     })
     .partial()
     .refine(details => Object.keys(details).length > 0)
+})
+const definitionFields = z.record(
+  z.string().max(40),
+  z.union([z.string().max(4096), z.number(), z.boolean(), z.null()])
+)
+const definitionInput = target.extend({
+  change: z.strictObject({
+    expectedRevision: z.string().regex(/^[0-9a-f]{64}$/),
+    resources: z.strictObject({ vcpus: z.number().int(), memoryMiB: z.number().int() }).optional(),
+    devices: z
+      .array(
+        z.strictObject({
+          op: z.enum(['add', 'update', 'remove']),
+          id: z.string().max(100).optional(),
+          kind: z.enum(['disk', 'interface', 'graphics']).optional(),
+          fields: definitionFields.optional(),
+          xml: z.string().max(16384).optional()
+        })
+      )
+      .max(64)
+  })
 })
 const autostartInput = target.extend({ enabled: z.boolean() })
 const keyboardLayoutInput = target.extend({ keyboardLayout: z.enum(keyboardLayouts) })
@@ -127,4 +150,24 @@ export const setVirtualMachineKeyboardLayoutAction = async (
       return client.setKeyboardLayout(caller, input.hostId, input.uuid, input.keyboardLayout)
     },
     { fallbackMessage: 'Could not change the keyboard layout.' }
+  )
+
+/**
+ * Changes a machine's CPU, memory and devices in one redefinition of its stored definition, or changes nothing.
+ * The change names the `revision` it was read at; a machine that changed since answers with a conflict. The refused
+ * parts of an invalid change come back as `fieldErrors` keyed by `definitionErrorKey`. A running machine gets the
+ * change at its next start (`appliesAt`).
+ */
+export const updateVirtualMachineDefinitionAction = async (
+  hostId: string,
+  uuid: string,
+  change: VirtualMachineDefinitionChange
+) =>
+  runSafeAction<VirtualMachineDefinitionUpdate>(
+    async () => {
+      const { caller } = await authorizeVirtualMachines('editDetails')
+      const input = parseActionInput(definitionInput, { hostId, uuid, change })
+      return client.updateDefinition(caller, input.hostId, input.uuid, input.change)
+    },
+    { fallbackMessage: 'Could not save the hardware changes.' }
   )

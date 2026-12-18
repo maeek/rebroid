@@ -42,6 +42,7 @@ const producedBy: Readonly<
   autostart: [],
   // libvirt reports a definition that updates a machine as `config`, which is never reported.
   'console-setup': [],
+  'edit-definition': [],
 };
 
 export const eventsProducedBy = (action: MachineAction) => producedBy[action];
@@ -100,7 +101,7 @@ export interface ActivityReport {
   };
   /** For `autostart`: the value that was set. */
   enabled?: boolean;
-  /** For `console-setup`: when the change takes effect. */
+  /** For `console-setup` and `edit-definition`: when the change takes effect. */
   appliesAt?: ConsoleSetupAppliesAt;
   /** For `console-opened`: what the console allows the viewer to do. */
   console?: { control: boolean; clipboard: boolean };
