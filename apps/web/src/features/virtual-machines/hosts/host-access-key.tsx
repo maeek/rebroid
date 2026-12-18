@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { useFailureText } from '@/hooks/use-failure-text'
 import { getBff } from '@/lib/http/bff'
-import { authorizedKeysCommand, hostPublicKeyQueryKey } from './host-model'
+import { authorizedKeysCommand, authorizedKeyWithFrom, hostPublicKeyQueryKey, parseFromList } from './host-model'
 import type { VirtualMachineHostPublicKey } from '@/shared/contracts/virtual-machines'
 
 const fromDelayMs = 400
@@ -70,20 +70,52 @@ const CopyBlock = ({
   )
 }
 
+const securingParts = ['restrict', 'command', 'from', 'pin', 'sshd', 'rekey'] as const
+
+/** What each part of the connection does, as facts. */
+const SecuringGuidance = ({ username }: { username: string }) => {
+  const t = useTranslations('virtualMachines.hosts.accessKey.securing')
+  return (
+    <Disclosure className='grid gap-4'>
+      <DisclosureSummary className='flex items-center gap-2 text-sm font-medium'>
+        <DisclosureChevron direction='right' />
+        {t('title')}
+      </DisclosureSummary>
+      <div className='grid min-w-0 gap-3 pt-4'>
+        <p className='text-xs text-foreground-muted'>{t('intro')}</p>
+        <dl className='grid gap-3'>
+          {securingParts.map(part => (
+            <div
+              key={part}
+              className='grid gap-0.5'
+            >
+              <dt className='text-sm font-medium'>{t(`${part}.title`)}</dt>
+              <dd className='text-xs leading-relaxed text-foreground-muted'>{t(`${part}.body`, { user: username })}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Disclosure>
+  )
+}
+
 /**
  * What an admin puts on the host: one command for the SSH user that adds the `authorized_keys` line, the line itself
  * with an optional `from=` list, and an optional `sshd_config` block. `seed` is the key already in hand, such as the
- * one a new host came with.
+ * one a new host came with. `fixed` is a key Rebroid just generated and will not return again: it is held here, the
+ * `from=` list is applied to it in the browser and nothing is read from the server.
  */
 export const HostAccessKey = ({
   hostId,
   username,
   seed,
+  fixed,
   className
 }: {
   hostId: string
   username: string
   seed?: VirtualMachineHostPublicKey
+  fixed?: VirtualMachineHostPublicKey
   className?: string
 }) => {
   const t = useTranslations('virtualMachines.hosts.accessKey')
@@ -99,6 +131,7 @@ export const HostAccessKey = ({
         }`,
         signal
       ),
+    ...(fixed ? { enabled: false } : {}),
     ...(applied === '' && seed ? { initialData: seed } : {}),
     placeholderData: previous => previous,
     staleTime: 10_000
@@ -112,7 +145,11 @@ export const HostAccessKey = ({
         description={failureText.message(key.error)}
       />
     )
-  const data = key.data
+  const parsedFrom = parseFromList(from)
+  const data =
+    fixed && !parsedFrom.invalid
+      ? { ...fixed, authorizedKey: authorizedKeyWithFrom(fixed.authorizedKey, parsedFrom.addresses) }
+      : (fixed ?? key.data)
   return (
     <div className={className ?? 'grid min-w-0 gap-5'}>
       <p className='text-sm leading-relaxed'>{t('intro', { user: username })}</p>
@@ -129,6 +166,7 @@ export const HostAccessKey = ({
             layout='vertical'
             label={t('from')}
             description={t('fromDescription')}
+            error={fixed && parsedFrom.invalid ? t('fromInvalid') : undefined}
           >
             <Input
               name='from'
@@ -158,6 +196,7 @@ export const HostAccessKey = ({
               />
               <CopyBlock
                 label={t('publicKey')}
+                description={t('publicKeyDescription')}
                 value={data.publicKey}
               />
             </div>
@@ -175,6 +214,7 @@ export const HostAccessKey = ({
               />
             </div>
           </Disclosure>
+          <SecuringGuidance username={username} />
         </>
       ) : (
         <Skeleton className='h-40 w-full' />

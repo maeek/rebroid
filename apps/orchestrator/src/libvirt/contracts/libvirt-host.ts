@@ -75,6 +75,8 @@ export interface RemoteHostDetails {
   pinnedFingerprint: string | null;
   /** The key the host presented while its state is `host-key-changed`, for the admin to confirm. */
   presentedFingerprint: string | null;
+  /** True once the host has connected with its key; the key is then never returned again. */
+  keyAuthorized: boolean;
 }
 
 export interface HostSummary {

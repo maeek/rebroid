@@ -59,6 +59,10 @@ export class LibvirtHost {
   @Column({ type: 'text', nullable: true })
   pendingSealedPrivateKey!: string | null;
 
+  /** True once the host has connected with its key. From then on the key is never returned. */
+  @Column({ type: 'boolean', default: false })
+  keyAuthorized!: boolean;
+
   @CreateDateColumn({ type: 'datetime' })
   createdAt!: Date;
 

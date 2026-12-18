@@ -3470,7 +3470,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A remote host's newest public key and suggested authorized_keys line. */
+        /** A remote host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key. */
         get: operations["HostsController_publicKey"];
         put?: never;
         post?: never;
@@ -7137,6 +7137,8 @@ export interface components {
             pinnedFingerprint: string | null;
             /** @description The key the host presents while its state is host-key-changed. */
             presentedFingerprint: string | null;
+            /** @description True once the host has connected with its key. The key is then never returned again; generate a new one instead. */
+            keyAuthorized: boolean;
         };
         HostDto: {
             id: string;

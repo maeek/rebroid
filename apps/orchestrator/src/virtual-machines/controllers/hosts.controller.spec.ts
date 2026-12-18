@@ -31,6 +31,7 @@ const host: HostSummary = {
     poolSize: 3,
     pinnedFingerprint: fingerprint,
     presentedFingerprint: null,
+    keyAuthorized: false,
   },
 };
 const key = {

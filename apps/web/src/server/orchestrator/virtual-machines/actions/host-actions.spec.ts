@@ -28,7 +28,8 @@ const host = {
     enabled: true,
     poolSize: 3,
     pinnedFingerprint: 'SHA256:old',
-    presentedFingerprint: 'SHA256:new'
+    presentedFingerprint: 'SHA256:new',
+    keyAuthorized: false
   }
 }
 const key = { publicKey: 'ssh-ed25519 AAAA', authorizedKey: 'line', suggestedSshdConfig: 'Match', pending: true }

@@ -58,6 +58,18 @@ export const authorizedKeysCommand = (line: string) => {
   ].join(' && ')
 }
 
+const fromAddressPattern = /^[A-Za-z0-9.:*?/!_-]+$/
+
+/** Splits an address list typed with commas or spaces. `invalid` is set when an entry could not go in a `from=` list. */
+export const parseFromList = (value: string) => {
+  const addresses = value.split(/[\s,]+/).filter(Boolean)
+  return { addresses, invalid: !addresses.every(address => fromAddressPattern.test(address)) }
+}
+
+/** Adds the `from=` option to a suggested line, before the forced command, as the orchestrator does. */
+export const authorizedKeyWithFrom = (line: string, addresses: string[]) =>
+  addresses.length === 0 ? line : line.replace('command=', `from="${addresses.join(',')}",command=`)
+
 type ConnectStageId = 'reach' | 'hostKey' | 'signIn' | 'libvirt'
 type ConnectStageStatus = 'done' | 'active' | 'pending' | 'failed'
 export type ConnectStage = {

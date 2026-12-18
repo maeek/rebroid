@@ -95,7 +95,7 @@ export class HostsController {
   @Get(':hostId/public-key')
   @ApiOperation({
     summary:
-      "A remote host's newest public key and suggested authorized_keys line.",
+      "A remote host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key.",
   })
   @ApiOkResponse({ type: HostPublicKeyDto })
   publicKey(

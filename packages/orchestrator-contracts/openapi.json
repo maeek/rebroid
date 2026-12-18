@@ -12317,7 +12317,7 @@
             }
           }
         },
-        "summary": "A remote host's newest public key and suggested authorized_keys line.",
+        "summary": "A remote host's newest public key and suggested authorized_keys line. Answers 409 once the host has connected with its key.",
         "tags": [
           "virtual-machines-hosts"
         ]
@@ -25170,6 +25170,10 @@
             "type": "string",
             "nullable": true,
             "description": "The key the host presents while its state is host-key-changed."
+          },
+          "keyAuthorized": {
+            "type": "boolean",
+            "description": "True once the host has connected with its key. The key is then never returned again; generate a new one instead."
           }
         },
         "required": [
@@ -25179,7 +25183,8 @@
           "enabled",
           "poolSize",
           "pinnedFingerprint",
-          "presentedFingerprint"
+          "presentedFingerprint",
+          "keyAuthorized"
         ]
       },
       "HostDto": {

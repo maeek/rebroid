@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -35,15 +35,13 @@ import { UnsavedChangesBar } from '@/shared/ui/settings/unsaved-changes-bar'
 import { UnsavedChangesGuard } from '@/shared/ui/unsaved-changes-dialog'
 import { HostAccessKey } from './host-access-key'
 import { HostConnectStatus } from './host-connect-status'
-import {
-  hostConsoleSession,
-  hostKeyChange,
-  hostKeyUnavailable,
-  hostPublicKeyQueryKey,
-  virtualMachineHostsQueryKey
-} from './host-model'
+import { hostConsoleSession, hostKeyChange, hostKeyUnavailable, virtualMachineHostsQueryKey } from './host-model'
 import type { HostConsoleState } from '@/shared/contracts/virtual-machine-host-console'
-import type { VirtualMachineHost, VirtualMachineSummary } from '@/shared/contracts/virtual-machines'
+import type {
+  VirtualMachineHost,
+  VirtualMachineHostPublicKey,
+  VirtualMachineSummary
+} from '@/shared/contracts/virtual-machines'
 
 /** Replaces one host in the cached list, so every view of it agrees before the next read. */
 const useHostCache = () => {
@@ -57,7 +55,10 @@ const useHostCache = () => {
   }
 }
 
-const useRekey = (host: VirtualMachineHost) => {
+/** The key a re-key produced. It is held by the page that asked and is never cached or read back from the server. */
+export type RekeyedKey = VirtualMachineHostPublicKey
+
+const useRekey = (host: VirtualMachineHost, onKey: (key: RekeyedKey) => void) => {
   const t = useTranslations('virtualMachines.hosts')
   const queryClient = useQueryClient()
   const cache = useHostCache()
@@ -73,8 +74,8 @@ const useRekey = (host: VirtualMachineHost) => {
         setError(result.error)
         return false
       }
-      queryClient.setQueryData(hostPublicKeyQueryKey(host.id, ''), result.data)
-      void queryClient.invalidateQueries({ queryKey: ['virtual-machines', 'host-key', host.id] })
+      queryClient.removeQueries({ queryKey: ['virtual-machines', 'host-key', host.id] })
+      onKey(result.data)
       void cache.refresh()
       toast({ title: t('toasts.rekeyed'), variant: 'success' })
       return true
@@ -177,9 +178,15 @@ export const KeyChangedNotice = ({ host }: { host: VirtualMachineHost }) => {
   )
 }
 
-export const KeyUnavailableNotice = ({ host }: { host: VirtualMachineHost }) => {
+export const KeyUnavailableNotice = ({
+  host,
+  onRekeyed
+}: {
+  host: VirtualMachineHost
+  onRekeyed: (key: RekeyedKey) => void
+}) => {
   const t = useTranslations('virtualMachines.hosts.keyUnavailable')
-  const rekey = useRekey(host)
+  const rekey = useRekey(host, onRekeyed)
   return (
     <Notice
       tone='warning'
@@ -202,14 +209,31 @@ export const KeyUnavailableNotice = ({ host }: { host: VirtualMachineHost }) => 
   )
 }
 
-const StatusNotice = ({ host }: { host: VirtualMachineHost }) => {
+const StatusNotice = ({ host, onRekeyed }: { host: VirtualMachineHost; onRekeyed: (key: RekeyedKey) => void }) => {
   if (host.state.state === 'host-key-changed') return <KeyChangedNotice host={host} />
-  if (hostKeyUnavailable(host)) return <KeyUnavailableNotice host={host} />
+  if (hostKeyUnavailable(host))
+    return (
+      <KeyUnavailableNotice
+        host={host}
+        onRekeyed={onRekeyed}
+      />
+    )
   return null
 }
 
 /** The notice a host's state asks the admin to act on. It leads the page, above the sections. */
-export const HostStateNotice = ({ host }: { host: VirtualMachineHost }) => <StatusNotice host={host} />
+export const HostStateNotice = ({
+  host,
+  onRekeyed
+}: {
+  host: VirtualMachineHost
+  onRekeyed: (key: RekeyedKey) => void
+}) => (
+  <StatusNotice
+    host={host}
+    onRekeyed={onRekeyed}
+  />
+)
 
 /** What the host reports about itself, laid out like a container's overview. Its state is shown under the name. */
 export const HostOverviewSection = ({
@@ -286,11 +310,14 @@ const formId = 'host-connection-form'
 export const HostConnectionSection = ({
   host,
   lead,
+  access,
   children
 }: {
   host: VirtualMachineHost
   /** A notice that leads the page, above the form. */
   lead?: ReactNode
+  /** Rows that belong to Connection but sit outside the form, such as the access key. */
+  access?: ReactNode
   /** The sections that follow the connection form, kept in the same column. */
   children?: ReactNode
 }) => {
@@ -485,6 +512,7 @@ export const HostConnectionSection = ({
               </SettingsField>
             </fieldset>
           </form>
+          {access}
         </SettingsSection>
         {children}
       </SettingsSections>
@@ -505,36 +533,94 @@ export const HostConnectionSection = ({
   )
 }
 
-export const HostAccessKeySection = ({ host }: { host: VirtualMachineHost }) => {
+/**
+ * The access key inside Connection, collapsed. A key that has not connected yet can be shown so it can be installed.
+ * Once the host has connected with it, nothing shows or returns it again: the only action is a new key, which is
+ * shown here until the admin leaves the page.
+ */
+export const HostAccessKeyArea = ({
+  host,
+  rekeyed,
+  onRekeyed
+}: {
+  host: VirtualMachineHost
+  rekeyed: RekeyedKey | null
+  onRekeyed: (key: RekeyedKey) => void
+}) => {
   const t = useTranslations('virtualMachines.hosts.accessKeySection')
-  const rekey = useRekey(host)
+  const rekey = useRekey(host, onRekeyed)
   const [confirming, setConfirming] = useState(false)
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const authorized = host.remote?.keyAuthorized ?? false
+  const username = host.remote?.username ?? ''
+  const expanded = open || rekeyed !== null
+  const canShow = !authorized && rekeyed === null
+  let summary = t('summaryWaiting', { user: username })
+  if (rekeyed) summary = t('summaryRekeyed')
+  else if (authorized) summary = t('summaryAuthorized')
   return (
-    <SettingsSection
-      title={t('title')}
-      description={t('description', { user: host.remote?.username ?? '' })}
-      actions={
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          onClick={() => setConfirming(true)}
-        >
-          {t('rekey')}
-        </Button>
-      }
-    >
-      <SettingsBlock>
-        <HostAccessKey
-          hostId={host.id}
-          username={host.remote?.username ?? ''}
-        />
-      </SettingsBlock>
+    <>
+      <SettingsItem
+        title={t('title')}
+        description={summary}
+      >
+        <div className='flex flex-wrap items-center justify-end gap-2'>
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={() => setConfirming(true)}
+          >
+            {t('rekey')}
+          </Button>
+          {canShow ? (
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              aria-expanded={expanded}
+              aria-controls={id}
+              onClick={() => setOpen(current => !current)}
+            >
+              {expanded ? t('hide') : t('show')}
+            </Button>
+          ) : null}
+        </div>
+      </SettingsItem>
+      {expanded ? (
+        <SettingsBlock className='max-w-3xl'>
+          <div
+            id={id}
+            className='grid min-w-0 gap-5'
+          >
+            {rekeyed ? (
+              <>
+                <Notice
+                  tone='warning'
+                  title={t('rekeyedTitle')}
+                  description={t('rekeyedDescription')}
+                />
+                <HostAccessKey
+                  hostId={host.id}
+                  username={username}
+                  fixed={rekeyed}
+                />
+              </>
+            ) : (
+              <HostAccessKey
+                hostId={host.id}
+                username={username}
+              />
+            )}
+          </div>
+        </SettingsBlock>
+      ) : null}
       <ConfirmMutationDialog
         open={confirming}
         tone='warning'
         title={t('rekeyTitle', { name: host.name })}
-        description={t('rekeyDescription')}
+        description={authorized ? t('rekeyDescriptionAuthorized') : t('rekeyDescription')}
         confirmLabel={t('rekey')}
         pending={rekey.pending}
         pendingLabel={t('rekeyPending')}
@@ -545,7 +631,7 @@ export const HostAccessKeySection = ({ host }: { host: VirtualMachineHost }) => 
           if (!next) rekey.clearError()
         }}
       />
-    </SettingsSection>
+    </>
   )
 }
 

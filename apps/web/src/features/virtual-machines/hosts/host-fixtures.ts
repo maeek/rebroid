@@ -31,6 +31,7 @@ export const sshHost = (
     poolSize: 3,
     pinnedFingerprint: 'SHA256:pinned',
     presentedFingerprint: null,
+    keyAuthorized: false,
     ...remote
   }
 })

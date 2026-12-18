@@ -101,6 +101,13 @@ export class LibvirtHostsRepository {
     );
   }
 
+  async markKeyAuthorized(id: string) {
+    await this.hosts.update(
+      { id, kind: 'ssh', keyAuthorized: false },
+      { keyAuthorized: true },
+    );
+  }
+
   /** Makes the pending key current, if it is still the one that just connected. */
   async promotePendingKey(id: string, sealedPendingKey: string) {
     const host = await this.hosts.findOneBy({

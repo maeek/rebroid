@@ -26,7 +26,11 @@ import { HostConnectStatus } from './host-connect-status'
 import { hostKeyUnavailable, virtualMachineHostsQueryKey } from './host-model'
 import { KeyChangedNotice, KeyUnavailableNotice } from './host-sections'
 import type { ActionError } from '@/shared/actions/action-result'
-import type { VirtualMachineCreatedHost, VirtualMachineHost } from '@/shared/contracts/virtual-machines'
+import type {
+  VirtualMachineCreatedHost,
+  VirtualMachineHost,
+  VirtualMachineHostPublicKey
+} from '@/shared/contracts/virtual-machines'
 
 type Draft = { name: string; address: string; port: string; username: string; poolSize: string; fingerprint: string }
 
@@ -119,6 +123,8 @@ export const AddHostDialog = ({
   const nameRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(emptyDraft)
   const [pending, setPending] = useState(false)
+  /** A key generated from this dialog; it replaces the one the host came with and is not read back. */
+  const [freshKey, setFreshKey] = useState<VirtualMachineHostPublicKey | null>(null)
   const [failure, setFailure] = useState<ActionError | null>(null)
   const [created, setCreated] = useState<VirtualMachineCreatedHost | null>(initial?.created ?? null)
   const [step, setStep] = useState<Step>(initial?.step ?? 'details')
@@ -161,6 +167,7 @@ export const AddHostDialog = ({
           hostId={created.id}
           username={created.remote?.username ?? ''}
           seed={created}
+          fixed={freshKey ?? undefined}
         />
       )
       stepFooter = (
@@ -203,7 +210,12 @@ export const AddHostDialog = ({
       stepContent = (
         <div className='grid min-w-0 gap-4'>
           {liveHost.state.state === 'host-key-changed' ? <KeyChangedNotice host={liveHost} /> : null}
-          {hostKeyUnavailable(liveHost) ? <KeyUnavailableNotice host={liveHost} /> : null}
+          {hostKeyUnavailable(liveHost) ? (
+            <KeyUnavailableNotice
+              host={liveHost}
+              onRekeyed={setFreshKey}
+            />
+          ) : null}
           <HostConnectStatus host={liveHost} />
         </div>
       )

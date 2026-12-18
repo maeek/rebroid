@@ -181,6 +181,35 @@ describe('remote libvirt hosts', () => {
     await db.destroy();
   });
 
+  it('stops returning the key once the host has connected with it, and reports the host as authorized', async () => {
+    const { registry, sshd, settle, stateOf, db } = await setup();
+    const created = await registry.create({
+      ...hostInput,
+      hostKeyFingerprint: FIRST_KEY,
+    });
+    expect(created.remote?.keyAuthorized).toBe(false);
+    await expect(registry.getPublicKey(created.id)).resolves.toMatchObject({
+      publicKey: created.publicKey,
+    });
+
+    sshd.authorized.add(created.publicKey);
+    await settle();
+    expect(stateOf(created.id)?.state).toBe('connected');
+
+    await expect(registry.getPublicKey(created.id)).rejects.toMatchObject({
+      kind: 'InvalidState',
+    });
+    expect(
+      registry.list().find((host) => host.id === created.id)?.remote
+        ?.keyAuthorized,
+    ).toBe(true);
+    await expect(registry.rekey(created.id)).resolves.toMatchObject({
+      pending: true,
+    });
+    await registry.onModuleDestroy();
+    await db.destroy();
+  });
+
   it('updates, disables and removes a host, and refuses the local host and unknown ids', async () => {
     const { registry, repository, db, stateOf } = await setup();
     const { id } = await registry.create({ ...hostInput, enabled: false });
@@ -272,7 +301,6 @@ describe('remote libvirt hosts', () => {
     const everything = JSON.stringify([
       created,
       registry.list(),
-      await registry.getPublicKey(created.id),
       await registry.rekey(created.id),
       logged,
     ]);
@@ -415,9 +443,9 @@ describe('remote libvirt hosts', () => {
     const rekeyed = await registry.rekey(created.id);
     expect(rekeyed.publicKey).not.toBe(created.publicKey);
     expect(rekeyed.pending).toBe(true);
-    expect(await registry.getPublicKey(created.id)).toMatchObject({
-      publicKey: rekeyed.publicKey,
-      pending: true,
+    // The host is authorized already, so the key is only ever shown by the re-key itself.
+    await expect(registry.getPublicKey(created.id)).rejects.toMatchObject({
+      kind: 'InvalidState',
     });
 
     // The new key is not installed yet: the host keeps connecting with the old one.
@@ -436,10 +464,6 @@ describe('remote libvirt hosts', () => {
     stored = await repository.findById(created.id);
     expect(stored?.publicKey).toBe(rekeyed.publicKey);
     expect(stored?.pendingPublicKey).toBeNull();
-    expect(await registry.getPublicKey(created.id)).toMatchObject({
-      publicKey: rekeyed.publicKey,
-      pending: false,
-    });
     expect(stateOf(created.id)?.state).toBe('connected');
     await registry.onModuleDestroy();
     await db.destroy();

@@ -62,9 +62,11 @@ const renderHost = (host: VirtualMachineHost, featureEnabled = true, consoles: H
 const sections = () => screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent)
 
 describe('a connected remote host', () => {
-  it('leads with the connection, then the danger zone, overview, links and access key', async () => {
-    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'), true, { 'lab-1': { session: 'open', failure: null } })
-    expect(sections()).toEqual(['Connection', 'Danger zone', 'Overview', 'Networks and storage pools', 'Access key'])
+  it('leads with the connection, then the danger zone, overview and links', async () => {
+    renderHost(sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1'), true, {
+      'lab-1': { session: 'open', failure: null }
+    })
+    expect(sections()).toEqual(['Connection', 'Danger zone', 'Overview', 'Networks and storage pools'])
     const overview = screen.getByRole('region', { name: 'Overview' })
     expect(overview).toHaveTextContent('9.0.0')
     expect(overview).toHaveTextContent('7.2.0')
@@ -73,7 +75,7 @@ describe('a connected remote host', () => {
     expect(overview).not.toHaveTextContent('Connected')
     expect(screen.getByText('Connected')).toBeInTheDocument()
     expect(screen.getByText('SSH')).toBeInTheDocument()
-    expect(await screen.findByLabelText('Public key')).toHaveValue(hostKey.publicKey)
+    expect(within(screen.getByRole('region', { name: 'Connection' })).getByText('Access key')).toBeInTheDocument()
     const [networks, pools] = screen.getAllByRole('link', { name: 'Open' })
     expect(networks).toHaveAttribute('href', '/virtual-machines/networks?host=lab-1')
     expect(pools).toHaveAttribute('href', '/virtual-machines/storage-pools?host=lab-1')
@@ -135,20 +137,47 @@ describe('a connected remote host', () => {
     expect(screen.getByLabelText('Address')).toHaveValue('bad')
   })
 
-  it('re-keys behind a confirmation that says the old key stays in use', async () => {
-    vi.mocked(rekeyHostAction).mockImplementation(() => {
-      servedKey = { ...hostKey, pending: true }
-      return Promise.resolve(actionOk(servedKey))
-    })
-    renderHost(sshHost('lab-1', connectedState, {}, 'Lab 1'))
+  it('never reads or shows the key of an authorized host', async () => {
+    renderHost(sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1'))
+    expect(screen.getByText(/Rebroid does not show it again/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Show setup' })).toBeNull()
+    expect(screen.queryByLabelText('Public key')).toBeNull()
+    await waitFor(() => expect(getBff).toHaveBeenCalled())
+    expect(vi.mocked(getBff).mock.calls.some(([url]) => String(url).includes('/public-key'))).toBe(false)
+  })
+
+  it('keeps the key of a host that has not connected yet collapsed and reads it only when shown', async () => {
+    renderHost(sshHost('lab-1', { state: 'connecting' }, {}, 'Lab 1'))
+    expect(screen.queryByLabelText('Public key')).toBeNull()
+    expect(vi.mocked(getBff).mock.calls.some(([url]) => String(url).includes('/public-key'))).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Show setup' }))
+    expect(await screen.findByLabelText('Public key')).toHaveValue(hostKey.publicKey)
+    expect(screen.getByText('How the connection is secured')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Hide' }))
+    expect(screen.queryByLabelText('Public key')).toBeNull()
+  })
+
+  it('re-keys behind a confirmation, shows the new key from the response and never reads it back', async () => {
+    vi.mocked(rekeyHostAction).mockResolvedValue(actionOk({ ...hostKey, pending: true }))
+    const view = renderHost(sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1'))
     fireEvent.click(screen.getByRole('button', { name: 'Re-key' }))
     const dialog = await screen.findByRole('dialog', { name: 'Re-key Lab 1?' })
     expect(dialog).toHaveTextContent('The old key stays in use until a connection with the new key succeeds.')
     expect(rekeyHostAction).not.toHaveBeenCalled()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Re-key' }))
     await waitFor(() => expect(rekeyHostAction).toHaveBeenCalledWith('lab-1'))
-    expect(await screen.findByText('A new key is waiting')).toBeInTheDocument()
-    expect(screen.getByText(/keeps signing in with the old key/)).toBeInTheDocument()
+    expect(await screen.findByText('Shown only on this page')).toBeInTheDocument()
+    expect(screen.getByLabelText('Public key')).toHaveValue(hostKey.publicKey)
+    expect(screen.getByText('A new key is waiting')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Restrict by address'), { target: { value: '10.0.0.5, 192.0.2.0/24' } })
+    expect(screen.getByLabelText('authorized_keys line')).toHaveValue(
+      hostKey.authorizedKey.replace('command=', 'from="10.0.0.5,192.0.2.0/24",command=')
+    )
+    expect(vi.mocked(getBff).mock.calls.some(([url]) => String(url).includes('/public-key'))).toBe(false)
+
+    view.unmount()
+    renderHost(sshHost('lab-1', connectedState, { keyAuthorized: true }, 'Lab 1'))
+    expect(screen.queryByLabelText('Public key')).toBeNull()
   })
 })
 
@@ -332,9 +361,11 @@ describe('the connection checklist', () => {
 
   it('names the host user in the access key section and gives the command', async () => {
     renderHost(unreachable('authentication-failed', { username: 'rebroid' }))
-    const section = screen.getByRole('region', { name: 'Access key' })
-    expect(section).toHaveTextContent('~rebroid/.ssh/authorized_keys')
+    const section = screen.getByRole('region', { name: 'Connection' })
+    expect(section).toHaveTextContent('authorized_keys file of rebroid')
+    fireEvent.click(screen.getByRole('button', { name: 'Show setup' }))
     expect(await screen.findByLabelText('Run this on the host as rebroid')).toBeInTheDocument()
+    expect(screen.getByLabelText('authorized_keys line')).toBeInTheDocument()
   })
 })
 
@@ -433,6 +464,6 @@ describe('in Polish', () => {
       'pl',
       { wrapper: QueryClientWrapper }
     )
-    expect(sections()).toEqual(['Połączenie', 'Strefa zagrożenia', 'Przegląd', 'Sieci i pule danych', 'Klucz dostępu'])
+    expect(sections()).toEqual(['Połączenie', 'Strefa zagrożenia', 'Przegląd', 'Sieci i pule danych'])
   })
 })

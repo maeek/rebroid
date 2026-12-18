@@ -189,6 +189,7 @@ export class LibvirtHostRegistry
     options?: PublicKeyOptions,
   ): Promise<RemoteHostPublicKey> {
     const record = await this.remoteRecord(hostId);
+    if (record.keyAuthorized) throw new LibvirtAdapterError('InvalidState');
     const pending = record.pendingPublicKey;
     const publicKey = pending ?? record.publicKey;
     if (publicKey === null) throw new LibvirtAdapterError('NotFound');
@@ -330,6 +331,7 @@ export class LibvirtHostRegistry
           state === 'host-key-changed'
             ? this.pins.presentedFingerprint(record.id)
             : null,
+        keyAuthorized: record.keyAuthorized,
       },
     };
   }
@@ -352,8 +354,28 @@ export class LibvirtHostRegistry
       hooks: this.hooks,
       metrics: this.metrics,
     });
-    connection.subscribe((state) => this.notify(record.id, state));
+    connection.subscribe((state) => {
+      if (state.state === 'connected') this.markKeyAuthorized(record.id);
+      this.notify(record.id, state);
+    });
     this.connections.set(record.id, connection);
+  }
+
+  /** A connected host proves its key is installed, so the key is withheld from then on. */
+  private markKeyAuthorized(hostId: HostId) {
+    const record = this.records.get(hostId);
+    if (record?.kind !== 'ssh' || record.keyAuthorized) return;
+    this.repository
+      .markKeyAuthorized(hostId)
+      .then(() => {
+        const current = this.records.get(hostId);
+        if (current) current.keyAuthorized = true;
+      })
+      .catch((error: unknown) =>
+        this.logger.error(
+          `Marking a host key failed: ${rawErrorDetail(error)}`,
+        ),
+      );
   }
 
   private notify(hostId: HostId, state: HostState) {

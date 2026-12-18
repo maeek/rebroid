@@ -182,7 +182,8 @@ const hostShape = {
       enabled: z.boolean(),
       poolSize: z.number(),
       pinnedFingerprint: z.string().nullable(),
-      presentedFingerprint: z.string().nullable()
+      presentedFingerprint: z.string().nullable(),
+      keyAuthorized: z.boolean()
     })
     .optional()
 }

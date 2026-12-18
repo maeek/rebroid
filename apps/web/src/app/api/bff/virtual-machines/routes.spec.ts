@@ -214,3 +214,16 @@ describe('error mapping', () => {
     })
   })
 })
+
+describe('host public key', () => {
+  it('answers a conflict without any key once the orchestrator withholds it for an authorized host', async () => {
+    vi.mocked(client.getHostPublicKey).mockRejectedValue(
+      new OrchestratorRequestError('The host is in the wrong state.', 409, 'request-id', { code: 'invalid_state' })
+    )
+    const response = await get(getPublicKey as never, { hostId: 'lab-1' })
+    expect(response.status).toBe(409)
+    const body = JSON.stringify(await response.json())
+    expect(body).not.toContain('ssh-ed25519')
+    expect(body).not.toContain('authorized_keys')
+  })
+})
