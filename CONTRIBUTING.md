@@ -37,7 +37,7 @@ Four images are published: `app`, `display-sidecar`, `ocr-sidecar` and `egress-a
 
 Keep a service separate only when it needs different privileges or networks: the firewall agent needs the host network, devices can reach `display-sidecar`, and `external-adb` reaches the LAN and USB. `firewall-agent`, `external-adb` and `ocr-sidecar` are optional. Each is connected by one environment variable on the `rebroid` service and has no built-in default, so a deployment without the service reports its feature as unsupported. Nothing else may depend on an optional service at start-up; `pnpm test:compose` removes all three and checks that the stack still resolves. Operator settings need no Compose lines: every service reads the optional `deploy/.env` through `env_file`, so `compose.yaml` sets only wiring the defaults cannot cover. The test stack reads that file too.
 
-Services authenticate to each other with a shared secret that the orchestrator generates in the `shared-secrets` volume. Browsers talk only to the edge: ordinary requests go through `web`, while viewer media, workflow event streams, terminals and backup file transfers (`/backups/transfer/`) are routed directly to the owning service after `web` authorizes them.
+Services authenticate to each other with a shared secret that the orchestrator generates in the `shared-secrets` volume. Browsers talk only to the edge: ordinary requests go through `web`, while viewer media, workflow event streams, terminals and backup file transfers (`/backups/transfer/`) and volume image uploads (`/virtual-machines/transfer/`) are routed directly to the owning service after `web` authorizes them.
 
 ### Shared code
 

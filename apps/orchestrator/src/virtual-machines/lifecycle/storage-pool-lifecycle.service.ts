@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Readable } from 'node:stream';
 import { KeyedSerialQueue } from '../../common/keyed-serial-queue';
 import {
   INSTANCE_ADMISSION,
@@ -12,6 +13,7 @@ import {
   type LibvirtStoragePoolLifecyclePort,
   type StoragePoolCreateSpec,
   type StoragePoolRef,
+  type VolumeUploadSpec,
 } from '../../libvirt/contracts/libvirt-storage-pool-lifecycle.port';
 import { InventoryReadModel } from '../inventory/inventory-read-model.service';
 import type { HostReadStatus } from '../inventory/inventory-read-types';
@@ -148,6 +150,47 @@ export class StoragePoolLifecycleService {
       throw error;
     }
     return this.model.readFreshVolumes(caller, pool.hostId, pool.uuid, signal);
+  }
+
+  /**
+   * Creates a volume in an active pool and fills it from `body`. Admitted as
+   * a `vm_change` for as long as the transfer runs, and one change of the
+   * pool at a time. The pool must be active and have room for the image;
+   * `body` is streamed, never held whole. On failure or abort the partial
+   * volume is deleted by the adapter.
+   */
+  async uploadVolume(
+    caller: Caller,
+    ref: StoragePoolRef,
+    spec: VolumeUploadSpec,
+    body: Readable,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const pool = this.canonical(ref);
+    this.model.listStoragePools(caller, pool.hostId);
+    await this.exclusive(pool, async () => {
+      const { pools } = await this.model.readFreshStoragePools(
+        caller,
+        pool.hostId,
+        signal,
+      );
+      const read = pools.find((candidate) => candidate.uuid === pool.uuid);
+      if (!read) throw new LibvirtAdapterError('NotFound');
+      if (read.state === 'inactive') {
+        throw new LibvirtAdapterError('InvalidState');
+      }
+      if (read.availableBytes < spec.sizeBytes) {
+        throw new LibvirtAdapterError(
+          'InvalidState',
+          'The pool does not have enough free space.',
+          'insufficient_space',
+        );
+      }
+      await this.lifecycle.uploadVolume(pool, spec, body, signal);
+    });
+    await this.model
+      .readFreshVolumes(caller, pool.hostId, pool.uuid)
+      .catch(() => undefined);
   }
 
   private async change(

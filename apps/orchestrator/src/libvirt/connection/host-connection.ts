@@ -241,6 +241,36 @@ export class LibvirtHostConnection {
     }
   }
 
+  /**
+   * Opens a libvirt connection of its own, outside the call pool, for a
+   * long data stream (a volume upload). The caller closes it. Without
+   * keepalive, so the daemon never drops a transfer that waits on a slow
+   * sender; a vanished host still ends it through the transport.
+   * `HostUnavailable` unless the host is connected.
+   */
+  async openDedicatedClient(signal?: AbortSignal): Promise<LibvirtClient> {
+    if (!this.#session || this.#state.state !== 'connected') {
+      throw new LibvirtAdapterError('HostUnavailable');
+    }
+    try {
+      return await openClient(
+        this.deps.transport,
+        { keepalive: false, logger: this.#clientLogger },
+        CONNECT_DEADLINE_MS,
+        signal,
+      );
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      this.#logger.warn(
+        `Dedicated connection failed: ${rawErrorDetail(error)}`,
+      );
+      const kind = libvirtErrorKind(error);
+      throw new LibvirtAdapterError(
+        kind === 'Denied' || kind === 'Timeout' ? kind : 'ConnectionLost',
+      );
+    }
+  }
+
   readonly #clientLogger = (entry: LogEntry) => {
     const line = `${entry.message}`;
     if (entry.level === 'warn') {

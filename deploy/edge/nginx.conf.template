@@ -190,6 +190,21 @@ http {
       proxy_send_timeout 1h;
     }
 
+    # Volume image uploads stream straight to the orchestrator, which asks web
+    # to authorize each one and checks the size against the pool. The edge
+    # sets no body limit and buffers nothing.
+    location ^~ /virtual-machines/transfer/ {
+      proxy_pass http://rebroid_orchestrator;
+      proxy_http_version 1.1;
+      include /opt/rebroid-edge/proxy-headers.conf;
+      client_max_body_size 0;
+      proxy_request_buffering off;
+      proxy_buffering off;
+      gzip off;
+      proxy_read_timeout 1h;
+      proxy_send_timeout 1h;
+    }
+
     location ^~ /rebroid/display {
       proxy_pass http://rebroid_display;
       proxy_http_version 1.1;

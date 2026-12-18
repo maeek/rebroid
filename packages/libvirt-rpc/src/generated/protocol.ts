@@ -1800,6 +1800,28 @@ export function decodeStoragePoolDestroyArgs(
   };
 }
 
+export interface StoragePoolRefreshArgs {
+  pool: NonnullStoragePool;
+  flags: number;
+}
+
+export function encodeStoragePoolRefreshArgs(
+  writer: XdrWriter,
+  value: StoragePoolRefreshArgs,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+  writer.uint(value.flags);
+}
+
+export function decodeStoragePoolRefreshArgs(
+  reader: XdrReader,
+): StoragePoolRefreshArgs {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+    flags: reader.uint(),
+  };
+}
+
 export interface StoragePoolGetXmlDescArgs {
   pool: NonnullStoragePool;
   flags: number;
@@ -2060,6 +2082,50 @@ export function encodeStorageVolLookupByPathRet(
 export function decodeStorageVolLookupByPathRet(
   reader: XdrReader,
 ): StorageVolLookupByPathRet {
+  return {
+    vol: decodeNonnullStorageVol(reader),
+  };
+}
+
+export interface StorageVolCreateXmlArgs {
+  pool: NonnullStoragePool;
+  xml: NonnullString;
+  flags: number;
+}
+
+export function encodeStorageVolCreateXmlArgs(
+  writer: XdrWriter,
+  value: StorageVolCreateXmlArgs,
+): void {
+  encodeNonnullStoragePool(writer, value.pool);
+  encodeNonnullString(writer, value.xml);
+  writer.uint(value.flags);
+}
+
+export function decodeStorageVolCreateXmlArgs(
+  reader: XdrReader,
+): StorageVolCreateXmlArgs {
+  return {
+    pool: decodeNonnullStoragePool(reader),
+    xml: decodeNonnullString(reader),
+    flags: reader.uint(),
+  };
+}
+
+export interface StorageVolCreateXmlRet {
+  vol: NonnullStorageVol;
+}
+
+export function encodeStorageVolCreateXmlRet(
+  writer: XdrWriter,
+  value: StorageVolCreateXmlRet,
+): void {
+  encodeNonnullStorageVol(writer, value.vol);
+}
+
+export function decodeStorageVolCreateXmlRet(
+  reader: XdrReader,
+): StorageVolCreateXmlRet {
   return {
     vol: decodeNonnullStorageVol(reader),
   };
@@ -3579,6 +3645,14 @@ export const remoteProcedures = {
     stream: "none",
     since: "0.4.1",
   },
+  storagePoolRefresh: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 83,
+    name: "REMOTE_PROC_STORAGE_POOL_REFRESH",
+    stream: "none",
+    since: "0.4.1",
+  },
   storagePoolLookupByUuid: {
     program: REMOTE_PROGRAM,
     version: REMOTE_PROTOCOL_VERSION,
@@ -3616,6 +3690,14 @@ export const remoteProcedures = {
     version: REMOTE_PROTOCOL_VERSION,
     number: 90,
     name: "REMOTE_PROC_STORAGE_POOL_SET_AUTOSTART",
+    stream: "none",
+    since: "0.4.1",
+  },
+  storageVolCreateXml: {
+    program: REMOTE_PROGRAM,
+    version: REMOTE_PROTOCOL_VERSION,
+    number: 93,
+    name: "REMOTE_PROC_STORAGE_VOL_CREATE_XML",
     stream: "none",
     since: "0.4.1",
   },
@@ -4444,6 +4526,21 @@ export class RemoteCalls {
   }
 
   /**
+   * REMOTE_PROC_STORAGE_POOL_REFRESH (virStoragePoolRefresh), since libvirt 0.4.1.
+   */
+  storagePoolRefresh(
+    args: StoragePoolRefreshArgs,
+    options?: CallOptions,
+  ): Promise<void> {
+    return this.#transport.call(
+      remoteProcedures.storagePoolRefresh,
+      (writer) => encodeStoragePoolRefreshArgs(writer, args),
+      decodeNothing,
+      options,
+    );
+  }
+
+  /**
    * REMOTE_PROC_STORAGE_POOL_LOOKUP_BY_UUID (virStoragePoolLookupByUUID), since libvirt 0.4.1.
    */
   storagePoolLookupByUuid(
@@ -4514,6 +4611,21 @@ export class RemoteCalls {
       remoteProcedures.storagePoolSetAutostart,
       (writer) => encodeStoragePoolSetAutostartArgs(writer, args),
       decodeNothing,
+      options,
+    );
+  }
+
+  /**
+   * REMOTE_PROC_STORAGE_VOL_CREATE_XML (virStorageVolCreateXML), since libvirt 0.4.1.
+   */
+  storageVolCreateXml(
+    args: StorageVolCreateXmlArgs,
+    options?: CallOptions,
+  ): Promise<StorageVolCreateXmlRet> {
+    return this.#transport.call(
+      remoteProcedures.storageVolCreateXml,
+      (writer) => encodeStorageVolCreateXmlArgs(writer, args),
+      decodeStorageVolCreateXmlRet,
       options,
     );
   }

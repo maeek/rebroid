@@ -1,10 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import {
   LibvirtError,
   type LibvirtClient,
   type NonnullStoragePool,
+  type NonnullStorageVol,
 } from '@rebroid/libvirt-rpc';
-import { libvirtErrorKind, rawErrorDetail } from '../connection/error-mapping';
+import {
+  libvirtErrorKind,
+  mapLibvirtError,
+  rawErrorDetail,
+} from '../connection/error-mapping';
 import { LibvirtAdapterError } from '../contracts/libvirt-error';
 import {
   isStoragePoolTargetPath,
@@ -13,6 +20,9 @@ import {
   type StoragePoolCreateSpec,
   type StoragePoolRef,
   type StorageVolumeRef,
+  type VolumeUploadSpec,
+  volumeUploadFormat,
+  VOLUME_NAME_PATTERN,
 } from '../contracts/libvirt-storage-pool-lifecycle.port';
 import { LibvirtHostRegistry } from '../hosts/libvirt-host-registry.service';
 import { formatUuid, parseUuid } from '../inventory/uuid';
@@ -33,6 +43,15 @@ const xmlEscape = (text: string): string =>
 /** The libvirt XML of a directory pool. Every value is escaped. */
 export const directoryPoolXml = (spec: StoragePoolCreateSpec): string =>
   `<pool type="dir"><name>${xmlEscape(spec.name)}</name><target><path>${xmlEscape(spec.path)}</path></target></pool>`;
+
+/** The libvirt XML of a volume to upload into. Every value is escaped. */
+export const uploadVolumeXml = (spec: VolumeUploadSpec): string => {
+  const format = volumeUploadFormat(spec.name);
+  if (!format || !Number.isSafeInteger(spec.sizeBytes) || spec.sizeBytes < 1) {
+    throw new LibvirtAdapterError('Unsupported');
+  }
+  return `<volume><name>${xmlEscape(spec.name)}</name><capacity unit="bytes">${spec.sizeBytes}</capacity><allocation unit="bytes">0</allocation><target><format type="${format}"/></target></volume>`;
+};
 
 /** libvirt's `virStoragePoolState`: 0 is inactive, anything else is running, building or degraded. */
 const POOL_INACTIVE = 0;
@@ -174,6 +193,102 @@ export class LibvirtStoragePoolLifecycleService implements LibvirtStoragePoolLif
       },
       signal,
     );
+  }
+
+  async uploadVolume(
+    ref: StoragePoolRef,
+    spec: VolumeUploadSpec,
+    body: Readable,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const uuid = parseUuid(ref.uuid);
+    if (!uuid) throw new LibvirtAdapterError('NotFound');
+    const xml = uploadVolumeXml(spec);
+    if (!VOLUME_NAME_PATTERN.test(spec.name)) {
+      throw new LibvirtAdapterError('Unsupported');
+    }
+    let client: LibvirtClient | undefined;
+    let created: NonnullStorageVol | undefined;
+    try {
+      client = await this.registry
+        .connection(ref.hostId)
+        .openDedicatedClient(signal);
+      const options = { signal };
+      const { pool } = await client.storagePoolLookupByUuid({ uuid }, options);
+      const { state } = await client.storagePoolGetInfo({ pool }, options);
+      if (state === POOL_INACTIVE)
+        throw new LibvirtAdapterError('InvalidState');
+      const taken = await client
+        .storageVolLookupByName({ pool, name: spec.name }, options)
+        .then(
+          () => true,
+          (error: unknown) => {
+            if (libvirtErrorKind(error) === 'NotFound') return false;
+            throw error;
+          },
+        );
+      if (taken)
+        throw new LibvirtAdapterError(
+          'InvalidState',
+          undefined,
+          'volume_exists',
+        );
+      ({ vol: created } = await client.storageVolCreateXml(
+        { pool, xml, flags: NO_FLAGS },
+        options,
+      ));
+      const { stream } = await client.storageVolUpload(
+        { vol: created, offset: 0n, length: 0n, flags: NO_FLAGS },
+        options,
+      );
+      await pipeline(body, stream, { signal });
+      created = undefined;
+      await client
+        .storagePoolRefresh({ pool, flags: NO_FLAGS }, options)
+        .catch((error: unknown) =>
+          logger.warn(
+            `Could not refresh pool ${ref.uuid} on host ${ref.hostId} after an upload: ${rawErrorDetail(error)}`,
+          ),
+        );
+    } catch (error) {
+      if (created) await this.discard(client, ref, spec.name, created);
+      if (signal?.aborted) throw signal.reason;
+      if (!(error instanceof LibvirtAdapterError)) {
+        logger.warn(
+          `Uploading ${spec.name} to host ${ref.hostId} failed: ${rawErrorDetail(error)}`,
+        );
+      }
+      throw mapLibvirtError(error);
+    } finally {
+      await client?.close().catch(() => undefined);
+    }
+  }
+
+  /**
+   * Deletes the partial volume of a failed upload: on the upload's own
+   * connection, else through the call pool. A leftover is logged, not thrown.
+   */
+  private async discard(
+    client: LibvirtClient | undefined,
+    ref: StoragePoolRef,
+    name: string,
+    vol: NonnullStorageVol,
+  ): Promise<void> {
+    try {
+      // The signal that aborted the upload must not stop the cleanup.
+      if (!client) throw new LibvirtAdapterError('ConnectionLost');
+      await client.storageVolDelete({ vol, flags: NO_FLAGS });
+      return;
+    } catch {
+      // Fall through to the pool.
+    }
+    try {
+      await this.deleteVolume({ ...ref, name });
+    } catch (error) {
+      logger.warn(
+        `Could not delete the partial volume ${name} on host ${ref.hostId}: ${rawErrorDetail(error)}`,
+      );
+    }
   }
 
   private async act(

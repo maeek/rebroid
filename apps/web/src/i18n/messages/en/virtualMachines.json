@@ -715,7 +715,8 @@
         "copyFailed": "Could not copy the path",
         "bulkDelete": "Delete {count} selected",
         "rowCopy": "Copy path of {name}",
-        "rowDelete": "Delete {name}"
+        "rowDelete": "Delete {name}",
+        "upload": "Upload"
       },
       "delete": {
         "title": "{count, plural, one {Delete {name}?} other {Delete # volumes?}}",
@@ -727,6 +728,39 @@
         "done": "{count, plural, one {Volume deleted} other {# volumes deleted}}",
         "failed": "Could not delete the volume",
         "partial": "{done} deleted, {failed} failed"
+      },
+      "upload": {
+        "title": "Upload an image",
+        "description": "Adds an image file to {pool} as a new volume.",
+        "file": "Image file",
+        "fileDescription": "A qcow2, raw, img or iso file, up to {size}.",
+        "name": "Volume name",
+        "nameDescription": "Ends in .qcow2, .raw, .img or .iso. The volume takes its format from the extension.",
+        "uploading": "Uploading…",
+        "progress": "Image upload progress",
+        "pending": "Uploading…",
+        "submit": "Upload",
+        "cancelUpload": "Cancel upload",
+        "done": "{name} uploaded",
+        "canceled": "Upload canceled. The partial volume was removed.",
+        "errors": {
+          "nameRequired": "Enter a volume name.",
+          "nameInvalid": "Use letters, digits, dots, underscores and hyphens, starting with a letter or digit (128 at most).",
+          "extensionInvalid": "The name must end in .qcow2, .raw, .img or .iso.",
+          "tooLarge": "The file is larger than an upload allows.",
+          "empty": "The file is empty."
+        },
+        "failures": {
+          "forbidden": "You cannot upload images. Sign in again as a platform administrator.",
+          "exists": "A volume with this name already exists in the pool.",
+          "inactive": "The pool is not active. Activate it, then upload again.",
+          "noSpace": "The pool does not have enough free space for this image.",
+          "tooLarge": "The file is larger than an upload allows.",
+          "invalid": "The upload was refused. Check the name and the file.",
+          "notFound": "The pool no longer exists on the host.",
+          "unavailable": "The host is not reachable. Try again when it is connected.",
+          "failed": "Could not upload the image. The partial volume was removed."
+        }
       }
     }
   },

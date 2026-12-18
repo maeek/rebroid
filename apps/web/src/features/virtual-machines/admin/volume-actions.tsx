@@ -11,7 +11,7 @@ import { removeVolumeAction } from '@/server/orchestrator/virtual-machines/actio
 import { unwrapActionResult } from '@/shared/actions/action-result'
 
 /** The pool a volume lives in, as far as the actions need. */
-export type VolumePool = { hostId: string; uuid: string; name: string; path: string | null }
+export type VolumePool = { hostId: string; uuid: string; name: string; path: string | null; state?: string }
 
 /** Machines using a volume, by volume name. */
 export type VolumeUsers = Readonly<Record<string, readonly string[]>>
