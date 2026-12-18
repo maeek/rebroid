@@ -28,6 +28,10 @@ import type {
 import type { LibvirtInventoryPort } from '../contracts/libvirt-inventory.port';
 import type { LibvirtMachineLifecyclePort } from '../contracts/libvirt-machine-lifecycle.port';
 import type {
+  LibvirtStoragePoolLifecyclePort,
+  StoragePoolRef,
+} from '../contracts/libvirt-storage-pool-lifecycle.port';
+import type {
   MachineDetail,
   MachineState,
   MachineStateReason,
@@ -80,7 +84,11 @@ export type InMemoryLibvirtCall =
   | 'reset'
   | 'pause'
   | 'resume'
-  | 'setAutostart';
+  | 'setAutostart'
+  | 'activatePool'
+  | 'deactivatePool'
+  | 'setPoolAutostart'
+  | 'removePool';
 
 /** A machine's console: what the running machine has and what its next start will have. */
 interface StoredConsole {
@@ -825,6 +833,55 @@ export class InMemoryLibvirt implements LibvirtInventoryPort {
         // libvirt sends no event for this.
         act('setAutostart', ref, signal, (machine) => {
           machine.detail.autostart = enabled;
+        }),
+    };
+  }
+
+  /**
+   * The `LIBVIRT_STORAGE_POOL_LIFECYCLE` view of the fake. An action that does
+   * not fit the pool's state is `InvalidState`, as libvirt's drivers refuse it.
+   */
+  get storagePoolLifecyclePort(): LibvirtStoragePoolLifecyclePort {
+    const act = async (
+      call: InMemoryLibvirtCall,
+      ref: StoragePoolRef,
+      signal: AbortSignal | undefined,
+      change: (host: StoredHost, pool: StoredPool) => void,
+    ) => {
+      const host = await this.#read(call, ref.hostId, ref.uuid, signal);
+      const pool = host.pools.get(ref.uuid);
+      if (!pool) throw new LibvirtAdapterError('NotFound');
+      change(host, pool);
+    };
+    return {
+      activate: (ref, signal) =>
+        act('activatePool', ref, signal, (_host, pool) => {
+          if (pool.summary.state !== 'inactive') {
+            throw new LibvirtAdapterError('InvalidState');
+          }
+          pool.summary.state = 'running';
+          this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'started');
+        }),
+      deactivate: (ref, signal) =>
+        act('deactivatePool', ref, signal, (_host, pool) => {
+          if (pool.summary.state === 'inactive') {
+            throw new LibvirtAdapterError('InvalidState');
+          }
+          pool.summary.state = 'inactive';
+          this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'stopped');
+        }),
+      setAutostart: (ref, enabled, signal) =>
+        // libvirt sends no event for this.
+        act('setPoolAutostart', ref, signal, (_host, pool) => {
+          pool.summary.autostart = enabled;
+        }),
+      remove: (ref, signal) =>
+        act('removePool', ref, signal, (host, pool) => {
+          if (pool.summary.state !== 'inactive') {
+            throw new LibvirtAdapterError('InvalidState');
+          }
+          host.pools.delete(ref.uuid);
+          this.#emitObject(ref.hostId, 'storage-pool', ref.uuid, 'undefined');
         }),
     };
   }

@@ -17,6 +17,7 @@ import type {
   VirtualMachineNetworkList,
   VirtualMachineSummary,
   VirtualMachineStreamToken,
+  VirtualMachineStoragePoolActionResponse,
   VirtualMachineStoragePoolList,
   VirtualMachineVolumeList,
   VirtualMachineXml
@@ -228,40 +229,45 @@ export const networkListSchema = contractObject<VirtualMachineNetworkList>()({
   )
 })
 
+const storagePoolSchema = contractObject<Schemas['StoragePoolDto']>()({
+  hostId: z.string(),
+  uuid: z.string(),
+  name: z.string(),
+  state: z.enum(['inactive', 'building', 'running', 'degraded', 'inaccessible']),
+  autostart: z.boolean(),
+  capacityBytes: z.number(),
+  allocationBytes: z.number(),
+  availableBytes: z.number(),
+  type: z
+    .enum([
+      'dir',
+      'fs',
+      'netfs',
+      'logical',
+      'disk',
+      'iscsi',
+      'iscsi-direct',
+      'scsi',
+      'mpath',
+      'rbd',
+      'gluster',
+      'zfs',
+      'vstorage',
+      'other'
+    ])
+    .nullable(),
+  path: z.string().nullable(),
+  warning: warningSchema.optional()
+})
+
 export const storagePoolListSchema = contractObject<VirtualMachineStoragePoolList>()({
   host: hostReadStatusSchema,
-  pools: z.array(
-    contractObject<Schemas['StoragePoolDto']>()({
-      hostId: z.string(),
-      uuid: z.string(),
-      name: z.string(),
-      state: z.enum(['inactive', 'building', 'running', 'degraded', 'inaccessible']),
-      autostart: z.boolean(),
-      capacityBytes: z.number(),
-      allocationBytes: z.number(),
-      availableBytes: z.number(),
-      type: z
-        .enum([
-          'dir',
-          'fs',
-          'netfs',
-          'logical',
-          'disk',
-          'iscsi',
-          'iscsi-direct',
-          'scsi',
-          'mpath',
-          'rbd',
-          'gluster',
-          'zfs',
-          'vstorage',
-          'other'
-        ])
-        .nullable(),
-      path: z.string().nullable(),
-      warning: warningSchema.optional()
-    })
-  )
+  pools: z.array(storagePoolSchema)
+})
+
+export const storagePoolActionResponseSchema = contractObject<VirtualMachineStoragePoolActionResponse>()({
+  host: hostReadStatusSchema,
+  pool: storagePoolSchema
 })
 
 export const volumeListSchema = contractObject<VirtualMachineVolumeList>()({

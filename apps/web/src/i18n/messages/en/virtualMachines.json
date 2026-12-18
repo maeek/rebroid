@@ -310,9 +310,15 @@
     "inventory": {
       "readFailed": "Host {name} could not be read. Its list is not shown.",
       "capacity": {
-        "label": "{allocated} allocated of {capacity}, {free} free",
         "percent": "{percent}% allocated",
-        "summary": "{allocated} of {capacity} · {free} free"
+        "summary": "{percent}% · {allocated} of {capacity} · {free} free",
+        "title": "Capacity",
+        "unknown": "The capacity is not known.",
+        "allocated": "Allocated",
+        "free": "Free",
+        "total": "Total",
+        "percentLabel": "of the capacity is allocated",
+        "meterLabel": "Allocated share of the pool"
       }
     },
     "networks": {
@@ -416,14 +422,55 @@
         },
         "yes": "Yes",
         "no": "No"
+      },
+      "actions": {
+        "activate": "Activate",
+        "deactivate": "Deactivate",
+        "autostartOn": "Turn on autostart",
+        "autostartOff": "Turn off autostart",
+        "remove": "Remove",
+        "bulk": {
+          "activate": "Activate {count} selected",
+          "deactivate": "Deactivate {count} selected",
+          "autostartOn": "Turn on autostart for {count} selected",
+          "autostartOff": "Turn off autostart for {count} selected"
+        },
+        "toasts": {
+          "activate": "{count, plural, one {Pool activated} other {# pools activated}}",
+          "activateFailed": "Could not activate the pool",
+          "deactivate": "{count, plural, one {Pool deactivated} other {# pools deactivated}}",
+          "deactivateFailed": "Could not deactivate the pool",
+          "autostartOn": "{count, plural, one {Autostart turned on} other {Autostart turned on for # pools}}",
+          "autostartOnFailed": "Could not turn on autostart",
+          "autostartOff": "{count, plural, one {Autostart turned off} other {Autostart turned off for # pools}}",
+          "autostartOffFailed": "Could not turn off autostart",
+          "partial": "{done} changed, {failed} failed"
+        }
+      },
+      "deactivate": {
+        "title": "{count, plural, one {Deactivate {name}?} other {Deactivate # pools?}}",
+        "description": "{count, plural, one {The pool and its volumes are unavailable until it is activated again. Machines using its volumes may fail to start.} other {The pools and their volumes are unavailable until they are activated again. Machines using their volumes may fail to start.}}",
+        "confirm": "Deactivate",
+        "pending": "Deactivating…"
+      },
+      "remove": {
+        "title": "Danger zone",
+        "action": "Remove pool",
+        "settingDescription": "Removes {name} from the host’s libvirt configuration. The files its volumes hold stay on the host.",
+        "activeDescription": "Deactivate the pool before removing it.",
+        "confirmTitle": "Remove {name}?",
+        "description": "Removes {name} from the libvirt configuration of {host}. The files its volumes hold stay on the host.",
+        "confirm": "Remove pool",
+        "pending": "Removing…",
+        "removed": "Pool {name} removed",
+        "failed": "Could not remove the pool."
       }
     },
     "volumes": {
-      "poolTitle": "Pool",
+      "poolTitle": "Overview",
       "page": {
         "section": "Storage pools",
         "title": "Volumes",
-        "description": "Volumes of a storage pool on {host}.",
         "loadFailureTitle": "Could not load the volumes",
         "loadFailureDescription": "The orchestrator did not answer. Try again."
       },
@@ -438,7 +485,8 @@
           "capacity": "Capacity",
           "allocation": "Allocation"
         }
-      }
+      },
+      "uuid": "UUID"
     }
   },
   "hosts": {

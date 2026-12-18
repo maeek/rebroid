@@ -328,6 +328,31 @@ export class InventoryReadModel implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Reads a host's pools from libvirt now and puts them in the host's
+   * snapshot, so a change Rebroid just made shows at once and does not wait
+   * for the pool's event. For `all` only.
+   */
+  async readFreshStoragePools(
+    caller: Caller,
+    hostId: HostId,
+    signal?: AbortSignal,
+  ): Promise<{ host: HostReadStatus; pools: StoragePoolSummary[] }> {
+    this.assertAll(caller);
+    const entry = this.entries.get(hostId);
+    const generation = entry?.generation;
+    const pools = await this.inventory.listStoragePools(hostId, signal);
+    if (entry?.live && entry.generation === generation) {
+      entry.pools = pools;
+      const present = new Set(pools.map((pool) => pool.uuid));
+      for (const uuid of [...entry.volumes.keys()]) {
+        if (!present.has(uuid)) entry.volumes.delete(uuid);
+      }
+      entry.refreshedAt = new Date();
+    }
+    return { host: this.statusOfHost(hostId), pools };
+  }
+
+  /**
    * The volumes of a pool. The first read goes to libvirt (so its errors
    * reach the caller) and is then cached and kept current by pool events;
    * after that a read during an outage returns the cache, marked stale.

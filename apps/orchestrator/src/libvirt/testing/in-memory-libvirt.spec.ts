@@ -168,6 +168,47 @@ describe('InMemoryLibvirt scripting', () => {
     await expect(fake.inventoryPort.listMachines('a')).resolves.toEqual([]);
   });
 
+  describe('storage pool lifecycle', () => {
+    it('follows a pool through activate, deactivate, autostart and removal, with the events a daemon sends', async () => {
+      const fake = build();
+      const [pool] = freshHostSeed('a').pools;
+      const ref = { hostId: 'a', uuid: pool.uuid };
+      const changes: string[] = [];
+      fake.eventsPort.subscribe((change) => {
+        if ('change' in change) changes.push(change.change);
+      });
+      const port = fake.storagePoolLifecyclePort;
+
+      await expect(port.activate(ref)).rejects.toMatchObject({
+        kind: 'InvalidState',
+      });
+      await port.setAutostart(ref, true);
+      await expect(port.remove(ref)).rejects.toMatchObject({
+        kind: 'InvalidState',
+      });
+      await port.deactivate(ref);
+      await expect(port.deactivate(ref)).rejects.toMatchObject({
+        kind: 'InvalidState',
+      });
+      await port.activate(ref);
+      await port.deactivate(ref);
+      await port.remove(ref);
+
+      expect(changes).toEqual([
+        'stopped',
+        'started',
+        'stopped',
+        'undefined',
+      ]);
+      await expect(port.remove(ref)).rejects.toMatchObject({
+        kind: 'NotFound',
+      });
+      await expect(fake.inventoryPort.listStoragePools('a')).resolves.toEqual(
+        [],
+      );
+    });
+  });
+
   describe('lifecycle scripting', () => {
     it('accepts a shutdown request a guest ignores and leaves the machine running', async () => {
       const fake = build();

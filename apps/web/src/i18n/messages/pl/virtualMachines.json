@@ -310,9 +310,15 @@
     "inventory": {
       "readFailed": "Nie udało się odczytać hosta {name}. Jego lista nie jest pokazana.",
       "capacity": {
-        "label": "Przydzielono {allocated} z {capacity}, wolne {free}",
         "percent": "Przydzielono {percent}%",
-        "summary": "{allocated} z {capacity} · wolne {free}"
+        "summary": "{percent}% · {allocated} z {capacity} · wolne {free}",
+        "title": "Pojemność",
+        "unknown": "Pojemność jest nieznana.",
+        "allocated": "Przydzielone",
+        "free": "Wolne",
+        "total": "Razem",
+        "percentLabel": "pojemności jest przydzielone",
+        "meterLabel": "Przydzielona część puli"
       }
     },
     "networks": {
@@ -416,14 +422,55 @@
         },
         "yes": "Tak",
         "no": "Nie"
+      },
+      "actions": {
+        "activate": "Aktywuj",
+        "deactivate": "Dezaktywuj",
+        "autostartOn": "Włącz autostart",
+        "autostartOff": "Wyłącz autostart",
+        "remove": "Usuń",
+        "bulk": {
+          "activate": "Aktywuj zaznaczone ({count})",
+          "deactivate": "Dezaktywuj zaznaczone ({count})",
+          "autostartOn": "Włącz autostart dla zaznaczonych ({count})",
+          "autostartOff": "Wyłącz autostart dla zaznaczonych ({count})"
+        },
+        "toasts": {
+          "activate": "{count, plural, one {Pula aktywowana} few {Aktywowano # pule} many {Aktywowano # pul} other {Aktywowano # puli}}",
+          "activateFailed": "Nie udało się aktywować puli",
+          "deactivate": "{count, plural, one {Pula dezaktywowana} few {Dezaktywowano # pule} many {Dezaktywowano # pul} other {Dezaktywowano # puli}}",
+          "deactivateFailed": "Nie udało się dezaktywować puli",
+          "autostartOn": "{count, plural, one {Autostart włączony} few {Autostart włączony dla # pul} many {Autostart włączony dla # pul} other {Autostart włączony dla # puli}}",
+          "autostartOnFailed": "Nie udało się włączyć autostartu",
+          "autostartOff": "{count, plural, one {Autostart wyłączony} few {Autostart wyłączony dla # pul} many {Autostart wyłączony dla # pul} other {Autostart wyłączony dla # puli}}",
+          "autostartOffFailed": "Nie udało się wyłączyć autostartu",
+          "partial": "Zmieniono: {done}, niepowodzenia: {failed}"
+        }
+      },
+      "deactivate": {
+        "title": "{count, plural, one {Dezaktywować {name}?} few {Dezaktywować # pule?} many {Dezaktywować # pul?} other {Dezaktywować # puli?}}",
+        "description": "{count, plural, one {Pula i jej woluminy są niedostępne, dopóki nie zostanie ponownie aktywowana. Maszyny korzystające z jej woluminów mogą się nie uruchomić.} other {Pule i ich woluminy są niedostępne, dopóki nie zostaną ponownie aktywowane. Maszyny korzystające z ich woluminów mogą się nie uruchomić.}}",
+        "confirm": "Dezaktywuj",
+        "pending": "Dezaktywowanie…"
+      },
+      "remove": {
+        "title": "Strefa zagrożenia",
+        "action": "Usuń pulę",
+        "settingDescription": "Usuwa {name} z konfiguracji libvirt hosta. Pliki jej woluminów zostają na hoście.",
+        "activeDescription": "Przed usunięciem dezaktywuj pulę.",
+        "confirmTitle": "Usunąć {name}?",
+        "description": "Usuwa {name} z konfiguracji libvirt hosta {host}. Pliki jej woluminów zostają na hoście.",
+        "confirm": "Usuń pulę",
+        "pending": "Usuwanie…",
+        "removed": "Usunięto pulę {name}",
+        "failed": "Nie udało się usunąć puli."
       }
     },
     "volumes": {
-      "poolTitle": "Pula",
+      "poolTitle": "Przegląd",
       "page": {
         "section": "Pule magazynowania",
         "title": "Woluminy",
-        "description": "Woluminy puli magazynowania na hoście {host}.",
         "loadFailureTitle": "Nie udało się wczytać woluminów",
         "loadFailureDescription": "Orkiestrator nie odpowiedział. Spróbuj ponownie."
       },
@@ -438,7 +485,8 @@
           "capacity": "Pojemność",
           "allocation": "Przydział"
         }
-      }
+      },
+      "uuid": "UUID"
     }
   },
   "hosts": {

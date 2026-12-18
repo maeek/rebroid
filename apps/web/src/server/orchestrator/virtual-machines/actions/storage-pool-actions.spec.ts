@@ -1,0 +1,134 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fullPermissions, type PermissionMap } from '@/shared/permissions/permissions'
+import { getCurrentUserContext } from '../../current-user'
+import { requireFeature } from '../../features'
+import {
+  activateStoragePoolAction,
+  deactivateStoragePoolAction,
+  removeStoragePoolAction,
+  setStoragePoolAutostartAction
+} from './storage-pool-actions'
+
+vi.mock('@/server/observability/request-id', () => ({ getRequestId: () => Promise.resolve('request-id') }))
+vi.mock('@/server/observability/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn() } }))
+vi.mock('../../current-user', () => ({ getCurrentUserContext: vi.fn() }))
+vi.mock('../../features', () => ({ requireFeature: vi.fn() }))
+
+const poolUuid = 'a2000000-0000-4000-8000-000000000001'
+const host = {
+  hostId: 'lab-1',
+  name: 'Lab',
+  kind: 'ssh',
+  state: 'connected',
+  available: true,
+  stale: false,
+  refreshedAt: '2026-12-18T10:00:00.000Z'
+}
+const pool = {
+  hostId: 'lab-1',
+  uuid: poolUuid,
+  name: 'images',
+  state: 'running',
+  autostart: true,
+  capacityBytes: 410,
+  allocationBytes: 351,
+  availableBytes: 59,
+  type: 'dir',
+  path: '/var/lib/images'
+}
+const fetchMock = vi.fn()
+
+const signIn = (admin: boolean) =>
+  vi.mocked(getCurrentUserContext).mockResolvedValue({
+    ownerUserId: 'user-1',
+    isPlatformAdmin: admin,
+    permissions: fullPermissions as PermissionMap,
+    quotas: { maxOpenApps: null, maxSessionSeconds: null, maxMemoryMb: null, maxCpuCpus: null }
+  })
+
+const answer = (body: unknown, status = 200) =>
+  fetchMock.mockResolvedValueOnce(body === null ? new Response(null, { status }) : Response.json(body, { status }))
+
+const lastCall = () => {
+  const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit]
+  return { url: new URL(url), init: init as RequestInit & { headers: Headers | Record<string, string> } }
+}
+
+const header = (name: string) => {
+  const { headers } = lastCall().init
+  return headers instanceof Headers ? headers.get(name) : headers[name]
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.stubGlobal('fetch', fetchMock)
+  vi.mocked(requireFeature).mockResolvedValue(undefined)
+  signIn(true)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('storage pool actions', () => {
+  it('activates and deactivates a pool and returns it read again', async () => {
+    answer({ host, pool })
+    expect(await activateStoragePoolAction('lab-1', poolUuid)).toMatchObject({
+      ok: true,
+      data: { pool: { uuid: poolUuid, state: 'running' } }
+    })
+    expect(lastCall().url.pathname).toBe(
+      `/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/actions/activate`
+    )
+    expect(lastCall().init.method).toBe('POST')
+    expect(header('x-rebroid-vm-scope')).toBe('all')
+
+    answer({ host, pool: { ...pool, state: 'inactive' } })
+    expect(await deactivateStoragePoolAction('lab-1', poolUuid)).toMatchObject({
+      ok: true,
+      data: { pool: { state: 'inactive' } }
+    })
+    expect(lastCall().url.pathname).toBe(
+      `/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/actions/deactivate`
+    )
+  })
+
+  it('sets autostart with the flag in the body', async () => {
+    answer({ host, pool: { ...pool, autostart: false } })
+    expect(await setStoragePoolAutostartAction('lab-1', poolUuid, false)).toMatchObject({
+      ok: true,
+      data: { pool: { autostart: false } }
+    })
+    expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}/autostart`)
+    expect(lastCall().init.method).toBe('PUT')
+    expect(JSON.parse(String(lastCall().init.body))).toEqual({ enabled: false })
+  })
+
+  it('removes a pool', async () => {
+    answer(null, 204)
+    expect(await removeStoragePoolAction('lab-1', poolUuid)).toMatchObject({ ok: true })
+    expect(lastCall().url.pathname).toBe(`/api/v1/virtual-machines/hosts/lab-1/storage-pools/${poolUuid}`)
+    expect(lastCall().init.method).toBe('DELETE')
+  })
+
+  it('reports a pool in the wrong state as a conflict', async () => {
+    answer(
+      { statusCode: 409, code: 'invalid_state', message: 'The object is not in a state that allows this action.' },
+      409
+    )
+    expect(await removeStoragePoolAction('lab-1', poolUuid)).toMatchObject({ ok: false, error: { status: 409 } })
+  })
+
+  it('refuses a malformed pool before calling the orchestrator', async () => {
+    expect(await activateStoragePoolAction('lab-1', 'nope')).toMatchObject({ ok: false, error: { code: 'validation' } })
+    expect(await setStoragePoolAutostartAction('lab-1', poolUuid, 'yes' as never)).toMatchObject({ ok: false })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('is for administrators only and needs the feature', async () => {
+    signIn(false)
+    expect(await removeStoragePoolAction('lab-1', poolUuid)).toMatchObject({ ok: false })
+    expect(fetchMock).not.toHaveBeenCalled()
+    signIn(true)
+    vi.mocked(requireFeature).mockRejectedValue(new Error('disabled'))
+    expect(await activateStoragePoolAction('lab-1', poolUuid)).toMatchObject({ ok: false })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

@@ -1,0 +1,164 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { ConfirmMutationDialog } from '@/components/ui/confirm-mutation-dialog'
+import { useFailureText } from '@/hooks/use-failure-text'
+import { toast } from '@/hooks/use-toast'
+import {
+  activateStoragePoolAction,
+  deactivateStoragePoolAction,
+  removeStoragePoolAction,
+  setStoragePoolAutostartAction
+} from '@/server/orchestrator/virtual-machines/actions/storage-pool-actions'
+import { unwrapActionResult, type ActionResult } from '@/shared/actions/action-result'
+
+/** What the actions need of a pool. */
+export type PoolTarget = { hostId: string; uuid: string; name: string; state: string; autostart: boolean }
+
+export type PoolChange = 'activate' | 'deactivate' | 'autostartOn' | 'autostartOff'
+
+/** Whether a change would do anything to the pool. */
+export const poolChangeApplies = (pool: Pick<PoolTarget, 'state' | 'autostart'>, change: PoolChange) => {
+  if (change === 'activate') return pool.state === 'inactive'
+  if (change === 'deactivate') return pool.state !== 'inactive'
+  return change === 'autostartOn' ? !pool.autostart : pool.autostart
+}
+
+const runChange = (pool: PoolTarget, change: PoolChange): Promise<ActionResult<unknown>> => {
+  if (change === 'activate') return activateStoragePoolAction(pool.hostId, pool.uuid)
+  if (change === 'deactivate') return deactivateStoragePoolAction(pool.hostId, pool.uuid)
+  return setStoragePoolAutostartAction(pool.hostId, pool.uuid, change === 'autostartOn')
+}
+
+/** Runs changes on pools and reports them. The page is refreshed once the changes ended. */
+export const usePoolActions = () => {
+  const t = useTranslations('virtualMachines.admin.pools.actions')
+  const failureText = useFailureText()
+  const router = useRouter()
+  const [pending, setPending] = useState(false)
+
+  /** Applies a change to the pools it applies to. Resolves with the number of pools changed. */
+  const change = async (pools: readonly PoolTarget[], kind: PoolChange) => {
+    const targets = pools.filter(pool => poolChangeApplies(pool, kind))
+    if (targets.length === 0 || pending) return 0
+    setPending(true)
+    try {
+      const results = await Promise.allSettled(targets.map(pool => runChange(pool, kind).then(unwrapActionResult)))
+      const failed = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected')
+      const done = results.length - failed.length
+      if (failed.length === 0) {
+        toast({ title: t(`toasts.${kind}` as 'toasts.activate', { count: done }), variant: 'success' })
+      } else if (done === 0 && failed.length === 1) {
+        toast({
+          title: t(`toasts.${kind}Failed`),
+          ...failureText.toastFields(failed[0].reason),
+          variant: 'danger'
+        })
+      } else {
+        toast({
+          title: t('toasts.partial', { done: String(done), failed: String(failed.length) }),
+          ...failureText.toastFields(failed[0].reason),
+          variant: 'danger'
+        })
+      }
+      router.refresh()
+      return done
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return { change, pending }
+}
+
+/** The typed-name confirmation that removes a pool. */
+export const RemovePoolDialog = ({
+  pool,
+  hostName,
+  onClose,
+  onRemoved
+}: {
+  pool: PoolTarget | null
+  hostName: string
+  onClose: () => void
+  onRemoved?: () => void
+}) => {
+  const t = useTranslations('virtualMachines.admin.pools.remove')
+  const failureText = useFailureText()
+  const router = useRouter()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const remove = async () => {
+    if (!pool || pending) return
+    setPending(true)
+    setError(null)
+    try {
+      unwrapActionResult(await removeStoragePoolAction(pool.hostId, pool.uuid))
+    } catch (failure) {
+      setError(failureText.message(failure, t('failed')))
+      setPending(false)
+      return
+    }
+    setPending(false)
+    toast({ title: t('removed', { name: pool.name }), variant: 'success' })
+    onClose()
+    if (onRemoved) onRemoved()
+    else router.refresh()
+  }
+
+  return (
+    <ConfirmMutationDialog
+      open={pool !== null}
+      title={t('confirmTitle', { name: pool?.name ?? '' })}
+      description={t('description', { name: pool?.name ?? '', host: hostName })}
+      confirmationText={pool?.name}
+      confirmLabel={t('confirm')}
+      pendingLabel={t('pending')}
+      pending={pending}
+      error={error}
+      onConfirm={() => void remove()}
+      onOpenChange={open => {
+        if (open) return
+        setError(null)
+        onClose()
+      }}
+    />
+  )
+}
+
+/** The confirmation before pools are deactivated: their volumes stop being available until they are activated again. */
+export const DeactivatePoolsDialog = ({
+  pools,
+  onClose
+}: {
+  pools: readonly PoolTarget[] | null
+  onClose: () => void
+}) => {
+  const t = useTranslations('virtualMachines.admin.pools.deactivate')
+  const { change, pending } = usePoolActions()
+  const [shown, setShown] = useState<readonly PoolTarget[]>([])
+  const open = pools !== null
+  const current = pools ?? shown
+
+  return (
+    <ConfirmMutationDialog
+      open={open}
+      tone='warning'
+      title={t('title', { count: current.length, name: current[0]?.name ?? '' })}
+      description={t('description', { count: current.length })}
+      confirmLabel={t('confirm')}
+      pendingLabel={t('pending')}
+      pending={pending}
+      onConfirm={() => {
+        setShown(current)
+        void change(current, 'deactivate').then(onClose)
+      }}
+      onOpenChange={next => {
+        if (!next) onClose()
+      }}
+    />
+  )
+}

@@ -17,6 +17,7 @@ import { ConsoleMetrics } from './console/sessions/console-metrics';
 import { ConsoleSessionService } from './console/sessions/console-session.service';
 import { MachineActionsController } from './controllers/machine-actions.controller';
 import { MachineOwnersController } from './controllers/machine-owners.controller';
+import { StoragePoolActionsController } from './controllers/storage-pool-actions.controller';
 import { HostInventoryController } from './controllers/host-inventory.controller';
 import { HostsController } from './controllers/hosts.controller';
 import { VmConsoleController } from './controllers/vm-console.controller';
@@ -31,6 +32,7 @@ import { MACHINE_ACTION_JOURNAL } from './lifecycle/machine-actions';
 import { MachineClaims } from './lifecycle/machine-claims.service';
 import { VirtualMachinePowerScheduledTaskActions } from './lifecycle/virtual-machine-power-scheduled-task-actions';
 import { VirtualMachineLifecycleService } from './lifecycle/virtual-machine-lifecycle.service';
+import { StoragePoolLifecycleService } from './lifecycle/storage-pool-lifecycle.service';
 import { MachineMetadataService } from './metadata/machine-metadata.service';
 import { MachineMetadataStore } from './metadata/machine-metadata.store';
 import { VirtualMachinesScheduledTaskActions } from './metadata/virtual-machines-scheduled-task-actions';
@@ -67,6 +69,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     VirtualMachineEventsController,
     VmConsoleSessionsController,
     VmConsoleRevocationController,
+    StoragePoolActionsController,
   ],
   providers: [
     VirtualMachinesHealthContribution,
@@ -83,6 +86,7 @@ import { VirtualMachineEventStreamService } from './stream/virtual-machine-event
     MachineActivityRecorder,
     { provide: MACHINE_ACTION_JOURNAL, useExisting: MachineActivityRecorder },
     VirtualMachineLifecycleService,
+    StoragePoolLifecycleService,
     VmConsoleService,
     VirtualMachinePowerScheduledTaskActions,
     VirtualMachineEventStreamService,

@@ -30,6 +30,10 @@ export type UpdateRemoteHostInput = OrchestratorApiSchemas['UpdateRemoteHostDto'
 
 export type VirtualMachineNetworkList = OrchestratorApiSchemas['NetworkListDto']
 export type VirtualMachineStoragePoolList = OrchestratorApiSchemas['StoragePoolListDto']
+export type VirtualMachineStoragePool = VirtualMachineStoragePoolList['pools'][number]
+/** What activating, deactivating or changing the autostart of a pool returns: the pool read again. */
+export type VirtualMachineStoragePoolActionResponse = OrchestratorApiSchemas['StoragePoolActionResponseDto']
+export type VirtualMachineStoragePoolAction = 'activate' | 'deactivate'
 export type VirtualMachineVolumeList = OrchestratorApiSchemas['VolumeListDto']
 
 /** What a lifecycle action or an autostart change returns: the machine read again, with its host's freshness. */
