@@ -102,3 +102,67 @@ export const connectStages = (host: VirtualMachineHost): ConnectStage[] => {
     return { id, status: 'pending' }
   })
 }
+
+export const hostStates = Object.keys(stateTones) as HostStateName[]
+export const hostKinds = ['local', 'ssh'] as const
+export const hostConsoleSessions = ['open', 'idle', 'notApplicable', 'unknown'] as const
+
+export const allHostsFilter = 'all'
+export type HostFilters = { kind: string; state: string; console: string }
+export const noHostFilters: HostFilters = { kind: allHostsFilter, state: allHostsFilter, console: allHostsFilter }
+
+const isOneOf = (values: readonly string[], value: string | null): value is string =>
+  value !== null && values.includes(value)
+
+/** The filters a page URL carries; a value the grid does not know is dropped. */
+export const hostFiltersFromParams = (params: { get: (name: string) => string | null }): HostFilters => {
+  const kind = params.get('kind')
+  const state = params.get('state')
+  const consoleSession = params.get('console')
+  return {
+    kind: isOneOf(hostKinds, kind) ? kind : allHostsFilter,
+    state: isOneOf(hostStates, state) ? state : allHostsFilter,
+    console: isOneOf(hostConsoleSessions, consoleSession) ? consoleSession : allHostsFilter
+  }
+}
+
+/** `search` with the host filters replaced by `filters`; other parameters stay. */
+export const hostFiltersSearch = (search: string, filters: HostFilters) => {
+  const params = new URLSearchParams(search)
+  for (const key of ['kind', 'state', 'console'] as const) {
+    if (filters[key] === allHostsFilter) params.delete(key)
+    else params.set(key, filters[key])
+  }
+  return params.toString()
+}
+
+export const filterHosts = (
+  hosts: readonly VirtualMachineHost[],
+  filters: HostFilters,
+  consoles: Record<string, HostConsoleState | undefined>
+) =>
+  hosts.filter(host => {
+    if (filters.kind !== allHostsFilter && host.kind !== filters.kind) return false
+    if (filters.state !== allHostsFilter && host.state.state !== filters.state) return false
+    return filters.console === allHostsFilter || hostConsoleSession(consoles[host.id]) === filters.console
+  })
+
+export type HostAction = 'enable' | 'disable' | 'reconnect'
+export type HostActionBlock = 'local' | 'alreadyEnabled' | 'alreadyDisabled' | 'disabled'
+
+/** Why an action cannot run on the host, or null when it can. */
+export const hostActionBlock = (host: VirtualMachineHost, action: HostAction): HostActionBlock | null => {
+  if (action === 'reconnect') return host.state.state === 'disabled' ? 'disabled' : null
+  if (isLocalHost(host)) return 'local'
+  const enabled = host.remote?.enabled ?? host.state.state !== 'disabled'
+  if (action === 'enable') return enabled ? 'alreadyEnabled' : null
+  return enabled ? null : 'alreadyDisabled'
+}
+
+/** A host that is retrying or waiting for its key to be authorized, where a connection attempt is "Try now". */
+export const hostIsRetrying = (host: VirtualMachineHost) =>
+  host.state.state === 'connecting' || host.state.state === 'unreachable'
+
+/** The hosts an action applies to. */
+export const hostsFor = (hosts: readonly VirtualMachineHost[], action: HostAction) =>
+  hosts.filter(host => hostActionBlock(host, action) === null)
