@@ -4,6 +4,7 @@ import { PublicActionError } from '@/server/errors/public-action-error'
 import { readOrchestratorPage } from '@/server/orchestrator/orchestrator-page-read'
 import { readMachine } from '@/server/orchestrator/virtual-machines/reads'
 import { listVirtualMachineAccounts } from '@/server/users/virtual-machine-owners'
+import { loadMachineHardwareLinks } from '../hardware-links.server'
 import { loadMachineXml } from '../machine-xml.server'
 
 export const loadRawMachinePageData = async (hostId: string, uuid: string) => {
@@ -19,5 +20,6 @@ export const loadRawMachinePageData = async (hostId: string, uuid: string) => {
     listVirtualMachineAccounts()
   ])
   if (detail === null || (!detail.ok && detail.failure.kind === 'missing')) notFound()
-  return detail.ok ? { detail: detail.data, xml, accounts } : { requestId: detail.failure.requestId, xml, accounts }
+  if (!detail.ok) return { requestId: detail.failure.requestId, xml, accounts }
+  return { detail: detail.data, xml, accounts, links: await loadMachineHardwareLinks(detail.data.machine) }
 }

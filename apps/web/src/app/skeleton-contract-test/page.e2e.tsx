@@ -744,7 +744,11 @@ export default async function SkeletonContractPage({
   if (editor === 'vm-raw-machines' || editor === 'vm-raw-machine')
     return (
       <ConsoleShellPreview>
-        {editor === 'vm-raw-machines' ? <RawMachinesPreview /> : <RawMachinePreview />}
+        {editor === 'vm-raw-machines' ? (
+          <RawMachinesPreview />
+        ) : (
+          <RawMachinePreview unowned={params.state === 'unowned'} />
+        )}
       </ConsoleShellPreview>
     )
   if (editor === 'vm-machine' || editor === 'vm-machine-loading')
@@ -755,6 +759,7 @@ export default async function SkeletonContractPage({
           state={params.state}
           abilities={params.abilities}
           host={params.host}
+          unowned={params.state === 'unowned'}
           loading={editor === 'vm-machine-loading'}
         />
       </ConsoleShellPreview>

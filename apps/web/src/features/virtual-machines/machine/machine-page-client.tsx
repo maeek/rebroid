@@ -41,6 +41,7 @@ import {
   MachineXmlSection
 } from './machine-sections'
 import { useLiveMachine } from './use-live-machine'
+import type { MachineHardwareLinks } from '../admin/hardware-links'
 import type { RawMachineXml } from '../admin/raw-machine-model'
 import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 import type { VirtualMachineAccount } from '@/shared/contracts/virtual-machines-admin'
@@ -65,6 +66,8 @@ export type MachinePageProps = {
   accounts?: readonly VirtualMachineAccount[]
   isAdmin?: boolean
   xml?: RawMachineXml
+  /** Where disks and networks open, for administrators. */
+  links?: MachineHardwareLinks
   /** The activity table, rendered on the server. */
   activity?: ReactNode
   /** The requested section is not one this account can open. */
@@ -85,6 +88,7 @@ const Content = ({
   accounts = [],
   isAdmin = false,
   xml = { failed: true },
+  links,
   activity,
   viewUnavailable = false,
   hostHref,
@@ -99,7 +103,7 @@ const Content = ({
   const { machine, host } = useLiveMachine(detail)
   const [confirming, setConfirming] = useState<ConfirmedVirtualMachineAction | null>(null)
   const [editing, setEditing] = useState(false)
-  const [changingOwner, setChangingOwner] = useState(false)
+  const [ownerDialog, setOwnerDialog] = useState<'adopt' | 'transfer' | null>(null)
   const name = virtualMachineName(machine)
   const inFlight = runner.shutdownInFlight(machine)
   const stuck = runner.shutdownExpired(machine) && isVirtualMachineOn(machine.state) && abilities.stop
@@ -204,7 +208,9 @@ const Content = ({
             inFlightShutdown={inFlight}
             ownerLabel={isAdmin ? ownerName(accounts, machine.ownerUserId) : undefined}
             onEdit={() => setEditing(true)}
-            onChangeOwner={isAdmin ? () => setChangingOwner(true) : undefined}
+            onChangeOwner={isAdmin ? () => setOwnerDialog('transfer') : undefined}
+            onAdopt={isAdmin ? () => setOwnerDialog('adopt') : undefined}
+            console={abilities.openConsole || abilities.configureConsole ? detail.console : undefined}
           />
         ) : null}
         {view === 'console' ? (
@@ -217,7 +223,12 @@ const Content = ({
           />
         ) : null}
         {view === 'xml' ? <MachineXmlSection xml={xml} /> : null}
-        {view === 'hardware' ? <MachineHardwareSection machine={machine} /> : null}
+        {view === 'hardware' ? (
+          <MachineHardwareSection
+            machine={machine}
+            links={links}
+          />
+        ) : null}
         {view === 'activity' ? activity : null}
         {view === 'edit' ? (
           <MachineEditSections
@@ -245,13 +256,14 @@ const Content = ({
           onClosed={() => setEditing(false)}
         />
       ) : null}
-      {changingOwner ? (
+      {ownerDialog ? (
         <AdoptMachineDialog
+          key={ownerDialog}
           machine={machine}
-          mode='transfer'
+          mode={ownerDialog}
           accounts={accounts}
           ownership={ownership}
-          onClosed={() => setChangingOwner(false)}
+          onClosed={() => setOwnerDialog(null)}
         />
       ) : null}
     </>

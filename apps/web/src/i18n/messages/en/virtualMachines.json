@@ -1191,7 +1191,8 @@
       "title": "Overview",
       "edit": "Edit",
       "changeOwner": "Change owner",
-      "unowned": "Unowned"
+      "unowned": "Unowned",
+      "adopt": "Adopt"
     },
     "details": {
       "title": "Edit machine",
@@ -1245,6 +1246,22 @@
       "detailsTitle": "Machine details",
       "detailsDescription": "Name, tags and note.",
       "detailsAction": "Edit details"
+    },
+    "capabilities": {
+      "title": "Capabilities",
+      "state": {
+        "on": "On",
+        "off": "Off",
+        "unavailable": "Unavailable"
+      },
+      "names": {
+        "vnc": "VNC",
+        "keyboard": "Keyboard",
+        "pointer": "Pointer",
+        "clipboard": "Clipboard",
+        "automation": "Automation",
+        "viewerInput": "Viewer input"
+      }
     }
   }
 }

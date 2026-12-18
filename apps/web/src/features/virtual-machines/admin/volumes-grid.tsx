@@ -18,12 +18,21 @@ import type { SortingState } from '@tanstack/react-table'
 export type VolumeRow = VirtualMachineVolumeList['volumes'][number]
 
 /** The volumes of one storage pool. Read-only. */
-export const VolumesGrid = ({ volumes, loading = false }: { volumes: readonly VolumeRow[]; loading?: boolean }) => {
+export const VolumesGrid = ({
+  volumes,
+  loading = false,
+  initialSearch = ''
+}: {
+  volumes: readonly VolumeRow[]
+  loading?: boolean
+  /** The volume a link named, shown on its own at first. */
+  initialSearch?: string
+}) => {
   const t = useTranslations('virtualMachines.admin.volumes.grid')
   const locale = useLocale()
   const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
-  const [searchDraft, setSearchDraft] = useState('')
-  const [search, setSearch] = useState('')
+  const [searchDraft, setSearchDraft] = useState(initialSearch)
+  const [search, setSearch] = useState(initialSearch)
   const { rows, searchItems, focusRow } = useLocalGridSearch(
     [...volumes],
     search,

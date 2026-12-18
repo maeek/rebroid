@@ -2,13 +2,15 @@
 
 import { Fragment, type ReactNode } from 'react'
 import { IconDatabase, IconDeviceDesktop, IconNetwork } from '@tabler/icons-react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Badge } from '@/components/ui/badge'
 import { Notice } from '@/components/ui/notice'
 import { Section } from '@/components/ui/section'
 import { cn } from '@/lib/utils'
 import { DetailFields, type DetailField } from '@/shared/ui/detail-fields'
-import type { VirtualMachineConsoleInfo, VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
+import { noHardwareLinks, type MachineHardwareLinks } from './hardware-links'
+import type { VirtualMachineDetailRead } from '@/shared/contracts/virtual-machines'
 
 type Machine = VirtualMachineDetailRead['machine']
 type Disk = NonNullable<Machine['disks']>[number]
@@ -83,6 +85,18 @@ const diskSourceText = (disk: Disk) => {
   return named.find(value => typeof value === 'string' && value !== '') ?? source.kind
 }
 
+const linkedText = (href: string | undefined, text: string): ReactNode =>
+  href ? (
+    <Link
+      href={href}
+      className='text-foreground underline-offset-2 hover:underline focus-visible:underline'
+    >
+      {text}
+    </Link>
+  ) : (
+    text
+  )
+
 const attachmentTarget = (attachment: NetworkInterface['attachment']) =>
   attachment.network ?? attachment.bridge ?? attachment.device ?? attachment.type ?? null
 
@@ -98,9 +112,14 @@ export type HardwareSlots = {
 /** Disks, network interfaces and graphics. Without the permission to view backend details the hardware is absent. */
 export const HardwareSection = ({
   machine,
+  links = noHardwareLinks,
   renderDiskSource,
   renderAttachmentTarget
-}: { machine: Machine } & HardwareSlots) => {
+}: {
+  machine: Machine
+  /** Where disks and networks open for administrators; without a match the text stays plain. */
+  links?: MachineHardwareLinks
+} & HardwareSlots) => {
   const t = useTranslations('virtualMachines.admin.machine')
   const tHardware = useTranslations('virtualMachines.admin.machine.hardware')
   const { disks, interfaces, graphics } = machine
@@ -166,7 +185,7 @@ export const HardwareSection = ({
                 fields={[
                   {
                     label: tHardware('field.source'),
-                    value: text === null ? tHardware('sourceNone') : (renderDiskSource?.(disk, text) ?? text),
+                    value: text === null ? tHardware('sourceNone') : (renderDiskSource?.(disk, text) ?? linkedText(links.disks[disk.target]?.href, text)),
                     copyValue: text ?? undefined,
                     code: text !== null,
                     fullWidth: true
@@ -201,7 +220,8 @@ export const HardwareSection = ({
                 fields={[
                   {
                     label: tHardware('field.connectedTo'),
-                    value: name === null ? null : (renderAttachmentTarget?.(device.attachment, name) ?? name),
+                    value: name === null ? null : (renderAttachmentTarget?.(device.attachment, name) ??
+                        linkedText(device.attachment.kind === 'network' ? links.networks[name] : undefined, name)),
                     code: name !== null,
                     fullWidth: true
                   }
@@ -226,53 +246,6 @@ export const HardwareSection = ({
           ))}
         </HardwareGroup>
       </div>
-    </Section>
-  )
-}
-
-/** How ready the machine's console is: VNC, pointer, clipboard, keyboard layout and automation. */
-export const ConsoleReadinessSection = ({
-  info,
-  actions
-}: {
-  info: VirtualMachineConsoleInfo
-  actions?: ReactNode
-}) => {
-  const t = useTranslations('virtualMachines.admin.machine')
-  const tConsole = useTranslations('virtualMachines.admin.machine.console')
-  const vncReason = info.vnc.reason ? tConsole(`vncReason.${info.vnc.reason}`) : null
-  const clipboardReason = info.clipboard.reason ? tConsole(`clipboardReason.${info.clipboard.reason}`) : null
-  const fields: DetailField[] = [
-    {
-      label: tConsole('vnc'),
-      value: (
-        <>
-          {tConsole(`vncState.${info.vnc.state}`)}
-          {vncReason ? <Muted>{` · ${vncReason}`}</Muted> : null}
-        </>
-      )
-    },
-    { label: tConsole('pointer'), value: tConsole(`pointerState.${info.pointer}`) },
-    {
-      label: tConsole('clipboard'),
-      value: (
-        <>
-          {tConsole(`clipboardState.${info.clipboard.state}`)}
-          {clipboardReason ? <Muted>{` · ${clipboardReason}`}</Muted> : null}
-        </>
-      )
-    },
-    { label: tConsole('keyboardLayout'), value: info.keyboardLayout.toUpperCase() },
-    { label: tConsole('automation'), value: tConsole(`automationState.${info.automation.automation}`) },
-    { label: tConsole('viewerInput'), value: tConsole(`viewerInputState.${info.automation.viewerInput}`) }
-  ]
-  return (
-    <Section
-      surface='panel'
-      title={t('sections.console')}
-      actions={actions}
-    >
-      <DetailFields fields={fields} />
     </Section>
   )
 }

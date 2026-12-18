@@ -92,6 +92,34 @@ describe('raw machine page', () => {
     expect(screen.getByRole('group', { name: 'Domain XML editor' })).toHaveTextContent('<name>build-ubuntu</name>')
   })
 
+  it('links disks to their pool volume and networks to their page, and lists capabilities with states', () => {
+    render(
+      <RawMachinePageClient
+        detail={previewDetail}
+        xml={xml}
+        accounts={previewAccounts}
+        live={false}
+        links={{
+          disks: { vda: { href: '/virtual-machines/storage-pools/local/p1?volume=a', pool: 'default', volume: 'a' } },
+          networks: { default: '/virtual-machines/networks/local/n1' }
+        }}
+      />,
+      { wrapper: QueryClientWrapper }
+    )
+    const hardware = screen.getByRole('region', { name: 'Hardware' })
+    expect(within(hardware).getByRole('link', { name: '/var/lib/libvirt/images/build-ubuntu.qcow2' })).toHaveAttribute(
+      'href',
+      '/virtual-machines/storage-pools/local/p1?volume=a'
+    )
+    expect(within(hardware).getByRole('link', { name: 'Network default' })).toHaveAttribute(
+      'href',
+      '/virtual-machines/networks/local/n1'
+    )
+    const console = screen.getByRole('region', { name: 'Console readiness' })
+    expect(within(console).getByText('Keyboard')).toBeVisible()
+    expect(within(console).getAllByText('On').length).toBeGreaterThan(0)
+  })
+
   it('explains hardware and XML an account without backend details cannot see', () => {
     const { disks, interfaces, graphics, ...summary } = previewDetail.machine
     void disks
